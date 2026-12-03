@@ -32,40 +32,34 @@ with unsettled work or a live worker is skipped.
 consumers. Non-spatial room admission uses explicit workspace and persona-instance
 identities; spatial placement remains separate.
 
-## The frame's lists, each its own call
-
-`agent_runtime/serve_rpc/reads.py` registers four read-tier methods, no params (any param is refused
-`-32602` `invalid_params`), answered on the read lane, so Eternia reads each list without the whole
-snapshot frame (owner 2026-12-03). Each answer is built by the SAME domain function the frame's section
-calls, so its rows equal the frame's (pinned by `tests/agent_runtime/test_frame_list_reads.py`, which
-builds both from one fixture):
-
-| method | result | builder (the frame calls it too) |
-|---|---|---|
-| `runtime.persona.instance.list` | `{persona_instances: [row]}`: the frame's `persona_instances` values, in order (a list, not the id-keyed map) | `persona_assignments/roster.py::read_persona_instance_rows` |
-| `runtime.persona.list` | `{agents, available_personas}`: the frame's two keys (personas with readiness under the demand rule, then the busy instances' agent rows; the profile templates) | `persona_templates/listing.py::read_persona_list` |
-| `runtime.workspace.list` | `{workspaces, active_workspace_id}` (archived included) | `store/listing.py::read_workspace_list` |
-| `runtime.realm.list` | `{realms, active_realm_id, default_realm_id}` (archived included) | `store/listing.py::read_realm_list` |
-
-`runtime.persona.list` admits new local profiles first, at most once per discovery window, as a frame
-build does. A failed read is `handler_failed` with `error_class` only. The module imports nothing under
-`agent_runtime.snapshot` (plan [hermes-knots-and-layered-packages](planned/hermes-knots-and-layered-packages-2026-12-03.md) §4).
-A client detects each by its name in the serve manifest (`methods`, tier `read`).
-
-### Lean, scoped lists and their detail calls
+## Lean, scoped lists and their detail calls
 
 Owner 2026-12-03: "it should return just the instance ids with a quick reminder of an instances
 properties to pull if need be / typically you'd just get the list of a workspace not every single
 instance / as for the others same jist", and "i'd add the recent 5 ids because it's like a random pull
-i don't know what im doing request, since you'd hone in by workspace". The same module registers these,
-tier `read`, on the read lane. A list row is the id and the few fields a list shows, taken off the
+i don't know what im doing request, since you'd hone in by workspace". `agent_runtime/serve_rpc/reads.py`
+registers these, tier `read`, on the read lane, so Eternia reads each list without the whole snapshot
+frame (owner 2026-12-03: "make sure we are doing rpc too not reading from the big frame"). A list row is the id and the few fields a list shows, taken off the
 frame's own row for that id (one builder); the rest is the detail call. A scoped list called with no
 scope answers its 5 most recent rows, never everything. Honoured params ride the manifest's `params`
 block; any other key, or a wrong-typed value, is `invalid_params`; an unknown detail id is `not_found`
-(4001). Pinned by `tests/agent_runtime/test_frame_list_reads_boards_chats_channels.py`.
+(4001). A failed read is `handler_failed` with `error_class` only. The module imports nothing under
+`agent_runtime.snapshot` (plan [hermes-knots-and-layered-packages](planned/hermes-knots-and-layered-packages-2026-12-03.md) §4).
+A list with no scope to take (templates, workspaces, realms, channels: a handful each) answers every
+item. Pinned by `tests/agent_runtime/test_frame_list_reads.py` and
+`tests/agent_runtime/test_frame_list_reads_boards_chats_channels.py`, each building the frame and the
+calls from one fixture.
 
 | method (params) | result | builder |
 |---|---|---|
+| `runtime.persona.instance.list` (`workspace_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, the frame's order; unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `persona_assignments/roster.py::read_persona_instance_list` |
+| `runtime.persona.instance.detail` (`instance_id`) | the tool detail, directory fields and settings, plus `persona_instance`: the frame's full row (null for a stored instance the roster does not offer); a miss is `{found: false, instance_id}` | `persona_assignments/detail.py::persona_instance_detail_for_id` |
+| `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent}], available_personas: [{persona_id, display_name, profile_readiness}]}`: the runtime personas (readiness under the demand rule) and the profile templates; placed instances are `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window, as a frame build does | `persona_templates/listing.py::read_persona_list` |
+| `runtime.persona.get` (`persona_id`) | `{persona}`: the frame's `agents` row (missing skills, MCP servers, tool scalars), or a profile template's `available_personas` row | `persona_templates/listing.py::read_persona_template` |
+| `runtime.workspace.list` | `{workspaces: [{id, name, realm_id, archived}], active_workspace_id}` (archived included) | `store/listing.py::read_workspace_list` |
+| `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row | `store/listing.py::read_workspace` |
+| `runtime.realm.list` | `{realms: [{id, name, archived}], active_realm_id, default_realm_id}` (archived included) | `store/listing.py::read_realm_list` |
+| `runtime.realm.get` (`realm_id`) | `{realm}`: the frame's realm row | `store/listing.py::read_realm` |
 | `runtime.board.list` (`workspace_id?`) | `{boards: [{board_id, workspace_id, title, revision, updated_at, orphaned}], boards_unreadable}`: the workspace's boards; unscoped, the 5 most recently updated | `board_store/summary.py::read_board_list` |
 | `runtime.board.get` (`board_id`) | `{board}`: the frame's board row (columns, at most 500 masked card rows, flags) | `board_store/summary.py::read_board` |
 | `runtime.persona.chat.list` (`persona_instance_id?`) | `{chats: [{session_id, persona_instance_id, title, state, updated_at, clarify_token}]}`, newest first: the agent's chats under the frame's bound (recent ones, every live one pinned); unscoped, the 5 most recent of every agent's. `clarify_token` names a waiting question. One chat's turns: `runtime.persona.chat.history`; one agent's whole paged list: `runtime.operator.conversation.list` | `persona_chat_history/chat_list.py::read_persona_chat_list` |

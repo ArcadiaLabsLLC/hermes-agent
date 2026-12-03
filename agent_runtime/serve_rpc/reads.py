@@ -1,24 +1,9 @@
-"""``runtime.persona.instance.list`` / ``runtime.persona.list`` / ``runtime.workspace.list`` /
-``runtime.realm.list`` — the frame's lists, each its own call; and the lean, scoped list
-calls with their detail verbs (boards, chats, operator channels, the identity lookup).
+"""The lean, scoped list calls Eternia reads each screen's facts with, and their detail verbs.
 
 Eternia reads each fact with one call instead of the whole snapshot frame (owner
 2026-12-03: "make sure we are doing rpc too not reading from the big frame"). Each
-answer is built by the SAME domain function the frame's section calls, so a call
-and the frame carry equal rows:
-
-========================== ===================================== ==========================================
-method                     result                                builder
-========================== ===================================== ==========================================
-runtime.persona.instance   ``{persona_instances: [row]}`` — the  ``persona_assignments.roster.
-.list                      frame's ``persona_instances`` values  read_persona_instance_rows``
-                           in order
-runtime.persona.list       ``{agents, available_personas}``      ``persona_templates.listing.
-                                                                 read_persona_list``
-runtime.workspace.list     ``{workspaces, active_workspace_id}`` ``store.listing.read_workspace_list``
-runtime.realm.list         ``{realms, active_realm_id,           ``store.listing.read_realm_list``
-                           default_realm_id}``
-========================== ===================================== ==========================================
+answer is built by the domain module the frame's section builds its rows in, so a lean
+row's fields and a detail's row are the frame's values for that id.
 
 **Lean, scoped list calls** (owner 2026-12-03: "it should return just the instance ids
 with a quick reminder of an instances properties to pull if need be / typically you'd
@@ -31,6 +16,31 @@ With no scope a scoped list answers its 5 most recent rows, never everything:
 ================================ ============================================ ==========================================
 method (params)                  result                                       builder
 ================================ ============================================ ==========================================
+runtime.persona.instance.list    ``{persona_instances: [{                     ``persona_assignments.roster.
+(``workspace_id?``)              persona_instance_id, persona_id,             read_persona_instance_list``
+                                 display_name, state,
+                                 effective_model, character_assignment,
+                                 workspace_id, updated_at}]}`` — the
+                                 workspace's agents in the frame's order;
+                                 unscoped, the 5 most recently updated; the
+                                 full row is ``runtime.persona.instance.detail``
+                                 ``{instance_id}``'s ``persona_instance``
+runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
+                                 profile_readiness, home_agent}],             read_persona_list``
+                                 available_personas: [{persona_id,
+                                 display_name, profile_readiness}]}`` — few
+                                 templates, so unscoped
+runtime.persona.get              ``{persona}`` — the frame's template row     ``persona_templates.listing.
+(``persona_id``)                 (missing skills / MCP servers, tool scalars) read_persona_template``
+runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``store.listing.read_workspace_list``
+                                 archived}], active_workspace_id}`` — every
+                                 workspace, archived too (a handful: unscoped)
+runtime.workspace.get            ``{workspace}`` — the frame's workspace row  ``store.listing.read_workspace``
+(``workspace_id``)
+runtime.realm.list               ``{realms: [{id, name, archived}],           ``store.listing.read_realm_list``
+                                 active_realm_id, default_realm_id}`` — every
+                                 realm, archived too (a handful: unscoped)
+runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``store.listing.read_realm``
 runtime.board.list               ``{boards: [{board_id, workspace_id, title,  ``board_store.summary.read_board_list``
 (``workspace_id?``)              revision, updated_at, orphaned}],
                                  boards_unreadable}`` — the workspace's
@@ -53,12 +63,13 @@ runtime.persona.instance.resolve ``{canonical: {id: canonical_id}}`` — each   
                                  ``identity_map`` (itself when no alias)      resolve_persona_instance_ids``
 ================================ ============================================ ==========================================
 
-An unknown ``board_id`` / ``channel_id`` is ``not_found`` (4001). The honoured params
+An unknown ``board_id`` / ``channel_id`` / ``persona_id`` / ``workspace_id`` / ``realm_id`` is
+``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
 key, or a value of the wrong type, is ``invalid_params``.
 
-Tier ``read``; the four frame lists take no params (any is refused ``invalid_params``). All answer on the read
-lane; read-only (``runtime.persona.list`` admits new local profiles first, as a frame
+Tier ``read``; the unscoped lists take no params (any is refused ``invalid_params``). All answer on
+the read lane; read-only (``runtime.persona.list`` admits new local profiles first, as a frame
 build does). A failed read is ``handler_failed`` with ``error_class`` only. This module
 imports nothing under ``agent_runtime.snapshot`` (plan
 ``docs/agent-runtime-harness/planned/hermes-knots-and-layered-packages-2026-12-03.md`` §4).
@@ -90,10 +101,13 @@ __all__ = [
     "_runtime_operator_channel_get",
     "_runtime_operator_channel_list",
     "_runtime_persona_chat_list",
+    "_runtime_persona_get",
     "_runtime_persona_instance_list",
     "_runtime_persona_instance_resolve",
     "_runtime_persona_list",
+    "_runtime_realm_get",
     "_runtime_realm_list",
+    "_runtime_workspace_get",
     "_runtime_workspace_list",
 ]
 
@@ -123,19 +137,27 @@ def _list_read(rid: Any, params: dict, context: RpcContext | None, method_name: 
 
 @method("runtime.persona.instance.list", tier=TIER_READ)
 def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every agent instance the roster offers, as the frame's ``persona_instances`` rows."""
+    """A workspace's agents as lean rows (unscoped: the 5 most recently updated)."""
+
+    method_name = "runtime.persona.instance.list"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, workspace_id = _id_param(params, "workspace_id", required=False)
+    if not good:
+        return _bad_param(rid, "workspace_id")
 
     def read() -> dict:
-        from agent_runtime.persona_assignments.roster import read_persona_instance_rows
+        from agent_runtime.persona_assignments.roster import read_persona_instance_list
 
-        return {"persona_instances": read_persona_instance_rows()}
+        return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
 
-    return _list_read(rid, params, context, "runtime.persona.instance.list", read)
+    return _list_read(rid, {}, context, method_name, read)
 
 
 @method("runtime.persona.list", tier=TIER_READ)
 def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """The agent templates with readiness, as the frame's ``agents`` and ``available_personas``."""
+    """The agent templates as lean rows: id, name, readiness (and Home's mark)."""
 
     def read() -> dict:
         from agent_runtime.persona_templates.listing import read_persona_list
@@ -145,9 +167,21 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
     return _list_read(rid, params, context, "runtime.persona.list", read)
 
 
+@method("runtime.persona.get", tier=TIER_READ)
+def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One template's detail: the frame's row for it (missing skills and MCP servers included)."""
+
+    def read(persona_id: str) -> dict | None:
+        from agent_runtime.persona_templates.listing import read_persona_template
+
+        return read_persona_template(persona_id)
+
+    return _one_item(rid, params, context, "runtime.persona.get", "persona", "persona_id", read)
+
+
 @method("runtime.workspace.list", tier=TIER_READ)
 def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every workspace (archived too) and the active one, as the frame carries them."""
+    """Every workspace (archived too) as a lean row, and the active one's id."""
 
     def read() -> dict:
         from agent_runtime.store.listing import read_workspace_list
@@ -157,9 +191,21 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
     return _list_read(rid, params, context, "runtime.workspace.list", read)
 
 
+@method("runtime.workspace.get", tier=TIER_READ)
+def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One workspace's detail: the frame's row for it."""
+
+    def read(workspace_id: str) -> dict | None:
+        from agent_runtime.store.listing import read_workspace
+
+        return read_workspace(workspace_id)
+
+    return _one_item(rid, params, context, "runtime.workspace.get", "workspace", "workspace_id", read)
+
+
 @method("runtime.realm.list", tier=TIER_READ)
 def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every realm (archived too), the active one and the default one, as the frame carries them."""
+    """Every realm (archived too) as a lean row, the active one's id and the default one's."""
 
     def read() -> dict:
         from agent_runtime.store.listing import read_realm_list
@@ -169,8 +215,24 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
     return _list_read(rid, params, context, "runtime.realm.list", read)
 
 
+@method("runtime.realm.get", tier=TIER_READ)
+def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One realm's detail: the frame's row for it."""
+
+    def read(realm_id: str) -> dict | None:
+        from agent_runtime.store.listing import read_realm
+
+        return read_realm(realm_id)
+
+    return _one_item(rid, params, context, "runtime.realm.get", "realm", "realm_id", read)
+
+
 #: The honoured ``params`` of the lean list and detail calls, published in the manifest's ``params`` block.
 READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    "runtime.persona.instance.list": ("workspace_id",),
+    "runtime.persona.get": ("persona_id",),
+    "runtime.workspace.get": ("workspace_id",),
+    "runtime.realm.get": ("realm_id",),
     "runtime.board.list": ("workspace_id",),
     "runtime.board.get": ("board_id",),
     "runtime.persona.chat.list": ("persona_instance_id",),
@@ -323,6 +385,19 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
         return {"canonical": resolve_persona_instance_ids(ids)}
 
     return _list_read(rid, {}, context, method_name, read)
+
+
+def _one_item(rid: Any, params: dict, context: RpcContext | None, method_name: str, field: str, key: str,
+              read: Callable[[str], dict | None]) -> dict:
+    """A detail verb over one required id param: refuses a foreign key or a bad id, then :func:`_detail_read`."""
+
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, value = _id_param(params, key, required=True)
+    if not good:
+        return _bad_param(rid, key)
+    return _detail_read(rid, context, method_name, field, key, value, lambda: read(value))
 
 
 def _detail_read(rid: Any, context: RpcContext | None, method_name: str, field: str, key: str, value: str,

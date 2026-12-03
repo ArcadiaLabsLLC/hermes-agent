@@ -1,26 +1,23 @@
-"""Per-instance detail reads: the persona session DB scope, an agent's tool
-detail and ``persona_instance_detail_for_id``.
+"""Per-instance detail reads: the persona session DB scope and one agent's
+``prompt_observability`` section. (An agent's tool detail, ``persona_instance_detail_for_id``,
+lives in ``persona_assignments/detail.py``.)
 """
 
 from __future__ import annotations
 
 from contextlib import contextmanager
 
-from agent_runtime.bundled_agents import directory_fields
 from agent_runtime.events import CachedEventLog
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.store import AgentStore
-from agent_runtime.tool_visibility import resolve_tool_visibility
 
 from agent_runtime.snapshot.context import logger
 
 __layer__ = "lanes"
 
 __all__ = [
-    "_agent_tool_detail",
     "_default_persona_session_db",
     "materialize_prompt_skills_catalogs",
-    "persona_instance_detail_for_id",
     "persona_session_db_scope",
     "prompt_observability_for_instance",
 ]
@@ -108,67 +105,6 @@ def persona_session_db_scope():
                 session_db.close()
             except Exception:  # a build must not fail on release
                 logger.debug("closing the projection chat SessionDB failed", exc_info=True)
-
-
-def _agent_tool_detail(agent) -> dict:
-    """The evicted tool-detail payloads for one persona (``agents`` section row),
-    rebuilt read-only — the same fields ``_agent_summary`` carried before R2 evicted
-    them (minus the retired ``agent_hud_state``)."""
-
-    from ..tool_visibility import permission_state_for_persona, turn_tool_context_for_persona
-
-    tool_resolution = resolve_tool_visibility(agent)
-    return {
-        "persona_id": agent.id,
-        "display_name": agent.display_name,
-        "tool_resolution": tool_resolution,
-        "turn_tool_context": turn_tool_context_for_persona(
-            agent, visibility=tool_resolution
-        ),
-        "permission_state": permission_state_for_persona(
-            agent, visibility=tool_resolution
-        ),
-        "blocked_tools": tool_resolution["blocked_tools"],
-    }
-
-
-def persona_instance_detail_for_id(entity_id: str, *, event_log=None) -> dict | None:
-    """The tool-detail payloads R2 evicted from ``persona_instances`` / ``agents``
-    rows, rebuilt read-only and served on demand by ``harness persona-instance
-    detail``.
-
-    Resolves ``entity_id`` as a live persona-instance id first (the same derived
-    set the frame keys), then falls back to a persona (agent) id — both wire rows
-    carry a ``visibility_ref`` pointing here. Read-only (lists stores, mutates
-    nothing). Returns ``None`` on a genuine miss (an honest ``not_found`` the
-    launcher surfaces as 'unavailable', never a fabricated empty payload).
-
-    A persona-backed answer carries ``settings``, the agent's safe settings
-    (``agent_settings_summary``): never its ``config.yaml``, which no verb serves."""
-
-    token = str(entity_id or "").strip()
-    if not token:
-        return None
-    from ..agent_settings_summary import agent_settings_summary
-    from ..config import ensure_persisted_personas
-    from ..persona_assignments import persona_instance_tool_detail
-
-    event_log = event_log or CachedEventLog()
-    agents = AgentStore().list_all()
-    personas_by_id = {str(getattr(a, "id", "") or ""): a for a in agents}
-    for instance in PersonaInstanceStore(event_log=event_log).list_all():
-        if str(getattr(instance, "id", "") or "") == token:
-            persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
-            detail = persona_instance_tool_detail(instance, persona, roster=ensure_persisted_personas)
-            if detail is None:
-                return None
-            settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
-            return {**detail, **directory_fields(persona, instance), **settings}
-    persona = personas_by_id.get(token)
-    if persona is not None:
-        return {**_agent_tool_detail(persona), **directory_fields(persona),
-                "settings": agent_settings_summary(persona)}
-    return None
 
 
 def _prompt_observability_section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:

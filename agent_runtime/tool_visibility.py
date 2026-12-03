@@ -194,7 +194,7 @@ def _default_permission_mode_for_options() -> str:
     """The runtime default, for an options object nobody threaded a mode into.
 
     Deferred + never-raising for the same reason as :func:`_read_only_blocks`.
-    ``snapshot._agent_summary`` / ``_agent_tool_detail`` call
+    ``snapshot._agent_summary`` / ``persona_assignments.detail.agent_tool_detail`` call
     ``resolve_tool_visibility(agent)`` with no options at all, so without this
     the agents drawer would keep rendering the pre-2026-08-09 bounded posture
     while every actual turn ran unbounded.

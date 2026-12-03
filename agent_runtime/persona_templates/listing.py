@@ -1,10 +1,13 @@
 """The agent templates as Eternia reads them: every runtime persona with its readiness,
 the active instances' agent rows, and the profile templates it can place.
 
-One builder for both readers: the snapshot frame's ``agents`` / ``available_personas``
-(``SnapshotFrameBuild.agents_readiness`` and ``persona_roster``) and
-``runtime.persona.list`` (``serve_rpc/reads.py``), so the call and the frame never
-answer two lists (RT-PKG-ETERNIA-READS-AGENT-TEMPLATES-WITH-READINESS-IN-ONE-CALL).
+The snapshot frame's ``agents`` / ``available_personas`` (``SnapshotFrameBuild.agents_readiness``
+and ``persona_roster``) build their rows here, and so do the calls (``serve_rpc/reads.py``):
+``runtime.persona.list`` answers each template's id, name and readiness
+(:data:`PERSONA_LIST_FIELDS`, owner 2026-12-03: a list call is lean), and
+``runtime.persona.get`` one template's full frame row, missing skills and MCP servers
+included (:func:`read_persona_template`). Either list's rows are the frame's values for
+that id (RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 
 Readiness follows the demand rule (``readiness_demand``, owner 2026-11-22): Home's
 agent and the agents someone asked for are walked; every other row reads
@@ -20,17 +23,24 @@ from typing import Any
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import active_persona_instance_agent_summaries
-from agent_runtime.persona_assignments.roster import offered_persona_instances, runtime_personas_by_id
+from agent_runtime.persona_assignments.roster import runtime_personas_by_id
 from agent_runtime.persona_templates import rows
 from agent_runtime.readiness_demand import home_agent_persona_id, not_checked_readiness, readied_persona_ids
 
 __layer__ = "lanes"
 
 __all__ = [
+    "PERSONA_LIST_FIELDS",
     "persona_readiness",
     "persona_template_rows",
     "read_persona_list",
+    "read_persona_template",
 ]
+
+#: The fields of a lean ``runtime.persona.list`` row: the template's id, its name and its
+#: readiness (``ready`` / ``not_checked`` / ... — the frame's ``profile_readiness``), and
+#: whether Home starts on it. A profile template (``available_personas``) has no ``home_agent``.
+PERSONA_LIST_FIELDS = ("persona_id", "display_name", "profile_readiness", "home_agent")
 
 
 def _persona_id(agent: Any) -> str:
@@ -42,13 +52,15 @@ def persona_readiness(
     *,
     skill_resolver: Any,
     walk_timer: Callable[[], AbstractContextManager] = nullcontext,
+    only_persona_id: str | None = None,
 ) -> tuple[str | None, dict[str, dict[str, Any]]]:
     """``(home_agent_persona_id, readiness by persona id)``: Home's agent and the readied ones walked.
 
     *walk_timer* wraps the walk alone (the frame times it as ``walk_ms``). The walk
     loads only the plugins the walked agents use (``plugin_uses``; a no-op outside
     the snapshot worker) and yields per persona (``snapshot_turn_yield``; a no-op
-    outside a yielding build).
+    outside a yielding build). *only_persona_id* walks that one agent at most (when it is
+    wanted); Home is still decided over every agent.
     """
 
     from agent_runtime.persona_profiles import effective_toolsets
@@ -59,6 +71,8 @@ def persona_readiness(
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}
+    if only_persona_id is not None:
+        wanted &= {only_persona_id}
     admit_for_toolsets(
         name for agent in agents if _persona_id(agent) in wanted for name in effective_toolsets(agent)
     )
@@ -108,22 +122,55 @@ def instance_agent_rows(
     )
 
 
-def read_persona_list() -> dict[str, Any]:
-    """``{agents, available_personas}`` read on their own, from the stores the frame reads.
+def _lean(row: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: row[key] for key in PERSONA_LIST_FIELDS if key in row}
 
-    Admits new local profiles first, at most once per discovery window, as a
-    frame build does (``rows._maybe_reconcile_profile_personas``)."""
+
+def read_persona_list() -> dict[str, Any]:
+    """``{agents, available_personas}``, lean: each template's :data:`PERSONA_LIST_FIELDS`.
+
+    ``agents`` are the runtime personas (no tool resolution, no placed instances — those
+    are ``runtime.persona.instance.list``'s); ``available_personas`` the profile templates
+    it can place. Readiness follows the demand rule, as a frame build's. Admits new local
+    profiles first, at most once per discovery window, as a frame build does
+    (``rows._maybe_reconcile_profile_personas``)."""
 
     from agent_runtime.prompt_observability.skills_resolver import _SkillObservabilityResolver
 
     rows._maybe_reconcile_profile_personas()
-    personas_by_id = runtime_personas_by_id()
-    agents = list(personas_by_id.values())
+    agents = list(runtime_personas_by_id().values())
     home, readiness = persona_readiness(agents, skill_resolver=_SkillObservabilityResolver(root_registries=None))
     return {
         "agents": [
-            *persona_template_rows(agents, readiness, home_agent_persona_id=home),
-            *instance_agent_rows(offered_persona_instances(), personas_by_id),
+            {
+                "persona_id": agent.id,
+                "display_name": agent.display_name,
+                # MUTATION: answer ``not_checked`` for every row and
+                # test_a_persona_list_row_is_the_frames_row_for_that_id reddens (Home's walked readiness is lost).
+                "profile_readiness": readiness[_persona_id(agent)]["readiness"],
+                "home_agent": _persona_id(agent) == home,
+            }
+            for agent in agents
         ],
-        "available_personas": rows._available_persona_summary(agents),
+        "available_personas": [_lean(row) for row in rows._available_persona_summary(agents)],
     }
+
+
+def read_persona_template(persona_id: str) -> dict[str, Any] | None:
+    """One template's full row as the frame carries it: a runtime persona's ``agents`` row
+    (readiness under the demand rule, missing skills and MCP servers, tool scalars), else a
+    profile template's ``available_personas`` row; ``None`` when neither has that id."""
+
+    from agent_runtime.prompt_observability.skills_resolver import _SkillObservabilityResolver
+
+    agents = list(runtime_personas_by_id().values())
+    agent = next((item for item in agents if _persona_id(item) == persona_id), None)
+    if agent is None:
+        return next((row for row in rows._available_persona_summary(agents) if row["persona_id"] == persona_id), None)
+    # MUTATION: pass ``[agent]`` here and test_a_personas_detail_is_the_frames_row reddens (Home is decided
+    # over the asked agent alone).
+    home, readiness = persona_readiness(
+        agents, skill_resolver=_SkillObservabilityResolver(root_registries=None), only_persona_id=persona_id,
+    )
+    (row,) = persona_template_rows([agent], readiness, home_agent_persona_id=home)
+    return row

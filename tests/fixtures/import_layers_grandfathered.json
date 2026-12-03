@@ -54,7 +54,7 @@
   "agent_runtime/serve_office_subscriptions.py|agent_runtime.state_patches": 3,
   "agent_runtime/serve_office_subscriptions.py|agent_runtime.stream": 1,
   "agent_runtime/serve_rpc/characters.py|hermes_cli.harness_parts": 2,
-  "agent_runtime/serve_rpc/console_operations.py|agent_runtime.snapshot": 3,
+  "agent_runtime/serve_rpc/console_operations.py|agent_runtime.snapshot": 2,
   "agent_runtime/serve_rpc/console_operations.py|hermes_cli.harness_parts": 6,
   "agent_runtime/serve_rpc/gateway_actions.py|hermes_cli.harness_parts": 5,
   "agent_runtime/serve_rpc/pets.py|hermes_cli.harness_parts": 1,

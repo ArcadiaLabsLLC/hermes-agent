@@ -5,7 +5,7 @@ Entry points (what calls in):
 * ``build.build_snapshot`` — the serve lanes, ``stream`` and the harness verbs
   build the frame.
 * ``context.SNAPSHOT_CONTRACT_VERSION`` / ``snapshot_build_context_scope``.
-* ``details.persona_instance_detail_for_id`` / ``persona_session_db_scope``.
+* ``details.persona_session_db_scope``.
 * The summary rows other lanes project the same way (``office_summary_row``;
   the workspace/realm rows are ``store.rows``'s, the persona rows
   ``persona_templates.rows``', the board rows ``board_store.summary``'s).
@@ -88,7 +88,6 @@ from agent_runtime.snapshot.offices import (
 from agent_runtime.snapshot.warnings import _parity_warnings
 from agent_runtime.snapshot.details import (
     _default_persona_session_db,
-    persona_instance_detail_for_id,
     persona_session_db_scope,
 )
 
@@ -129,7 +128,6 @@ __all__ = [
     "office_actor_summary_row",
     "office_summary_row",
     "parity_envelope",
-    "persona_instance_detail_for_id",
     "persona_session_db_scope",
     "snapshot_build_context_scope",
     "suspect_default_root",

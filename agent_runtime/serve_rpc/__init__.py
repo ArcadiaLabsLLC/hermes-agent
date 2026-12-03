@@ -94,10 +94,12 @@ skills_pending           lanes   ``runtime.skills.pending.list/approve/reject`` 
                                  and ``runtime.skills.changes.list`` (applied changes)
 events_after             lanes   ``runtime.events.after`` (Lens/turn events after a durable
                                  cursor; ``agent_runtime/event_cursor.py``)
-reads                    lanes   ``runtime.persona.instance.list`` / ``runtime.persona.list`` /
-                                 ``runtime.workspace.list`` / ``runtime.realm.list`` (
-                                 the frame's lists, each its own call); the lean,
-                                 scoped ``runtime.board.list`` / ``.get``,
+reads                    lanes   the lean, scoped lists and their detail calls:
+                                 ``runtime.persona.instance.list``,
+                                 ``runtime.persona.list`` / ``.get``,
+                                 ``runtime.workspace.list`` / ``.get``,
+                                 ``runtime.realm.list`` / ``.get``,
+                                 ``runtime.board.list`` / ``.get``,
                                  ``runtime.persona.chat.list``,
                                  ``runtime.operator.channel.list`` / ``.get``,
                                  ``runtime.persona.instance.resolve`` (never ``snapshot``)

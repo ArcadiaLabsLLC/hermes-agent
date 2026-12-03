@@ -320,6 +320,7 @@
     "runtime.persona.chat.list",
     "runtime.persona.chat.rename",
     "runtime.persona.chat.unarchive",
+    "runtime.persona.get",
     "runtime.persona.instance.create",
     "runtime.persona.instance.detail",
     "runtime.persona.instance.list",
@@ -371,6 +372,7 @@
     "runtime.realm.agents.show",
     "runtime.realm.archive",
     "runtime.realm.create",
+    "runtime.realm.get",
     "runtime.realm.list",
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
@@ -438,6 +440,7 @@
     "runtime.workspace.conversations",
     "runtime.workspace.create",
     "runtime.workspace.delete",
+    "runtime.workspace.get",
     "runtime.workspace.guidance.set",
     "runtime.workspace.list",
     "runtime.workspace.move_realm",
@@ -951,6 +954,9 @@
       "requested_by",
       "session_id"
     ],
+    "runtime.persona.get": [
+      "persona_id"
+    ],
     "runtime.persona.instance.create": [
       "client_message_id",
       "client_scope",
@@ -959,6 +965,9 @@
       "requested_by",
       "session_id",
       "title"
+    ],
+    "runtime.persona.instance.list": [
+      "workspace_id"
     ],
     "runtime.persona.instance.open_chat": [
       "persona_id",
@@ -1029,6 +1038,9 @@
       "workspace"
     ],
     "runtime.realm.agents.show": [
+      "realm_id"
+    ],
+    "runtime.realm.get": [
       "realm_id"
     ],
     "runtime.realm.skills.set": [
@@ -1138,6 +1150,9 @@
       "session_id",
       "shared",
       "credential"
+    ],
+    "runtime.workspace.get": [
+      "workspace_id"
     ],
     "runtime.workspace.guidance.set": [
       "workspace_id",
@@ -1448,6 +1463,7 @@
     "runtime.persona.chat.list": "read",
     "runtime.persona.chat.rename": "console",
     "runtime.persona.chat.unarchive": "console",
+    "runtime.persona.get": "read",
     "runtime.persona.instance.create": "console",
     "runtime.persona.instance.detail": "read",
     "runtime.persona.instance.list": "read",
@@ -1499,6 +1515,7 @@
     "runtime.realm.agents.show": "console",
     "runtime.realm.archive": "console",
     "runtime.realm.create": "console",
+    "runtime.realm.get": "read",
     "runtime.realm.list": "read",
     "runtime.realm.publishing.push": "console",
     "runtime.realm.revoked": "console",
@@ -1566,6 +1583,7 @@
     "runtime.workspace.conversations": "console",
     "runtime.workspace.create": "console",
     "runtime.workspace.delete": "console",
+    "runtime.workspace.get": "read",
     "runtime.workspace.guidance.set": "console",
     "runtime.workspace.list": "read",
     "runtime.workspace.move_realm": "console",

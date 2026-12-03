@@ -1,9 +1,12 @@
 """The agent roster as Eternia reads it: every instance the roster offers, as its wire row.
 
-One builder for both readers: the snapshot frame's ``persona_instances`` section
-(``SnapshotFrameBuild.persona_rows``) and ``runtime.persona.instance.list``
-(``serve_rpc/reads.py``), so the call and the frame never answer two rosters
-(RT-PKG-ETERNIA-LISTS-THE-AGENTS-WITH-ONE-CALL).
+The snapshot frame's ``persona_instances`` section (``SnapshotFrameBuild.persona_rows``)
+builds its rows here, and so do the calls (``serve_rpc/reads.py``):
+``runtime.persona.instance.list`` answers lean rows (``persona_instance_list_row``) for one
+workspace, or the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated when unscoped
+(owner 2026-12-03); ``runtime.persona.instance.detail`` carries the frame's full row
+(:func:`read_persona_instance`). One roster, one row builder per shape
+(RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 """
 
 from __future__ import annotations
@@ -13,19 +16,30 @@ from typing import Any
 
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.models import AgentPersona, PersonaInstance
-from agent_runtime.persona_assignments.summary import PersonaRoster, persona_instance_summary
+from agent_runtime.persona_assignments.summary import (
+    PersonaRoster,
+    persona_instance_list_row,
+    persona_instance_summary,
+)
 from agent_runtime.persona_lifecycle import is_runtime_persona
 from agent_runtime.roster_reach import offered
+from agent_runtime.serde import to_jsonable
 from agent_runtime.store import AgentStore
 
 __layer__ = "stores"
 
 __all__ = [
+    "UNSCOPED_RECENT_INSTANCES",
     "offered_persona_instances",
     "persona_instance_rows",
-    "read_persona_instance_rows",
+    "read_persona_instance",
+    "read_persona_instance_list",
     "runtime_personas_by_id",
 ]
+
+#: How many instances an unscoped ``runtime.persona.instance.list`` answers (owner 2026-12-03:
+#: "i'd add the recent 5 ids because it's like a random pull i don't know what im doing request").
+UNSCOPED_RECENT_INSTANCES = 5
 
 
 def offered_persona_instances(store: Any | None = None) -> list[PersonaInstance]:
@@ -62,7 +76,38 @@ def persona_instance_rows(
     ]
 
 
-def read_persona_instance_rows() -> list[dict[str, Any]]:
-    """The roster read on its own: the rows the frame's ``persona_instances`` carries, in its order."""
+def _persona_for(instance: PersonaInstance, personas_by_id: Mapping[str, AgentPersona]) -> AgentPersona | None:
+    return personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
 
-    return persona_instance_rows(offered_persona_instances(), runtime_personas_by_id())
+
+def read_persona_instance_list(*, workspace_id: str | None = None) -> list[dict[str, Any]]:
+    """The agent list one screen shows: lean rows (``persona_instance_list_row``), never the full row.
+
+    With *workspace_id*: the offered instances placed in that workspace, in the frame's order.
+    Without: the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated, newest first, never
+    every instance. Only the answered instances' rows are built."""
+
+    instances = offered_persona_instances()
+    if workspace_id is not None:
+        # MUTATION: drop this filter and test_one_workspaces_instance_list_is_its_own_agents reddens.
+        instances = [instance for instance in instances if instance.workspace_id == workspace_id]
+    else:
+        # MUTATION: keep every instance here and test_an_unscoped_instance_list_is_the_five_newest reddens.
+        instances = sorted(
+            instances, key=lambda instance: (to_jsonable(instance.updated_at) or "", instance.id), reverse=True,
+        )[:UNSCOPED_RECENT_INSTANCES]
+    personas_by_id = runtime_personas_by_id()
+    return [
+        persona_instance_list_row(instance, _persona_for(instance, personas_by_id), roster=ensure_persisted_personas)
+        for instance in instances
+    ]
+
+
+def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
+    """One offered instance's full row, as the frame's ``persona_instances`` carries it; ``None`` when none."""
+
+    instance = next((item for item in offered_persona_instances() if item.id == instance_id), None)
+    if instance is None:
+        return None
+    (row,) = persona_instance_rows([instance], runtime_personas_by_id())
+    return row

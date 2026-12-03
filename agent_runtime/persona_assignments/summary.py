@@ -33,10 +33,12 @@ __layer__ = "stores"
 PersonaRoster = Callable[[], Iterable[AgentPersona]]
 
 __all__ = [
+    "PERSONA_INSTANCE_LIST_FIELDS",
     "PERSONA_INSTANCE_VISIBILITY_FIELDS",
     "_persona_instance_is_active_lane",
     "_profile_visibility_persona",
     "active_persona_instance_agent_summaries",
+    "persona_instance_list_row",
     "persona_instance_summary",
     "persona_instance_tool_detail",
     "persona_instance_visibility_ref",
@@ -82,6 +84,61 @@ def _chat_lane_tool_options(instance: PersonaInstance, visibility_persona: Agent
     return tool_options
 
 
+def _state_value(instance: PersonaInstance) -> str:
+    return instance.state.value if hasattr(instance.state, "value") else str(instance.state)
+
+
+def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona | None) -> dict[str, Any]:
+    """The agent's own next-turn model answer (no chat yet: a draft), through the one resolver every chat reads."""
+
+    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.persona_chat_session import next_turn_model_selection
+
+    return next_turn_model_selection(
+        session_db=None, session_id=None, persona=visibility_persona, config=load_agent_runtime_config(),
+        instance=instance,
+    )
+
+
+#: The fields of a lean ``runtime.persona.instance.list`` row: what an agent list row shows
+#: (name, state, model, portrait), the ids it keys and groups on, and the recency it sorts by.
+PERSONA_INSTANCE_LIST_FIELDS = (
+    "persona_instance_id",
+    "persona_id",
+    "display_name",
+    "state",
+    "effective_model",
+    "character_assignment",
+    "workspace_id",
+    "updated_at",
+)
+
+
+def persona_instance_list_row(
+    instance: PersonaInstance,
+    persona: AgentPersona | None = None,
+    *,
+    roster: PersonaRoster | None = None,
+) -> dict[str, Any]:
+    """One instance's lean list row: :data:`PERSONA_INSTANCE_LIST_FIELDS`, each the value
+    :func:`persona_instance_summary` gives that key, built through the same helpers but with
+    no tool-visibility or chat-lane resolution (the cost of the full row)."""
+
+    visibility_persona = persona or _profile_visibility_persona(instance, roster)
+    return {
+        "persona_instance_id": instance.id,
+        "persona_id": instance.persona_id,
+        "display_name": instance.display_name,
+        "state": _state_value(instance),
+        # MUTATION: read ``instance.model`` here and test_an_instance_list_row_is_the_frames_row_for_that_id
+        # reddens (an inheriting agent's row names no model).
+        "effective_model": _model_selection(instance, visibility_persona)["effective_model"],
+        "character_assignment": resolve_character_assignment(instance, visibility_persona),
+        "workspace_id": instance.workspace_id,
+        "updated_at": instance.updated_at,
+    }
+
+
 def persona_instance_summary(
     instance: PersonaInstance,
     persona: AgentPersona | None = None,
@@ -94,7 +151,7 @@ def persona_instance_summary(
     scalars, none of which depends on it (w3-perf; it was computed per row and
     discarded — credential pools and plugin discovery per profile home).
     """
-    state = instance.state.value if hasattr(instance.state, "value") else str(instance.state)
+    state = _state_value(instance)
     visibility_persona = persona or _profile_visibility_persona(instance, roster)
     profile_id = instance.profile_id or getattr(visibility_persona, "hermes_profile", None)
     skills = (
@@ -107,14 +164,7 @@ def persona_instance_summary(
         if visibility_persona is not None
         else None
     )
-    from agent_runtime.config import load_agent_runtime_config
-    from agent_runtime.persona_chat_session import next_turn_model_selection
-
-    # The agent's own answer (no chat yet: a draft), through the one resolver every chat reads.
-    model_selection = next_turn_model_selection(
-        session_db=None, session_id=None, persona=visibility_persona, config=load_agent_runtime_config(),
-        instance=instance,
-    )
+    model_selection = _model_selection(instance, visibility_persona)
     summary = {
         "character_assignment": resolve_character_assignment(instance, visibility_persona),
         "agent_profile_id": instance.id,

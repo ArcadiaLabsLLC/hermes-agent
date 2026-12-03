@@ -1,10 +1,12 @@
 """The workspace and realm lists as Eternia reads them, with the active and default ids.
 
-One builder for both readers: the snapshot frame (``SnapshotFrameBuild.frame``'s
-``workspaces`` / ``active_workspace_id`` and ``realms`` / ``active_realm_id`` /
-``default_realm_id``) and ``runtime.workspace.list`` / ``runtime.realm.list``
-(``serve_rpc/reads.py``), so the calls and the frame never answer two lists
-(RT-PKG-ETERNIA-LISTS-WORKSPACES-AND-REALMS-WITH-ONE-CALL).
+The snapshot frame (``SnapshotFrameBuild.frame``'s ``workspaces`` / ``active_workspace_id``
+and ``realms`` / ``active_realm_id`` / ``default_realm_id``) builds its rows here, and so do
+the calls (``serve_rpc/reads.py``): ``runtime.workspace.list`` / ``runtime.realm.list`` answer
+lean rows (:data:`WORKSPACE_LIST_FIELDS` / :data:`REALM_LIST_FIELDS`) with the same active and
+default ids, every item (a person has a handful, so there is no scope and no recent-5 cut),
+and ``runtime.workspace.get`` / ``runtime.realm.get`` one item's full frame row
+(RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 """
 
 from __future__ import annotations
@@ -22,11 +24,20 @@ from agent_runtime.store.workspaces import WorkspaceStore
 __layer__ = "lanes"
 
 __all__ = [
+    "REALM_LIST_FIELDS",
+    "WORKSPACE_LIST_FIELDS",
+    "read_realm",
     "read_realm_list",
+    "read_workspace",
     "read_workspace_list",
     "realm_list",
     "workspace_list",
 ]
+
+#: A lean ``runtime.workspace.list`` row: its id, name, realm and whether it is archived.
+WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived")
+#: A lean ``runtime.realm.list`` row: its id, name and whether it is archived.
+REALM_LIST_FIELDS = ("id", "name", "archived")
 
 
 def workspace_list(
@@ -64,22 +75,49 @@ def realm_list(
 
 
 def read_workspace_list() -> dict[str, Any]:
-    """The workspace list read on its own, from the stores the frame reads."""
+    """``{workspaces, active_workspace_id}``, lean: every workspace (archived too) as its
+    :data:`WORKSPACE_LIST_FIELDS`, with no roster read (the full row's agent counts need one)."""
 
     store = WorkspaceStore()
-    return workspace_list(
-        store.list_all(include_archived=True),
-        persona_instances=offered_persona_instances(),
-        active_id=store.active_id(),
-    )
+    return {
+        "workspaces": [
+            {"id": item.id, "name": item.name, "realm_id": item.realm_id, "archived": bool(item.archived)}
+            # MUTATION: list without the archived ones and
+            # test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id reddens (the archived one is gone).
+            for item in store.list_all(include_archived=True)
+        ],
+        "active_workspace_id": store.active_id(),
+    }
+
+
+def read_workspace(workspace_id: str) -> dict[str, Any] | None:
+    """One workspace's full row as the frame carries it; ``None`` when no workspace has that id."""
+
+    store = WorkspaceStore()
+    workspace = next((item for item in store.list_all(include_archived=True) if item.id == workspace_id), None)
+    if workspace is None:
+        return None
+    return workspace_summary(workspace, persona_instances=offered_persona_instances(), active_id=store.active_id())
 
 
 def read_realm_list() -> dict[str, Any]:
-    """The realm list read on its own, from the stores the frame reads."""
+    """``{realms, active_realm_id, default_realm_id}``, lean: every realm (archived too) as its
+    :data:`REALM_LIST_FIELDS`, with no sync-sidecar or workspace read."""
 
     store = RealmStore()
-    return realm_list(
-        store.list_all(include_archived=True),
-        workspaces=WorkspaceStore().list_all(include_archived=True),
-        active_id=store.active_id(),
-    )
+    realms = store.list_all(include_archived=True)
+    return {
+        "realms": [{"id": item.id, "name": item.name, "archived": bool(item.archived)} for item in realms],
+        "active_realm_id": store.active_id(),
+        "default_realm_id": default_realm_id(realms),
+    }
+
+
+def read_realm(realm_id: str) -> dict[str, Any] | None:
+    """One realm's full row as the frame carries it; ``None`` when no realm has that id."""
+
+    store = RealmStore()
+    realm = next((item for item in store.list_all(include_archived=True) if item.id == realm_id), None)
+    if realm is None:
+        return None
+    return realm_summary(realm, workspaces=WorkspaceStore().list_all(include_archived=True), active_id=store.active_id())
