@@ -236,7 +236,7 @@ OFFICE_SURFACE_PATCH_FIELDS: tuple[str, ...] = ("folders", "revision", "updated_
 
 
 #: One row of the core's ``agents`` list: the persona-catalog row
-#: ``snapshot.summaries._agent_summary`` builds, keyed by ``persona_id``
+#: ``persona_templates.rows._agent_summary`` builds, keyed by ``persona_id``
 #: (row RT-FU-ADDING-AN-AGENT-SENDS-EVERY-OPEN-ETERNIA-A-FULL-REFRESH, 2026-11-20).
 #:
 #: Since 03a63a0010 every authored agent gets a persona of its own, so an agent

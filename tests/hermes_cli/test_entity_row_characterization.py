@@ -513,32 +513,34 @@ def test_workspace_row_delegates_to_the_snapshot_builder(fixture_store, monkeypa
     """A sentinel the CLI cannot have computed itself proves the delegation —
     an assertion on VALUES alone would pass against a re-grown hand-roll."""
 
-    from agent_runtime import snapshot
+    from agent_runtime import store
+    from agent_runtime.store import rows
 
-    real = snapshot.workspace_summary
+    real = rows.workspace_summary
 
     def _tagged(workspace, **kwargs):
         row = real(workspace, **kwargs)
         row["name"] = "FROM-BUILDER"
         return row
 
-    # scope_activation reads the package lazily; summaries/sections hold the same object.
-    patch_where_bound(monkeypatch, snapshot, "workspace_summary", _tagged)
+    # scope_activation reads the module lazily; snapshot.sections holds the same object.
+    patch_where_bound(monkeypatch, store, "workspace_summary", _tagged)
     assert workspace_commands._workspace_row(fixture_store["workspace"])["name"] == "FROM-BUILDER"
 
 
 def test_realm_row_delegates_to_the_snapshot_builder(fixture_store, monkeypatch):
-    from agent_runtime import snapshot
+    from agent_runtime import store
+    from agent_runtime.store import rows
 
-    real = snapshot.realm_summary
+    real = rows.realm_summary
 
     def _tagged(realm, **kwargs):
         row = real(realm, **kwargs)
         row["name"] = "FROM-BUILDER"
         return row
 
-    # scope_activation reads the package lazily; summaries/sections hold the same object.
-    patch_where_bound(monkeypatch, snapshot, "realm_summary", _tagged)
+    # scope_activation reads the module lazily; snapshot.sections holds the same object.
+    patch_where_bound(monkeypatch, store, "realm_summary", _tagged)
     assert realm_commands._realm_row(fixture_store["realm"])["name"] == "FROM-BUILDER"
 
 

@@ -14,12 +14,12 @@ one predicate, ``persona_lifecycle.is_agent_copy``, serves the skip and
 ``agent_copy_delete._is_copy``.
 
 Killing mutations: drop ``or profile_name in copy_homes`` in
-``agent_runtime/snapshot/summaries.py::_available_persona_summary`` — the copy and
+``agent_runtime/persona_templates/rows.py::_available_persona_summary`` — the copy and
 duplicate tests go red; drop the ``based_on`` arm of ``is_agent_copy`` — the
 duplicate test goes red.
 """
 
-from agent_runtime import snapshot as snapshot_mod
+from agent_runtime.persona_templates import rows as template_rows
 
 _DIGEST = "0123456789abcdef01234567"
 
@@ -39,11 +39,11 @@ class _Agent:
 
 def _profiles(monkeypatch, templates, agents):
     monkeypatch.setattr(
-        snapshot_mod.summaries,
+        template_rows,
         "available_profile_templates",
         lambda: [_Template(name) for name in templates],
     )
-    return [row["hermes_profile"] for row in snapshot_mod._available_persona_summary(agents)]
+    return [row["hermes_profile"] for row in template_rows._available_persona_summary(agents)]
 
 
 def test_a_copys_home_is_not_listed_while_its_sources_profile_still_is(monkeypatch):

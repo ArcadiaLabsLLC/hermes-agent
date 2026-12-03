@@ -640,7 +640,7 @@ the roster — the same class of lie D10(ii) was filed for. Proven end to end in
 placement with `--skill` absent answers `inherited: true`, keeps
 `skill_overrides = None`, and resolves the just-written set; a pre-existing
 non-overridden instance follows it; an instance with its own overrides does not;
-and both `ensure_persisted_personas` and `snapshot._agent_summary` report the
+and both `ensure_persisted_personas` and `persona_templates.rows._agent_summary` report the
 write with zero read-side changes.
 
 **Absent is NEVER a write at this tier.** `--skill` keeps the tree's

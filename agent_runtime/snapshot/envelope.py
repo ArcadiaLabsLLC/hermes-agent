@@ -26,7 +26,7 @@ from agent_runtime.snapshot.warnings import (
     _parity_warnings,
     _redaction_observed,
 )
-from agent_runtime.snapshot.summaries import _safe_model_label, _safe_repo_scope_label
+from agent_runtime.persona_templates.rows import _safe_model_label, _safe_repo_scope_label
 
 __layer__ = "stores"
 

@@ -100,7 +100,7 @@
   "agent_runtime/skill_root_freshness.py|_REVALIDATION": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/skills_inventory.py|_CONTENT_HASH_CACHE": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot/build_log.py|_RECEIPT_PID": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/snapshot/summaries.py|_profile_persona_reconcile_tick": "seeded 2026-10-16 from the census; reason owed",
+  "agent_runtime/persona_templates/rows.py|_profile_persona_reconcile_tick": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_build_ledger.py|_next_token": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_build_ledger.py|_observed_any": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_build_ledger.py|_open": "seeded 2026-10-16 from the census; reason owed",

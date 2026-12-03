@@ -94,6 +94,9 @@ skills_pending           lanes   ``runtime.skills.pending.list/approve/reject`` 
                                  and ``runtime.skills.changes.list`` (applied changes)
 events_after             lanes   ``runtime.events.after`` (Lens/turn events after a durable
                                  cursor; ``agent_runtime/event_cursor.py``)
+reads                    lanes   ``runtime.persona.instance.list`` / ``runtime.persona.list`` /
+                                 ``runtime.workspace.list`` / ``runtime.realm.list`` (the
+                                 frame's lists, each its own call; never ``snapshot``)
 =======================  ======  ================================================
 
 Each verb family registers its handlers on import; the family import below is
@@ -163,6 +166,7 @@ from agent_runtime.serve_rpc import (
     lens_recipes,
     skills_pending,
     events_after,
+    reads,
 )
 from agent_runtime.serve_rpc.protocol import (
     DEFERRED,

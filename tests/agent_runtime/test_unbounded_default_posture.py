@@ -620,7 +620,7 @@ def test_agent_summary_reports_the_runtime_default_posture(tmp_path, monkeypatch
     which is exactly what a no-options preview would get wrong.
     """
 
-    from agent_runtime.snapshot import _agent_summary
+    from agent_runtime.persona_templates.rows import _agent_summary
 
     summary = _agent_summary(_persona(), include_tool_details=True)
 

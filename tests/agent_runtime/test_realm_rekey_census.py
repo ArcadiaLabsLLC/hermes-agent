@@ -547,7 +547,7 @@ def test_the_realm_row_and_one_event_say_which_ids_changed_and_when(tmp_path):
     -> the new realm's row is null, red; drop the ``realm.rekeyed`` event, or its row in the event contract registry -> the event list, red; show it on a
     server-bound realm -> the bound row, red; leave ``rekeyed_from`` out of the full row's keys -> KeyError, red."""
     from agent_runtime.scope_activation import realm_row
-    from agent_runtime.snapshot.summaries import realm_summary
+    from agent_runtime.store.rows import realm_summary
 
     realm, first, second, extra, _ = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
