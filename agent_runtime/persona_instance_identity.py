@@ -152,34 +152,6 @@ def identity_aliases_for_rows(rows: list[dict[str, Any]] | None) -> dict[str, st
     return aliases
 
 
-#: The most ids one ``runtime.persona.instance.resolve`` call resolves.
-MAX_RESOLVE_IDS = 200
-
-
-def resolve_persona_instance_ids(ids, *, instances=None) -> dict[str, str]:
-    """Each asked id -> its canonical id (itself when it has no alias): a lookup into the frame's ``identity_map``.
-
-    The map is :func:`identity_aliases_for_rows` -- the function the frame's
-    ``persona_rows`` phase calls -- over the three fields it reads, taken off the
-    roster the frame offers (*instances* defaults to it) without building each
-    agent's whole row (RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL).
-    """
-
-    if instances is None:
-        from .persona_assignments.roster import offered_persona_instances
-
-        instances = offered_persona_instances()
-    # MUTATION: pass ``[]`` (the registry alone) and test_an_id_resolves_as_the_frames_identity_map
-    # reddens: a live drifted row's alias is derived from the rows.
-    aliases = identity_aliases_for_rows(
-        [
-            {"persona_instance_id": instance.id, "persona_id": instance.persona_id, "mode": instance.mode}
-            for instance in instances
-        ]
-    )
-    return {instance_id: aliases.get(instance_id, instance_id) for instance_id in ids}
-
-
 def duplicate_persona_instance_groups(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     """Groups of live rows that alias to one canonical id — each group is a
     duplicate-agent-cards bug in waiting and a pending reconciler run."""
@@ -1030,7 +1002,5 @@ __all__ = [
     "duplicate_persona_instance_groups",
     "identity_aliases_for_rows",
     "load_persona_instance_aliases",
-    "MAX_RESOLVE_IDS",
     "reconcile_persona_instances",
-    "resolve_persona_instance_ids",
 ]

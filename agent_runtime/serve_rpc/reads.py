@@ -48,9 +48,9 @@ runtime.operator.channel.list    ``{channels: [{channel_id,                   ``
                                  — one per agent, so unscoped
 runtime.operator.channel.get     ``{channel}`` — the frame's channel row      ``operator_channels.listing.
 (``channel_id``)                                                              read_operator_channel``
-runtime.persona.instance.resolve ``{canonical: {id: canonical_id}}`` — each   ``persona_instance_identity.
-(``persona_instance_ids``)       asked id looked up in the frame's            resolve_persona_instance_ids``
-                                 ``identity_map`` (itself when no alias)
+runtime.persona.instance.resolve ``{canonical: {id: canonical_id}}`` — each   ``persona_assignments.
+(``persona_instance_ids``)       asked id looked up in the frame's            identity_lookup.
+                                 ``identity_map`` (itself when no alias)      resolve_persona_instance_ids``
 ================================ ============================================ ==========================================
 
 An unknown ``board_id`` / ``channel_id`` is ``not_found`` (4001). The honoured params
@@ -305,7 +305,7 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
 def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Each asked instance id -> its canonical id, looked up in the frame's ``identity_map``."""
 
-    from agent_runtime.persona_instance_identity import MAX_RESOLVE_IDS
+    from agent_runtime.persona_assignments.identity_lookup import MAX_RESOLVE_IDS
 
     method_name = "runtime.persona.instance.resolve"
     refused = _params_refused(rid, method_name, params)
@@ -318,7 +318,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
                    {"reason": "invalid_params", "param": "persona_instance_ids"})
 
     def read() -> dict:
-        from agent_runtime.persona_instance_identity import resolve_persona_instance_ids
+        from agent_runtime.persona_assignments.identity_lookup import resolve_persona_instance_ids
 
         return {"canonical": resolve_persona_instance_ids(ids)}
 
