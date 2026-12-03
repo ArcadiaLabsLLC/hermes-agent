@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from .. import history_controls
 from ..mission_chat_turns.reads import mission_chat_turn_records
 from .vocabulary import logical_persona_chat_client_message_id
 
@@ -12,11 +13,11 @@ __layer__ = "stores"
 def history_turn_records(db, session_id, raw_messages):
     visible = {_logical(row) for row in raw_messages if isinstance(row, dict)} - {None}
     records = mission_chat_turn_records(session_id=session_id)
-    if not callable(getattr(db, "archived_history_message_ids", None)) or not callable(getattr(db, "get_session", None)):
+    if not history_controls.is_store(db) or not callable(getattr(db, "get_session", None)):
         return records
-    tip = db.resolve_resume_session_id(session_id)
+    tip = history_controls.resume_tip(db, session_id)
     archived = {logical_persona_chat_client_message_id(value)
-                for value in db.archived_history_message_ids(tip)} - visible - {None}
+                for value in history_controls.archived_history_message_ids(db, tip)} - visible - {None}
     own = [row for row in records if row.get("client_message_id") not in archived]
     inherited = []
     for source in history_source_sessions(db, session_id):

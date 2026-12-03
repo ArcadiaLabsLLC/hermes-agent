@@ -8,7 +8,8 @@ from __future__ import annotations
 import json
 import time
 
-from hermes_state_history_controls import HistoryControlError
+from . import history_controls
+from .history_controls import HistoryControlError
 from .operator_checkpoints import _checkpoint_session, _operation_key
 from .operator_conversation import OperatorConversationRefused
 from .operator_history import _digest, _receipt_key, require_history_idle
@@ -26,7 +27,7 @@ def _latest_key(params):
 def prepare_redo_source(db, params, record):
     """Capture the native revision before Undo; publish no extra transcript."""
     history = record["plan"]["history"]
-    snapshot = db.history_control_snapshot(history["tip"])
+    snapshot = history_controls.history_control_snapshot(db, history["tip"])
     if snapshot["revision"] != history["revision"]:
         raise OperatorConversationRefused("history_changed")
     record["redo_source"] = {"snapshot": snapshot, "expires_at": time.time() + REDO_RETENTION_SECONDS}
@@ -88,15 +89,15 @@ def _completed_redo_source(db, params):
 
 def _eligible_redo_history_revision(db, params, record):
     history, snapshot = record["plan"]["history"], record["redo_source"]["snapshot"]
-    if db.resolve_resume_session_id(params["session_id"]) != history["tip"]:
+    if history_controls.resume_tip(db, params["session_id"]) != history["tip"]:
         raise OperatorConversationRefused("history_changed")
     try:
         if record["mode"] == "files":
-            if db.history_control_snapshot(history["tip"]) != snapshot:
+            if history_controls.history_control_snapshot(db, history["tip"]) != snapshot:
                 raise HistoryControlError("history_changed")
             revision = snapshot["revision"]
         else:
-            revision = db.preview_rewind_redo(history["tip"], snapshot, history["row_id"])
+            revision = history_controls.preview_rewind_redo(db, history["tip"], snapshot, history["row_id"])
     except HistoryControlError as exc:
         raise OperatorConversationRefused(exc.reason) from exc
     current = db.get_session(params["session_id"])
@@ -151,7 +152,7 @@ def restore_redo_history(db, params, record):
     result = {**inspection_identity(params, params.get("client_scope")), "action": "redo",
               "operation_id": params["operation_id"], "draft": "", "replayed": False,
               "result_session_id": params["session_id"], "affected_turns": plan["history"]["affected_turns"]}
-    db.redo_rewind(plan["history"]["tip"], snapshot=plan["snapshot"], boundary=plan["history"]["row_id"],
+    history_controls.redo_rewind(db, plan["history"]["tip"], snapshot=plan["snapshot"], boundary=plan["history"]["row_id"],
         expected_history_digest=plan["history"]["revision"],
         operation_receipt=(_receipt_key(params), json.dumps({"request_digest": record["request_digest"], "result": result})))
     record["history"] = result

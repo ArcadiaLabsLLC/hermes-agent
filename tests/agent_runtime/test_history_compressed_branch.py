@@ -3,9 +3,10 @@ from contextlib import closing
 
 import pytest
 
+from agent_runtime.history_controls import resume_tip
 from hermes_state import SessionDB
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
-from tests.hermes_state.test_composite_carrier_rewind import _carrier
+from tests.persistence_sqlite.conversation_store.test_composite_carrier_rewind import _carrier
 
 
 @pytest.mark.parametrize("compressed", [False, True])
@@ -26,7 +27,7 @@ def test_branch_preview_offers_compressed_lineage_and_refuses_compaction_carrier
         row_id = db.append_message(tip, "user", prompt)
         db.append_message(tip, "assistant", "Review complete")
         before = db.get_messages(tip)
-        assert db.resolve_resume_session_id(root) == tip
+        assert resume_tip(db, root) == tip
     reply = call("history.preview", {**target, "action": "branch", "row_id": row_id})
     if carrier:
         assert reply["error"]["data"]["reason"] == "target_requires_compaction_review"
@@ -59,4 +60,4 @@ def test_branch_apply_on_a_compressed_chat_copies_the_ancestor_turns(tmp_path, m
         assert [(m["role"], m["content"]) for m in db.get_messages(child)] == [
             ("user", "earlier work"), ("assistant", "earlier answer")]
         assert {sid: db.get_messages(sid) for sid in before} == before
-        assert db.resolve_resume_session_id(root) == "compressed-child"
+        assert resume_tip(db, root) == "compressed-child"

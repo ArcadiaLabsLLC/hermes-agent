@@ -25,7 +25,8 @@ from hermes_cli import plugins  # imported here so the chain installs the discov
 import hermes_cli.config  # imported here so the chain's home-config fixture finds it at setup
 import hermes_constants
 import hermes_state  # imported here so the chain's state-db fixture finds it at setup
-import hermes_state_wal
+import persistence.sqlite._holder  # imported here so the chain's store template finds it at setup
+import sqlite_support  # the WAL door (MOVES folds hermes_state_wal into it)
 import pm.shell  # imported here so the chain's bash-probe memo finds it at setup
 
 pytestmark = pytest.mark.gate
@@ -307,15 +308,19 @@ def test_bundled_plugin_modules_are_not_kept_when_switched_off(monkeypatch):
 
 @pytest.mark.skipif(sys.platform == "darwin", reason="macOS keeps synchronous=FULL (its btree floor is a subject)")
 def test_a_session_db_commits_without_fsync(tmp_path):
-    """``tests/_downstream/state_db_no_fsync.py``: a ``SessionDB`` the test opens runs ``PRAGMA synchronous=OFF``
+    """``tests/_downstream/state_db_no_fsync.py``: a store the test opens runs ``PRAGMA synchronous=OFF``
     (the test venv's SQLite forces journal_mode=DELETE, where every autocommitted statement is an fsync).
     Mutation: drop the ``_state_db_no_fsync`` re-export from ``conftest_plugin``."""
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_holder import raw_holder
 
-    db = hermes_state.SessionDB(db_path=tmp_path / "state.db")
+    store = open_persistence(profile_scope(home=tmp_path), eager=True)
     try:
-        assert db._conn.execute("PRAGMA synchronous").fetchone()[0] == 0
+        holder = raw_holder(store)
+        with holder._lock:
+            assert holder._conn.execute("PRAGMA synchronous").fetchone()[0] == 0
     finally:
-        db.close()
+        store.close()
 
 
 @pytest.mark.skipif(sys.platform == "darwin", reason="macOS keeps synchronous=FULL (its btree floor is a subject)")
@@ -337,11 +342,13 @@ def test_a_fresh_session_db_is_seeded_from_the_template(tmp_path):
     """``tests/_downstream/session_db_template.py``: a writer open of an absent ``state.db`` is
     seeded from the stripped template (its pins: ``tests/agent_runtime/test_session_db_template.py``).
     Mutation: drop the ``session_db_from_template`` re-export from ``conftest_plugin``."""
+    from persistence.sqlite._holder import StoreHolder
+    from persistence_assembly import open_persistence, profile_scope
     from tests._downstream import session_db_template
 
-    assert hermes_state.SessionDB._open_writer.__name__ == "seeded_open_writer"
-    hermes_state.SessionDB(db_path=tmp_path / "state.db").close()
-    hermes_state.SessionDB(db_path=tmp_path / "other" / "state.db").close()
+    assert StoreHolder._open_writer.__name__ == "seeded_open_writer"
+    for home in (tmp_path, tmp_path / "other"):
+        open_persistence(profile_scope(home=home), eager=True).close()
     assert session_db_template.BUILDS["count"] >= 1
 
 

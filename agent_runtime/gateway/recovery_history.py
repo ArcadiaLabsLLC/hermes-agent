@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 from agent_runtime.gateway.recovery_history_delivery import HistoryDeliveries
+from agent_runtime.history_controls import display_history_through
 
 _CHUNK_CHARS = 16384
 _PAGE_BYTES = 256 * 1024
@@ -92,7 +93,7 @@ def _project_history(server, session, position):
     with server._session_db(session) as db:
         if db is None:
             raise RuntimeError("History is unavailable")
-        history = db.display_history_through(position["session_key"], position["through_row"])
+        history = display_history_through(db, position["session_key"], position["through_row"])
     return server._history_to_messages(history, profile_home=session.get("profile_home"))
 
 

@@ -69,6 +69,8 @@ __all__ = [
     "session_db_list_row",
     "session_db_read_all",
     "session_db_resume_lineage_ids",
+    "is_session_store",
+    "session_store_holder",
     "session_list_columns_sql",
     "session_async_delivery_var",
     "session_chain_search_where",
@@ -111,13 +113,13 @@ def main_model_and_provider() -> tuple[str, str]:
 
 
 def session_chain_search_where(where_sql: str, id_needle: str, search_needle: str) -> tuple[str, list]:
-    """``hermes_state_sessions.SessionSessionsMixin._chain_search_where`` — upstream's stored session.list
+    """``persistence.sqlite.conversation._store.sessions._chain_search_where`` — upstream's stored session.list
     search rule (own id, forward compression chain, titles, punctuation-stripped), so the persona chat list
     (``agent_runtime/instance_history.py``) finds a chat exactly as upstream's list does."""
 
-    from hermes_state_sessions import SessionSessionsMixin
+    from persistence.sqlite.conversation._store.sessions import _chain_search_where
 
-    return SessionSessionsMixin._chain_search_where(where_sql, id_needle, search_needle)
+    return _chain_search_where(where_sql, id_needle, search_needle)
 
 
 def file_tool_path_for_task(filepath: str, task_id: str = "default"):
@@ -266,7 +268,7 @@ def cron_pools_present(scheduler: object) -> bool:
 #
 # ``agent_runtime.mcp_admission.transport`` reads seven private names across
 # four upstream modules; each is read here, at CALL time, so a stub on the
-# upstream module (``tools.mcp.client._servers``, ``tools.mcp_tool_loop.
+# upstream module (``tools.mcp.client._servers``, ``tools.mcp.loop.
 # _wait_for_server_session_ready``, …) still reaches it and a missing seam raises at the call
 # the caller already guards (fail CLOSED). One held widening row per name
 # (ruling Q7, ``upstream-footprint-ledger.md``).
@@ -306,19 +308,19 @@ def mcp_resolve_server_key(name: str) -> object:
 
 
 def mcp_wait_for_session(server: object, timeout: float) -> object:
-    """``tools.mcp_tool_loop._wait_for_server_session_ready`` — wait a bounded
+    """``tools.mcp.loop._wait_for_server_session_ready`` — wait a bounded
     moment for a nudged server's session. Held widening row: publish
     ``wait_for_server_session_ready``."""
-    from tools.mcp_tool_loop import _wait_for_server_session_ready
+    from tools.mcp.loop import _wait_for_server_session_ready
 
     return _wait_for_server_session_ready(server, timeout=timeout)
 
 
 def mcp_register_server_tools(name: str, server: object, config: dict) -> object:
-    """``tools.mcp_tool_registration._register_server_tools`` — re-register a
+    """``tools.mcp.registration._register_server_tools`` — re-register a
     connected server's tools under a run's filter (the ``tools/list_changed``
     nuke-and-repave). Held widening row: publish ``register_server_tools``."""
-    from tools.mcp_tool_registration import _register_server_tools
+    from tools.mcp.registration import _register_server_tools
 
     return _register_server_tools(name, server, config)
 # ── lane W3-B: the single-reader reaches, moved in (each a held widening row in
@@ -414,71 +416,96 @@ def strip_quotes(text: str) -> str:
     return _strip_quotes(text)
 
 
+def session_store_holder(store: object):
+    """``persistence.sqlite._backend.SQLiteStore.holder`` — the SQLite holder behind a store handle
+    (``persistence_assembly.open_persistence``'s ``Persistence``, its bound ``SQLiteStore``, or the
+    ``hermes_state.SessionDB`` stand-in, which keeps its handle as ``_store``), for the fork reads and
+    writes upstream's storage interface has no verb for. Read by ``history_controls.py`` and the
+    session doors below."""
+    from persistence.sqlite._backend import SQLiteStore
+    from persistence_assembly import Persistence
+
+    if not isinstance(store, (SQLiteStore, Persistence)):
+        store = getattr(store, "_store", None)
+        if not isinstance(store, (SQLiteStore, Persistence)):
+            raise RuntimeError("this needs an open session store handle")
+    if isinstance(store, Persistence):
+        store = store._bound_store()
+    return store.holder()
+
+
+def is_session_store(store: object) -> bool:
+    """Whether :func:`session_store_holder` reaches a holder behind *store* (a fake or absent store does not)."""
+    from persistence.sqlite._backend import SQLiteStore
+    from persistence_assembly import Persistence
+
+    if not isinstance(store, (SQLiteStore, Persistence)):
+        store = getattr(store, "_store", None)
+    return isinstance(store, (SQLiteStore, Persistence))
+
+
 def session_db_read_all(session_db: object, sql: str, params: object = ()) -> list:
-    """``hermes_state.SessionDB._read_all`` — upstream's pooled read connection, for
-    a fork read upstream has no public door for. Called through the class so W0-G6
-    sees the reach (owner ruling 2026-11-23: never ``getattr`` round a gate). Read by
+    """``StoreHolder._read_all`` — upstream's pooled read connection, for a fork read
+    upstream has no public door for. Read by
     ``persona_chat_history/history_rows.py::_session_rows_by_id`` and
     ``persona_chat_history/deliveries.py::chat_dispatch_deliveries``."""
-    from hermes_state import SessionDB
-
-    return SessionDB._read_all(session_db, sql, params)
+    return session_store_holder(session_db)._read_all(sql, params)
 
 
 def session_db_list_row(row: object) -> dict:
     """``hermes_state.SessionDB._list_row`` (a classmethod on ``SessionSessionsMixin``
     that reads the composed class's row shaper) — the shaping ``list_sessions_rich``
     applies; read by ``history_rows.py::_session_rows_by_id``."""
-    from hermes_state import SessionDB
+    from persistence.sqlite.conversation._store.sessions import _list_row
 
-    return SessionDB._list_row(row)
+    return _list_row(row)
 
 
 def session_db_resume_lineage_ids(session_db: object, session_id: str) -> list[str]:
-    """``hermes_state_messages.SessionMessagesMixin._resume_lineage_ids`` — the
+    """``persistence.sqlite.conversation._store.messages._resume_lineage_ids`` — the
     verified compression lineage a display resume loads; read by
     ``deliveries.py::chat_dispatch_deliveries``."""
-    from hermes_state_messages import SessionMessagesMixin
+    from persistence.sqlite.conversation._store.messages import _resume_lineage_ids
 
-    return SessionMessagesMixin._resume_lineage_ids(session_db, session_id)
+    return _resume_lineage_ids(session_store_holder(session_db), session_id)
 
 
 def session_list_columns_sql(alias: str = "s") -> str:
     """``list_sessions_rich``'s preview and ``last_active`` columns for a
-    ``sessions {alias}`` row (``hermes_state_common._sql_preview_raw`` /
+    ``sessions {alias}`` row (``persistence.sqlite.conversation._store.sql_common._sql_preview_raw`` /
     ``_sql_session_last_active``); read by ``history_rows.py::_session_rows_by_id``."""
-    from hermes_state_common import _sql_preview_raw, _sql_session_last_active
+    from persistence.sqlite.conversation._store.sql_common import _sql_preview_raw, _sql_session_last_active
 
     return f"{_sql_preview_raw(f'{alias}.id')}, {_sql_session_last_active(alias)} AS last_active"
 
 
 def non_continuation_child_filter(alias: str = "") -> str:
-    """``hermes_state_sessions.SessionSessionsMixin._NON_CONTINUATION_CHILD_FILTER_SQL``
+    """``persistence.sqlite.conversation._store.sessions._NON_CONTINUATION_CHILD_FILTER_SQL``
     for column prefix *alias* (``""``, ``"c."``) — upstream's one owner of "this
     child is NOT a compression continuation" (branch / delegate / reset forks,
     tool sessions; markers bound to the parent id). Every ``?`` in the clause
     binds the parent id. Read by
     ``agent_runtime/session_extensions.py::delete_compression_lineage``; upstream
-    2759f0fe97 keeps the constant, built by ``hermes_state_common._non_continuation_child_sql``."""
-    from hermes_state_sessions import SessionSessionsMixin
+    2759f0fe97 keeps the constant, built by ``_non_continuation_child_sql``."""
+    from persistence.sqlite.conversation._store.sessions import _NON_CONTINUATION_CHILD_FILTER_SQL
 
-    return SessionSessionsMixin._NON_CONTINUATION_CHILD_FILTER_SQL.format(alias=alias)
+    return _NON_CONTINUATION_CHILD_FILTER_SQL.format(alias=alias)
 
 
 def whisper_confident_text(segments, local_cfg: dict) -> str:
-    """``tools.transcription_local._join_confident_segments`` — upstream's silence-hallucination
+    """``speech.transcription.local._join_confident_segments`` — upstream's silence-hallucination
     gate over faster-whisper segments. Read by ``speech_service`` over the ONNX Whisper
     engine's segments (``speech_stt_engines.WhisperSegment``, the same three fields)."""
-    from tools.transcription_local import _join_confident_segments
+    from speech.transcription.local import _join_confident_segments
 
     return _join_confident_segments(segments, local_cfg)
 
 
 def piper_voice_for_config(tts_config: dict):
-    """``tools.tts_tool_local._load_piper_voice_for_config`` — upstream's Piper resolve + load
+    """``speech.synthesis.local._load_piper_voice_for_config`` — upstream's Piper resolve + load
     into the shared LRU slot the ``speak`` tool also reads. Read by ``speech_service`` with an
     explicit ``.onnx`` path. Returns ``(voice, piper_config)``."""
-    from tools.tts_tool_local import _load_piper_voice_for_config
+    from speech.synthesis.local import _load_piper_voice_for_config
 
     return _load_piper_voice_for_config(tts_config)
 

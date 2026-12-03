@@ -1,6 +1,7 @@
 """Turn-attributed changes and an exact, read-only combined undo preview."""
 from __future__ import annotations
 
+from . import history_controls
 from .operator_checkpoints import _checkpoint_session
 from .operator_conversation import OperatorConversationRefused
 from .operator_history import displayed_reply_boundary, _plan, _digest, require_history_idle
@@ -35,7 +36,7 @@ def operator_turn_changes(params):
     if not isinstance(turn, str) or not turn:
         raise OperatorConversationRefused("invalid_history_target")
     with operator_session_read(params) as (_, session):
-        displayed_reply_boundary(session.db, session.db.resolve_resume_session_id(params["session_id"]), client_message_id=turn)
+        displayed_reply_boundary(session.db, history_controls.resume_tip(session.db, params["session_id"]), client_message_id=turn)
         sources = _sources(session, params)
     try:
         with _checkpoint_session(params) as (identity, manager, workdir, _):

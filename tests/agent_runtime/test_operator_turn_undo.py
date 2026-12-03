@@ -2,6 +2,7 @@
 from contextlib import closing
 import pytest
 from hermes_state import SessionDB
+from persistence_assembly import open_persistence, profile_scope
 from agent.checkpoints.manager import CheckpointManager
 from agent_runtime.turn_checkpoints import TurnCheckpointRecorder
 from tests.agent_runtime.test_operator_conversation_attachment import fixture, call
@@ -18,9 +19,10 @@ def setup_turn(tmp_path, monkeypatch):
     (work / "package.json").write_text("{}")
     (work / "one.txt").write_text("before one\n")
     (work / "two.txt").write_text("before two\n")
+    with closing(open_persistence(profile_scope(home=tmp_path / "home"))) as store:
+        store.sessions.update_cwd(target["session_id"], str(work))
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
         db.clear_messages(target["session_id"])
-        db.update_session_cwd(target["session_id"], str(work))
         for turn in ("first", "second"):
             db.append_message(target["session_id"], "user", turn, platform_message_id=turn)
             db.append_message(target["session_id"], "assistant", "Done " + turn, platform_message_id=turn)
@@ -45,7 +47,7 @@ def messages(tmp_path, target):
 
 def test_checkpoint_contention_before_first_write_settles_without_a_send_fence(tmp_path, monkeypatch):
     from agent.checkpoints.manager import _resolve_checkpoint_base
-    from tools.checkpoint_pruning import store_lock
+    from agent.checkpoints.pruning import store_lock
     target, work, _manager, _, request = setup_turn(tmp_path, monkeypatch)
     original = CheckpointManager.restore_preview
 
@@ -105,7 +107,8 @@ def test_rotated_reply_keeps_its_turn_file_attribution(tmp_path, monkeypatch):
         original = db.get_messages(root)
         db.end_session(root, "compression")
         db.create_session("rotated", source="mission_chat", parent_session_id=root)
-        db.update_session_cwd("rotated", str(tmp_path / "work"))
+        with closing(open_persistence(profile_scope(home=tmp_path / "home"))) as store:
+            store.sessions.update_cwd("rotated", str(tmp_path / "work"))
         # The carried rows have the originals' bodies and timestamps but
         # the user copies have lost their platform ids, as in Neko's DB.
         for row in original:

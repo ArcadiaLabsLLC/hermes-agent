@@ -8,7 +8,7 @@ import json
 import re
 import uuid
 
-from . import chat_session_scope
+from . import chat_session_scope, history_controls
 from .chat_turn_reservations import unsettled_chat_receipts
 from .conversation_owner import require_session_owner
 from .locks import HarnessLockUnavailable, chat_history_admission_lock, chat_history_mutation_lock
@@ -79,7 +79,7 @@ def history_write_scope(params):
 
 def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     """Locate one completed turn in the same visible history that branch copies."""
-    from agent.context_compressor import user_originated_turn_view
+    from session_rules.turns import user_originated_turn_view
     from .persona_chat_history.vocabulary import logical_persona_chat_client_message_id
     from .turn_visibility import persisted_row_is_reply
 
@@ -112,19 +112,21 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
 
 
 def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=False, branch=False):
-    from agent.context_compressor import user_originated_turn_view, retryable_user_text
+    from session_rules.turns import retryable_user_text, user_originated_turn_view
     from .runtime_hud.envelopes import extract_runtime_context_envelope, extract_skill_preload_envelope
     from .persona_chat_history.text import _safe_display_body_text, _INTERNAL_SCAFFOLDING_MARKERS
     from .persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
-    tip = db.resolve_resume_session_id(session_id)
+    tip = history_controls.resume_tip(db, session_id)
     # A branch copies the whole visible history across native compressed ancestry
     # (branch-across-compressed-ancestry plan): it addresses and pins the lineage's
     # DISPLAY rows. Rewind stays on the tip's live rows, as it always has.
     lineage = dict(include_ancestors=True, include_compacted=True) if branch else {}
 
     def revision_of():
-        return db.branch_history_revision(session_id) if branch else db.history_control_revision(tip)
+        if branch:
+            return history_controls.branch_history_revision(db, session_id)
+        return history_controls.history_control_revision(db, tip)
 
     revision = revision_of()
     if after_reply:
@@ -245,10 +247,8 @@ def operator_history_origin(params):
 
 
 def apply_operator_history(params):
-    from hermes_state_history_controls import HistoryControlError
-    from hermes_state_errors import (SessionActiveWriteGuardError, SessionTurnLeaseLostError,
-                                    SessionCompressionInProgressError, CompressionSessionClosedError)
-    from hermes_state_rewind import RewindTargetUnavailableError
+    from persistence.sqlite._state.errors import (SessionActiveWriteGuardError, SessionTurnLeaseLostError,
+                                                  SessionCompressionInProgressError, CompressionSessionClosedError)
 
     key = _receipt_key(params)
     request_digest = _digest(params)
@@ -275,13 +275,8 @@ def apply_operator_history(params):
             with closing(db):
                 require_session_owner(db.get_session(params["session_id"]), params.get("client_scope"))
                 return _with_branch_entry(db, _apply_native(db, params, plan, config, title, key, request_digest))
-    except HistoryControlError as exc:
+    except history_controls.HistoryControlError as exc:
         raise OperatorConversationRefused(exc.reason) from exc
-    except RewindTargetUnavailableError as exc:
-        # The canonical rewind wraps writer ValueErrors. Preserve the pin's
-        # refusal, rather than reporting an unknown outcome after no write.
-        reason = exc.__cause__.reason if isinstance(exc.__cause__, HistoryControlError) else "target_unavailable"
-        raise OperatorConversationRefused(reason) from exc
     except (SessionActiveWriteGuardError, SessionTurnLeaseLostError, SessionCompressionInProgressError) as exc:
         raise OperatorConversationRefused("conversation_busy") from exc
     except CompressionSessionClosedError as exc:
@@ -303,12 +298,13 @@ def _apply_native(db, params, plan, config, title, key, request_digest):
                       mission_chat_root_id=child, history_source_session=params["session_id"])
     receipt = (key, json.dumps({"request_digest": request_digest, "result": result}))
     if plan["action"] == HistoryAction.BRANCH:
-        db.branch_before_message(params["session_id"], plan.get("boundary_row_id", plan["row_id"]),
+        history_controls.branch_before_message(db, params["session_id"], plan.get("boundary_row_id", plan["row_id"]),
             child_session_id=child,
             after_reply=plan["boundary"] == "after_reply",
             expected_history_digest=plan["revision"], operation_receipt=receipt,
             model_config=config, title=f"{title[:160]} · branch")
     else:
-        db.rewind_user_turn(plan["tip"], plan["ordinal"], require_retryable=True,
+        # Undo is upstream's pinned rewind; the payload digest and the receipt share its write.
+        history_controls.rewind_user_turn(db, plan["tip"], plan["ordinal"],
             expected_history_digest=plan["revision"], operation_receipt=receipt)
     return result

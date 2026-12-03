@@ -112,9 +112,11 @@ def _session_rows_by_id(db: Any, session_ids: list[str], *, project_tips: bool) 
         )
         sessions = [session_db_list_row(row) for row in rows]
         if project_tips:
-            from hermes_state_session_list import project_compression_tips
+            from persistence.sqlite.conversation._store.session_list import project_compression_tips
 
-            sessions = project_compression_tips(db, sessions, False)
+            from .._upstream_doors import session_store_holder
+
+            sessions = project_compression_tips(session_store_holder(db), sessions, False)
         for session in sessions:
             session["unread"] = db.session_unread(session)
         return sessions

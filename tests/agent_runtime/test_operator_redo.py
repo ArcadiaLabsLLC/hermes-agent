@@ -2,6 +2,7 @@
 from contextlib import closing
 import pytest
 
+from agent_runtime import history_controls
 from hermes_state import SessionDB
 from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_turn_undo import setup_turn, messages
@@ -45,7 +46,7 @@ def test_intervening_changes_refuse_before_writing(tmp_path, monkeypatch, change
             if change == "new_turn":
                 db.append_message(target["session_id"], "user", "another question")
             else:
-                db._execute_write(lambda conn: conn.execute(
+                history_controls.store_holder(db)._execute_write(lambda conn: conn.execute(
                     "UPDATE messages SET content = 'modified archive' WHERE session_id = ? AND active = 0",
                     (target["session_id"],)))
     before = messages(tmp_path, target)
@@ -65,7 +66,7 @@ def test_pruning_and_gc_cannot_expire_retained_backup(tmp_path, monkeypatch):
         manager.new_turn()
         (work / "unrelated.txt").write_text(str(i))
         assert manager.ensure_checkpoint(str(work))
-    from tools.checkpoint_maintenance import prune_checkpoints
+    from agent.checkpoints.maintenance import prune_checkpoints
     assert prune_checkpoints(delete_orphans=False)["errors"] == 0
     # Re-review ignores unrelated paths but still pins the affected ones.
     preview = call("redo.preview", target)
@@ -117,7 +118,7 @@ def test_crash_after_chat_commit_is_reconciled_without_replaying_files(tmp_path,
 
 def test_expiry_refuses_and_maintenance_releases_only_completed_lease(tmp_path, monkeypatch):
     import agent_runtime.operator_redo as redo
-    from tools.checkpoint_maintenance import prune_checkpoints
+    from agent.checkpoints.maintenance import prune_checkpoints
     from agent.checkpoints.manager import _store_path, _run_git
     _target, work, _, _, request = undone(tmp_path, monkeypatch)
     now = redo.time.time()

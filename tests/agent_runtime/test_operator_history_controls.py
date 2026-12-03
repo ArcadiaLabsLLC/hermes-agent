@@ -5,7 +5,8 @@ import json
 import pytest
 
 from hermes_state import SessionDB
-from hermes_state_history_controls import HistoryControlError
+from agent_runtime import history_controls
+from agent_runtime.history_controls import HistoryControlError
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
@@ -126,10 +127,11 @@ def test_native_branch_revision_pin_is_checked_inside_writer(tmp_path):
         db.create_session("source", source="mission_chat")
         db.append_message("source", "user", "original")
         row = db.get_messages("source")[0]
-        revision = db.branch_history_revision("source")
+        revision = history_controls.branch_history_revision(db, "source")
         db.append_message("source", "assistant", "late reply")
         with pytest.raises(HistoryControlError, match="history_changed"):
-            db.branch_before_message("source", row["id"], child_session_id="child", expected_history_digest=revision,
+            history_controls.branch_before_message(db, "source", row["id"], child_session_id="child",
+                expected_history_digest=revision,
                 operation_receipt=("receipt", "{}"), model_config={}, title="Branch")
         assert db.get_session("child") is None
         assert db.get_meta("receipt") is None
@@ -161,11 +163,14 @@ def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path,
 
 def test_rewind_writer_race_is_a_definite_refusal_with_no_archival(tmp_path, monkeypatch):
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
-    original = SessionDB.rewind_to_message
-    def competing_write(db, session_id, *args, **kwargs):
-        db.append_message(session_id, "user", "A concurrent writer")
-        return original(db, session_id, *args, **kwargs)
-    monkeypatch.setattr(SessionDB, "rewind_to_message", competing_write)
+    from persistence.sqlite.conversation._store import rewind as rewind_store
+    original = rewind_store.plan_user_turn_rewind
+    def competing_write(holder, session_id, *args, **kwargs):
+        plan = original(holder, session_id, *args, **kwargs)
+        with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as other:
+            other.append_message(session_id, "user", "A concurrent writer")  # between the plan and its write
+        return plan
+    monkeypatch.setattr(rewind_store, "plan_user_turn_rewind", competing_write)
     result = call("history.apply", request)
     assert result["error"]["data"]["reason"] == "history_changed"
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:

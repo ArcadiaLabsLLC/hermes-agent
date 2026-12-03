@@ -2,9 +2,10 @@
 
 SQLite cannot attach ``mode=ro`` to a WAL store when its ``-shm``/``-wal`` cannot be created, so the
 launcher's owner-chat import of another account's home failed "attempt to write a readonly
-database". ``hermes_state`` rebinds ``read_only_db_uri`` through the fork-owned
-``hermes_state_ro_snapshot`` (``# fork seam``); this drives UPSTREAM'S caller — ``cmd_sessions``
-→ ``SessionDB(read_only=True)`` → ``_connect_read_only`` — through the rebound builder.
+database". ``agent_runtime.read_only_snapshot`` rebinds the store reader's ``read_only_db_uri``
+(``persistence.sqlite._holder``) when ``agent_runtime`` is imported; this drives UPSTREAM'S caller —
+``cmd_sessions`` → ``open_persistence_reader`` → ``StoreHolder._connect_read_only`` — through the
+rebound builder.
 """
 
 import json
@@ -15,6 +16,7 @@ from argparse import Namespace
 
 import pytest
 
+import agent_runtime  # noqa: F401 -- installs the read-only snapshot seam, as every fork process does
 from hermes_cli import sessions_cmd
 
 pytestmark = pytest.mark.skipif(
@@ -64,28 +66,30 @@ def test_export_reads_a_store_in_an_unwritable_home(unwritable_home, capsys):
     assert sorted(p.name for p in unwritable_home.iterdir() if p.is_file()) == ["state.db"]
 
 
-def test_a_writable_home_keeps_upstreams_plain_read_only_uri(tmp_path):
-    import hermes_state
+def _reader_uri(db):
+    from persistence.sqlite import _holder
 
+    return _holder.read_only_db_uri(db)
+
+
+def test_a_writable_home_keeps_upstreams_plain_read_only_uri(tmp_path):
     db = tmp_path / "state.db"
     db.touch()
-    assert not hermes_state.read_only_db_uri(db).endswith("immutable=1")
+    assert not _reader_uri(db).endswith("immutable=1")
 
 
 def test_a_live_wal_keeps_the_plain_uri_even_when_unwritable(tmp_path):
-    import hermes_state
-
     db = tmp_path / "state.db"
     db.touch()
     (tmp_path / "state.db-wal").touch()
     tmp_path.chmod(stat.S_IRUSR | stat.S_IXUSR)
     try:
-        assert not hermes_state.read_only_db_uri(db).endswith("immutable=1")
+        assert not _reader_uri(db).endswith("immutable=1")
     finally:
         tmp_path.chmod(stat.S_IRWXU)
     (tmp_path / "state.db-wal").unlink()  # positive control: the same store, only the -wal gone
     tmp_path.chmod(stat.S_IRUSR | stat.S_IXUSR)
     try:
-        assert hermes_state.read_only_db_uri(db).endswith("immutable=1")
+        assert _reader_uri(db).endswith("immutable=1")
     finally:
         tmp_path.chmod(stat.S_IRWXU)

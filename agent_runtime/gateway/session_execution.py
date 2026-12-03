@@ -6,6 +6,8 @@ import json
 import threading
 from contextlib import nullcontext
 
+from agent_runtime.history_controls import update_meta
+
 _TERMINAL = frozenset({"complete", "interrupted", "error"})
 
 
@@ -43,7 +45,7 @@ def _store(session, record):
                     value["result"] = prior["result"]
             value["cancel_requested"] = bool(prior.get("cancel_requested") or record["cancel_requested"])
             return json.dumps(value, separators=(",", ":"))
-        return json.loads(db.update_meta("native_execution:" + record["id"], merge))
+        return json.loads(update_meta(db, "native_execution:" + record["id"], merge))
 
 
 def admit(session: dict, execution_id: str | None) -> None:
@@ -63,7 +65,7 @@ def admit(session: dict, execution_id: str | None) -> None:
             if raw is not None:
                 raise ValueError("Execution already admitted; recover its outcome instead of replaying it")
             return json.dumps(record, separators=(",", ":"))
-        db.update_meta(key, create)
+        update_meta(db, key, create)
     session["native_execution"] = record
 
 
@@ -122,12 +124,12 @@ def snapshot(session: dict, execution_id: str | None) -> dict | None:
     with server._session_db(session) as db:
         if db is None:
             raise RuntimeError("Execution storage is unavailable")
-        raw = db.get_meta("native_execution:" + execution_id)
+        raw = db.state_meta.get("native_execution:" + execution_id)
         if raw is None:
             return None
         record = json.loads(raw)
         key = str(session.get("session_key") or "")
-        if record["session_key"] != key and record["session_key"] not in db.get_compression_lineage(key):
+        if record["session_key"] != key and record["session_key"] not in db.lineage.lineage(key):
             raise ValueError("Execution belongs to another session")
     if record["status"] not in _TERMINAL:
         record["status"] = "unknown"

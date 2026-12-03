@@ -183,7 +183,7 @@ class _quiesced:
 
 def _apply_move(store: Any, instance_id: str, source: Any, target: Path, move: InstanceMove, *,
            per_profile: bool) -> InstanceMove:
-    from hermes_state_profile_repair import SessionLedgeredError
+    from persistence import SessionLedgered as SessionLedgeredError
 
     scope = scopes.ChatSessionScope(target, scopes.ChatHeadSource.INSTANCE_RECORDED)
     sink = scopes.open_chat_session_db(scope, access=scopes.SessionDbAccess.WRITE)

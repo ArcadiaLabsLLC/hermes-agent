@@ -63,7 +63,7 @@ def open_db(
         if synchronous_full:
             conn.execute("PRAGMA synchronous=FULL")
         if synchronous is not None:
-            from hermes_state_wal import _apply_synchronous_pragma
+            from sqlite_support import _apply_synchronous_pragma
 
             _apply_synchronous_pragma(conn, synchronous, db_label=db_label)
         if initialize is not None:

@@ -1647,8 +1647,10 @@ def _rows_to_conversation(holder: StoreHolder, rows, *, session_id: str, include
             msg["message_id"] = row["platform_message_id"]
         if row["observed"]:
             msg["observed"] = True
+        if row["finish_reason"]:  # fork: finish_reason on every role (the history controls read it off a user row)
+            msg["finish_reason"] = row["finish_reason"]
         if row["role"] == "assistant":
-            msg.update((col, row[col]) for col in ("finish_reason", "reasoning") if row[col])
+            msg.update((col, row[col]) for col in ("reasoning",) if row[col])  # fork: finish_reason set above
             if row["reasoning_content"] is not None:
                 msg["reasoning_content"] = row["reasoning_content"]
             msg.update(

@@ -826,7 +826,7 @@ def _has_sessions_table(db_path: Path) -> bool:
     """Read-only probe; a probe that cannot answer (busy, unreadable) says yes and the open decides."""
     import sqlite3
 
-    from hermes_state_holders import read_only_db_uri
+    from sqlite_support import read_only_db_uri
 
     try:
         conn = sqlite3.connect(read_only_db_uri(db_path), uri=True, timeout=1.0)

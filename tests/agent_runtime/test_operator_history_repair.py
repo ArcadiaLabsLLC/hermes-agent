@@ -5,7 +5,10 @@ import threading
 from dataclasses import replace
 import pytest
 from hermes_state import SessionDB
-from hermes_state_errors import SessionActiveWriteGuardError, SessionTurnLeaseLostError, SessionCompressionInProgressError
+from agent_runtime import history_controls
+from persistence.sqlite._state.errors import (
+    SessionActiveWriteGuardError, SessionCompressionInProgressError, SessionTurnLeaseLostError,
+)
 from tests.agent_runtime.test_operator_history_controls import setup
 from tests.agent_runtime.test_operator_conversation_attachment import call
 
@@ -17,7 +20,7 @@ def test_native_write_guards_are_definite_refusals(tmp_path, monkeypatch, action
     method = "branch_before_message" if action == "branch" else "rewind_user_turn"
     def refuse(*a, **kw):
         raise error("active writer")
-    monkeypatch.setattr(SessionDB, method, refuse)
+    monkeypatch.setattr(history_controls, method, refuse)
     result = call("history.apply", request)
     assert result["error"]["code"] == 4090
     assert result["error"]["data"]["reason"] == "conversation_busy"
@@ -27,13 +30,15 @@ def test_native_write_guards_are_definite_refusals(tmp_path, monkeypatch, action
 
 def test_in_place_rewind_writer_race_has_no_alternation_or_missing_row_escape(tmp_path, monkeypatch):
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
-    original = SessionDB.rewind_to_message
-    def changed_content(db, session_id, *a, **kw):
+    from persistence.sqlite.conversation._store import rewind as rewind_store
+    original = rewind_store.plan_user_turn_rewind
+    def changed_content(holder, session_id, *a, **kw):
+        plan = original(holder, session_id, *a, **kw)
         # Same count, roles and target ID. Only the revision pin can reject it.
-        db._conn.execute("UPDATE messages SET content = ? WHERE id = ?", ("edited concurrently", before[2]["id"]))
-        db._conn.commit()
-        return original(db, session_id, *a, **kw)
-    monkeypatch.setattr(SessionDB, "rewind_to_message", changed_content)
+        holder._execute_write(lambda conn: conn.execute(
+            "UPDATE messages SET content = ? WHERE id = ?", ("edited concurrently", before[2]["id"])))
+        return plan
+    monkeypatch.setattr(rewind_store, "plan_user_turn_rewind", changed_content)
     result = call("history.apply", request)
     assert result["error"]["data"]["reason"] == "history_changed", result
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:

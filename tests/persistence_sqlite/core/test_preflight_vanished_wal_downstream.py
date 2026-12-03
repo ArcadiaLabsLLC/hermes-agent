@@ -1,6 +1,6 @@
 """The writer preflight does not call a vanished WAL sidecar read-only (D3.02 = L4.05).
 
-``hermes_state_repair.preflight_db_writability`` lists the sidecars that are files, then asks
+``persistence.sqlite._state.repair.preflight_db_writability`` lists the sidecars that are files, then asks
 ``os.access`` of each. SQLite unlinks ``state.db-wal`` / ``-shm`` when the last connection to a
 WAL database closes, and ``os.access`` is False for a missing path, so a sidecar that vanished
 between the listing and the check raised ``state.db is not writable: file ...-wal is
@@ -9,9 +9,10 @@ read-only`` — the message the 2026-10-01 observer saw while a native reader ca
 The race is made deterministic: the first ``os.access`` call on the ``-wal`` path unlinks it
 and then asks the real ``os.access``.
 
-Mutation: delete the fork's ``if not is_dir and not p.exists(): continue`` guard in
-``preflight_db_writability`` -> ``test_a_wal_unlinked_after_the_listing_is_not_a_permission_error``
-raises ``OperationalError ... -wal is read-only``.
+Upstream's ``_rw_or_vanished`` (v0.23.6) answers a vanished sidecar as fine, so the fork's guard
+was dropped at the v0.23.6 merge. Mutation: make ``_rw_or_vanished`` return ``os.access(p, mode)``
+alone -> ``test_a_wal_unlinked_after_the_listing_is_not_a_permission_error`` raises
+``OperationalError ... -wal is read-only``.
 """
 
 from __future__ import annotations
@@ -22,8 +23,8 @@ import stat
 
 import pytest
 
-import hermes_state_repair
-from hermes_state_repair import preflight_db_writability
+from persistence.sqlite._state import repair as hermes_state_repair
+from persistence.sqlite._state.repair import preflight_db_writability
 
 
 def _db_with_wal(tmp_path):

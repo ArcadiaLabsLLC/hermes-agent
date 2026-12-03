@@ -1,4 +1,4 @@
-"""SessionDB opens its connections with ``PRAGMA synchronous=OFF`` under test (suite-speed, lane r-state).
+"""The store opens its connections with ``PRAGMA synchronous=OFF`` under test (suite-speed, lane r-state).
 
 The test venv's SQLite (3.50.4) carries the WAL-reset bug, so ``hermes_state`` runs every
 store in ``journal_mode=DELETE``; ``SessionDB``'s writer connection is ``isolation_level=None``,
@@ -13,12 +13,12 @@ can observe one, so every assertion keeps its meaning; what a test CAN read is t
 ``PRAGMA synchronous`` value, so the level is set right after ``sqlite3.connect`` and before
 ``apply_database_pragmas``: a test that configures ``database.synchronous`` still gets its
 level on the connection. macOS is left alone (``_enforce_macos_synchronous_full`` is a
-subject there). Scope: connections ``hermes_state`` opens through ``_connect_tracked_db``
-(writer, read pool, repair), and every connection a store hands to the shared door
+subject there). Scope: connections ``persistence.sqlite._holder.StoreHolder`` opens through
+``_connect_tracked_db`` (writer, read pool, repair), and every connection a store hands to the shared door
 ``sqlite_support.apply_wal_with_fallback`` (h1-setup: the API server's run-idempotency store
 paid 0.2 s of fsyncs per ``APIServerAdapter``, 7.2 s of ``test_session_api.py``'s setup; the
 level is set before the door runs, so a configured ``database.synchronous`` still wins; the
-door's own subject, ``tests/hermes_state``, keeps the bare door). Raw
+door's own subject, ``tests/persistence_sqlite/core``, keeps the bare door). Raw
 ``sqlite3.connect`` calls in tests are untouched.
 """
 
@@ -29,6 +29,9 @@ import sys
 from pathlib import Path
 
 import pytest
+
+#: The store's connections open through this module's ``_connect_tracked_db`` (``StoreHolder``).
+_HOLDER_MODULE = "persistence.sqlite._holder"
 
 #: What the sandbox sets; the chain contract pins it.
 TEST_SYNCHRONOUS_LEVEL = 0
@@ -61,20 +64,18 @@ def _no_fsync_door(original):
 def _state_db_no_fsync(request, monkeypatch):
     if sys.platform == "darwin":
         return
-    hermes_state = sys.modules.get("hermes_state")
-    if hermes_state is not None:
-        original = getattr(hermes_state, "_connect_tracked_db", None)
+    holder = sys.modules.get(_HOLDER_MODULE)
+    if holder is not None:
+        original = getattr(holder, "_connect_tracked_db", None)
         if original is not None and getattr(original, "__wrapped__", None) is None:
-            monkeypatch.setattr(hermes_state, "_connect_tracked_db", _no_fsync(original))
+            monkeypatch.setattr(holder, "_connect_tracked_db", _no_fsync(original))
     # The other stores (run idempotency, response store, kanban, discord recovery, dispatch) open a
     # raw ``sqlite3.connect`` and pass it through the shared door; each looks the door up at call time.
-    # ``tests/hermes_state`` is the door's subject: its WAL tests trace the statements the door emits.
-    if Path(str(request.node.path)).parent.name == "hermes_state":
+    # ``tests/persistence_sqlite/core`` is the door's subject: its WAL tests trace the statements the door emits.
+    if Path(str(request.node.path)).parent.match("persistence_sqlite/core"):
         return
-    wal = sys.modules.get("hermes_state_wal")
+    wal = sys.modules.get("sqlite_support")
     door = getattr(wal, "apply_wal_with_fallback", None) if wal is not None else None
     if door is not None and getattr(door, "__wrapped__", None) is None:
         wrapped = _no_fsync_door(door)
         monkeypatch.setattr(wal, "apply_wal_with_fallback", wrapped)
-        if hermes_state is not None and getattr(hermes_state, "apply_wal_with_fallback", None) is door:
-            monkeypatch.setattr(hermes_state, "apply_wal_with_fallback", wrapped)

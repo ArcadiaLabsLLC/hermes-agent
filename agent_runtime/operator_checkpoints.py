@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-from . import paths
+from . import history_controls, paths
 from .config import load_agent_runtime_config
 from .checkpoint_config import checkpoint_configuration
 from .models import apply_instance_model_overrides
@@ -34,7 +34,7 @@ def _checkpoint_session(params, *, receipt_only=False):
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
-        tip = session.db.resolve_resume_session_id(params["session_id"])
+        tip = history_controls.resume_tip(session.db, params["session_id"])
         current = session.db.get_session(tip) or session.row
         identity = inspection_identity(params, session.owner)
         with persona_profile_context(binding, runtime_root=paths.store_root()), chat_root_session_key_scope(params["session_id"]):
@@ -98,7 +98,7 @@ def restore_operator_checkpoint(params):
             operation_key = _operation_key(identity, workdir, operation)
             previous = pending_history_operation(params["session_id"])
             fence_history_operation(params["session_id"], operation, action="restore", workspace=workdir)
-            from tools.checkpoint_pruning import CheckpointStoreBusy
+            from agent.checkpoints.pruning import CheckpointStoreBusy
             try:
                 result = manager.restore_preview(workdir, params.get("checkpoint"), revision=params.get("revision"),
                     selected_paths=selected, operation_id=operation_key)
