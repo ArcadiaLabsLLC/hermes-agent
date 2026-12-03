@@ -1,4 +1,4 @@
-"""``runtime.default_model.set`` — the serve profile's runtime default pair.
+"""``runtime.default_model.set`` / ``.get`` — the serve profile's runtime default pair.
 
 A translation shim over :func:`agent_runtime.runtime_default_model.set_runtime_default_model`,
 which owns the validation (upstream ``switch_model``), the write (upstream
@@ -10,13 +10,19 @@ label carried on the event). Result: ``{contract, ok, changed, profile, provider
 model, api_mode, previous: {provider, model}, warning}``. A refusal is an error
 frame whose ``data.reason`` is one of
 :data:`~agent_runtime.runtime_default_model.DEFAULT_MODEL_REFUSAL_REASONS`.
+
+``runtime.default_model.get`` (tier read, no params) answers
+:func:`~agent_runtime.runtime_default_model.read_runtime_default_model` on the
+read lane: ``{contract, ok, profile, model, provider, api_mode, model_source,
+provider_source}`` — the snapshot frame's ``runtime_default`` block plus the
+``contract`` / ``ok`` / ``profile`` stamps ``set`` answers with.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
 from agent_runtime.serve_rpc.params import _text_param
 from agent_runtime.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -24,6 +30,7 @@ from agent_runtime.serve_rpc.protocol import (
     ERR_INVALID_PARAMS,
     RpcContext,
     defer_or_inline,
+    defer_read,
     err,
     ok,
 )
@@ -33,6 +40,7 @@ __layer__ = "lanes"
 
 __all__ = [
     "DEFAULT_MODEL_CONTRACT",
+    "_runtime_default_model_get",
     "_runtime_default_model_set",
 ]
 
@@ -40,6 +48,7 @@ __all__ = [
 DEFAULT_MODEL_CONTRACT = 1
 
 METHOD_NAME = "runtime.default_model.set"
+READ_METHOD_NAME = "runtime.default_model.get"
 
 #: refusal reason -> JSON-RPC error code. Params and a pick upstream rejects are
 #: the caller's to fix; a managed, unreadable or shadowed config is a state
@@ -88,3 +97,24 @@ def _runtime_default_model_set(rid: Any, params: dict, context: RpcContext | Non
     if model is None:
         return err(rid, ERR_INVALID_PARAMS, f"{METHOD_NAME} refused: model_required", {"reason": "model_required"})
     return defer_or_inline(rid, METHOD_NAME, context, lambda: _default_model_answer(rid, provider, model, requested_by))
+
+
+@method(READ_METHOD_NAME, tier=TIER_READ)
+def _runtime_default_model_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """The serve profile's resolved runtime default, as the snapshot frame's ``runtime_default`` block. No params."""
+
+    def answer() -> dict:
+        from agent_runtime.runtime_default_model import read_runtime_default_model
+
+        try:
+            block = read_runtime_default_model()
+        except Exception as exc:  # class name only, never the message (a config path rides it)
+            return err(
+                rid,
+                ERR_HANDLER_FAILED,
+                f"{READ_METHOD_NAME} failed",
+                {"reason": "handler_failed", "method": READ_METHOD_NAME, "error_class": type(exc).__name__},
+            )
+        return ok(rid, {"contract": DEFAULT_MODEL_CONTRACT, **block})
+
+    return defer_read(rid, READ_METHOD_NAME, context, answer)

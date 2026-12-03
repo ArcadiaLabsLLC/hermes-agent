@@ -1,4 +1,4 @@
-"""``runtime.default_model.set`` and the envelope's CLI-profile report.
+"""``runtime.default_model.set`` / ``.get`` and the envelope's CLI-profile report.
 
 ``switch_model`` is faked (it can reach a provider catalog); ``save_config``,
 ``load_config`` and the event log are the real ones, against the hermetic home.
@@ -10,10 +10,12 @@ import json
 
 import pytest
 
+from agent_runtime.call_authorization import STDIO_OWNER
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.events import EventLog
 from agent_runtime.serve_rpc import default_model as family
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
+from agent_runtime.serve_rpc import handle_request
+from agent_runtime.serve_rpc.protocol import DEFERRED, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext
 from hermes_cli.config import get_config_path, read_user_config_raw
 from hermes_cli.model_switch import ModelSwitchResult
 
@@ -308,3 +310,83 @@ def test_the_reconcile_never_raises(monkeypatch):
 
     monkeypatch.setattr(rdm, "_signed_in_providers", unreadable_status)
     assert rdm.reconcile_default_model_at_start() is None
+
+
+# ── runtime.default_model.get ────────────────────────────────────────────────
+#
+# The frame-equality pin is ``test_runtime_default_authority.py::test_default_model_get_answers_the_frames_block``.
+
+
+def _get(context: RpcContext | None = None) -> dict:
+    request = {"jsonrpc": "2.0", "id": "g1", "method": "runtime.default_model.get", "params": {}}
+    return handle_request(request, context or RpcContext(caller=STDIO_OWNER))
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        (
+            {"model": {"default": "gpt-6-luna", "provider": "openai-codex"}},
+            {"model": "gpt-6-luna", "provider": "openai-codex", "model_source": "model.default",
+             "provider_source": "model.provider"},
+        ),
+        (
+            {"model": {"default": "gpt-6-luna", "provider": "openai-codex"},
+             "agent_runtime": {"default_model": "pinned-model"}},
+            {"model": "pinned-model", "provider": "openai-codex", "model_source": "agent_runtime.default_model",
+             "provider_source": "model.provider"},
+        ),
+        ({}, {"model": None, "provider": None}),
+        ({"model": {"default": "not a label; rm -rf", "provider": "openai-codex"}},
+         {"model": None, "provider": "openai-codex"}),
+    ],
+    ids=["configured", "runtime_pin_wins", "nothing_set", "unsafe_label_is_null"],
+)
+def test_get_answers_the_resolved_runtime_default(config, expected):
+    _write_config(config)
+
+    result = _get()["result"]
+
+    assert result["contract"] == family.DEFAULT_MODEL_CONTRACT
+    assert result["ok"] is True
+    assert set(result) == {"contract", "ok", "profile", "model", "provider", "api_mode", "model_source",
+                           "provider_source"}
+    assert {key: result[key] for key in expected} == expected
+    assert _events() == []
+
+
+def test_get_reads_back_what_set_wrote_for_the_same_profile(accepted_switch, monkeypatch):
+    # A serve pinned to a named profile (live: HERMES_PROFILE=base), not the default one.
+    monkeypatch.setenv("HERMES_PROFILE", "base")
+    _write_config({"model": {"default": "gpt-5.6-luna", "provider": "openai-codex"}})
+
+    written = family._runtime_default_model_set(1, {"provider": "openai-codex", "model": "gpt-6-luna"})["result"]
+    read = _get()["result"]
+
+    assert (read["provider"], read["model"], read["profile"]) == ("openai-codex", "gpt-6-luna", "base")
+    assert (read["provider"], read["model"], read["profile"]) == (
+        written["provider"], written["model"], written["profile"])
+
+
+def test_get_runs_on_the_read_lane_when_the_transport_has_one():
+    _write_config({"model": {"default": "gpt-6-luna", "provider": "openai-codex"}})
+    builds: list = []
+
+    frame = _get(RpcContext(caller=STDIO_OWNER, spawn_reply=lambda build: builds.append(build) or True))
+
+    assert frame is DEFERRED
+    assert builds.pop()()["result"]["model"] == "gpt-6-luna"
+
+
+def test_an_unreadable_config_fails_with_the_class_name_only(monkeypatch):
+    def unreadable():
+        raise OSError("/secret/path/config.yaml is unreadable")
+
+    monkeypatch.setattr("agent_runtime.config.load_agent_runtime_config", unreadable)
+
+    frame = _get()
+
+    assert frame["error"]["code"] == ERR_HANDLER_FAILED
+    assert frame["error"]["data"] == {"reason": "handler_failed", "method": "runtime.default_model.get",
+                                      "error_class": "OSError"}
+    assert "/secret/path" not in json.dumps(frame)
