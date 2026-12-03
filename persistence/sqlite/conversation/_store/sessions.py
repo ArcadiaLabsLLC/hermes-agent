@@ -1402,7 +1402,7 @@ def list_sessions_rich(
                 {select_head}{_sql_session_last_active("s")} AS last_active
                 {from_sessions}
                 {where_sql}
-                ORDER BY s.started_at DESC
+                ORDER BY s.started_at DESC, s.id DESC  -- fork: deterministic on a started_at tie (upstream #53811)
                 LIMIT ? OFFSET ?
             """
         params.extend([limit, offset])
@@ -1430,7 +1430,7 @@ def list_sessions_rich(
                 {select_head}{_sql_session_last_active("s")} AS last_active
                 {from_sessions}
                 {pinned_where}
-                ORDER BY s.started_at DESC
+                ORDER BY s.started_at DESC, s.id DESC  -- fork: deterministic on a started_at tie (upstream #53811)
             """
         for row in holder._read_all(pinned_query, pinned_params):
             s = _list_row(row)

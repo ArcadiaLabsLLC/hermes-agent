@@ -6,7 +6,7 @@ import sqlite3
 from typing import Any
 
 from gateway.hosted_room_discussion import DiscussionPolicyError, DiscussionReconstructionError, DiscussionValidationError
-from gateway.hosted_room_driver import DriverStateError
+from persistence.gateway.hosted_rooms import DriverStateError
 from gateway.hosted_rooms import HostedRoomError
 
 from .contract import CONTRACT_VERSION, METHODS, PREFIX, contract_descriptor, validate_params
