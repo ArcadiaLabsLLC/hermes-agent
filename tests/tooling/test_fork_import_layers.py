@@ -16,6 +16,13 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
 * No harness part imports ``hermes_cli.harness`` (grandfathered sites shrink).
 * No fork module imports a ``_private`` name from an upstream module (the
   second-door rule made mechanical; grandfathered sites shrink).
+* The runtime's packages only import DOWNWARD through the plan's §5.1 domain
+  layers, function-body imports counted and ``TYPE_CHECKING`` left out
+  (``scripts/god_file_domain_layers.py``; row
+  ``RT-PKG-THE-RUNTIMES-PACKAGES-ONLY-IMPORT-DOWNWARD-COUNTING-LATE-IMPORTS``):
+  today's upward sites are counted per ``importer|target package`` under
+  ``domain_upward`` and the count is exact, so a removed site leaves the
+  baseline in the same commit.
 
 Baseline: ``tests/fixtures/import_layers_grandfathered.json``.
 """
@@ -26,7 +33,9 @@ import sys
 
 import pytest
 
+from scripts import god_file_domain_layers as domain
 from scripts import god_file_probe as probe
+from tests._fork_scope import is_fork_authored
 
 pytestmark = pytest.mark.gate
 
@@ -52,6 +61,70 @@ def test_no_new_site(census, key):
 def test_a_fixed_site_loses_its_row(census, key):
     drift = _arm(census, key)
     assert not drift.stale, "delete these rows — the site is gone:\n" + drift.render()
+
+
+@pytest.fixture(scope="module")
+def domain_sites() -> dict[str, list[int]]:
+    return probe.domain_census()
+
+
+def _fork_written(sites: dict[str, list[int]], rows: list[str]) -> list[str]:
+    """The rows whose importer lines the fork wrote (``tests/_fork_scope``): the walk reads fork
+    production files only, so this keeps every row today and drops a demonstrably upstream line."""
+    def key(row: str) -> str:
+        return row.split(": ", 1)[0]
+    return [row for row in rows if any(is_fork_authored(key(row).split("|", 1)[0], n) for n in sites.get(key(row), []))]
+
+
+def test_no_new_upward_domain_import(domain_sites):
+    drift = probe.domain_drift(domain.counts(domain_sites), probe.domain_fixture())
+    reached = _fork_written(domain_sites, drift.new + drift.grew)
+    assert not reached, (
+        "new upward imports between the runtime's layers (plan §5.1) — move the code down, publish an "
+        "event or return a result; never add a row:\n" + drift.render()
+    )
+
+
+def test_a_removed_upward_domain_import_leaves_the_baseline(domain_sites):
+    drift = probe.domain_drift(domain.counts(domain_sites), probe.domain_fixture())
+    assert not drift.stale, (
+        "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
+        + drift.render()
+    )
+
+
+def test_the_domain_arm_reads_function_body_imports_and_skips_type_checking():
+    """Positive control: a store's late import of the transport and of the read model is upward, a
+    ``TYPE_CHECKING`` import is not, the §4 rule reds transport -> ``snapshot`` but not -> ``stream``,
+    an unnamed runtime module is a domain, and L5 imports anything."""
+    import ast
+
+    sources = {
+        "agent_runtime/board_store/rows.py": (
+            "from typing import TYPE_CHECKING\n"
+            "from agent_runtime import paths\n"
+            "if TYPE_CHECKING:\n    from agent_runtime.serve_rpc import registry\n"
+            "def row():\n    from agent_runtime.snapshot.boards import summary\n"
+            "    import agent_runtime.serve_rpc.events\n"
+        ),
+        "agent_runtime/serve_rpc/reads.py": (
+            "def read():\n    from ..snapshot import details\n    from ..stream import hub\n"
+            "    from agent_runtime import store\n"
+        ),
+        "agent_runtime/chat_turn.py": "def turn():\n    from hermes_cli.harness_parts.persona import chat_request\n",
+        "agent_runtime/snapshot/build.py": "from agent_runtime.snapshot import sections\n",
+        "hermes_cli/harness_parts/serve/boot.py": "from agent_runtime.serve_rpc import registry\n",
+    }
+    trees = {path: ast.parse(text) for path, text in sources.items()}
+    sites = domain.census(sorted(trees), trees.get, probe.module_name, probe._resolve_from)
+    assert sites == {
+        "agent_runtime/board_store/rows.py|agent_runtime.serve_rpc": [7],
+        "agent_runtime/board_store/rows.py|agent_runtime.snapshot": [6],
+        "agent_runtime/chat_turn.py|hermes_cli.harness_parts": [2],
+        "agent_runtime/serve_rpc/reads.py|agent_runtime.snapshot": [2],
+    }
+    assert domain.compare({"a|b": 2}, {"a|b": 3}) == ([], [], ["a|b: 3 -> 2"])
+    assert domain.compare({"a|b": 3, "c|d": 1}, {"a|b": 2}) == (["c|d"], ["a|b: 2 -> 3"], [])
 
 
 def test_the_attribute_arm_sees_an_alias_a_package_member_and_a_class_but_not_a_fork_module():
