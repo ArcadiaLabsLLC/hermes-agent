@@ -362,7 +362,7 @@ boot job that drives it (`agent_runtime/stream/session.py::stream_frames`) — b
 watermark and the stream tails from exactly that offset
 (`agent_runtime/snapshot/build.py::build_snapshot`). Roles:
 `BUILD_ROLE_LED` / `RODE` / `SHARED_NEXT` / `CACHE` / `REUSED`
-(`snapshot/receipts.py:176-205`).
+(`snapshot/receipts.py:136-165`).
 
 `agent_runtime/demote_core_reuse.py` adds a second, *sequential* saving: one
 demote build's core reused by the next demote build **at the same event offset**.
@@ -383,7 +383,7 @@ snapshot_build_core role=%s caller=%s generation=%s build_ms=%s offset=%s sectio
 receipt and a serve's `agent.log`. `sections_top` is the three most expensive
 sections as `name:ms`, sorted cost-descending then by name, so consecutive boots
 of the same shape print the same string and a diff means the shape moved
-(`snapshot/receipts.py:254`). A sibling receipt splits the misleading `agents_readiness`
+(`snapshot/receipts.py::_sections_top`). A sibling receipt splits the misleading `agents_readiness`
 number into its two halves: `snapshot_agents_readiness walk_ms=%d
 tool_visibility_ms=%d walked=%d pid=%d` (`snapshot/build_log.py:88`). The often-quoted numbers for
 that split — 4,001 ms first build (3,054 tool visibility / 947 walk) against
