@@ -1,8 +1,8 @@
 {
   "measured_at": "2026-12-03",
   "base": "a6d60eda2a",
-  "files": 240,
-  "deleted_lines": 995,
+  "files": 241,
+  "deleted_lines": 996,
   "heavy": 2,
   "reasons": [
     {
@@ -1645,6 +1645,21 @@
       },
       "reason": "Upstream split several fork-edited files into new homes (gateway/hosted_rooms.py into persistence/gateway, persistence/sqlite/gateway and session_rules; tools/process_registry.py into terminal_backends/process_registry.py + process_registry_wait.py; gateway/hosted_room_driver.py into persistence/sqlite/gateway + session_rules/hosted_tasks.py), so the same fork lines now sit in more files; deleted lines fell 1017 -> 995 (credential pool on upstream's selection hooks, base.py taken, vanished-sidecar line dropped). The FH-FOOT drop slices on this branch lower it next.",
       "owner_ruling": "2026-12-03 \u00b7 TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES / TASK-UPSTREAM-FOOTPRINT-LEDGER: run the v0.23.6 release merge first, take persistence_assembly as the state door; drop slices land on the merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a74, \u00a79)"
+    },
+    {
+      "change": "FH-FOOT-MEDIA-DELIVERY-HARDENING-IS-UPSTREAMS (lane w1127m-hmrelease): gateway/platforms/base.py is upstream's (#155424) plus a one-alternative quoted-path residual",
+      "before": {
+        "files": 240,
+        "deleted_lines": 995,
+        "heavy": 2
+      },
+      "after": {
+        "files": 241,
+        "deleted_lines": 996,
+        "heavy": 2
+      },
+      "reason": "Upstream ships the fork's media hardening; only a closing quote ending a quoted Windows path before a glued escaped newline was missing (red: test_quoted_windows_path_ends_at_its_closing_quote and test_media_tag_supports_quoted_windows_drive_paths_with_spaces on upstream's regex).",
+      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
     }
   ]
 }
