@@ -11,6 +11,7 @@ from typing import Any
 
 from hermes_time import now
 from agent_runtime.board_store import BoardStore
+from agent_runtime.board_store.summary import boards_summary
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.decision_contract_registry import (
@@ -21,11 +22,13 @@ from agent_runtime.default_realm import default_realm_id
 from agent_runtime.events import CachedEventLog
 from agent_runtime.migrations import effective_config_summary, migration_status
 from agent_runtime.operator_channels import operator_channel_summary
+from agent_runtime.operator_channels.listing import operator_channel_rows
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     active_persona_instance_agent_summaries,
     persona_instance_summary,
 )
+from agent_runtime.persona_chat_history.chat_list import chat_list_rows
 from agent_runtime.persona_chat_history import (
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     persona_chat_frame_history,
@@ -42,13 +45,10 @@ from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
 from agent_runtime.snapshot.context import SnapshotSummary, _SNAPSHOT_BUILD_CONTEXT
 from agent_runtime.snapshot.receipts import (
     _keyed,
-    _operator_channels_frame,
-    _persona_chat_history_frame,
     _runtime_paths_diagnostic,
 )
 from agent_runtime.snapshot.build_log import _log_agents_readiness_split, _log_persona_chat_split, _timed_section
 from agent_runtime.snapshot.envelope import parity_envelope
-from agent_runtime.snapshot.boards import _boards_summary
 from agent_runtime.snapshot.offices import _offices_summary
 from agent_runtime.snapshot.summaries import (
     _agent_summary,
@@ -266,7 +266,7 @@ class SnapshotFrameBuild:
         """The board and office projections, timed together as ``boards_offices``."""
 
         with _timed_section(self.sections_ms, "boards_offices"):
-            self.boards_projection = _boards_summary(BoardStore(event_log=self.event_log), self.workspaces)
+            self.boards_projection = boards_summary(BoardStore(event_log=self.event_log), self.workspaces)
             self.boards_section = _keyed(self.boards_projection.boards, "board_id")
             self.offices_projection = _offices_summary(OfficeStore(event_log=self.event_log), self.workspaces, self.realms)
             self.offices_section = _keyed(self.offices_projection.offices, "workspace_id")
@@ -446,7 +446,8 @@ class SnapshotFrameBuild:
                 omitted_session_ids=self.omitted_history_session_ids,
                 timings=split,
             )
-            self.data["persona_chat_history"] = _persona_chat_history_frame(self.persona_chat_history_full)
+            # One builder with ``runtime.persona.chat.list`` (``persona_chat_history.chat_list``).
+            self.data["persona_chat_history"] = chat_list_rows(self.persona_chat_history_full)
         with _timed_section(split, "trace_ms"):
             self.data["persona_chat_trace"] = persona_chat_trace_summary(
                 persona_instances=self.persona_instances,
@@ -471,7 +472,8 @@ class SnapshotFrameBuild:
         # removed the archived-task channels this used to be merged with, so the
         # live channels are the whole input; ``_keyed`` still keeps the first
         # occurrence on a duplicate id rather than silently overwriting.
-        self.data["operator_channels"] = _keyed(_operator_channels_frame(self.live_operator_channels), "channel_id")
+        # One builder with ``runtime.operator.channel.list`` (``operator_channels.listing``).
+        self.data["operator_channels"] = _keyed(operator_channel_rows(self.live_operator_channels), "channel_id")
 
     def parity(self) -> None:
         """Completeness, drops, the stable section-key set, and the parity envelope."""

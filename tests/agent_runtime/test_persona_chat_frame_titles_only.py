@@ -16,7 +16,7 @@ from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_chat_history import curation, persona_chat_frame_history
 from agent_runtime.persona_chat_history.deliveries import chat_dispatch_deliveries
 from agent_runtime.relay_policy import build_harness_delivery_marker
-from agent_runtime.snapshot.receipts import _operator_channels_frame
+from agent_runtime.operator_channels.listing import operator_channel_rows
 from agent_runtime.states import WorkerSessionState
 from hermes_state import SessionDB
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
@@ -73,7 +73,7 @@ def test_a_frame_chat_row_reads_no_transcript(isolate_agent_runtime_root, monkey
 
 def test_a_frame_channel_carries_no_transcript():
     """MUTATION (red recorded 2026-11-23): keep the conversation's messages in
-    ``receipts._operator_channels_frame`` -> the channel still carries the transcript."""
+    ``operator_channels.listing.operator_channel_rows`` -> the channel still carries the transcript."""
 
     deliveries = [{"dispatch_id": "dispatch_1", "notify_operator": True, "state": "completed",
                    "target_session_id": "", "target_name": ""}]
@@ -83,7 +83,7 @@ def test_a_frame_channel_carries_no_transcript():
         "conversation": {"title": "Plan the release", "state": "open", "messages": [{"id": "m1"}]},
     }
 
-    framed = _operator_channels_frame([channel])[0]
+    framed = operator_channel_rows([channel])[0]
 
     assert framed["conversation"] == {
         "title": "Plan the release", "state": "open", "messages": [], "messages_evicted": True}

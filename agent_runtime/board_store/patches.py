@@ -39,7 +39,7 @@ def _projection_incomplete(store: BoardStore, board_id: str, *, departed: int = 
     list, so ``len(after) + departed`` is the length it was cut from.
     """
 
-    from ..snapshot.boards import MAX_BOARD_CARDS_PROJECTED
+    from .summary import MAX_BOARD_CARDS_PROJECTED
 
     scan = store.scan_cards(board_id)
     return bool(scan.unreadable) or len(scan.cards) + departed > MAX_BOARD_CARDS_PROJECTED

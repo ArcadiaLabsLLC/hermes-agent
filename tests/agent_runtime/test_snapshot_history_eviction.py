@@ -24,10 +24,8 @@ from agent_runtime.models import Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.snapshot import (
-    _persona_chat_history_frame,
-    build_snapshot,
-)
+from agent_runtime.persona_chat_history.chat_list import chat_list_rows
+from agent_runtime.snapshot import build_snapshot
 
 # S27: ``ARCHIVED_TASKS_REF_RECENT_CAP`` and ``_archived_task_summaries`` are
 # gone. S18 kept them as "the fetch lane behind ``harness task history``", but S8
@@ -181,7 +179,7 @@ def test_persona_chat_history_frame_strips_tail_keeps_anchors():
             "messages": [{"id": "m1", "role": "operator", "text": "hi"}],
         }
     ]
-    pointers = _persona_chat_history_frame(rows)
+    pointers = chat_list_rows(rows)
     row = pointers[0]
     assert row["messages"] == []
     assert row["messages_evicted"] is True

@@ -6,8 +6,8 @@ Entry points (what calls in):
   build the frame.
 * ``context.SNAPSHOT_CONTRACT_VERSION`` / ``snapshot_build_context_scope``.
 * ``details.persona_instance_detail_for_id`` / ``persona_session_db_scope``.
-* The summary rows other lanes project the same way (``board_summary_row``,
-  ``office_summary_row``, the workspace/realm summaries).
+* The summary rows other lanes project the same way (``office_summary_row``,
+  the workspace/realm summaries; the board rows are ``board_store.summary``'s).
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
@@ -17,7 +17,7 @@ module      layer   owns
 context     models  the contract version, the build context
 receipts    policy  build roles/callers, coalescing state, diagnostics
 build_log   policy  the build's log lines and section timing
-boards      stores  the boards projection
+boards      stores  the board parity warnings
 offices     stores  the offices projection (the actor cap: office_models)
 summaries   stores  workspace/realm/agent/persona summaries, template memo
 warnings    stores  ``PARITY_WARNINGS``: the frame's parity checks
@@ -71,20 +71,12 @@ from agent_runtime.snapshot.receipts import (
     _BUILD_COALESCE,
     _build_coalesce_state,
     _keyed,
-    _persona_chat_history_frame,
     build_receipt_facts,
 )
 from agent_runtime.snapshot.build import _build_snapshot_uncoalesced, build_snapshot
 from agent_runtime.snapshot.sections import _build_snapshot_in_runtime_scope
 from agent_runtime.snapshot.envelope import parity_envelope, _snapshot_payload_size
-from agent_runtime.snapshot.boards import (
-    BOARD_CARD_DESC_LIMIT,
-    MAX_BOARD_CARDS_PROJECTED,
-    board_card_row,
-    _board_parity_warnings,
-    _boards_summary,
-    board_summary_row,
-)
+from agent_runtime.snapshot.boards import _board_parity_warnings
 from agent_runtime.snapshot.offices import (
     MAX_OFFICE_ACTORS_PROJECTED,
     office_actor_summary_row,
@@ -111,7 +103,6 @@ from agent_runtime.snapshot.summaries import (
 __layer__ = "lanes"
 
 __all__ = [
-    "BOARD_CARD_DESC_LIMIT",
     "BUILD_CALLER_UNKNOWN",
     "BUILD_ROLE_CACHE",
     "BUILD_ROLE_LED",
@@ -119,7 +110,6 @@ __all__ = [
     "BUILD_ROLE_RODE",
     "BUILD_ROLE_SHARED_NEXT",
     "BUILD_SECTIONS_WAIT_THRESHOLD_MS",
-    "MAX_BOARD_CARDS_PROJECTED",
     "MAX_OFFICE_ACTORS_PROJECTED",
     "SNAPSHOT_CONTRACT_VERSION",
     "_BUILD_COALESCE",
@@ -130,7 +120,6 @@ __all__ = [
     "_agent_summary",
     "_available_persona_summary",
     "_board_parity_warnings",
-    "_boards_summary",
     "_build_coalesce_state",
     "_build_snapshot_in_runtime_scope",
     "_build_snapshot_uncoalesced",
@@ -139,14 +128,11 @@ __all__ = [
     "_office_parity_warnings",
     "_offices_summary",
     "_parity_warnings",
-    "_persona_chat_history_frame",
     "_profile_persona_reconcile_tick",
     "_profile_readiness_for_visibility",
     "_profile_templates_cached",
     "_snapshot_payload_size",
     "available_profile_templates",
-    "board_card_row",
-    "board_summary_row",
     "build_receipt_facts",
     "build_snapshot",
     "classify_orphan_persona_instances",

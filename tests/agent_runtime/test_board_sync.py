@@ -512,11 +512,11 @@ def test_board_store_drift_excludes_boards_outside_realm():
     assert drift == {"boards_changed": 0, "cards_changed": 0, "cards_added": 0, "cards_removed": 0}
 
 
-# ── H2: snapshot honesty flag (_boards_summary) ───────────────────────────
+# ── H2: snapshot honesty flag (boards_summary) ───────────────────────────
 
 
 def test_boards_summary_rows_carry_unpublished_flag_when_realm_bound():
-    from agent_runtime.snapshot import _boards_summary
+    from agent_runtime.board_store.summary import boards_summary
 
     realm_id, ws = _make_realm_workspace()
     store = BoardStore()
@@ -525,7 +525,7 @@ def test_boards_summary_rows_carry_unpublished_flag_when_realm_bound():
     update_board_baseline_after_sync(realm_id, [board_id])  # synced card + board published
     drifted = store.add_card(workspace_id=ws, title="Not yet published")  # no baseline
 
-    rows = _boards_summary(store, _realm_workspaces(realm_id)).boards
+    rows = boards_summary(store, _realm_workspaces(realm_id)).boards
     board_row = next(r for r in rows if r["board_id"] == board_id)
     assert board_row["unpublished"] is False  # board def matches baseline
     by_id = {c["card_id"]: c for c in board_row["cards"]}
@@ -534,14 +534,14 @@ def test_boards_summary_rows_carry_unpublished_flag_when_realm_bound():
 
 
 def test_boards_summary_omits_unpublished_flag_without_realm():
-    from agent_runtime.snapshot import _boards_summary
+    from agent_runtime.board_store.summary import boards_summary
 
     store = BoardStore()
     ws = WorkspaceStore().create(name="Local only")  # no realm_id → not sync-bound
     store.add_card(workspace_id=ws.id, title="Local card")
     board_id = board_models.default_board_id(ws.id)
 
-    rows = _boards_summary(store, [ws]).boards
+    rows = boards_summary(store, [ws]).boards
     board_row = next(r for r in rows if r["board_id"] == board_id)
     assert "unpublished" not in board_row
     assert all("unpublished" not in c for c in board_row["cards"])

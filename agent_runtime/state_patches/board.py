@@ -30,7 +30,7 @@ __layer__ = "stores"
 def project_board_card_wire_row(card: Any) -> dict[str, Any]:
     """The board-card WIRE row, produced by the SNAPSHOT's own row builder.
 
-    ``snapshot.boards.board_card_row`` is pure (a field copy plus the secret
+    ``board_store.summary.board_card_row`` is pure (a field copy plus the secret
     mask and the description cut), so calling it makes byte-parity with a full
     rebuild structural: a field added to the projection reaches the patch in
     the same commit.
@@ -41,14 +41,14 @@ def project_board_card_wire_row(card: Any) -> dict[str, Any]:
     ``unpublished`` on this very write.
     """
 
-    from ..snapshot.boards import board_card_row
+    from ..board_store.summary import board_card_row
 
     return board_card_row(card, unpublished=_board_card_unpublished(card))
 
 
 def _board_card_unpublished(card: Any) -> bool | None:
     """``True``/``False`` for a realm-bound board's card, ``None`` (key
-    omitted) otherwise — ``snapshot.boards._boards_summary``'s
+    omitted) otherwise — ``board_store.summary.boards_summary``'s
     ``_card_unpublished`` closure, reproduced.
 
     That closure resolves the realm through the snapshot's workspace list,
@@ -79,7 +79,7 @@ def _board_card_unpublished(card: Any) -> bool | None:
 
 def board_def_unpublished(board: Any) -> bool | None:
     """The board ROW's ``unpublished`` flag for ``board`` as it stands —
-    ``snapshot.boards._boards_summary``'s ``board_unpublished``, reproduced.
+    ``board_store.summary.boards_summary``'s ``board_unpublished``, reproduced.
 
     An archive or a restore rewrites the board def's ``archived_card_ids``,
     which is part of ``board_content_hash``, so on a realm-bound board the ROW
