@@ -23,7 +23,9 @@ Every arm below is a pure function of that population, and each gate under
   duplicates W0-G3  byte-identical bodies (alpha-renamed) and private helper
                     NAME collisions across modules
   layers     W0-G6  undeclared ``__layer__`` modules, parts importing
-                    ``hermes_cli.harness``, ``_private`` upstream imports
+                    ``hermes_cli.harness``, ``_private`` upstream imports, and the
+                    runtime's upward package imports, function-body ones counted
+                    (``god_file_domain_layers``)
 
 Grandfathered fixtures only SHRINK: a site not in its fixture is NEW (red), a
 listed site whose number rose GREW (red), a listed site that no longer violates
@@ -55,10 +57,12 @@ from typing import Callable, Iterable, Iterator
 try:  # imported as ``scripts.god_file_probe`` (the gates)
     from scripts import census_pool as _pool
     from scripts import god_file_chunks as _chunks
+    from scripts import god_file_domain_layers as _domain
     from scripts import god_file_scope as _scope
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import census_pool as _pool
     import god_file_chunks as _chunks
+    import god_file_domain_layers as _domain
     import god_file_scope as _scope
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -778,6 +782,21 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     }
 
 
+def domain_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list[int]]:
+    """W0-G6's domain-layer arm: ``{"path|target package": [lines]}`` (``god_file_domain_layers``)."""
+    return _domain.census(
+        fork_production_files(root, manifest), lambda path: _tree(root, path), module_name, _resolve_from
+    )
+
+
+def domain_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:
+    return dict(_read(path).get(_domain.FIXTURE_KEY, {}))
+
+
+def domain_drift(live: dict[str, int], fixture: dict[str, int]) -> Drift:
+    return Drift("W0-G6 domain_upward", *_domain.compare(live, fixture))
+
+
 def layer_violations(layers: dict[str, str], imports: dict[str, Iterable[str]]) -> list[str]:
     """Upward imports among DECLARED modules: ``importer (layer) -> imported (layer)``.
 
@@ -936,6 +955,7 @@ def all_drift(root: Path = ROOT) -> list[Drift]:
     fixture_layers = layer_fixture()
     for key in LAYER_ARMS:
         out.append(compare_sets(f"W0-G6 {key}", set(layers[key]), fixture_layers.get(key, set())))
+    out.append(domain_drift(_domain.counts(domain_census(root)), domain_fixture()))
     return out
 
 
@@ -966,7 +986,9 @@ def write_fixtures(root: Path = ROOT, *, bootstrap: bool = False) -> int:
     })
     bodies, names = duplicate_live(root)
     _write(DUPLICATE_FIXTURE, {"body_groups": sorted(bodies), "name_groups": sorted(names)})
-    _write(LAYER_FIXTURE, {"layers": list(LAYERS), **layer_census(root)})
+    _write(LAYER_FIXTURE, {
+        "layers": list(LAYERS), **layer_census(root), _domain.FIXTURE_KEY: _domain.counts(domain_census(root)),
+    })
     print("fixtures written")
     return 0
 
