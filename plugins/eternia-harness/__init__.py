@@ -411,6 +411,9 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import SharedProviderAccess
 
     ctx.register_provider_access(SharedProviderAccess())
+    from agent_runtime.plugin_doors.fork_tools import import_fork_tool_modules
+
+    import_fork_tool_modules()  # agent chat, board and course tools: upstream's builtin list names only its own
     from agent_runtime.plugin_doors.harness import run_start_time_setup
 
     run_start_time_setup()  # the door, the start-time migrations, harness_core, process presence
