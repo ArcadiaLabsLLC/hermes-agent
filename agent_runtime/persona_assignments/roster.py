@@ -23,6 +23,7 @@ __layer__ = "stores"
 __all__ = [
     "offered_persona_instances",
     "persona_instance_rows",
+    "read_persona_instance_list",
     "read_persona_instance_rows",
     "runtime_personas_by_id",
 ]
@@ -66,3 +67,20 @@ def read_persona_instance_rows() -> list[dict[str, Any]]:
     """The roster read on its own: the rows the frame's ``persona_instances`` carries, in its order."""
 
     return persona_instance_rows(offered_persona_instances(), runtime_personas_by_id())
+
+
+def read_persona_instance_list() -> dict[str, Any]:
+    """The roster and its identity map: the frame's ``persona_instances`` rows and ``identity_map``.
+
+    The identity map rides the roster's call because it is derived from those rows
+    (``persona_instance_identity.identity_aliases_for_rows``, the one function the
+    frame's ``persona_rows`` phase calls on the same rows)
+    (RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL).
+    """
+
+    from agent_runtime.persona_instance_identity import identity_aliases_for_rows
+
+    rows = read_persona_instance_rows()
+    # MUTATION: answer ``identity_aliases_for_rows([])`` and
+    # test_the_instance_list_carries_the_frames_identity_map reddens (the row-derived alias is lost).
+    return {"persona_instances": rows, "identity_map": identity_aliases_for_rows(rows)}

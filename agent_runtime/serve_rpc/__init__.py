@@ -95,8 +95,10 @@ skills_pending           lanes   ``runtime.skills.pending.list/approve/reject`` 
 events_after             lanes   ``runtime.events.after`` (Lens/turn events after a durable
                                  cursor; ``agent_runtime/event_cursor.py``)
 reads                    lanes   ``runtime.persona.instance.list`` / ``runtime.persona.list`` /
-                                 ``runtime.workspace.list`` / ``runtime.realm.list`` (the
-                                 frame's lists, each its own call; never ``snapshot``)
+                                 ``runtime.workspace.list`` / ``runtime.realm.list`` /
+                                 ``runtime.board.list`` / ``runtime.persona.chat.list`` /
+                                 ``runtime.operator.channel.list`` (the frame's lists,
+                                 each its own call; never ``snapshot``)
 =======================  ======  ================================================
 
 Each verb family registers its handlers on import; the family import below is

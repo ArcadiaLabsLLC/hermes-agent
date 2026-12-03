@@ -92,12 +92,12 @@ def read_operator_channels(
         event_log=event_log if event_log is not None else CachedEventLog(),
         message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     )
+    # MUTATION: return the summary unframed and test_the_channel_list_answers_the_frames_channels reddens.
     return operator_channel_rows(
         operator_channel_summary(
             persona_instances=instances,
             persona_chat_history=history,
             persona_chat_trace=trace,
-            # MUTATION: pass no omitted ids and test_the_channel_list_answers_the_frames_channels reddens.
             intentionally_omitted_history_session_ids=omitted,
         )
     )

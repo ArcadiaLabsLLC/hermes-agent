@@ -34,18 +34,21 @@ identities; spatial placement remains separate.
 
 ## The frame's lists, each its own call
 
-`agent_runtime/serve_rpc/reads.py` registers four read-tier methods, no params (any param is refused
-`-32602` `invalid_params`), answered on the read lane, so Eternia reads each list without the whole
+`agent_runtime/serve_rpc/reads.py` registers seven read-tier methods, no params (any param is refused
+`-32602` `invalid_params`) but `runtime.persona.chat.list`'s optional `persona_instance_id`, answered on the read lane, so Eternia reads each list without the whole
 snapshot frame (owner 2026-12-03). Each answer is built by the SAME domain function the frame's section
 calls, so its rows equal the frame's (pinned by `tests/agent_runtime/test_frame_list_reads.py`, which
 builds both from one fixture):
 
 | method | result | builder (the frame calls it too) |
 |---|---|---|
-| `runtime.persona.instance.list` | `{persona_instances: [row]}`: the frame's `persona_instances` values, in order (a list, not the id-keyed map) | `persona_assignments/roster.py::read_persona_instance_rows` |
+| `runtime.persona.instance.list` | `{persona_instances: [row], identity_map}`: the frame's `persona_instances` values, in order (a list, not the id-keyed map), and its `identity_map` (legacy instance id -> canonical id, derived from those rows) | `persona_assignments/roster.py::read_persona_instance_list` |
 | `runtime.persona.list` | `{agents, available_personas}`: the frame's two keys (personas with readiness under the demand rule, then the busy instances' agent rows; the profile templates) | `persona_templates/listing.py::read_persona_list` |
 | `runtime.workspace.list` | `{workspaces, active_workspace_id}` (archived included) | `store/listing.py::read_workspace_list` |
 | `runtime.realm.list` | `{realms, active_realm_id, default_realm_id}` (archived included) | `store/listing.py::read_realm_list` |
+| `runtime.board.list` | `{boards: [row], boards_unreadable}`: the frame's `boards` values in order (each board with its columns and at most 500 masked card rows) and the count of boards that would not read | `board_store/summary.py::read_boards` |
+| `runtime.persona.chat.list` | `{persona_chat_history: [row]}`: the frame's chat list (10 recent chats, every live one pinned; titles only, `messages_evicted`; `clarify_token` names a waiting question). `persona_instance_id` narrows to that agent's rows of the same list; one agent's whole paged list is `runtime.operator.conversation.list` | `persona_chat_history/chat_list.py::read_persona_chat_list` |
+| `runtime.operator.channel.list` | `{operator_channels: [row]}`: the frame's `operator_channels` values in order (one per agent, conversation titles only) | `operator_channels/listing.py::read_operator_channels` |
 
 `runtime.persona.list` admits new local profiles first, at most once per discovery window, as a frame
 build does. A failed read is `handler_failed` with `error_class` only. The module imports nothing under

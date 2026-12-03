@@ -55,6 +55,7 @@
     "runtime.board.card.edit",
     "runtime.board.card.move",
     "runtime.board.card.restore",
+    "runtime.board.list",
     "runtime.board.resolve_conflict",
     "runtime.channel.message",
     "runtime.character.appearance.set",
@@ -255,6 +256,7 @@
     "runtime.office.surface.update",
     "runtime.office.unsubscribe",
     "runtime.office.upsert",
+    "runtime.operator.channel.list",
     "runtime.operator.conversation.approval.respond",
     "runtime.operator.conversation.approvals",
     "runtime.operator.conversation.checkpoint.preview",
@@ -313,6 +315,7 @@
     "runtime.persona.chat.delete",
     "runtime.persona.chat.history",
     "runtime.persona.chat.history.search",
+    "runtime.persona.chat.list",
     "runtime.persona.chat.rename",
     "runtime.persona.chat.unarchive",
     "runtime.persona.instance.create",
@@ -919,6 +922,9 @@
       "limit",
       "session_id"
     ],
+    "runtime.persona.chat.list": [
+      "persona_instance_id"
+    ],
     "runtime.persona.chat.rename": [
       "client_scope",
       "persona_id",
@@ -1162,6 +1168,7 @@
     "runtime.board.card.edit": "console",
     "runtime.board.card.move": "console",
     "runtime.board.card.restore": "console",
+    "runtime.board.list": "read",
     "runtime.board.resolve_conflict": "console",
     "runtime.channel.message": "console",
     "runtime.character.appearance.set": "console",
@@ -1362,6 +1369,7 @@
     "runtime.office.surface.update": "console",
     "runtime.office.unsubscribe": "read",
     "runtime.office.upsert": "console",
+    "runtime.operator.channel.list": "read",
     "runtime.operator.conversation.approval.respond": "console",
     "runtime.operator.conversation.approvals": "console",
     "runtime.operator.conversation.checkpoint.preview": "console",
@@ -1420,6 +1428,7 @@
     "runtime.persona.chat.delete": "console",
     "runtime.persona.chat.history": "console",
     "runtime.persona.chat.history.search": "console",
+    "runtime.persona.chat.list": "read",
     "runtime.persona.chat.rename": "console",
     "runtime.persona.chat.unarchive": "console",
     "runtime.persona.instance.create": "console",
