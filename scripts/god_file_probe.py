@@ -22,10 +22,8 @@ Every arm below is a pure function of that population, and each gate under
   floor      W0-G7  functions over 150 lines or nested deeper than 4
   duplicates W0-G3  byte-identical bodies (alpha-renamed) and private helper
                     NAME collisions across modules
-  layers     W0-G6  undeclared ``__layer__`` modules, parts importing
-                    ``hermes_cli.harness``, ``_private`` upstream imports, and the
-                    runtime's upward package imports, function-body ones counted
-                    (``god_file_domain_layers``)
+  layers     W0-G6  undeclared ``__layer__`` modules, parts importing ``hermes_cli.harness``,
+                    ``_private`` upstream imports, upward runtime imports (``god_file_domain_layers``)
 
 Grandfathered fixtures only SHRINK: a site not in its fixture is NEW (red), a
 listed site whose number rose GREW (red), a listed site that no longer violates
@@ -784,9 +782,7 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
 
 def domain_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list[int]]:
     """W0-G6's domain-layer arm: ``{"path|target package": [lines]}`` (``god_file_domain_layers``)."""
-    return _domain.census(
-        fork_production_files(root, manifest), lambda path: _tree(root, path), module_name, _resolve_from
-    )
+    return _domain.census(fork_production_files(root, manifest), lambda f: _tree(root, f), module_name, _resolve_from)
 
 
 def domain_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:
