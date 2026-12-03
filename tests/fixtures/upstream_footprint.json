@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-11-27",
-  "base": "3b42157858",
-  "files": 234,
-  "deleted_lines": 1017,
+  "measured_at": "2026-12-03",
+  "base": "a6d60eda2a",
+  "files": 240,
+  "deleted_lines": 995,
   "heavy": 2,
   "reasons": [
     {
@@ -1630,6 +1630,21 @@
       },
       "reason": "Bind the accepted model to the existing dispatch evidence on the shared response path. A bundled Android runtime can accept and commit a reply without the optional lifecycle observers.",
       "owner_ruling": "2026-11-27 \u00b7 Eternia task chat: reuse the existing Hermes execution data, push it through Running Now with no extra polling, and test Codex, fallback, and the finished row after reload."
+    },
+    {
+      "change": "v0.23.6 release merge (b2e1bdd115, lane w1127m-hmrelease): manifest re-based on the tag; fork edits re-seated where upstream moved the code",
+      "before": {
+        "files": 234,
+        "deleted_lines": 1017,
+        "heavy": 2
+      },
+      "after": {
+        "files": 240,
+        "deleted_lines": 995,
+        "heavy": 2
+      },
+      "reason": "Upstream split several fork-edited files into new homes (gateway/hosted_rooms.py into persistence/gateway, persistence/sqlite/gateway and session_rules; tools/process_registry.py into terminal_backends/process_registry.py + process_registry_wait.py; gateway/hosted_room_driver.py into persistence/sqlite/gateway + session_rules/hosted_tasks.py), so the same fork lines now sit in more files; deleted lines fell 1017 -> 995 (credential pool on upstream's selection hooks, base.py taken, vanished-sidecar line dropped). The FH-FOOT drop slices on this branch lower it next.",
+      "owner_ruling": "2026-12-03 \u00b7 TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES / TASK-UPSTREAM-FOOTPRINT-LEDGER: run the v0.23.6 release merge first, take persistence_assembly as the state door; drop slices land on the merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a74, \u00a79)"
     }
   ]
 }
