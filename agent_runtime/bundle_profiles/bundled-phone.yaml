@@ -78,7 +78,7 @@ config:
   # Upstream's connectors switch: the gateway/portal connectors (and their pydantic wire models)
   # are not packaged, so the connectors tool is out of the schema and its RPCs answer "unavailable".
   tools.connectors.enabled: false
-  # The system prompt's environment probe spawns python/pip/git (tools/env_probe.py); a phone
+  # The system prompt's environment probe spawns python/pip/git (agent/environment_probe.py); a phone
   # starts no process and has none of them.
   agent.environment_probe: false
   # The native gateway's session branch / repo-root probe (tui_gateway/git_probe.py) spawns git.
@@ -164,8 +164,8 @@ packaging:
     site-packages/opt/lib/*.a: "static archives of the flet-lib* wheels (14.8 MB in flet-libjpeg): for linking, never loaded"
     site-packages/opt/lib/libturbojpeg.so: "libjpeg-turbo's TurboJPEG API: Pillow links libjpeg.so only"
     app/locales/*.tui.yaml: "the TUI surface's catalogs (agent/i18n_layers.py SURFACES): served only over i18n.catalog to the Ink TUI, which a phone does not run; Eternia reads no catalog"
-    app/tools/neutts_samples: "NeuTTS's reference voice: tools/tts_tool_local.py hands it to a neutts_synth.py child process, which a phone cannot start, and neutts is not packaged"
-    app/tools/wakewords: "hey_hermes.tflite: tools.wake_word reads it, and the phone switches that module off (switched_off_modules)"
+    app/speech/synthesis/neutts_samples: "NeuTTS's reference voice: speech/synthesis/local.py hands it to a neutts_synth.py child process, which a phone cannot start, and neutts is not packaged"
+    app/speech/wake_word/wakewords: "hey_hermes.tflite: speech.wake_word.listener reads it, and the phone switches that module off (switched_off_modules)"
     site-packages/cffi: "cffi's Python half (cdef, compile, the out-of-line builder): build-time only; cryptography's `_rust` loads `_cffi_backend` alone (seen 2026-11-26: after the real mint and PEM read in agent_runtime/gateway_tls.py, sys.modules holds `_cffi_backend` and no `cffi` or `pycparser`; nothing shipped imports cffi)"
   # Requirements of a shipped distribution that nothing on a phone imports: the closure does not follow them
   # and the pool does not install them.
@@ -292,10 +292,10 @@ packaging:
     - tools.code_execution_tool
     - tools.file_tools
     - tools.browser_tool
-    - tools.browser_lightpanda
+    - browser.lightpanda
     - browser.supervisor
-    - tools.browser_supervisor_dialogs
-    - tools.browser_supervisor_frames
+    - browser.supervisor_dialogs
+    - browser.supervisor_frames
     - tools.browser_tool_install
     - plugins.browser
     - tools.browser_cdp_tool
@@ -305,27 +305,27 @@ packaging:
     - tools.computer_use_tool
     - tools.computer_use
     - terminal_backends
-    - tools.subagent_worktree
+    - agent.subagents.worktree
     # The MCP client runtime (mcp.client false): no server is discovered, connected or run. Kept:
     # agent.tool_snapshot (the per-turn tool snapshot) and the common / schema / config helpers
     # that carry the switches and the tool-name prefix.
     - tools.mcp.client
-    - tools.mcp_tool_content
+    - tools.mcp.content
     - tools.mcp.discovery
-    - tools.mcp_tool_errors
+    - tools.mcp.errors
     - tools.mcp.handlers
-    - tools.mcp_tool_health
-    - tools.mcp_tool_lifecycle
-    - tools.mcp_tool_loop
-    - tools.mcp_tool_registration
-    - tools.mcp_tool_sampling
+    - tools.mcp.health
+    - tools.mcp.lifecycle
+    - tools.mcp.loop
+    - tools.mcp.registration
+    - tools.mcp.sampling
     - tools.mcp.scope
-    - tools.mcp_tool_server_run
-    - tools.mcp_tool_transport
+    - tools.mcp.server_run
+    - tools.mcp.transport
     # Cron.
     - tools.cronjob_tools
-    - tools.cronjob_job_args
-    - tools.cronjob_prompt_scan
+    - cron.job_args
+    - cron.prompt_scan
     - agent.monitoring.cron_health
     - cron
     # Local LLM and the speech service (OS speech and the OS model on phones).
@@ -335,24 +335,21 @@ packaging:
     - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
     - agent_runtime.local_llama_adapter
     - agent_runtime.speech_service
-    - tools.tts_tool_local
-    - tools.transcription_local
+    - speech.synthesis.local
+    - speech.transcription.local
     - speech.transcription.transcriber     # the STT tool: phones transcribe with the OS
-    - tools.transcription_command
-    - plugins.teams_pipeline
+    - speech.transcription.command
     # Hermes's own mic/speaker features.
     - speech.voice.mode
     - speech.voice.live
-    - tools.wake_word
-    - tools.wake_word_engines
+    - speech.wake_word.listener
+    - speech.wake_word.engines
     - hermes_cli.voice
     # Skills hub installs download code (app-store rule).
     - tools.skills_hub
     - hermes_cli.skills_hub
     # Messaging platforms.
     - tools.discord_tool
-    - tools.feishu_doc_tool
-    - tools.feishu_drive_tool
     # The adapters, not the platform core (base / event / helpers / _shared / base_exec_approval),
     # which the gateway's own runner and the native gateway import at module level.
     - gateway.platforms._http_client_limits
@@ -389,9 +386,9 @@ packaging:
     - tools.connectors.gateway.bridge
     - tools.connectors.gateway.files
     # MCP OAuth: its provider and manager import the `mcp` SDK (a provider SDK the phone never ships).
-    - tools.mcp_oauth_device
+    - tools.mcp.oauth_device
     - tools.mcp.oauth_manager
-    - tools.mcp_oauth_provider
+    - tools.mcp.oauth_provider
     # Upstream's session-authority and browser-Desktop pieces that import pydantic or fastapi, both
     # left out above (RT-PHONE-BUNDLE-NEEDS-TWO-LIBRARIES-IT-LEAVES-OUT). Kept code reaches each only
     # lazily, on a door a phone never opens, so each still ships (an unguarded lazy import forces it)
@@ -450,7 +447,7 @@ packaging:
     - hermes_cli.web_git
     - hermes_cli.dashboard_procs
     - hermes_cli.dump
-    - hermes_cli.session_lost_and_found
+    - persistence.sqlite.admin._lost_and_found
     - hermes_cli.browser_connect
     # Install, service and update machinery: the app store ships the wheel; nothing installs or relaunches.
     - hermes_cli.boot_bootstrap
@@ -498,7 +495,7 @@ packaging:
     - agent.verify
     - agent.copilot_acp_client
     - bots.desktop
-    - tools.working_diff
+    - hermes_cli.working_diff
     - approval.detection.self_repo_guard
     # Spawning modules the phone never runs, reached lazily or only from one another (phone-gate
     # plan 2026-09-30, bucket D1). Each starts a process a phone cannot start. A D1 module the phone
@@ -583,19 +580,16 @@ packaging:
     # The turn-isolation compute host itself: it imports host_supervisor at module level, and only
     # its own child process reaches it (FH-PHONE-GATE-SPAWN-PROBE-CRASH).
     - tui_gateway.compute_host
-    - tools.env_probe
-    - tools.async_delegation_recovery_hints
+    - agent.environment_probe
+    - agent.subagents.recovery_hints
     # File-edit tooling (no file toolset on phones): checkpoint upkeep, rg search, node linter.
     # agent.checkpoints.manager stays: the agent loop builds its CheckpointManager on every session
     # (agent/agent_init.py::_init_session_state).
-    - tools.checkpoint_maintenance
-    - tools.checkpoint_manager_profile_rename
+    - agent.checkpoints.maintenance
+    - agent.checkpoints.manager_profile_rename
     - tools.file_operations
     - tools.file_operations_lint
     - tools.file_operations_search
-    # Memory-provider spawners (Byterover CLI; upstream v0.21.6 removed mem0 and OpenViking
-    # from core); the HTTP memory providers stay.
-    - plugins.memory.byterover
     # The skills hub's GitHub source and the hub modules that import it at module level (the hub
     # itself is above; installs are desktop, Spec §7.4).
     - tools.skills_hub_github

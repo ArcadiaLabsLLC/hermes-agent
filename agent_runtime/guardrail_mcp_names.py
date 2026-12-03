@@ -3,7 +3,7 @@
 Upstream ``agent/tool_guardrails.py::IDEMPOTENT_TOOL_NAMES`` lists the filesystem MCP
 read tools with the retired single-underscore prefix (``mcp_filesystem_read_file``),
 while the registry names them ``mcp__filesystem__read_file``
-(``tools/mcp_tool_schema.py::mcp_prefixed_tool_name``, #33533). The guard compares the
+(``tools/mcp/schema.py::mcp_prefixed_tool_name``, #33533). The guard compares the
 raw registered name, so its no-progress check never saw those tools as idempotent.
 
 ``ToolCallGuardrailConfig.idempotent_tools`` defaults through a lambda that reads the

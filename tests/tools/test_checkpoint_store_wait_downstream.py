@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from tools.checkpoint_pruning import CheckpointStoreBusy, PruneError, store_lock
+from agent.checkpoints.pruning import CheckpointStoreBusy, PruneError, store_lock
 
 
 def test_default_refuses_immediately_and_finite_wait_expires(tmp_path):

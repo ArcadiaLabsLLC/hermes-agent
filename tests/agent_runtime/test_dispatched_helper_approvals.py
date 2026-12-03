@@ -304,7 +304,7 @@ def test_the_turns_hard_wall_waits_out_a_person_wait(lead, monkeypatch):
     from threading import Event
 
     from agent_runtime.operator_turn_policy import OperatorTurn
-    from tools.approval_human_wait import human_wait_window
+    from approval.human_wait import human_wait_window
 
     turn = OperatorTurn.__new__(OperatorTurn)
     turn.request = SimpleNamespace(client_message_id="wall-turn-1")

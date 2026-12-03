@@ -9,7 +9,7 @@ import pytest
 from agent.interrupt_control import InterruptControlMixin
 from agent_runtime.subagents.commands import CommandReceipts
 from tests.agent_runtime.test_subagent_worker_ownership import gateway, request
-from tools.delegate_tool_child_run import _register_child
+from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent
 from tests.agent_runtime.test_instance_conversation_owner import chat_head

@@ -11,7 +11,7 @@ from typing import Any
 
 from agent.prompt_builder import steer_user_row
 try:
-    from tools.process_registry_notifications import TimelineNotification
+    from agent.completion_notices.rendering import TimelineNotification
 except ImportError:  # a wheel without the process registry (phone) has no timeline notification
     TimelineNotification = ()  # isinstance(x, ()) is False
 

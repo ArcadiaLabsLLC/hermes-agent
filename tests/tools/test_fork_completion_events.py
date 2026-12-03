@@ -41,7 +41,7 @@ def test_a_registered_type_survives_the_gateway_drain_with_no_gateway_edit(plant
 
 def test_both_formatters_render_a_registered_type(planted):
     from gateway.run import _format_gateway_process_notification
-    from tools.process_registry_notifications import format_process_notification
+    from agent.completion_notices.rendering import format_process_notification
 
     evt = {"type": PLANTED, "job_id": "j1"}
     assert _format_gateway_process_notification(evt) == "[IMPORTANT: planted j1]"

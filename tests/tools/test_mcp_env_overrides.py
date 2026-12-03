@@ -248,7 +248,7 @@ class TestBuildSafeEnvMergeOrder:
 
 class TestStdioLaunchReadsRuntimeEnv:
     def test_runtime_env_reaches_the_spawned_child_env(self):
-        from tools.mcp_tool_transport import _stdio_launch
+        from tools.mcp.transport import _stdio_launch
 
         config = {"command": "python", "env": {"DURABLE": "d"},
                   "runtime_env": {"ONE_SHOT": "r"}}
@@ -258,7 +258,7 @@ class TestStdioLaunchReadsRuntimeEnv:
         assert env["DURABLE"] == "d"
 
     def test_positive_control_absent_runtime_env_adds_nothing(self):
-        from tools.mcp_tool_transport import _stdio_launch
+        from tools.mcp.transport import _stdio_launch
 
         with patch.dict("os.environ", {"PATH": "/usr/bin"}, clear=True):
             _command, env, _cwd = _stdio_launch({"command": "python"}, "foo")

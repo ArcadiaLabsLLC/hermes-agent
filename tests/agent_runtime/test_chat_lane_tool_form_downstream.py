@@ -127,7 +127,7 @@ def test_an_admitted_servers_tools_reach_a_reused_actor_once(chat):
     reaches the reused actor (and, once it has, the torn-down scope is served from the memo)."""
     import tools.deferral as ts
     from agent_runtime.mcp_admission.registration import teardown_mcp_admission
-    from tools.mcp_tool_registration import _register_server_tools
+    from tools.mcp.registration import _register_server_tools
     from tools.tool_search_downstream import PROMOTED_MCP_TOOLS, scoped_turn_defer
 
     new_actor, turn, _raw, ledger = chat

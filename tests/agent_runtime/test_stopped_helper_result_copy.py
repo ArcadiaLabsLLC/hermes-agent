@@ -139,6 +139,6 @@ def test_only_a_helper_ended_by_its_delegation_is_spared_the_notice():
 def test_the_reason_is_the_one_a_delegation_stops_its_child_with():
     import inspect
 
-    from tools.delegate_tool_child_run import _signal_child_stop
+    from agent.subagents.child_run import _signal_child_stop
 
     assert inspect.signature(_signal_child_stop).parameters["tool_reason"].default == HELPER_DELEGATION_ENDED_REASON

@@ -280,7 +280,7 @@ def test_a_model_named_but_not_a_local_path_is_never_resolved_against_a_hub(auth
 def test_the_piper_resolver_downloads_nothing_under_hf_hub_offline(tmp_path, monkeypatch, no_network):
     """The bundled profile's HF_HUB_OFFLINE now covers Piper's voice download (upstream seam).
     Mutation: delete the seam's two lines -> the resolver spawns ``piper.download_voices``."""
-    from tools.tts_tool_local import _resolve_piper_voice_path
+    from speech.synthesis.local import _resolve_piper_voice_path
 
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     with pytest.raises(RuntimeError, match="HF_HUB_OFFLINE"):

@@ -44,12 +44,12 @@ CONTROLS = {
         "tests/hermes_cli/test_sessions_export_unwritable_home_downstream.py"
         "::test_export_reads_a_store_in_an_unwritable_home"
     ),
-    "tools/environments/local.py::_find_bash": (
+    "terminal_backends/local.py::_find_bash": (
         "tests/tools/test_bash_resolution_memo.py::test_upstreams_own_caller_reaches_the_memo"
     ),
     # Upstream's own caller is ``dispatch_tool_search``, which looks ``search_catalog`` up by module
     # name at call time; a rarity tie answered by upstream alone drops the editor's echo.
-    "tools/tool_search.py::search_catalog": (
+    "tools/deferral.py::search_catalog": (
         "tests/tools/test_tool_search_downstream.py"
         "::TestRarityTieKeepsEveryTiedWord::test_the_bridge_search_finds_the_tool_a_tie_used_to_drop"
     ),

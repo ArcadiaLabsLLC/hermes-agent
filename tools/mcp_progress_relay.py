@@ -6,7 +6,7 @@ that reports progress (the launcher QA server's ~5 min isolated rebuild: phase,
 commit, elapsed, expected) was never allowed to, and the Agent Console card read
 "running" with nothing else for the whole wait (hermes ``runtime-queue.md``, the
 MCP-progress row). This module is the whole fork half; the upstream MCP client
-keeps three one-line seams (``tools/mcp_tool_transport.py``: instrument the live
+keeps three one-line seams (``tools/mcp/transport.py``: instrument the live
 session and adopt its timeouts, tee the session's ``message_handler``; ``tools/registry.py``: bracket an
 ``mcp-*`` dispatch).
 
@@ -39,7 +39,7 @@ progress report for the call restarts it — and the outer deadline the handler
 waits on becomes the cap: ``mcp_servers.<name>.max_total_timeout`` >
 ``timeouts.mcp.tool_call_max_total`` > :data:`DEFAULT_MAX_TOTAL_TIMEOUT_S`
 (1800 s); ``0`` turns it off. A silent call still times out at the base. The
-upstream deadline lives in ``tools/mcp_tool_loop._run_on_mcp_loop``, which the
+upstream deadline lives in ``tools/mcp/loop._run_on_mcp_loop``, which the
 fork does not edit, so :func:`adopt_progress_timeout` raises
 ``server.tool_timeout`` to the cap at session start (before tools register)
 and this module enforces the base inside the call. The resource/prompt utility

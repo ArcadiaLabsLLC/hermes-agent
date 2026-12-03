@@ -96,7 +96,7 @@ def _launcher_qa_registration():
     from unittest.mock import MagicMock, patch
 
     from tools.mcp.client import MCPServerTask
-    from tools.mcp_tool_registration import _register_server_tools
+    from tools.mcp.registration import _register_server_tools
     from tools.registry import ToolRegistry
 
     server = MCPServerTask("launcher_qa")

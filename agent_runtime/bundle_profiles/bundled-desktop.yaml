@@ -90,7 +90,7 @@ config:
 environment:
   # Speech loaders' download-if-missing fallbacks (onnx-asr, faster-whisper,
   # KittenTTS, NeuTTS all fetch through huggingface_hub; Piper's voice download honours it
-  # through the fork seam in tools/tts_tool_local.py): offline, so a missing
+  # through the fork seam in speech/synthesis/local.py): offline, so a missing
   # model is an error, never a download. The Launcher downloads every model file.
   HF_HUB_OFFLINE: "1"
 
@@ -125,8 +125,8 @@ packaging:
     - agent_runtime
     - cron.scheduler
     - hermes_cli.local_runtime
-    - tools.tts_tool_local
-    - tools.transcription_local
+    - speech.synthesis.local
+    - speech.transcription.local
     # Profile namespaces (RT-NAMESPACE-IN-BUNDLE-CLOSURE): a player's bundled Hermes must honour
     # HERMES_NAMESPACE and answer `hermes namespace probe` (the launcher's pre-spawn check), so the
     # resolver and the CLI are roots, not only whatever hermes_cli.main happens to import today.
@@ -183,15 +183,13 @@ packaging:
     - tools.computer_use_tool
     - tools.computer_use
     - terminal_backends
-    - tools.subagent_worktree
+    - agent.subagents.worktree
     - tools.discord_tool
-    - tools.feishu_doc_tool
-    - tools.feishu_drive_tool
     # Hermes's own mic/speaker features (matrix: "—" on bundled desktop).
     - speech.voice.mode
     - speech.voice.live
-    - tools.wake_word
-    - tools.wake_word_engines
+    - speech.wake_word.listener
+    - speech.wake_word.engines
     - hermes_cli.voice
     - gateway.platforms
     - plugins.platforms
@@ -284,7 +282,7 @@ packaging:
     site-packages/onnx_asr/preprocessors/data/wespeaker.onnx: "speaker-embedding preprocessor: not a bundled model"
     site-packages/onnx_asr/preprocessors/data/nemo*.onnx: "NeMo ONNX preprocessors: the CPU path uses the numpy one (preprocessors/data/fbanks.npz)"
     site-packages/onnx_asr/preprocessors/data/resample_*_8.onnx: "resamplers to 8 kHz: Parakeet takes 16 kHz (the 16 kHz ones load at model start)"
-    app/tools/neutts_samples: "NeuTTS reference clips: NeuTTS is not in the bundled speech set"
-    app/tools/wakewords: "Hermes wake-word models: wake_word.enabled is false, the Launcher owns the mic"
+    app/speech/synthesis/neutts_samples: "NeuTTS reference clips: NeuTTS is not in the bundled speech set"
+    app/speech/wake_word/wakewords: "Hermes wake-word models: wake_word.enabled is false, the Launcher owns the mic"
     app/agent_runtime/bundle_profiles/licence-texts: "vetted licence texts: the packager copies the ones a wheel lacks to the output's licence-texts/, which licenses.json cites; the runtime never reads them"
     app/plugins/*/docs/*: "plugin documentation and screenshots"

@@ -155,7 +155,7 @@ def runtime_notice(text: str, *, title: str, code: str):
     """A harness notice to steer into a running turn: a diagnostic ``runtime_notice``
     TimelineNotification carrying its ``notice_code`` (read by ``agent.steering``)."""
 
-    from tools.process_registry_notifications import TimelineNotification
+    from agent.completion_notices.rendering import TimelineNotification
 
     notice = TimelineNotification(text, title, PERSONA_RUNTIME_NOTICE_KIND, "diagnostic")
     notice.notice_code = code

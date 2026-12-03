@@ -424,7 +424,7 @@ def test_the_phone_leaves_out_the_data_only_its_switched_off_features_read():
     from scripts.bundles.bundle_files import _excluded
 
     phone = load_profile("bundled-phone").excluded_data
-    for rel in ("app/locales/de.tui.yaml", "app/tools/wakewords/hey_hermes.tflite", "app/tools/neutts_samples/jo.wav"):
+    for rel in ("app/locales/de.tui.yaml", "app/speech/wake_word/wakewords/hey_hermes.tflite", "app/speech/synthesis/neutts_samples/jo.wav"):
         assert _excluded(rel, phone), rel
     assert not _excluded("app/locales/de.yaml", phone) and not _excluded("app/locales/en.yaml", phone)
     assert not _excluded("app/locales/de.tui.yaml", load_profile("bundled-desktop").excluded_data)

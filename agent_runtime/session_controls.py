@@ -287,7 +287,7 @@ def dispatched_person_wait_seconds(turn_key: str | None) -> float:
         entry = _dispatched_turns.get(str(turn_key or ""))
     if entry is None:
         return 0.0
-    from tools.approval_human_wait import human_wait_seconds
+    from approval.human_wait import human_wait_seconds
 
     from .approval_surface_policy import approval_policy_mode, scoped_approval_policy
 
@@ -308,7 +308,7 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
         return
     from approval.gate import register_gateway_notify, unregister_gateway_notify
     from approval.context import reset_current_session_key, set_current_session_key
-    from tools.approval_human_wait import human_wait_seconds
+    from approval.human_wait import human_wait_seconds
 
     from .approval_surface_policy import scoped_approval_policy
 

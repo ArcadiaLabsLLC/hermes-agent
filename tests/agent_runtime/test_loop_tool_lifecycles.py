@@ -158,7 +158,7 @@ def test_an_installation_that_ships_the_lifecycles_gets_no_placeholder():
 
 _UPSTREAM_IMPORTERS_CHILD = r'''
 import json, sys
-OFF = ("terminal_backends", "tools.tts_tool_local", "hermes_cli.local_runtime")
+OFF = ("terminal_backends", "speech.synthesis.local", "hermes_cli.local_runtime")
 
 class Absent:
     def find_spec(self, name, path=None, target=None):
@@ -214,7 +214,7 @@ def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedit
 
     out = _run_importers_child("seam", tmp_path)
     assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "terminal_backends.local",
-                             "tools.tts_tool_local"]
+                             "speech.synthesis.local"]
     assert out["managed_probe"] is None
     assert out["model_caches"] == {}
     assert out["acp"] == out["app_server"] == "refused"

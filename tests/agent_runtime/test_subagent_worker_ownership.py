@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools.delegate_tool_child_run import _register_child
+from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent
 from agent.subagents.live_log import LiveTranscriptWriter
 from tests.tui_gateway.test_subagent_snapshot import runtime as gateway

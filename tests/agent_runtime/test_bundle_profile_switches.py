@@ -135,7 +135,8 @@ def test_messaging_gateway_starts_no_platform_adapter():
 
 
 def test_piper_never_downloads_a_voice_by_name(monkeypatch, tmp_path):
-    from tools import tts_tool, tts_tool_local
+    from tools import tts_tool
+    from speech.synthesis import local as tts_tool_local
 
     helper_calls: list[list] = []
 
@@ -241,11 +242,11 @@ def test_external_cli_logins_are_never_adopted(monkeypatch):
 
 
 def test_dashboard_config_schema_loads_without_wake_word():
-    """The bundle omits ``tools.wake_word``; the dashboard config schema must still import."""
+    """The bundle omits ``speech.wake_word.listener``; the dashboard config schema must still import."""
 
     def providers(block_wake_word: bool) -> list:
         code = ("import json, sys\n"
-                + ("sys.modules['tools.wake_word'] = None\n" if block_wake_word else "")
+                + ("sys.modules['speech.wake_word.listener'] = None\n" if block_wake_word else "")
                 + "import hermes_cli.web_server_config as m\n"
                   "print(json.dumps(m.CONFIG_SCHEMA['wake_word.provider']['options']))\n")
         done = subprocess.run([sys.executable, "-c", code], cwd=REPO_ROOT, capture_output=True, text=True,

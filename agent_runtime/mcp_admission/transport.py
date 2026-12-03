@@ -208,7 +208,7 @@ def _wake_parked_servers(names: Sequence[str]) -> frozenset[str]:
     nudged: dict[str, Any] = {}
     for name, server in parked.items():
         try:
-            from tools.mcp_tool_loop import reconnect_mcp_server
+            from tools.mcp.loop import reconnect_mcp_server
 
             if reconnect_mcp_server(name):
                 nudged[name] = server
@@ -250,7 +250,7 @@ def _wake_parked_servers(names: Sequence[str]) -> frozenset[str]:
 def _reregister_warm_server(name: str, config: dict[str, Any]) -> list[str]:
     """Re-register a connected server's tools under THIS run's tool filter.
 
-    The upstream seam (``tools.mcp_tool_registration._register_server_tools``) is the same one
+    The upstream seam (``tools.mcp.registration._register_server_tools``) is the same one
     dynamic ``notifications/tools/list_changed`` refresh uses to nuke-and-repave
     an MCP server's registry scope, which is exactly the operation R2 needs — it
     honours ``tools.include`` / ``tools.exclude``, re-registers the toolset alias,

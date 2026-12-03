@@ -13,7 +13,7 @@ from agent_runtime.operator_history_recovery import operator_history_pending, ca
 from .operator_inspection import _inspect_off_reader
 from .registry import method
 from .protocol import defer_or_inline, ok, err
-from tools.checkpoint_pruning import CheckpointStoreBusy
+from agent.checkpoints.pruning import CheckpointStoreBusy
 
 __layer__ = "lanes"
 

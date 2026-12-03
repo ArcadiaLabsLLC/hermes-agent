@@ -65,7 +65,7 @@ def test_runner_executes_agent_inside_requested_workdir_and_restores_caller(tmp_
     class CwdAgent(FakeAgent):
         def run_conversation(self, user_message, system_message=None, task_id=None):
             from agent.runtime_cwd import resolve_agent_cwd
-            from tools.terminal_tool_config import _tenv
+            from terminal_backends.config import _tenv
 
             seen["process_cwd"] = Path.cwd()
             seen["env_TERMINAL_CWD"] = os.environ.get("TERMINAL_CWD")

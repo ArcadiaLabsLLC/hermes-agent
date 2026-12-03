@@ -142,10 +142,6 @@ FROZEN_LEDGER: dict[str, tuple[frozenset[str], str]] = {
         "upstream skill script: google oauth setup paths, same dashed-directory "
         "case as google_api.py",
     ),
-    "tools/checkpoint_manager.py": (
-        frozenset({"CHECKPOINT_BASE", "_CHECKPOINT_BASE_AT_IMPORT"}),
-        "upstream tool: checkpoint store root",
-    ),
     # ``tools/environments/modal.py`` used to sit here for ``_SNAPSHOT_STORE``,
     # for exactly the reason recorded for ``singularity.py`` below and on the
     # same import chain — ``tools/terminal_tool.py`` imports both, so
@@ -161,11 +157,6 @@ FROZEN_LEDGER: dict[str, tuple[frozenset[str], str]] = {
     # environment took a ``RuntimeError: Could not determine home directory``
     # out of a *snapshot-store path* it never touches. Now the lazy
     # ``_snapshot_store()`` (upstream adf23550f5).
-    "tools/process_registry.py": (
-        frozenset({"CHECKPOINT_PATH", "_CHECKPOINT_PATH_AT_IMPORT"}),
-        "upstream compatibility sentinel: _checkpoint_path resolves the active home "
-        "at call time unless CHECKPOINT_PATH was explicitly reassigned",
-    ),
     "tools/skill_manager_tool.py": (
         frozenset({"HERMES_HOME", "SKILLS_DIR", "_SKILLS_DIR_AT_IMPORT"}),
         "upstream tool: skills root; _SKILLS_DIR_AT_IMPORT is a deliberate "

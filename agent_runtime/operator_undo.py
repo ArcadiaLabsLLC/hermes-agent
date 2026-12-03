@@ -9,7 +9,7 @@ from contextlib import closing, contextmanager
 from enum import StrEnum
 import json
 
-from tools.checkpoint_pruning import CheckpointStoreBusy
+from agent.checkpoints.pruning import CheckpointStoreBusy
 
 from . import chat_session_scope
 from .conversation_owner import require_session_owner

@@ -111,7 +111,7 @@ def test_a_handed_back_steer_is_queued_naming_every_operator_steer_and_no_notice
     """``queue_leftover_steer``: two late steers and a background notice handed back together run as ONE turn;
     it names both steers, in order, and not the notice (a notice is not something the operator typed)."""
 
-    from tools.process_registry_notifications import TimelineNotification
+    from agent.completion_notices.rendering import TimelineNotification
 
     pending = PendingSteer.from_text("first late steer", platform_id="cm-steer-a")
     pending = join_pending_steer(pending, PendingSteer.from_text(

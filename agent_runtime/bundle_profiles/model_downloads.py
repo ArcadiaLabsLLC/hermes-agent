@@ -11,8 +11,8 @@ never edited; the fork refuses them where it CALLS INTO upstream:
   before the route runs. Installed by the harness plugin's dashboard API module, which upstream's
   ``_mount_plugin_api_routes`` imports while the app is assembled.
 * :func:`apply_model_download_switch` — the speech loaders' download-if-missing fallbacks
-  (Piper's voice download in ``tools/tts_tool_local.py``, faster-whisper's ``local_files_only=False``
-  retry in ``tools/transcription_local.py``, onnx-asr / KittenTTS / NeuTTS) all fetch through
+  (Piper's voice download in ``speech/synthesis/local.py``, faster-whisper's ``local_files_only=False``
+  retry in ``speech/transcription/local.py``, onnx-asr / KittenTTS / NeuTTS) all fetch through
   ``huggingface_hub``, which honours ``HF_HUB_OFFLINE``: the serve loop sets it before any loader
   is imported, so a missing model is an error, never a download.
 """

@@ -62,7 +62,7 @@ def test_failed_preparation_releases_pins_without_touching_workspace(tmp_path, m
 
 
 def test_status_retires_orphan_pins_only_when_no_write_receipt_exists(tmp_path, monkeypatch):
-    from tools.checkpoint_pruning import store_lock
+    from agent.checkpoints.pruning import store_lock
     manager, work, checkpoint = workspace(tmp_path, monkeypatch)
     with store_lock(checkpoints._resolve_checkpoint_base()):
         assert reviewed_restore.pin_restore_checkpoints(str(work), "c" * 64, checkpoint, checkpoint)

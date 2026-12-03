@@ -397,7 +397,7 @@ class BackgroundDrain:
         ``notification_park``: kept for the owner's return): this lane is that return."""
 
         try:
-            from tools.process_registry_notifications import format_process_notification
+            from agent.completion_notices.rendering import format_process_notification
             from tui_gateway import notification_park
 
             sender = self.policy.sender_persona

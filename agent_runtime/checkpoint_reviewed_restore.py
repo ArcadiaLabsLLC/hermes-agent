@@ -114,7 +114,7 @@ def pin_restore_checkpoints(workdir: str, operation_id: str, target: str, backup
 def release_restore_checkpoints(operation_id: str) -> None:
     if re.fullmatch(r"[0-9a-f]{64}", operation_id or "") is None:
         raise ValueError("invalid restore operation")
-    from tools.checkpoint_pruning import store_lock
+    from agent.checkpoints.pruning import store_lock
     with store_lock(_cm._resolve_checkpoint_base()):
         _release_restore_checkpoints_locked(operation_id)
 
@@ -220,7 +220,7 @@ class ReviewedRestoreMixin:
         Unlike the legacy safe flag, absent write evidence never permits a
         restore. This preview describes the workspace, not a particular chat.
         """
-        from tools.checkpoint_pruning import store_lock
+        from agent.checkpoints.pruning import store_lock
         with store_lock(_cm._resolve_checkpoint_base()):
             return self._restore_preview_locked(str(_cm._normalize_path(working_dir)), commit_hash)
 
@@ -312,7 +312,7 @@ class ReviewedRestoreMixin:
         It is returned for inspection, never automatically rerun. Every file is
         pinned again just before its write; partial failures name each path.
         """
-        from tools.checkpoint_pruning import store_lock
+        from agent.checkpoints.pruning import store_lock
         if (not re.fullmatch(r"[0-9a-f]{64}", operation_id or "") or not selected_paths
                 or len(selected_paths) != len(set(selected_paths))):
             return {"success": False, "reason": "invalid_restore_request"}
@@ -403,7 +403,7 @@ class ReviewedRestoreMixin:
         os.replace(temporary, path)
 
     def resume_restore(self, operation_id: str, *, revision: str, rollback: bool = False) -> dict:
-        from tools.checkpoint_pruning import store_lock
+        from agent.checkpoints.pruning import store_lock
         if re.fullmatch(r"[0-9a-f]{64}", operation_id or "") is None:
             raise ValueError("invalid restore operation")
         with store_lock(_cm._resolve_checkpoint_base()):
@@ -479,7 +479,7 @@ class ReviewedRestoreMixin:
 
     def retain_restore_checkpoints(self, operation_id: str, *, until: float) -> None:
         """Lease an existing successful restore's recovery refs; never recreate them."""
-        from tools.checkpoint_pruning import store_lock
+        from agent.checkpoints.pruning import store_lock
         if not re.fullmatch(r"[0-9a-f]{64}", operation_id or "") or not math.isfinite(until):
             raise ValueError("invalid restore retention")
         with store_lock(_cm._resolve_checkpoint_base()):
@@ -507,7 +507,7 @@ class ReviewedRestoreMixin:
 
     def preview_restore_reversal(self, working_dir: str, operation_id: str) -> dict:
         """Review a completed restore's inverse through the same file plan/writer."""
-        from tools.checkpoint_pruning import store_lock
+        from agent.checkpoints.pruning import store_lock
         working_dir = str(_cm._normalize_path(working_dir))
         with store_lock(_cm._resolve_checkpoint_base()):
             source = self._restore_reversal_source(working_dir, operation_id)
@@ -518,7 +518,7 @@ class ReviewedRestoreMixin:
 
     def restore_receipt(self, operation_id: str) -> Optional[dict]:
         """Read an immutable apply receipt; this never retries filesystem work."""
-        from tools.checkpoint_pruning import store_lock
+        from agent.checkpoints.pruning import store_lock
         if not re.fullmatch(r"[0-9a-f]{64}", operation_id or ""):
             raise ValueError("invalid restore operation")
         with store_lock(_cm._resolve_checkpoint_base()):

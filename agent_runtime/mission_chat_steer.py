@@ -234,7 +234,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         return
     try:
         from agent.steering import PendingSteer
-        from tools.process_registry_notifications import TimelineNotification
+        from agent.completion_notices.rendering import TimelineNotification
 
         from .persona_chat_continuity.bounds import _redacted
 

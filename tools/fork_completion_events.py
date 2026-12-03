@@ -9,7 +9,7 @@ type is a new row here and never another upstream hunk:
 * ``gateway/run.py::_drain_gateway_watch_events`` keeps a registered type for injection (no
   per-process watcher owns it) — :func:`is_fork_completion_event`;
 * ``gateway/run.py::_format_gateway_process_notification`` and
-  ``tools/process_registry_notifications.py::format_process_notification`` render it —
+  ``agent/completion_notices/rendering.py::format_process_notification`` render it —
   :func:`format_fork_completion_event`;
 * ``tools/async_delegation.py::complete_event_delivery`` — the acknowledgement every CLI / TUI /
   quiet-mode drain already calls after delivering — settles it — :func:`settle_fork_completion_event`.

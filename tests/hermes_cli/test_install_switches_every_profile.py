@@ -268,7 +268,7 @@ def test_a_reader_mutating_a_held_list_never_reaches_the_shipped_value(monkeypat
 def _probe_reads() -> dict:
     """Both readers of ``agent.environment_probe``: a real agent's init (``run_agent.AIAgent`` ->
     ``agent_init.init_agent``'s config phase) and the gateway's early warm-up. Each reports whether it
-    starts the toolchain probe (``tools.env_probe``'s subprocess worker)."""
+    starts the toolchain probe (``agent.environment_probe``'s subprocess worker)."""
     from unittest.mock import patch
 
     import run_agent
@@ -278,7 +278,7 @@ def _probe_reads() -> dict:
         patch("agent.process_bootstrap.OpenAI"),
         patch("agent.model_metadata_http.get") as metadata_get,
         patch("model_tools.get_tool_definitions", return_value=[]),
-        patch("tools.env_probe.warm_environment_probe_async") as warm,
+        patch("agent.environment_probe.warm_environment_probe_async") as warm,
     ):
         metadata_get.return_value.json.return_value = {"data": [{"id": "test-model", "context_length": 204_800}]}
         agent = run_agent.AIAgent(

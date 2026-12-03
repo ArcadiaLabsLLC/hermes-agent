@@ -172,11 +172,11 @@ def test_voice_mode_and_wake_word_are_not_offered_when_switched_off(monkeypatch)
 
 
 def test_config_schema_loads_without_wake_word():
-    """A distribution that does not package ``tools.wake_word`` still loads the config schema."""
+    """A distribution that does not package ``speech.wake_word.listener`` still loads the config schema."""
 
     def providers(block_wake_word: bool) -> list:
         code = ("import json, sys\n"
-                + ("sys.modules['tools.wake_word'] = None\n" if block_wake_word else "")
+                + ("sys.modules['speech.wake_word.listener'] = None\n" if block_wake_word else "")
                 + "import hermes_cli.web_server_config as m\n"
                   "print(json.dumps(m.CONFIG_SCHEMA['wake_word.provider']['options']))\n")
         done = subprocess.run([sys.executable, "-c", code], cwd=REPO_ROOT, capture_output=True, text=True,

@@ -501,7 +501,7 @@ def test_upstream_registers_mcp_tools_synchronously():
 
     import inspect
 
-    from tools.mcp_tool_registration import _register_candidates
+    from tools.mcp.registration import _register_candidates
 
     source = inspect.getsource(_register_candidates)
     assert "is_async=False" in source

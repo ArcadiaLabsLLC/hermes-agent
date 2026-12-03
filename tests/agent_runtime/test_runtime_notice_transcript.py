@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from agent.steering import RUNTIME_NOTE_ENVELOPE, PendingSteer
 from agent_runtime.operator_channels.history_messages import _conversation_history_message
 from agent_runtime.persona_chat_history.curation import _safe_curated_messages
-from tools.process_registry_notifications import TimelineNotification
+from agent.completion_notices.rendering import TimelineNotification
 from tests._downstream.split_package_source import patch_where_bound
 
 NOTE = "[harness] Wall budget nearly exhausted: 12s left. Wrap up."

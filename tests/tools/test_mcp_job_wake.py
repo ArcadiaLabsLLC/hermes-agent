@@ -87,7 +87,7 @@ def _call_qa_tool(session, envelope, *, task_id=SESSION):
     token = set_current_session_key(SESSION)
     try:
         with patch.dict(mcp_tool._servers, {SERVER: fake_server}), \
-                patch("tools.mcp_tool_loop._run_on_mcp_loop", side_effect=_run_on_loop):
+                patch("tools.mcp.loop._run_on_mcp_loop", side_effect=_run_on_loop):
             return _mcp_handlers._make_tool_handler(SERVER, "mcp_launcher_qa_launch_or_attach", 30.0)(
                 {}, task_id=task_id)
     finally:

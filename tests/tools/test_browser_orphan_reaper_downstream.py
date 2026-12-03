@@ -1,4 +1,4 @@
-"""Fork-owned tests moved out of ``tests/tools/test_browser_orphan_reaper.py``.
+"""Fork-owned tests moved out of ``tests/browser/test_browser_orphan_reaper.py``.
 
 They pin the reaper's binding of a live pid to its recorded profile dir as an IDENTITY
 question, not a spelling one. Up to v0.22.5 the binding was the agent-browser daemon's
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.tools.test_browser_orphan_reaper import (  # upstream names the moved tests use
+from tests.browser.test_browser_orphan_reaper import (  # upstream names the moved tests use
     TestReaperIdentityGuard as _UpstreamReaperIdentityGuard,
 )
 

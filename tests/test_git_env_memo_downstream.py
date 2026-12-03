@@ -66,7 +66,7 @@ def test_a_test_that_patches_selected_git_env_keeps_its_stub(monkeypatch):
 
 def test_every_module_that_binds_selected_git_env_by_name_is_rebound():
     """A source walk (a NEGATIVE: no importer outside ``_CALLERS``). Mutation: drop
-    ``tools.working_diff`` from ``_CALLERS`` → red."""
+    ``hermes_cli.working_diff`` from ``_CALLERS`` → red."""
 
     tracked = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.py"], capture_output=True, text=True,
                              check=True).stdout.split()

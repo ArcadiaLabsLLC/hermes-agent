@@ -148,7 +148,7 @@
   "tools/agent_chat_dispatch/local.py|_CANCEL_REQUESTED": "seeded 2026-10-16 from the census; reason owed",
   "tools/agent_chat_dispatch/local.py|_executor": "seeded 2026-10-16 from the census; reason owed",
   "tools/agent_chat_dispatch/local.py|_executor_max_workers": "seeded 2026-10-16 from the census; reason owed",
-  "tools/environments/foreground_watch.py|_entries": "seeded 2026-10-16 from the census; reason owed",
+  "terminal_backends/foreground_watch.py|_entries": "seeded 2026-10-16 from the census; reason owed",
   "tools/mcp_job_wake.py|_routes": "seeded 2026-10-16 from the census; reason owed",
   "tools/mcp_job_wake.py|_rows": "seeded 2026-10-16 from the census; reason owed",
   "tools/mcp_job_wake.py|_writer_identity": "seeded 2026-10-16 from the census; reason owed",

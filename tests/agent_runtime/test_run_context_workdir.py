@@ -25,7 +25,7 @@ from agent_runtime.profile_runner.workdir import _agent_workdir
 def test_two_grounded_runs_each_resolve_and_write_in_their_own_workdir(tmp_path, monkeypatch):
     from agent.runtime_cwd import resolve_agent_cwd
     from terminal_backends.workspace_paths import _resolve_path_for_task
-    from tools.terminal_tool_config import _tenv
+    from terminal_backends.config import _tenv
 
     monkeypatch.setenv("TERMINAL_ENV", "local")
     process_cwd = os.getcwd()
@@ -73,7 +73,7 @@ def test_no_workdir_binds_nothing(monkeypatch):
     """Positive control for the ungrounded arm: no workdir, no scope, the env answers."""
 
     from terminal_backends.terminal_scope import get_terminal_scope
-    from tools.terminal_tool_config import _tenv
+    from terminal_backends.config import _tenv
 
     monkeypatch.setenv("TERMINAL_CWD", "sentinel-cwd")
     with _agent_workdir(None):
