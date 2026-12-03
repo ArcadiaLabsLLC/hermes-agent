@@ -52,12 +52,6 @@ def _expand_tilde(path: str, task_id: str = "default") -> str:
     return os.path.expanduser(path)
 
 
-def _posix_match_forms(path: str) -> tuple[str, ...]:
-    """Match POSIX guards through the fork's shared path-identity primitive."""
-    from tools.path_identity import posix_match_forms
-    return posix_match_forms(_expand_tilde(path))
-
-
 def _expand_sandbox_tilde(path: str, task_id: str = "default") -> str:
     """``~`` of a hosted path: the home the agent's sandbox declared (``plugin_sandbox_home``), never this host's
     HOME, profile home or passwd database. Raises ``ValueError`` for ``~user`` and when the sandbox declared none."""

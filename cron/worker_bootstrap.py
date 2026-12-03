@@ -52,13 +52,8 @@ def worker_bootstrap() -> None:
     if not os.environ.get(WORKER_MARKER):
         return
     from pm.environments import activate_dependencies
+
     from hermes_cli._startup_fast import project_root_str
-
-    # Fork seam: a generation built for another Python loses its compiled modules on this
-    # interpreter (openai -> pydantic_core, 2026-09-29); refuse before activating it.
-    from hermes_cli.interpreter_abi import refuse_foreign_generation
-
-    refuse_foreign_generation(Path(project_root_str()))
     activate_dependencies(Path(project_root_str()))
 
 

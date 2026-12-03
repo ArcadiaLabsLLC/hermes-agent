@@ -1,8 +1,8 @@
 {
   "measured_at": "2026-12-03",
   "base": "a6d60eda2a",
-  "files": 241,
-  "deleted_lines": 996,
+  "files": 237,
+  "deleted_lines": 994,
   "heavy": 2,
   "reasons": [
     {
@@ -1659,6 +1659,21 @@
         "heavy": 2
       },
       "reason": "Upstream ships the fork's media hardening; only a closing quote ending a quoted Windows path before a glued escaped newline was missing (red: test_quoted_windows_path_ends_at_its_closing_quote and test_media_tag_supports_quoted_windows_drive_paths_with_spaces on upstream's regex).",
+      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
+    },
+    {
+      "change": "FH-FOOT-SMALL-ROWS-UPSTREAM-FIXED (lane w1127m-hmrelease): pm/plugins_state.py, cron/worker_bootstrap.py, providers/__init__.py and terminal_backends/workspace_paths.py back to upstream bytes",
+      "before": {
+        "files": 241,
+        "deleted_lines": 996,
+        "heavy": 2
+      },
+      "after": {
+        "files": 237,
+        "deleted_lines": 994,
+        "heavy": 2
+      },
+      "reason": "Upstream ships the content-keyed read_home_selection memo (0db846d3fe), skips a foreign-Python generation in pm.environments (owner ruling 2026-12-03 takes its skip-and-warn over the fork's refusal), imports hermes_cli.plugins at providers' module top (6f1f08ef38, so the fork's deferral deferred nothing), and the posix-match-forms helper's only user is a test that now reads tools/path_identity directly.",
       "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
     }
   ]

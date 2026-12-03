@@ -1,4 +1,4 @@
-"""pm.plugins_state.read_home_selection parses a home's config.yaml once per content (fork memo)."""
+"""pm.plugins_state.read_home_selection parses a home's config.yaml once per content (upstream 0db846d3fe; was a fork memo until FH-FOOT-SMALL-ROWS-UPSTREAM-FIXED)."""
 
 from __future__ import annotations
 

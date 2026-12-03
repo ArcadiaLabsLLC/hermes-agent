@@ -276,8 +276,3 @@ def plugin_spellings(plugin_dir: Path, key: str | None = None) -> set[str]:
         pass  # no readable manifest: the other spellings still hold
     names.discard("")
     return names
-
-
-# Fork (ledger row `pm/plugins_state.py`): one parse per config content per process.
-from pm._fork_selection_memo import memoize_read_home_selection
-read_home_selection = memoize_read_home_selection(read_home_selection)
