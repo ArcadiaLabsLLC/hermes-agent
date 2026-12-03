@@ -40,7 +40,7 @@ def open_db(
     ``synchronous`` (``"NORMAL"`` / ``"FULL"`` / …) sets this connection's level after WAL, never below FULL on
     macOS; ``None`` leaves the build default.
     """
-    from hermes_state_wal import apply_wal_with_fallback
+    from sqlite_support import apply_wal_with_fallback
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

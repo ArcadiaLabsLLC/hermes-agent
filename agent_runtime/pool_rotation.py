@@ -185,25 +185,35 @@ class PoolRotationMixin:
                 return picked
         return available[0]
 
-    def _select_with_rotation(self, available, *, count=True, persist_rotation=None):
-        if persist_rotation is None:
-            persist_rotation = _persist_rotation.get()
+    # Upstream's selection hooks (``agent/credential_pool_selection.py``: ``select``, ``_rotate_to``,
+    # ``choose`` and ``commit`` call them). The fork's rule: round-robin advances a typed cursor in its
+    # own sidecar instead of renumbering every row's priority, and ``least_used`` reads its usage vector
+    # from that sidecar; a pick writes the cursor and nothing else (MCF-16 / MCF-44 / MCF-45).
+    def _strategy_pick(self, available):
         from agent.credential_pool import STRATEGY_RANDOM, STRATEGY_LEAST_USED, STRATEGY_ROUND_ROBIN
         if self._strategy == STRATEGY_RANDOM:
-            entry = random.choice(available)
-        elif self._strategy == STRATEGY_LEAST_USED and len(available) > 1:
+            return random.choice(available)
+        if self._strategy == STRATEGY_LEAST_USED and len(available) > 1:
             self._sync_usage_counts_from_store()
             synced = {e.id: e for e in self._entries}
-            available = [synced.get(e.id, e) for e in available]
-            entry = min(available, key=lambda e: e.request_count)
-        elif self._strategy == STRATEGY_ROUND_ROBIN and len(available) > 1:
-            entry = self._next_after_cursor(available)
-        else:
-            entry = available[0]
+            return min((synced.get(e.id, e) for e in available), key=lambda e: e.request_count)
+        if self._strategy == STRATEGY_ROUND_ROBIN and len(available) > 1:
+            return self._next_after_cursor(available)
+        return available[0]
+
+    def _record_pick(self, entry, available, *, count=True, persist_rotation=None):
+        if persist_rotation is None:
+            persist_rotation = _persist_rotation.get()
         if count:
             entry = self._adopt(entry, persist=False, request_count=entry.request_count + 1)
             self._rotation_cursor = replace(self._rotation_cursor_unlocked(),
                 last_selected_id=entry.id, request_counts=self._usage_counts())
             if persist_rotation:
                 write_pool_rotation_cursor(self.provider, self._rotation_cursor)
+        self._current_id = entry.id
         return entry
+
+    def _select_with_rotation(self, available, *, count=True, persist_rotation=None):
+        """One pick and its record, as upstream's ``_select_unlocked`` makes them."""
+        return self._record_pick(self._strategy_pick(available), available, count=count,
+                                 persist_rotation=persist_rotation)

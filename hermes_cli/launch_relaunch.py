@@ -13,7 +13,6 @@ recovery alone.
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
 
 from hermes_cli.venv_sync import prepare_launch, relaunch_command
@@ -26,7 +25,10 @@ def _relaunch(python: Path, root: Path, exit_type: type[SystemExit]) -> None:
     main_spec = getattr(sys.modules.get("__main__"), "__spec__", None)
     command = relaunch_command(python, root, sys.argv, sys.orig_argv, getattr(main_spec, "name", None))
     if os.name == "nt":
-        raise exit_type(subprocess.call(command))
+        # Not a bare subprocess.call: the child must keep the launcher's job (see helper).
+        from hermes_cli.update_lock import call_relaunched
+
+        raise exit_type(call_relaunched(command))
     os.execv(str(python), command)
 
 

@@ -11,9 +11,10 @@ between the gateway's exit and the worker's next import (#122290 review), and it
 
 ``pm.environments.activate_dependencies`` is exactly that boot -- the same call
 ``hermes_bootstrap`` makes for every other entry point -- and it leases the generation it
-selects for the life of the process. ``worker_bootstrap()`` runs it at the top of
-``cron/__init__.py`` -- ``-m cron.scheduler`` executes the package before the module, and the
-package's first import (``cron.jobs`` -> ``hermes_yaml`` -> ``ruamel``) is already a
+selects for the life of the process (one built for another Python is skipped, unleased).
+``worker_bootstrap()`` runs it at the top of ``cron/__init__.py`` -- ``-m cron.scheduler``
+executes the package before the module, and the package's first import (``cron.jobs`` ->
+``hermes_yaml`` -> ``ruamel``) is already a
 dependency -- and does nothing unless ``_launch_external_cron_worker`` marked this child: the
 gateway already booted through ``hermes_bootstrap``, and every other importer of
 ``cron.scheduler`` is an interpreter that owns its own dependencies.
@@ -51,13 +52,14 @@ def worker_bootstrap() -> None:
     if not os.environ.get(WORKER_MARKER):
         return
     from pm.environments import activate_dependencies
+    from hermes_cli._startup_fast import project_root_str
 
     # Fork seam: a generation built for another Python loses its compiled modules on this
     # interpreter (openai -> pydantic_core, 2026-09-29); refuse before activating it.
     from hermes_cli.interpreter_abi import refuse_foreign_generation
 
-    refuse_foreign_generation(Path(__file__).resolve().parent.parent)
-    activate_dependencies(Path(__file__).resolve().parent.parent)
+    refuse_foreign_generation(Path(project_root_str()))
+    activate_dependencies(Path(project_root_str()))
 
 
 def finish_worker_boot() -> None:

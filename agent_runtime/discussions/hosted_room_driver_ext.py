@@ -19,6 +19,7 @@ from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from gateway import hosted_room_driver as state
+from persistence.gateway.hosted_rooms import DriverLease, HostedTaskIdentity, StaleTaskError, TaskAttempt
 
 if TYPE_CHECKING:
     from tui_gateway.hosted_room_driver import HostedRoomBinding
@@ -29,7 +30,7 @@ __layer__ = "lanes"
 class HostedRoomIndependentMembersMixin:
     """Host reconciliation and independent-member receipts on ``HostedRoomRuntime``."""
 
-    def request_reconciliation(self, identity: state.TaskIdentity) -> None:
+    def request_reconciliation(self, identity: HostedTaskIdentity) -> None:
         """A host has fresh evidence for this exact task (for example a human answer).
 
         Invalidate only its negative recovery observation, not its durable lease
@@ -40,7 +41,7 @@ class HostedRoomIndependentMembersMixin:
                 self._inspected_indeterminate_attempts.discard(key)
         self.wakeup()
 
-    def _observe_independent_members(self, binding: HostedRoomBinding, lease: state.DriverLease) -> None:
+    def _observe_independent_members(self, binding: HostedRoomBinding, lease: DriverLease) -> None:
         """Observe the same task receipts without parking a room on one member."""
         for task in self._tasks(binding, "running"):
             if not task["payload"].get("independent", False):
@@ -51,11 +52,11 @@ class HostedRoomIndependentMembersMixin:
                 continue
             inspection = self._inspect_recovery_session(binding, task)
             if inspection.terminal is not None:
-                attempt = state.TaskAttempt(identity=task["identity"], lease=lease,
+                attempt = TaskAttempt(identity=task["identity"], lease=lease,
                     execution_generation=task["execution_generation"],
                     cancel_generation=task["cancel_generation"])
-                with suppress(state.StaleTaskError):
-                    self._publish(binding, state.settle_task(self.db_path, attempt,
+                with suppress(StaleTaskError):
+                    self._publish(binding, state.settle_task(self.store, attempt, placement=self.placement,
                         **asdict(inspection.terminal), clock=self.clock))
 
 
