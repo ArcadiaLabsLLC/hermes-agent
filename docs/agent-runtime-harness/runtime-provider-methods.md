@@ -323,3 +323,18 @@ The snapshot's `parity.profile` names both profiles: `name` (the one serve runs,
 which this method writes) and `cli_active_profile` (the CLI's sticky profile,
 which a bare `hermes model` in a terminal writes), with
 `cli_active_profile_differs` when they are not the same profile.
+
+## `runtime.default_model.get` — read the runtime default pair
+
+Tier `read`, no params, answered on the read lane; read-only (no write, no
+event, no catalog fetch). It reads the same SERVE profile `set` writes.
+Result: `{contract: 1, ok: true, profile, model, provider, api_mode,
+model_source, provider_source}` — the snapshot frame's `runtime_default` block,
+key for key (one builder, `snapshot.summaries.runtime_default_summary`), plus
+`set`'s `contract` / `ok` / `profile` stamps. `model` / `provider` are null
+when none is set or the stored id is not a safe label; `*_source` is
+`model.default` / `model.provider`, `agent_runtime.default_*` when a pin wins,
+or `unset`. A failed config read is `handler_failed` with `error_class` only.
+A client detects the method by its name in the serve manifest (`methods`,
+tier `read` under `tiers`) that rides `ready` / `hello_ok` / `version`.
+Owner: `agent_runtime/runtime_default_model.py::read_runtime_default_model`.

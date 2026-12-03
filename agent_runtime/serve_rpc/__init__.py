@@ -55,8 +55,8 @@ gateway_actions          lanes   ``runtime.gateway.id`` / ``.introduce`` / ``.pe
 reverse_lane             lanes   ``runtime.gateway.reverse.dial`` / ``.hangup`` / ``.lanes`` (a
                                  phone's outbound lane to a computer it granted)
 provider                 lanes   ``runtime.provider.*`` (catalog, sign-in, usage)
-default_model            lanes   ``runtime.default_model.set`` (the serve profile's
-                                 ``model.default`` / ``model.provider``)
+default_model            lanes   ``runtime.default_model.set`` / ``.get`` (the serve
+                                 profile's ``model.default`` / ``model.provider``)
 speech                   lanes   ``runtime.speech.*`` (load, recognize, synthesize)
 text                     lanes   ``runtime.text.summarize`` (an auxiliary-task summary;
                                  ``agent_runtime/text_summary.py``)

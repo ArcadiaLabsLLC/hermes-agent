@@ -48,6 +48,34 @@ def test_snapshot_runtime_default_follows_top_level_model(tmp_path, monkeypatch)
     assert snapshot["runtime_config"]["default_model_source"] == "model.default"
 
 
+@pytest.mark.parametrize(
+    "config_text",
+    [
+        "model:\n  default: gpt-5.6-luna\n  provider: openai-codex\n",
+        "model:\n  default: gpt-5.6-luna\nagent_runtime:\n  default_model: gpt-5.5\n",
+        "",
+    ],
+    ids=["top_level", "runtime_pin", "nothing_set"],
+)
+def test_default_model_get_answers_the_frames_block(tmp_path, monkeypatch, config_text):
+    """``runtime.default_model.get`` carries the snapshot's ``runtime_default`` block key for key, so
+    Eternia swaps its read source with no shape change (RT-FU-ETERNIA-READS-THE-RUNTIMES-DEFAULT-MODEL-WITH-ONE-CALL)."""
+    from agent_runtime.call_authorization import STDIO_OWNER
+    from agent_runtime.serve_rpc import handle_request
+    from agent_runtime.serve_rpc.protocol import RpcContext
+
+    p = tmp_path / "config.yaml"
+    p.write_text(config_text, encoding="utf-8")
+    _point_config_at(monkeypatch, p)
+
+    block = build_snapshot()["runtime_default"]
+    request = {"jsonrpc": "2.0", "id": "g1", "method": "runtime.default_model.get", "params": {}}
+    result = handle_request(request, RpcContext(caller=STDIO_OWNER))["result"]
+
+    assert {key: result[key] for key in block} == block
+    assert set(result) - set(block) == {"contract", "ok", "profile"}
+
+
 def test_snapshot_runtime_default_reports_explicit_override(tmp_path, monkeypatch):
     p = tmp_path / "config.yaml"
     p.write_text(

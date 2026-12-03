@@ -55,7 +55,7 @@ from agent_runtime.snapshot.summaries import (
     _available_persona_summary,
     realm_summary,
     _repo_scopes_summary,
-    _safe_model_label,
+    runtime_default_summary,
     workspace_summary,
 )
 
@@ -328,13 +328,7 @@ class SnapshotFrameBuild:
             # typed top-level block so surfaces (launcher model-switcher caption,
             # `hermes harness config show`) report what agents actually follow
             # without re-deriving the top-level-vs-agent_runtime precedence.
-            "runtime_default": {
-                "model": _safe_model_label(self.cfg.default_model),
-                "provider": _safe_model_label(self.cfg.default_provider),
-                "api_mode": self.cfg.default_api_mode,
-                "model_source": getattr(self.cfg, "default_model_source", "unset"),
-                "provider_source": getattr(self.cfg, "default_provider_source", "unset"),
-            },
+            "runtime_default": runtime_default_summary(self.cfg),
             "runtime_config": effective_config_summary(self.cfg),
             "migration": self.migration,
             "repo_scopes": _repo_scopes_summary(),

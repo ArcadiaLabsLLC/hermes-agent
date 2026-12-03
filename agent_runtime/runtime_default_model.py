@@ -1,4 +1,4 @@
-"""``runtime.default_model.set`` — the serve profile's ``model.default`` / ``model.provider``, written by upstream.
+"""``runtime.default_model.set`` / ``.get`` — the serve profile's ``model.default`` / ``model.provider``, written by upstream.
 
 The runtime default the harness resolves (``load_agent_runtime_config``) follows
 the top-level ``model:`` block of the SERVE profile's ``config.yaml``, unless an
@@ -29,6 +29,11 @@ text) and ``config_write_failed`` (the save raised; class name only).
 
 A write that moves the pair appends ``runtime.default_model.set``. An
 identical pick answers ``changed: false`` and appends nothing.
+
+The read, :func:`read_runtime_default_model`, answers what the snapshot frame's
+``runtime_default`` block carries (one builder,
+``snapshot.summaries.runtime_default_summary``) for the same serve profile the
+write targets, so a client learns the default without the whole snapshot.
 """
 
 from __future__ import annotations
@@ -46,6 +51,7 @@ __layer__ = "stores"
 __all__ = [
     "DEFAULT_MODEL_REFUSAL_REASONS",
     "DefaultModelRefused",
+    "read_runtime_default_model",
     "reconcile_default_model_at_start",
     "seed_default_model_after_signin",
     "set_runtime_default_model",
@@ -107,6 +113,18 @@ def _serve_profile() -> str:
         return active_profile_name()
     except Exception:  # a label, never a reason to refuse the write
         return "default"
+
+
+def read_runtime_default_model() -> dict:
+    """The serve profile's resolved runtime default: ``{ok, profile, model, provider, api_mode,
+    model_source, provider_source}``, the block the snapshot frame carries under ``runtime_default``
+    (``model`` / ``provider`` null when none is set or the stored id is not a safe label). Read-only:
+    no write, no event, no catalog fetch."""
+
+    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.snapshot.summaries import runtime_default_summary
+
+    return {"ok": True, "profile": _serve_profile(), **runtime_default_summary(load_agent_runtime_config())}
 
 
 def set_runtime_default_model(
