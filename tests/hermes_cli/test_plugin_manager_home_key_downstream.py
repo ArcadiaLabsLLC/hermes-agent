@@ -1,9 +1,10 @@
 """Warm plugin home resolution stays cheap while profile selection stays live.
 
-Positive control: bypass the cached key at the upstream seam; the warm syscall
-budget test fails. Killing mutation: freeze the helper to the first home; the
-real manager profile-switch test fails. These are isolated-home, no-provider-call
-checks; full request parity is recorded in the lane's characterization evidence.
+Since v0.23.6 this is upstream's own behaviour: ``_plugin_home_key`` reads the
+cached ``hermes_home_key`` (6d7dd05798, 490db5fd6b), and the fork's
+``agent_runtime/plugin_manager_home.py`` seam was dropped
+(FH-FOOT-PLUGIN-HOME-KEY-IS-UPSTREAMS). These cases hold the warm lookup and the
+live profile switch on upstream's code.
 """
 from pathlib import Path
 
@@ -11,7 +12,6 @@ import pytest
 
 import hermes_constants
 from hermes_cli import plugins
-from agent_runtime import plugin_manager_home
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +35,7 @@ def test_warm_manager_key_resolves_an_existing_home_once(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "resolve", counted)
     for _ in range(25):
-        assert plugins._plugin_home_key() == expected
+        assert plugins._plugin_home_key() == hermes_constants.hermes_home_key(expected)
     assert calls == [tmp_path], "warm manager lookup repeated filesystem resolution"
 
 
@@ -80,34 +80,3 @@ def test_environment_home_changes_do_not_freeze_manager(tmp_path, monkeypatch):
     assert plugins.get_plugin_manager() is not first
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     assert plugins.get_plugin_manager() is first
-
-
-def test_missing_home_is_not_memoized_until_creation(tmp_path):
-    home = tmp_path / "later"
-    expected = home.resolve()
-    assert plugin_manager_home.cached_plugin_home_key(home) == expected
-    assert str(home) not in hermes_constants._HOME_KEY_CACHE
-    home.mkdir()
-    assert plugin_manager_home.cached_plugin_home_key(home) == expected
-    assert str(home) in hermes_constants._HOME_KEY_CACHE
-
-
-def test_helper_failure_retains_upstream_fallback(tmp_path, monkeypatch):
-    def broken(_home):
-        raise OSError("resolution unavailable")
-
-    monkeypatch.setattr(plugin_manager_home, "hermes_home_key", broken)
-    assert plugin_manager_home.cached_plugin_home_key(tmp_path) is None
-    assert plugins._plugin_home_key() == tmp_path.resolve()
-
-
-def test_all_resolution_failures_still_return_expanded_home(tmp_path, monkeypatch):
-    def broken(*_args, **_kwargs):
-        raise OSError("resolution unavailable")
-
-    # Scoped to the call: a ``Path.resolve`` that raises must not outlive it into fixture teardown.
-    with monkeypatch.context() as patch:
-        patch.setattr(plugin_manager_home, "hermes_home_key", broken)
-        patch.setattr(Path, "resolve", broken)
-        key = plugins._plugin_home_key()
-    assert key == tmp_path.expanduser()

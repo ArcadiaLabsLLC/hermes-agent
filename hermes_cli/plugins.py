@@ -31,7 +31,6 @@ from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Set, 
 from hermes_constants import (
     PROFILE_ID_RE, get_hermes_home, get_process_hermes_home, hermes_home_key, named_profile_is_deleted,
 )
-from agent_runtime.plugin_manager_home import cached_plugin_home_key
 from registration_lifecycle import replacement_coordinator
 from utils import env_var_enabled
 from hermes_cli.commands import registered_command_key
@@ -877,9 +876,6 @@ def _plugin_home_key() -> str:
     directory (a renamed profile's new name) and refuses when none does (``PluginManager.owner_home``), so a name
     reused for another profile reaches that profile's plugins only after a restart. A relative home is
     made absolute first, so a later lookup from another working directory finds the directory it names there."""
-    cached = cached_plugin_home_key(get_hermes_home().absolute())  # fork seam: warm provider lookup
-    if cached is not None:
-        return str(cached)
     return hermes_home_key(get_hermes_home().absolute())
 
 
