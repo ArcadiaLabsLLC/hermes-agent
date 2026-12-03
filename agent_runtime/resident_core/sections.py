@@ -85,7 +85,7 @@ def _rebuild_persona_chat(build: Any, working: dict[str, Any], parity: dict[str,
 
 def _rebuild_workspaces(build: Any, working: dict[str, Any], parity: dict[str, Any]) -> None:
     from ..serde import to_jsonable
-    from ..snapshot.summaries import workspace_summary
+    from ..store.rows import workspace_summary
 
     working["workspaces"] = to_jsonable([
         workspace_summary(item, persona_instances=build.topology_persona_instances, active_id=build.workspace_store.active_id())

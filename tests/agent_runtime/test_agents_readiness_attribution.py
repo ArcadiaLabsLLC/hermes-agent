@@ -41,6 +41,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import snapshot as snapshot_module
+from agent_runtime.persona_templates import rows as template_rows
 from agent_runtime.snapshot import build_snapshot
 
 #: Controlled clock advance: incidental provider discovery must not be charged
@@ -124,7 +125,7 @@ def test_a_slow_readiness_walk_lands_on_the_walk_number(one_runtime_persona):
         mp.setattr(snapshot_module.sections, "time", SimpleNamespace(
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
-        mp.setattr(snapshot_module.summaries, "time", SimpleNamespace(
+        mp.setattr(template_rows, "time", SimpleNamespace(
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
         mp.setattr(
@@ -140,7 +141,7 @@ def test_a_slow_readiness_walk_lands_on_the_walk_number(one_runtime_persona):
 
 
 def test_a_slow_summary_lands_on_the_tool_visibility_number(one_runtime_persona):
-    real = snapshot_module._agent_summary
+    real = template_rows._agent_summary
     clock = [0.0]
 
     def slow(agent, **kwargs):
@@ -157,11 +158,10 @@ def test_a_slow_summary_lands_on_the_tool_visibility_number(one_runtime_persona)
         mp.setattr(snapshot_module.sections, "time", SimpleNamespace(
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
-        mp.setattr(snapshot_module.summaries, "time", SimpleNamespace(
+        mp.setattr(template_rows, "time", SimpleNamespace(
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
-        mp.setattr(snapshot_module.summaries, "_agent_summary", slow)
-        mp.setattr(snapshot_module.sections, "_agent_summary", slow)
+        mp.setattr(template_rows, "_agent_summary", slow)
         with caplog_at_info() as caplog:
             build_snapshot()
 

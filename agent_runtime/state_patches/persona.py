@@ -14,7 +14,7 @@ connected client. So EVERY ``persona.updated`` goes through
 
 * the FIRST write of an agent copy's record (the create) — a complete-row
   ``upsert`` stamped ``created: true``, projected by the core's own builder
-  (``snapshot.summaries._agent_summary``) so the two cannot drift; all or
+  (``persona_templates.rows._agent_summary``) so the two cannot drift; all or
   nothing, like :func:`~.persona_instance.emit_persona_instance_create`;
 * every other write, and every departure — an honest ``refresh``. A persona
   edit moves rows the catalog row cannot carry (every instance row derives its
@@ -66,7 +66,7 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
     from hermes_cli.runtime_environment import runtime_environment_status_scope
 
     from ..profile_readiness import profile_readiness_for_persona
-    from ..snapshot.summaries import _agent_summary
+    from ..persona_templates.rows import _agent_summary
 
     with runtime_environment_status_scope():
         readiness = profile_readiness_for_persona(persona)

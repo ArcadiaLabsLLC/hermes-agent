@@ -12,20 +12,16 @@ from typing import Any
 from hermes_time import now
 from agent_runtime.board_store import BoardStore
 from agent_runtime.office_store import OfficeStore
-from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.decision_contract_registry import (
     CONTRACT_SCHEMA_VERSION,
     contract_hash,
 )
-from agent_runtime.default_realm import default_realm_id
 from agent_runtime.events import CachedEventLog
 from agent_runtime.migrations import effective_config_summary, migration_status
 from agent_runtime.operator_channels import operator_channel_summary
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    active_persona_instance_agent_summaries,
-    persona_instance_summary,
-)
+from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.persona_assignments.roster import persona_instance_rows
 from agent_runtime.persona_chat_history import (
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     persona_chat_frame_history,
@@ -37,7 +33,10 @@ from agent_runtime.parity import events_position
 from agent_runtime.projection_accountant import ProjectionAccountant
 from agent_runtime.prompt_observability import _SkillObservabilityResolver
 from agent_runtime.running_work import build_running_work
+from agent_runtime.persona_templates import rows as template_rows
+from agent_runtime.persona_templates.listing import instance_agent_rows, persona_readiness, persona_template_rows
 from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store.listing import realm_list, workspace_list
 
 from agent_runtime.snapshot.context import SnapshotSummary, _SNAPSHOT_BUILD_CONTEXT
 from agent_runtime.snapshot.receipts import (
@@ -51,12 +50,8 @@ from agent_runtime.snapshot.envelope import parity_envelope
 from agent_runtime.snapshot.boards import _boards_summary
 from agent_runtime.snapshot.offices import _offices_summary
 from agent_runtime.snapshot.summaries import (
-    _agent_summary,
-    _available_persona_summary,
-    realm_summary,
     _repo_scopes_summary,
     runtime_default_summary,
-    workspace_summary,
 )
 
 __layer__ = "lanes"
@@ -170,66 +165,23 @@ class SnapshotFrameBuild:
         # ``agents_readiness`` therefore keeps its exact span, meaning and key.
         self.readiness_split: dict[str, int] = {}
         with _timed_section(self.sections_ms, "agents_readiness"):
-            from ..profile_readiness import profile_readiness_for_persona
-
-            from agent_runtime.snapshot_turn_yield import snapshot_yield_point
-
-            def _readiness(agent):
-                # h-chatperf: a yield point per persona of the readiness walk.
-                snapshot_yield_point()
-                return profile_readiness_for_persona(agent, skill_resolver=self.skill_resolver)
-
-            from hermes_cli.runtime_environment import runtime_environment_status_scope
-
-            from agent_runtime.readiness_demand import (
-                home_agent_persona_id,
-                not_checked_readiness,
-                readied_persona_ids,
-            )
-
             # Owner 2026-11-22: ready Home's agent and the agents someone asked
             # for (selected, opened, sent to); every other row is not checked.
-            # MUTATION: walk every agent again and test_readiness_demand's
-            # "a build walks only Home's agent and the readied ones" reddens.
-            self.home_agent_persona_id = home_agent_persona_id(self.agents)
-            wanted = {self.home_agent_persona_id, *readied_persona_ids()}
-            # The snapshot worker loads only the plugins these agents use
-            # (``plugin_uses``; a no-op in any other process).
-            from agent_runtime.persona_profiles import effective_toolsets
-            from agent_runtime.plugin_uses import admit_for_toolsets
-
-            admit_for_toolsets(
-                name
-                for agent in self.agents
-                if str(getattr(agent, "id", "") or "") in wanted
-                for name in effective_toolsets(agent)
+            # One builder with ``runtime.persona.list`` (``persona_templates.listing``).
+            self.home_agent_persona_id, self.readiness_by_persona_id = persona_readiness(
+                self.agents,
+                skill_resolver=self.skill_resolver,
+                walk_timer=lambda: _timed_section(self.readiness_split, "walk_ms"),
             )
-            with _timed_section(self.readiness_split, "walk_ms"), runtime_environment_status_scope():
-                self.readiness_by_persona_id = {
-                    str(getattr(agent, "id", "") or ""): (
-                        _readiness(agent)
-                        if str(getattr(agent, "id", "") or "") in wanted
-                        else not_checked_readiness()
-                    )
-                    for agent in self.agents
-                }
             self.readiness_split["walked"] = sum(
                 1 for row in self.readiness_by_persona_id.values() if row["readiness"] != "not_checked"
             )
             with _timed_section(self.readiness_split, "tool_visibility_ms"):
-                self.agent_summaries = [
-                    _agent_summary(
-                        agent,
-                        include_tool_details=True,
-                        readiness=self.readiness_by_persona_id.get(
-                            str(getattr(agent, "id", "") or "")
-                        ),
-                        home_agent=str(getattr(agent, "id", "") or "") == self.home_agent_persona_id,
-                    )
-                    for agent in self.agents
-                ]
+                self.agent_summaries = persona_template_rows(
+                    self.agents, self.readiness_by_persona_id, home_agent_persona_id=self.home_agent_persona_id
+                )
         _log_agents_readiness_split(self.readiness_split)
-        self.available_personas = _available_persona_summary(self.agents)
+        self.available_personas = template_rows._available_persona_summary(self.agents)
         self.personas_by_id = {str(getattr(agent, "id", "") or ""): agent for agent in self.agents}
 
     def persona_roster(self) -> None:
@@ -254,11 +206,7 @@ class SnapshotFrameBuild:
         self.topology_persona_instances = self.persona_instances
         self.agent_summaries = [
             *self.agent_summaries,
-            *active_persona_instance_agent_summaries(
-                self.persona_instances,
-                self.personas_by_id,
-                roster=ensure_persisted_personas,
-            ),
+            *instance_agent_rows(self.persona_instances, self.personas_by_id),
         ]
         self.migration = migration_status()
 
@@ -315,6 +263,16 @@ class SnapshotFrameBuild:
         ``tests/fixtures/stream_frames/``): a key added here or to a row builder moves them — regenerate
         with ``python scripts/generate_agent_runtime_stream_fixtures.py`` in the same change."""
 
+        # ``workspaces`` + ``active_workspace_id`` and ``realms`` + ``active_realm_id`` +
+        # ``default_realm_id`` (RT-ACCOUNT-DEFAULT-REALM: resolved by the runtime, never a
+        # client) are ``store.listing``'s, the builders ``runtime.workspace.list`` /
+        # ``runtime.realm.list`` answer with; each reads its active pointer once.
+        workspaces = workspace_list(
+            self.workspaces,
+            persona_instances=self.topology_persona_instances,
+            active_id=self.workspace_store.active_id(),
+        )
+        realms = realm_list(self.realms, workspaces=self.workspaces, active_id=self.realm_store.active_id())
         self.data = {
             "schema_version": 2,
             # Legacy wire names retained for Launcher/core-fixture compatibility;
@@ -332,18 +290,8 @@ class SnapshotFrameBuild:
             "runtime_config": effective_config_summary(self.cfg),
             "migration": self.migration,
             "repo_scopes": _repo_scopes_summary(),
-            "workspaces": [
-                workspace_summary(
-                    item,
-                    persona_instances=self.topology_persona_instances,
-                    active_id=self.workspace_store.active_id(),
-                )
-                for item in self.workspaces
-            ],
-            "realms": [
-                realm_summary(item, workspaces=self.workspaces, active_id=self.realm_store.active_id())
-                for item in self.realms
-            ],
+            "workspaces": workspaces["workspaces"],
+            "realms": realms["realms"],
             # Mission Board projection: board defs + bounded, redaction-safe card
             # rows, scoped by workspace. Local reads only — NO git/sync calls in the
             # snapshot path (conflict state comes from local sidecar files, never a
@@ -376,12 +324,9 @@ class SnapshotFrameBuild:
             # The Lens fold (owner ruling 2026-10-18): the method lane's
             # ``runtime.lens.fold`` answer, carried on the push lane too.
             "lens": self.lens_section,
-            "active_workspace_id": self.workspace_store.active_id(),
-            "active_realm_id": self.realm_store.active_id(),
-            # The account's default realm (RT-ACCOUNT-DEFAULT-REALM): where a workspace created with
-            # no realm lands. Resolved by the runtime (``default_realm.default_realm_id``) — the
-            # stored pointer, else ``realm_default``, else the active realm — never by a client.
-            "default_realm_id": default_realm_id(self.realms),
+            "active_workspace_id": workspaces["active_workspace_id"],
+            "active_realm_id": realms["active_realm_id"],
+            "default_realm_id": realms["default_realm_id"],
             "agents": self.agent_summaries,
             "available_personas": self.available_personas,
             "runtime_paths_diagnostic": _runtime_paths_diagnostic(self.available_personas),
@@ -395,14 +340,8 @@ class SnapshotFrameBuild:
         # the whole roster keys on — the store is already keyed on disk). The
         # ROW LIST is built first because the identity_map alias resolver derives
         # from the ordered rows; the frame then keys it by ``persona_instance_id``.
-        self.persona_instance_rows = [
-            persona_instance_summary(
-                instance,
-                self.personas_by_id.get(str(getattr(instance, "persona_id", "") or "")),
-                roster=ensure_persisted_personas,
-            )
-            for instance in self.persona_instances
-        ]
+        # One builder with ``runtime.persona.instance.list`` (``persona_assignments.roster``).
+        self.persona_instance_rows = persona_instance_rows(self.persona_instances, self.personas_by_id)
         # Legacy persona-instance id -> canonical id aliases (durable
         # reconciler registry + structurally derivable drift still live in
         # this snapshot). Consumers key dedup on this instead of heuristics.
@@ -410,15 +349,10 @@ class SnapshotFrameBuild:
         offered_ids = {id(instance) for instance in self.persona_instances}
         # Build-only, never on the wire: the rows the roster does not offer, for the
         # orphan warnings (``stored_instance_rows`` below).
-        self.hidden_persona_instance_rows = [
-            persona_instance_summary(
-                instance,
-                self.personas_by_id.get(str(getattr(instance, "persona_id", "") or "")),
-                roster=ensure_persisted_personas,
-            )
-            for instance in self.stored_persona_instances
-            if id(instance) not in offered_ids
-        ]
+        self.hidden_persona_instance_rows = persona_instance_rows(
+            (instance for instance in self.stored_persona_instances if id(instance) not in offered_ids),
+            self.personas_by_id,
+        )
         self.data["persona_instances"] = _keyed(self.persona_instance_rows, "persona_instance_id")
 
     def persona_chat(self) -> None:

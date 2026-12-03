@@ -34,7 +34,7 @@ from agent_runtime.snapshot.build_log import (
 )
 from agent_runtime.snapshot.sections import _build_snapshot_in_runtime_scope
 from agent_runtime.snapshot.details import persona_session_db_scope
-from agent_runtime.snapshot.summaries import _maybe_reconcile_profile_personas
+from agent_runtime.persona_templates.rows import _maybe_reconcile_profile_personas
 
 __layer__ = "lanes"
 
