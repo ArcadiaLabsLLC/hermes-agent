@@ -335,3 +335,5 @@ lines) and the held door PRs, which no upstream release has taken.
    surface.
 4. **Close #124193 after its slice lands** (upstream shipped the selection override)? Recommend yes.
    Under the no-posting rule the owner does it, or rules that the lane may.
+
+**Owner ruling (2026-12-03):** all four questions as recommended: drops land on the merge branch once green; upstream's skip-and-warn in `cron/worker_bootstrap.py`; the fork-owned RPC contract file as its own plan after the seams package; #124193 closed once its slice lands.
