@@ -8,8 +8,8 @@ open stores the test never names. This plugin writes it down.
 
 ``HERMES_TEST_COUNT_FRESH_DBS=1`` registers it (``conftest_plugin`` does, at
 configure; the bundled runner sets the variable, so the landing gate pays the
-census). It wraps ``hermes_state.SessionDB._open_writer`` once ``hermes_state`` is
-imported, and counts, per test FILE, the writer opens of a path that did not
+census). It wraps ``persistence.sqlite._holder.StoreHolder._open_writer`` (the store
+behind upstream's ``persistence_assembly`` door since v0.23.6) once that module is imported, and counts, per test FILE, the writer opens of a path that did not
 exist when the open began, with the seconds spent inside them. A READ open is
 never counted, and neither is a writer open of an existing file (the template
 fixture's copy lands first, so a seeded open reads as not-fresh). At session
@@ -37,6 +37,7 @@ _lock = threading.Lock()
 _current: dict[str, str | None] = {"file": None}
 _files: dict[str, dict[str, float]] = {}
 _installed: dict[str, object] = {}
+_HOLDER_MODULE = "persistence.sqlite._holder"
 
 
 def enabled(environ=os.environ) -> bool:
@@ -48,22 +49,22 @@ def _row(file: str) -> dict[str, float]:
 
 
 def install() -> bool:
-    """Wrap ``SessionDB._open_writer`` if ``hermes_state`` is imported; idempotent.
+    """Wrap ``StoreHolder._open_writer`` if ``persistence.sqlite._holder`` is imported; idempotent.
 
     Not ``__init__``: it names the frame above it as the handle's opener, and a wrapper
     there would be that frame. ``_open_writer`` is the writer half of the open and holds
     the schema run, so a read-only open never reaches it.
     """
 
-    module = sys.modules.get("hermes_state")
+    module = sys.modules.get(_HOLDER_MODULE)
     if module is None or _installed.get("module") is module:
         return False
     if getattr(getattr(module, "__spec__", None), "_initializing", False):
         # Another thread (a serve's settle worker, say) is still executing the module: it is in
-        # ``sys.modules`` before ``SessionDB`` is bound. The next test's protocol installs. A module
-        # that FINISHED importing without ``SessionDB`` still raises: that is a real break.
+        # ``sys.modules`` before ``StoreHolder`` is bound. The next test's protocol installs. A module
+        # that FINISHED importing without ``StoreHolder`` still raises: that is a real break.
         return False
-    original = module.SessionDB._open_writer
+    original = module.StoreHolder._open_writer
 
     def counted_open_writer(self, *args, **kwargs):
         try:
@@ -80,7 +81,7 @@ def install() -> bool:
                     row["fresh_dbs"] += 1
                     row["fresh_seconds"] += time.perf_counter() - started
 
-    module.SessionDB._open_writer = counted_open_writer
+    module.StoreHolder._open_writer = counted_open_writer
     _installed["module"] = module
     return True
 
