@@ -22,7 +22,8 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   two verbs over both stores: a row persisted with its catalogs, a hoisted ref
   resolved),
   ``skills_resolver`` (which skills a persona reaches; the installed-catalog
-  memo), ``skills_context`` (the available and used skill rows).
+  memo), ``skills_context`` (the available and used skill rows), ``installed_skills``
+  (the installed catalog on its own: the lean list and one skill's row, no agent asked).
 * lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``.
 
 Stores written: ``paths.prompt_observability_dir`` / ``_index_path`` /
