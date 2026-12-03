@@ -332,3 +332,5 @@ domains.
 4. **Seam doors:** move the 76 upstream modules' fork imports behind one `agent_runtime/seams/`
    package? Recommend yes, planned first and done one upstream area at a time, because it edits only
    fork lines but rewrites many ledger rows.
+
+**Owner ruling (2026-12-03):** the §7 order stands and all four questions go as recommended. The release merge should also shrink the fork's footprint (a planning lane reads what upstream added or fixed that the fork carries).
