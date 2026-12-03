@@ -6,7 +6,7 @@ import pytest
 from agent_runtime.config import AgentRuntimeConfig, ensure_persisted_personas
 from agent_runtime.models import AgentPersona
 from agent_runtime.profile_persona_discovery import reconcile_profile_personas
-from agent_runtime import snapshot as snapshot_mod
+from agent_runtime.persona_templates import rows as template_rows
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import AgentStore
 from agent_runtime import profile_home
@@ -102,7 +102,7 @@ def test_real_named_profile_is_admitted_before_snapshot_and_backs_template():
     second = profile_mod._get_profiles_root() / "second_agent"
     second.mkdir(parents=True)
     (second / "config.yaml").write_text("{}\n", encoding="utf-8")
-    snapshot_mod._profile_persona_reconcile_tick["at"] = 0.0  # elapsed discovery window
+    template_rows._profile_persona_reconcile_tick["at"] = 0.0  # elapsed discovery window
     refreshed = build_snapshot()
     assert {item["persona_id"] for item in refreshed["agents"]} == {
         "profile_sample_agent", "profile_second_agent"

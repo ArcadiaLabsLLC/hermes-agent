@@ -37,7 +37,9 @@ from agent_runtime.parity import events_position
 from agent_runtime.projection_accountant import ProjectionAccountant
 from agent_runtime.prompt_observability import _SkillObservabilityResolver
 from agent_runtime.running_work import build_running_work
+from agent_runtime.persona_templates.rows import _agent_summary, _available_persona_summary
 from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store.rows import realm_summary, workspace_summary
 
 from agent_runtime.snapshot.context import SnapshotSummary, _SNAPSHOT_BUILD_CONTEXT
 from agent_runtime.snapshot.receipts import (
@@ -51,12 +53,8 @@ from agent_runtime.snapshot.envelope import parity_envelope
 from agent_runtime.snapshot.boards import _boards_summary
 from agent_runtime.snapshot.offices import _offices_summary
 from agent_runtime.snapshot.summaries import (
-    _agent_summary,
-    _available_persona_summary,
-    realm_summary,
     _repo_scopes_summary,
     runtime_default_summary,
-    workspace_summary,
 )
 
 __layer__ = "lanes"

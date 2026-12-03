@@ -567,7 +567,7 @@ def test_snapshot_emits_orphan_and_no_warning_for_real_agent(monkeypatch):
     # Provide an authoritative (non-empty) profile catalog so the profile_* orphan lane
     # engages; ``codex_create_probe`` is absent from it and must be flagged.
     monkeypatch.setattr(
-        "agent_runtime.snapshot.summaries.available_profile_templates",
+        "agent_runtime.persona_templates.rows.available_profile_templates",
         lambda: [_FakeTemplate("alice"), _FakeTemplate("base")],
     )
     # The reconcile prune lane reads the catalog through _profile_template_names; keep it
@@ -613,7 +613,7 @@ def test_hidden_orphan_stays_off_the_roster_and_is_flagged_for_reconcile(monkeyp
     monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(
-        "agent_runtime.snapshot.summaries.available_profile_templates",
+        "agent_runtime.persona_templates.rows.available_profile_templates",
         lambda: [_FakeTemplate("alice"), _FakeTemplate("base")],
     )
     _seed_row(

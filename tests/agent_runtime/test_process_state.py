@@ -65,7 +65,7 @@ def _dirty_and_read(module_name: str):
         return lambda: module._memo.__setitem__(("leak", "leak"), None), lambda: not module._memo
     memo = {
         "agent_runtime.prompt_observability.skills_resolver": "_skill_catalog_memo",
-        "agent_runtime.snapshot.summaries": "_profile_template_memo",
+        "agent_runtime.persona_templates.rows": "_profile_template_memo",
     }[module_name]
     target = getattr(module, memo)
     return lambda: target.update(rows=["leak"], at=99.0), lambda: target["rows"] is None and target["at"] == 0.0
@@ -77,7 +77,7 @@ OWNERS = (
     "agent_runtime.idle_turn_keeper",
     "agent_runtime.persona_chat_continuity.runtime_registry",
     "agent_runtime.prompt_observability.skills_resolver",
-    "agent_runtime.snapshot.summaries",
+    "agent_runtime.persona_templates.rows",
 )
 
 

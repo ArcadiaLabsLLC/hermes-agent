@@ -29,7 +29,7 @@ There is no second execution lane to keep in step: every agent turn is a chat
 turn (``GPTPersonaRuntime.mission_chat_reply``; ``persona_chat_actor_prewarm``
 builds the same lane's agent ahead of one) and reaches the chokepoint. The other
 readers of ``effective_toolsets(persona)`` — the snapshot's persona summaries
-(``snapshot.summaries``, ``persona_assignments.summary``) and the visibility
+(``persona_templates.rows``, ``persona_assignments.summary``) and the visibility
 preview (``tool_visibility``) — are projections that report the DECLARED set; the
 preview carries this module's drops as typed rows (``chat_lane_drop_rows``).
 

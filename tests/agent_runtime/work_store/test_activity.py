@@ -70,7 +70,7 @@ def test_the_engine_tick_writes_the_sidecar_and_the_snapshot_row_reads_it_withou
     """Mutations: drop the engine's ``record_view`` call -> the row stays unknown (None), red; make
     ``workspace_summary`` count from the board -> ``board_rows`` is called on the snapshot path, red; emit
     ``workspace.updated`` on a time-only change -> a second event, red; drop the event -> no event, red."""
-    from agent_runtime.snapshot import workspace_summary
+    from agent_runtime.store.rows import workspace_summary
 
     workspace = WorkspaceStore().create(name="Activity", workspace_id=WS)
     unknown = workspace_summary(workspace)

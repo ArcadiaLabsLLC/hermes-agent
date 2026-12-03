@@ -7,7 +7,8 @@ Entry points (what calls in):
 * ``context.SNAPSHOT_CONTRACT_VERSION`` / ``snapshot_build_context_scope``.
 * ``details.persona_instance_detail_for_id`` / ``persona_session_db_scope``.
 * The summary rows other lanes project the same way (``board_summary_row``,
-  ``office_summary_row``, the workspace/realm summaries).
+  ``office_summary_row``; the workspace/realm rows are ``store.rows``'s, the
+  persona rows ``persona_templates.rows``').
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
@@ -19,7 +20,7 @@ receipts    policy  build roles/callers, coalescing state, diagnostics
 build_log   policy  the build's log lines and section timing
 boards      stores  the boards projection
 offices     stores  the offices projection (the actor cap: office_models)
-summaries   stores  workspace/realm/agent/persona summaries, template memo
+summaries   stores  the runtime-default block, repo-scope labels
 warnings    stores  ``PARITY_WARNINGS``: the frame's parity checks
 envelope    stores  the parity envelope (its contract-version ledger lives in
                     02-runtime-data-and-shapes.md)
@@ -98,14 +99,6 @@ from agent_runtime.snapshot.details import (
     persona_instance_detail_for_id,
     persona_session_db_scope,
 )
-from agent_runtime.snapshot.summaries import (
-    _agent_summary,
-    _available_persona_summary,
-    _profile_persona_reconcile_tick,
-    _profile_templates_cached,
-    realm_summary,
-    workspace_summary,
-)
 
 
 __layer__ = "lanes"
@@ -127,8 +120,6 @@ __all__ = [
     "OfficeStore",
     "SnapshotBuildContext",
     "SnapshotSummary",
-    "_agent_summary",
-    "_available_persona_summary",
     "_board_parity_warnings",
     "_boards_summary",
     "_build_coalesce_state",
@@ -140,9 +131,7 @@ __all__ = [
     "_offices_summary",
     "_parity_warnings",
     "_persona_chat_history_frame",
-    "_profile_persona_reconcile_tick",
     "_profile_readiness_for_visibility",
-    "_profile_templates_cached",
     "_snapshot_payload_size",
     "available_profile_templates",
     "board_card_row",
@@ -156,9 +145,7 @@ __all__ = [
     "parity_envelope",
     "persona_instance_detail_for_id",
     "persona_session_db_scope",
-    "realm_summary",
     "snapshot_build_context_scope",
     "suspect_default_root",
     "time",
-    "workspace_summary",
 ]
