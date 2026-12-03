@@ -135,7 +135,7 @@ def check_api_response(
     response_invalid, error_details = validate_response_shape(agent, response)
     _emit_conversation_timing(agent, "response_validate", validation_started,
         status="failed" if response_invalid else "completed",
-        error_detail_count=len(error_details), api_call_count=api_call_count,
+        error_detail_count=len(error_details or ()), api_call_count=api_call_count,
         api_mode=agent.api_mode, provider=agent.provider, model=agent.model)
     if response_invalid:
         _iv = retry_invalid_response(
