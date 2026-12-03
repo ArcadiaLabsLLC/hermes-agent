@@ -49,7 +49,7 @@ the merge base's upstream tree (`git ls-tree -r 3b42157858`), the Fork Boundary 
    ships it as the hydrate frame and patches it. It bundles the agent roster with each agent's model,
    skills and toolsets, persona templates, workspaces, realms, boards, offices, running work, the Lens
    fold, chat lists, operator channels, the runtime default and the runtime config (§3). Several of
-   those already have their own RPC; **seven reads are still snapshot-only** (§4).
+   those already have their own RPC; **six reads are still snapshot-only** (§4; the runtime default left the list when `runtime.default_model.get` landed during this audit).
 5. **The flat sprawl the brief names is upstream's, and upstream is already packaging it.** The 68
    `hermes_state*.py` files at the root were upstream's at the merge base (66 of them; 2 are the
    fork's). Since then upstream moved session storage into a `persistence/` package (170 files:
@@ -59,7 +59,7 @@ the merge base's upstream tree (`git ls-tree -r 3b42157858`), the Fork Boundary 
    shims to `tools/schemas.py`, `tools/calls.py` and `tools/toolsets.py` (**read**, upstream/main and
    tags v0.23.3-v0.23.6). That is Eternia's pattern exactly: contracts in a package, one backend, one
    assembly point. The fork has not merged it yet: `main` is on v0.23.1, four stable tags behind.
-6. **The fork's real knots, in order of harm:** (a) seven snapshot-only reads, so every Eternia view
+6. **The fork's real knots, in order of harm:** (a) six snapshot-only reads, so every Eternia view
    that needs one fact still waits on a whole-frame build (9-13 s cold after an update, per
    `RT-FU-ETERNIA-SHOWS-THE-SAVED-AGENT-LIST-AT-LAUNCH-EVEN-AFTER-AN-UPDATE`); (b) per-RPC reads that do
    exist are built inside the snapshot package (`serve_rpc/console_operations.py` imports
@@ -200,7 +200,7 @@ recorded manifest is `python -m tests.agent_runtime._serve_rpc_manifest`). By fa
 
 | fact Eternia needs | own RPC today | snapshot-only? |
 |---|---|---|
-| runtime default model | `runtime.default_model.set` (write); `runtime.default_model.get` on lane w1127m-hmdefault's branch (`c680af6cd0`, not on `main` yet) | yes on `main`; closing now |
+| runtime default model | `runtime.default_model.set` (write); `runtime.default_model.get` (lane w1127m-hmdefault, `c680af6cd0`, landed while this audit ran) | no longer |
 | **the agent roster** with each agent's model, skills, skill hash, toolsets, reasoning, state, goal | one agent by id: `runtime.persona.instance.detail`; an instance catalog: `runtime.agent.directory` (its fields against `persona_instances` not compared, guessed narrower) | **yes, as a list** |
 | **persona templates** (`agents`, `available_personas`) with readiness and missing skills/MCP | `runtime.agent.templates` (the create roster; fields guessed narrower) | **yes** |
 | **workspaces** and the active one; **realms**, the active and the default one | writes only (`runtime.workspace.*`, `runtime.realm.*`) | **yes** |
@@ -285,7 +285,7 @@ reach back only through L-seam.
 |---|---|
 | the agent roster, model, skills, toolsets, persona and instance facts in one call each | roster list read (§7 row 1) |
 | workspaces and realms for the AI page and Mission Control without the frame | workspace and realm list read (row 2) |
-| the runtime default model | lane w1127m-hmdefault (in flight) |
+| the runtime default model | done: `runtime.default_model.get` (lane w1127m-hmdefault) |
 | running work as its own call | already exists (`runtime.work.running.list`); Eternia-side switch |
 | a fix in one read reaching every screen | reads as domain functions, not snapshot sections (§4 rule, row 1-2) |
 | the frame shrinking rather than growing | the layer gate stops new reads landing in `snapshot` (row 3) |
