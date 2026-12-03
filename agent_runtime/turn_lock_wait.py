@@ -25,14 +25,17 @@ TURN_ROOT_LOCK_WAIT_RECEIPT = "turn_root_lock_wait root=%s turn=%s stage=%s wait
 MIN_WAIT_MS = 5
 
 
-def log_root_lock_wait(request: Any, *, stage: str) -> None:
-    """Receipt the run lock wait this thread just paid, for a real turn (never a prewarm)."""
+def log_root_lock_wait(request: Any, wait: tuple[int, str | None], *, stage: str) -> None:
+    """Receipt the run lock ``wait`` this thread just paid, for a real turn (never a prewarm).
+
+    ``wait`` is ``(waited_ms, held_by)`` as the run lock's store reports it
+    (``profile_runner.workdir.last_root_lock_wait``); the caller reads it, so this policy
+    imports no store.
+    """
 
     if getattr(request, "prewarm_only", False):
         return
-    from agent_runtime.profile_runner.workdir import last_root_lock_wait
-
-    waited_ms, held_by = last_root_lock_wait()
+    waited_ms, held_by = wait
     if waited_ms < MIN_WAIT_MS:
         return
     logger.info(

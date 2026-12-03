@@ -14,18 +14,39 @@ call to end, so after a drop the first side to connect is the call and the rule 
 from __future__ import annotations
 
 import threading
-from typing import Any, Callable
+from typing import Any, Callable, Generic, Protocol, TypeVar
 
-from .call import PairCall, emit_quietly
+from .envelope import Endpoint, emit_quietly
 
 __layer__ = "stores"
 
-__all__ = ["DUPLICATE_CALL", "CallRegistry", "kept_call"]
+__all__ = ["DUPLICATE_CALL", "CallRegistry", "HeldCall", "kept_call"]
 
 DUPLICATE_CALL = "duplicate_call"
 
 
-def kept_call(held: PairCall, arriving: PairCall) -> PairCall:
+class HeldCall(Protocol):
+    """What the registry reads of a call. ``call.PairCall`` is one; the store names the shape
+    instead of importing the lane that makes it."""
+
+    call_id: str
+    dialer_install: str
+    far: Endpoint
+
+    @property
+    def is_open(self) -> bool: ...
+
+    def on_close(self, listener: Callable[[Any], None]) -> None: ...
+
+    def close(self, reason: str = ...) -> None: ...
+
+    def describe(self) -> dict[str, Any]: ...
+
+
+C = TypeVar("C", bound=HeldCall)
+
+
+def kept_call(held: C, arriving: C) -> C:
     """Which of two calls to one far install both sides keep."""
 
     if held.dialer_install != arriving.dialer_install:
@@ -37,18 +58,18 @@ def kept_call(held: PairCall, arriving: PairCall) -> PairCall:
     return arriving
 
 
-class CallRegistry:
+class CallRegistry(Generic[C]):
     """One serve's calls, by far install id."""
 
     def __init__(self, *, log: Callable[[dict[str, Any]], None] | None = None) -> None:
         self._log = log
         self._lock = threading.Lock()
         self._changed = threading.Condition(self._lock)
-        self._calls: dict[str, PairCall] = {}
+        self._calls: dict[str, C] = {}
         #: How many calls each far install has had: a new number means "re-read its state".
         self._generation: dict[str, int] = {}
 
-    def add(self, call: PairCall) -> bool:
+    def add(self, call: C) -> bool:
         """Hold *call* unless a call to the same far install is kept instead. True when it is held."""
 
         far = call.far.install_id
@@ -73,7 +94,7 @@ class CallRegistry:
                         "dialer_install": call.dialer_install, "generation": self._generation[far]})
         return keep is call
 
-    def get(self, far_install: str) -> PairCall | None:
+    def get(self, far_install: str) -> C | None:
         with self._lock:
             call = self._calls.get(str(far_install))
         return call if call is not None and call.is_open else None
@@ -90,7 +111,7 @@ class CallRegistry:
             if call is not None and call.is_open:
                 self._changed.wait(timeout)
 
-    def calls(self) -> list[PairCall]:
+    def calls(self) -> list[C]:
         with self._lock:
             return [call for call in self._calls.values() if call.is_open]
 
@@ -108,7 +129,7 @@ class CallRegistry:
         for call in calls:
             call.close(reason)
 
-    def _forget(self, call: PairCall) -> None:
+    def _forget(self, call: C) -> None:
         with self._lock:
             if self._calls.get(call.far.install_id) is call:
                 self._calls.pop(call.far.install_id, None)
