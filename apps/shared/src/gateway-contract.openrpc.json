@@ -3607,6 +3607,60 @@
       }
     },
     {
+      "name": "session.recover",
+      "summary": "Observe native state and its replay checkpoint without starting a turn.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/RecoveryParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/RecoverySnapshot"
+        }
+      }
+    },
+    {
+      "name": "session.recovery.history",
+      "summary": "Read bounded transcript chunks through a recovery checkpoint's durable watermark.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/RecoveryHistoryParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/RecoveryHistoryPage"
+        }
+      }
+    },
+    {
+      "name": "session.recovery.inflight",
+      "summary": "Read an append-only prefix of the exact live execution; reset if it has settled or changed.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/RecoveryInflightParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/RecoveryInflightPage"
+        }
+      }
+    },
+    {
       "name": "session.redirect",
       "summary": "Redirect the active turn (queued for the next turn while the agent is still building).",
       "params": [
@@ -3639,6 +3693,24 @@
         "name": "result",
         "schema": {
           "$ref": "#/components/schemas/SessionResumeResult"
+        }
+      }
+    },
+    {
+      "name": "session.retire",
+      "summary": "Release only a settled session after native eligibility checks; preserve durable history.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/RecoveryParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/RetirementResult"
         }
       }
     },
@@ -19093,6 +19165,89 @@
         "title": "ErrorSurface",
         "type": "object"
       },
+      "ExecutionEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "session_key": {
+            "title": "Session Key",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "cancel_requested": {
+            "title": "Cancel Requested",
+            "type": "boolean"
+          },
+          "user_row_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "User Row Id"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutionResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "id",
+          "session_key",
+          "status",
+          "cancel_requested"
+        ],
+        "title": "ExecutionEvidence",
+        "type": "object"
+      },
+      "ExecutionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error"
+          }
+        },
+        "required": [
+          "text",
+          "truncated"
+        ],
+        "title": "ExecutionResult",
+        "type": "object"
+      },
       "FailedDelegation": {
         "additionalProperties": false,
         "description": "``agent.subagents.background.failed_delegations_for_session`` row: one failed task of an async delegation.",
@@ -21878,6 +22033,30 @@
         "title": "HeartbeatSnapshot",
         "type": "object"
       },
+      "HistoryPosition": {
+        "additionalProperties": false,
+        "properties": {
+          "session_key": {
+            "title": "Session Key",
+            "type": "string"
+          },
+          "through_row": {
+            "title": "Through Row",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_key",
+          "through_row",
+          "version"
+        ],
+        "title": "HistoryPosition",
+        "type": "object"
+      },
       "I18nCatalogParams": {
         "additionalProperties": false,
         "properties": {
@@ -22505,6 +22684,48 @@
           "unread"
         ],
         "title": "InboxReadResult",
+        "type": "object"
+      },
+      "InflightPosition": {
+        "additionalProperties": false,
+        "properties": {
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "integer"
+          },
+          "assistant": {
+            "title": "Assistant",
+            "type": "integer"
+          },
+          "reasoning": {
+            "title": "Reasoning",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "segment_ends": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentEnd"
+            },
+            "title": "Segment Ends",
+            "type": "array"
+          }
+        },
+        "required": [
+          "execution_id",
+          "user",
+          "assistant",
+          "reasoning",
+          "revision",
+          "segment_ends"
+        ],
+        "title": "InflightPosition",
         "type": "object"
       },
       "InflightTurn": {
@@ -34648,6 +34869,32 @@
             "default": null,
             "title": "Queued"
           },
+          "reject_if_busy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reject If Busy"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Execution Id"
+          },
           "surface": {
             "anyOf": [
               {
@@ -35191,6 +35438,494 @@
         "title": "RecordRepoItem",
         "type": "object"
       },
+      "RecoveryHistoryChunk": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "index",
+          "offset",
+          "data",
+          "complete"
+        ],
+        "title": "RecoveryHistoryChunk",
+        "type": "object"
+      },
+      "RecoveryHistoryPage": {
+        "additionalProperties": false,
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryHistoryChunk"
+            },
+            "title": "Chunks",
+            "type": "array"
+          },
+          "message_index": {
+            "title": "Message Index",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "reset": {
+            "default": false,
+            "title": "Reset",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "chunks",
+          "message_index",
+          "offset",
+          "more"
+        ],
+        "title": "RecoveryHistoryPage",
+        "type": "object"
+      },
+      "RecoveryHistoryParams": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "position": {
+            "$ref": "#/components/schemas/HistoryPosition"
+          },
+          "message_index": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Message Index",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "position"
+        ],
+        "title": "RecoveryHistoryParams",
+        "type": "object"
+      },
+      "RecoveryInflightPage": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "more": {
+            "default": false,
+            "title": "More",
+            "type": "boolean"
+          },
+          "reset": {
+            "default": false,
+            "title": "Reset",
+            "type": "boolean"
+          }
+        },
+        "title": "RecoveryInflightPage",
+        "type": "object"
+      },
+      "RecoveryInflightParams": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "field": {
+            "enum": [
+              "user",
+              "assistant",
+              "reasoning"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "revision": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "through": {
+            "minimum": 0,
+            "title": "Through",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "execution_id",
+          "field",
+          "through"
+        ],
+        "title": "RecoveryInflightParams",
+        "type": "object"
+      },
+      "RecoveryParams": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Execution Id"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "RecoveryParams",
+        "type": "object"
+      },
+      "RecoverySnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "info": {
+            "$ref": "#/components/schemas/SessionLiveInfo"
+          },
+          "stored_session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stored Session Id"
+          },
+          "resumed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resumed"
+          },
+          "session_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Key"
+          },
+          "messages_omitted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Messages Omitted"
+          },
+          "hydrating": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hydrating"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Running"
+          },
+          "turn_started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Turn Started At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Started At"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status"
+          },
+          "inflight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InflightTurn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "queued": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueuedPrompt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pending_approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingApproval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "open_requests": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OpenRequestEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Open Requests"
+          },
+          "pending_connection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionRequestPayload"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "todo_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodoState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "auto_continue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutoContinue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "execution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutionEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "epoch": {
+            "title": "Epoch",
+            "type": "string"
+          },
+          "latest_seq": {
+            "title": "Latest Seq",
+            "type": "integer"
+          },
+          "history": {
+            "$ref": "#/components/schemas/HistoryPosition"
+          },
+          "inflight_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InflightPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "session_id",
+          "message_count",
+          "messages",
+          "info",
+          "epoch",
+          "latest_seq",
+          "history"
+        ],
+        "title": "RecoverySnapshot",
+        "type": "object"
+      },
       "RelayAgentRow": {
         "additionalProperties": true,
         "description": "A roster row the Desktop pushes (``bots/relay.py::_normalize_roster_row``); invalid\nrows are dropped server-side, so the shape stays open.",
@@ -35704,6 +36439,18 @@
             ],
             "default": null,
             "title": "Profile"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Id"
           }
         },
         "required": [
@@ -35758,6 +36505,24 @@
         ],
         "title": "ResumePhaseStatus",
         "type": "string"
+      },
+      "RetirementResult": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "retired",
+              "protected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RetirementResult",
+        "type": "object"
       },
       "ReviewSummaryPayload": {
         "additionalProperties": false,
@@ -37441,6 +38206,25 @@
           "role"
         ],
         "title": "SeedMessage",
+        "type": "object"
+      },
+      "SegmentEnd": {
+        "additionalProperties": false,
+        "properties": {
+          "assistant": {
+            "title": "Assistant",
+            "type": "integer"
+          },
+          "reasoning": {
+            "title": "Reasoning",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assistant",
+          "reasoning"
+        ],
+        "title": "SegmentEnd",
         "type": "object"
       },
       "SessionAccountUsage": {
@@ -39704,6 +40488,11 @@
             "default": null,
             "title": "Last Seen"
           },
+          "include_events": {
+            "default": true,
+            "title": "Include Events",
+            "type": "boolean"
+          },
           "replay_epoch": {
             "anyOf": [
               {
@@ -40160,6 +40949,18 @@
             ],
             "default": null,
             "title": "Expected Hosted Task Id"
+          },
+          "expected_execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Execution Id"
           },
           "resume": {
             "anyOf": [
@@ -40961,9 +41762,19 @@
             "title": "Eager Build",
             "type": "boolean"
           },
+          "require_new": {
+            "default": false,
+            "title": "Require New",
+            "type": "boolean"
+          },
           "close_on_disconnect": {
             "default": false,
             "title": "Close On Disconnect",
+            "type": "boolean"
+          },
+          "observe_only": {
+            "default": false,
+            "title": "Observe Only",
             "type": "boolean"
           },
           "inline_images": {
