@@ -12,6 +12,15 @@ and parses them through its real decode + read-model pipeline
 split is structural, not an oversight, and the script names both halves
 (`GENERATED_FRAME_FILES` / `PINNED_ONLY_FILES`).
 
+> **CROSS-STACK COPY STATUS (w1127m-hmredfix, 2026-12-03) — launcher copy OWED, bytes only.**
+> The committed goldens had gone stale on `core.decision_contract_hash` (row
+> `RT-PKG-EVERY-LANE-CAN-REWRITE-THE-LAYER-BASELINE-AGAIN`), and `delta_agent_create_narrow_profile.json` also on
+> the lean chat lists (3fb39eb923): its bound channel's `history` carries `messages_evicted`, and its
+> `persona_chat_history` row spells `messages` earlier. Regenerated `delta.json`, `delta_agent_create_narrow_profile.json`,
+> `delta_batch.json`, `hydrate.json`, `hydrate_authoritative_same_offset.json`, `hydrate_running_work_owner.json`,
+> `hydrate_stale_first.json` and `MANIFEST.sha256`; Eternia already parses `messages_evicted`, so its copy in
+> `test/fixtures/harness_stream/` is bytes only.
+
 > **CROSS-STACK COPY STATUS (w1124b-hermespush, 2026-11-24) — launcher copy landed with this change, bytes and a parse.**
 > The `running_work` section carries `pending_approvals` (row `RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE`), empty
 > in every golden, and the decision-contract hash moved for the two `running_work.approval_*` events. Regenerated
