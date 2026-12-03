@@ -50,7 +50,7 @@ def seeded(qa_persona, dev_persona):  # noqa: F811
     busy = store.add_instance(persona_id="dev", placement_id="busy_agent_1", display_name="Busy Agent")
     busy.state = WorkerSessionState.RUNNING
     store.update(busy)
-    orphan = store.add_instance(persona_id="dev", placement_id="orphan_agent_1", display_name="Orphan Agent")
+    orphan = store.add_instance(persona_id="dev", placement_id="listorphan_agent_7", display_name="Orphan Agent")
     orphan.role, orphan.profile_id = "profile", "base_agent_gone"
     store.update(orphan)
     return {"workspace": second, "realm": realm, "orphan": orphan.id}

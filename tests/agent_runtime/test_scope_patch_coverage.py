@@ -648,7 +648,7 @@ def test_the_module_docstring_grep_is_not_the_only_census():
 
     # The package lane R3 split snapshot.py into, read as one text.
     source = package_source(snapshot_module)
-    assert len(re.findall(r"active_id\(\)", source)) == 6  # five lines, one of them reads both pointers
+    assert len(re.findall(r"active_id\(\)", source)) == 4  # three lines, one of them reads both pointers
     # The file really is the module the snapshot builder lives in.
     tree = ast.parse(source)
     names = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
