@@ -172,6 +172,7 @@ def _settle(entry: queue.QueuedSend, exit_code: int, outcome: TurnOutcome) -> No
         request_id=queued_request_id(entry.client_message_id),
         exit_code=exit_code,
         outcome=outcome,
+        root_chat_session_id=entry.root_session_id,
     )
 
 

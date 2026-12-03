@@ -66,6 +66,8 @@ calls from one fixture.
 | `runtime.operator.channel.list` | `{channels: [{channel_id, persona_instance_id, persona_id, session_id, display_name, state, conversation_status}]}`, the frame's order (one per agent, so unscoped) | `operator_channels/listing.py::read_operator_channel_list` |
 | `runtime.operator.channel.get` (`channel_id`) | `{channel}`: the frame's channel row (conversation titles only, trace, warnings) | `operator_channels/listing.py::read_operator_channel` |
 | `runtime.persona.instance.resolve` (`persona_instance_ids`, 1-200) | `{canonical: {id: canonical_id}}`: each id looked up in the frame's `identity_map`, itself when it has no alias | `persona_assignments/identity_lookup.py::resolve_persona_instance_ids` |
+| `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
+| `runtime.skills.installed.get` (`skill`) | `{skill}`: the catalog row an agent's `available_skills` carries for that skill (no agent asked, so `status: available`, `load_state: catalog_only`) | `prompt_observability/installed_skills.py::read_installed_skill` |
 
 ## Events after a durable cursor
 

@@ -61,9 +61,16 @@ runtime.operator.channel.get     ``{channel}`` — the frame's channel row      
 runtime.persona.instance.resolve ``{canonical: {id: canonical_id}}`` — each   ``persona_assignments.
 (``persona_instance_ids``)       asked id looked up in the frame's            identity_lookup.
                                  ``identity_map`` (itself when no alias)      resolve_persona_instance_ids``
+runtime.skills.installed.list    ``{skills: [{name, category, description,    ``prompt_observability.installed_skills.
+                                 source_kind, loadable}]}`` by name — every   read_installed_skill_list``
+                                 installed skill (install-wide, no recency:
+                                 unscoped, the catalog's cap)
+runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an ``prompt_observability.installed_skills.
+(``skill``)                      agent's ``available_skills`` carries for it  read_installed_skill``
+                                 (no agent asked: ``status`` ``available``)
 ================================ ============================================ ==========================================
 
-An unknown ``board_id`` / ``channel_id`` / ``persona_id`` / ``workspace_id`` / ``realm_id`` is
+An unknown ``board_id`` / ``channel_id`` / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
 key, or a value of the wrong type, is ``invalid_params``.
@@ -107,6 +114,8 @@ __all__ = [
     "_runtime_persona_list",
     "_runtime_realm_get",
     "_runtime_realm_list",
+    "_runtime_skills_installed_get",
+    "_runtime_skills_installed_list",
     "_runtime_workspace_get",
     "_runtime_workspace_list",
 ]
@@ -238,6 +247,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.chat.list": ("persona_instance_id",),
     "runtime.operator.channel.get": ("channel_id",),
     "runtime.persona.instance.resolve": ("persona_instance_ids",),
+    "runtime.skills.installed.get": ("skill",),
 }
 
 _ID_LIMIT = 200
@@ -385,6 +395,30 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
         return {"canonical": resolve_persona_instance_ids(ids)}
 
     return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.skills.installed.list", tier=TIER_READ)
+def _runtime_skills_installed_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Every installed skill as a lean row, by name (install-wide, so unscoped)."""
+
+    def read() -> dict:
+        from agent_runtime.prompt_observability.installed_skills import read_installed_skill_list
+
+        return {"skills": read_installed_skill_list()}
+
+    return _list_read(rid, params, context, "runtime.skills.installed.list", read)
+
+
+@method("runtime.skills.installed.get", tier=TIER_READ)
+def _runtime_skills_installed_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One installed skill's detail: the catalog row an agent's ``available_skills`` carries for it."""
+
+    def read(skill: str) -> dict | None:
+        from agent_runtime.prompt_observability.installed_skills import read_installed_skill
+
+        return read_installed_skill(skill)
+
+    return _one_item(rid, params, context, "runtime.skills.installed.get", "skill", "skill", read)
 
 
 def _one_item(rid: Any, params: dict, context: RpcContext | None, method_name: str, field: str, key: str,

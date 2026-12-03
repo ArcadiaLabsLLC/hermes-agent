@@ -395,6 +395,8 @@
     "runtime.settles.rearm",
     "runtime.skills.catalog",
     "runtime.skills.changes.list",
+    "runtime.skills.installed.get",
+    "runtime.skills.installed.list",
     "runtime.skills.pending.approve",
     "runtime.skills.pending.list",
     "runtime.skills.pending.reject",
@@ -1090,6 +1092,9 @@
       "skill",
       "turn_id"
     ],
+    "runtime.skills.installed.get": [
+      "skill"
+    ],
     "runtime.skills.pending.approve": [
       "id",
       "profile"
@@ -1538,6 +1543,8 @@
     "runtime.settles.rearm": "console",
     "runtime.skills.catalog": "read",
     "runtime.skills.changes.list": "console",
+    "runtime.skills.installed.get": "read",
+    "runtime.skills.installed.list": "read",
     "runtime.skills.pending.approve": "console",
     "runtime.skills.pending.list": "console",
     "runtime.skills.pending.reject": "console",
