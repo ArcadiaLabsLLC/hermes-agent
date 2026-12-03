@@ -35,14 +35,14 @@ __all__ = ["BLOCK_UNANSWERED", "SAFETY_BLOCK_GUIDANCE", "classify_terminal_block
 BLOCKED_STATUS = "blocked"
 
 #: RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL: an approval request that
-#: timed out unanswered (``tools.approval``'s timeout texts, command and action gates alike).
+#: timed out unanswered (``approval.gate``'s timeout texts, command and action gates alike).
 BLOCK_UNANSWERED = "unanswered"
 UNANSWERED_PREFIXES = (
     "BLOCKED: Command timed out without user response.",
     "BLOCKED: Action timed out without user response.",
 )
 #: Upstream's sentences that forbid every other route and end the whole job, and what an
-#: unanswered approval says instead (``tools.approval._STOP_COMMAND``).
+#: unanswered approval says instead (``approval.gate._STOP_COMMAND``).
 NO_OTHER_ROUTE_SENTENCE = (
     "Do NOT retry this command, do NOT rephrase it, and do NOT attempt the same outcome via a "
     "different command."

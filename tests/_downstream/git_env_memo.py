@@ -36,7 +36,7 @@ import pytest
 _MARK = "_fork_git_env_memo"
 #: modules that bound ``selected_git_env`` by name at import (``from … import selected_git_env``);
 #: ``tests/test_git_env_memo_downstream.py`` walks the tree so a new importer joins this list
-_CALLERS = ("tools.checkpoint_manager", "tools.working_diff")
+_CALLERS = ("agent.checkpoints.manager", "tools.working_diff")
 #: bases with distinct values on the delta's keys kept per context (a test that moves PATH)
 _ENTRIES = 8
 _RUNTIME_DIR = "HERMES_RUNTIME_DIR"

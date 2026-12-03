@@ -150,7 +150,7 @@ def test_the_echo_and_stop_cases_show_what_their_names_say():
 
 def test_the_detector_settings_come_from_the_live_listener():
     """Grace 500 ms is 16 blocks and a zero multiplier is the default, as ``full_duplex_listen`` maps them."""
-    from tools.voice_mode import DEFAULT_BARGE_MULTIPLIER
+    from speech.voice.mode import DEFAULT_BARGE_MULTIPLIER
 
     params = vectors_script._detector_params({"threshold_multiplier": 0, "grace_ms": 500})
     assert params == {"mult": DEFAULT_BARGE_MULTIPLIER, "calib_blocks": 15, "trip_blocks": 10, "grace_blocks": 16}
@@ -173,7 +173,7 @@ def test_the_echo_cases_pin_difflibs_rule_for_long_replies(monkeypatch):
     Killing mutation: drop the two retold-story cases from ``ECHO_CASES`` -> fewer than two flip."""
     import difflib
 
-    from tools.voice_mode_transcript import is_tts_echo
+    from speech.voice_mode_transcript import is_tts_echo
 
     real = difflib.SequenceMatcher
     monkeypatch.setattr(difflib, "SequenceMatcher", lambda *args, **kwargs: real(*args, **kwargs, autojunk=False))

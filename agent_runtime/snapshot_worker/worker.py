@@ -17,7 +17,7 @@ SPAWN_PURPOSE = "snapshot-worker"
 def start_worker(home: Path) -> SnapshotPeer:
     """Start one worker for the served profile ``home``; its first build pays the imports."""
 
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import served_profile_child_env
     from hermes_cli.local_runtime.processes import spawn_server
     from hermes_cli.process_identity import spawn_env, register_child
 

@@ -154,7 +154,7 @@ def test_create_refuses_a_slot_with_a_repository_and_one_already_bound(phone):
 
 def test_a_device_without_processes_clones_in_process_and_binds(phone, tmp_path):
     """Killing mutation: drop the in-process arm of ``clone_slot`` -> it reaches the process registry
-    (``tools.process_registry``, not packaged on a phone) and this test is red."""
+    (``terminal_backends.process_registry``, not packaged on a phone) and this test is red."""
 
     source = _origin(tmp_path)
     workspace = _workspace([_remote("app")])

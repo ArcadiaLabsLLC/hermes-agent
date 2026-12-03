@@ -224,11 +224,11 @@ def test_a_cancel_set_during_a_call_stops_it_at_a_match(monkeypatch):
 
 @native
 def test_an_interrupted_turn_stops_the_search_between_files(project, monkeypatch):
-    """``tools.interrupt.is_interrupted()`` is read on the calling thread before each file's call.
+    """``tools.context.is_interrupted()`` is read on the calling thread before each file's call.
 
     MUTATION (``RegexLines.line_numbers``): drop ``self.cancel.check()``, and the search answers, red."""
 
-    from tools import interrupt
+    from tools import context as interrupt
 
     interrupt.set_interrupt(True)
     try:

@@ -10,8 +10,7 @@ def test_a_paused_profile_leaves_every_other_agent_in_the_serve_spawning(tmp_pat
     ``native_worker`` (the pause as it was) -> red (the other profile and the serve are paused too)."""
 
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-    from tools.delegate_tool_registry import is_spawn_paused
-
+    from agent.subagents.registry import is_spawn_paused
     from agent_runtime.subagents.spawning import host_ref, inspect_spawning, spawn_pause_refusal
 
     def as_profile(name, call):

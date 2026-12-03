@@ -2,7 +2,7 @@
 import pytest
 
 from agent_runtime.subagents import spawning
-from tools.delegate_tool_registry import is_spawn_paused, set_spawn_paused
+from agent.subagents.registry import is_spawn_paused, set_spawn_paused
 from tests.agent_runtime.test_subagent_compute_ownership import compute, gateway
 from tests.agent_runtime.test_subagent_worker_ownership import request
 

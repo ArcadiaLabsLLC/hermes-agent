@@ -44,7 +44,7 @@ def namespace(tmp_path, monkeypatch):
 
 
 def _stage(home, payload):
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     with process_home_scope(home):
         return wa.stage_write(wa.SKILLS, payload, summary="[shared] demo", origin="background_review")

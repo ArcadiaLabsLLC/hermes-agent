@@ -26,7 +26,7 @@ from agent_runtime.running_work.process_presence import (
 )
 from agent_runtime.running_work.vocabulary import KIND_TERMINAL
 from agent_runtime.state_patches import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
-from tools.process_registry import ProcessRegistry
+from terminal_backends.process_registry import ProcessRegistry
 
 
 def _rows(event_type: str) -> list[Event]:
@@ -103,7 +103,7 @@ def test_an_append_failure_is_swallowed(monkeypatch):
 def test_install_is_idempotent(monkeypatch):
     monkeypatch.setattr(process_presence, "_installed", False)
     seen: list = []
-    import tools.process_registry as registry_module
+    import terminal_backends.process_registry as registry_module
 
     monkeypatch.setattr(registry_module.process_registry, "_lifecycle_listeners", seen)
     assert process_presence.install_process_presence() is True

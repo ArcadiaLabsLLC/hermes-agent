@@ -114,7 +114,7 @@ def test_speed_is_route_and_transport_specific_and_normal_clears_paid_overrides(
 @pytest.mark.parametrize("choice,approved", [("once", True), ("deny", False)])
 def test_real_runner_waits_for_exact_owner_approval_then_honors_the_answer(chat, monkeypatch, choice, approved):
     from agent_runtime import operator_turn_runtime as execute
-    from tools.approval import check_all_command_guards, unregister_gateway_notify
+    from approval.gate import check_all_command_guards, unregister_gateway_notify
 
     SessionControlStore().update(chat["session_id"], "approval_mode", "manual")
     SessionControlStore().update(chat["session_id"], "service_tier", "priority")
@@ -165,7 +165,7 @@ def test_real_runner_waits_for_exact_owner_approval_then_honors_the_answer(chat,
 
 
 def test_off_keeps_native_hardline_and_deny_rule_floors():
-    from tools.approval import check_all_command_guards
+    from approval.gate import check_all_command_guards
     from agent_runtime.session_controls import session_approval_scope
 
     SessionControlStore().update("off-chat", "approval_mode", "off")
@@ -176,7 +176,7 @@ def test_off_keeps_native_hardline_and_deny_rule_floors():
 
 def test_timeout_and_withdrawal_never_authorize_an_action(monkeypatch):
     from hermes_constants import get_hermes_home
-    from tools.approval import check_all_command_guards, list_gateway_approvals, withdraw_gateway_approval, unregister_gateway_notify
+    from approval.gate import check_all_command_guards, list_gateway_approvals, withdraw_gateway_approval, unregister_gateway_notify
     from agent_runtime.session_controls import session_approval_scope
 
     home = get_hermes_home()
@@ -204,7 +204,7 @@ def test_timeout_and_withdrawal_never_authorize_an_action(monkeypatch):
 
 def test_host_policy_and_bypass_are_reported_honestly():
     from gateway.hosted_room_execution_policy import RoomExecutionPolicy, bind_room_execution_policy, reset_room_execution_policy
-    from tools.approval import enable_session_yolo, disable_session_yolo
+    from approval.gate import enable_session_yolo, disable_session_yolo
 
     policy = RoomExecutionPolicy(version=1, target_profile="base", enabled_toolsets=("bot_room",),
         approval_mode="manual", max_iterations=10, policy_digest="test-policy")

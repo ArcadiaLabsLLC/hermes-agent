@@ -216,7 +216,7 @@ def _claim_durable_completion(evt: dict[str, Any]) -> str | None:
     if str(evt.get("type") or "") != "async_delegation":
         return ""
     try:
-        from tools.async_delegation import claim_event_delivery
+        from agent.subagents.background import claim_event_delivery
     except Exception:
         logger.debug("durable completion claim unavailable", exc_info=True)
         return ""
@@ -245,7 +245,7 @@ def _settle_durable_completion(
     if not claim:
         return
     try:
-        from tools.async_delegation import (
+        from agent.subagents.background import (
             complete_event_delivery,
             release_event_delivery,
         )
@@ -331,10 +331,10 @@ def drain_background_completions(
 
     from agent_runtime.module_presence import runs_here
 
-    if not runs_here("tools.process_registry"):  # the phone wheel: no background processes to drain
+    if not runs_here("terminal_backends.process_registry"):  # the phone wheel: no background processes to drain
         return BackgroundDrain.empty_tally()
     try:
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
     except Exception:
         return BackgroundDrain.empty_tally()
     return BackgroundDrain(process_registry, forge or forge_delivery_turn, policy).run()

@@ -4,13 +4,14 @@ from types import SimpleNamespace
 
 from agent_runtime.operator_turn_policy import OperatorTurn
 from agent_runtime.turn_budget import TurnWallBudget
-from tools.checkpoint_manager import CheckpointManager
+from agent.checkpoints.manager import CheckpointManager
 
 
 def test_checkpoint_and_write_waits_share_remaining_turn_budget(tmp_path, monkeypatch):
     from agent_runtime import turn_budget
-    from tools import checkpoint_manager, checkpoint_pruning
+    from tools import checkpoint_pruning
 
+    from agent.checkpoints import manager as checkpoint_manager
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     work = tmp_path / "work"
     work.mkdir()

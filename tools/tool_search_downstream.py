@@ -17,7 +17,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
 
-from tools.mcp_tool_schema import mcp_prefixed_tool_name, sanitize_mcp_name_component
+from tools.mcp.schema import mcp_prefixed_tool_name, sanitize_mcp_name_component
 from tools.tool_search_catalog import BRIDGE_TOOL_NAMES, TOOL_CALL_NAME, TOOL_DESCRIBE_NAME
 
 #: Top search hits that carry their full ``parameters`` schema, and its size bound.
@@ -85,7 +85,7 @@ BOARD_TOOLS = frozenset({"board_card_add", "board_cards"})
 SCHEDULE_TOOLS = frozenset({"schedule_manage"})
 # MUTATION: drop ``| SCHEDULE_TOOLS`` and test_schedule_tool_sent_to_opted_in_agent reddens (the tool is deferred).
 #: The plan tool (``RT-PLAN-TOOL-IS-HIDDEN-BEHIND-TOOL-SEARCH``, owner 2026-11-14: "yes they should see the tool").
-#: Upstream's curated ``tools.tool_search.defer`` default names ``todo_list``; a direct call then answered
+#: Upstream's curated ``tools.deferral.defer`` default names ``todo_list``; a direct call then answered
 #: "does not exist" (live, 2026-11-14) and every Eternia plan surface reads what this tool writes. Promoted here,
 #: not by editing upstream's default list, so the upstream footprint does not grow — the cost of that choice: a
 #: user's own ``defer`` list cannot hide it (this set is checked first; the plan is a core surface). It grants
@@ -130,7 +130,7 @@ def never_defer_tool_names(config=None) -> frozenset[str]:
     Config EXTENDS the set; nothing in config can remove a hardcoded name.
     """
     if config is None:
-        from tools.tool_search import load_config_readonly
+        from tools.deferral import load_config_readonly
 
         config = load_config_readonly()  # no write on discovery
     from agent_runtime.launcher_app_functions import always_loaded_app_function_tools
@@ -139,14 +139,14 @@ def never_defer_tool_names(config=None) -> frozenset[str]:
             frozenset(config.never_defer or ()))
 
 
-logger = logging.getLogger("tools.tool_search")
+logger = logging.getLogger("tools.deferral")
 
 
 #: The running turn's per-persona defer extension (lane h-prompt-tools S1). The chat lane
 #: re-assembles its agent's eager list with these names deferred
 #: (``agent_runtime.chat_lane_defer``); the bridge's reads — the search catalog, the
 #: ``tool_call`` resolve and scope checks — load their config through
-#: ``tools.tool_search.load_config_readonly``, which unions this set in, so a tool the
+#: ``tools.deferral.load_config_readonly``, which unions this set in, so a tool the
 #: persona deferred is found and callable through the bridge exactly as a curated one is.
 #: The assembly loader (``load_config``) never reads it: ``get_tool_definitions`` memoizes
 #: its assembled list per toolset selection, and a persona's set must not reach that memo.
@@ -179,7 +179,7 @@ class UnmatchedNeverDefer:
     """A never-defer name that matches NO registered tool, so it un-hides nothing.
 
     ``source`` is ``"hardcoded"`` (this module's promotions) or ``"config"``
-    (``tools.tool_search.never_defer``); ``registered_as`` is the one registered name whose
+    (``tools.deferral.never_defer``); ``registered_as`` is the one registered name whose
     MCP tail equals it — the bare-verb spelling that hid the launcher_qa promotion for a day.
     """
 
@@ -213,7 +213,7 @@ def unmatched_never_defer(registry=None, config=None) -> tuple[UnmatchedNeverDef
     if registry is None:
         from tools.registry import registry
     if config is None:
-        from tools.tool_search import load_config_readonly
+        from tools.deferral import load_config_readonly
 
         config = load_config_readonly()
     registered = frozenset(registry.get_all_tool_names())
@@ -274,7 +274,7 @@ def directly_available_names(tool_defs) -> frozenset[str]:
     Read from the session's PRE-ASSEMBLY definitions, the same list the bridge's scope
     checks read, so an eager tool the session never produced is not admitted here either.
     """
-    from tools.tool_search import is_deferrable_tool_name, load_config_readonly
+    from tools.deferral import is_deferrable_tool_name, load_config_readonly
 
     config = load_config_readonly()
     defer = config.effective_defer_tools
@@ -301,7 +301,7 @@ def admit_direct_in_resolve(upstream):
         if err is None:
             return name, raw_args, err
         from tools.connectors import is_connector_name
-        from tools.tool_search_validation import normalize_tool_call_entries
+        from tools.deferral import normalize_tool_call_entries
 
         entries, parse_err = normalize_tool_call_entries(args)
         if parse_err or len(entries) != 1:
@@ -459,7 +459,7 @@ def mark_direct_hits(upstream):
         results = payload.get("results") if isinstance(payload, dict) else None
         if not isinstance(results, list):
             return raw
-        from tools.tool_search import search_catalog  # the tie-keeping rebind, as the deferred search
+        from tools.deferral import search_catalog  # the tie-keeping rebind, as the deferred search
         from tools.tool_search_catalog import build_catalog
 
         direct = directly_available_names(current_tool_defs)
@@ -552,7 +552,7 @@ def deferred_call_route(name: Any, valid_tool_names: Iterable[str]) -> Optional[
         return None
     try:
         from tools.registry import registry
-        from tools.tool_search import is_deferrable_tool_name, load_config_readonly
+        from tools.deferral import is_deferrable_tool_name, load_config_readonly
 
         if registry.get_entry(name) is None:
             return None

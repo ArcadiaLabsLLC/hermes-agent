@@ -11,7 +11,7 @@ import pytest
 from agent_runtime import launcher_app_functions as app
 from tests.agent_runtime.test_launcher_app_functions import _Launcher
 from tools.downstream_schema import brief_request_tools
-from tools.tool_search import ToolSearchConfig, assemble_tool_defs, dispatch_tool_describe
+from tools.deferral import ToolSearchConfig, assemble_tool_defs, dispatch_tool_describe
 
 _CATALOG = [
     {"name": "launcher_generated_list", "method": "launcher.generated.list",
@@ -104,7 +104,7 @@ def test_promotion_is_owned_by_the_bound_connection_and_origin_and_forgotten_on_
 
 def test_memo_keeps_linked_unlinked_and_other_connection_definitions_separate(monkeypatch):
     import model_tools
-    monkeypatch.setattr('tools.tool_search.load_config', lambda: _CFG)
+    monkeypatch.setattr('tools.deferral.load_config', lambda: _CFG)
     # All unrelated plugin discovery is already done by model_tools' import.
     eager = _Launcher(_CATALOG)
     with linked(eager):
@@ -124,7 +124,7 @@ def test_memo_keeps_linked_unlinked_and_other_connection_definitions_separate(mo
 
 def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchanged(monkeypatch):
     import model_tools
-    monkeypatch.setattr('tools.tool_search.load_config', lambda: _CFG)
+    monkeypatch.setattr('tools.deferral.load_config', lambda: _CFG)
     first = _Launcher(_CATALOG)
     legacy = [{k: v for k, v in tool.items() if k != 'always_loaded'} for tool in _CATALOG]
     # Another link's prewarm may sync its catalog before our constructor runs.
@@ -165,8 +165,8 @@ def test_provider_wire_is_brief_and_structural_schema_and_full_manual_are_preser
 
 
 def test_continued_and_restarted_sessions_append_entry_points_to_the_existing_prefix(monkeypatch):
-    from tools.mcp_tool_agent import restore_agent_tool_prefix
-    monkeypatch.setattr('tools.mcp_tool_agent.tool_pin_version', lambda: 'new-code')
+    from agent.tool_snapshot import restore_agent_tool_prefix
+    monkeypatch.setattr('agent.tool_snapshot.tool_pin_version', lambda: 'new-code')
     with linked(_Launcher(_CATALOG)):
         fresh = assemble_tool_defs(raw_defs(), config=_CFG).tool_defs
         old = [t for t in fresh if t['function']['name'] not in {'launcher_generated_list', 'launcher_generated_create'}]

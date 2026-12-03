@@ -29,7 +29,7 @@ through an injected fake registrar.
 
 from __future__ import annotations
 
-import tools.mcp_tool_discovery as _owner_tools_mcp_tool_discovery
+import tools.mcp.discovery as _owner_tools_mcp_tool_discovery
 
 import dataclasses
 import threading
@@ -306,7 +306,7 @@ def test_unresolvable_server_reuses_the_machine_roots_taxonomy(tmp_path, monkeyp
 
 
 def test_resolution_performs_zero_spawns(qa_profile, monkeypatch):
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     def _explode(*_args, **_kwargs):
         raise AssertionError("resolve_mcp_admission must never register anything")
@@ -1319,7 +1319,7 @@ def test_explain_mcp_is_stable_machine_readable_and_registers_nothing(
     import argparse
     import json
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from hermes_cli.harness import build_parser
 
     monkeypatch.setattr(
@@ -1409,7 +1409,7 @@ def test_a_runtime_with_no_mcp_client_says_so_instead_of_blaming_the_server(
     """
 
     from agent_runtime.mcp_admission import MCP_SDK_UNAVAILABLE
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     monkeypatch.setattr(mcp_tool, "_MCP_AVAILABLE", False)
 
@@ -1432,7 +1432,7 @@ def test_mcp_client_off_is_its_own_denial_asked_before_any_client_import(
 ):
     """``mcp.client`` off (the bundled phone) is not "pip install the client".
 
-    The phone does not ship ``tools.mcp_tool`` or its discovery sibling, so the
+    The phone does not ship ``tools.mcp.client`` or its discovery sibling, so the
     switch must be asked before either is imported: both are made unimportable
     here, and the admission still returns one typed row per server.
     """
@@ -1441,9 +1441,9 @@ def test_mcp_client_off_is_its_own_denial_asked_before_any_client_import(
 
     from agent_runtime.mcp_admission import MCP_CLIENT_DISABLED
 
-    monkeypatch.setattr("tools.mcp_tool_common.mcp_client_enabled", lambda: False)
-    monkeypatch.setitem(sys.modules, "tools.mcp_tool", None)
-    monkeypatch.setitem(sys.modules, "tools.mcp_tool_discovery", None)
+    monkeypatch.setattr("tools.mcp.common.mcp_client_enabled", lambda: False)
+    monkeypatch.setitem(sys.modules, "tools.mcp.client", None)
+    monkeypatch.setitem(sys.modules, "tools.mcp.discovery", None)
 
     outcome = admit_mcp_servers(_admission(qa_profile))
 
@@ -1458,9 +1458,9 @@ def test_mcp_client_on_keeps_the_sdk_denial(qa_profile, monkeypatch):
     reaches the client and is labelled by the SDK flag, not by the switch."""
 
     from agent_runtime.mcp_admission import MCP_SDK_UNAVAILABLE
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
-    monkeypatch.setattr("tools.mcp_tool_common.mcp_client_enabled", lambda: True)
+    monkeypatch.setattr("tools.mcp.common.mcp_client_enabled", lambda: True)
     monkeypatch.setattr(mcp_tool, "_MCP_AVAILABLE", False)
 
     outcome = admit_mcp_servers(_admission(qa_profile))
@@ -1478,11 +1478,11 @@ def test_the_server_denial_survives_when_the_sdk_is_present(
     correct in exactly this case.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     monkeypatch.setattr(mcp_tool, "_MCP_AVAILABLE", True)
     monkeypatch.setattr(
-        "tools.mcp_tool.register_mcp_servers", lambda _servers: [], raising=False
+        "tools.mcp.client.register_mcp_servers", lambda _servers: [], raising=False
     )
 
     outcome = admit_mcp_servers(_admission(qa_profile))
@@ -1502,7 +1502,7 @@ def test_an_injected_registrar_is_never_labelled_by_the_sdk_flag(
     confident claim about code that did not run.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     monkeypatch.setattr(mcp_tool, "_MCP_AVAILABLE", False)
 
@@ -1513,7 +1513,7 @@ def test_an_injected_registrar_is_never_labelled_by_the_sdk_flag(
 
 def test_the_sdk_probe_reads_the_flag_and_fails_pessimistically(monkeypatch):
     from agent_runtime.mcp_admission import mcp_sdk_available
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     monkeypatch.setattr(mcp_tool, "_MCP_AVAILABLE", True)
     assert mcp_sdk_available() is True

@@ -72,7 +72,7 @@ def test_mcp_child_env_carries_the_bound_profile_home(tmp_path):
     ``<home>/.hermes``; a mutant that reinstates the old allowlist, or one that
     blindly copies ``os.environ``, hands the child the ambient home instead.
     """
-    from tools.mcp_tool_config import _build_safe_env
+    from tools.mcp.config import _build_safe_env
 
     home = _profile(tmp_path, "alice")
     with persona_profile_context(_binding(home), runtime_root=tmp_path / "rt"):
@@ -92,7 +92,7 @@ def test_mcp_child_env_never_leaks_the_head_auth_home(tmp_path):
     which is the point — the head-pin is deliberate and forwarding it is a
     credential-resolution change owned by a different plan.
     """
-    from tools.mcp_tool_config import _build_safe_env
+    from tools.mcp.config import _build_safe_env
 
     home = _profile(tmp_path, "alice")
     with persona_profile_context(_binding(home), runtime_root=tmp_path / "rt"):
@@ -108,7 +108,7 @@ def test_server_config_env_block_still_overrides_the_injected_home(tmp_path):
     operator's explicit config is then silently overwritten — a regression in
     the documented merge order.
     """
-    from tools.mcp_tool_config import _build_safe_env
+    from tools.mcp.config import _build_safe_env
 
     home = _profile(tmp_path, "alice")
     override = str(tmp_path / "explicit")
@@ -124,7 +124,7 @@ def test_unbound_persona_child_still_gets_a_home(tmp_path):
     active Harness profile", so the child should receive whatever the ambient
     resolution is — never an absent key.
     """
-    from tools.mcp_tool_config import _build_safe_env
+    from tools.mcp.config import _build_safe_env
 
     unbound = PersonaProfileBinding(
         persona_id="p",
@@ -159,7 +159,7 @@ def test_factory_resolves_at_call_time_not_import_time(tmp_path, factory_name):
     in ``os.environ``; both arrive through ``persona_profile_context``'s
     ContextVar.
     """
-    from tools.environments import local as local_env
+    from terminal_backends import local as local_env
 
     factory = getattr(local_env, factory_name)
     alice = _profile(tmp_path, "alice")
@@ -187,7 +187,7 @@ def test_default_bound_child_env_carries_the_pin_marker(tmp_path, monkeypatch):
     ``_apply_profile_home`` — the key is then absent and the child's pre-parse
     falls through to the sticky ``active_profile``.
     """
-    from tools.environments.local import build_subprocess_env
+    from terminal_backends.local import build_subprocess_env
 
     monkeypatch.delenv("HERMES_PROFILE_PINNED", raising=False)
     root = tmp_path / "hermesroot"
@@ -207,7 +207,7 @@ def test_unbound_child_env_carries_no_pin_marker(tmp_path, monkeypatch):
 
     Kill-mutation: write the marker unconditionally in ``_apply_profile_home``.
     """
-    from tools.environments.local import build_subprocess_env
+    from terminal_backends.local import build_subprocess_env
 
     monkeypatch.delenv("HERMES_PROFILE_PINNED", raising=False)
     unbound = PersonaProfileBinding(

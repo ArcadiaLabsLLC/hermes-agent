@@ -5,7 +5,7 @@ agent sends another runs in the same Hermes as every other turn — the same mem
 resolution and job lifecycle — never in a second Hermes spawned for it. It therefore enters through the
 same door as the inline relay and the delivery forge (``agent_runtime.mission_chat_door``, bound to the
 CLI's turn handler at serve boot), on a thread of this process. What a turn gets from that door, it gets
-here unchanged: the helper's own approval queue (``tools.approval``'s per-session gateway queue, bound by
+here unchanged: the helper's own approval queue (``approval.gate``'s per-session gateway queue, bound by
 ``profile_runner``'s ``session_approval_scope`` on the helper's chat root, under its LEAD's approval policy
 with no expiry on a person-wait, which this supervisor's budget does not count), the helper's chat model
 resolution, its background jobs in this process's registry, and its entry in ``live_turns``.
@@ -240,7 +240,7 @@ def jobs_left_running(payload: dict[str, Any] | None, started_at: float) -> list
     if not root:
         return []
     try:
-        from tools.process_registry import process_registry
+        from terminal_backends.process_registry import process_registry
 
         rows = process_registry.list_sessions(session_key=root)
     except Exception:

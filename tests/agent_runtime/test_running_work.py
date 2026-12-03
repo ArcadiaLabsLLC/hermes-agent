@@ -154,8 +154,8 @@ def _rows_of_kind(payload, kind):
 def test_the_writers_and_the_reader_resolve_the_same_directory(real_home):
     """Under the launcher's own layout: HERMES_HOME=profile, HEAD_HOME=base."""
 
-    from tools import process_registry
-    from tools.async_delegation import _db_path
+    from terminal_backends import process_registry
+    from agent.subagents.background import _db_path
 
     profile, head = real_home
     paths = running_work_store_paths()
@@ -173,7 +173,7 @@ def test_the_writers_and_the_reader_resolve_the_same_directory(real_home):
 def test_a_checkpoint_written_by_the_writer_is_seen_by_the_reader(real_home):
     """End-to-end: the writer's own path, read back through the projection."""
 
-    from tools import process_registry
+    from terminal_backends import process_registry
 
     _write_checkpoint(
         process_registry.checkpoint_path().parent,
@@ -199,8 +199,8 @@ def test_with_no_explicit_head_both_sides_fall_back_to_the_ambient_home(
 ):
     """Gateway / TUI / plain CLI set no head — behaviour must be unchanged."""
 
-    from tools import process_registry
-    from tools.async_delegation import _db_path
+    from terminal_backends import process_registry
+    from agent.subagents.background import _db_path
 
     ambient = tmp_path / "ambient"
     ambient.mkdir()
@@ -238,7 +238,7 @@ def test_the_checkpoint_path_is_resolved_per_call_not_frozen_at_import(
     first import.
     """
 
-    from tools import process_registry
+    from terminal_backends import process_registry
 
     first = tmp_path / "one"
     second = tmp_path / "two"
@@ -262,7 +262,7 @@ def test_a_recorded_head_survives_a_persona_profile_flip(tmp_path, monkeypatch):
     """
 
     from agent_runtime.profile_home import record_hermes_head_home_if_unset, reset_hermes_head_home
-    from tools import process_registry
+    from terminal_backends import process_registry
 
     operator = tmp_path / "operator"
     persona = tmp_path / "persona"
@@ -288,7 +288,7 @@ def test_a_recorded_head_survives_a_persona_profile_flip(tmp_path, monkeypatch):
 # `detail` prose string. That is not a tidiness complaint: one half of the
 # ambient state — whether `state.db` exists — was CREATED by this projection's
 # own lazy `from . import mission_chat_turns`, which reaches
-# `tools.process_registry`'s module-scope singleton — whose constructor, at the
+# `terminal_backends.process_registry`'s module-scope singleton — whose constructor, at the
 # time, ran `async_delegation.restore_undelivered_completions()` (it still does
 # since 2026-09-27; the projection no longer imports that chain). The chat-turn lane runs AFTER the delegation
 # lane, so the first build in a process said "; no state.db" and every later
@@ -307,7 +307,7 @@ os.environ["HERMES_HEAD_HOME"] = home
 if "--preimport" in sys.argv:
     # The exact chain the chat-turn lane imports lazily, forced to fire BEFORE
     # the first build instead of during it. This is the import-order axis.
-    import tools.process_registry  # noqa: F401
+    import terminal_backends.process_registry  # noqa: F401
 
 from agent_runtime.running_work import build_running_work
 
@@ -470,7 +470,7 @@ def test_a_failed_live_enrichment_is_a_typed_field_not_prose(home, monkeypatch):
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _BrokenRegistry if name == "tools.process_registry" else None,
+        lambda name: _BrokenRegistry if name == "terminal_backends.process_registry" else None,
     )
 
     terminal = build_running_work()["sources"][KIND_TERMINAL]
@@ -973,7 +973,7 @@ def test_a_read_only_question_does_not_run_delegation_recovery(tmp_path):
     # explicit path (no home resolution involved — a recorded head-home
     # contextvar in this long-lived test process must not be able to divert
     # the seed away from the home the subprocess will resolve).
-    from tools import async_delegation as ad
+    from agent.subagents import background as ad
 
     conn = sqlite3.connect(cold_home / "state.db")
     try:
@@ -1340,7 +1340,7 @@ def test_connected_mcp_transports_are_capabilities_not_running_work(home, monkey
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _ConnectedMcp() if name == "tools.mcp_tool" else original_module(name),
+        lambda name: _ConnectedMcp() if name == "tools.mcp.client" else original_module(name),
     )
 
     payload = build_running_work()
@@ -1538,7 +1538,7 @@ def test_every_started_at_on_the_wire_carries_a_utc_offset(home, monkeypatch):
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _Module() if name == "tools.process_registry" else real_module(name),
+        lambda name: _Module() if name == "terminal_backends.process_registry" else real_module(name),
     )
 
     row = _rows_of_kind(build_running_work(), KIND_TERMINAL)[0]
@@ -1787,7 +1787,7 @@ def test_cancel_routes_terminal_work_through_the_registry_kill_seam(home, monkey
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _Module() if name == "tools.process_registry" else real_module(name),
+        lambda name: _Module() if name == "terminal_backends.process_registry" else real_module(name),
     )
 
     result = cancel_work("terminal:sess-kill")
@@ -1820,7 +1820,7 @@ def test_the_registry_exited_word_is_the_one_the_live_registry_writes(
 ):
     """``REGISTRY_EXITED`` pinned by what the surface DOES with the registry's word.
 
-    ``tools.process_registry.ProcessRegistry.list_sessions`` writes the literal
+    ``terminal_backends.process_registry.ProcessRegistry.list_sessions`` writes the literal
     ``"exited" if s.exited else "running"``; the test feeds that literal, not the
     constant, so a re-spelt constant stops matching the registry. POSITIVE
     CONTROL: the same durable row with the registry saying ``running`` survives.
@@ -1853,7 +1853,7 @@ def test_the_registry_exited_word_is_the_one_the_live_registry_writes(
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _Module() if name == "tools.process_registry" else real_module(name),
+        lambda name: _Module() if name == "terminal_backends.process_registry" else real_module(name),
     )
     accountant = ProjectionAccountant("running_work")
 
@@ -1870,7 +1870,7 @@ def test_the_registry_exited_word_is_the_one_the_live_registry_writes(
 def test_the_kill_not_found_word_is_the_one_the_kill_seam_answers(home, monkeypatch):
     """``KILL_NOT_FOUND`` pinned against the kill seam's OWN answer.
 
-    The registry below answers with ``tools.process_registry._not_found`` — the
+    The registry below answers with ``terminal_backends.process_registry._not_found`` — the
     function ``kill_process`` returns for a session it does not hold — so the
     word is the upstream's, not a copy. POSITIVE CONTROL: the sibling
     ``test_cancel_routes_terminal_work_through_the_registry_kill_seam`` answers
@@ -1879,7 +1879,7 @@ def test_the_kill_not_found_word_is_the_one_the_kill_seam_answers(home, monkeypa
     ``cancelled``.
     """
 
-    from tools.process_registry import _not_found
+    from terminal_backends.process_registry import _not_found
 
     _write_checkpoint(
         home,
@@ -1909,7 +1909,7 @@ def test_the_kill_not_found_word_is_the_one_the_kill_seam_answers(home, monkeypa
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _Module() if name == "tools.process_registry" else real_module(name),
+        lambda name: _Module() if name == "terminal_backends.process_registry" else real_module(name),
     )
 
     result = cancel_work("terminal:sess-kill")
@@ -1955,7 +1955,7 @@ def test_cancelling_work_owned_by_another_process_says_so(home, monkeypatch):
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _Module() if name == "tools.process_registry" else real_module(name),
+        lambda name: _Module() if name == "terminal_backends.process_registry" else real_module(name),
     )
 
     result = cancel_work("terminal:sess-elsewhere")
@@ -1996,7 +1996,7 @@ def test_cancelling_a_delegation_this_process_does_not_hold_says_so(home, monkey
     _patch_bound(
         monkeypatch,
         "_module",
-        lambda name: _Module if name == "tools.async_delegation" else real_module(name),
+        lambda name: _Module if name == "agent.subagents.background" else real_module(name),
     )
 
     result = cancel_work("delegation:del-elsewhere")
@@ -2009,7 +2009,7 @@ def test_stopping_one_delegation_leaves_its_siblings_running(home, monkeypatch):
     """RT-STOP-ONE-DELEGATION-STOPS-SIBLINGS: Stop on a helper's row stops that helper only."""
     from unittest.mock import MagicMock
 
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
 
     _seed_delegation_db(
         home,

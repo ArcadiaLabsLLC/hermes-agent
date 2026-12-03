@@ -132,7 +132,7 @@ def test_an_agents_terminal_carries_its_chat_session(monkeypatch):
     # skip ``_inject_session_context_env`` in ``_finalize_child_env`` -> the child gets the
     # process's own id ("operator-shell") and this reds.
     from gateway.session_context import scoped_current_session_id
-    from tools.environments.local import _make_run_env
+    from terminal_backends.local import _make_run_env
 
     session = "persona_chat_personainst_lead_0123456789ab"
     monkeypatch.setenv("HERMES_SESSION_ID", "operator-shell")

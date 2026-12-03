@@ -34,7 +34,7 @@ def harness_lane(monkeypatch):
     """``SimpleNamespace(raw, build_agent, registry)``: the recorded lane as the factory reads it."""
 
     import model_tools
-    import tools.tool_search as ts
+    import tools.deferral as ts
     from agent_runtime.chat_lane_tool_form import clear_tool_form_memo
 
     with _launcher_qa_registration() as (registry, registered):
@@ -70,7 +70,7 @@ def _surface(defer=NEKO_DEFER, **kw):
 
 def test_every_requested_name_has_exactly_one_disposition(harness_lane):
     from agent_runtime.tool_surface import STATES, receipt_names, requested_tool_names
-    from tools.tool_search import BRIDGE_TOOL_NAMES
+    from tools.deferral import BRIDGE_TOOL_NAMES
 
     receipt = _surface(blocked_tool_names=("skill_manage",))
     universe = (requested_tool_names(ENABLED) | _names(harness_lane.raw)) - BRIDGE_TOOL_NAMES
@@ -103,8 +103,7 @@ def test_each_absent_name_carries_the_rule_that_moved_it(harness_lane):
 
 
 def test_the_cost_layer_never_adds_a_name(harness_lane):
-    import toolsets
-
+    import tools.toolsets as toolsets
     receipt = _surface()
     callable_names = set().union(*(toolsets.resolve_toolset(t) for t in ENABLED)) | _names(harness_lane.raw)
     added = (set(receipt["eager"]) | set(receipt["deferred"])) - callable_names
@@ -113,7 +112,7 @@ def test_the_cost_layer_never_adds_a_name(harness_lane):
 
 
 def test_a_faulted_assembly_is_recorded_not_swallowed(harness_lane, monkeypatch):
-    import tools.tool_search as ts
+    import tools.deferral as ts
     from agent_runtime.chat_lane_tool_form import apply_chat_lane_defer
     from agent_runtime.tool_surface import AGENT_SURFACE_ATTR
 
@@ -142,7 +141,7 @@ def test_the_cdp_pair_beside_browser_use_is_a_check_fn_row_and_a_swap_still_read
     control on the classifier). Killing mutation: drop ``browser-use`` from HARNESS_CORE_INCLUDES ->
     the first assertion reads ``backend_swap`` again."""
 
-    import toolsets
+    import tools.toolsets as toolsets
     from agent_runtime import tool_surface
 
     missing = sorted(
@@ -159,7 +158,7 @@ def test_the_cdp_pair_beside_browser_use_is_a_check_fn_row_and_a_swap_still_read
 
 
 def test_tool_search_off_is_a_reason_not_a_silence(harness_lane):
-    import tools.tool_search as ts
+    import tools.deferral as ts
 
     off = replace(ts.ToolSearchConfig.from_raw(None), enabled="off")
     receipt = _surface(tool_search_config=off)

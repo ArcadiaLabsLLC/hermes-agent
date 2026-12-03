@@ -9,7 +9,7 @@ The eternia-harness plugin's ``pre_tool_call`` hook asks :func:`review_shared_sk
 every tool call. A ``skill_manage`` call made under the ``background_review`` write origin whose
 target resolves inside :func:`agent_runtime.profile_home.get_shared_skills_dir` is:
 
-1. **staged** through upstream's own write-approval store (``tools.write_approval.stage_write``,
+1. **staged** through upstream's own write-approval store (``approval.write_approval.stage_write``,
    the ``skills`` subsystem, ``origin: background_review``) — the same record ``/skills pending``,
    ``/skills diff <id>`` and ``/skills approve <id>`` already read and replay, so approval is the
    check and promotion is upstream's replay, not a second door;
@@ -99,7 +99,7 @@ def review_shared_skill_write(tool_name: Any, args: Any) -> dict[str, Any] | Non
     }
     if not packages:
         return None
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     payload = {key: args[key] for key in _REPLAY_KEYS if args.get(key) is not None}
     gist = wa.skill_gist(str(payload.get("action") or "batch"), str(payload.get("name") or ""),

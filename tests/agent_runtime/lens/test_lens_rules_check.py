@@ -22,7 +22,7 @@ Gates and their killing mutations (each red recorded in the row's commit):
 * the check runs after the caps: a capped or a notify Episode never pays a check (a guard: the check
   lives in ``LensForge._forge``, which neither reaches);
 * a digest is ONE check, and its denial settles every member — killed by checking only the leader's window;
-* the shell guardian still escalates when its policy read fails (upstream ``tools.approval_smart``, back
+* the shell guardian still escalates when its policy read fails (upstream ``approval.smart``, back
   in its upstream form since Lens's guardian call moved to ``agent_runtime/lens/guardian.py``; that
   layer's own gates are ``test_lens_guardian.py``).
 """
@@ -158,7 +158,7 @@ def test_a_digest_is_one_check_and_its_denial_settles_every_member(door, guardia
 
 
 def test_the_shell_guardian_still_escalates_when_its_policy_read_fails(monkeypatch):
-    import tools.approval_smart as approval_smart
+    import approval.smart as approval_smart
 
     def boom():
         raise OSError("config unreadable")

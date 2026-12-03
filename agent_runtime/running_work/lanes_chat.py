@@ -82,7 +82,7 @@ from .vocabulary import (
 __layer__ = "lanes"
 
 
-#: The delegation store's own record words (upstream ``tools.async_delegation``'s
+#: The delegation store's own record words (upstream ``agent.subagents.background``'s
 #: ``status`` / ``state`` values) mapped onto the shared status vocabulary — the
 #: table :func:`_delegation_status` reads. ``running`` is deliberately NOT a key:
 #: it is the one word whose verdict needs the progress token (running vs stalled),
@@ -338,7 +338,7 @@ class DelegationLane(LanePass):
         self.rows[durable["work_id"]] = durable
 
     def enrich_live(self) -> None:
-        mod = _module("tools.async_delegation")
+        mod = _module("agent.subagents.background")
         if mod is None:
             return
         try:

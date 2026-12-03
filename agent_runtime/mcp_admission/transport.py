@@ -69,7 +69,7 @@ def _default_registrar(servers: Mapping[str, Mapping[str, Any]]) -> list[str]:
     for name, cfg in warm.items():
         names.extend(_reregister_warm_server(name, dict(cfg)))
     if cold:
-        from tools.mcp_tool_discovery import register_mcp_servers
+        from tools.mcp.discovery import register_mcp_servers
 
         names.extend(register_mcp_servers({name: dict(cfg) for name, cfg in cold.items()}) or [])
     return names
@@ -116,14 +116,14 @@ def mcp_sdk_available() -> bool:
 
     Read HERE rather than inferred from an empty registration, because those two
     are the facts :data:`MCP_SDK_UNAVAILABLE` exists to separate. Fails to the
-    pessimistic side: an unimportable ``tools.mcp_tool`` is a runtime that
+    pessimistic side: an unimportable ``tools.mcp.client`` is a runtime that
     cannot register anything either, and reporting that as "the server did not
     connect" is the mislabelling this function was added to stop.
     """
 
     try:
         return mcp_sdk_available_flag()
-    except Exception:  # pragma: no cover - tools.mcp_tool is importable in-process
+    except Exception:  # pragma: no cover - tools.mcp.client is importable in-process
         logger.debug("MCP admission could not read the SDK availability flag", exc_info=True)
         return False
 

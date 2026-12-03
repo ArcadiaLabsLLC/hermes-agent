@@ -43,7 +43,7 @@ class _Registry:
 
 @pytest.fixture
 def registry(monkeypatch):
-    import tools.process_registry as module
+    import terminal_backends.process_registry as module
 
     fake = _Registry([
         {"session_id": "proc_bisect", "command": "git bisect run ./check.sh", "status": "running", "uptime_seconds": 0},

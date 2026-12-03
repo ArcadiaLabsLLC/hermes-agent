@@ -517,7 +517,7 @@ def _seed_running_work_owner() -> None:
     """
 
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
 
     store = PersonaInstanceStore()
     store._write(_fixture_persona_instance())

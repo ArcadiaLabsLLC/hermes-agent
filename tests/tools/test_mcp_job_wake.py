@@ -15,11 +15,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from tools import mcp_job_wake, mcp_tool
-from tools import mcp_tool_handlers as _mcp_handlers
-from tools import process_registry as _pr_mod
-from tools.approval_context import reset_current_session_key, set_current_session_key
-from tools.mcp_tool import MCPServerTask
+from tools import mcp_job_wake
+from tools.mcp import client as mcp_tool
+from tools.mcp import handlers as _mcp_handlers
+from terminal_backends import process_registry as _pr_mod
+from approval.context import reset_current_session_key, set_current_session_key
+from tools.mcp.client import MCPServerTask
 
 SERVER = "launcher_qa"
 JOB = "qab-20261003-abc123"
@@ -128,7 +129,7 @@ def test_a_foreign_session_cannot_drain_the_wake(registry):
 
 def test_unknown_job_is_logged_and_dropped(registry, caplog):
     _call_qa_tool(MagicMock(), _rebuilding_envelope())
-    with caplog.at_level(logging.INFO, logger="tools.mcp_tool"):
+    with caplog.at_level(logging.INFO, logger="tools.mcp.client"):
         _notify(_finished(job_id="qab-nobody-routed-this"))
     assert registry.completion_queue.empty()
     assert any("qab-nobody-routed-this" in r.getMessage() and "not waking" in r.getMessage() for r in caplog.records)
@@ -142,7 +143,7 @@ def test_a_result_naming_a_finished_job_routes_nothing(registry):
 
 def test_non_job_notifications_stay_log_only(registry, caplog):
     _call_qa_tool(MagicMock(), _rebuilding_envelope())
-    with caplog.at_level(logging.INFO, logger="tools.mcp_tool"):
+    with caplog.at_level(logging.INFO, logger="tools.mcp.client"):
         # The self-heal notice: another logger, no job event.
         _notify(SimpleNamespace(level="notice", logger="stagec_qa_mcp_server.self_heal",
                                 data={"message": "server rebuilt", "job_id": JOB}))

@@ -87,7 +87,7 @@ def _as_review(fn):
 # Mutation: drop the ``is_relative_to(shared_root)`` test (or the origin check) -> the local
 # skill (or the foreground call) is staged too; drop ``stage_write`` -> no pending record.
 def test_a_review_write_to_a_shared_skill_is_staged_with_its_prior_text_kept(skill_roots):
-    from tools import write_approval as wa
+    from approval import write_approval as wa
     from tools.skill_manager_tool import apply_skill_pending
 
     _home, shared = skill_roots

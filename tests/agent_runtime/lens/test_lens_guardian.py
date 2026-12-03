@@ -5,7 +5,7 @@ second classifier and not a seam in upstream ``tools/approval_smart.py``.
 Gates and their killing mutations (each red recorded in the commit):
 
 * the rules check reaches the model through THIS layer — killed by pointing ``rules_check`` back at
-  ``tools.approval_smart.guardian_verdict`` (gone from the upstream file: the check escalates);
+  ``approval.smart.guardian_verdict`` (gone from the upstream file: the check escalates);
 * the call is the guardian's: task ``approval``, temperature 0, 16 tokens, the guardian's own reasoning
   setting read through the door — killed by passing ``reasoning_config=None``;
 * one word decides; empty, unknown or a raising call is ``escalate`` — killed by mapping an unknown
@@ -37,7 +37,7 @@ class _Model:
 @pytest.fixture
 def model(monkeypatch, guardian):
     import agent.auxiliary_client as auxiliary_client
-    import tools.approval_smart as approval_smart
+    import approval.smart as approval_smart
 
     monkeypatch.setattr(lens_guardian, "guardian_verdict", guardian.real)  # the real layer, not the fake
     monkeypatch.setattr(approval_smart, "_verdict_reasoning", lambda: {"enabled": False, "probe": 1})
@@ -62,7 +62,7 @@ def test_the_rules_check_reaches_the_model_through_lens_own_guardian_layer(model
 
 
 def test_upstream_approval_smart_carries_no_lens_seam():
-    import tools.approval_smart as approval_smart
+    import approval.smart as approval_smart
 
     assert not hasattr(approval_smart, "guardian_verdict")
 

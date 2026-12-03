@@ -44,7 +44,7 @@ def _agent_workdir(workdir: Path | None):
     """Ground this run in *workdir* CONTEXT-LOCALLY: no ``os.chdir``, no env write.
 
     Run-serialization S4. The directory reaches the tools through upstream's own
-    per-context channel, the terminal scope (``tools.terminal_scope``): every
+    per-context channel, the terminal scope (``terminal_backends.terminal_scope``): every
     ``TERMINAL_*`` read (``terminal_env`` / ``_tenv``) and ``resolve_agent_cwd()`` answer
     from it, so the terminal tool, the file tools' workspace anchor, context-file
     discovery and the system prompt all see this run's directory while another run in
@@ -61,7 +61,7 @@ def _agent_workdir(workdir: Path | None):
     path = Path(workdir).expanduser().resolve()
     if not path.is_dir():
         raise ProfileRunnerError("requested agent workdir could not be entered")
-    from tools.terminal_scope import (
+    from terminal_backends.terminal_scope import (
         TerminalPolicyRefusal,
         get_terminal_scope,
         reset_terminal_scope,

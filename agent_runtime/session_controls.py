@@ -101,7 +101,7 @@ def resolved_session_controls(session_id: str, *, provider, model, base_url=None
     from agent.fast_mode import parse_service_tier
     from hermes_cli.config import is_managed, load_config_readonly
     from .approval_surface_policy import approval_policy_mode, approval_policy_modes
-    from tools.approval import is_approval_bypass_active_for_session
+    from approval.gate import is_approval_bypass_active_for_session
 
     config = load_config_readonly()
     saved = SessionControlStore().read(session_id)
@@ -171,7 +171,7 @@ _CHOICE_LABELS = {"once": "Allow once", "deny": "Deny"}
 
 def pending_session_approvals(session_id: str) -> list[dict]:
     from agent.redact import redact_sensitive_text
-    from tools.approval import list_gateway_approvals
+    from approval.gate import list_gateway_approvals
 
     # The serve's own queue holds every request of this chat, a dispatched helper turn's included.
     rows = list_gateway_approvals(session_id)
@@ -306,8 +306,8 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     if not session_id:
         yield
         return
-    from tools.approval import register_gateway_notify, unregister_gateway_notify
-    from tools.approval_context import reset_current_session_key, set_current_session_key
+    from approval.gate import register_gateway_notify, unregister_gateway_notify
+    from approval.context import reset_current_session_key, set_current_session_key
     from tools.approval_human_wait import human_wait_seconds
 
     from .approval_surface_policy import scoped_approval_policy

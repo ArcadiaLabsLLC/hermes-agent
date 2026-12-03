@@ -82,7 +82,7 @@ def registry_home() -> Path | None:
 def _end_agent(row: dict[str, Any]) -> bool:
     import sys
 
-    registry = sys.modules.get("tools.process_registry")
+    registry = sys.modules.get("terminal_backends.process_registry")
     session_id = str(row.get("work_id") or "").split(":", 2)[-1]
     session = None if registry is None else registry.process_registry.get(session_id)
     if session is None:
@@ -135,7 +135,7 @@ def _vanished_outcome(row: dict[str, Any]) -> str | None:
 
     if row.get("source") != SOURCE_AGENT:
         return None
-    registry = sys.modules.get("tools.process_registry")
+    registry = sys.modules.get("terminal_backends.process_registry")
     session_id = str(row.get("work_id") or "").split(":", 2)[-1]
     session = None if registry is None else registry.process_registry.get(session_id)
     if session is None or session.exit_code is None:

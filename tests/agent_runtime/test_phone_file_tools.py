@@ -128,7 +128,7 @@ def test_a_phone_registers_the_four_tools_under_upstreams_names(monkeypatch):
     names = tools.register_phone_file_tools(lambda name, **kw: seen.append((name, kw["toolset"])))
     assert names == ["read_file", "write_file", "patch", "search_files"]
     assert {toolset for _, toolset in seen} == {"file"}
-    from toolsets import resolve_toolset
+    from tools.toolsets import resolve_toolset
 
     assert set(resolve_toolset("file")) == set(names)
 

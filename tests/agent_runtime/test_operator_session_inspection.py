@@ -138,7 +138,7 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
 
 
 def test_memory_reads_the_named_profile_store_and_pending_writes_without_mutation(placed_agent, tmp_path, monkeypatch):  # health: allow F811 -- pytest injects the imported placed_agent fixture by parameter name
-    from tools import write_approval
+    from approval import write_approval
     from tools.memory_tool import ENTRY_DELIMITER
 
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)

@@ -241,7 +241,7 @@ def test_an_opt_in_integration_is_added_by_name_and_counted(declaring_profile):
     preview = _preview(_persona("dev"))
 
     assert preview["effective_toolsets"] == HARNESS_CORE_MEMBERS + ["discord"]
-    from toolsets import resolve_toolset
+    from tools.toolsets import resolve_toolset
     assert preview["final_tool_count"] == DECLARED_TOOL_COUNT + len(resolve_toolset("discord"))
 
 
@@ -261,7 +261,7 @@ def test_a_static_bundle_declaration_resolves_by_registry_membership(declaring_p
     row for whoever unifies the two resolvers, not a thing this stage fixed.
     """
 
-    from toolsets import resolve_toolset
+    from tools.toolsets import resolve_toolset
 
     declaring_profile(
         """

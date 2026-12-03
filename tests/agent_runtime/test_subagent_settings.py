@@ -103,7 +103,7 @@ def test_native_route_reads_its_recorded_home_without_a_worker(runtime):
 
 
 def test_operator_route_defaults_and_serve_wide_pause(placed_agent):
-    from tools.delegate_tool_registry import is_spawn_paused, set_spawn_paused
+    from agent.subagents.registry import is_spawn_paused, set_spawn_paused
 
     params = target(placed_agent["persona_instance_id"])
     reply = inspect("subagents.settings", params)

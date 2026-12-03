@@ -229,7 +229,7 @@ def _peek_tail(text: str) -> str:
 def _peek_terminal(payload: dict[str, Any], session_id: str) -> dict[str, Any]:
     """A background process's rolling buffer, read under its own lock — no consumption."""
 
-    registry = _module("tools.process_registry")
+    registry = _module("terminal_backends.process_registry")
     if registry is None:
         payload["tail_reason"] = REASON_NOT_IN_PROCESS
         return payload
@@ -423,7 +423,7 @@ def cancel_work(work_id: str, *, reason: str = "operator_cancel") -> dict[str, A
 
 def _cancel_terminal(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
     """Terminal work: ``process_registry.kill_process``, identity-guarded, in the owning process only."""
-    registry = _module("tools.process_registry")
+    registry = _module("terminal_backends.process_registry")
     session = None
     if registry is not None:
         try:
@@ -468,7 +468,7 @@ def _cancel_terminal(work_id: str, kind: str, stable: str, row: dict[str, Any], 
 
 def _cancel_delegation(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
     """ONE delegation, by its id, from the process that dispatched it — its siblings keep running."""
-    mod = _module("tools.async_delegation")
+    mod = _module("agent.subagents.background")
     if mod is None or not _delegation_owned_here(mod, stable):
         # The interrupt callable lives in the record map of the process that
         # dispatched the child. From anywhere else the interrupt

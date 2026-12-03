@@ -2,7 +2,7 @@
 
 Lane h-prompt-tools S1 (``docs/agent-runtime-harness/archive/prompt-surface-2026-10-05.md``).
 The tool-search assembly upstream runs inside the agent constructor reads ONE config —
-the profile's ``tools.tool_search`` — and the profile is shared by every persona bound to
+the profile's ``tools.deferral`` — and the profile is shared by every persona bound to
 it, so a supervisor's never-called tools (``delegate_task``, ``memory``, the browser
 vault, ...) rode every first turn of every chat at ~5.9k tokens. The per-persona list is
 ``agent_runtime.personas.<id>.chat_lane_defer_tools`` (``config.knobs.chat_lane_defer_tools``,

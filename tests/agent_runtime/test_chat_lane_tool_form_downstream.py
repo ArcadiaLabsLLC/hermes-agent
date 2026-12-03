@@ -102,7 +102,7 @@ def _launcher_qa_server():
         _LAUNCHER_QA_CORE_VERBS,
         _LAUNCHER_QA_DEMOTED_VERB,
     )
-    from tools.mcp_tool import MCPServerTask
+    from tools.mcp.client import MCPServerTask
 
     server = MCPServerTask("launcher_qa")
     server._tools = [SimpleNamespace(name=verb, description="launcher_qa verb.", inputSchema=None)
@@ -125,7 +125,7 @@ def test_an_admitted_servers_tools_reach_a_reused_actor_once(chat):
 
     *Killing mutation:* the memo key omits ``admitted_mcp_tools`` -- the admitted scope never
     reaches the reused actor (and, once it has, the torn-down scope is served from the memo)."""
-    import tools.tool_search as ts
+    import tools.deferral as ts
     from agent_runtime.mcp_admission.registration import teardown_mcp_admission
     from tools.mcp_tool_registration import _register_server_tools
     from tools.tool_search_downstream import PROMOTED_MCP_TOOLS, scoped_turn_defer
@@ -192,7 +192,7 @@ def test_a_rebuilt_actor_restores_the_wire_form_from_the_pin(chat):
     *Killing mutations:* the factory leaves upstream's refresh on (its pin carries the deferred
     tools back; the owner rebuilds and publishes); the owner compares names, not bytes (without
     W2, B would keep its stale bridge -- see the h-cache-hit cross-chat test)."""
-    from tools import mcp_tool_agent
+    from agent import tool_snapshot as mcp_tool_agent
 
     new_actor, turn, raw, ledger = chat
     chat_b = new_actor("chat-x")

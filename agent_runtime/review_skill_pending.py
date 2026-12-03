@@ -2,7 +2,7 @@
 
 :mod:`agent_runtime.review_skill_gate` stages a background review's write to a SHARED skill in
 the AGENT PROFILE's ``pending/skills/`` (upstream's write-approval store,
-``tools.write_approval``). Upstream's only door onto it is the interactive ``/skills
+``approval.write_approval``). Upstream's only door onto it is the interactive ``/skills
 pending|diff|approve|reject`` run under that profile's home, so the owner could not see or
 act on a staged write from Mission Control. This module is that door, one level up:
 
@@ -100,7 +100,7 @@ def _checked_id(pending_id: Any) -> str:
 
 def _pending_skill_row(profile: str, record: dict[str, Any]) -> dict[str, Any]:
     from agent_runtime.review_skill_changes import turn_of_pending
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     payload = record.get("payload") if isinstance(record.get("payload"), dict) else {}
     try:
@@ -125,7 +125,7 @@ def list_staged(*, profile: str | None = None) -> dict[str, Any]:
     """Every staged skill write in the namespace (or one profile's), oldest first per profile."""
 
     from agent_runtime.profile_context import process_home_scope
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     homes = profile_homes(profile)
     rows: list[dict[str, Any]] = []
@@ -140,7 +140,7 @@ def approve_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
 
     from agent_runtime.profile_context import process_home_scope
     from agent_runtime.review_skill_changes import record_staged_outcome
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     name, home = _home_of(profile)
     record_id = _checked_id(pending_id)
@@ -167,7 +167,7 @@ def reject_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
 
     from agent_runtime.profile_context import process_home_scope
     from agent_runtime.review_skill_changes import record_staged_outcome
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     name, home = _home_of(profile)
     record_id = _checked_id(pending_id)

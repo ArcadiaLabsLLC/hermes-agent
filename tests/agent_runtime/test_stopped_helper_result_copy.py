@@ -84,14 +84,14 @@ def model(chat_head):
     # process-global registry; a later bundle member's running-work projection then
     # reads the delegation lane as ``live`` (test_stream_contract_fixture's goldens
     # went red at hydrate.json byte 2811, FH-THREE-ENGINE-TESTS-RED-ONLY-INSIDE-A-BUNDLE).
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
 
     async_delegation._reset_for_tests()
 
 
 @pytest.mark.parametrize("partial", ["", "Twelve stars so far"], ids=["nothing_written", "half_written"])
 def test_a_stopped_helpers_result_quotes_only_what_the_helper_wrote(placed_agent, model, partial):
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
 
     instance = placed_agent["persona_instance_id"]
     root = _call(dict(persona_id=PERSONA, persona_instance_id=instance, new_session=True,

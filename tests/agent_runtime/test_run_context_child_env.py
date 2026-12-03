@@ -54,7 +54,7 @@ def no_process_root(monkeypatch):
 
 
 def test_two_overlapping_runs_each_hand_their_child_their_own_root_and_auth_home(tmp_path, no_process_root):
-    from tools.environments.local import (
+    from terminal_backends.local import (
         _sanitize_subprocess_env,
         build_subprocess_env,
         hermes_subprocess_env,
@@ -103,7 +103,7 @@ def test_two_overlapping_runs_each_hand_their_child_their_own_root_and_auth_home
 def test_an_unbound_context_leaves_the_child_env_alone(no_process_root):
     """Positive control for the seam's no-op arm: with nothing bound, nothing is added."""
 
-    from tools.environments.local import hermes_subprocess_env
+    from terminal_backends.local import hermes_subprocess_env
 
     env = hermes_subprocess_env()
     assert "HERMES_AGENT_RUNTIME_ROOT" not in env

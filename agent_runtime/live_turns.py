@@ -18,7 +18,7 @@ Writers: ``operator_turn_policy`` registers a turn around its conversation and
 feeds the runner's ``run.tool.started`` / ``run.tool.finished`` callbacks in.
 Those callbacks fire on the tool's worker thread, so the thread id recorded at
 start is the one ``BaseEnvironment.execute`` waits on — the exact join to
-:mod:`tools.environments.foreground_watch`, never a match on command text.
+:mod:`terminal_backends.foreground_watch`, never a match on command text.
 
 Reads never block a writer for longer than a dict copy, and nothing here signals
 a process: :func:`interrupt_tool_call` sets ONE call's thread interrupt bit — the bit the
@@ -58,7 +58,7 @@ __all__ = [
     "turn_stop_handle",
 ]
 
-_FOREGROUND_WATCH = "tools.environments.foreground_watch"
+_FOREGROUND_WATCH = "terminal_backends.foreground_watch"
 _MCP_PROGRESS_RELAY = "tools.mcp_progress_relay"
 
 
@@ -413,7 +413,7 @@ def interrupt_tool_call(turn_id: str | None, call_id: Any, *, reason: str) -> bo
     Set under the registry lock, so a call that already finished is never signalled.
     """
 
-    from tools import interrupt as _interrupt
+    from tools import context as _interrupt
 
     with _lock:
         turn = _turns.get(str(turn_id or "").strip())

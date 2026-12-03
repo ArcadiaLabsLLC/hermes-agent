@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 from agent_runtime.terminal_block_class import SAFETY_BLOCK_GUIDANCE
-from tools.self_repo_guard import _block_message
+from approval.detection.self_repo_guard import _block_message
 from tools.self_repo_guard_vars import UNRESOLVED_ROOT, unresolved_operation
 from tools.terminal_tool_guards import _blocked_json
 
@@ -79,7 +79,7 @@ def test_the_guidance_line_renders_only_with_the_terminal_on_the_t6b_wire():
 # ``UNANSWERED_PREFIXES`` arm of ``classify_terminal_block`` -> both timeout cases read ``final`` and
 # keep "Stop the current workflow".
 def _timeouts():
-    from tools.approval import _COMMAND_GATE
+    from approval.gate import _COMMAND_GATE
 
     cli = _COMMAND_GATE.cli_timeout.format(breaker="")
     gateway = _COMMAND_GATE.gateway_refused.format(
@@ -107,7 +107,7 @@ def test_an_unanswered_approval_blocks_only_its_step():
 
 def test_a_denied_command_still_stops_the_workflow():
     """Positive control: the same gate, an explicit deny -- not an unanswered approval."""
-    from tools.approval import _COMMAND_GATE
+    from approval.gate import _COMMAND_GATE
 
     (answer,) = _classified(_blocked_json(_COMMAND_GATE.cli_denied.format(description="x", breaker=""), "blocked"))
     payload = json.loads(answer)

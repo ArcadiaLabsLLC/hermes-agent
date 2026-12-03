@@ -64,7 +64,7 @@ def _sign_in(home: Path) -> None:
     key, the Anthropic PKCE file, an MCP token and a webhook secret."""
     from agent.anthropic_credentials import _write_hermes_oauth_credentials
     from hermes_cli import auth, auth_nous, config, webhook
-    from tools import mcp_oauth
+    from tools.mcp import oauth as mcp_oauth
 
     store = auth._load_auth_store()
     store.setdefault("providers", {})["nous"] = {"access_token": ACCESS, "refresh_token": REFRESH}
@@ -193,7 +193,7 @@ def test_the_migration_list_covers_every_seamed_resolver(app, monkeypatch):
     from agent.anthropic_credentials import _get_hermes_oauth_file
     from gateway import pairing
     from hermes_cli import auth, auth_nous, config, webhook
-    from tools import mcp_oauth
+    from tools.mcp import oauth as mcp_oauth
 
     home = root = app
     files = set(desktop_binding.plaintext_secret_paths(home, root, desktop_binding.shared_auth_dir(root)))

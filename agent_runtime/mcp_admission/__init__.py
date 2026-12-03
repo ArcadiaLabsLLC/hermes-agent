@@ -100,7 +100,7 @@ Both paths run the filter, so ``read_only`` after ``profile_default`` now
 subtracts AT REGISTRATION TIME rather than relying on ``blocked_tool_names``
 (which stays, as defence in depth for a resident actor's cached tool list).
 
-The warm path reaches upstream privates in eight places (``tools.mcp_tool``,
+The warm path reaches upstream privates in eight places (``tools.mcp.client``,
 ``_scope``, ``_loop``, ``_registration``), every one through a door in
 ``agent_runtime/_upstream_doors.py`` with a held widening row. It fails
 CLOSED — an unavailable seam registers nothing, which surfaces as a typed

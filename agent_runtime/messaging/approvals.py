@@ -11,7 +11,7 @@ for EVERY bound root — a platform turn, a launcher turn while the operator wal
   to that root: upstream's wording (``gateway/platforms/base_exec_approval.py``: header, the command, the
   reason, the deadline line) and one button per choice the resolver accepts, labelled by
   ``ea_action_labels``, ``callback_data = "ap:<approval_id>:<choice>"``. Upstream's settle hook
-  (``tools.approval.register_gateway_settle``) edits the card when the wait ends elsewhere: timed out,
+  (``approval.gate.register_gateway_settle``) edits the card when the wait ends elsewhere: timed out,
   answered from the launcher, withdrawn.
 * :meth:`ApprovalCards.on_callback` (a press): a user with no operator row is answered "not allowed" and
   dropped with a receipt; otherwise the press resolves through
@@ -161,7 +161,7 @@ class ApprovalCards:
             self._cards[approval_id] = card
         emit("messaging.approval_card", platform=self.platform.value, root=root, approval_id=approval_id,
              cards=len(card.refs))
-        from tools.approval import register_gateway_settle
+        from approval.gate import register_gateway_settle
 
         register_gateway_settle(root, approval_id, lambda reason: self._ended(approval_id, reason))
 

@@ -35,7 +35,7 @@ def _selected(disabled):
 
 
 def test_profile_switches_the_listed_toolsets_off():
-    from toolsets import resolve_toolset
+    from tools.toolsets import resolve_toolset
 
     manifest = load_profile(PROFILE)
     config = apply_to_config(manifest, {"agent": {"disabled_toolsets": []}})

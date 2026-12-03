@@ -3783,7 +3783,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the duplicate authority rule 9 retires",
         "_bash_from_git",
         "_is_windows_system_shim",
-        scope=("tools.environments.local",),
+        scope=("terminal_backends.local",),
     ),
     # -- lane ACP-DROP (2026-09-26) ----------------------------------------
     # Owner ruling 2026-09-26: "we aren't using ACP, just remove that." The

@@ -94,7 +94,7 @@ def _module(name: str):
 
     Deliberately ``sys.modules.get`` and never ``importlib.import_module``: a
     read-only projection must not pay an import cost — or, for
-    ``tools.process_registry``, construct a tool singleton — as a side effect of
+    ``terminal_backends.process_registry``, construct a tool singleton — as a side effect of
     being asked a question.
 
     Residency is a NECESSARY condition for a live answer, never a sufficient
@@ -107,13 +107,13 @@ def _module(name: str):
 def _stale_thresholds() -> tuple[float, float]:
     """``(idle, in_tool)`` stale seconds, read from the ONE authority that owns them.
 
-    ``tools.async_delegation`` defines these for its own stale monitor. Reading
+    ``agent.subagents.background`` defines these for its own stale monitor. Reading
     them off the resident module keeps this projection's staleness verdict
     identical to the monitor's instead of standing up a second set of numbers
     that could silently drift apart.
     """
 
-    mod = _module("tools.async_delegation")
+    mod = _module("agent.subagents.background")
     if mod is None:
         return _FALLBACK_STALE_IDLE_SECONDS, _FALLBACK_STALE_IN_TOOL_SECONDS
     return (
@@ -241,7 +241,7 @@ def _strip_ansi(text: str) -> str:
     """
 
     try:
-        from tools.ansi_strip import strip_ansi
+        from utils.text import strip_ansi
     except Exception:
         return text
     try:

@@ -2,7 +2,7 @@
 from contextlib import closing
 import pytest
 from hermes_state import SessionDB
-from tools.checkpoint_manager import CheckpointManager
+from agent.checkpoints.manager import CheckpointManager
 from agent_runtime.turn_checkpoints import TurnCheckpointRecorder
 from tests.agent_runtime.test_operator_conversation_attachment import fixture, call
 
@@ -44,7 +44,7 @@ def messages(tmp_path, target):
 
 
 def test_checkpoint_contention_before_first_write_settles_without_a_send_fence(tmp_path, monkeypatch):
-    from tools.checkpoint_manager import _resolve_checkpoint_base
+    from agent.checkpoints.manager import _resolve_checkpoint_base
     from tools.checkpoint_pruning import store_lock
     target, work, _manager, _, request = setup_turn(tmp_path, monkeypatch)
     original = CheckpointManager.restore_preview
@@ -139,7 +139,7 @@ def test_reply_boundary_refusals(tmp_path, monkeypatch, prompts, ending, reason)
 
 
 def test_partial_restore_survives_status_and_can_rollback(tmp_path, monkeypatch):
-    import tools.checkpoint_manager as checkpoints
+    import agent.checkpoints.manager as checkpoints
     target, work, _manager, _, request = setup_turn(tmp_path, monkeypatch)
     original = checkpoints.CheckpointManager._checkout_restore_paths
     def fail_one(self, working_dir, commit, paths, **kwargs):

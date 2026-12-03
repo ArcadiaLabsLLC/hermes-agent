@@ -38,8 +38,8 @@ from agent_runtime.running_work import (
     ownership,
     peek_work,
 )
-from tools import interrupt as _interrupt
-from tools.environments import foreground_watch
+from tools import context as _interrupt
+from terminal_backends import foreground_watch
 
 TURN = "turn-live-1"
 SESSION = "persona_chat_personainst_dev_agent_live_000000000001"
@@ -92,7 +92,7 @@ def _build(*, register: bool):
     that then calls ``env.execute``). ``register=False`` is the same command with
     no live turn: the process is not the turn's executor."""
 
-    from tools.environments.local import LocalEnvironment
+    from terminal_backends.local import LocalEnvironment
 
     agent = _Agent()
     done = agent.tool_done

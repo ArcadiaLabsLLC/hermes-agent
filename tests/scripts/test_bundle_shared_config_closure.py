@@ -56,7 +56,7 @@ CONFIG_ONLY = frozenset({"terminal", "code_execution", "browser", "browser-use"}
 def _toolset_modules() -> dict[str, set[str]]:
     """Each bundled-disabled toolset -> the modules defining its tools' handlers (live registry)."""
     from tools.registry import discover_builtin_tools, registry
-    from toolsets import resolve_toolset
+    from tools.toolsets import resolve_toolset
 
     discover_builtin_tools()
     return {toolset: {_handler_module(entry.handler) for name in resolve_toolset(toolset)

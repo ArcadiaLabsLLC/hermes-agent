@@ -12,7 +12,7 @@ the next serve restart, and its ``running_work`` row rendered under "NO OWNING
 AGENT" — exactly as the ``1c0e95bc3`` commit message predicted.
 
 The fix is ``chat_root_session_key_scope``: the persona run binds its root chat
-session id into ``tools.approval``'s session-key ContextVar (upstream's own
+session id into ``approval.gate``'s session-key ContextVar (upstream's own
 public setter — no upstream file is edited), so the terminal tool's existing
 ``get_current_session_key(default="") or task_id`` resolution stamps a
 resolvable root at spawn time. Positive knowledge at spawn, not drain-time
@@ -51,7 +51,7 @@ def test_scope_binds_only_persona_chat_roots():
     to widen what upstream's session key means.
     """
 
-    from tools.approval import get_current_session_key
+    from approval.gate import get_current_session_key
 
     assert get_current_session_key(default="") == ""
     with chat_root_session_key_scope("session:telegram-123"):
@@ -79,7 +79,7 @@ def _background_spawn_session_key(monkeypatch, task_id: str) -> str:
     """Run a REAL ``terminal_tool(background=True)`` dispatch against a fake
     registry and return the ``session_key`` it was spawned with."""
 
-    import tools.process_registry as process_registry_mod
+    import terminal_backends.process_registry as process_registry_mod
     from tools import terminal_tool
 
     class FakeEnv:
@@ -186,7 +186,7 @@ def _real_completion_event(session_key: str) -> dict:
     the board-card wire regression came from.
     """
 
-    from tools.process_registry import ProcessRegistry, ProcessSession
+    from terminal_backends.process_registry import ProcessRegistry, ProcessSession
 
     registry = ProcessRegistry()
     session = ProcessSession(
@@ -211,7 +211,7 @@ def _real_completion_event(session_key: str) -> dict:
 def _own_global_queue():
     """Take ownership of the process-global completion queue."""
 
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     while not process_registry.completion_queue.empty():
         process_registry.completion_queue.get_nowait()

@@ -25,7 +25,7 @@ def test_ordinary_paths_pass_both_guards(tmp_path):
 
 @pytest.mark.platforms("windows")
 def test_windows_native_path_keeps_its_drive_anchor():
-    from tools.file_tools_paths import _posix_match_forms
+    from terminal_backends.workspace_paths import _posix_match_forms
 
     bs = chr(92)
     native = bs.join(["C:", "Users", "op", "file.txt"])

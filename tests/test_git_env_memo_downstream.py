@@ -54,7 +54,7 @@ def test_a_test_that_patches_pm_ensure_sees_its_stub_every_time(monkeypatch):
 def test_a_test_that_patches_selected_git_env_keeps_its_stub(monkeypatch):
     """Mutation: install wraps whatever sits on the module → the stub is wrapped and stops being called."""
 
-    from tools import checkpoint_manager
+    from agent.checkpoints import manager as checkpoint_manager
 
     stub = lambda base=None: {"STUB": "1"}
     monkeypatch.setattr(compat, "selected_git_env", stub)

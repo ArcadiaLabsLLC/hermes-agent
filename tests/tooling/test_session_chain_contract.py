@@ -321,13 +321,13 @@ def test_a_session_db_commits_without_fsync(tmp_path):
 @pytest.mark.skipif(sys.platform == "darwin", reason="macOS keeps synchronous=FULL (its btree floor is a subject)")
 def test_a_store_through_the_wal_door_commits_without_fsync(tmp_path):
     """``tests/_downstream/state_db_no_fsync.py``: a raw ``sqlite3`` store passed through
-    ``hermes_state_wal.apply_wal_with_fallback`` (run idempotency, response store, kanban) runs
+    ``sqlite_support.apply_wal_with_fallback`` (run idempotency, response store, kanban) runs
     ``PRAGMA synchronous=OFF``. Mutation: drop the door ``monkeypatch.setattr`` in ``_state_db_no_fsync``."""
     import sqlite3
 
     conn = sqlite3.connect(str(tmp_path / "store.db"))
     try:
-        hermes_state_wal.apply_wal_with_fallback(conn, db_label="store.db")
+        sqlite_support.apply_wal_with_fallback(conn, db_label="store.db")
         assert conn.execute("PRAGMA synchronous").fetchone()[0] == 0
     finally:
         conn.close()

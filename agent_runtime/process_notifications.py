@@ -14,7 +14,7 @@ import os
 
 __layer__ = "wiring"
 
-logger = logging.getLogger("tools.process_registry")
+logger = logging.getLogger("terminal_backends.process_registry")
 MISSION_CHAT_WAIT_MAX_SECONDS = 600
 
 

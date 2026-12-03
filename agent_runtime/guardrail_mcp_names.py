@@ -25,7 +25,7 @@ FILESYSTEM_READ_TOOLS = (
 
 def registry_spelled_filesystem_reads() -> frozenset[str]:
     """The filesystem read tools as the MCP registry registers them."""
-    from tools.mcp_tool_schema import mcp_prefixed_tool_name
+    from tools.mcp.schema import mcp_prefixed_tool_name
 
     return frozenset(mcp_prefixed_tool_name("filesystem", name) for name in FILESYSTEM_READ_TOOLS)
 

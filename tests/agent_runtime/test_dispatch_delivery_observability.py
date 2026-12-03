@@ -78,7 +78,7 @@ def registry_left_as_found():
     because the object is a singleton.
     """
 
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     with process_registry._lock:
         before_running = set(process_registry._running)
@@ -109,7 +109,7 @@ def _row(reason: str) -> dict:
 
 
 def _drain_the_queue():
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     while not process_registry.completion_queue.empty():
         process_registry.completion_queue.get_nowait()
@@ -633,7 +633,7 @@ def test_a_bound_spawn_becomes_a_delivered_turn_in_the_senders_own_thread(
         _assignment_config,
         _TranscriptDB,
     )
-    from tools.approval import get_current_session_key
+    from approval.gate import get_current_session_key
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "home"))
@@ -851,7 +851,7 @@ def test_a_silent_background_completion_keeps_its_producer_detail(
     appended to that, not substituted for it.
     """
 
-    from tools.async_delegation import get_durable_delegation
+    from agent.subagents.background import get_durable_delegation
 
     _queue_once(monkeypatch, durable_delegation)
     dispatch_delivery._background_attempts.clear()

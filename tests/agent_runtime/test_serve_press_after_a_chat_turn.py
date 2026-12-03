@@ -40,7 +40,7 @@ def _serve_dispatch(session_id: str, seen: dict):
         from hermes_cli.harness_parts.persona.lifecycle_commands import terminal_request_actor
         import os
 
-        from tools.environments.local import _inject_session_context_env
+        from terminal_backends.local import _inject_session_context_env
 
         tail = argv[1:]
         if tail[:2] == ["mission-chat", "message"]:

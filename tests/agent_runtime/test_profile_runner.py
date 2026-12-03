@@ -193,13 +193,13 @@ def test_runner_binds_and_resets_skill_runtime_surface():
 
 
 def test_runner_binds_chat_root_session_key_for_the_run():
-    """The run stack must hand the chat root to tools.approval's session-key
+    """The run stack must hand the chat root to approval.gate's session-key
     surface — this wiring is what makes a background spawn's completion event
     resolvable (see test_background_completion_attribution.py). A green scope
     unit test plus a green terminal-tool test prove nothing if the runner
     never enters the scope; this pins the join at the runner."""
 
-    from tools.approval import get_current_session_key
+    from approval.gate import get_current_session_key
 
     root = "persona_chat_personainst_dev_cccccccccccc"
     seen = []

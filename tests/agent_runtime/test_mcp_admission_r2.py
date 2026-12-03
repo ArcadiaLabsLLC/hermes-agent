@@ -180,7 +180,7 @@ def warm_launcher_qa(monkeypatch, clean_registry):
     registry scope does not.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     server = _FakeConnectedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     monkeypatch.setitem(mcp_tool._servers, "launcher_qa", server)
@@ -228,7 +228,7 @@ def test_teardown_keeps_the_transport_warm(clean_registry, warm_launcher_qa):
     handshake.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from tools.mcp_tool_registration import _register_server_tools
 
     _register_server_tools("launcher_qa", warm_launcher_qa, {})
@@ -418,7 +418,7 @@ def test_the_upstream_warm_registration_seam_exists():
 
     import inspect
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     import tools.mcp_tool_registration as registration
 
@@ -438,7 +438,7 @@ def test_a_missing_warm_seam_fails_closed(monkeypatch, clean_registry, warm_laun
     registered before.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from agent_runtime.mcp_admission import _default_registrar
 
     import tools.mcp_tool_registration as registration
@@ -466,7 +466,7 @@ def test_a_parked_server_is_not_live(monkeypatch, clean_registry):
     one's scope left room for.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from agent_runtime.mcp_admission import _live_mcp_sessions
 
     parked = _FakeConnectedServer("launcher_qa", ("mcp_launcher_qa_get_auth_state",))

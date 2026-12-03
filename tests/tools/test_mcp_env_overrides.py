@@ -14,7 +14,7 @@ import logging
 import pytest
 from unittest.mock import patch
 
-from tools.mcp_tool_config import _build_safe_env
+from tools.mcp.config import _build_safe_env
 from agent_runtime.mcp_environment import (
     _get_process_mcp_env_overrides,
     _normalize_mcp_env_server_name,
@@ -86,7 +86,7 @@ class TestGetProcessMcpEnvOverrides:
             "HERMES_MCP_ENV_FOO_OK": "kept",
         }
         with patch.dict("os.environ", env, clear=True), \
-             caplog.at_level(logging.WARNING, logger="tools.mcp_tool"):
+             caplog.at_level(logging.WARNING, logger="tools.mcp.client"):
             result = _get_process_mcp_env_overrides("foo")
         assert result == {"OK": "kept"}
         # The warning must name the full process-env key but not the value.
@@ -107,7 +107,7 @@ class TestGetProcessMcpEnvOverrides:
             "HERMES_MCP_ENV_FOO_-BAD": "super-secret-value",
         }
         with patch.dict("os.environ", env, clear=True), \
-             caplog.at_level(logging.WARNING, logger="tools.mcp_tool"):
+             caplog.at_level(logging.WARNING, logger="tools.mcp.client"):
             _get_process_mcp_env_overrides("foo")
         for rec in caplog.records:
             rendered = rec.getMessage()

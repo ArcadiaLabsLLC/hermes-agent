@@ -74,7 +74,7 @@ def _stable(row: dict[str, Any]) -> str:
 
 
 def _registry() -> Any:
-    module = sys.modules.get("tools.process_registry")
+    module = sys.modules.get("terminal_backends.process_registry")
     return None if module is None else module.process_registry
 
 
@@ -248,7 +248,7 @@ def restart_build(row: dict[str, Any], *, registry: Any = None) -> dict[str, Any
 
 
 def _spawning_registry() -> Any:
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     return process_registry
 

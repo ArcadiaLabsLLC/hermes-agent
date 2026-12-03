@@ -46,7 +46,7 @@ def _admission() -> McpAdmission:
 def warm_probe(monkeypatch):
     """A connected ``memo_probe`` in ``tools/mcp_tool._servers``: live session, 12 listed tools."""
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
 
     tools = [
         SimpleNamespace(

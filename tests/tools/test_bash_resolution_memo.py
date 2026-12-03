@@ -1,7 +1,7 @@
 """``agent_runtime/bash_resolution_memo.py``: a bash ``_find_bash`` resolved once is not re-probed per command.
 
 Upstream ``pm.shell.bash()`` spawns a ``bash -c "exit 0"`` probe on every call and
-``tools.environments.local._find_bash`` calls it for every local-backend command.
+``terminal_backends.local._find_bash`` calls it for every local-backend command.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ def resolver(tmp_path, monkeypatch):
 
 
 def test_the_local_backend_resolves_bash_through_the_memo():
-    from tools.environments import local
+    from terminal_backends import local
 
     assert getattr(local._find_bash, "__fork_memo__", False)
 
@@ -99,7 +99,7 @@ def test_upstreams_own_caller_reaches_the_memo(tmp_path, monkeypatch):
     seam only works while upstream still looks ``_find_bash`` up by its module global.
     Drive upstream's own caller (``_find_shell``, the background-spawn shell) twice and
     the probe must run once; a caller that bypassed the rebound name probes twice."""
-    from tools.environments import local
+    from terminal_backends import local
 
     bash = tmp_path / "bash.exe"
     bash.write_text("", encoding="utf-8")

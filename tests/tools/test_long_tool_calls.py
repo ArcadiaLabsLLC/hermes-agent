@@ -16,9 +16,9 @@ import pytest
 
 from agent_runtime import live_turns
 from tools import fork_completion_events
-from tools import interrupt as _interrupt
+from tools import context as _interrupt
 from tools import long_tool_calls
-from tools import process_registry as _pr_mod
+from terminal_backends import process_registry as _pr_mod
 from tools.registry import ToolRegistry
 
 TURN = "turn-long-1"

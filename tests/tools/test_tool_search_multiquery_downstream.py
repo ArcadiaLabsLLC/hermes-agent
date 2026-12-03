@@ -1,6 +1,6 @@
 """Fork-owned half of ``tests/tools/test_tool_search_multiquery.py``.
 
-The fork's ``tools.tool_search.dispatch_tool_describe`` returns details for a
+The fork's ``tools.deferral.dispatch_tool_describe`` returns details for a
 directly-listed tool that IS in the session's assembly and rejects it only when
 it is not; upstream's ``test_registered_direct_surface_name_keeps_exact_error``
 (always an error) is a strict xfail row in ``tests/_downstream/id_markers/``.
@@ -16,7 +16,7 @@ from tests.tools.test_tool_search_multiquery import _register
 
 class TestBatchedDescribe:
     def test_registered_direct_surface_has_details_only_when_in_session(self):
-        from tools.tool_search import ToolSearchConfig, dispatch_tool_describe
+        from tools.deferral import ToolSearchConfig, dispatch_tool_describe
 
         name = "mq_desktop_direct_action"
         tool_def = _register(name, "desktop_ui")
@@ -32,7 +32,7 @@ class TestBatchedDescribe:
         # Wording is upstream's ``not_deferrable_error`` (read from it, never retyped); the fork's
         # shape (details when the tool IS in the assembly, the rejection only when it is not) is
         # what is asserted.
-        from tools.tool_search_validation import not_deferrable_error
+        from tools.deferral import not_deferrable_error
 
         assert hidden["errors"][name] == not_deferrable_error(name, session_tool_names=[])
         assert name not in result.get("not_found", [])

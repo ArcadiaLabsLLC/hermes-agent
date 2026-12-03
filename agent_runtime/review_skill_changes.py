@@ -281,8 +281,9 @@ def _change_row(profile: str, entry: dict[str, Any], turn: Any) -> dict[str, Any
 
 def _profile_changes(profile: str, *, skill: str | None, chat_session_id: str | None, turn_id: str | None,
                      limit: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    from tools import skill_ledger, write_approval as wa
+    from tools import skill_ledger
 
+    from approval import write_approval as wa
     records = _records()
     review_turn = {entry_id: row.get("turn") for row in records if row.get("kind") == "applied"
                      for entry_id in row.get("ledger_entries") or []}

@@ -101,7 +101,7 @@ def test_a_review_outside_a_bound_turn_records_no_turn(home):
 
 
 def test_a_staged_write_carries_its_turn_and_status(home):
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     with process_home_scope(home):
         record = wa.stage_write(wa.SKILLS, {"action": "patch", "name": "git", "old_string": "a", "new_string": "b"},
@@ -163,7 +163,7 @@ def test_a_deferred_review_announces_a_null_turn(events):
 
 
 def test_a_staged_write_is_announced_with_its_staged_id(events, home):
-    from tools import write_approval as wa
+    from approval import write_approval as wa
 
     with process_home_scope(home):
         record = wa.stage_write(wa.SKILLS, {"action": "patch", "name": "git", "old_string": "a", "new_string": "b"},

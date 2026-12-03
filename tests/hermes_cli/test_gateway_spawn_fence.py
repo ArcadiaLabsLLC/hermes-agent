@@ -139,7 +139,7 @@ def test_the_fallback_root_never_names_the_session_home_the_suite_minted(monkeyp
     errors in ``test_plugins_cmd_catalog.py`` under bare pytest, nekwo-ubuntu24
     2026-10-27). The minted home is never the operator's store.
     """
-    from hermes_state_guard import _real_platform_state_root
+    from persistence.sqlite._state.guard import _real_platform_state_root
 
     minted = tmp_path / "hermes-test-home-abc"
     minted.mkdir()

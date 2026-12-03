@@ -42,7 +42,7 @@ async def test_agent_notification_sends_standalone_without_a_reply_anchor(monkey
     10938a7cf9 (#52694) decided (owner ruling 2026-10-01, ``36fb9474ff`` dropped
     the fork's ``reply_to`` carry; finished background work is reported in
     Mission Control's Background Work panel)."""
-    import tools.process_registry as pr_module
+    import terminal_backends.process_registry as pr_module
 
     sessions = [SimpleNamespace(
         output_buffer="SMOKE_OK\n", exited=True, exit_code=0, command="sleep 1",
@@ -80,7 +80,7 @@ async def test_agent_notification_sends_standalone_without_a_reply_anchor(monkey
 async def test_agent_notification_no_message_id_is_tolerated(monkeypatch, tmp_path):
     """A watcher dict without message_id (CLI spawn, pre-upgrade checkpoint)
     still sends, standalone."""
-    import tools.process_registry as pr_module
+    import terminal_backends.process_registry as pr_module
 
     sessions = [SimpleNamespace(
         output_buffer="done\n", exited=True, exit_code=0, command="sleep 1",

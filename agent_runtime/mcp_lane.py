@@ -2,7 +2,7 @@
 
 Why this module exists
 ----------------------
-MCP tool registration (``tools.mcp_tool.discover_mcp_tools``) is wired to the
+MCP tool registration (``tools.mcp.client.discover_mcp_tools``) is wired to the
 CLI entry points that host a model turn against the operator's full MCP
 surface: bare ``hermes`` / ``chat`` / ``acp`` / ``rl``, plus ``cron run|tick``,
 ``gateway run`` and ``mcp serve``. See ``hermes_cli/main.py`` — the
@@ -122,7 +122,7 @@ def registered_mcp_server_names() -> frozenset[str]:
 
     Ground truth, read from the tool registry's ``mcp-<server>`` toolsets — not
     inferred from the lane. Reading the registry costs nothing extra (the
-    resolver already imports it) and, unlike importing ``tools.mcp_tool``, does
+    resolver already imports it) and, unlike importing ``tools.mcp.client``, does
     not drag in the MCP SDK.
     """
 

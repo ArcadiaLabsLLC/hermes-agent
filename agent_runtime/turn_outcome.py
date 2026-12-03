@@ -260,7 +260,7 @@ def _terminal_cwd(payload: Mapping[str, Any], args: Mapping[str, Any], task_id: 
         if isinstance(value, str) and value.strip():
             return value.strip()
     try:
-        from tools.approval import get_current_session_key
+        from approval.gate import get_current_session_key
         from tools.terminal_tool import get_session_cwd
 
         recorded = get_session_cwd(get_current_session_key(default="") or str(task_id or ""))

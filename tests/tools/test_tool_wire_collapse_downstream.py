@@ -46,7 +46,7 @@ def _fn(entry):
 def lane():
     """``(raw, eager, wire)``: the lane's registry definitions, the assembled eager list, and
     that list as the middleware puts it on the wire."""
-    import tools.tool_search as ts
+    import tools.deferral as ts
     from hermes_cli.plugins import discover_plugins
     from tools.registry import discover_builtin_tools, registry
 
@@ -138,7 +138,7 @@ def test_the_kept_tools_ride_their_long_text(lane):
 def test_tool_describe_serves_the_full_description_of_every_collapsed_tool(lane):
     """The full text is one call away: the registry's (or the fork mirror's), never the line."""
     from tools.tool_full_descriptions import full_tool_description
-    from tools.tool_search import dispatch_tool_describe
+    from tools.deferral import dispatch_tool_describe
 
     raw, _eager, wire = lane
     names = [n for n in _EAGER_BUILTINS if n not in KEEP_FULL_WIRE_DESCRIPTIONS]

@@ -91,12 +91,12 @@ _ABANDON_POLL_SECONDS = 0.05
 def _mcp_client_enabled() -> bool:
     """Config ``mcp.client``, asked BEFORE anything imports the client runtime.
 
-    Its reader lives in ``tools.mcp_tool_common``, which every distribution ships;
-    ``tools.mcp_tool`` and its client siblings are what a build with the switch
+    Its reader lives in ``tools.mcp.common``, which every distribution ships;
+    ``tools.mcp.client`` and its client siblings are what a build with the switch
     off omits. Asked only on the production path: a caller-supplied ``register``
     is not the client, so the switch says nothing about it (the SDK flag's rule)."""
 
-    from tools.mcp_tool_common import mcp_client_enabled
+    from tools.mcp.common import mcp_client_enabled
 
     return mcp_client_enabled()
 
@@ -653,7 +653,7 @@ def drop_resident_scopes(
     """Retire resident scopes explicitly: ``servers``, or every one in the current home.
 
     The registry tools go and the memo forgets them; the transport stays (process exit
-    owns connections, ``tools.mcp_tool.shutdown_mcp_servers``). Never raises.
+    owns connections, ``tools.mcp.client.shutdown_mcp_servers``). Never raises.
     """
 
     names = resident.resident_server_names() if servers is None else servers
@@ -709,7 +709,7 @@ def teardown_mcp_admission(
     The transport is deliberately untouched: ``tools/mcp_tool._servers`` keeps the
     connection, so the next admitted run re-registers off the live session
     instead of paying a fresh spawn + handshake. Process exit still owns the
-    connections (``tools.mcp_tool.shutdown_mcp_servers``).
+    connections (``tools.mcp.client.shutdown_mcp_servers``).
 
     Only ever called with servers an admission registered, and admission only ever runs
     on the harness lane (``persona_runtime.mission_chat_reply`` is the sole
@@ -766,7 +766,7 @@ def teardown_mcp_admission(
 def _deregister_toolset_scopes(
     names: Sequence[str], failures: list[McpAdmissionDenial]
 ) -> list[str]:
-    """Registry-only scope removal. Never imports ``tools.mcp_tool`` (SDK)."""
+    """Registry-only scope removal. Never imports ``tools.mcp.client`` (SDK)."""
 
     try:
         from tools.registry import registry

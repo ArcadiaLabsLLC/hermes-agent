@@ -28,7 +28,7 @@ from agent_runtime.terminal_envelope import (
     terminal_envelope_scope,
 )
 from agent_runtime.process_notifications import MISSION_CHAT_WAIT_MAX_SECONDS, wait_ceiling_seconds
-from tools.process_registry import ProcessRegistry, ProcessSession
+from terminal_backends.process_registry import ProcessRegistry, ProcessSession
 
 
 def _exited_session(registry: ProcessRegistry, sid: str = "proc_clamp") -> str:

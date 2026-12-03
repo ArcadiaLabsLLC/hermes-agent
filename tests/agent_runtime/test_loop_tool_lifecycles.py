@@ -19,7 +19,7 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 * ``ensure_lifecycle_placeholders`` places nothing                        -> red (run_agent cannot import).
 * ``sdk_free_client`` returns ``None`` (the SDK path)                       -> red.
 * the placeholder's ``get_active_env`` raises ``LifecycleNotShipped``       -> red (the tool turn fails).
-* no ``tools.delegate_tool`` placeholder                                    -> red (the tool round fails).
+* no ``agent.subagents.spawn`` placeholder                                    -> red (the tool round fails).
 """
 
 from __future__ import annotations
@@ -36,11 +36,11 @@ import json, os, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 UNSHIPPED = ("openai", "anthropic", "psutil", "pty")
-UNSHIPPED_TOOLS = ("tools.terminal_tool", "tools.browser", "tools.environments", "tools.process_registry",
+UNSHIPPED_TOOLS = ("tools.terminal_tool", "tools.browser", "terminal_backends", "terminal_backends.process_registry",
                    "tools.code_execution", "tools.computer_use")
-# The delegate tool is one module: the phone switches off ``tools.delegate_tool`` but ships
-# ``tools.delegate_tool_config`` (the tool build reads ``delegation.backend`` through it).
-UNSHIPPED_MODULES = ("tools.delegate_tool",)
+# The delegate tool is one module: the phone switches off ``agent.subagents.spawn`` but ships
+# ``agent.subagents.config`` (the tool build reads ``delegation.backend`` through it).
+UNSHIPPED_MODULES = ("agent.subagents.spawn",)
 
 def unshipped(name):
     return name.split(".")[0] in UNSHIPPED or name.startswith(UNSHIPPED_TOOLS) or name in UNSHIPPED_MODULES
@@ -141,24 +141,24 @@ def test_the_loop_runs_a_turn_without_sdks_or_desktop_tool_lifecycles(tmp_path):
     assert "todo_list" in tool["tools"]
     assert tool["roles"] == ["system", "user", "assistant", "tool"]
     assert json.loads(tool["tool_results"][0])["todos"] == []  # the safe tool really ran
-    assert report["placed"] == ["tools.terminal_tool_lifecycle", "tools.browser_session_lifecycle", "tools.delegate_tool",
-                                "tools.computer_use.tool", "tools.browser_session_cloud",
-                                "tools.environments.local"]  # blocked here; file_tools is not
+    assert report["placed"] == ["terminal_backends.lifecycle", "browser.session_lifecycle", "agent.subagents.spawn",
+                                "tools.computer_use.tool", "browser.session_cloud",
+                                "terminal_backends.local"]  # blocked here; file_tools is not
     assert report["loaded"] == []
 
 
 def test_an_installation_that_ships_the_lifecycles_gets_no_placeholder():
-    import tools.terminal_tool_lifecycle as real
+    import terminal_backends.lifecycle as real
 
     from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders, is_lifecycle_placeholder
 
     assert ensure_lifecycle_placeholders() == ()
-    assert sys.modules["tools.terminal_tool_lifecycle"] is real and not is_lifecycle_placeholder(real)
+    assert sys.modules["terminal_backends.lifecycle"] is real and not is_lifecycle_placeholder(real)
 
 
 _UPSTREAM_IMPORTERS_CHILD = r'''
 import json, sys
-OFF = ("tools.environments", "tools.tts_tool_local", "hermes_cli.local_runtime")
+OFF = ("terminal_backends", "tools.tts_tool_local", "hermes_cli.local_runtime")
 
 class Absent:
     def find_spec(self, name, path=None, target=None):
@@ -210,10 +210,10 @@ def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedit
     the block is real and the stand-in is what carries the load.
     Killing mutation (recorded in the commit): drop ``LOCAL_ENVIRONMENT`` from ``_LOOP_NAMES`` -> red."""
     control = _run_importers_child("control", tmp_path)
-    assert control == {"imported": False, "missing": "tools.environments"}
+    assert control == {"imported": False, "missing": "terminal_backends"}
 
     out = _run_importers_child("seam", tmp_path)
-    assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "tools.environments.local",
+    assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "terminal_backends.local",
                              "tools.tts_tool_local"]
     assert out["managed_probe"] is None
     assert out["model_caches"] == {}
@@ -303,7 +303,7 @@ from agent_runtime.loop_tool_lifecycles import LifecycleNotShipped, ensure_lifec
 out["placed"] = sorted(m for m in ensure_lifecycle_placeholders() if m.startswith(OFF))
 from agent.vault_backends import unlock
 from agent.vault_backends.unlock import set_unlock_prompt_callback
-from tools.thread_context import _callback_api
+from tools.context import _callback_api
 set_unlock_prompt_callback(lambda *a: "pw")
 out["prompt"] = unlock.get_unlock_prompt_callback()
 out["pairs"] = len(_callback_api())
@@ -323,7 +323,7 @@ print(json.dumps(out))
 def test_the_turn_wires_no_password_manager_where_the_vault_is_switched_off(tmp_path):
     """Owner decision D3 (2026-09-30): the phone drops ``agent.vault_store`` and ``agent.vault_backends``.
     Every turn still wires the managers' prompt callbacks (``tui_gateway.agent_callbacks``,
-    ``tools.thread_context``) and a session's end releases its unlocks: on the stand-in there is no
+    ``tools.context``) and a session's end releases its unlocks: on the stand-in there is no
     manager to prompt for, and the store and the managers refuse loudly (the ``vault.*`` RPCs).
 
     Positive control: without the stand-in the same child cannot import the unlock callbacks.

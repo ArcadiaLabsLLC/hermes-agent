@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 
 from tools.delegate_tool_child_run import _register_child
-from tools.delegate_tool_registry import _unregister_subagent
-from tools.delegation_live_log import LiveTranscriptWriter
+from agent.subagents.registry import _unregister_subagent
+from agent.subagents.live_log import LiveTranscriptWriter
 from tests.tui_gateway.test_subagent_snapshot import runtime as gateway
 from tests.agent_runtime.test_native_conversation import runtime as conversations, opened
 

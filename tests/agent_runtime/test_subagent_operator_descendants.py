@@ -21,7 +21,7 @@ import pytest
 
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from tools.delegate_tool_child_run import _register_child
-from tools.delegate_tool_registry import _unregister_subagent
+from agent.subagents.registry import _unregister_subagent
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent  # fixtures
 from tests.agent_runtime.test_instance_conversation_owner import chat_head  # fixture

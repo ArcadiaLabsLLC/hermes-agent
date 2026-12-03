@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from hermes_state import SessionDB
-from tools import async_delegation as ad
+from agent.subagents import background as ad
 from tools.delegate_tool_child_run import _build_result_entry, _SchemaOutcome
 from tests.waiting import wait_until
 from agent_runtime.subagents.model import Refusal, SubagentError

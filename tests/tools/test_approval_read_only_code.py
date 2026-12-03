@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.approval_surface_policy import scoped_approval_policy
-from tools.approval_detection import detect_dangerous_command
+from approval.detection.patterns import detect_dangerous_command
 
 #: The helper's own check, byte for byte as ``command_full`` recorded it on 2026-11-20
 #: (events.jsonl 00:03:52Z), its path shortened.

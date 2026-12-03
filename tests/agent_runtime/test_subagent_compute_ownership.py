@@ -6,7 +6,7 @@ import pytest
 
 from tui_gateway.compute_host import ComputeHost
 from tui_gateway.host_supervisor import HostSupervisor
-from tools.delegation_live_log import LiveTranscriptWriter
+from agent.subagents.live_log import LiveTranscriptWriter
 from tests.tui_gateway.test_subagent_snapshot import runtime as gateway
 from tests.agent_runtime.test_subagent_worker_ownership import registered, request
 

@@ -110,7 +110,7 @@ def test_an_agent_stall_kill_wakes_its_owner_through_the_completion_queue(monkey
     session = types.SimpleNamespace(notify_on_complete=False)
     registry = types.SimpleNamespace(get=lambda sid: session if sid == "sess" else None,
                                      kill_process=lambda sid, **kw: killed.append((sid, kw)))
-    monkeypatch.setitem(sys.modules, "tools.process_registry", types.SimpleNamespace(process_registry=registry))
+    monkeypatch.setitem(sys.modules, "terminal_backends.process_registry", types.SimpleNamespace(process_registry=registry))
     assert sweep._end_agent({"work_id": "build:agent:sess"}) is True
     assert session.notify_on_complete is True
     assert killed == [("sess", {"source": "harness.build_stall", "consume_output": False})]

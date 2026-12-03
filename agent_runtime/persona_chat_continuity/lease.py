@@ -41,10 +41,10 @@ def current_tool_execution_scope() -> str | None:
 
 @contextmanager
 def chat_root_session_key_scope(scope_id: str | None) -> Iterator[None]:
-    """Bind ``tools.approval``'s session-key ContextVar to this run's chat root.
+    """Bind ``approval.gate``'s session-key ContextVar to this run's chat root.
 
     Session-scoped upstream surfaces resolve their identity through
-    ``tools.approval.get_current_session_key``: the process registry stamps it
+    ``approval.gate.get_current_session_key``: the process registry stamps it
     onto every background spawn as ``session_key``, ``delegate_task`` records it
     on delegations, and the terminal tool keys cwd records by it. On the
     mission-chat lane nothing ever bound it, so a terminal spawned from a chat
@@ -67,7 +67,7 @@ def chat_root_session_key_scope(scope_id: str | None) -> Iterator[None]:
     make attribution resolvable, and pushing any other string into upstream's
     session-key surface would widen its meaning for no gain. ContextVar
     propagation into tool worker threads is owned by
-    ``tools.thread_context.propagate_context_to_thread`` (copy_context), the
+    ``tools.context.propagate_context_to_thread`` (copy_context), the
     same mechanism the terminal envelope scope already rides on this lane.
 
     Permission posture is unchanged by design: gated terminal commands on the
@@ -80,7 +80,7 @@ def chat_root_session_key_scope(scope_id: str | None) -> Iterator[None]:
         yield
         return
     try:
-        from tools.approval_context import (
+        from approval.context import (
             reset_current_session_key,
             set_current_session_key,
         )

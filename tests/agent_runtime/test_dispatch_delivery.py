@@ -564,7 +564,7 @@ def test_a_background_completion_that_cannot_be_delivered_stops_retrying(
     failure class this lane exists to retire.
     """
 
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     evt = {"type": "completion", "session_id": SENDER_ROOT, "session_key": SENDER_ROOT}
     monkeypatch.setattr(
@@ -742,7 +742,7 @@ def durable_delegation(store_home):
 
     import time
 
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
 
     delegation_id = "deleg_testspecimen"
     async_delegation._persist_dispatch(
@@ -776,7 +776,7 @@ def durable_delegation(store_home):
 def _queue_once(monkeypatch, event, text="the delegation finished"):
     """Hand the drain exactly one queued completion."""
 
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     # `completion_queue` is a process-global singleton that other tests in this
     # file deliberately leave loaded, so take ownership of it before asserting
@@ -806,7 +806,7 @@ def test_a_delivered_delegation_is_acknowledged_on_its_own_durable_row(
     that derailed the 2026-08-10 investigation.
     """
 
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
 
     _queue_once(monkeypatch, durable_delegation)
     dispatch_delivery._background_attempts.clear()
@@ -833,7 +833,7 @@ def test_a_delivered_delegation_is_not_re_enqueued_by_the_next_boot_restore(
 
     import queue as _queue
 
-    from tools.async_delegation import restore_undelivered_completions
+    from agent.subagents.background import restore_undelivered_completions
 
     _queue_once(monkeypatch, durable_delegation)
     dispatch_delivery._background_attempts.clear()
@@ -856,7 +856,7 @@ def test_a_completion_another_consumer_holds_is_never_double_delivered(
     behind it.
     """
 
-    from tools.async_delegation import claim_completion_delivery
+    from agent.subagents.background import claim_completion_delivery
 
     registry = _queue_once(monkeypatch, durable_delegation)
     dispatch_delivery._background_attempts.clear()
@@ -880,7 +880,7 @@ def test_a_failed_delegation_delivery_releases_its_claim_for_the_next_pass(
     counting the attempt is how an undeliverable row spins forever.
     """
 
-    from tools import async_delegation
+    from agent.subagents import background as async_delegation
 
     registry = _queue_once(monkeypatch, durable_delegation)
     dispatch_delivery._background_attempts.clear()

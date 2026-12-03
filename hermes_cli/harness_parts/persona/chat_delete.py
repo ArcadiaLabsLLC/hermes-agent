@@ -248,7 +248,7 @@ def _cmd_persona_chat_delete(args) -> int:
     if registry is not None:
         registry.evict(session_id)
     try:
-        from tools.terminal_tool_lifecycle import cleanup_vm
+        from terminal_backends.lifecycle import cleanup_vm
 
         cleanup_vm(session_id, force_remove=True)
     except Exception:

@@ -41,7 +41,7 @@ def _announced(head, tmp_path, monkeypatch, **fields):
 def test_an_agent_build_peeks_its_terminal_buffer(monkeypatch):
     session = types.SimpleNamespace(_lock=threading.Lock(), output_buffer="Resolving dependencies...\n\x1b[32mLinking\x1b[0m")
     registry = types.SimpleNamespace(process_registry=types.SimpleNamespace(get={"sess-b": session}.get))
-    monkeypatch.setattr(surface, "_module", lambda name: registry if name == "tools.process_registry" else None)
+    monkeypatch.setattr(surface, "_module", lambda name: registry if name == "terminal_backends.process_registry" else None)
     _serve_row(monkeypatch, {"work_id": "build:agent:sess-b", "kind": "build"})
 
     payload = surface.peek_work("build:agent:sess-b")

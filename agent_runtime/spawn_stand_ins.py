@@ -2,7 +2,7 @@
 
 A phone cannot start a process (iOS's ``subprocess`` raises ``OSError(ENOTSUP)``; Android has no
 ``git``, ``ffmpeg``, shell or editor to start), yet the phone wheel keeps modules such as
-``hermes_cli.config``, ``hermes_constants`` or ``tools.checkpoint_manager`` because the turn path
+``hermes_cli.config``, ``hermes_constants`` or ``agent.checkpoints.manager`` because the turn path
 imports them — and each carries one to ten functions that do. Rather than an upstream door per
 module, the phone entry rebinds exactly those named functions on their module to a stand-in
 (owner-delegated decision D1, 2026-09-30; plan: ``docs/downstream/phone-gate-to-zero-plan-2026-09-30.md``
@@ -229,12 +229,12 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("hermes_constants_scratch", "release_git_worktrees", returns=None),
     StandIn("pm.extras", "_evaluate_in_runtime", returns=True),  # its own fallback: the resolver decides
     StandIn("pm.package", "Runner.run"),
-    StandIn("tools.bot_mode_dm", "_run_delivery"),
-    StandIn("tools.checkpoint_manager", "_run_git",
+    StandIn("bots.dm_delivery", "_run_delivery"),
+    StandIn("agent.checkpoints.manager", "_run_git",
             returns=(False, "", "git is not available on the phone: it cannot start a process")),
-    StandIn("tools.checkpoint_manager", "_init_store",
+    StandIn("agent.checkpoints.manager", "_init_store",
             returns="Shadow store init failed: git is not available on the phone"),
-    StandIn("tools.mcp_tool_config", "_packaged_npx_entry", returns=None),
+    StandIn("tools.mcp.config", "_packaged_npx_entry", returns=None),
     StandIn("tools.tts_command_provider", "run_command_provider"),
     StandIn("tools.tts_command_provider", "terminate_command_process_tree", returns=None),
     StandIn("tools.tts_tool_delivery", "_ffmpeg_run"),

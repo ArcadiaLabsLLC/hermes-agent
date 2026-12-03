@@ -462,14 +462,14 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/tools/test_tool_search.py::TestRegression_OpenClawCron84141::"
     "test_unwrap_rejects_core_tool_attempt": (
         _fork_replaces(
-            "tools.tool_search.resolve_underlying_call via tools.tool_search_downstream.admit_direct_in_resolve",
+            "tools.deferral.resolve_underlying_call via tools.tool_search_downstream.admit_direct_in_resolve",
             "tests/tools/test_tool_search_downstream.py",
         ),
     ),
     "tests/tools/test_tool_search_multiquery.py::TestBatchedDescribe::"
     "test_registered_direct_surface_name_keeps_exact_error": (
         _fork_replaces(
-            "tools.tool_search.dispatch_tool_describe (details for an in-session direct tool)",
+            "tools.deferral.dispatch_tool_describe (details for an in-session direct tool)",
             "tests/tools/test_tool_search_multiquery_downstream.py",
         ),
     ),

@@ -86,7 +86,7 @@ TOOL_PROGRESS_MESSAGE_CHARS = 400
 
 def _heartbeat_strip_ansi(text: str) -> str:
     try:
-        from tools.ansi_strip import strip_ansi
+        from utils.text import strip_ansi
 
         return strip_ansi(text)
     except Exception:

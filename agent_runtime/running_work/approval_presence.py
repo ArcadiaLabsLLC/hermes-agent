@@ -4,12 +4,12 @@ Row ``RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE``. Eternia polled
 ``runtime.operator.conversation.approvals`` every 2 s for every chat it watched (a running turn,
 each running helper chat, Home's deck): on the owner's serve 2026-11-23 those reads queued about
 1.8 s each behind other reads. The approval is a fact hermes already holds — upstream's gateway
-queue (``tools.approval``), which every chat turn of the serve uses
+queue (``approval.gate``), which every chat turn of the serve uses
 (``session_controls.session_approval_scope``) — so hermes pushes it instead:
 
 * raised: the root's gateway notify callback (``session_controls._notify_root``) calls
   :func:`approval_raised` after upstream queued the entry, which records the root, observes the
-  entry's settle (``tools.approval.observe_gateway_settle``, the additive seam) and appends
+  entry's settle (``approval.gate.observe_gateway_settle``, the additive seam) and appends
   :data:`EVENT_APPROVAL_RAISED`;
 * settled (answered, denied, timed out, withdrawn, the turn ended): the observer appends
   :data:`EVENT_APPROVAL_SETTLED` after upstream took the entry off the queue.
@@ -70,7 +70,7 @@ def approval_raised(session_id: str, data: dict[str, Any]) -> bool:
         with _lock:
             _roots.add(root)
         if request_id:
-            from tools.approval import observe_gateway_settle
+            from approval.gate import observe_gateway_settle
 
             observe_gateway_settle(root, request_id,
                                    lambda reason: _append_approval_event(EVENT_APPROVAL_SETTLED, root, request_id, reason))

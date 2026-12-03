@@ -2,7 +2,7 @@
 
 RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON: the phone ships switched-off modules kept
 code imports unguarded (pinned: ``agent_runtime.work``, ``agent_runtime.git_cmd``, the batch dispatcher,
-``agent_runtime.messaging``, ``agent_runtime.local_llama_adapter``, ``tools.process_registry``,
+``agent_runtime.messaging``, ``agent_runtime.local_llama_adapter``, ``terminal_backends.process_registry``,
 ``hermes_cli.local_runtime``), so ``module_presence.shipped`` answers True there and every gate that asked
 it started a feature the phone's profile switches off. ``module_presence.runs_here`` asks the profile
 (``installed_profile``, ``models``) first.

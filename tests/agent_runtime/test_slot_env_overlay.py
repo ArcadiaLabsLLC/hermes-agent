@@ -20,7 +20,7 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slot_env import set_slot_fill, slot_env_path
 from agent_runtime.workspace_slot_overlay import SlotBinding, env_overlay, slot_env_scope
 from agent_runtime.workspace_slots import declare
-from tools.environments.local import _make_run_env, build_subprocess_env
+from terminal_backends.local import _make_run_env, build_subprocess_env
 
 ISSUED = "2026-10-04T12:00:00+00:00"
 
@@ -104,7 +104,7 @@ def test_a_command_spawned_in_another_slot_runs_with_that_slot_not_the_turn_work
     not the turn's workdir: drive the real ``LocalEnvironment._run_bash`` with Popen captured."""
     import types
 
-    from tools.environments import local
+    from terminal_backends import local
 
     workspace, checkout, prepend = slot
     primary = tmp_path / "primary"

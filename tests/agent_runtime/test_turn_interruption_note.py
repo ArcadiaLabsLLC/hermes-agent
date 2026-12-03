@@ -27,7 +27,7 @@ from agent_runtime.turn_interruption_note import with_interruption_note
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.agent_runtime.test_chat_turn_redo import _send, lane  # noqa: F401  (the production-lane fixture)
 from tests.agent_runtime.test_surface_prompt_note import SESSION, UpstreamShapedRunner, db  # noqa: F401
-from tools.tts_streaming import SPEECH_INTERRUPTED_NOTE
+from speech.synthesis.streaming import SPEECH_INTERRUPTED_NOTE
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 

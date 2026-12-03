@@ -2,7 +2,7 @@
 (RT-FU-ETERNIAS-AGENT-CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
 
 When the user talks over a reply in a voice call, the model should know its last answer was not heard
-to the end. Hermes already says it: ``tools.tts_streaming.SPEECH_INTERRUPTED_NOTE``. Its own surfaces
+to the end. Hermes already says it: ``speech.synthesis.streaming.SPEECH_INTERRUPTED_NOTE``. Its own surfaces
 carry the fact two ways: the CLI and TUI set a process-wide mark (``mark_speech_interrupted``), and the
 gateway's ``prompt.submit`` takes ``interrupted: true`` per turn (``gateway/session_surface.py``). A
 served runtime runs many chats in one process, where a process-wide mark could land on another chat, so
@@ -33,7 +33,7 @@ def with_interruption_note(callback: ReadyCallback | None, *, interrupted: bool)
         return callback
 
     def ready(agent: Any) -> Callable[[], None] | None:
-        from tools.tts_streaming import SPEECH_INTERRUPTED_NOTE
+        from speech.synthesis.streaming import SPEECH_INTERRUPTED_NOTE
 
         stage_turn_note(agent, SPEECH_INTERRUPTED_NOTE)
         return callback(agent) if callback is not None else None

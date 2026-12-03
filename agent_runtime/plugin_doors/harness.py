@@ -8,7 +8,7 @@ so a test that replaces the runtime function on its own module is what the hook 
 ``hermes_cli/data/plugin_api_fork.json``. The fork-only modules that sit in upstream packages
 (``hermes_cli.harness_*``, ``hermes_cli._downstream_cli``, ``hermes_cli.subcommands.postinstall``,
 ``tools.downstream_schema``) and the upstream names the plugin reads (
-``tools.skills_tool.check_skills_requirements``, ``tools.terminal_scope.terminal_env``) are reached here,
+``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``) are reached here,
 in fork core, so no plugin file names them.
 """
 
@@ -41,7 +41,7 @@ DOOR: dict[str, str] = {
     "offered_to_bound_link": "agent_runtime.launcher_app_functions",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.terminal_block_class",
     "classify_terminal_block": "agent_runtime.terminal_block_class",
-    "terminal_env": "tools.terminal_scope",
+    "terminal_env": "terminal_backends.terminal_scope",
     # tools
     "skill_search": "agent_runtime.skill_search",
     "check_skills_requirements": "tools.skills_tool",

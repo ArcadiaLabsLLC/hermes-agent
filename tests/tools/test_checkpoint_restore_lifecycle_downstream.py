@@ -2,7 +2,7 @@
 import pytest
 
 from agent_runtime import checkpoint_reviewed_restore as reviewed_restore
-from tools import checkpoint_manager as checkpoints
+from agent.checkpoints import manager as checkpoints
 from tests.tools.test_checkpoint_reviewed_restore_downstream import workspace
 
 

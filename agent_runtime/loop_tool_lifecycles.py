@@ -3,7 +3,7 @@
 Upstream's loop imports four names from the terminal and browser tool lifecycles at
 module import (``run_agent``: ``cleanup_vm``, ``get_active_env``, ``cleanup_browser``;
 ``agent.chat_completion_helpers``: ``is_persistent_env``; ``agent.tool_executor``:
-``get_active_env``), and every tool round asks ``tools.delegate_tool`` for the
+``get_active_env``), and every tool round asks ``agent.subagents.spawn`` for the
 delegation cap (``AIAgent._cap_delegate_task_calls``). Those modules drag in the
 execution backends (Docker, SSH, Modal, Singularity), the browser supervisor and the
 terminal tool, so a profile that does not ship the terminal and browser tools (the
@@ -28,7 +28,7 @@ and no headed browser — the same answers. (Its process-registry step asks
 Beyond the loop, four upstream modules import a switched-off module's names at module level or
 ask it one question, and a stand-in answers them the same way, so those upstream files keep
 upstream's bytes (lane h11-fp, 2026-09-29): ``agent.copilot_acp_client`` and
-``agent.transports.codex_app_server`` bind ``tools.environments.local.hermes_subprocess_env``
+``agent.transports.codex_app_server`` bind ``terminal_backends.local.hermes_subprocess_env``
 (a loud stand-in: they start a child process only where it is shipped); ``tools.tts_tool`` and
 ``tools.tts_tool_lifecycle`` bind the local TTS engines (no engine, no model cache to warm or
 release); ``agent.image_routing`` asks ``hermes_cli.local_runtime.capabilities`` whether the
@@ -58,13 +58,13 @@ __layer__ = "lanes"
 __all__ = ["BROWSER_CLOUD", "BROWSER_LIFECYCLE", "COMPUTER_USE_TOOL", "DELEGATE_TOOL", "EARLY", "FILE_TOOLS", "TERMINAL_LIFECYCLE", "LifecycleNotShipped",
            "ensure_lifecycle_placeholders", "is_lifecycle_placeholder", "not_shipped", "shipped"]
 
-TERMINAL_LIFECYCLE = "tools.terminal_tool_lifecycle"
-BROWSER_LIFECYCLE = "tools.browser_session_lifecycle"
-DELEGATE_TOOL = "tools.delegate_tool"
+TERMINAL_LIFECYCLE = "terminal_backends.lifecycle"
+BROWSER_LIFECYCLE = "browser.session_lifecycle"
+DELEGATE_TOOL = "agent.subagents.spawn"
 FILE_TOOLS = "tools.file_tools"
 COMPUTER_USE_TOOL = "tools.computer_use.tool"
-BROWSER_CLOUD = "tools.browser_session_cloud"
-LOCAL_ENVIRONMENT = "tools.environments.local"
+BROWSER_CLOUD = "browser.session_cloud"
+LOCAL_ENVIRONMENT = "terminal_backends.local"
 LOCAL_TTS = "tools.tts_tool_local"
 LOCAL_RUNTIME_CAPABILITIES = "hermes_cli.local_runtime.capabilities"
 GIT_COMMAND = "agent_runtime.git_cmd"
@@ -157,7 +157,7 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     GIT_COMMAND: _loud(GIT_COMMAND, "UNTRACKED_PATHS_Z", "run_git"),
     # The secrets vault (owner decision D3, 2026-09-30: the phone drops the local store and the
     # password managers; the host's secure store is its vault). Every turn wires the managers'
-    # per-thread prompt callbacks (tui_gateway.agent_callbacks, tools.thread_context) and a session's
+    # per-thread prompt callbacks (tui_gateway.agent_callbacks, tools.context) and a session's
     # end releases its unlocks (tui_gateway.session_lifecycle): with no manager there is nothing to
     # prompt for and nothing to release. The vault.* RPCs (tui_gateway.methods_vault) reach the
     # store and the managers, which raise: each answers "not in this installation".
@@ -178,7 +178,7 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
 #: module -> the module whose presence decides it, when that is its switched-off PACKAGE: probing the
 #: package's spec does not run its ``__init__`` (``hermes_cli.local_runtime``'s imports the whole runtime).
 _PRESENCE: dict[str, str] = {
-    LOCAL_ENVIRONMENT: "tools.environments",
+    LOCAL_ENVIRONMENT: "terminal_backends",
     LOCAL_RUNTIME_CAPABILITIES: "hermes_cli.local_runtime",
     VAULT_BACKENDS_BASE: VAULT_BACKENDS,
     VAULT_UNLOCK: VAULT_BACKENDS,

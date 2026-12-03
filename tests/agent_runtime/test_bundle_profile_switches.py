@@ -51,7 +51,7 @@ def _install_profile() -> None:
 
 
 def test_stdio_mcp_servers_are_off_and_http_servers_kept():
-    from tools.mcp_tool_common import mcp_server_enabled
+    from tools.mcp.common import mcp_server_enabled
 
     stdio, http = {"command": "npx", "args": ["-y", "server"]}, {"url": "https://mcp.example/mcp"}
     assert mcp_server_enabled(stdio) and mcp_server_enabled(http)  # positive control
@@ -68,7 +68,7 @@ def test_phone_profile_runs_no_mcp_client(monkeypatch):
 
     from hermes_cli import mcp_startup
     from hermes_constants import get_hermes_home
-    from tools.mcp_tool_common import mcp_client_enabled, mcp_server_enabled
+    from tools.mcp.common import mcp_client_enabled, mcp_server_enabled
 
     http = {"url": "https://mcp.example/mcp"}
     home = Path(get_hermes_home())
@@ -93,7 +93,7 @@ def test_phone_profile_runs_no_mcp_client(monkeypatch):
 
 
 def test_external_execution_backends_are_refused_before_their_builder(monkeypatch):
-    from tools import terminal_tool_backends as backends
+    from terminal_backends import backends
 
     built: list[str] = []
     for name in ("docker", "local"):
@@ -206,7 +206,7 @@ def test_voice_mode_and_wake_word_are_not_offered(monkeypatch):
     from tui_gateway import server
 
     monkeypatch.setattr(server, "_load_cfg", dict)
-    monkeypatch.setitem(sys.modules, "tools.voice_mode", types.SimpleNamespace(
+    monkeypatch.setitem(sys.modules, "speech.voice.mode", types.SimpleNamespace(
         check_voice_requirements=lambda: {"available": True, "details": ""}))
     monkeypatch.setenv("HERMES_VOICE", "0")
     toggle_on = {"id": "v", "method": "voice.toggle", "params": {"action": "on"}}

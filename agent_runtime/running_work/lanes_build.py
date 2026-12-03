@@ -156,7 +156,7 @@ class BuildLane(LanePass):
         if head is not None:
             listed, _refusal = _read_checkpoint(head / _CHECKPOINT_FILENAME)
             entries = {str(e.get("session_id")): e for e in listed if isinstance(e, dict)}
-        registry = _module("tools.process_registry")
+        registry = _module("terminal_backends.process_registry")
         self.marks = _restart_marks(head)
         seen: set[Any] = set()
         for index, row in enumerate(self.frame_rows):

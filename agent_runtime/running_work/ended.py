@@ -74,7 +74,7 @@ OUTCOME_BY_DISPATCH_STATE: Mapping[str, str] = MappingProxyType({
     STATE_ERROR: OUTCOME_FAILED,
     STATE_UNKNOWN: OUTCOME_LOST,
 })
-#: The delegation store's settled record words (``tools.async_delegation``) → outcome.
+#: The delegation store's settled record words (``agent.subagents.background``) → outcome.
 OUTCOME_BY_DELEGATION_STATE: Mapping[str, str] = MappingProxyType({
     "completed": OUTCOME_SUCCEEDED,
     "ok": OUTCOME_SUCCEEDED,
@@ -85,7 +85,7 @@ OUTCOME_BY_DELEGATION_STATE: Mapping[str, str] = MappingProxyType({
     "failed": OUTCOME_FAILED,
     "unknown": OUTCOME_LOST,
 })
-#: A terminal receipt's ``completion_reason`` (``tools.process_registry.ProcessSession``) → outcome;
+#: A terminal receipt's ``completion_reason`` (``terminal_backends.process_registry.ProcessSession``) → outcome;
 #: ``exited`` and ``already_exited`` are decided by the exit code (:func:`terminal_outcome`).
 OUTCOME_BY_COMPLETION_REASON: Mapping[str, str] = MappingProxyType({
     "killed": OUTCOME_STOPPED,

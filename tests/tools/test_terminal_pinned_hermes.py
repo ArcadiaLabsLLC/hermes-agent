@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-import tools.environments.local as local
+import terminal_backends.local as local
 from agent_runtime.terminal_pinned_hermes import front_move_line, pinned_launcher_dir
 from tests._downstream.real_bash import real_bash_or_skip
 

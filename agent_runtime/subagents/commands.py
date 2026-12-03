@@ -95,7 +95,7 @@ class CommandReceipts:
 
 
 def _apply_child_command(operation, params, record, authorize):
-    from tools.delegate_tool_registry import interrupt_subagent, steer_subagent
+    from agent.subagents.registry import interrupt_subagent, steer_subagent
 
     checked = False
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from agent import tool_guardrails
-from tools.mcp_tool_schema import mcp_prefixed_tool_name
+from tools.mcp.schema import mcp_prefixed_tool_name
 
 
 @pytest.fixture

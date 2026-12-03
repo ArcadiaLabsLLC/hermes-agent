@@ -10,7 +10,7 @@ arm is right. This pins the arm directly — no host-OS faking.
 
 from types import SimpleNamespace
 
-from tools.environments import local as local_mod
+from terminal_backends import local as local_mod
 
 
 def _proc(pid=12345):

@@ -1,6 +1,6 @@
 """p10-messaging M4: an exec approval on a bound root becomes a platform card, answered through the ONE resolve path.
 
-Upstream's real approval queue (``tools.approval``) under the fork's ``session_approval_scope``; a
+Upstream's real approval queue (``approval.gate``) under the fork's ``session_approval_scope``; a
 ``RecordingTransport`` (``recording_transport.py``, never a platform); the real binding/operator stores
 on this test's isolated home. The exact-owner identity is a fake and ``respond_operator_approval`` is wrapped
 by a recorder that resolves through upstream's queue, so the test sees which door a press went through.
@@ -60,7 +60,7 @@ def rig(monkeypatch):
     resolved: list[dict] = []
 
     def respond(params):
-        from tools.approval import resolve_gateway_approval
+        from approval.gate import resolve_gateway_approval
 
         resolved.append(params)
         if resolve_gateway_approval(params["session_id"], params["choice"], request_id=params["approval_id"]) != 1:
@@ -72,7 +72,7 @@ def rig(monkeypatch):
 
 
 def _guarded(root=ROOT):
-    from tools.approval import check_all_command_guards
+    from approval.gate import check_all_command_guards
 
     with session_approval_scope(root):
         return check_all_command_guards("git reset --hard", "local")
@@ -92,7 +92,7 @@ def _buttons(card) -> list[tuple[str, str]]:
 
 
 def test_one_resolve_path(rig):
-    """Killing mutation: ``on_callback`` resolves through ``tools.approval.resolve_gateway_approval`` itself
+    """Killing mutation: ``on_callback`` resolves through ``approval.gate.resolve_gateway_approval`` itself
     instead of ``operator_session_controls.respond_operator_approval`` → the recorder never hears it → red."""
     assert rig.cards.refresh() == {ROOT}
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -104,7 +104,7 @@ def test_one_resolve_path(rig):
             _press(rig, data)
             result = future.result(timeout=10)
         finally:
-            from tools.approval import resolve_gateway_approval
+            from approval.gate import resolve_gateway_approval
 
             resolve_gateway_approval(ROOT, "deny", resolve_all=True)
     assert result["approved"] is True
@@ -119,7 +119,7 @@ def test_one_resolve_path(rig):
 def test_non_operator_press_is_refused(rig):
     """Killing mutation: drop the ``operators.is_allowed`` check in ``on_callback`` → the stranger's press
     resolves the approval → red."""
-    from tools.approval import list_gateway_approvals, resolve_gateway_approval
+    from approval.gate import list_gateway_approvals, resolve_gateway_approval
 
     rig.cards.refresh()
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -175,7 +175,7 @@ def test_a_timeout_edits_the_card_to_upstreams_notice(rig):
 def test_a_raising_notifier_never_denies_for_the_launcher():
     """Killing mutation: ``_notify_root`` lets the notifier's exception through → upstream answers
     ``notify_failed`` and denies before the launcher can answer → red."""
-    from tools.approval import list_gateway_approvals, resolve_gateway_approval
+    from approval.gate import list_gateway_approvals, resolve_gateway_approval
 
     session_controls.register_approval_notifier(ROOT, lambda data: 1 / 0)
     with ThreadPoolExecutor(max_workers=1) as pool:

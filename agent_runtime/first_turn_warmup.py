@@ -78,7 +78,7 @@ FIRST_TURN_MODULES = (
     "nemo_relay", "hermes_cli.observability.relay_shared_metrics",
     "hermes_cli.observability.shared_metrics_send_config", "hermes_cli.moa_config",
     "agent_runtime.persona_turn_binding", "agent_runtime.usage_ledger", "agent_runtime.turn_outcome",
-    "agent.title_generator", "agent_runtime.native_persistence", "tools.bot_mode_dm", "tools.mcp_tool_agent",
+    "agent.title_generator", "agent_runtime.native_persistence", "bots.dm_delivery", "agent.tool_snapshot",
     "hermes_cli.build_info", "hermes_cli.lifecycle",
     "agent.opencode_affinity", "agent.plugin_stream_hooks", "agent.replay_cleanup",
     "hermes_cli.observability.shared_metrics_process", "agent_runtime.skill_publishability",
@@ -101,7 +101,7 @@ FIRST_TURN_MODULES = (
     # limits and hook-output spill, and the fork's steer buffer now reached through upstream's
     # ticketed steer parts (the counts guard saw all six on turn 0 at the release merge, 2026-10-22).
     "agent.image_replay", "agent.steering", "gateway.session_contract", "gateway.session_cron",
-    "tools.hook_output_spill", "tools.tool_output_limits",
+    "agent.hook_output_spill", "tools.results",
     # ... and the harness review prompts the eternia-harness plugin arms on the turn's agent
     # (``plugins/eternia-harness`` lazy-imports them; the counts guard saw it on turn 0, 2026-10-31).
     "agent_runtime.review_prompts",

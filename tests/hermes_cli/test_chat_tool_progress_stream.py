@@ -20,7 +20,7 @@ import pytest
 from agent_runtime import live_turns
 from agent_runtime.mission_chat_turns.records import _safe_elements
 from hermes_cli.harness_parts.persona import chat_events
-from tools.environments import foreground_watch
+from terminal_backends import foreground_watch
 
 
 @pytest.fixture

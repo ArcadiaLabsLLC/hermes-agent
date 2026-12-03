@@ -96,7 +96,7 @@ def _console_denial(action: str) -> dict | None:
 def terminal_request_actor(requested_by: object = None) -> str:
     """Who asked at a CLI removal door: the agent whose terminal runs it, else the named, else you.
 
-    An agent's terminal tool exports its turn's ``HERMES_SESSION_ID`` (``tools.environments.local.
+    An agent's terminal tool exports its turn's ``HERMES_SESSION_ID`` (``terminal_backends.local.
     _inject_session_context_env``), so the session decides — through ``request_actor``, the one
     owner of "who asked" — and an agent's own ``--requested-by`` never overrides it (review
     w1118a.61 D7). The operator's shell carries no agent session and records ``operator``.

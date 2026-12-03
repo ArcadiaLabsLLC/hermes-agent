@@ -73,7 +73,7 @@ def operator_approval_facts(params: dict) -> dict:
 
 
 def respond_operator_approval(params: dict) -> dict:
-    from tools.approval import resolve_gateway_approval
+    from approval.gate import resolve_gateway_approval
 
     request_id, choice = params.get("approval_id"), params.get("choice")
     if not isinstance(request_id, str) or not request_id or choice not in APPROVAL_CHOICES:

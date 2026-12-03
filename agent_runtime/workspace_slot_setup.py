@@ -127,7 +127,7 @@ def _now() -> str:
 
 
 def spawning_registry() -> Any:
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     return process_registry
 

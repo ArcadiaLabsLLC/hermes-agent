@@ -3,7 +3,7 @@ from contextlib import closing
 import pytest
 
 from hermes_state import SessionDB
-from tools.checkpoint_manager import CheckpointManager
+from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_turn_undo import setup_turn, messages
 from tests.agent_runtime.test_operator_conversation_attachment import call
 
@@ -118,7 +118,7 @@ def test_crash_after_chat_commit_is_reconciled_without_replaying_files(tmp_path,
 def test_expiry_refuses_and_maintenance_releases_only_completed_lease(tmp_path, monkeypatch):
     import agent_runtime.operator_redo as redo
     from tools.checkpoint_maintenance import prune_checkpoints
-    from tools.checkpoint_manager import _store_path, _run_git
+    from agent.checkpoints.manager import _store_path, _run_git
     _target, work, _, _, request = undone(tmp_path, monkeypatch)
     now = redo.time.time()
     monkeypatch.setattr(redo.time, "time", lambda: now + redo.REDO_RETENTION_SECONDS + 1)

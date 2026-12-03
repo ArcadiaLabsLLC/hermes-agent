@@ -22,8 +22,8 @@ class TestSanePathIncludesHomebrew:
         system-tooling dirs. What holds everywhere is that the caller's own
         entries survive, in order.
         """
-        from tools.environments import local as local_mod
-        from tools.environments.local import _make_run_env
+        from terminal_backends import local as local_mod
+        from terminal_backends.local import _make_run_env
         # The rest of the real environment stays: the home resolver the env build
         # reaches needs USERPROFILE, and only the PATH key's casing is under test.
         windows_env = {k: v for k, v in os.environ.items() if k.upper() != "PATH"}

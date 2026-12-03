@@ -47,7 +47,7 @@ What this module is not
   fail open or closed — all of that stays in the guard. That separation is why
   a guard can adopt this without its rejection table changing.
 * **Not containment.** ``is_within``-style questions already have an authority:
-  :func:`tools.path_security.validate_within_dir` (``resolve()`` +
+  :func:`utils.path_safety.validate_within_dir` (``resolve()`` +
   ``relative_to``). Adding a second one here would recreate the exact
   duplicate-authority defect this module exists to retire.
 * **Not the shell hop.** ``tools/environments/local.py`` emits path spellings

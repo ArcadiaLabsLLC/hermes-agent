@@ -65,7 +65,7 @@ def _upstream_barge(voice: dict) -> tuple[bool, float, int]:
 
 
 def _upstream_stop_phrases(voice: dict, monkeypatch) -> tuple:
-    from tools import voice_mode_transcript
+    from speech import voice_mode_transcript
 
     monkeypatch.setattr(voice_mode_transcript, "_voice_config", lambda: voice)
     return voice_mode_transcript._load_voice_stop_phrases()

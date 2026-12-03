@@ -24,7 +24,7 @@ def completion_locator(record):
 
 
 def missed_steering(locator):
-    from tools.async_delegation import get_durable_delegation
+    from agent.subagents.background import get_durable_delegation
 
     delegation, index, owners = locator
     try:

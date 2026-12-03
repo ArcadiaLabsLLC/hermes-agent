@@ -22,7 +22,7 @@ class TestConfigParsing:
     def test_never_defer_config_parses_and_sanitizes(self):
         """The operator extension parses to a deduped, sorted tuple; junk
         shapes fall back to the empty extension rather than raising."""
-        from tools.tool_search import ToolSearchConfig
+        from tools.deferral import ToolSearchConfig
         cfg = ToolSearchConfig.from_raw({
             "never_defer": ["my_mcp_tool", " ", "tool_search", "my_mcp_tool"],
         })
@@ -40,7 +40,7 @@ class TestConfigParsing:
     def test_never_defer_config_extends_never_shrinks(self):
         """Config EXTENDS the hardcoded promotions — it can never remove one."""
         from tools.registry import registry
-        from tools.tool_search import (
+        from tools.deferral import (
             ToolSearchConfig, is_deferrable_tool_name, never_defer_tool_names,
         )
 
@@ -95,7 +95,7 @@ def _launcher_qa_registration():
     from types import SimpleNamespace
     from unittest.mock import MagicMock, patch
 
-    from tools.mcp_tool import MCPServerTask
+    from tools.mcp.client import MCPServerTask
     from tools.mcp_tool_registration import _register_server_tools
     from tools.registry import ToolRegistry
 
@@ -143,7 +143,7 @@ class TestNeverDeferMatchesRegistration:
     def test_runtime_check_names_a_bare_config_entry_and_its_registered_spelling(self):
         """The runtime surface: a config name spelled as the bare verb is reported with the name
         the registry uses. Positive control: the registered spelling reports nothing."""
-        from tools.tool_search import ToolSearchConfig
+        from tools.deferral import ToolSearchConfig
         from tools.tool_search_downstream import UnmatchedNeverDefer, unmatched_never_defer
 
         bare = _LAUNCHER_QA_CONTROL_VERB
@@ -157,14 +157,14 @@ class TestNeverDeferMatchesRegistration:
         """A hardcoded launcher_qa promotion respelled bare is reported — once its server is
         registered — and logged at WARNING with the registry's spelling."""
         import tools.tool_search_downstream as downstream
-        from tools.tool_search import ToolSearchConfig
+        from tools.deferral import ToolSearchConfig
 
         verb = _LAUNCHER_QA_CORE_VERBS[0]
         monkeypatch.setattr(downstream, "_MCP_NEVER_DEFER", {"launcher_qa": frozenset({verb})})
         monkeypatch.setattr(downstream, "_unmatched_warned", set())
         cfg = ToolSearchConfig.from_raw(None)
         with _launcher_qa_registration() as (reg, registered):
-            with caplog.at_level("WARNING", logger="tools.tool_search"):
+            with caplog.at_level("WARNING", logger="tools.deferral"):
                 found = downstream.warn_unmatched_never_defer(reg, cfg)
         spelled = next(n for n in registered if n.endswith(f"__{verb}"))
         assert [(f.name, f.source, f.registered_as) for f in found] == [(verb, "hardcoded", spelled)]
@@ -173,7 +173,7 @@ class TestNeverDeferMatchesRegistration:
     def test_runtime_check_skips_a_server_this_process_never_admitted(self):
         """No launcher_qa registration -> its promotions are owed nothing (not a false alarm)."""
         from tools.registry import ToolRegistry
-        from tools.tool_search import ToolSearchConfig
+        from tools.deferral import ToolSearchConfig
         from tools.tool_search_downstream import unmatched_never_defer
 
         assert unmatched_never_defer(ToolRegistry(), ToolSearchConfig.from_raw(None)) == ()
@@ -185,7 +185,7 @@ class TestClassification:
         tool. It is promoted in tool_search's never-defer set — NOT added to
         toolsets._HERMES_CORE_TOOLS, which would grant it everywhere."""
         import tools.agent_chat_tool  # registration runs at import
-        from tools.tool_search import ToolSearchConfig, is_deferrable_tool_name
+        from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
         cfg = ToolSearchConfig.from_raw(None)
         for name in ("agent_chat_send", "agent_chat_dispatches"):
             assert not is_deferrable_tool_name(name, config=cfg), (
@@ -196,7 +196,7 @@ class TestClassification:
         """The promotion's boundary: only send + dispatches ride eagerly."""
         import tools.agent_chat_tool
         from tools.registry import registry
-        from tools.tool_search import ToolSearchConfig, is_deferrable_tool_name
+        from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
         cfg = ToolSearchConfig.from_raw(None)
         for name in ("agent_chat_threads", "agent_chat_open", "agent_chat_log_path"):
             assert registry.get_entry(name) is not None, (
@@ -218,7 +218,7 @@ class TestClassification:
         2026-10-05). Positive control: a non-core verb of the SAME server, registered
         the same way, still defers — so the four are un-hidden by the promotion, not
         by a fixture that never reached the MCP deferral branch."""
-        from tools.tool_search import ToolSearchConfig, is_deferrable_tool_name
+        from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
 
         registered = launcher_qa_registered
         cfg = ToolSearchConfig.from_raw(None)
@@ -249,7 +249,7 @@ class TestClassification:
         ``session_search``, from the same curated default, still defers, so the default list was read."""
         import tools.todo_tool  # registration runs at import
         import tools.session_search_tool  # noqa: F401
-        from tools.tool_search import ToolSearchConfig, _DEFAULT_DEFERRED_TOOLS, classify_tools
+        from tools.deferral import ToolSearchConfig, _DEFAULT_DEFERRED_TOOLS, classify_tools
         assert {"todo_list", "session_search"} <= _DEFAULT_DEFERRED_TOOLS, (
             "the curated default no longer names both tools; this test would false-green")
         defs = [_td("todo_list", "Plan"), _td("session_search", "Recall")]
@@ -267,7 +267,7 @@ class TestClassification:
         handed — a promoted name can never materialize in a lane that was not
         granted the toolset producing its def."""
         import tools.agent_chat_tool
-        from tools.tool_search import ToolSearchConfig, classify_tools
+        from tools.deferral import ToolSearchConfig, classify_tools
         defs = [_td("terminal", "Run shell")]
         visible, deferrable = classify_tools(
             defs, config=ToolSearchConfig.from_raw(None))
@@ -282,7 +282,7 @@ class TestBridgeDispatch:
     # Upstream's up-front non-deferrable rejection was deliberately NOT adopted,
     # so its test_tool_describe_rejects_non_deferrable has no counterpart here.
     def test_tool_describe_requires_name(self):
-        from tools.tool_search import dispatch_tool_describe
+        from tools.deferral import dispatch_tool_describe
         result = dispatch_tool_describe({}, current_tool_defs=[])
         assert "error" in json.loads(result)
 
@@ -295,7 +295,7 @@ class TestBridgeDispatch:
         discover_builtin_tools()
         from tools.downstream_schema import BRIEF_DESCRIPTIONS
         from tools.session_search_tool import SESSION_SEARCH_SCHEMA
-        from tools.tool_search import dispatch_tool_describe
+        from tools.deferral import dispatch_tool_describe
         schema = registry.get_entry("session_search").schema
         result = json.loads(
             dispatch_tool_describe({"names": ["session_search"]}, current_tool_defs=[{"type": "function", "function": schema}])
@@ -310,7 +310,7 @@ class TestBridgeDispatch:
         assert described["parameters"].get("properties")
 
     def test_tool_describe_does_not_regrant_excluded_core_tool(self):
-        from tools.tool_search import dispatch_tool_describe
+        from tools.deferral import dispatch_tool_describe
         result = json.loads(dispatch_tool_describe({"names": ["session_search"]}, current_tool_defs=[]))
         # Not regranted: upstream now reports a core tool this session cannot reach under "errors"
         # (unavailable) instead of "not_found"; either way it is never described.
@@ -318,7 +318,7 @@ class TestBridgeDispatch:
         assert result.get("not_found") == ["session_search"] or "session_search" in result.get("errors", {})
 
     def test_tool_describe_unknown_tool_errors(self):
-        from tools.tool_search import dispatch_tool_describe
+        from tools.deferral import dispatch_tool_describe
         result = json.loads(
             dispatch_tool_describe({"names": "zzz_not_a_tool"}, current_tool_defs=[])  # a single string is one name
         )
@@ -328,7 +328,7 @@ class TestBridgeDispatch:
         """RESOLVER 7c: the fork's single ``name`` argument is gone; upstream's list door answers
         with its own missing-argument error rather than a hit. Positive control: the same tool,
         asked through ``names``, is described."""
-        from tools.tool_search import dispatch_tool_describe
+        from tools.deferral import dispatch_tool_describe
         defs = [_td("terminal", "Run shell", {"command": {"type": "string"}})]
         retired = json.loads(dispatch_tool_describe({"name": "terminal"}, current_tool_defs=defs))
         assert "error" in retired and "tools" not in retired
@@ -339,14 +339,14 @@ class TestBridgeDispatch:
         """Upstream PR #131249 runs a batch of local deferred tools through the per-tool
         pipeline, so the fork's one-entry restatement (``attach_local_call_rule``) was
         deleted: a describe of local tools carries no ``call_rule``."""
-        from tools.tool_search import dispatch_tool_describe
+        from tools.deferral import dispatch_tool_describe
         defs = [_td(n, "Read", {"x": {"type": "string"}}) for n in ("qa_a", "qa_b", "qa_c")]
         result = json.loads(dispatch_tool_describe({"names": ["qa_a", "qa_b", "qa_c"]}, current_tool_defs=defs))
         assert set(result["tools"]) == {"qa_a", "qa_b", "qa_c"}
         assert "call_rule" not in result
 
     def test_tool_describe_schema_is_fixed_and_tiny(self):
-        from tools.tool_search import tool_describe_schema, TOOL_DESCRIBE_NAME
+        from tools.deferral import tool_describe_schema, TOOL_DESCRIBE_NAME
         schema = tool_describe_schema()
         fn = schema["function"]
         assert fn["name"] == TOOL_DESCRIBE_NAME
@@ -354,7 +354,7 @@ class TestBridgeDispatch:
         assert fn["parameters"]["required"] == ["names"]
 
     def test_ensure_tool_describe_present_is_idempotent(self):
-        from tools.tool_search import (
+        from tools.deferral import (
             ensure_tool_describe_present, TOOL_DESCRIBE_NAME,
         )
         base = [_td("terminal", "Run shell")]
@@ -376,7 +376,7 @@ class TestRegression_ToolsetScoping:
     _register = staticmethod(_UpstreamToolsetScoping._register)
 
     def test_search_hits_include_parameters_for_top_hits(self):
-        from tools.tool_search import ToolSearchConfig, dispatch_tool_search
+        from tools.deferral import ToolSearchConfig, dispatch_tool_search
         from tools.tool_search_downstream import _SEARCH_HIT_SCHEMA_TOP_N
 
         props: dict[str, Any] = {}
@@ -410,7 +410,7 @@ class TestRegression_ToolsetScoping:
                 "cutoff and must stay schema-less"
             )
     def test_search_hit_schema_cap_omits_oversized(self):
-        from tools.tool_search import ToolSearchConfig, dispatch_tool_search
+        from tools.deferral import ToolSearchConfig, dispatch_tool_search
         from tools.tool_search_downstream import _SEARCH_HIT_SCHEMA_MAX_CHARS
 
         name = "mcp_oversized_sch_tool"
@@ -433,7 +433,7 @@ class TestRegression_ToolsetScoping:
         # Name + description still survive, so tool_describe remains reachable.
         assert match["description"] == "Oversized schema probe."
     def test_bridge_description_licenses_skipping_describe(self):
-        from tools.tool_search import assemble_tool_defs, ToolSearchConfig
+        from tools.deferral import assemble_tool_defs, ToolSearchConfig
 
         for i in range(5):
             self._register(f"mcp_desc_lic_{i}", "mcp-desc-lic")
@@ -465,7 +465,7 @@ class TestCatalogListing:
         the tier-1 listing and the tool_search catalog."""
         import tools.agent_chat_tool
         from tools.registry import registry
-        from tools.tool_search import (
+        from tools.deferral import (
             ToolSearchConfig, assemble_tool_defs, dispatch_tool_search,
         )
 
@@ -517,7 +517,7 @@ class TestPromotedMcpBrief:
                "navigation verification in one call. " + "Every option explained at length. " * 120)
 
     def _open_app_tab(self):
-        from tools.mcp_tool_schema import mcp_prefixed_tool_name
+        from tools.mcp.schema import mcp_prefixed_tool_name
 
         name = mcp_prefixed_tool_name("launcher_qa", "mcp_launcher_qa_open_app_tab")
         params = {"type": "object", "properties": {
@@ -528,7 +528,7 @@ class TestPromotedMcpBrief:
 
     def test_the_wire_carries_a_brief_and_describe_serves_the_manual(self):
         from tools.downstream_schema import PROMOTED_BRIEF_SUFFIX, brief_request_tools
-        from tools.tool_search import dispatch_tool_describe
+        from tools.deferral import dispatch_tool_describe
 
         name, full = self._open_app_tab()
         wired = brief_request_tools({"tools": [full]})["tools"][0]["function"]
@@ -594,7 +594,7 @@ class TestOneDoorForAnEagerName:
         return {"type": "function", "function": fn}
 
     def test_an_eager_name_resolves_through_tool_call_and_an_unknown_one_still_gets_the_correction(self):
-        from tools.tool_search import resolve_underlying_call
+        from tools.deferral import resolve_underlying_call
 
         self._send_def()
         self._register("mcp_x_direct_probe")
@@ -618,7 +618,7 @@ class TestOneDoorForAnEagerName:
         assert name is None and "bridge tool" in err
 
     def test_the_bridge_scope_is_the_sessions_own_definitions_eager_or_deferred(self):
-        from tools.tool_search import scoped_deferrable_names
+        from tools.deferral import scoped_deferrable_names
 
         send_def = self._send_def()
         self._register("mcp_x_scope_probe")
@@ -633,11 +633,11 @@ class TestOneDoorForAnEagerName:
 
     def test_the_dispatcher_hands_an_eager_tool_call_to_the_real_tool(self, monkeypatch):
         import model_tools
-        from tools.tool_search import ToolSearchConfig
+        from tools.deferral import ToolSearchConfig
 
         send_def = self._send_def()
         monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **kw: [send_def])
-        monkeypatch.setattr("tools.tool_search.load_config", lambda: ToolSearchConfig.from_raw({"enabled": "on"}))
+        monkeypatch.setattr("tools.deferral.load_config", lambda: ToolSearchConfig.from_raw({"enabled": "on"}))
 
         result, redispatch = model_tools._dispatch_bridge_tool(
             "tool_call",
@@ -649,7 +649,7 @@ class TestOneDoorForAnEagerName:
         assert redispatch == ("agent_chat_send", {"persona_id": "dev", "message": "hi"})
 
     def test_a_search_names_the_eager_tool_that_answers_the_query(self):
-        from tools.tool_search import ToolSearchConfig, dispatch_tool_search
+        from tools.deferral import ToolSearchConfig, dispatch_tool_search
 
         send_def = self._send_def()
         for i in range(5):
@@ -687,7 +687,7 @@ class TestDirectCallToDeferredTool:
     def test_a_deferred_name_is_told_the_tool_call_route(self):
         import tools.session_search_tool  # noqa: F401 — registration runs at import
         from agent.conversation_loop import _invalid_tool_name_error_content
-        from tools.tool_search import ToolSearchConfig, is_deferrable_tool_name
+        from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
 
         cfg = ToolSearchConfig.from_raw(None)
         assert is_deferrable_tool_name("session_search", cfg.effective_defer_tools, config=cfg), (
@@ -727,14 +727,14 @@ class TestRarityTieKeepsEveryTiedWord:
         ]
 
     def test_a_rarity_tie_returns_the_tools_of_every_tied_word(self):
-        from tools.tool_search import build_catalog, search_catalog
+        from tools.deferral import build_catalog, search_catalog
 
         names = [hit.name for hit in search_catalog(build_catalog(self._defs()), "owned echo", limit=5)]
 
         assert set(names) == {"mcp_tie_process_manage", "mcp__editor_tie__echo"}, names
 
     def test_the_bridge_search_finds_the_tool_a_tie_used_to_drop(self):
-        from tools.tool_search import ToolSearchConfig, dispatch_tool_search
+        from tools.deferral import ToolSearchConfig, dispatch_tool_search
 
         defs = self._defs()
         for td in defs:
@@ -747,7 +747,7 @@ class TestRarityTieKeepsEveryTiedWord:
         assert "mcp__editor_tie__echo" in parsed["results"][0]["matches"], parsed["results"]
 
     def test_a_query_with_one_rarest_word_is_upstreams_answer(self):
-        from tools.tool_search import build_catalog, search_catalog
+        from tools.deferral import build_catalog, search_catalog
         from tools.tool_search_catalog import search_catalog as upstream_search
 
         catalog = build_catalog(self._defs())

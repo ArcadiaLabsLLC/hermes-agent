@@ -32,9 +32,9 @@ So each lane declares a DURABLE view (readable from anywhere: the
 turn journal) and an optional LIVE enrichment.
 
 Residency is not ownership — this cost a design iteration and is worth stating
-plainly. The obvious liveness test, "is ``tools.process_registry`` in
+plainly. The obvious liveness test, "is ``terminal_backends.process_registry`` in
 ``sys.modules``?", is WRONG here: ``agent_runtime.mission_chat_turns`` already
-drags ``tools.process_registry``, ``tools.async_delegation`` and
+drags ``terminal_backends.process_registry``, ``agent.subagents.background`` and
 ``cron.scheduler`` into any process that reads the turn journal, so residency is
 true almost everywhere and proves nothing about who owns the work. What each
 registry can honestly report is therefore split in two:
@@ -120,7 +120,7 @@ it made the producer NON-DETERMINISTIC. Concretely, ``_collect_delegations``
 runs before ``_collect_chat_turns`` and reported whether ``state.db`` existed;
 the chat-turn lane's lazy ``from . import mission_chat_turns`` drags
 ``model_tools`` → ``tools.registry.discover_builtin_tools()`` →
-``tools.process_registry``'s module-scope singleton — whose constructor, at
+``terminal_backends.process_registry``'s module-scope singleton — whose constructor, at
 the time, ran ``async_delegation.restore_undelivered_completions()`` and
 CREATED that very ``state.db`` (retired since; see the end of this
 docstring). So the FIRST build in a process said ``"; no state.db"`` and every

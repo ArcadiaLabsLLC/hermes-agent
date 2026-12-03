@@ -94,7 +94,7 @@ def approval_verdict_reasoning() -> dict | None:
     operator set ``auxiliary.approval`` reasoning) — read so Lens's fork-owned guardian call
     (``agent_runtime/lens/guardian.py``) sends exactly what the shell guardian sends."""
 
-    from tools.approval_smart import _verdict_reasoning
+    from approval.smart import _verdict_reasoning
 
     return _verdict_reasoning()
 
@@ -121,12 +121,12 @@ def session_chain_search_where(where_sql: str, id_needle: str, search_needle: st
 
 
 def file_tool_path_for_task(filepath: str, task_id: str = "default"):
-    """``tools.file_tools_paths._resolve_path_for_task`` — the path a file tool's ``path`` argument
+    """``terminal_backends.workspace_paths._resolve_path_for_task`` — the path a file tool's ``path`` argument
     names for *task_id*, resolved as the file tools resolve it (a ``Path`` on the host, a
     ``PurePosixPath`` for a container or remote task). Lens's undo (``agent_runtime/lens/undo.py``)
     snapshots exactly the file the tool is about to write."""
 
-    from tools.file_tools_paths import _resolve_path_for_task
+    from terminal_backends.workspace_paths import _resolve_path_for_task
 
     return _resolve_path_for_task(filepath, task_id)
 
@@ -225,13 +225,13 @@ def sanitize_surrogates(text: str) -> str:
 
 
 def terminate_host_pid(pid: int, expected_start: int | None) -> None:
-    """``tools.process_registry.ProcessRegistry._terminate_host_pid`` — the
+    """``terminal_backends.process_registry.ProcessRegistry._terminate_host_pid`` — the
     identity-verified tree-kill, read by the build sweep and build control
     (``agent_runtime/builds``). Held widening row
     (ruling Q7, ``upstream-footprint-ledger.md``): publish
     ``ProcessRegistry.terminate_host_pid``. Raises what the upstream helper
     raises; the caller is best-effort by contract."""
-    from tools.process_registry import ProcessRegistry
+    from terminal_backends.process_registry import ProcessRegistry
 
     ProcessRegistry._terminate_host_pid(int(pid), expected_start)
 
@@ -266,41 +266,41 @@ def cron_pools_present(scheduler: object) -> bool:
 #
 # ``agent_runtime.mcp_admission.transport`` reads seven private names across
 # four upstream modules; each is read here, at CALL time, so a stub on the
-# upstream module (``tools.mcp_tool._servers``, ``tools.mcp_tool_loop.
+# upstream module (``tools.mcp.client._servers``, ``tools.mcp_tool_loop.
 # _wait_for_server_session_ready``, …) still reaches it and a missing seam raises at the call
 # the caller already guards (fail CLOSED). One held widening row per name
 # (ruling Q7, ``upstream-footprint-ledger.md``).
 
 
 def mcp_sdk_available_flag() -> bool:
-    """``tools.mcp_tool._MCP_AVAILABLE`` — is the optional ``mcp`` client importable.
+    """``tools.mcp.client._MCP_AVAILABLE`` — is the optional ``mcp`` client importable.
     Held widening row: publish ``mcp_sdk_available()``."""
-    from tools.mcp_tool import _MCP_AVAILABLE
+    from tools.mcp.client import _MCP_AVAILABLE
 
     return bool(_MCP_AVAILABLE)
 
 
 def mcp_server_map() -> tuple[dict, object]:
-    """``tools.mcp_tool._servers`` and ``._lock`` — the process's server cache and
+    """``tools.mcp.client._servers`` and ``._lock`` — the process's server cache and
     the lock it is read under, as a PAIR: they are only ever read together. Held
     widening rows: publish ``current_servers()``."""
-    from tools.mcp_tool import _lock, _servers
+    from tools.mcp.client import _lock, _servers
 
     return _servers, _lock
 
 
 def mcp_key_name(key: object) -> str:
-    """``tools.mcp_tool_scope._key_name`` — a cache key's server name. Held
+    """``tools.mcp.scope._key_name`` — a cache key's server name. Held
     widening row: publish ``key_name``."""
-    from tools.mcp_tool_scope import _key_name
+    from tools.mcp.scope import _key_name
 
     return _key_name(key)
 
 
 def mcp_resolve_server_key(name: str) -> object:
-    """``tools.mcp_tool_scope._resolve_server_key`` — the current profile's cache
+    """``tools.mcp.scope._resolve_server_key`` — the current profile's cache
     key for a server name. Held widening row: publish ``resolve_server_key``."""
-    from tools.mcp_tool_scope import _resolve_server_key
+    from tools.mcp.scope import _resolve_server_key
 
     return _resolve_server_key(name)
 
@@ -523,13 +523,13 @@ def codex_account_claims(token, identity: str) -> dict:
 # Owned-child inspection: Q7 held widening seams, individually recorded in the
 # upstream footprint ledger. These expose existing authorities, never copies.
 def subagent_registry():
-    from tools.delegate_tool_registry import _active_subagents, _active_subagents_lock
+    from agent.subagents.registry import _active_subagents, _active_subagents_lock
 
     return _active_subagents, _active_subagents_lock
 
 
 def subagent_transport_matches(record, transport):
-    from tools.delegate_tool_registry import _subagent_transport_matches
+    from agent.subagents.registry import _subagent_transport_matches
 
     return _subagent_transport_matches(record, transport)
 
@@ -564,7 +564,8 @@ def subagent_compute_supervisor():
 # ``upstream-footprint-ledger.md``; retired by a public ``delegation_settings()`` reader.
 def delegation_knobs() -> dict:
     """``delegation.<key>`` -> zero-argument getter of the effective value under the current home."""
-    from tools import delegate_tool, delegate_tool_config as knobs
+    from agent.subagents import spawn as delegate_tool
+    from agent.subagents import config as knobs
 
     return {
         "max_concurrent_children": knobs._get_max_concurrent_children,

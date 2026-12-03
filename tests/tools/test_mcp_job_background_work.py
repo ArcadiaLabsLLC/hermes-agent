@@ -168,7 +168,7 @@ def test_a_qa_build_binds_its_wake_but_writes_no_mcp_job_row(registry, head):
 def test_a_cli_or_tui_drain_retires_the_entry_on_its_delivery_ack(registry, head):
     """CLI, TUI and quiet mode drain through upstream ``drain_notifications`` and acknowledge with
     ``complete_event_delivery``; that ack retires the row (a released claim keeps it)."""
-    from tools.async_delegation import claim_event_delivery, complete_event_delivery, release_event_delivery
+    from agent.subagents.background import claim_event_delivery, complete_event_delivery, release_event_delivery
 
     _call_qa_tool(MagicMock(), _job_envelope())
     _notify(_job_finished())

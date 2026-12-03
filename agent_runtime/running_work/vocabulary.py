@@ -131,7 +131,7 @@ LANE_DURABLE = "durable"
 #: that only the owning process can answer.
 REASON_NOT_IN_PROCESS = "not_in_process"
 
-#: Fallback stale thresholds, used ONLY when ``tools.async_delegation`` is not
+#: Fallback stale thresholds, used ONLY when ``agent.subagents.background`` is not
 #: resident (i.e. the durable lane, where no progress token exists anyway and
 #: these are therefore unreachable). When the module IS resident its constants
 #: are read directly so this file never becomes a second authority for them.

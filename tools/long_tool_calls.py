@@ -172,7 +172,7 @@ def bracket(name: str, args: Any, call_kwargs: Mapping[str, Any], run: Callable[
 
 
 def _await(call: _Call, threshold: float) -> Any:
-    from tools import interrupt as _interrupt
+    from tools import context as _interrupt
 
     deadline = call.started_mono + threshold
     forwarded = False
@@ -241,7 +241,7 @@ def _clear_interrupt(tid: Optional[int]) -> None:
     if tid is None:
         return
     try:
-        from tools import interrupt as _interrupt
+        from tools import context as _interrupt
         _interrupt.set_interrupt(False, tid)  # thread idents are reused: never leave the bit behind
     except Exception:
         pass
@@ -304,7 +304,7 @@ def cancel(handle: str) -> dict:
             row["cancel_requested"] = True
             _write_checkpoint_locked(row["checkpoint"])
     if tid is not None:
-        from tools import interrupt as _interrupt
+        from tools import context as _interrupt
         _interrupt.set_interrupt(True, tid, reason="operator_cancel")
     _receipt("cancel_requested", call, reason="operator")
     return {"status": "cancel_requested", "code": "", "handle": call.handle}
@@ -430,7 +430,7 @@ def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = tim
 
 
 def _queue_wake(event: dict) -> None:
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
     process_registry.completion_queue.put(event)
     logger.info("long_tool_call_receipt %s", json.dumps({
         "event": "finished", "handle": event["handle"], "tool": event["tool"], "outcome": event["outcome"],
@@ -522,7 +522,7 @@ def _approval_pending(routing: Mapping[str, Any]) -> bool:
     if not session_key:
         return False
     try:
-        from tools.approval import has_blocking_approval
+        from approval.gate import has_blocking_approval
         return bool(has_blocking_approval(session_key))
     except Exception:
         return False

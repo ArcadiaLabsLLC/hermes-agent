@@ -1,6 +1,6 @@
 """The spawning pause of ONE execution host process: the process that runs delegate_task.
 
-Upstream's pause (``tools.delegate_tool_registry.set_spawn_paused``) is process-global, so
+Upstream's pause (``agent.subagents.registry.set_spawn_paused``) is process-global, so
 the reply names its scope: ``native_worker`` (the conversation's worker), ``isolated_compute``
 (the compute host process) or ``operator_runtime`` (the serve itself, every persona turn in
 it). Each is answered IN that process. ``host_ref`` binds the process: a restarted host
@@ -29,7 +29,7 @@ _BOOT = time.time_ns()
 #: Profile homes whose in-process worker was told to pause spawning.
 _paused_homes: set[str] = set()
 _paused_lock = threading.Lock()
-#: Upstream's refusal (``tools.delegate_tool.delegate_task``), word for word.
+#: Upstream's refusal (``agent.subagents.spawn.delegate_task``), word for word.
 PAUSED_MESSAGE = ("Delegation spawning is paused. Clear the pause via the TUI "
                   "(`p` in /agents) or the `delegation.pause` RPC before retrying.")
 
@@ -70,7 +70,7 @@ def host_ref(host_kind: str) -> str:
 
 def inspect_spawning(operation: str, params: dict, *, generation: str, host_kind: str) -> dict:
     """``spawning`` / ``spawning.set`` in the owning process; the caller validated the owner."""
-    from tools.delegate_tool_registry import is_spawn_paused, set_spawn_paused
+    from agent.subagents.registry import is_spawn_paused, set_spawn_paused
 
     if host_kind not in HOST_KINDS:
         raise SubagentError(Refusal.INVALID)

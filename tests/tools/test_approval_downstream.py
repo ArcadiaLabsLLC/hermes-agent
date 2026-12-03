@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest.mock import patch as mock_patch
 import pytest
 from tools import path_identity
-from tools.approval_detection import _is_verification_artifact_cleanup, _windows_spelling_of_msys_path
-from tools.approval import detect_dangerous_command
+from approval.detection.patterns import _is_verification_artifact_cleanup, _windows_spelling_of_msys_path
+from approval.gate import detect_dangerous_command
 
 
 

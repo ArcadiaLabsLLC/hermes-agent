@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from agent.message_content import flatten_message_text
+from session_rules.turns import flatten_message_text
 
 __layer__ = "policy"
 

@@ -43,7 +43,7 @@ five stuck ``/bin/sh`` processes, the oldest 34 days old, on a machine where
   shim target that means a different file in every directory the operator
   stands in. See :func:`_hermes_exe_dirs`.
 
-The PATH-first order in ``tools.environments.local._resolve_hermes_bin_dir()``
+The PATH-first order in ``terminal_backends.local._resolve_hermes_bin_dir()``
 is deliberately left alone: that function answers a different question. It
 prepends the install dir onto a *subshell's* PATH so a plugin shelling out to
 bare ``hermes`` resolves, and for that purpose the shim on PATH IS the right

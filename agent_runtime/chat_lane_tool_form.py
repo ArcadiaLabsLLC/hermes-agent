@@ -21,7 +21,7 @@ builds (``agent._skip_mcp_refresh``); the owner is what lands an admitted scope 
 actor (``adopt_late_connections`` still runs in upstream's slot, ahead of the flag).
 
 The form is published only when its bytes moved, the run's block pruned in the same
-publish, and the session pin (``tools.mcp_tool_agent.persist_agent_tool_names``) stores
+publish, and the session pin (``agent.tool_snapshot.persist_agent_tool_names``) stores
 exactly that form: the pre-brief ``request["tools"]`` of the turn.
 """
 
@@ -183,7 +183,7 @@ def _derive(agent: Any, key: tuple, names: frozenset[str], base: Any) -> tuple[A
     """The surface (whose ``tool_defs`` is the form) for ``key`` and this actor's extras;
     ``rebuilt`` when anything was read or assembled."""
 
-    from tools.tool_search import BRIDGE_TOOL_NAMES
+    from tools.deferral import BRIDGE_TOOL_NAMES
 
     source = "memo"
     raw = _RAW_MEMO.get(key)
@@ -206,7 +206,7 @@ def _derive(agent: Any, key: tuple, names: frozenset[str], base: Any) -> tuple[A
 
 
 def _settle(agent: Any, names: frozenset[str], *, blocked: Iterable[str] | None, pin: bool) -> ToolFormReceipt:
-    from tools.tool_search import load_config
+    from tools.deferral import load_config
 
     base = load_config()
     key = _form_key(agent, names, base)
@@ -239,7 +239,7 @@ def _settle(agent: Any, names: frozenset[str], *, blocked: Iterable[str] | None,
         prune_agent_tools(agent, block)  # valid names and the kanban guidance; tools already pruned
     pin_written = False
     if published and pin:
-        from tools import mcp_tool_agent
+        from agent import tool_snapshot as mcp_tool_agent
 
         mcp_tool_agent.persist_agent_tool_names(agent)
         pin_written = True
@@ -316,8 +316,7 @@ def _account_constructor_form(agent: Any, key: tuple, names: frozenset[str], bas
     live tree 2026-10-08). Published bytes are untouched; a form the account cannot reproduce is
     typed ``not_computed``, never reported as something it is not."""
 
-    from tools.tool_search import BRIDGE_TOOL_NAMES
-
+    from tools.deferral import BRIDGE_TOOL_NAMES
     from agent_runtime.tool_surface import assemble_surface, not_computed
 
     raw = _RAW_MEMO.get(key)
@@ -378,7 +377,7 @@ def apply_chat_lane_defer(
         return False
     try:
         from agent_runtime.tool_blocks import prune_agent_tools
-        from tools.tool_search import load_config
+        from tools.deferral import load_config
 
         prune_agent_tools(agent, blocked)
         base = load_config()

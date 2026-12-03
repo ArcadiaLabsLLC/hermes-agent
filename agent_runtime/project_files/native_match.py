@@ -15,7 +15,7 @@ fallback is ``fallback_match``, and Python ``re`` never runs on a caller's patte
   is refused ``search_timeout`` when they run out.
 * **Cancel.** A :class:`Cancel` is one byte the library reads before each call, at each match and at
   the end. Between files (before each call) :meth:`Cancel.check` reads the turn's interrupt,
-  ``tools.interrupt.is_interrupted()``, on the calling thread and sets the byte. During a call the byte
+  ``tools.context.is_interrupted()``, on the calling thread and sets the byte. During a call the byte
   is set only by :meth:`Cancel.set` from another thread holding the same ``Cancel``; nothing in a turn
   does that today, so in a turn one call is bounded by its per-file cap (``MAX_READ_BYTES``, 5 MiB:
   about 1-9 ms on the Linux box, ran) and by the milliseconds it was handed.
@@ -95,9 +95,9 @@ class Cancel:
 
 
 def turn_cancel() -> Cancel:
-    """A :class:`Cancel` that reads the calling turn's interrupt (``tools.interrupt.is_interrupted``)."""
+    """A :class:`Cancel` that reads the calling turn's interrupt (``tools.context.is_interrupted``)."""
 
-    from tools.interrupt import is_interrupted
+    from tools.context import is_interrupted
 
     return Cancel(is_interrupted)
 

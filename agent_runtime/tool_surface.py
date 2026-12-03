@@ -7,7 +7,7 @@ may only DEFER or DROP a name the capability already holds, never add one.
 
 :func:`compute_tool_surface` runs the chain the agent factory runs — upstream's
 ``model_tools.get_tool_definitions(skip_tool_search_assembly=True)`` for availability, upstream's
-``tools.tool_search.assemble_tool_defs`` with the persona's defer for the split, the run's block —
+``tools.deferral.assemble_tool_defs`` with the persona's defer for the split, the run's block —
 and partitions every requested name into exactly one :class:`ToolDisposition`
 (``eager | deferred | unavailable | blocked``) with one :class:`DispositionReason`. The reason
 is derived by ASKING upstream's classifier (``is_deferrable_tool_name``) with controlled
@@ -80,8 +80,8 @@ class DispositionReason(str, Enum):
 #: measured), so there is no key to name.
 _RESTORABLE_VIA: Mapping[DispositionReason, str] = {
     DispositionReason.PERSONA_DEFER: "agent_runtime.personas.<persona>.chat_lane_defer_tools",
-    DispositionReason.CURATED_DEFAULT_DEFER: "tools.tool_search.defer",
-    DispositionReason.MCP_DEFER: "tools.tool_search.never_defer",
+    DispositionReason.CURATED_DEFAULT_DEFER: "tools.deferral.defer",
+    DispositionReason.MCP_DEFER: "tools.deferral.never_defer",
 }
 
 
@@ -109,7 +109,7 @@ def blocked_reason(
 def is_mcp_tool_name(name: str) -> bool:
     """Whether ``name`` is an MCP server's tool (``mcp__<server>__<tool>``, upstream's spelling)."""
 
-    from tools.mcp_tool_schema import MCP_TOOL_NAME_PREFIX
+    from tools.mcp.schema import MCP_TOOL_NAME_PREFIX
 
     return str(name).startswith(MCP_TOOL_NAME_PREFIX)
 
@@ -274,8 +274,7 @@ def _registered_toolset(name: str) -> str | None:
 def _toolset_closure(enabled: Iterable[str]) -> set[str]:
     """The enabled toolsets and every toolset they include, transitively."""
 
-    import toolsets
-
+    import tools.toolsets as toolsets
     seen: set[str] = set()
     stack = [str(name) for name in enabled]
     while stack:
@@ -299,7 +298,7 @@ def requested_tool_names(
     toolset lists by name while it registers into ``browser-use`` (note §5 item 2).
     """
 
-    import toolsets
+    import tools.toolsets as toolsets
     from agent_runtime.harness_toolset import ensure_harness_core
 
     ensure_harness_core()
@@ -356,7 +355,7 @@ def _deferred_reason(
     persona's list — the most structural answer first (removing the persona's name would not
     un-defer a tool the rule defers)."""
 
-    from tools.tool_search import is_deferrable_tool_name
+    from tools.deferral import is_deferrable_tool_name
 
     if is_deferrable_tool_name(name, frozenset(), config=config):
         return (DispositionReason.MCP_DEFER
@@ -375,7 +374,7 @@ def _partition(
 ) -> list[ToolDisposition]:
     """Every requested or available name in exactly one state, with the rule that put it there."""
 
-    from tools.tool_search import BRIDGE_TOOL_NAMES
+    from tools.deferral import BRIDGE_TOOL_NAMES
 
     swap_families = _swap_families(available, closure)
     dispositions: list[ToolDisposition] = []
@@ -418,7 +417,7 @@ def assemble_surface(
     appends the post-build extras after it): the account of an actor the owner never re-assembled.
     """
 
-    from tools.tool_search import BRIDGE_TOOL_NAMES, assemble_tool_defs, load_config
+    from tools.deferral import BRIDGE_TOOL_NAMES, assemble_tool_defs, load_config
     from tools.tool_search_downstream import ensure_tool_describe_present, never_defer_tool_names
 
     raw = list(raw or ())

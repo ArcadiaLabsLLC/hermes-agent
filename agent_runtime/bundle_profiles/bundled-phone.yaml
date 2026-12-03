@@ -53,7 +53,7 @@ config:
   local_runtime.enabled: false
   mcp.stdio_servers: false
   # The MCP client runtime (discovery, sessions, transports, OAuth, the server loop): a phone
-  # connects to no MCP server. The per-turn tool snapshot (tools.mcp_tool_agent) stays on.
+  # connects to no MCP server. The per-turn tool snapshot (agent.tool_snapshot) stays on.
   mcp.client: false
   tts.piper.download_voices: false
   # The Launcher is the one model downloader: the dashboard's model download routes refuse and the
@@ -284,16 +284,16 @@ packaging:
     - agent_runtime.launcher_supervision
     # Shell family.
     - tools.terminal_tool
-    - tools.terminal_tool_backends
-    - tools.terminal_tool_lifecycle
-    - tools.process_registry
+    - terminal_backends.backends
+    - terminal_backends.lifecycle
+    - terminal_backends.process_registry
     - tools.close_terminal_tool     # desktop_ui toolset: closes a background process's tab
-    - tools.delegate_tool           # imports the terminal tool; a placeholder answers the loop's cap
+    - agent.subagents.spawn           # imports the terminal tool; a placeholder answers the loop's cap
     - tools.code_execution_tool
     - tools.file_tools
     - tools.browser_tool
     - tools.browser_lightpanda
-    - tools.browser_supervisor
+    - browser.supervisor
     - tools.browser_supervisor_dialogs
     - tools.browser_supervisor_frames
     - tools.browser_tool_install
@@ -304,22 +304,22 @@ packaging:
     - tools.browser_vault_tool
     - tools.computer_use_tool
     - tools.computer_use
-    - tools.environments
+    - terminal_backends
     - tools.subagent_worktree
     # The MCP client runtime (mcp.client false): no server is discovered, connected or run. Kept:
-    # tools.mcp_tool_agent (the per-turn tool snapshot) and the common / schema / config helpers
+    # agent.tool_snapshot (the per-turn tool snapshot) and the common / schema / config helpers
     # that carry the switches and the tool-name prefix.
-    - tools.mcp_tool
+    - tools.mcp.client
     - tools.mcp_tool_content
-    - tools.mcp_tool_discovery
+    - tools.mcp.discovery
     - tools.mcp_tool_errors
-    - tools.mcp_tool_handlers
+    - tools.mcp.handlers
     - tools.mcp_tool_health
     - tools.mcp_tool_lifecycle
     - tools.mcp_tool_loop
     - tools.mcp_tool_registration
     - tools.mcp_tool_sampling
-    - tools.mcp_tool_scope
+    - tools.mcp.scope
     - tools.mcp_tool_server_run
     - tools.mcp_tool_transport
     # Cron.
@@ -337,12 +337,12 @@ packaging:
     - agent_runtime.speech_service
     - tools.tts_tool_local
     - tools.transcription_local
-    - tools.transcription_tools     # the STT tool: phones transcribe with the OS
+    - speech.transcription.transcriber     # the STT tool: phones transcribe with the OS
     - tools.transcription_command
     - plugins.teams_pipeline
     # Hermes's own mic/speaker features.
-    - tools.voice_mode
-    - tools.voice_live
+    - speech.voice.mode
+    - speech.voice.live
     - tools.wake_word
     - tools.wake_word_engines
     - hermes_cli.voice
@@ -390,7 +390,7 @@ packaging:
     - tools.connectors.gateway.files
     # MCP OAuth: its provider and manager import the `mcp` SDK (a provider SDK the phone never ships).
     - tools.mcp_oauth_device
-    - tools.mcp_oauth_manager
+    - tools.mcp.oauth_manager
     - tools.mcp_oauth_provider
     # Upstream's session-authority and browser-Desktop pieces that import pydantic or fastapi, both
     # left out above (RT-PHONE-BUNDLE-NEEDS-TWO-LIBRARIES-IT-LEAVES-OUT). Kept code reaches each only
@@ -497,9 +497,9 @@ packaging:
     - agent.lsp
     - agent.verify
     - agent.copilot_acp_client
-    - tools.bot_desktop
+    - bots.desktop
     - tools.working_diff
-    - tools.self_repo_guard
+    - approval.detection.self_repo_guard
     # Spawning modules the phone never runs, reached lazily or only from one another (phone-gate
     # plan 2026-09-30, bucket D1). Each starts a process a phone cannot start. A D1 module the phone
     # turn path still imports, or a kept module imports at module level, stays kept and is named
@@ -532,7 +532,7 @@ packaging:
     # Upstream's kanban board (the whole hermes_cli.kanban* family: its modules import one another at
     # module level) and git tooling: no git binary on phones. Kept: hermes_cli.source_check and
     # source_releases (hermes_cli.banner imports source_check at module level, which imports
-    # source_releases), hermes_cli.gitlock (tools.checkpoint_manager imports it at module level), and
+    # source_releases), hermes_cli.gitlock (agent.checkpoints.manager imports it at module level), and
     # hermes_cli.goals (the turn path asks it: tui_gateway/prompt_turn.py, hermes_cli/loops.py).
     - tools.kanban_tools
     - hermes_cli.kanban
@@ -574,7 +574,7 @@ packaging:
     # compute-host bridge, env probe, delegation forensics. Kept: the secret sources command /
     # bitwarden (the registry imports each on the turn path) and onepassword
     # (agent.vault_backends.onepassword imports it at module level; the vault is owner decision D3);
-    # tools.bot_mode_dm (agent/turn_context.py asks it on the turn path).
+    # bots.dm_delivery (agent/turn_context.py asks it on the turn path).
     - agent.transports.codex_app_server
     - agent.transports.codex_app_server_session
     - agent.proxy_sources.iron_proxy
@@ -586,7 +586,7 @@ packaging:
     - tools.env_probe
     - tools.async_delegation_recovery_hints
     # File-edit tooling (no file toolset on phones): checkpoint upkeep, rg search, node linter.
-    # tools.checkpoint_manager stays: the agent loop builds its CheckpointManager on every session
+    # agent.checkpoints.manager stays: the agent loop builds its CheckpointManager on every session
     # (agent/agent_init.py::_init_session_state).
     - tools.checkpoint_maintenance
     - tools.checkpoint_manager_profile_rename

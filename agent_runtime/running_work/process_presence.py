@@ -19,7 +19,7 @@ failure returns ``False`` while the process proceeds untouched.
 Installed from the plugin's ``register(ctx)`` (owner decision, recommended
 path): every hermes process that hosts a ``ProcessRegistry`` writes the
 checkpoint the projection reads, so every one is a writer of the row. The
-install is idempotent (a module flag) and lazy (``tools.process_registry`` is
+install is idempotent (a module flag) and lazy (``terminal_backends.process_registry`` is
 imported on install, never at module import).
 """
 
@@ -68,7 +68,7 @@ def install_process_presence() -> bool:
         if _installed:
             return False
         try:
-            from tools.process_registry import process_registry
+            from terminal_backends.process_registry import process_registry
         except Exception:
             return False
         process_registry.add_lifecycle_listener(_on_lifecycle)

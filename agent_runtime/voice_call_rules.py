@@ -1,6 +1,6 @@
 """Hermes's voice-call rules for a client that owns its own microphone (RT-FU-ETERNIAS-AGENT-CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
 
-Hermes's voice mode lets the user talk over the agent: ``tools.voice_mode.full_duplex_listen`` opens
+Hermes's voice mode lets the user talk over the agent: ``speech.voice.mode.full_duplex_listen`` opens
 the microphone, ``_BargeDetector`` decides when speech interrupts, ``is_tts_echo`` drops the agent's own
 voice heard back, and ``is_voice_stop_phrase`` ends the call. Eternia's agent call owns the microphone
 itself, so it cannot run that listener; it runs ports of the three rules instead, and hermes stays
@@ -68,7 +68,7 @@ def _grace_ms(voice: dict[str, Any]) -> int:
 
 def _stop_phrases(voice: dict[str, Any]) -> list[str]:
     """``voice.stop_phrases`` lowercased and trimmed; ``[]`` turns stopping off; malformed means the default."""
-    from tools.voice_mode_transcript import DEFAULT_VOICE_STOP_PHRASES
+    from speech.voice_mode_transcript import DEFAULT_VOICE_STOP_PHRASES
 
     raw = voice.get("stop_phrases", DEFAULT_VOICE_STOP_PHRASES)
     if isinstance(raw, str):

@@ -35,7 +35,7 @@ __all__ = ["front_move_line", "pinned_launcher_dir"]
 PIN_OWN_LAUNCHERS = True
 
 # Tests point the serving code root elsewhere through this fork name, never by patching
-# upstream's ``tools.environments.local.__file__`` (``tests/tooling/test_upstream_retirement_scan.py``).
+# upstream's ``terminal_backends.local.__file__`` (``tests/tooling/test_upstream_retirement_scan.py``).
 # Product code never sets it.
 CODE_ROOT_OVERRIDE: Path | None = None
 

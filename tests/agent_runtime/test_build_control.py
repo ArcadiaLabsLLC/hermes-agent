@@ -173,7 +173,7 @@ def test_a_restarted_agent_build_still_tells_the_agent_that_started_it(head, tmp
     import sys
     import time
 
-    import tools.process_registry as registry_module
+    import terminal_backends.process_registry as registry_module
 
     registry = registry_module.ProcessRegistry()
     registry._completions_restored = True

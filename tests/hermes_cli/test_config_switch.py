@@ -60,7 +60,7 @@ def test_config_switch_absent_key_and_unreadable_config_are_the_default(monkeypa
 
 
 def test_stdio_mcp_servers_off_keeps_http_servers():
-    from tools.mcp_tool_common import mcp_server_enabled
+    from tools.mcp.common import mcp_server_enabled
 
     stdio, http = {"command": "npx", "args": ["-y", "server"]}, {"url": "https://mcp.example/mcp"}
     assert mcp_server_enabled(stdio) and mcp_server_enabled(http)  # positive control
@@ -71,7 +71,7 @@ def test_stdio_mcp_servers_off_keeps_http_servers():
 
 
 def test_mcp_client_off_disables_every_server():
-    from tools.mcp_tool_common import mcp_client_enabled, mcp_server_enabled
+    from tools.mcp.common import mcp_client_enabled, mcp_server_enabled
 
     http = {"url": "https://mcp.example/mcp"}
     assert mcp_client_enabled() and mcp_server_enabled(http)  # positive control
@@ -82,7 +82,7 @@ def test_mcp_client_off_disables_every_server():
 
 
 def test_external_execution_backends_are_refused_before_their_builder(monkeypatch):
-    from tools import terminal_tool_backends as backends
+    from terminal_backends import backends
 
     built: list[str] = []
     for name in ("docker", "local"):
@@ -153,7 +153,7 @@ def test_voice_mode_and_wake_word_are_not_offered_when_switched_off(monkeypatch)
     from tui_gateway import server
 
     monkeypatch.setattr(server, "_load_cfg", dict)
-    monkeypatch.setitem(sys.modules, "tools.voice_mode", types.SimpleNamespace(
+    monkeypatch.setitem(sys.modules, "speech.voice.mode", types.SimpleNamespace(
         check_voice_requirements=lambda: {"available": True, "details": ""}))
     monkeypatch.setenv("HERMES_VOICE", "0")
     toggle_on = {"id": "v", "method": "voice.toggle", "params": {"action": "on"}}

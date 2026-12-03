@@ -288,7 +288,7 @@ class _Forge:
 
 
 def _empty_queue():
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     while not process_registry.completion_queue.empty():
         process_registry.completion_queue.get_nowait()
@@ -303,7 +303,7 @@ def test_a_completion_for_a_chat_with_an_open_engine_session_is_left_to_the_engi
 
     from agent_runtime.dispatch_delivery import DrainPolicy
     from agent_runtime.dispatch_delivery.completions import BackgroundDrain
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
 
     # Other sessions in this suite have live notification pollers on the global queue.
     registry = copy(process_registry)

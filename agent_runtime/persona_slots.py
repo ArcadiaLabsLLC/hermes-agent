@@ -589,7 +589,7 @@ def _scan_blocks(content: str) -> bool:
     A pure function of the text (module-constant patterns), memoised because the scan costs
     ~14 ms per turn over two ~12 KB files and a slot's files rarely change between turns."""
 
-    from tools.threat_patterns import scan_for_threats
+    from approval.threat_patterns import scan_for_threats
 
     return bool(scan_for_threats(content, scope="context"))
 

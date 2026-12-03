@@ -9,8 +9,7 @@ from __future__ import annotations
 
 from typing import Iterable, List, Set, Tuple
 
-from toolsets import TOOLSETS
-
+from tools.toolsets import TOOLSETS
 from agent_runtime.harness_toolset import ensure_harness_core
 
 __layer__ = "models"

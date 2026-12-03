@@ -50,7 +50,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-logger = logging.getLogger("tools.mcp_tool")
+logger = logging.getLogger("tools.mcp.client")
 
 EVENT_TYPE = "mcp_job_finished"
 QA_BUILD_LOGGER = "stagec_qa_mcp_server.qa_build"
@@ -113,7 +113,7 @@ def routing_for_call(call_kwargs: Mapping[str, Any]) -> dict:
     can prove a terminal completion's owner proves this one the same way."""
     task_id = str(call_kwargs.get("task_id") or "")
     try:
-        from tools.approval_context import get_current_session_key
+        from approval.context import get_current_session_key
         session_key = get_current_session_key(default="") or task_id
     except Exception:
         session_key = task_id
@@ -313,7 +313,7 @@ def _redacted_tail(tail: str) -> str:
 
 
 def _queue_wake(event: dict) -> None:
-    from tools.process_registry import process_registry
+    from terminal_backends.process_registry import process_registry
     process_registry.completion_queue.put(event)
     logger.info("MCP server '%s': job %s %s — wake queued for session %r",
                 event["server"], event["job_id"], event["outcome"], event["session_key"])

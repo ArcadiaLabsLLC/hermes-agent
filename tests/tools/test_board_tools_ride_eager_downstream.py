@@ -16,7 +16,7 @@ def _assembled_names(defer: frozenset[str], names: list[str]) -> tuple[set[str],
 
     from dataclasses import replace
 
-    from tools.tool_search import BRIDGE_TOOL_NAMES, ToolSearchConfig, assemble_tool_defs
+    from tools.deferral import BRIDGE_TOOL_NAMES, ToolSearchConfig, assemble_tool_defs
 
     config = replace(ToolSearchConfig.from_raw({"enabled": "on"}), defer_tools=defer)
     result = assemble_tool_defs([_td(name, f"{name} tool") for name in names], config=config)

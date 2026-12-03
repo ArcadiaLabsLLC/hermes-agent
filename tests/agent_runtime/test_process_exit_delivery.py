@@ -18,7 +18,7 @@ import time
 import pytest
 
 from agent_runtime import dispatch_delivery
-from tools.process_registry import ProcessRegistry, ProcessSession
+from terminal_backends.process_registry import ProcessRegistry, ProcessSession
 
 ROOT = "persona_chat_personainst_chara_a2_7b31d0e4_a238c5f9c4c2"
 INSTANCE = "personainst_chara_a2_7b31d0e4"
@@ -58,7 +58,7 @@ def _exited_spawn_event(registry: ProcessRegistry) -> dict:
 
 
 def _drain_with(registry, monkeypatch, event, *, idle=True, forge=None):
-    import tools.process_registry as registry_mod
+    import terminal_backends.process_registry as registry_mod
 
     monkeypatch.setattr(registry_mod, "process_registry", registry)
     registry.completion_queue.put(event)

@@ -52,8 +52,7 @@ def _plugin_registered_toolsets() -> set[str]:
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
     from tools.toolset_manifest import builtin_toolset_names
-    from toolsets import TOOLSETS
-
+    from tools.toolsets import TOOLSETS
     from .plugin_uses import held_toolsets
 
     discover_plugins()

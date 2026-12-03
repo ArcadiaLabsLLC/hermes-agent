@@ -113,7 +113,7 @@ def test_first_turn_reuses_an_actor_with_callable_launcher_tools(worker, monkeyp
     class ToolAwareAgent(_Agent):
         def __init__(self, **kwargs):
             super().__init__(**kwargs)
-            from tools.tool_search import ToolSearchConfig, assemble_tool_defs
+            from tools.deferral import ToolSearchConfig, assemble_tool_defs
             raw = registry.get_definitions({_CREATE["name"]}, quiet=True)
             self.tools = assemble_tool_defs(raw, config=ToolSearchConfig.from_raw({"enabled": "on"})).tool_defs
             actors.append(self)

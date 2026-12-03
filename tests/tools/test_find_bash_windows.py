@@ -14,8 +14,8 @@ import os
 
 import pytest
 
-from tools.environments import local
-from tools.environments.local import _find_bash
+from terminal_backends import local
+from terminal_backends.local import _find_bash
 from agent_runtime.windows_system_path import (
     WINDOWS_PATH_SEP as _WINDOWS_PATH_SEP,
     augment_windows_system_path,

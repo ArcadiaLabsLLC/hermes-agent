@@ -68,7 +68,7 @@ import pytest
 # ---------------------------------------------------------------------------
 
 def _local_mod():
-    from tools.environments import local as local_mod
+    from terminal_backends import local as local_mod
 
     return local_mod
 

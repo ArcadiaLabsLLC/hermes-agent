@@ -378,7 +378,7 @@ def _start_live_recording() -> None:
 def member_toolsets(names: Iterable[str]) -> frozenset[str]:
     """``names`` with every toolset they include, recursively (a composite and its members)."""
 
-    from toolsets import TOOLSETS
+    from tools.toolsets import TOOLSETS
 
     out: set[str] = set()
     stack = [str(name) for name in names if name]

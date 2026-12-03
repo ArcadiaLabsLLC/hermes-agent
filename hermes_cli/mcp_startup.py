@@ -54,7 +54,7 @@ def get_mcp_server_filter() -> Optional[list[str]]:
 def _mcp_client_on() -> bool:
     """Fork seam: config ``mcp.client`` off (the bundled phone) starts no discovery, so the client
     runtime is never imported (tools/mcp_tool_common.py::mcp_client_enabled)."""
-    from tools.mcp_tool_common import mcp_client_enabled
+    from tools.mcp.common import mcp_client_enabled
 
     return mcp_client_enabled()
 

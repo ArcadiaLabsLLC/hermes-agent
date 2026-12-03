@@ -162,7 +162,7 @@ class TerminalLane(LanePass):
         self.rows[row["work_id"]] = row
 
     def enrich_live(self) -> None:
-        registry = _module("tools.process_registry")
+        registry = _module("terminal_backends.process_registry")
         if registry is None:
             return
         try:

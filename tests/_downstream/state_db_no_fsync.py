@@ -15,7 +15,7 @@ can observe one, so every assertion keeps its meaning; what a test CAN read is t
 level on the connection. macOS is left alone (``_enforce_macos_synchronous_full`` is a
 subject there). Scope: connections ``hermes_state`` opens through ``_connect_tracked_db``
 (writer, read pool, repair), and every connection a store hands to the shared door
-``hermes_state_wal.apply_wal_with_fallback`` (h1-setup: the API server's run-idempotency store
+``sqlite_support.apply_wal_with_fallback`` (h1-setup: the API server's run-idempotency store
 paid 0.2 s of fsyncs per ``APIServerAdapter``, 7.2 s of ``test_session_api.py``'s setup; the
 level is set before the door runs, so a configured ``database.synchronous`` still wins; the
 door's own subject, ``tests/hermes_state``, keeps the bare door). Raw

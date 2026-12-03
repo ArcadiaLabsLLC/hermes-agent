@@ -8,7 +8,7 @@ call (:func:`surface_gateway_session`, :func:`surface_mode`); hosted-room policy
 in the existing guards. The surface owns its gateway notify lifecycle. Sole caller:
 ``agent_runtime/session_controls.py``. Pinned by ``tests/agent_runtime/test_operator_session_controls.py``.
 
-``tools.approval_context`` imports this module at load, so its names are imported lazily here.
+``approval.context`` imports this module at load, so its names are imported lazily here.
 """
 from __future__ import annotations
 
@@ -84,13 +84,13 @@ def surface_gateway_session() -> bool:
 
 def approval_policy_mode() -> str:
     """The current task's effective approval policy, including hosted policy."""
-    from tools.approval_context import _get_approval_mode
+    from approval.context import _get_approval_mode
 
     return _get_approval_mode()
 
 
 def approval_policy_modes() -> tuple[str, ...]:
     """The native engine's valid policy vocabulary for interactive surfaces."""
-    from tools.approval_context import _VALID_MODES
+    from approval.context import _VALID_MODES
 
     return _VALID_MODES

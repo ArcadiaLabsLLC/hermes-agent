@@ -61,7 +61,7 @@ def _session(home: Path) -> None:
     from gateway import pairing
     from hermes_cli import auth, auth_nous, config, webhook
     from hermes_state import SessionDB, divert_session_transcript_jsonl
-    from tools import mcp_oauth
+    from tools.mcp import oauth as mcp_oauth
 
     store = auth._load_auth_store()
     store.setdefault("providers", {})["nous"] = {"access_token": ACCESS, "refresh_token": REFRESH}

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import sys
 
 from hermes_state import SessionDB
-from tools.checkpoint_manager import CheckpointManager
+from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 
 

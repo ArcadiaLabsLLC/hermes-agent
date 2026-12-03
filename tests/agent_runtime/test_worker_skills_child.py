@@ -95,7 +95,7 @@ def test_list_detail_history_with_a_child_ref_read_the_childs_session_and_cwd(wo
 
 
 def test_a_stale_generation_is_refused_typed_not_served(world):
-    from tools.delegate_tool_registry import _unregister_subagent
+    from agent.subagents.registry import _unregister_subagent
 
     stale = _read("history", _params(world, worker_generation="worker-0"))
     assert stale["error"]["code"] == 4602 and stale["error"]["data"]["reason"] == "subagent_reference_stale"

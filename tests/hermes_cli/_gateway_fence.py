@@ -155,7 +155,7 @@ def _real_hermes_root() -> Path | None:
     # path the suite minted is never the operator's store; the platform default
     # the conftest itself guards is.
     if _is_session_minted(fallback):
-        from hermes_state_guard import _real_platform_state_root
+        from persistence.sqlite._state.guard import _real_platform_state_root
 
         return _real_platform_state_root()
     return fallback

@@ -465,7 +465,7 @@ def test_chat_lane_agent_chat_send_is_granted_and_never_deferred(bounded_chat_se
     the def in the lane's tools, and the never-defer promotion keeps it out
     from behind the tool_search bridge (operator ruling 2026-08-23)."""
     import tools.agent_chat_tool  # registration runs at import
-    from tools.tool_search import ToolSearchConfig, is_deferrable_tool_name
+    from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
 
     persona = _persona("neko_supervisor")
     session_id = bounded_chat_session(persona.id)

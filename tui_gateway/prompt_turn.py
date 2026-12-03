@@ -470,7 +470,7 @@ def _run_post_turn_followups(
     # not consume session A's event.  Unclaimable events are requeued for the poller.
     from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
-    if not runs_here("tools.process_registry"):
+    if not runs_here("terminal_backends.process_registry"):
         return
     try:
         from terminal_backends.process_registry import process_registry

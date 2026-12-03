@@ -63,7 +63,7 @@ def lane(monkeypatch):
     MCP path, the profile's tool-search config at its defaults; yields ``(raw, build_agent)``."""
 
     import model_tools
-    import tools.tool_search as ts
+    import tools.deferral as ts
 
     with _launcher_qa_registration() as (_registry, registered):
         mcp = [_td(name, f"launcher_qa {name}.") for name in registered
@@ -115,7 +115,7 @@ def test_each_persona_ships_exactly_its_ruled_eager_set(lane, defer, eager):
 def test_a_deferred_tool_is_found_and_callable_through_the_bridge(lane):
     """The bridge reads its config through ``load_config_readonly``; the turn's scope adds the
     persona's names there, and ONLY there — the assembly loader never sees them."""
-    import tools.tool_search as ts
+    import tools.deferral as ts
     from tools.tool_search_downstream import scoped_turn_defer
 
     raw, _build_agent = lane
@@ -188,9 +188,9 @@ def test_a_pre_fold_vault_defer_list_still_defers_the_folded_vault(lane, tmp_pat
     """A persona whose config still names the five pre-v0.22.2 vault verbs defers
     ``browser_vault`` — read literally, the list matches no tool and the vault rides eager.
 
-    The profile carries an explicit ``tools.tool_search.defer`` without the vault (an explicit
+    The profile carries an explicit ``tools.deferral.defer`` without the vault (an explicit
     list replaces the curated default wholesale), so only the persona list can defer it."""
-    import tools.tool_search as ts
+    import tools.deferral as ts
     from agent_runtime.chat_lane_tool_form import apply_chat_lane_defer
     from agent_runtime.config.knobs import chat_lane_defer_tools
     from agent_runtime.config.loader import load_agent_runtime_config

@@ -15,7 +15,7 @@ from agent_runtime.personas import (
     _blocked_tool_names_with_registry_hygiene,
 )
 from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
-from toolsets import resolve_toolset
+from tools.toolsets import resolve_toolset
 
 
 def _static_toolset_tools(name: str) -> set[str]:

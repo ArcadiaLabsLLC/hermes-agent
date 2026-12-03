@@ -151,7 +151,7 @@ def settled(service, run):
 
 # Twelve members' turns serialize on state.db: the linked SQLite (3.50.4) is in the
 # WAL-reset-bug range, so the DB runs in DELETE mode and every member's open waits in
-# ``hermes_state_wal._on_disk_journal_mode``'s PRAGMA (sampled 2026-10-10: ~31 of the
+# ``sqlite_support._on_disk_journal_mode``'s PRAGMA (sampled 2026-10-10: ~31 of the
 # test's thread-seconds). One settle took ~18 s alone and passed the 45 s default at
 # 8 workers (v0.21.6 landing gate run 4), so this test's waits are bounded for that load.
 _TWELVE_SETTLE_SECONDS = 150

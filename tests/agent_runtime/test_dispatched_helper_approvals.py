@@ -3,7 +3,7 @@
 Row ``RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS`` (owner 2026-11-22: "1 a / 2 keep"):
 the lead's Smart reviewer or the person in the lead's chat answers, an Off lead's helper runs Off, the
 hard blocks hold whatever the mode, a person-wait has no expiry and is not budget spent, and a Stop still
-ends it. Real upstream approval queue (``tools.approval``) under the fork's ``session_approval_scope``.
+ends it. Real upstream approval queue (``approval.gate``) under the fork's ``session_approval_scope``.
 
 Homes: the lead persona binds no profile, so its policy is read on the head home (``HERMES_HEAD_HOME``,
 ``approvals.mode: off``, deny ``lead-forbidden*``); the helper's turn runs on its own profile home
@@ -55,7 +55,7 @@ def lead(placed_agent, tmp_path, monkeypatch):
     _config(helper_home, {"mode": "manual", "timeout": 0, "deny": ["helper-forbidden*"]})
     chat = target(placed_agent["persona_instance_id"])
     yield SimpleNamespace(root=chat["session_id"], helper_home=helper_home)
-    from tools.approval import clear_session, unregister_gateway_notify
+    from approval.gate import clear_session, unregister_gateway_notify
 
     for key in (HELPER, "persona_chat_helpers_helper"):
         clear_session(key)
@@ -64,7 +64,7 @@ def lead(placed_agent, tmp_path, monkeypatch):
 
 def _helper_step(lead, command, *, requested_by=None, root=HELPER, turn_key=None, seen=None):
     """One flagged step of a dispatched helper's turn: its profile home, its chat root, its lead."""
-    from tools.approval import check_all_command_guards
+    from approval.gate import check_all_command_guards
 
     if seen is not None:
         seen["thread"] = threading.get_ident()
@@ -78,7 +78,7 @@ def _waiting_card(root=HELPER):
 
 
 def _answer(card, choice, root=HELPER):
-    from tools.approval import resolve_gateway_approval
+    from approval.gate import resolve_gateway_approval
 
     assert resolve_gateway_approval(root, choice, request_id=card["id"]) == 1
 
@@ -87,7 +87,7 @@ def test_a_smart_leads_helper_runs_a_probe_its_reviewer_approves_with_no_card(le
     """Killing mutations: ``turn_approval_policy`` ignores ``requested_by_session`` -> the helper runs its
     own manual policy and its probe times out unanswered (red: not approved); upstream ``_smart_gate``
     keeps a session approval on APPROVE -> the second probe skips the reviewer (red)."""
-    from tools import approval_smart
+    from approval import smart as approval_smart
 
     SessionControlStore().update(lead.root, "approval_mode", "smart")
     reviewed = []
@@ -176,8 +176,8 @@ def test_an_off_leads_helper_runs_off_and_the_hard_blocks_still_hold(lead):
 @pytest.mark.parametrize("verdict", ["escalate", "deny"])
 def test_a_smart_escalate_and_an_overridable_deny_wait_for_a_person(lead, monkeypatch, verdict):
     """Killing mutation: ``wait_without_expiry=False`` -> the card expires at the helper's 0 s (red)."""
-    from tools import approval_smart
-    from tools.approval import is_approved, list_gateway_approvals
+    from approval import smart as approval_smart
+    from approval.gate import is_approved, list_gateway_approvals
 
     SessionControlStore().update(lead.root, "approval_mode", "smart")
     monkeypatch.setattr(approval_smart, "_smart_approve", lambda command, description: verdict)
@@ -214,7 +214,7 @@ def test_a_helpers_helper_answers_to_the_root_lead(lead):
 def test_a_helper_never_supplies_a_sudo_password(lead, monkeypatch):
     """A password request is a person's: a helper's turn never answers one itself. Killing mutation:
     ``should_prompt_for_sudo = True`` in ``_transform_sudo_command`` -> the prompt runs (red)."""
-    from tools import terminal_tool_sudo
+    from terminal_backends import sudo as terminal_tool_sudo
 
     monkeypatch.delenv("SUDO_PASSWORD", raising=False)
     monkeypatch.delenv("HERMES_INTERACTIVE", raising=False)
@@ -227,7 +227,7 @@ def test_a_helper_never_supplies_a_sudo_password(lead, monkeypatch):
 def _door_turn(lead, outcome: dict):
     """A dispatched turn through the real door: one flagged step under the lead's policy, interruptible
     through ``live_turns`` as a real turn's agent is."""
-    from tools.interrupt import set_interrupt
+    from tools.context import set_interrupt
 
     def turn(args):
         tid = threading.get_ident()

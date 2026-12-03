@@ -441,7 +441,7 @@ scenario = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scenario)
 result = scenario.phone_turn(app, wheel)
 result["attempted"] = attempts
-result["registry_loaded"] = "tools.process_registry" in sys.modules
+result["registry_loaded"] = "terminal_backends.process_registry" in sys.modules
 result["scanned"] = scanned
 if wheel == "phone":  # the forced tree resolves through the path the entry mounted (the recorder bypassed)
     import importlib.machinery

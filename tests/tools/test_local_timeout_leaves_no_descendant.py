@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from tools.environments.local import LocalEnvironment
+from terminal_backends.local import LocalEnvironment
 
 _TIMEOUT_S = 2
 #: Long enough that the child's write lands well after the timeout answer, short enough to keep the test quick.

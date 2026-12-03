@@ -1,8 +1,8 @@
 """The shared test vectors for hermes's voice-call rules (RT-FU-ETERNIAS-AGENT-CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
 
 A client that owns its own microphone (Eternia's agent call) cannot run hermes's listener, which opens
-the device itself, so it ports three rules: the barge-in detector (``tools.voice_mode._BargeDetector``,
-as ``full_duplex_listen`` builds it), the own-voice check (``tools.voice_mode_transcript.is_tts_echo``)
+the device itself, so it ports three rules: the barge-in detector (``speech.voice.mode._BargeDetector``,
+as ``full_duplex_listen`` builds it), the own-voice check (``speech.voice_mode_transcript.is_tts_echo``)
 and the stop-phrase match (``is_voice_stop_phrase``). Hand-copied rules drift (the desktop app's
 ``voice-barge-in.ts`` already has), so every port is checked against ONE file: this script runs the
 LIVE rules over the named scenarios below and writes what they answered, and
@@ -193,7 +193,7 @@ def _detector_params(settings: dict) -> dict:
     The listener is called with the settings as hermes's own callers pass them and a recording
     detector that stops it before it opens any device, so the mapping (milliseconds to blocks, a zero
     multiplier to the default) is the listener's own, never a copy here."""
-    from tools import voice_mode
+    from speech.voice import mode as voice_mode
 
     seen: dict = {}
 
@@ -217,7 +217,7 @@ def _detector_params(settings: dict) -> dict:
 
 
 def _run_barge(scenario: dict, np) -> dict:
-    from tools.voice_mode import _BargeDetector
+    from speech.voice.mode import _BargeDetector
 
     settings = {**DEFAULT_SETTINGS, **scenario.get("settings", {})}
     detector = _BargeDetector(np, **_detector_params(settings))
@@ -234,8 +234,8 @@ def _run_barge(scenario: dict, np) -> dict:
 def build(np=None) -> dict:
     """The vectors as the live rules answer them today (``np``: the percentile backend, default
     :func:`percentile_backend`)."""
-    from tools import voice_mode
-    from tools.voice_mode_transcript import (
+    from speech.voice import mode as voice_mode
+    from speech.voice_mode_transcript import (
         DEFAULT_TTS_ECHO_SIMILARITY_THRESHOLD,
         MIN_FRAGMENT_LENGTH_FOR_ECHO,
         is_tts_echo,

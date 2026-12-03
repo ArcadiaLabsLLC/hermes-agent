@@ -8,7 +8,7 @@ metadata namespace). ``CheckpointManager`` inherits ``ReviewedRestoreMixin``;
 the native store, lock and writer stay upstream.
 
 Upstream module-private names are read through ``_cm`` at CALL time, so a
-patch of ``tools.checkpoint_manager.<name>`` reaches these bodies exactly as
+patch of ``agent.checkpoints.manager.<name>`` reaches these bodies exactly as
 it reached them in place. Each is a named exception in
 ``tests/fixtures/import_layers_grandfathered.json`` (ledger: "Stock files a
 fork module reads by private name").
@@ -160,7 +160,7 @@ def release_expired_restore_checkpoints(base: Path) -> None:
 
 
 class ReviewedRestoreMixin:
-    """Reviewed-restore methods for ``tools.checkpoint_manager.CheckpointManager``."""
+    """Reviewed-restore methods for ``agent.checkpoints.manager.CheckpointManager``."""
 
     def checkpoint_trees(self, working_dir: str) -> list[tuple[str, str]]:
         """``(commit, tree)`` for :meth:`list_checkpoints`' rows, newest first, in ONE git call.
@@ -575,6 +575,6 @@ class ReviewedRestoreMixin:
             target.unlink()
 
 
-# Bottom import: ``tools.checkpoint_manager`` imports this module for the mixin
+# Bottom import: ``agent.checkpoints.manager`` imports this module for the mixin
 # base, so the reverse binding is made once both names can exist.
-import tools.checkpoint_manager as _cm
+import agent.checkpoints.manager as _cm

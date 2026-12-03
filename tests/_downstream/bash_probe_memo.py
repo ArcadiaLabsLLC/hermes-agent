@@ -1,7 +1,7 @@
 """A bash.exe that started once is not probed again in the same test process (suite speed, lane r-state).
 
 ``pm.shell.bash()`` (upstream) proves each Windows candidate with a ``bash -c "exit 0"``
-spawn on EVERY call, and ``tools.environments.local._find_bash`` calls it for every
+spawn on EVERY call, and ``terminal_backends.local._find_bash`` calls it for every
 command, so every local-backend command costs two bash spawns. Measured 2026-10-18:
 ``tests/tools/test_known_file_write_baseline.py::test_own_patch_after_own_write_keeps_the_baseline``
 ran 35 spawns, half of them the probe, ~0.35 s each; the v4a test ran 32 s against the
@@ -44,7 +44,7 @@ def _bash_probe_memo(monkeypatch, _live_system_guard):
     """After the live-system guard, whose ``subprocess.run`` wrapper is the baseline."""
     shell = sys.modules.get("pm.shell")
     if shell is None:
-        if "tools.environments.local" not in sys.modules:
+        if "terminal_backends.local" not in sys.modules:
             return  # nothing in this process runs local-backend commands yet
         from pm import shell  # local.py imports it on its first command
     original = getattr(shell, "_bash_starts", None)

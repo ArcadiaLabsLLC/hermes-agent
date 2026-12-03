@@ -113,8 +113,8 @@ def read_only_code(family: str, args: list[str]) -> bool:
 
 
 def _on_a_harness_turn() -> bool:
-    # Lazy: tools.approval_context imports the policy module at load, and this module loads with
-    # tools.approval_detection, before it.
+    # Lazy: approval.context imports the policy module at load, and this module loads with
+    # approval.detection.patterns, before it.
     from agent_runtime.approval_surface_policy import surface_mode
 
     return surface_mode() is not None

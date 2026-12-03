@@ -4,7 +4,7 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 """
 
 from agent_runtime.harness_toolset import ensure_harness_core
-from toolsets import (
+from tools.toolsets import (
     TOOLSETS,
     resolve_toolset,
 )

@@ -172,8 +172,8 @@ packaging:
   # through them is "excludable".
   switched_off_modules:
     - tools.terminal_tool
-    - tools.terminal_tool_backends
-    - tools.terminal_tool_lifecycle
+    - terminal_backends.backends
+    - terminal_backends.lifecycle
     - tools.code_execution_tool
     - tools.browser_tool
     - tools.browser_cdp_tool
@@ -182,14 +182,14 @@ packaging:
     - tools.browser_vault_tool
     - tools.computer_use_tool
     - tools.computer_use
-    - tools.environments
+    - terminal_backends
     - tools.subagent_worktree
     - tools.discord_tool
     - tools.feishu_doc_tool
     - tools.feishu_drive_tool
     # Hermes's own mic/speaker features (matrix: "—" on bundled desktop).
-    - tools.voice_mode
-    - tools.voice_live
+    - speech.voice.mode
+    - speech.voice.live
     - tools.wake_word
     - tools.wake_word_engines
     - hermes_cli.voice

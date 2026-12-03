@@ -465,7 +465,7 @@ class OperatorTurn:
             tool_execution_scope(request.tool_execution_scope_id),
             # Same identity, second consumer: the container scope above keys
             # sandbox reuse by the chat root; this one hands the SAME root to
-            # tools.approval's session-key surface, so background spawns and
+            # approval.gate's session-key surface, so background spawns and
             # delegations from this run carry a session_key the completion
             # drain can resolve to a chat root (see chat_root_session_key_scope).
             chat_root_session_key_scope(request.tool_execution_scope_id),

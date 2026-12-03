@@ -72,7 +72,7 @@ def test_profile_runner_never_moves_the_process_cwd() -> None:
     """Run-serialization S4: grounding is context-local, so ``os.chdir`` must never return.
 
     ``_agent_workdir`` binds the run's directory in a terminal scope
-    (``tools.terminal_scope``); a process-wide ``chdir`` would ground every other run in
+    (``terminal_backends.terminal_scope``); a process-wide ``chdir`` would ground every other run in
     the process too. A negative guarantee, so a source walk is the right instrument.
     """
 

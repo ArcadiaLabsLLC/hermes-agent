@@ -10,7 +10,7 @@ took four back-to-back turns to see it.
 THE MECHANISM, and it is a two-turn cycle by construction:
 
 * R2 leaves the TRANSPORT warm across turns and tears the REGISTRY scope down
-  after each one. A server can therefore be cached in ``tools.mcp_tool._servers``
+  after each one. A server can therefore be cached in ``tools.mcp.client._servers``
   with ``session is None`` — parked, or mid-reconnect — and with no registered
   tools at all.
 * ``_live_mcp_sessions`` calls that state COLD and routes it to
@@ -109,7 +109,7 @@ def impatient_wake(monkeypatch):
 
 
 def test_connections_with_the_same_name_stay_in_the_owning_profile(monkeypatch):
-    import tools.mcp_tool as mcp
+    import tools.mcp.client as mcp
 
     own = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     other = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
@@ -126,7 +126,7 @@ def test_connections_with_the_same_name_stay_in_the_owning_profile(monkeypatch):
 
 
 def test_admission_sees_an_adopted_connection_but_not_an_unrelated_one(monkeypatch):
-    import tools.mcp_tool as mcp
+    import tools.mcp.client as mcp
 
     shared = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     unrelated = _ParkedServer("private", [])
@@ -152,7 +152,7 @@ def test_a_parked_server_is_woken_and_its_tools_are_registered(
     MCP tools while the reconnect it had just asked for was already landing.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from agent_runtime.mcp_admission import _default_registrar
 
     parked = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
@@ -175,7 +175,7 @@ def test_the_wake_waits_for_a_reconnect_that_lands_late(monkeypatch, clean_regis
     exactly.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from agent_runtime.mcp_admission import _default_registrar
 
     parked = _ParkedServer(
@@ -206,7 +206,7 @@ def test_a_server_that_will_not_wake_is_bounded_and_registers_nothing(
     not the budget this test exists to hold and made a whole-call wall flaky.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from agent_runtime.mcp_admission import _default_registrar
     from agent_runtime.mcp_admission import transport
 
@@ -243,7 +243,7 @@ def test_a_live_server_is_not_nudged(monkeypatch, clean_registry):
     The 3-turn of the cycle must keep costing what it costs today.
     """
 
-    from tools import mcp_tool
+    from tools.mcp import client as mcp_tool
     from agent_runtime.mcp_admission import _default_registrar
 
     warm = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)

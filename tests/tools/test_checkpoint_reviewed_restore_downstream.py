@@ -1,7 +1,7 @@
 """Only temporary workspaces: strict preview, preservation and recovery receipts."""
 from pathlib import Path
 import pytest
-from tools.checkpoint_manager import CheckpointManager
+from agent.checkpoints.manager import CheckpointManager
 
 
 def workspace(tmp_path, monkeypatch):
@@ -94,7 +94,7 @@ def test_restore_new_file_deletion_has_a_recovery_path(tmp_path, monkeypatch):
 
 
 def test_partial_failure_has_a_receipt_and_does_not_repeat_successful_writes(tmp_path, monkeypatch):
-    import tools.checkpoint_manager as checkpoint_module
+    import agent.checkpoints.manager as checkpoint_module
     manager, work, checkpoint = workspace(tmp_path, monkeypatch)
     second = work / "second.txt"
     second.write_text("agent addition")

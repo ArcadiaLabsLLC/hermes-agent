@@ -174,7 +174,7 @@ def inspect_operator_memory(params: dict[str, Any]) -> dict[str, Any]:
 
 
 def _memory_document() -> dict[str, Any]:
-    from tools import write_approval
+    from approval import write_approval
     from tools.memory_tool import ENTRY_DELIMITER, load_on_disk_store
 
     store = load_on_disk_store()
