@@ -1,9 +1,10 @@
-"""The boards, the chat list, the operator channels and the identity map, each its own call.
+"""The boards, the chat list, the operator channels and the identity lookup: lean, scoped calls.
 
 Rows RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL, RT-PKG-ETERNIA-LISTS-AN-AGENTS-CHATS-WITH-ONE-CALL and
-RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL (owner 2026-12-03: "make sure we
-are doing rpc too not reading from the big frame"). One fixture builds both the frame and the call, so
-Eternia swaps its read source with no shape change; the domain reads never reach into
+RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL. Owner 2026-12-03: a list call
+returns ids with a short summary, scoped to what a screen shows; with no scope, the 5 most recent. One
+fixture builds both the frame and the call: each lean row's fields are the frame's values for that id,
+and each detail call answers the frame's row. The domain reads never reach into
 ``agent_runtime.snapshot`` (plan ``hermes-knots-and-layered-packages-2026-12-03.md`` §4).
 """
 
@@ -80,10 +81,12 @@ def two_agents_chatting(monkeypatch):
     return db
 
 
-def test_the_board_list_answers_the_frames_boards():
-    """KILLING MUTATION (lane w1127m-hmreads2, seen red): ``read_boards`` listing the workspaces without
-    the archived ones -- the archived workspace's board reads ``orphaned`` on the call alone."""
+def _lean_of(frame_row: dict, lean: dict) -> dict:
+    return {key: frame_row.get(key) for key in lean}
 
+
+@pytest.fixture
+def boards_in_two_workspaces():
     from agent_runtime import paths
     from agent_runtime.board_store import BoardStore
     from agent_runtime.store import WorkspaceStore
@@ -91,87 +94,167 @@ def test_the_board_list_answers_the_frames_boards():
     workspaces = WorkspaceStore()
     live = workspaces.create(name="Live team")
     gone = workspaces.create(name="Gone team")
+    many = workspaces.create(name="Many boards")
     boards = BoardStore()
     board = boards.ensure_default_board(live.id)
     boards.add_card(board_id=board.board_id, title="Rotate api_key: sk-live-abcdefghijklmnop")
     boards.add_card(board_id=board.board_id, title="Second card")
     boards.ensure_default_board(gone.id)
     workspaces.archive(gone.id)
+    for index in range(5):
+        boards.create(workspace_id=many.id, title=f"Extra {index}")
     broken = paths.boards_root() / "board_broken"
     broken.mkdir(parents=True)
     (broken / "board.json").write_text("{not json", encoding="utf-8")
+    return {"live": live.id, "gone": gone.id, "many": many.id, "board": board.board_id}
+
+
+def test_a_board_list_row_is_the_frames_board_for_that_id(boards_in_two_workspaces):
+    """KILLING MUTATION (lane w1127m-hmreads2, seen red): ``read_board_list`` listing the workspaces
+    without the archived ones -- the archived workspace's board reads ``orphaned`` on the call alone."""
+
+    ids = boards_in_two_workspaces
+    frame = _frame()
+    for workspace_id in (ids["live"], ids["gone"]):
+        answer = _result("runtime.board.list", {"workspace_id": workspace_id})
+        (row,) = answer["boards"]
+        assert set(row) == {"board_id", "workspace_id", "title", "revision", "updated_at", "orphaned"}
+        assert row == _lean_of(frame["boards"][row["board_id"]], row)
+        assert row["orphaned"] is False
+        assert answer["boards_unreadable"] == frame["boards_unreadable"] == 1
+    assert len(_result("runtime.board.list", {"workspace_id": ids["many"]})["boards"]) == 5
+
+
+def test_an_unscoped_board_list_is_the_five_newest(boards_in_two_workspaces):
+    """KILLING MUTATION (seen red): ``read_board_list`` returning every board when unscoped."""
 
     frame = _frame()
-    answer = _result("runtime.board.list")
+    rows = _result("runtime.board.list")["boards"]
 
-    assert answer["boards"] == list(frame["boards"].values())
-    assert answer["boards_unreadable"] == frame["boards_unreadable"] == 1
-    by_workspace = {row["workspace_id"]: row for row in answer["boards"]}
-    assert by_workspace[gone.id]["orphaned"] is False
-    assert [card["title"] for card in by_workspace[live.id]["cards"]][0] == "Rotate api_key: [redacted]"
+    newest = sorted(frame["boards"].values(), key=lambda b: (b["updated_at"], b["board_id"]), reverse=True)[:5]
+    assert len(frame["boards"]) == 7
+    assert [row["board_id"] for row in rows] == [board["board_id"] for board in newest]
 
 
-def test_the_chat_list_answers_the_frames_chat_rows(two_agents_chatting):
+def test_a_boards_detail_is_the_frames_board(boards_in_two_workspaces):
     frame = _frame()
-    rows = _result("runtime.persona.chat.list")["persona_chat_history"]
+    board = _result("runtime.board.get", {"board_id": boards_in_two_workspaces["board"]})["board"]
 
-    assert rows == frame["persona_chat_history"]
-    assert {row["session_id"] for row in rows} == {"chat_dev_1", "chat_qa_1"}
-    assert all(row["messages"] == [] and row["messages_evicted"] is True for row in rows)
-    assert all("clarify_token" in row for row in rows)
+    assert board == frame["boards"][boards_in_two_workspaces["board"]]
+    assert [card["title"] for card in board["cards"]][0] == "Rotate api_key: [redacted]"
 
 
-def test_one_agents_chat_list_is_its_rows_of_the_frames_list(two_agents_chatting):
-    """KILLING MUTATION (seen red): ``read_persona_chat_list`` returning every row for a named agent."""
+@pytest.mark.parametrize(
+    "method,params",
+    [("runtime.board.get", {"board_id": "board_nope"}), ("runtime.operator.channel.get", {"channel_id": "chan_nope"})],
+)
+def test_an_unknown_id_is_not_found(method, params):
+    """KILLING MUTATION (seen red): ``_detail_read`` answering ``{field: None}`` for a missing id."""
+
+    reply = _call(method, params)
+    assert reply["error"]["code"] == 4001
+    assert reply["error"]["data"]["reason"] == "not_found"
+
+
+def test_one_agents_chat_list_is_its_own_chats(two_agents_chatting):
+    """KILLING MUTATION (seen red): ``read_persona_chat_list`` passing no ``only_instance_ids``."""
 
     frame = _frame()
-    rows = _result("runtime.persona.chat.list", {"persona_instance_id": DEV})["persona_chat_history"]
+    by_session = {row["session_id"]: row for row in frame["persona_chat_history"]}
+    rows = _result("runtime.persona.chat.list", {"persona_instance_id": DEV})["chats"]
 
-    assert rows == [row for row in frame["persona_chat_history"] if row["persona_instance_id"] == DEV]
     assert [row["session_id"] for row in rows] == ["chat_dev_1"]
+    assert set(rows[0]) == {"session_id", "persona_instance_id", "title", "state", "updated_at", "clarify_token"}
+    assert rows[0] == _lean_of(by_session["chat_dev_1"], rows[0])
 
 
-@pytest.mark.parametrize("params", [{"persona_instance_id": 7}, {"persona_instance_id": " "}, {"workspace_id": "w"}])
-def test_the_chat_list_refuses_a_bad_agent_id(params):
-    """KILLING MUTATION (seen red): the type arm of the params guard dropped (``7`` reads as a filter)."""
+def test_an_unscoped_chat_list_is_the_five_newest(monkeypatch):
+    """KILLING MUTATION (seen red): ``read_persona_chat_list`` keeping every row when unscoped."""
 
-    reply = _call("runtime.persona.chat.list", params)
+    import agent_runtime.snapshot as snapshot_module
+    from agent_runtime import chat_session_scope
+    from agent_runtime.persona_assignments import PersonaInstanceStore
+
+    sessions = [
+        {"id": f"chat_{n}", "title": f"Chat {n}", "preview": "", "message_count": 1,
+         "started_at": 100 + n, "last_active": 1000 + n}
+        for n in range(7)
+    ]
+    db = _FakeSessionDB(sessions)
+    monkeypatch.setattr(chat_session_scope, "open_chat_session_db", lambda scope=None, **_access: db)
+    monkeypatch.setattr(snapshot_module.details, "_default_persona_session_db", lambda: db)
+    store = PersonaInstanceStore()
+    for n in range(7):
+        store.open_chat(persona_id="dev", persona_instance_id=f"personainst_dev_agent_{n + 1}", session_id=f"chat_{n}")
+
+    frame = _frame()
+    by_session = {row["session_id"]: row for row in frame["persona_chat_history"]}
+    rows = _result("runtime.persona.chat.list")["chats"]
+
+    assert len(by_session) == 7
+    assert [row["session_id"] for row in rows] == ["chat_6", "chat_5", "chat_4", "chat_3", "chat_2"]
+    assert all(row == _lean_of(by_session[row["session_id"]], row) for row in rows)
+
+
+@pytest.mark.parametrize(
+    "method,params",
+    [
+        ("runtime.persona.chat.list", {"persona_instance_id": 7}),
+        ("runtime.persona.chat.list", {"persona_instance_id": " "}),
+        ("runtime.persona.chat.list", {"workspace_id": "w"}),
+        ("runtime.board.list", {"workspace_id": ["w"]}),
+        ("runtime.board.get", {}),
+        ("runtime.operator.channel.get", {"channel_id": 3}),
+        ("runtime.operator.channel.list", {"workspace_id": "w"}),
+        ("runtime.persona.instance.resolve", {"persona_instance_ids": "personainst_x"}),
+        ("runtime.persona.instance.resolve", {"persona_instance_ids": []}),
+    ],
+)
+def test_a_lean_call_refuses_a_bad_param(method, params):
+    """KILLING MUTATION (seen red): ``_id_param``'s type arm dropped (``7`` reads as an id)."""
+
+    reply = _call(method, params)
     assert reply["error"]["code"] == -32602
     assert reply["error"]["data"]["reason"] == "invalid_params"
 
 
-def test_the_channel_list_answers_the_frames_channels(two_agents_chatting):
-    """KILLING MUTATION (seen red): ``read_operator_channels`` framing the channels without
-    ``operator_channel_rows`` (the conversation keeps its transcript fields unflagged)."""
+def test_a_channel_list_row_is_the_frames_channel_for_that_id(two_agents_chatting):
+    frame = _frame()
+    rows = _result("runtime.operator.channel.list")["channels"]
+
+    assert [row["channel_id"] for row in rows] == list(frame["operator_channels"])
+    assert {DEV, QA} <= {row["persona_instance_id"] for row in rows}
+    for row in rows:
+        assert set(row) == {"channel_id", "persona_instance_id", "persona_id", "session_id", "display_name", "state",
+                            "conversation_status"}
+        assert row == _lean_of(frame["operator_channels"][row["channel_id"]], row)
+
+
+def test_a_channels_detail_is_the_frames_channel(two_agents_chatting):
+    """KILLING MUTATION (seen red): ``read_operator_channels`` without ``operator_channel_rows``
+    (the conversation keeps its transcript fields unflagged)."""
 
     frame = _frame()
-    rows = _result("runtime.operator.channel.list")["operator_channels"]
+    channel_id = next(cid for cid, row in frame["operator_channels"].items() if row["persona_instance_id"] == DEV)
+    channel = _result("runtime.operator.channel.get", {"channel_id": channel_id})["channel"]
 
-    assert rows == list(frame["operator_channels"].values())
-    assert {DEV, QA} <= {row.get("persona_instance_id") for row in rows}
-    assert all(row["conversation"]["messages_evicted"] is True for row in rows if isinstance(row.get("conversation"), dict))
+    assert channel == frame["operator_channels"][channel_id]
+    assert channel["conversation"]["messages_evicted"] is True
 
 
-def test_the_instance_list_carries_the_frames_identity_map(monkeypatch):
-    """KILLING MUTATION (seen red): ``read_persona_instance_list`` answering ``identity_aliases_for_rows([])``
+def test_an_id_resolves_as_the_frames_identity_map():
+    """KILLING MUTATION (seen red): ``resolve_persona_instance_ids`` passing ``[]`` (the registry alone)
     -- the alias derived from a live drifted row is lost."""
 
     _seed_row("personainst_neko_supervisor", persona_id="neko_supervisor", display_name="Neko Supervisor")
     _seed_row("persona_personainst_neko_supervisor", persona_id="neko_supervisor", display_name="Neko Lead")
 
     frame = _frame()
-    answer = _result("runtime.persona.instance.list")
+    asked = ["persona_personainst_neko_supervisor", "personainst_neko_supervisor", "personainst_unknown"]
+    canonical = _result("runtime.persona.instance.resolve", {"persona_instance_ids": asked})["canonical"]
 
-    assert answer["identity_map"] == frame["identity_map"]
-    assert answer["identity_map"]["persona_personainst_neko_supervisor"] == "personainst_neko_supervisor"
-    assert answer["persona_instances"] == list(frame["persona_instances"].values())
-
-
-@pytest.mark.parametrize("method", ["runtime.board.list", "runtime.operator.channel.list"])
-def test_a_list_read_takes_no_params(method):
-    reply = _call(method, {"workspace_id": "foreign"})
-    assert reply["error"]["code"] == -32602
-    assert reply["error"]["data"]["reason"] == "invalid_params"
+    assert canonical == {instance_id: frame["identity_map"].get(instance_id, instance_id) for instance_id in asked}
+    assert canonical["persona_personainst_neko_supervisor"] == "personainst_neko_supervisor"
 
 
 @pytest.mark.parametrize(
@@ -182,6 +265,8 @@ def test_a_list_read_takes_no_params(method):
         "agent_runtime/board_store/patches.py",
         "agent_runtime/persona_chat_history/chat_list.py",
         "agent_runtime/operator_channels/listing.py",
+        "agent_runtime/persona_instance_identity.py",
+        "agent_runtime/serve_rpc/reads.py",
     ],
 )
 def test_the_new_reads_import_nothing_under_the_snapshot(relative):

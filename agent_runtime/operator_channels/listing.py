@@ -2,8 +2,8 @@
 
 One builder for both readers: the snapshot frame's ``operator_channels``
 (``SnapshotFrameBuild.persona_chat``, which keys the rows by ``channel_id``) and
-``runtime.operator.channel.list`` (``serve_rpc/reads.py``), so the call and the
-frame never answer two channel lists
+``runtime.operator.channel.list`` / ``.get`` (``serve_rpc/reads.py``), so a call and
+the frame never answer two channel lists
 (RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL).
 """
 
@@ -19,9 +19,20 @@ from .summary import operator_channel_summary
 __layer__ = "lanes"
 
 __all__ = [
+    "CHANNEL_LIST_FIELDS",
+    "operator_channel_list_row",
     "operator_channel_rows",
+    "read_operator_channel",
+    "read_operator_channel_list",
     "read_operator_channels",
 ]
+
+#: The fields a channel list row shows; the rest of the frame's row (the conversation,
+#: history pointer, trace, warnings) is the detail (``runtime.operator.channel.get``).
+CHANNEL_LIST_FIELDS = (
+    "channel_id", "persona_instance_id", "persona_id", "session_id", "display_name", "state",
+    "conversation_status",
+)
 
 
 def operator_channel_rows(channels: list) -> list:
@@ -92,7 +103,7 @@ def read_operator_channels(
         event_log=event_log if event_log is not None else CachedEventLog(),
         message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     )
-    # MUTATION: return the summary unframed and test_the_channel_list_answers_the_frames_channels reddens.
+    # MUTATION: return the summary unframed and test_a_channels_detail_is_the_frames_channel reddens.
     return operator_channel_rows(
         operator_channel_summary(
             persona_instances=instances,
@@ -101,3 +112,24 @@ def read_operator_channels(
             intentionally_omitted_history_session_ids=omitted,
         )
     )
+
+
+def operator_channel_list_row(row: dict) -> dict:
+    """One lean channel-list row: :data:`CHANNEL_LIST_FIELDS` off the frame's own row."""
+
+    return {key: row.get(key) for key in CHANNEL_LIST_FIELDS}
+
+
+def read_operator_channel_list() -> list[dict[str, Any]]:
+    """Every agent's channel as a lean row, in the frame's order (one per agent, so unscoped)."""
+
+    return [operator_channel_list_row(row) for row in read_operator_channels() if isinstance(row, dict)]
+
+
+def read_operator_channel(channel_id: str) -> dict | None:
+    """One channel's detail: the frame's ``operator_channels[channel_id]`` row, or ``None``."""
+
+    for row in read_operator_channels():
+        if isinstance(row, dict) and row.get("channel_id") == channel_id:
+            return row
+    return None

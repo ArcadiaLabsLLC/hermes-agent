@@ -3,8 +3,8 @@ boards that would not read.
 
 One builder for both readers: the snapshot frame's ``boards`` /
 ``boards_unreadable`` (``SnapshotFrameBuild.boards_offices``) and
-``runtime.board.list`` (``serve_rpc/reads.py``), so the call and the frame never
-answer two board lists (RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL). It moved down
+``runtime.board.list`` / ``runtime.board.get`` (``serve_rpc/reads.py``), so a call
+and the frame never answer two boards (RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL). It moved down
 out of ``snapshot.boards``, which keeps only the frame's board parity warnings;
 the CLI rows (``rows``), the patch flags (``patches``) and the card patch
 (``state_patches.board``) build from here too.
@@ -28,8 +28,13 @@ __all__ = [
     "_mask_board_secrets",
     "board_card_row",
     "board_summary_row",
+    "UNSCOPED_RECENT_BOARDS",
+    "BoardList",
+    "board_list_head",
+    "board_list_row",
     "boards_summary",
-    "read_boards",
+    "read_board",
+    "read_board_list",
 ]
 
 
@@ -100,6 +105,26 @@ def _board_conflict_card_ids(board_id: str) -> list[str]:
     return sorted(ids)
 
 
+def board_list_head(board) -> dict:
+    """The fields a board list row shows, in the frame row's own key order: one source for both."""
+
+    return {
+        "board_id": board.board_id,
+        "workspace_id": board.workspace_id,
+        "title": board.title,
+        "revision": board.revision,
+        "updated_at": to_jsonable(board.updated_at),
+    }
+
+
+def board_list_row(board, *, orphaned: bool) -> dict:
+    """One lean ``runtime.board.list`` row: :func:`board_list_head` and ``orphaned`` — no cards.
+
+    The card rows, columns and flags are the detail (``runtime.board.get``)."""
+
+    return {**board_list_head(board), "orphaned": orphaned}
+
+
 def board_summary_row(
     board,
     cards,
@@ -133,11 +158,8 @@ def board_summary_row(
 
     projected = cards[:MAX_BOARD_CARDS_PROJECTED]
     row = {
-        "board_id": board.board_id,
-        "workspace_id": board.workspace_id,
-        "title": board.title,
-        "revision": board.revision,
-        "updated_at": to_jsonable(board.updated_at),
+        # The list row's head (``board_list_head``), first and in its order.
+        **board_list_head(board),
         "columns": [
             {"column_id": c.column_id, "title": c.title, "kind": c.kind, "wip_limit": c.wip_limit}
             for c in board.columns
@@ -176,7 +198,7 @@ class BoardsProjection(NamedTuple):
     unreadable: int
 
 
-def boards_summary(board_store, workspaces) -> BoardsProjection:
+def boards_summary(board_store, workspaces, *, board_ids: frozenset[str] | None = None) -> BoardsProjection:
     """Mission Board projection rows, keyed by board_id. Local reads only:
     conflict card ids from local sidecar files, ``unpublished`` (per board and
     per card) from the local realm-sync baseline sidecar — a pure file read, the
@@ -191,6 +213,8 @@ def boards_summary(board_store, workspaces) -> BoardsProjection:
     boards: list[dict] = []
     board_scan = board_store.scan_all()
     for board in board_scan.boards:
+        if board_ids is not None and board.board_id not in board_ids:
+            continue
         # ``scan_cards``, not ``list_cards``: the thin list view drops the files
         # it could not decode and the row below must not describe itself as
         # complete when it is not.
@@ -229,16 +253,56 @@ def boards_summary(board_store, workspaces) -> BoardsProjection:
     return BoardsProjection(boards=boards, unreadable=board_scan.unreadable)
 
 
-def read_boards(*, event_log: Any | None = None) -> BoardsProjection:
-    """The board list read on its own: what the frame's ``boards`` and ``boards_unreadable`` carry.
+#: How many boards an unscoped ``runtime.board.list`` answers: the most recently
+#: updated, a "show me something" pull (owner 2026-12-03: "i'd add the recent 5 ids
+#: because it's like a random pull i don't know what im doing request, since you'd hone
+#: in by workspace").
+UNSCOPED_RECENT_BOARDS = 5
 
-    Every workspace (archived too) resolves a board's realm and its ``orphaned``
-    flag, as the frame's ``resolve_scope`` list does.
+
+class BoardList(NamedTuple):
+    """A lean board list: the rows, and how many whole boards would not read (all workspaces)."""
+
+    boards: list[dict]
+    unreadable: int
+
+
+def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = None) -> BoardList:
+    """The board list one screen shows: lean rows (:func:`board_list_row`), no cards.
+
+    With *workspace_id*: that workspace's boards, in the store's order. Without: the
+    :data:`UNSCOPED_RECENT_BOARDS` most recently updated boards, newest first, never
+    every board. Every workspace (archived too) decides ``orphaned``, as the frame's
+    ``resolve_scope`` list does. ``unreadable`` counts every board that would not
+    read (an unreadable ``board.json`` names no workspace).
     """
 
     from agent_runtime.board_store.store import BoardStore
     from agent_runtime.store import WorkspaceStore
 
     # MUTATION: list the workspaces without the archived ones and
-    # test_the_board_list_answers_the_frames_boards reddens (an archived workspace's board reads orphaned).
-    return boards_summary(BoardStore(event_log=event_log), WorkspaceStore().list_all(include_archived=True))
+    # test_a_board_list_row_is_the_frames_board_for_that_id reddens (an archived workspace's board reads orphaned).
+    workspace_ids = {getattr(w, "id", None) for w in WorkspaceStore().list_all(include_archived=True)}
+    scan = BoardStore(event_log=event_log).scan_all()
+    if workspace_id is not None:
+        boards = [board for board in scan.boards if board.workspace_id == workspace_id]
+    else:
+        # MUTATION: return every board here and test_an_unscoped_board_list_is_the_five_newest reddens.
+        boards = sorted(scan.boards, key=lambda board: (to_jsonable(board.updated_at) or "", board.board_id), reverse=True)
+        boards = boards[:UNSCOPED_RECENT_BOARDS]
+    rows = [board_list_row(board, orphaned=board.workspace_id not in workspace_ids) for board in boards]
+    return BoardList(boards=rows, unreadable=scan.unreadable)
+
+
+def read_board(board_id: str, *, event_log: Any | None = None) -> dict | None:
+    """One board's detail: the frame's ``boards[board_id]`` row (columns, masked card rows, flags), or ``None``."""
+
+    from agent_runtime.board_store.store import BoardStore
+    from agent_runtime.store import WorkspaceStore
+
+    rows = boards_summary(
+        BoardStore(event_log=event_log),
+        WorkspaceStore().list_all(include_archived=True),
+        board_ids=frozenset({board_id}),
+    ).boards
+    return rows[0] if rows else None

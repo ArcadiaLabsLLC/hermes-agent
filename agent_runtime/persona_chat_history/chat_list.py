@@ -3,10 +3,12 @@
 One builder for both readers: the snapshot frame's ``persona_chat_history``
 (``SnapshotFrameBuild.persona_chat``) and ``runtime.persona.chat.list``
 (``serve_rpc/reads.py``), so the call and the frame never answer two chat lists
-(RT-PKG-ETERNIA-LISTS-AN-AGENTS-CHATS-WITH-ONE-CALL). Each row keeps its recency
-anchors and ``clarify_token`` (the chat's waiting question's token, or ``None``);
-the transcript is dropped and flagged ``messages_evicted``. One agent's whole,
-paged chat list is ``runtime.operator.conversation.list``.
+(RT-PKG-ETERNIA-LISTS-AN-AGENTS-CHATS-WITH-ONE-CALL). The frame's rows keep their
+recency anchors and ``clarify_token`` (the chat's waiting question's token, or
+``None``), the transcript dropped and flagged ``messages_evicted``; the call answers
+the lean list row (:func:`chat_list_row`) of the same row. One chat's turns are
+``runtime.persona.chat.history``; one agent's whole, paged chat list is
+``runtime.operator.conversation.list``.
 """
 
 from __future__ import annotations
@@ -22,6 +24,9 @@ from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
 __layer__ = "lanes"
 
 __all__ = [
+    "CHAT_LIST_FIELDS",
+    "UNSCOPED_RECENT_CHATS",
+    "chat_list_row",
     "chat_list_rows",
     "chat_list_session_db",
     "read_persona_chat_list",
@@ -65,32 +70,60 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
                 pass
 
 
+#: The fields a chat list row shows; the rest of the frame's row is the chat's own reads
+#: (``runtime.persona.chat.history``). ``clarify_token`` is the waiting-for-your-answer flag:
+#: the chat's waiting question's token, or ``None``.
+CHAT_LIST_FIELDS = ("session_id", "persona_instance_id", "title", "state", "updated_at", "clarify_token")
+
+#: How many chats an unscoped ``runtime.persona.chat.list`` answers: the most recently
+#: active, across agents (owner 2026-12-03: "i'd add the recent 5 ids because it's like a
+#: random pull i don't know what im doing request, since you'd hone in by workspace").
+UNSCOPED_RECENT_CHATS = 5
+
+
+def chat_list_row(row: dict) -> dict:
+    """One lean chat-list row: :data:`CHAT_LIST_FIELDS` off the frame's own row."""
+
+    return {key: row.get(key) for key in CHAT_LIST_FIELDS}
+
+
 def read_persona_chat_list(
     *,
     persona_instance_id: str | None = None,
     persona_instances: Iterable[PersonaInstance] | None = None,
     session_db: Any | None = None,
 ) -> list[dict[str, Any]]:
-    """The chat list read on its own: the rows the frame's ``persona_chat_history`` carries, in its order.
+    """The chat list one screen shows: lean rows (:func:`chat_list_row`), newest first.
 
-    *persona_instance_id* narrows to that agent's rows of the same list (the
-    frame's bound is kept, so a row here is the frame's row byte for byte).
-    *persona_instances* defaults to the roster the frame offers.
+    With *persona_instance_id*: that agent's chats under the frame's own bound
+    (``persona_chat_frame_history``: its recent chats, every live one pinned),
+    built for that agent alone, so an agent outside the frame's global top chats
+    still lists its own. Without: the :data:`UNSCOPED_RECENT_CHATS` most recently
+    active of the frame's chats, never every chat. Each row's fields are the
+    frame row's for that chat (one builder). *persona_instances* defaults to the
+    roster the frame offers; the full roster always goes in, because attribution
+    needs it (``persona_chat_history_summary``'s ``only_instance_ids``).
     """
 
     if persona_instances is None:
         from ..persona_assignments.roster import offered_persona_instances
 
         persona_instances = offered_persona_instances()
+    # MUTATION: pass no ``only_instance_ids`` and test_one_agents_chat_list_is_its_own_chats reddens.
+    narrow = {"only_instance_ids": frozenset({persona_instance_id})} if persona_instance_id is not None else {}
     with chat_list_session_db(session_db) as db:
-        rows = chat_list_rows(
-            persona_chat_frame_history(
+        rows = [
+            row
+            for row in persona_chat_frame_history(
                 persona_instances=list(persona_instances),
                 session_db=db,
                 message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
+                **narrow,
             )
-        )
+            if isinstance(row, dict)
+        ]
+    rows.sort(key=lambda row: (str(row.get("updated_at") or ""), str(row.get("session_id") or "")), reverse=True)
     if persona_instance_id is None:
-        return rows
-    # MUTATION: return ``rows`` here and test_one_agents_chat_list_is_its_rows_of_the_frames_list reddens.
-    return [row for row in rows if isinstance(row, dict) and row.get("persona_instance_id") == persona_instance_id]
+        # MUTATION: keep every row here and test_an_unscoped_chat_list_is_the_five_newest reddens.
+        rows = rows[:UNSCOPED_RECENT_CHATS]
+    return [chat_list_row(row) for row in rows]

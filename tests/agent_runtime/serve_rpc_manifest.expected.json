@@ -55,6 +55,7 @@
     "runtime.board.card.edit",
     "runtime.board.card.move",
     "runtime.board.card.restore",
+    "runtime.board.get",
     "runtime.board.list",
     "runtime.board.resolve_conflict",
     "runtime.channel.message",
@@ -256,6 +257,7 @@
     "runtime.office.surface.update",
     "runtime.office.unsubscribe",
     "runtime.office.upsert",
+    "runtime.operator.channel.get",
     "runtime.operator.channel.list",
     "runtime.operator.conversation.approval.respond",
     "runtime.operator.conversation.approvals",
@@ -323,6 +325,7 @@
     "runtime.persona.instance.list",
     "runtime.persona.instance.open_chat",
     "runtime.persona.instance.recall.set",
+    "runtime.persona.instance.resolve",
     "runtime.persona.instance.set_model",
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
@@ -565,6 +568,12 @@
       "card_id",
       "correlation_id"
     ],
+    "runtime.board.get": [
+      "board_id"
+    ],
+    "runtime.board.list": [
+      "workspace_id"
+    ],
     "runtime.board.resolve_conflict": [
       "board_id",
       "card_id",
@@ -735,6 +744,9 @@
     "runtime.home.next_chat.get": [
       "client_scope",
       "install_id"
+    ],
+    "runtime.operator.channel.get": [
+      "channel_id"
     ],
     "runtime.operator.conversation.list": [
       "all_accounts",
@@ -966,6 +978,9 @@
       "enabled",
       "issued_at"
     ],
+    "runtime.persona.instance.resolve": [
+      "persona_instance_ids"
+    ],
     "runtime.persona.toolset.approve": [
       "mode",
       "persona_id",
@@ -1168,6 +1183,7 @@
     "runtime.board.card.edit": "console",
     "runtime.board.card.move": "console",
     "runtime.board.card.restore": "console",
+    "runtime.board.get": "read",
     "runtime.board.list": "read",
     "runtime.board.resolve_conflict": "console",
     "runtime.channel.message": "console",
@@ -1369,6 +1385,7 @@
     "runtime.office.surface.update": "console",
     "runtime.office.unsubscribe": "read",
     "runtime.office.upsert": "console",
+    "runtime.operator.channel.get": "read",
     "runtime.operator.channel.list": "read",
     "runtime.operator.conversation.approval.respond": "console",
     "runtime.operator.conversation.approvals": "console",
@@ -1436,6 +1453,7 @@
     "runtime.persona.instance.list": "read",
     "runtime.persona.instance.open_chat": "console",
     "runtime.persona.instance.recall.set": "console",
+    "runtime.persona.instance.resolve": "read",
     "runtime.persona.instance.set_model": "console",
     "runtime.persona.instance.slots.set": "console",
     "runtime.persona.instance.slots.show": "console",
