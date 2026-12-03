@@ -5,7 +5,7 @@ For each live persona instance whose persona runs in its own profile, every
 session in the process head that names it (``instance_sessions``), plus its
 compression lineage (children by ``parent_session_id``), is copied into that
 profile's ``state.db`` with upstream's move primitives
-(``hermes_state_profile_repair``: export → import → delete). The instance's
+(``persistence_assembly.open_profile_repair``: export → import → delete). The instance's
 record flips to ``per_profile`` only after its WHOLE set copied and verified
 (the target holds every session with at least the source's messages); only
 then are the process-head rows deleted. Until it flips, its chats read from the
@@ -110,11 +110,12 @@ def _plan_instance(store: Any, instance: Any, source: Any, process: Any, *, appl
     if not move.session_ids:
         return _skip(move, "no_sessions")
     if not apply:
-        move.messages = sum(source.count_messages_all(sid) for sid in move.session_ids)
+        counts = _repair(process.head_home, read_only=True)
+        move.messages = sum(counts.count_messages_all(sid) for sid in move.session_ids)
         return move
     try:
         with _quiesced(instance_id, roots):
-            return _apply_move(store, instance_id, source, target, move, per_profile=per_profile)
+            return _apply_move(store, instance_id, process.head_home, target, move, per_profile=per_profile)
     except _Busy as exc:
         move.status, move.reason = "refused", exc.reason
         return move
@@ -125,14 +126,27 @@ def _skip(move: InstanceMove, reason: str) -> InstanceMove:
     return move
 
 
+def _repair(home: Path, *, read_only: bool) -> Any:
+    """Upstream's profile-repair admin on ``home``'s store: the move verbs (count, export, import, delete)."""
+    from persistence.core.admin import AdminUnsupported
+    from persistence_assembly import open_profile_repair, profile_scope
+
+    repair = open_profile_repair(profile_scope(home=home), read_only=read_only)
+    if isinstance(repair, AdminUnsupported):
+        raise MigrateRefused("store_admin_unsupported")
+    return repair
+
+
 def _lineage(db: Any, instance: Any) -> tuple[list[str], list[str]]:
     """The instance's sessions plus every descendant, parents first; and the roots among them."""
+    from agent_runtime._upstream_doors import session_db_read_all
 
     seeds = set(instance_session_ids(db, str(instance.id)))
     bound = str(getattr(instance, "default_chat_session_id", "") or "")
     if bound:
         seeds.add(bound)  # an opaque legacy root the predicate cannot name; absent rows drop below
-    rows = db._read_all(
+    rows = session_db_read_all(
+        db,
         "WITH RECURSIVE tree(id) AS (SELECT value FROM json_each(?) UNION "
         "SELECT s.id FROM sessions s JOIN tree t ON s.parent_session_id = t.id) "
         "SELECT s.id, s.parent_session_id FROM sessions s JOIN tree t ON s.id = t.id "
@@ -181,7 +195,7 @@ class _quiesced:
         self._stack.close()
 
 
-def _apply_move(store: Any, instance_id: str, source: Any, target: Path, move: InstanceMove, *,
+def _apply_move(store: Any, instance_id: str, source_home: Path, target: Path, move: InstanceMove, *,
            per_profile: bool) -> InstanceMove:
     from persistence import SessionLedgered as SessionLedgeredError
 
@@ -190,6 +204,7 @@ def _apply_move(store: Any, instance_id: str, source: Any, target: Path, move: I
     if sink is None:
         move.status, move.reason = "refused", "target_store_unavailable"
         return move
+    source, mover = _repair(source_home, read_only=False), _repair(target, read_only=False)
     with closing(sink):
         try:
             payloads = [source.export_session_for_move(sid) for sid in move.session_ids]
@@ -198,9 +213,9 @@ def _apply_move(store: Any, instance_id: str, source: Any, target: Path, move: I
             return move
         profile = target.name
         for payload in filter(None, payloads):
-            sink.import_moved_session(payload, profile_name=profile)
+            mover.import_moved_session(payload, profile_name=profile)
             sid = payload["session"]["id"]
-            if sink.get_session(sid) is None or sink.count_messages_all(sid) < len(payload["messages"]):
+            if sink.get_session(sid) is None or mover.count_messages_all(sid) < len(payload["messages"]):
                 move.status, move.reason = "refused", "copy_unverified"
                 return move
             move.messages += len(payload["messages"])

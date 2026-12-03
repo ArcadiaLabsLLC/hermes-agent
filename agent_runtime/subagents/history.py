@@ -13,8 +13,11 @@ __layer__ = "lanes"
 
 def inspect_history(operation, params, *, owner, db, session_id, home, revalidate, delegation_db_path=None):
     validate_request(operation, params)
-    delegation_db_path = delegation_db_path or db.db_path
-    owner = ("history", owner, str(home), str(db.db_path), str(delegation_db_path))
+    from .._upstream_doors import session_store_path
+
+    db_path = session_store_path(db)
+    delegation_db_path = delegation_db_path or db_path
+    owner = ("history", owner, str(home), str(db_path), str(delegation_db_path))
     generation = references.require_generation(owner, params.get("expected_generation"))
     try:
         lineage = owned_history_sessions(db, session_id)
@@ -23,7 +26,7 @@ def inspect_history(operation, params, *, owner, db, session_id, home, revalidat
     if not lineage:
         raise SubagentError(Refusal.UNAVAILABLE)
     projections, sources, truncated = {}, {}, False
-    readers = {"result": partial(read_result_history, db.db_path, delegation_db_path, lineage),
+    readers = {"result": partial(read_result_history, db_path, delegation_db_path, lineage),
                "tree": partial(read_saved_trees, home, lineage)}
     for kind in readers if operation == "history" else (operation,):
         try:

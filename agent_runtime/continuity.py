@@ -52,7 +52,11 @@ def return_summary_to_parent_session(
     client_message_id = _client_message_id(safe_instance, safe_session, safe_summary)
 
     session_db = _session_db(safe_session)
-    session_db.ensure_session(safe_session, source="agent_runtime_persona_chat")
+    from persistence.conversation.sessions import NewSession
+
+    from ._upstream_doors import session_store
+
+    session_store(session_db).sessions.create(NewSession(session_id=safe_session, source="agent_runtime_persona_chat"))
     # Wrapped in the live-log seam like every other explicit persona-chat
     # append: "the child finished, here is the distilled result" is exactly the
     # row a head agent grepping the parent thread's log is looking for, and this

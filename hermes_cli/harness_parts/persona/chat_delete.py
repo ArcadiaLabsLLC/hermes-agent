@@ -225,7 +225,9 @@ def _cmd_persona_chat_delete(args) -> int:
 
         SuggestionStore(get_hermes_head_home() / "state" / "console_suggestions.sqlite3").erase_session(session_id)
 
-        if callable(getattr(session_db, "_execute_write", None)):  # a real SessionDB
+        from hermes_cli.harness_parts._upstream_doors import is_session_store
+
+        if is_session_store(session_db):  # a real session store
             deleted_session = bool(
                 delete_compression_lineage(session_db, session_id, sessions_dir=get_hermes_home() / "sessions")
             )

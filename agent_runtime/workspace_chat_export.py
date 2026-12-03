@@ -176,8 +176,10 @@ def writer_file_name() -> str:
 
 
 def _tip(session_db: Any, session_id: str) -> str:
+    from ._upstream_doors import session_store
+
     try:
-        return str(session_db.get_compression_tip(session_id) or session_id)
+        return str(session_store(session_db).lineage.tip(session_id) or session_id)
     except Exception:  # an older store with no lineage answers the session itself
         return session_id
 

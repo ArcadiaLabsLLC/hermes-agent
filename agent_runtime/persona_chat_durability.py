@@ -54,6 +54,7 @@ from .persona_assignments import (
 )
 from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .conversation_owner import client_scope as validate_client_scope, require_session_owner
+from ._upstream_doors import session_store
 
 logger = logging.getLogger(__name__)
 
@@ -216,10 +217,11 @@ def heal_mint_stub_prompt(session_db: Any, session_id: str | None) -> bool:
     if session_db is None or not session_id:
         return False
     try:
-        row = session_db.get_session(session_id)
-        if not isinstance(row, dict) or not is_mint_stub_prompt(row.get("system_prompt")):
+        sessions = session_store(session_db).sessions
+        record = sessions.get(session_id)
+        if record is None or not is_mint_stub_prompt(record.system_prompt):
             return False
-        session_db.update_system_prompt(session_id, None)
+        sessions.update_system_prompt(session_id, None)
         return True
     except Exception:
         logger.warning("could not clear the mint placeholder prompt of chat %s", session_id, exc_info=True)
@@ -264,7 +266,7 @@ def ensure_persona_chat_session(
     if not safe_title:
         return True
     try:
-        existing_title = session_db.get_session_title(session_id)
+        existing_title = session_store(session_db).sessions.get_title(session_id)
     except Exception:
         existing_title = None
     if existing_title:

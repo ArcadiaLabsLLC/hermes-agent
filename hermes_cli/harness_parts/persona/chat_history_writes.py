@@ -484,15 +484,16 @@ def _update_persona_chat_token_counts(*, session_db, session_id: str, result) ->
     ):
         return
     try:
-        session_db.update_token_counts(
-            session_id,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            cache_read_tokens=cache_read_tokens,
-            cache_write_tokens=cache_write_tokens,
-            reasoning_tokens=reasoning_tokens,
+        from hermes_cli.harness_parts._upstream_doors import session_store
+        from persistence.conversation.usage import BillingRoute, TokenCounts, UsageDelta
+
+        model = getattr(result, "model", None)
+        session_store(session_db).usage.queue_usage(session_id, UsageDelta(
+            tokens=TokenCounts(input_tokens=input_tokens, output_tokens=output_tokens,
+                               cache_read_tokens=cache_read_tokens, cache_write_tokens=cache_write_tokens,
+                               reasoning_tokens=reasoning_tokens),
             api_call_count=api_calls,
-            model=getattr(result, "model", None),
-        )
+            route=BillingRoute(model=model) if model is not None else None,
+        ))
     except Exception:
         return

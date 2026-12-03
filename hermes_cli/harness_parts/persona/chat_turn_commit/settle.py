@@ -736,14 +736,17 @@ class _SettlePhases:
         instance_id = self.instance.id
 
         def _deferred_auto_title() -> None:
-            title_before = session_db.get_session_title(session_id)
+            from hermes_cli.harness_parts._upstream_doors import session_store
+
+            sessions = session_store(session_db).sessions
+            title_before = sessions.get_title(session_id)
             _maybe_auto_title_persona_chat(
                 session_db=session_db,
                 session_id=session_id,
                 user_message=message,
                 assistant_response=reply_text,
             )
-            if session_db.get_session_title(session_id) != title_before:
+            if sessions.get_title(session_id) != title_before:
                 _publish_persona_chat_metadata_event(
                     session_id=session_id,
                     persona_id=normalized_persona,

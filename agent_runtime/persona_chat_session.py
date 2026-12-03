@@ -204,13 +204,14 @@ def _persist_chat_model_override(
             current[_CHAT_MODEL_OVERRIDE_CONFIG_KEY] = override
     if session_db is None or not session_id:
         return current
-    try:
-        session_db.update_session_meta(
-            session_id,
-            json.dumps(current, sort_keys=True, separators=(",", ":")),
-            model=(override or {}).get("model") if override else None,
-        )
-    except AttributeError:
+    from persistence.conversation.sessions import ReplaceSessionConfig
+
+    from ._upstream_doors import is_session_store, session_store
+
+    if is_session_store(session_db):
+        session_store(session_db).sessions.replace_session_config(session_id, ReplaceSessionConfig(
+            model_config=current, model=((override or {}).get("model") if override else None) or None))
+    else:
         if hasattr(session_db, "sessions"):
             session = session_db.sessions.setdefault(session_id, {})
             session["model_config"] = json.dumps(current, sort_keys=True, separators=(",", ":"))
@@ -562,8 +563,11 @@ def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: st
 
 
 def _persona_chat_native_tip(session_db, root_session_id: str) -> str:
-    resolver = getattr(session_db, "resolve_resume_session_id", None)
-    return resolver(root_session_id) if callable(resolver) else root_session_id
+    from ._upstream_doors import is_session_store, session_store
+
+    if not is_session_store(session_db):
+        return root_session_id
+    return session_store(session_db).lineage.resolve_resume_target(root_session_id)
 
 
 def _persona_chat_native_history(session_db, active_session_id: str) -> list[dict]:
@@ -621,9 +625,9 @@ def _persona_chat_native_revision_of_read(
     ``safe_history``, when given, IS ``safe_native_history(history)`` and is hashed as is.
     """
 
-    if callable(getattr(session_db, "resolve_resume_session_id", None)) and callable(
-        getattr(session_db, "get_messages_as_conversation", None)
-    ):
+    from ._upstream_doors import is_session_store
+
+    if is_session_store(session_db) and callable(getattr(session_db, "get_messages_as_conversation", None)):
         try:
             if safe_history is not None:
                 return native_history_revision_of_safe(active_session_id, safe_history)

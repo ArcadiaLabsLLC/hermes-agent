@@ -47,7 +47,10 @@ def independent_chat_scope(session_db, instance_id: str, session_id: str):
     The mint stamps this fact in SessionDB. A caller-supplied flag cannot enable
     it, and the same scope covers admission, execution and finalization.
     """
-    independent = session_db.get_session_model_config_value(session_id, "independent_conversation", False)
+    from ._upstream_doors import session_store
+
+    independent = session_store(session_db).sessions.get_model_config_value(
+        session_id, "independent_conversation", False)
     return auxiliary_chat(instance_id, session_id) if independent is True else nullcontext()
 
 

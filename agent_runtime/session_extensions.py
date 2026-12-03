@@ -1,7 +1,7 @@
 """Fork-specific native compression lineage deletion for a SessionDB.
 
-A free function over upstream's ``SessionDB`` (its ``_execute_write`` and
-``_remove_session_files``), not a mixin: ``hermes_state.py`` stays stock.
+Free functions over a session store handle: one writer transaction through the store holder
+(``_upstream_doors.session_db_execute_write``), then upstream's ``session_retention.remove_session_files``.
 """
 from pathlib import Path
 from typing import Any, List, Optional
@@ -55,9 +55,7 @@ def delete_compression_lineage(
         removed.extend(ids)
         return ids
 
-    db._execute_write(_do)
-    for session_id in removed:
-        db._remove_session_files(sessions_dir, session_id)
+    _write_and_remove_files(db, _do, removed, sessions_dir)
     return removed
 
 
@@ -98,7 +96,15 @@ def purge_retired_scratch_sessions(db: Any, sessions_dir: Optional[Path] = None)
         removed.extend(ids)
         return ids
 
-    db._execute_write(_do)
-    for session_id in removed:
-        db._remove_session_files(sessions_dir, session_id)
+    _write_and_remove_files(db, _do, removed, sessions_dir)
     return removed
+
+
+def _write_and_remove_files(db: Any, write, removed: list[str], sessions_dir: Optional[Path]) -> None:
+    from session_retention import remove_session_files
+
+    from agent_runtime._upstream_doors import session_db_execute_write
+
+    session_db_execute_write(db, write)
+    if removed:
+        remove_session_files(sessions_dir, removed)

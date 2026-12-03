@@ -478,8 +478,9 @@ def _gateway_peer(home: Path):
 def _store_home(execution: Any) -> Path:
     """The profile home whose store holds the chat (the runner's ``session_db``), else the head's."""
 
-    db = getattr(execution.runner, "_session_db", None)
-    path = getattr(db, "db_path", None)
+    from agent_runtime._upstream_doors import session_store_path
+
+    path = session_store_path(getattr(execution.runner, "_session_db", None))
     if path:
         return Path(path).parent.resolve()
     from agent_runtime.profile_home import get_hermes_head_home
@@ -605,28 +606,28 @@ def _ensure_session_row(execution: Any, home: Path, tip: str) -> None:
     minted with its row (``persona_chat_continuity.mint_receipts``); a run on a session nothing minted
     gets the row the agent would write at its first message. A stored mint placeholder prompt is cleared."""
 
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
+
+    from agent_runtime._upstream_doors import session_store
     from agent_runtime.persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE
 
+    # The runner's ``_session_db`` is the storage interface handle upstream's gateway keeps.
     db = getattr(execution.runner, "_session_db", None)
-    owned = None
-    if db is None:
-        from hermes_state_registry import acquire
-
-        db = owned = acquire(home / "state.db")
+    owned = open_persistence(profile_scope(home=home)) if db is None else None
     try:
-        if not db.get_session(tip):
-            db.create_session(tip, source=PERSONA_CHAT_SCRATCH_SOURCE)
+        store = session_store(owned if owned is not None else db)
+        if store.sessions.get(tip) is None:
+            store.sessions.create(NewSession(session_id=tip, source=PERSONA_CHAT_SCRATCH_SOURCE))
         else:
             # A chat still holding the old mint placeholder builds its agent's prompt on this turn
             # instead of replaying the placeholder (RT-FU-A-CHAT-WHOSE-FIRST-TURNS-FAILED-…).
             from agent_runtime.persona_chat_durability import heal_mint_stub_prompt
 
-            heal_mint_stub_prompt(db, tip)
+            heal_mint_stub_prompt(store, tip)
     finally:
         if owned is not None:
-            from hermes_state_registry import release_or_close
-
-            release_or_close(owned)
+            owned.close()
 
 
 def has_open_session(root: str) -> bool:

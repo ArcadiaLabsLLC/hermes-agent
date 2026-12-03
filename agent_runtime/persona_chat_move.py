@@ -30,7 +30,6 @@ field back, so a half move never strands the chat.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from typing import Any
 
@@ -82,9 +81,11 @@ class ChatMoved:
 
 
 def _write_owner(session_db: Any, session_id: str, config: dict[str, Any]) -> None:
-    session_db.update_session_meta(
-        session_id, json.dumps(config, sort_keys=True, separators=(",", ":"))
-    )
+    from persistence.conversation.sessions import ReplaceSessionConfig
+
+    from ._upstream_doors import session_store
+
+    session_store(session_db).sessions.replace_session_config(session_id, ReplaceSessionConfig(model_config=config))
 
 
 def _holder_agent(store: PersonaInstanceStore, holder_id: str) -> str | None:

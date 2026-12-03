@@ -79,9 +79,16 @@ def _write_archive(chat: SavedChat, session_id: str, *, archived: bool, requeste
     owner = chat.instance
 
     def write() -> dict:
+        from session_retention import emit_session_deleted
+
+        from .._upstream_doors import session_store
+
         current = chat.db.get_session(session_id)
-        if current is None or not chat.db.set_session_archived(session_id, archived):
+        store = session_store(chat.db) if current is not None else None
+        change = store.sessions.set_archived(session_id, archived) if store is not None else None
+        if change is None or not change.changed:
             raise SavedChatRefused(session_id, "not_found", "This chat is no longer saved.", status="not_found")
+        emit_session_deleted(store.scope.profile_dir, change.archived_ids, reason="archive", primary=session_id)
         was = bool(current.get("archived") and not current.get("auto_archived"))
         return {"ok": True, "session_id": session_id, "persona_instance_id": chat.instance_id, "archived": archived,
                 "changed": was != archived}

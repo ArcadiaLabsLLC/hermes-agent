@@ -33,6 +33,8 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from ._upstream_doors import session_store
+
 __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
@@ -168,29 +170,36 @@ def _mint_ready_chat(params: dict, persona_id: str, scope: str, *, caller: Any) 
     instance_id = opened.get("persona_instance_id")
     with _chat_db(session_id, instance_id) as db:
         # MUTATION: drop this hide and test_a_ready_chat_is_in_no_list_until_its_first_message reddens.
-        db.set_session_hidden(session_id, True)
+        session_store(db).sessions.set_hidden(session_id, True)
     return {"session_id": session_id, "persona_id": persona_id, "persona_instance_id": instance_id}
 
 
 def _retire(record: dict) -> str:
     """Delete the old ready chat while it is still empty (upstream's guarded empty-only delete).
 
-    The mint gives every chat an automatic title and ``delete_session_if_empty`` keeps a titled row;
+    The mint gives every chat an automatic title and ``sessions.delete_if_empty`` keeps a titled row;
     the ready chat's title is the mint's, never the user's, so it is cleared first and the store's
     own one-transaction check (messages, children, turn lease) decides. A row it refuses gets its
     title back, stays hidden and is named in the receipt."""
 
+    from gateway.session_ingress_media import native_inputs_root
+    from session_retention import after_sessions_removed
+
     session_id = record["session_id"]
     with _chat_db(session_id, record.get("persona_instance_id")) as db:
-        title, source = db.get_session_title(session_id), db.get_session_title_source(session_id)
+        store = session_store(db)
+        title, source = store.sessions.get_title(session_id), store.sessions.get_title_source(session_id)
         if title is not None:
             db.set_session_title(session_id, "")
         # MUTATION: skip this delete and test_switching_agent_deletes_the_empty_old_chat reddens.
-        if db.delete_session_if_empty(session_id):
+        removed = store.sessions.delete_if_empty(session_id, media_root=str(native_inputs_root()))
+        after_sessions_removed(store, store.scope.profile_dir, removed, reason="empty_sweep")
+        if removed:
             return "deleted"
         if title is not None:
             db.set_session_title(session_id, title)
-            db.set_session_title_source(session_id, source)
+            if source is not None:
+                store.sessions.set_title_source(session_id, source)
     return "kept_hidden"
 
 
@@ -262,7 +271,7 @@ def promote_on_send(session_id: str | None) -> bool:
             record = _read_record(scope) or {}
             _forget(scope)
             with _chat_db(str(session_id), record.get("persona_instance_id")) as db:
-                db.set_session_hidden(session_id, False)
+                session_store(db).sessions.set_hidden(session_id, False)
         _receipt("promote", scope, record, "shown")
         return True
     except Exception:  # a send never fails on Home's bookkeeping

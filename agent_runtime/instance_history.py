@@ -7,7 +7,7 @@ from contextlib import closing
 from typing import Any
 
 from . import chat_heads, chat_session_scope
-from ._upstream_doors import session_chain_search_where
+from ._upstream_doors import session_chain_search_where, session_db_read_all
 from .conversation_owner import ConversationOwnerError, request_client_scope, require_session_owner
 from .instance_selection import verify_instance_install, InstanceSelectionError
 from .instance_sessions import instance_session_clause
@@ -280,6 +280,6 @@ def _history_page(db, *, owner, instance_id=None, persona=None, legacy_route=Non
                "JOIN sessions child ON child.parent_session_id=c.cur_id "
                "WHERE parent.end_reason='compression') ")
         args = [PERSONA_CHAT_SESSION_SOURCE, *args, *found]
-    return [dict(row) for row in db._read_all(
-        cte + "SELECT * FROM sessions s " + where
+    return [dict(row) for row in session_db_read_all(
+        db, cte + "SELECT * FROM sessions s " + where
         + " ORDER BY started_at DESC,id DESC LIMIT ?", [*args, limit + 1])]

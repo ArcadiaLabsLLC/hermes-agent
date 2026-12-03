@@ -216,8 +216,10 @@ def _untaken_title(session: dict[str, Any], db: Any) -> dict[str, Any]:
     title, sid = session.get("title"), str(session["id"])
     if not title:
         return session
-    holder = db.get_session_by_title(title)
-    if holder is None or str(holder.get("id")) == sid:
+    from ._upstream_doors import session_store
+
+    holder = session_store(db).sessions.get_by_title(title)
+    if holder is None or str(holder.session_id) == sid:
         return session
     return {**session, "title": f"{title} ({sid[-12:]})"}
 
@@ -280,7 +282,9 @@ class _Stores:
         self._of[session_id] = db
 
     def written(self) -> list[str]:
-        return sorted(str(getattr(db, "db_path", key)) for key, db in self._heads.items())
+        from ._upstream_doors import session_store_path
+
+        return sorted(str(session_store_path(db) or key) for key, db in self._heads.items())
 
     def close(self) -> None:
         for db in self._heads.values():
@@ -314,7 +318,7 @@ def _decide(session: dict[str, Any], targets: Targets, binds: Mapping[str, str],
 
 def _import_rows(sessions: list[dict[str, Any]], targets: Targets, binds: Mapping[str, str], stores: _Stores,
                  dry_run: bool, skipped: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Import each session through ``SessionDB.import_sessions`` (one door), accounting every skip."""
+    """Import each session through the store's ``maintenance.import_sessions`` (one door), accounting every skip."""
     imported: list[dict[str, Any]] = []
     dropped: set[str] = set()  # sessions NOT in the target after this run: their children follow them out
     for session in sessions:
@@ -322,10 +326,12 @@ def _import_rows(sessions: list[dict[str, Any]], targets: Targets, binds: Mappin
         (target, how, detail), db = _decide(session, targets, binds, stores, dropped)
         if not dry_run and not isinstance(how, Skip):
             row = _rebound(session, target) if target else session
-            result = db.import_sessions([_untaken_title(row, db)])
-            if not result.get("ok") or not result.get("imported"):
-                how = Skip.REJECTED if not result.get("ok") else Skip.ALREADY_PRESENT
-                detail = json.dumps(result.get("errors") or [], sort_keys=True)[:400]
+            from ._upstream_doors import session_store
+
+            result = session_store(db).maintenance.import_sessions([_untaken_title(row, db)])
+            if not result.ok or not result.imported:
+                how = Skip.REJECTED if not result.ok else Skip.ALREADY_PRESENT
+                detail = json.dumps(list(result.errors), sort_keys=True)[:400]
         if isinstance(how, Skip):
             if how is not Skip.ALREADY_PRESENT:
                 dropped.add(sid)
@@ -358,7 +364,9 @@ def import_own_export(path: Path | str, *, binds: Mapping[str, str] | None = Non
         raise ImportRefused(Refusal.CHAT_STORE_UNAVAILABLE,
                             f"cannot open {chat_session_scope.chat_session_db_path()} — is the namespace seeded "
                             "and its operator home present?")
-    store = str(getattr(db, "db_path", None) or chat_session_scope.chat_session_db_path())
+    from ._upstream_doors import session_store_path
+
+    store = str(session_store_path(db) or chat_session_scope.chat_session_db_path())
     stores = _Stores(db, dry_run=dry_run)
     try:
         imported, skipped = _import_rows(_parents_first(sessions), targets, binds, stores, dry_run, skipped)

@@ -335,12 +335,19 @@ class Mint:
             lineage = _dispatch_lineage_meta(self.dispatched_from, root=self.root)
         if lineage:
             meta["_dispatched_from"] = lineage
-        self.session_db.update_session_meta(self.root, json.dumps(meta, sort_keys=True))
+        from persistence.conversation.sessions import ReplaceSessionConfig
+
+        from .._upstream_doors import session_store
+
+        session_store(self.session_db).sessions.replace_session_config(
+            self.root, ReplaceSessionConfig(model_config=meta))
         return lineage
 
     def write_title(self) -> None:
         title = safe_assignment_text(self.title, limit=120)
-        if not title or self.session_db.get_session_title(self.root):
+        from .._upstream_doors import session_store
+
+        if not title or session_store(self.session_db).sessions.get_title(self.root):
             return
         try:
             self.session_db.set_session_title(self.root, title)

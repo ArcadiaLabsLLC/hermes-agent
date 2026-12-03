@@ -195,20 +195,19 @@ def read_skills(operation: str, *, cwd: str | None, can_load: bool, skill_id: st
 
 def _inspect(operation: str, snapshot: dict, skill_id: str | None, child: dict | None = None) -> dict:
     from agent_runtime import skill_activity
-    from hermes_constants import get_hermes_home
-    import hermes_state_registry
 
     cwd, can_load, key, running = _reader_scope(snapshot, child)
 
     def history() -> dict:
         if not key:
             return {"loaded": [], "historyComplete": False}
-        db = hermes_state_registry.acquire(get_hermes_home() / "state.db")
-        try:
-            messages = db.get_messages_as_conversation(key, include_ancestors=True)
-            return {"loaded": skill_activity.skill_load_history(messages), "historyComplete": not running}
-        finally:
-            hermes_state_registry.release_or_close(db)
+        from persistence.conversation.messages import ConversationRequest
+        from persistence_assembly import open_persistence, profile_scope
+
+        with open_persistence(profile_scope()) as store:
+            messages = [message.as_openai_message() for message in
+                        store.messages.read_conversation(key, ConversationRequest(include_lineage=True))]
+        return {"loaded": skill_activity.skill_load_history(messages), "historyComplete": not running}
 
     return read_skills(operation, cwd=cwd, can_load=can_load, skill_id=skill_id, history=history, child=child)
 

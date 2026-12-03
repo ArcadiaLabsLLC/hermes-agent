@@ -98,9 +98,11 @@ def _session_rows_by_id(db: Any, session_ids: list[str], *, project_tips: bool) 
 
     # A store the doors cannot read raises inside them; the ``except`` below answers ``None``.
     try:
-        from .._upstream_doors import session_db_list_row, session_db_read_all, session_list_columns_sql
+        from .._upstream_doors import (
+            session_db_list_row, session_db_read_all, session_list_columns_sql, session_store_holder,
+        )
 
-        db.flush_for_read()
+        session_store_holder(db).flush_for_read()
         marks = ", ".join("?" for _ in session_ids)
         rows = session_db_read_all(
             db,
@@ -114,11 +116,11 @@ def _session_rows_by_id(db: Any, session_ids: list[str], *, project_tips: bool) 
         if project_tips:
             from persistence.sqlite.conversation._store.session_list import project_compression_tips
 
-            from .._upstream_doors import session_store_holder
-
             sessions = project_compression_tips(session_store_holder(db), sessions, False)
+        from persistence.sqlite.conversation._store.sessions import session_unread
+
         for session in sessions:
-            session["unread"] = db.session_unread(session)
+            session["unread"] = session_unread(session)
         return sessions
     except Exception:
         return None
@@ -176,7 +178,9 @@ def _history_row(
         deliveries = chat_dispatch_deliveries(session_db, session_id)
     active_session_id = session_id
     try:
-        active_session_id = session_db.resolve_resume_session_id(session_id)
+        from .._upstream_doors import session_store
+
+        active_session_id = session_store(session_db).lineage.resolve_resume_target(session_id)
     except Exception:
         pass
     try:

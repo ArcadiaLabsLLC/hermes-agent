@@ -19,6 +19,7 @@ from .text import _curate_chat_message_text
 from .vocabulary import logical_persona_chat_client_message_id, MessageRole
 from agent.redact import redact_for_egress
 from agent_runtime.relay_policy import parse_relay_sender_marker, parse_harness_delivery_marker, parse_lens_episode_marker
+from agent_runtime._upstream_doors import session_store
 
 __layer__ = "lanes"
 
@@ -45,12 +46,15 @@ def _session_turn_is_active(db, session_id: str) -> bool:
 
     Fork-owned (moved out of ``hermes_state_compression.SessionCompressionMixin``, lane
     hm-fp-shrink 2026-11-10): the lease table and its key are upstream's, read through the
-    db's own connection helpers, so the lease key spelling stays upstream's.
+    store holder's own connection helpers, so the lease key spelling stays upstream's (the
+    coordination repository's ``turn_lease_expires_at`` reads one named holder's lease only).
     """
-    with db._read_ctx() as conn:
+    from .._upstream_doors import session_store_holder, session_turn_lease_key
+
+    with session_store_holder(db)._read_ctx() as conn:
         row = conn.execute(
             "SELECT expires_at FROM session_turn_leases WHERE conversation_id = ?",
-            (db._session_turn_lease_key_on_conn(conn, session_id),),
+            (session_turn_lease_key(db, conn, session_id),),
         ).fetchone()
     return row is not None and float(row[0]) > time.time()
 
@@ -60,7 +64,7 @@ def suggestion_context(params: dict, window: int, *, now: float | None = None) -
     with operator_session_read(params) as (_, session):
         identity = inspection_identity(params, session.owner)
         db = session.db
-        tip = db.resolve_resume_session_id(params["session_id"])
+        tip = session_store(db).lineage.resolve_resume_target(params["session_id"])
         current = db.get_session(tip)
         if current is None or _session_turn_is_active(db, params["session_id"]):
             return {"identity": identity, "reason": "turn_active"}

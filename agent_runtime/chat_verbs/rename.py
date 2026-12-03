@@ -30,8 +30,10 @@ def rename_persona_chat(params: dict) -> dict:
 
 
 def _write_title(db, session_id: str, title: str) -> dict:
+    from persistence.conversation.sessions import sanitize_title
+
     try:
-        cleaned = db.sanitize_title(title)
+        cleaned = sanitize_title(title)
     except ValueError as exc:
         return {"ok": False, "error_kind": "invalid_request", "error": str(exc)}
     if cleaned is None:

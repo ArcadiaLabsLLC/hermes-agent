@@ -20,6 +20,7 @@ from agent_runtime.persona_chat_durability import (
     persona_session_db_for,
 )
 from agent_runtime.persona_chat_mints import reserve_persona_chat_mint
+from agent_runtime._upstream_doors import session_store
 from agent_runtime.persona_profile_binding import binding_index
 from agent_runtime.profile_context import active_profile_name
 from agent_runtime.workspace_scope import effective_workspace_id
@@ -44,18 +45,19 @@ def migration_target(scope, params):
 
 
 def _source_segments(service, route):
-    from hermes_state import SessionDB
+    from hermes_cli.session_export import to_legacy_export_dict
+    from persistence_assembly import open_persistence_reader
 
     path = Path(route.home) / "state.db"
     if not service.store.has_turns(route):
         return [{"id": route.native_id or route.id, "messages": [], "cwd": route.cwd}]
     if not route.native_id or not path.is_file():
         raise ConversationError(Refusal.UNAVAILABLE)
-    with closing(SessionDB(db_path=path, read_only=True)) as db:
-        exported = db.export_session_lineage(route.native_id, include_inactive=True)
-    if not exported or not exported.get("segments"):
+    with open_persistence_reader(path) as donor:
+        exported = donor.maintenance.export_session_lineage(route.native_id, include_inactive=True)
+    if exported is None or not exported.segments:
         raise ConversationError(Refusal.UNAVAILABLE)
-    return exported["segments"]
+    return to_legacy_export_dict(exported, session_id=route.native_id)["segments"]
 
 
 def _adopted_segments(segments, route, instance, owner, root, receipts):
@@ -88,7 +90,7 @@ def _adopted_model_config(row, *, selection):
     silently loses the choice. Endpoints and credentials are resolved by the
     existing provider owner, never transplanted as an execution override.
     """
-    from hermes_state import SessionDB
+    from persistence.gateway.routing import gateway_runtime
     from agent_runtime.persona_chat_session import (
         _CHAT_MODEL_OVERRIDE_CONFIG_KEY, _chat_model_override_from_config, _chat_reasoning_effort,
     )
@@ -98,10 +100,12 @@ def _adopted_model_config(row, *, selection):
     if _CHAT_MODEL_OVERRIDE_CONFIG_KEY not in config:
         raw_selection = selection.get("model_config") or {}
         chosen = json.loads(raw_selection) if isinstance(raw_selection, str) else raw_selection
-        route = SessionDB.session_gateway_runtime(selection)
+        route = gateway_runtime(chosen if isinstance(chosen, dict) else {},
+                                billing_provider=str(selection.get("billing_provider") or ""),
+                                billing_base_url=str(selection.get("billing_base_url") or ""))
         reasoning = chosen.get("reasoning_config") or {}
         candidate = {_CHAT_MODEL_OVERRIDE_CONFIG_KEY: {
-            "model": selection.get("model") or chosen.get("model"), "provider": route.get("provider"),
+            "model": selection.get("model") or chosen.get("model"), "provider": route.provider,
             "reasoning_effort": _chat_reasoning_effort(reasoning.get("effort"))
                 if isinstance(reasoning, dict) else None,
             "source": "profile_migration",
@@ -168,8 +172,8 @@ def migrate_conversation(service, scope, route, instance):
             _preserve_permission(route, instance, root)
             # A crash after the atomic import but before mark_bound reuses these
             # exact IDs; user-deleted IDs stay fenced by SessionDB itself.
-            result = db.import_sessions(adopted)
-            if not result.get("ok"):
+            result = session_store(db).maintenance.import_sessions(adopted)
+            if not result.ok:
                 raise ConversationError(Refusal.UNAVAILABLE)
             _verify_import(db, root, route, instance, scope.client)
         _verify_import(db, root, route, instance, scope.client)

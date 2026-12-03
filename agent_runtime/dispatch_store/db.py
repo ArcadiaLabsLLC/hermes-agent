@@ -63,7 +63,7 @@ def _connect() -> sqlite3.Connection:
 
 
 def _initialize_schema(conn: sqlite3.Connection) -> None:
-    from hermes_state import apply_wal_with_fallback
+    from sqlite_support import apply_wal_with_fallback
 
     apply_wal_with_fallback(conn, db_label="state.db (mission_chat_dispatches)")
     conn.execute(

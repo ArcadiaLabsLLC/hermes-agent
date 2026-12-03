@@ -85,15 +85,17 @@ def prompt_in_force(agent: Any) -> str:
     cached = getattr(agent, "_cached_system_prompt", None)
     if isinstance(cached, str) and cached:
         return cached
-    session_db = getattr(agent, "_session_db", None)
+    from ._upstream_doors import agent_session_store
+
+    store = agent_session_store(agent)
     session_id = getattr(agent, "session_id", None)
-    if session_db is None or not session_id:
+    if store is None or not session_id:
         return ""
     try:
-        row = session_db.get_session(session_id)
+        record = store.sessions.get(session_id)
     except Exception:
         return ""
-    prompt = row.get("system_prompt") if isinstance(row, dict) else None
+    prompt = record.system_prompt if record is not None else None
     return prompt if isinstance(prompt, str) else ""
 
 

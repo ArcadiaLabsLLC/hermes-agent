@@ -1,7 +1,8 @@
-"""A cheap "has this chat's native history changed?" stamp over SessionDB.
+"""A cheap "has this chat's native history changed?" stamp over the session store.
 
-A free function over upstream's ``SessionDB`` (its ``_read_ctx``, ``_execute_write``
-and ``_resume_lineage_ids``), not a mixin: ``hermes_state.py`` stays stock.
+Free functions over a session store handle (``_upstream_doors.session_store``): its
+lineage repository, and the store holder's own read and write connections
+(``_upstream_doors.session_store_holder``) for the fork-owned table below.
 
 The stamp is a fork-owned table, ``fork_session_revision``, bumped by SQLite
 triggers on every ``messages`` INSERT, UPDATE and DELETE. Messages are updated in
@@ -102,9 +103,12 @@ def _installed_epoch(conn) -> Optional[str]:
 
 def ensure_installed(db: Any) -> Optional[str]:
     """Install the table and triggers if any part is missing; return the epoch (``None``: read-only store)."""
-    with db._read_ctx() as conn:
+    from ._upstream_doors import session_store, session_store_holder
+
+    holder = session_store_holder(db)
+    with holder._read_ctx() as conn:
         epoch = _installed_epoch(conn)
-    if epoch is not None or getattr(db, "read_only", False):
+    if epoch is not None or getattr(session_store(db), "read_only", False):
         return epoch
 
     def _do(conn):
@@ -117,29 +121,29 @@ def ensure_installed(db: Any) -> Optional[str]:
         conn.execute(f"INSERT OR REPLACE INTO {EPOCH_TABLE}(singleton, epoch) VALUES (0, ?)", (fresh,))
         return fresh
 
-    return db._execute_write(_do)
+    return holder._execute_write(_do)
 
 
 def lineage_stamp(db: Any, root_session_id: str) -> Optional[LineageStamp]:
     """The chat's native tip and the revision of every session of its compression lineage.
 
-    ``None`` when the store cannot carry a stamp (read-only and not installed, or not a
-    canonical SessionDB): the caller then reads as it always did.
+    ``None`` when the store cannot carry a stamp (read-only and not installed, or no
+    session store behind ``db``): the caller then reads as it always did.
     """
-    from .chat_session_scope import is_canonical_session_persistence
+    from ._upstream_doors import is_session_store, session_store, session_store_holder
 
-    if (not is_canonical_session_persistence(db) or not callable(getattr(db, "_read_ctx", None))
-            or not callable(getattr(db, "_resume_lineage_ids", None))):
+    if not is_session_store(db):
         return None
     epoch = ensure_installed(db)
     if epoch is None:
         return None
     # Resolve the lineage FIRST and read revisions after it: a write that lands in
     # between bumps a revision this stamp then carries, never one it misses.
-    tip = db.resolve_resume_session_id(root_session_id)
-    sessions = tuple(db._resume_lineage_ids(tip))
+    lineage = session_store(db).lineage
+    tip = str(lineage.resolve_resume_target(root_session_id))
+    sessions = tuple(str(sid) for sid in lineage.resume_lineage_ids(tip))
     placeholders = ", ".join("?" for _ in sessions)
-    with db._read_ctx() as conn:
+    with session_store_holder(db)._read_ctx() as conn:
         if _installed_epoch(conn) != epoch:
             return None
         found = dict(conn.execute(
@@ -159,24 +163,26 @@ def lineage_tool_rows(db: Any, root_session_id: str, *, tool_call_id: str, field
     One query over the lineage's sessions, narrowed in SQLite to the rows that could
     match (``tool_result``: the tool rows answering that id; ``tool_input``: the
     assistant rows whose ``tool_calls`` text contains it), then deduped and decoded by
-    SessionDB's own display functions. Every display-dedupe key of those rows carries
+    the conversation store's own display functions. Every display-dedupe key of those rows carries
     the call id, so deduping the candidates alone picks the same representative the
     whole-lineage dedupe picks. The caller applies its usual matching, hidden-row
     filter and redaction — policy stays where it is. ``None``: use the full read.
     """
     if field not in ("tool_input", "tool_result") or not _PLAIN_ID.fullmatch(tool_call_id or ""):
         return None
-    needed = ("_read_ctx", "_resume_lineage_ids", "_active_clause", "_dedupe_display_generations",
-              "_row_to_message_dict", "resolve_resume_session_id")
-    if not all(callable(getattr(db, name, None)) for name in needed):
+    from ._upstream_doors import (
+        is_session_store, session_db_active_clause, session_db_display_messages, session_store, session_store_holder,
+    )
+
+    if not is_session_store(db):
         return None
-    tip = db.resolve_resume_session_id(root_session_id)
-    sessions = list(db._resume_lineage_ids(tip))
+    lineage = session_store(db).lineage
+    tip = lineage.resolve_resume_target(root_session_id)
+    sessions = [str(sid) for sid in lineage.resume_lineage_ids(tip)]
     narrow = ("role = 'tool' AND tool_call_id = ?" if field == "tool_result"
               else "role = 'assistant' AND tool_calls IS NOT NULL AND instr(tool_calls, ?) > 0")
     sql = (f"SELECT * FROM messages WHERE session_id IN ({', '.join('?' for _ in sessions)})"
-           + db._active_clause(False, True) + f" AND {narrow} ORDER BY id ASC")
-    with db._read_ctx() as conn:
+           + session_db_active_clause(False, True) + f" AND {narrow} ORDER BY id ASC")
+    with session_store_holder(db)._read_ctx() as conn:
         rows = conn.execute(sql, (*sessions, tool_call_id)).fetchall()
-    return [db._row_to_message_dict(row, warn_context="lineage_tool_rows", summary_flag=True)
-            for row in db._dedupe_display_generations(rows)]
+    return session_db_display_messages(db, rows, warn_context="lineage_tool_rows")

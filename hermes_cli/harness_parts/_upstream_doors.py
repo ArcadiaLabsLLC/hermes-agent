@@ -38,6 +38,8 @@ __all__ = [
     "format_exhausted_status",
     "load_auth_store",
     "load_openai_cls",
+    "is_session_store",
+    "session_store",
     "status_api_keys",
 ]
 
@@ -169,3 +171,19 @@ def ensure_terminal_env_bridged() -> None:
     from tools.terminal_tool import _ensure_terminal_env_bridged
 
     _ensure_terminal_env_bridged()
+
+
+def session_store(session_db: Any) -> Any:
+    """The storage interface handle behind a chat store (the ``hermes_state.SessionDB`` stand-in keeps
+    it as ``_store``): ``agent_runtime._upstream_doors.session_store``, the one reach of that private
+    attribute, so a harness part calls the repositories' verbs the stand-in no longer carries."""
+    from agent_runtime._upstream_doors import session_store as _session_store
+
+    return _session_store(session_db)
+
+
+def is_session_store(session_db: Any) -> bool:
+    """Whether :func:`session_store` reaches a store handle behind *session_db* (a fake does not)."""
+    from agent_runtime._upstream_doors import is_session_store as _is_session_store
+
+    return _is_session_store(session_db)

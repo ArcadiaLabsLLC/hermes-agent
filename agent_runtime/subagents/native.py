@@ -24,9 +24,11 @@ MAX_CHILDREN = 256
 
 
 def same_native_profile(record, parent, home):
+    from .._upstream_doors import agent_session_store, session_store_path
+
     child = record.get("agent")
-    child_db = getattr(getattr(child, "_session_db", None), "db_path", None)
-    parent_db = getattr(getattr(parent, "_session_db", None), "db_path", None)
+    child_db = session_store_path(agent_session_store(child))
+    parent_db = session_store_path(agent_session_store(parent))
     logs_dir = getattr(child, "logs_dir", None)
     return bool(child_db and parent_db and logs_dir and
                 Path(child_db).resolve() == Path(parent_db).resolve() and

@@ -1,7 +1,7 @@
 """Read existing native completion/transcript stores and saved trees, without DDL.
 
 This is a bounded read projection, never a second writer, retention policy or
-completion-delivery consumer. SessionDB supplies compression lineage.
+completion-delivery consumer. The session store supplies compression lineage.
 """
 import json
 import sqlite3
@@ -17,21 +17,24 @@ MAX_DOCUMENT = 2 * 1024 * 1024
 
 
 def owned_history_sessions(db, session_id):
-    """Compression belongs to SessionDB; delegation edges use its recorded marker.
+    """Compression belongs to the session store; delegation edges use its recorded marker.
 
     Branch/reset children have no matching _delegate_from and are never swept
     into another conversation's history merely because they share a parent.
     """
-    owned = set(db.get_compression_lineage(session_id))
+    from .._upstream_doors import session_store, session_store_path
+
+    lineage = session_store(db).lineage
+    owned = set(lineage.lineage(session_id))
     frontier = list(owned)
-    with closing(sqlite3.connect(Path(db.db_path).as_uri() + "?mode=ro", uri=True, timeout=5)) as conn:
+    with closing(sqlite3.connect(Path(session_store_path(db)).as_uri() + "?mode=ro", uri=True, timeout=5)) as conn:
         while frontier:
             placeholders = ",".join("?" for _ in frontier)
             children = conn.execute(f"""SELECT id FROM sessions WHERE
                 json_valid(model_config) AND json_extract(model_config, '$._delegate_from') IN ({placeholders})""", frontier).fetchall()
             following = set()
             for (child_id,) in children:
-                following.update(db.get_compression_lineage(child_id))
+                following.update(lineage.lineage(child_id))
             frontier = list(following - owned)
             owned.update(frontier)
             if len(owned) > 512:

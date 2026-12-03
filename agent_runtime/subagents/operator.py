@@ -4,6 +4,7 @@ from pathlib import Path
 from dataclasses import dataclass
 
 from agent_runtime import paths
+from agent_runtime._upstream_doors import agent_session_store, session_store, session_store_path
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.operator_session_inspection import operator_session_read, inspection_identity, _inspection_persona
@@ -19,15 +20,16 @@ __layer__ = "lanes"
 def _belongs(record, db, session_id, home):
     """Use the actual child's captured home and DB, never ambient profile state."""
     agent = record.get("agent")
-    db_path = getattr(getattr(agent, "_session_db", None), "db_path", None)
+    db_path = session_store_path(agent_session_store(agent))
     logs_dir = getattr(agent, "logs_dir", None)
     durable_owner = record.get("owner_agent_session_id")
     if (record.get("owner_session_record") is not None or not db_path or
             not logs_dir or not durable_owner):
         return False
-    if Path(db_path).resolve() != Path(db.db_path).resolve() or Path(logs_dir).resolve().parent != home:
+    if Path(db_path).resolve() != Path(session_store_path(db)).resolve() or Path(logs_dir).resolve().parent != home:
         return False
-    requested_tip = db.resolve_resume_session_id(session_id)
+    lineage = session_store(db).lineage
+    requested_tip = lineage.resolve_resume_target(session_id)
     if not requested_tip:
         return False
     # A helper's own helper is owned by the HELPER's session (RT-SUBAGENT-ROSTER-OMITS-HELPERS-HELPER: one
@@ -45,7 +47,7 @@ def _belongs(record, db, session_id, home):
         if row is None:
             return False
         seen.add(durable_owner)
-        if db.resolve_resume_session_id(durable_owner) == requested_tip:
+        if lineage.resolve_resume_target(durable_owner) == requested_tip:
             return True
         durable_owner = _delegated_from(row)
         if not durable_owner:
@@ -104,7 +106,7 @@ class _Owner:
         with operator_session_read(self.params) as (instance, session):
             binding = _subagent_profile_binding(instance)
             if ((binding.profile_home or session.scope.head_home).resolve() != self.home or
-                    Path(session.db.db_path).resolve() != Path(self.db.db_path).resolve()):
+                    Path(session_store_path(session.db)).resolve() != Path(session_store_path(self.db)).resolve()):
                 raise SubagentError(Refusal.WRONG_OWNER)
 
 
@@ -115,7 +117,7 @@ def _operator_owner(params, instance, session):
     # not whichever profile a different turn temporarily exports to os.environ.
     home = (binding.profile_home or session.scope.head_home).resolve()
     identity = inspection_identity(params, session.owner)
-    owner = (tuple(sorted(identity.items())), str(home), str(Path(session.db.db_path).resolve()))
+    owner = (tuple(sorted(identity.items())), str(home), str(Path(session_store_path(session.db)).resolve()))
     return binding, home, identity, owner
 
 

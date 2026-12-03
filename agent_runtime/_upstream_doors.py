@@ -67,10 +67,18 @@ __all__ = [
     "sanitize_surrogates",
     "session_async_delivery_unset",
     "session_db_list_row",
+    "session_db_active_clause",
+    "session_db_display_messages",
+    "session_db_execute_write",
     "session_db_read_all",
+    "session_db_read_ctx",
     "session_db_resume_lineage_ids",
     "is_session_store",
+    "agent_session_store",
+    "session_store",
+    "session_store_path",
     "session_store_holder",
+    "session_turn_lease_key",
     "session_list_columns_sql",
     "session_async_delivery_var",
     "session_chain_search_where",
@@ -416,12 +424,12 @@ def strip_quotes(text: str) -> str:
     return _strip_quotes(text)
 
 
-def session_store_holder(store: object):
-    """``persistence.sqlite._backend.SQLiteStore.holder`` — the SQLite holder behind a store handle
-    (``persistence_assembly.open_persistence``'s ``Persistence``, its bound ``SQLiteStore``, or the
-    ``hermes_state.SessionDB`` stand-in, which keeps its handle as ``_store``), for the fork reads and
-    writes upstream's storage interface has no verb for. Read by ``history_controls.py`` and the
-    session doors below."""
+def session_store(store: object):
+    """The storage interface handle behind *store*: ``persistence_assembly.open_persistence``'s
+    ``Persistence`` or its bound ``SQLiteStore`` as given, or the handle a ``hermes_state.SessionDB``
+    stand-in keeps as ``_store``. Its repositories (``sessions``, ``messages``, ``lineage``,
+    ``maintenance``, ``usage``, ...) carry the verbs the stand-in's retired methods did; the fork calls
+    them here instead of on the stand-in, which keeps only the plugin guide's methods."""
     from persistence.sqlite._backend import SQLiteStore
     from persistence_assembly import Persistence
 
@@ -429,6 +437,39 @@ def session_store_holder(store: object):
         store = getattr(store, "_store", None)
         if not isinstance(store, (SQLiteStore, Persistence)):
             raise RuntimeError("this needs an open session store handle")
+    return store
+
+
+def agent_session_store(agent: object):
+    """The store handle an upstream ``AIAgent`` writes through: its ``persistence`` (upstream's storage
+    interface handle), else the one behind its ``_session_db`` (a caller-supplied ``Persistence``, or a
+    ``hermes_state.SessionDB`` stand-in); ``None`` when it has neither."""
+    for candidate in (getattr(agent, "persistence", None), getattr(agent, "_session_db", None)):
+        if is_session_store(candidate):
+            return session_store(candidate)
+    return None
+
+
+def session_store_path(store: object) -> Path | None:
+    """The file holding the store behind *store* (``persistence_assembly.store_location`` of its
+    scope), the ``db_path`` the old ``SessionDB`` carried; ``None`` when no store handle is behind it
+    (a fake, ``None``) or the provider keeps no file."""
+    try:
+        handle = session_store(store)
+    except RuntimeError:
+        return None
+    from persistence_assembly import store_location
+
+    return store_location(handle.scope)
+
+
+def session_store_holder(store: object):
+    """``persistence.sqlite._backend.SQLiteStore.holder`` — the SQLite holder behind a store handle
+    (:func:`session_store`), for the fork reads and writes upstream's storage interface has no verb
+    for. Read by ``history_controls.py`` and the session doors below."""
+    from persistence_assembly import Persistence
+
+    store = session_store(store)
     if isinstance(store, Persistence):
         store = store._bound_store()
     return store.holder()
@@ -450,6 +491,50 @@ def session_db_read_all(session_db: object, sql: str, params: object = ()) -> li
     ``persona_chat_history/history_rows.py::_session_rows_by_id`` and
     ``persona_chat_history/deliveries.py::chat_dispatch_deliveries``."""
     return session_store_holder(session_db)._read_all(sql, params)
+
+
+def session_db_execute_write(session_db: object, fn, **kwargs: object):
+    """``StoreHolder._execute_write`` — upstream's one writer transaction (``BEGIN IMMEDIATE``, its
+    retry and commit), for a fork write upstream's storage interface has no verb for; *fn* gets the
+    connection and its return value is returned."""
+    return session_store_holder(session_db)._execute_write(fn, **kwargs)
+
+
+def session_db_read_ctx(session_db: object):
+    """``StoreHolder._read_ctx`` — upstream's pooled read connection as a context manager, for a fork
+    read of several statements on one snapshot."""
+    return session_store_holder(session_db)._read_ctx()
+
+
+def session_db_active_clause(include_inactive: bool, include_compacted: bool) -> str:
+    """``persistence.sqlite.conversation._store.messages._active_clause`` — the ``AND active ...``
+    predicate the store's transcript reads use for a view; read by ``session_lineage_stamp``."""
+    from persistence.sqlite.conversation._store.messages import _active_clause
+
+    return _active_clause(include_inactive, include_compacted)
+
+
+def session_db_display_messages(session_db: object, rows: list, *, warn_context: str) -> list[dict]:
+    """``_store.messages._dedupe_display_generations`` then ``_row_to_message_dict`` (summary flag
+    on) — the display read's dedupe and decode of raw ``messages`` rows; read by
+    ``session_lineage_stamp.lineage_tool_rows``."""
+    from persistence.sqlite.conversation._store.messages import (
+        _dedupe_display_generations, _row_to_message_dict,
+    )
+
+    holder = session_store_holder(session_db)
+    return [_row_to_message_dict(holder, row, warn_context=warn_context, summary_flag=True)
+            for row in _dedupe_display_generations(holder, rows)]
+
+
+def session_turn_lease_key(session_db: object, conn: object, session_id: str) -> str:
+    """``persistence.sqlite.conversation._store.compression._session_turn_lease_key_on_conn`` — the
+    ``session_turn_leases`` key of a session's conversation, read on *conn*; read by
+    ``persona_chat_history/suggestion_context.py`` (the coordination repository reads one named
+    holder's lease only)."""
+    from persistence.sqlite.conversation._store.compression import _session_turn_lease_key_on_conn
+
+    return _session_turn_lease_key_on_conn(session_store_holder(session_db), conn, session_id)
 
 
 def session_db_list_row(row: object) -> dict:

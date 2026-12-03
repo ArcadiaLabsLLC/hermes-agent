@@ -149,6 +149,7 @@ class NativeContext:
         from hermes_state import SessionDB
         from agent_runtime.chat_heads import resolve_conversation_chat_scope
         from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+        from agent_runtime._upstream_doors import session_store
         from agent_runtime.persona_chat_durability import ensure_persona_chat_session
         with self.scope():
             chat = resolve_conversation_chat_scope(session_id=member["session_id"],
@@ -170,7 +171,7 @@ class NativeContext:
                 ensure_persona_chat_session(session_db=db, session_id=member["session_id"],
                     persona_id=member["persona_id"], title=f"Discussion {run['run_id'][-8:]} · {member['handle']}",
                     required=True, client_scope=run["initial"].get("client_scope"))
-                db.set_session_hidden(member["session_id"], True)
+                session_store(db).sessions.set_hidden(member["session_id"], True)
             finally:
                 db.close()
 

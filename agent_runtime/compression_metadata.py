@@ -1,5 +1,4 @@
 """Keep persona ownership across native compression rotations."""
-import json
 
 __layer__ = "policy"
 
@@ -9,9 +8,11 @@ def child_model_config(agent):
     root_id = getattr(agent, "_persona_chat_root_session_id", None)
     if not root_id:
         return config
+    from ._upstream_doors import agent_session_store
+
     try:
-        row = agent._session_db.get_session(root_id) or {}
-        metadata = json.loads(row.get("model_config") or "{}")
+        record = agent_session_store(agent).sessions.get(root_id)
+        metadata = dict(record.model_config) if record is not None else {}
     except Exception:
         metadata = {}
     return {

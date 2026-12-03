@@ -230,7 +230,9 @@ def reset_chat_live_log_state() -> None:
 
 
 def _root_from_session_db(session_db: Any) -> Path | None:
-    raw = getattr(session_db, "db_path", None)
+    from .._upstream_doors import session_store_path
+
+    raw = session_store_path(session_db)
     if raw is None:
         return None
     try:
