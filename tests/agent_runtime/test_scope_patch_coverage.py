@@ -133,21 +133,18 @@ def _plain(offset: int, event_type: str, **payload):
 #: and the roster-scoping kwarg — left the frame with it
 #: (RT-FU-AN-AGENTS-PROMPT-DETAILS-ARE-BUILT-WHEN-ITS-PANEL-OPENS-NOT-ON-EVERY-AGENT-LIST):
 #: one agent's prompt details are built on open, reading both pointers once, outside
-#: the core. Five readers remain; four reach the core, all as pointers or per-row flags.
+#: the core. Three readers remain; two reach the core, each list reading its pointer once for its per-row flags
+#: and its top-level pointer (RT-PKG-ETERNIA-LISTS-WORKSPACES-AND-REALMS-WITH-ONE-CALL).
 _ACTIVE_ID_READERS: dict[str, str] = {
     "one agent's prompt details, built on open outside the core": (
         "active_workspace_id, active_realm_id = workspace_store.active_id(), realm_store.active_id()"
     ),
-    "per-row active flag on the workspace summaries": (
+    "the workspace list (``store.listing``): per-row active flag and the active_workspace_id pointer": (
         "active_id=self.workspace_store.active_id(),"
     ),
-    "per-row active flag on the realm summaries": (
-        "realm_summary(item, workspaces=self.workspaces, active_id=self.realm_store.active_id())"
+    "the realm list (``store.listing``): per-row active flag and the active_realm_id pointer": (
+        "realms = realm_list(self.realms, workspaces=self.workspaces, active_id=self.realm_store.active_id())"
     ),
-    "top-level active_workspace_id pointer": (
-        '"active_workspace_id": self.workspace_store.active_id(),'
-    ),
-    "top-level active_realm_id pointer": ('"active_realm_id": self.realm_store.active_id(),'),
 }
 
 #: The core readers above whose value does NOT reach the client as a pointer or as
@@ -159,7 +156,7 @@ _ACTIVE_ID_READERS: dict[str, str] = {
 _INDIRECT_READERS: frozenset[str] = frozenset()
 
 
-def test_the_snapshot_reads_the_pointers_in_exactly_five_places():
+def test_the_snapshot_reads_the_pointers_in_exactly_three_places():
     """The derivability pin. A sixth reader fails HERE, with instructions.
 
     Covering ``workspace.activated`` means claiming the ``scope`` patch says
@@ -207,10 +204,10 @@ def test_the_snapshot_reads_the_pointers_in_exactly_five_places():
         f"snapshot.py: {sorted(missing)}\nlive census: {where}"
     )
     # MUTATION: build prompt_observability in the frame again and this reddens (its readers return).
-    assert len(found) == 5, where
-    # Non-vacuity: the five are five DISTINCT lines, not one line the
+    assert len(found) == 3, where
+    # Non-vacuity: the three are three DISTINCT lines, not one line the
     # normalizer collapsed a family onto.
-    assert sum(len(numbers) for numbers in found.values()) == 5, where
+    assert sum(len(numbers) for numbers in found.values()) == 3, where
     assert _INDIRECT_READERS < set(_ACTIVE_ID_READERS)
 
 

@@ -32,6 +32,26 @@ with unsettled work or a live worker is skipped.
 consumers. Non-spatial room admission uses explicit workspace and persona-instance
 identities; spatial placement remains separate.
 
+## The frame's lists, each its own call
+
+`agent_runtime/serve_rpc/reads.py` registers four read-tier methods, no params (any param is refused
+`-32602` `invalid_params`), answered on the read lane, so Eternia reads each list without the whole
+snapshot frame (owner 2026-12-03). Each answer is built by the SAME domain function the frame's section
+calls, so its rows equal the frame's (pinned by `tests/agent_runtime/test_frame_list_reads.py`, which
+builds both from one fixture):
+
+| method | result | builder (the frame calls it too) |
+|---|---|---|
+| `runtime.persona.instance.list` | `{persona_instances: [row]}`: the frame's `persona_instances` values, in order (a list, not the id-keyed map) | `persona_assignments/roster.py::read_persona_instance_rows` |
+| `runtime.persona.list` | `{agents, available_personas}`: the frame's two keys (personas with readiness under the demand rule, then the busy instances' agent rows; the profile templates) | `persona_templates/listing.py::read_persona_list` |
+| `runtime.workspace.list` | `{workspaces, active_workspace_id}` (archived included) | `store/listing.py::read_workspace_list` |
+| `runtime.realm.list` | `{realms, active_realm_id, default_realm_id}` (archived included) | `store/listing.py::read_realm_list` |
+
+`runtime.persona.list` admits new local profiles first, at most once per discovery window, as a frame
+build does. A failed read is `handler_failed` with `error_class` only. The module imports nothing under
+`agent_runtime.snapshot` (plan [hermes-knots-and-layered-packages](planned/hermes-knots-and-layered-packages-2026-12-03.md) §4).
+A client detects each by its name in the serve manifest (`methods`, tier `read`).
+
 ## Events after a durable cursor
 
 `agent_runtime/serve_rpc/events_after.py` registers `runtime.events.after` (read tier), the

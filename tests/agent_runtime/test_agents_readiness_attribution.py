@@ -162,7 +162,6 @@ def test_a_slow_summary_lands_on_the_tool_visibility_number(one_runtime_persona)
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
         mp.setattr(template_rows, "_agent_summary", slow)
-        mp.setattr(snapshot_module.sections, "_agent_summary", slow)
         with caplog_at_info() as caplog:
             build_snapshot()
 

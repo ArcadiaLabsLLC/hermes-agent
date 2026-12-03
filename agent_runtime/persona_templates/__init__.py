@@ -11,6 +11,8 @@ module      layer   owns
 rows        stores  the ``agents[]`` / ``available_personas[]`` wire rows, the
                     profile-template memo, the profile-persona discovery tick,
                     the label sanitizers
+listing     lanes   the readiness walk (the demand rule) and the lists the frame
+                    and ``runtime.persona.list`` both answer with
 ==========  ======  ============================================================
 
 Callers import the module they need (``agent_runtime.persona_templates.rows``).
