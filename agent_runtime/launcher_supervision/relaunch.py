@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from collections.abc import Mapping, Sequence
 
 from .policy import RelaunchReason
@@ -110,22 +109,15 @@ def launcher_environ(pid: int) -> dict[str, str] | None:
 
 
 def spawn_detached(argv: Sequence[str], environ: Mapping[str, str]) -> int | None:
-    """Start ``argv`` outside this process tree with ``environ`` minus ``HERMES_*``; its pid, or ``None``."""
-    kwargs: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
-                    "env": relaunch_env(environ), "close_fds": True}
-    if sys.platform == "win32":
-        from hermes_cli._subprocess_compat import popen_breaking_away, windows_detach_flags_without_breakaway
+    """Start ``argv`` outside this process tree with ``environ`` minus ``HERMES_*``; its pid, or ``None``.
 
-        try:  # out of this tree's job when it allows breakaway, else inside it (the one spawn rule, w1118a.57 D10)
-            return popen_breaking_away(
-                lambda flags: subprocess.Popen(list(argv), creationflags=flags, **kwargs),
-                windows_detach_flags_without_breakaway(),
-            )[0].pid
-        except OSError:
-            return None
-    kwargs["start_new_session"] = True
+    Upstream's ``popen_detached`` is the one detach rule: a new session on POSIX; on Windows out of this
+    tree's job when it allows breakaway, else inside it."""
+    from hermes_cli._subprocess_compat import popen_detached
+
     try:
-        return subprocess.Popen(list(argv), **kwargs).pid
+        return popen_detached(list(argv), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, env=relaunch_env(environ), close_fds=True).pid
     except OSError:
         return None
 
