@@ -17,7 +17,7 @@
   },
   {
    "depth": 1,
-   "lines": 161,
+   "lines": 154,
    "unit": "agent_runtime/persona_chat_actor_prewarm.py|_prepare"
   },
   {
@@ -27,12 +27,12 @@
   },
   {
    "depth": 1,
-   "lines": 215,
+   "lines": 208,
    "unit": "agent_runtime/persona_profile_binding.py|rebind_persona_profile"
   },
   {
    "depth": 1,
-   "lines": 247,
+   "lines": 244,
    "unit": "agent_runtime/persona_runtime.py|GPTPersonaRuntime.mission_chat_reply"
   },
   {
@@ -72,17 +72,17 @@
   },
   {
    "depth": 4,
-   "lines": 241,
+   "lines": 236,
    "unit": "hermes_cli/harness_parts/persona/chat_delete.py|_cmd_persona_chat_delete"
   },
   {
    "depth": 4,
-   "lines": 314,
+   "lines": 258,
    "unit": "hermes_cli/harness_parts/persona/chat_open.py|_cmd_persona_instance_open_chat"
   },
   {
    "depth": 4,
-   "lines": 675,
+   "lines": 548,
    "unit": "hermes_cli/harness_parts/persona/chat_turn_message.py|_cmd_mission_chat_message"
   },
   {

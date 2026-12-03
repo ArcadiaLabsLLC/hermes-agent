@@ -74,7 +74,7 @@
    "site": "agent_runtime/observability.py|_event_display_title|ladder|kind"
   },
   {
-   "arms": 4,
+   "arms": 3,
    "site": "agent_runtime/observability.py|_safe_event_payload|isinstance|value"
   },
   {
