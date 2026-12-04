@@ -2,7 +2,7 @@
 
 import pytest
 
-from tools.file_tools import _is_blocked_device_path
+from agent.file_safety import is_blocked_device_path as _is_blocked_device_path
 from tools.file_tools_write_guards import _check_sensitive_path
 
 

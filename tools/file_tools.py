@@ -174,12 +174,6 @@ def _rewrite_v4a_patch_paths_for_host(patch: str, path_to_resolved: dict, path_t
         else f"{m.group(1)}{_res(m.group(2), entry=True)} -> {_res(m.group(3), entry=True)}", patch)
 
 
-def _is_blocked_device_path(path: str) -> bool:
-    """``agent.file_safety.is_blocked_device_path`` after ``~`` expansion (fork seam, PR #121645: the
-    authority matches every POSIX spelling through ``tools.path_identity.posix_match_forms``)."""
-    return is_blocked_device_path(_expand_tilde(path))
-
-
 def _is_blocked_device(filepath: str, base_dir: str | Path | None = None) -> bool:
     """True if the path (literal, any symlink hop, or final realpath) is a blocked device.
 
@@ -203,8 +197,8 @@ def _is_blocked_device(filepath: str, base_dir: str | Path | None = None) -> boo
             target = os.readlink(current)
         except OSError:
             break
-        # Check rooted targets before Windows drive-relative path joining hides the POSIX form.
-        if _is_blocked_device_path(target):
+        # Check rooted targets before Windows drive-relative path joining hides the POSIX form (fork, PR #121645).
+        if is_blocked_device_path(_expand_tilde(target)):
             return True
         if not os.path.isabs(target):
             target = os.path.join(os.path.dirname(current), target)
