@@ -305,6 +305,10 @@ def test_a_real_spawn_carries_the_relaunch_flag_and_no_hermes_env(tmp_path, monk
                         f"{sys.executable} -c 'import json, os, sys; json.dump([sys.argv[1:], "
                         f"sorted(k for k in os.environ if k.startswith(\"HERMES_\"))], open(\"{out}\", \"w\"))' \"$@\"\n")
     launcher.chmod(0o755)
+    # The suite's child fence (tests/_fixtures/child_lazy_install_fence.py, v0.23.6) adds the parent's
+    # lazy-install kill-switch to every rebuilt child env; lifted here so the child sees only what
+    # relaunch_env hands it (the stand-in installs nothing).
+    monkeypatch.delenv("HERMES_DISABLE_LAZY_INSTALLS", raising=False)
     pid = relaunch.spawn_detached(relaunch.relaunch_argv(str(launcher), "crashed", start_hidden=True),
                                   {**os.environ, "HERMES_HOME": str(tmp_path)})
     assert pid
