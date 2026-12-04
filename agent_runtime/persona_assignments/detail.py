@@ -75,7 +75,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> 
     found = instance_for_id(token, PersonaInstanceStore(event_log=event_log).list_all())
     if found is not None:
         # MUTATION: match the stored ``instance.id == token`` here and
-        # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (its canonical id is not found).
+        # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (asked by an alias, it answers by the alias).
         instance_id, instance = found
         persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
         detail = persona_instance_tool_detail(instance, persona, roster=ensure_persisted_personas,

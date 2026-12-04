@@ -170,7 +170,7 @@ def test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call(seeded):
     KILLING MUTATIONS (lane w1127m-hmid, each seen red): ``read_persona_instance_list`` listing each stored
     record by its own id (the aliased agents list by their aliases, Neko twice); ``_by_identity`` keeping the
     first record seen (the alias record, sorted first, answers for Neko: "Neko Lead"); the detail matching the
-    stored ``instance.id == token`` (Solo's canonical id is not found); ``persona_instance_summary`` building
+    stored ``instance.id == token`` (asked by its alias, Neko answers by the alias); ``persona_instance_summary`` building
     the address from ``instance.id`` (Solo's detail address names its alias)."""
 
     ids = _named_once(seeded)
