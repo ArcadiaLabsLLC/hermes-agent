@@ -62,7 +62,7 @@ def _corrupt_instance_rows(count: int) -> list[str]:
 
 
 def _corrupt_assignment_rows(count: int) -> list[str]:
-    directory = paths.persona_assignments_dir()
+    directory = paths.store_root() / "persona_assignments"  # the retired store a profile may still hold
     directory.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
     for index in range(count):
@@ -231,7 +231,7 @@ def test_an_undecodable_assignment_row_is_no_longer_a_retire_refusal(
 
     assert result["persona_instance_id"] == instance.id
     assert not paths.persona_instance_path(instance.id).exists()
-    directory = paths.persona_assignments_dir()
+    directory = paths.store_root() / "persona_assignments"  # the retired store a profile may still hold
     assert sorted(p.name for p in directory.glob("*.json")) == sorted(corrupt)
 
 

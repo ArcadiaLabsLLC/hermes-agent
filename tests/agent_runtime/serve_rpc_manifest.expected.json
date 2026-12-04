@@ -61,8 +61,6 @@
     "runtime.channel.message",
     "runtime.character.appearance.set",
     "runtime.character.assignment.get",
-    "runtime.character.assignment.migrate",
-    "runtime.character.assignment.preview_migration",
     "runtime.character.assignment.restore_previous",
     "runtime.character.assignment.set",
     "runtime.character.portrait",
@@ -600,12 +598,10 @@
       "expected_revision",
       "id",
       "kind",
-      "local_sources",
       "mode",
       "operation_id",
       "persona_id",
-      "portrait",
-      "source_fingerprint"
+      "portrait"
     ],
     "runtime.character.portrait": [
       "id",
@@ -1211,8 +1207,6 @@
     "runtime.channel.message": "console",
     "runtime.character.appearance.set": "console",
     "runtime.character.assignment.get": "read",
-    "runtime.character.assignment.migrate": "console",
-    "runtime.character.assignment.preview_migration": "read",
     "runtime.character.assignment.restore_previous": "console",
     "runtime.character.assignment.set": "console",
     "runtime.character.portrait": "read",

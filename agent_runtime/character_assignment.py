@@ -1,7 +1,7 @@
 """Character assignment values on existing persona/instance records.
 
 The record owns appearance, not placement, renderer or runtime activity. An
-absent record means legacy authority; inherit, unassigned and assigned are
+absent record means no choice; inherit, unassigned and assigned are
 distinct durable choices. Stores own writes; this module only validates values.
 """
 
@@ -20,7 +20,6 @@ class CharacterAssignmentReason(StrEnum):
     INVALID = "invalid_character_assignment"
     STALE = "stale_character_revision"
     CONFLICT = "character_migration_conflict"
-    MIGRATED = "character_assignment_migrated"
     UNKNOWN_VERSION = "unsupported_character_assignment_version"
 
 
@@ -102,7 +101,6 @@ class CharacterAssignmentChange:
     mode: str
     asset_reference: str | None
     operation_id: str
-    migration_receipt: dict[str, Any] | None = None
     restore_previous: bool = False
     portrait: dict[str, Any] | None = None
 
@@ -119,7 +117,7 @@ class CharacterAssignmentChange:
         previous = current.get("previous_choice") if current else None
         if self.restore_previous:
             if not isinstance(previous, dict):
-                raise CharacterAssignmentRefused(CharacterAssignmentReason.CONFLICT, "No previous record-owned choice is available. Review the retained legacy inventory instead.")
+                raise CharacterAssignmentRefused(CharacterAssignmentReason.CONFLICT, "No previous choice is available.")
             choice = {"mode": previous.get("mode"), "asset_reference": previous.get("asset_reference")}
         else:
             choice = {"mode": self.mode, "asset_reference": self.asset_reference}
@@ -144,7 +142,6 @@ class CharacterAssignmentChange:
             "operation_kind": "restore" if self.restore_previous else "set",
             "previous_choice": previous_choice,
             **({"portrait": portrait} if portrait is not None else {}),
-            "migration_receipt": deepcopy(current.get("migration_receipt") if current else self.migration_receipt),
         }
 
 
@@ -168,7 +165,7 @@ def preserve_character_assignment(model: Any, stored: dict[str, Any], change: Ch
     """Called inside the owning store's row lock before its existing write.
 
     Unrelated whole-row saves cannot mutate this field, including stale copies
-    loaded before migration. Unknown future records are retained verbatim.
+    loaded before the choice was saved. Unknown future records are retained verbatim.
     """
     current = stored.get("character_assignment") if stored else getattr(model, "character_assignment", None)
     model.character_assignment = deepcopy(current) if change is None else change.apply(

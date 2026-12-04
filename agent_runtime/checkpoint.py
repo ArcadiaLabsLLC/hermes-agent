@@ -90,7 +90,6 @@ class EntityClass:
 # discovery only surfaces the ones whose directory exists on the live root.
 ENTITY_CLASSES: tuple[EntityClass, ...] = (
     EntityClass("persona_instances", paths.persona_instances_dir),
-    EntityClass("persona_assignments", paths.persona_assignments_dir),
     EntityClass("runs", paths.runs_dir),
     EntityClass("incidents", paths.incidents_dir),
     EntityClass("workspaces", paths.workspaces_dir),

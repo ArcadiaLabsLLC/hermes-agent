@@ -11,7 +11,6 @@ import json
 
 import pytest
 
-from agent_runtime import paths
 from agent_runtime.events import EventLog
 from agent_runtime.models import AgentPersona, AgentRun
 from agent_runtime.persona_assignments import (
@@ -388,7 +387,6 @@ def test_persona_instance_create_without_display_name_refuses_and_mints_nothing(
     assert payload["ok"] is False
     assert "free-floating assignment lane is retired" in payload["error"]
     assert "mission-chat message" in payload["next_expected"]
-    assert not list(paths.persona_assignments_dir().glob("*.json"))
     assert PersonaInstanceStore().list_all() == []
     assert RunStore().list_all() == []
 
@@ -644,7 +642,6 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
     assert instance.session_id == "chat_old_123"
     assert instance.current_task_id is None
     assert instance.active_run_id is None
-    assert not list(paths.persona_assignments_dir().glob("*.json"))
     assert RunStore().list_all() == []
     assert session_db.get_session(instance.session_id) is not None
     assert session_store(session_db).sessions.get_title(instance.session_id) == f"{instance.display_name} chat"

@@ -12,7 +12,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import paths
 from agent_runtime.events import EventLog
 from agent_runtime.mission_chat_turns import mission_chat_turn_record
 from agent_runtime.persona_assignments import (
@@ -568,7 +567,6 @@ def test_snapshot_preserves_open_chat_and_emits_history(monkeypatch, isolate_age
     # The tail is gone from the frame; the eviction is flagged, never silent.
     assert pointer["messages"] == []
     assert pointer["messages_evicted"] is True
-    assert not list(paths.persona_assignments_dir().glob("*.json"))
     assert RunStore().list_all() == []
 
 

@@ -659,7 +659,6 @@ _FINGERPRINT_STORE_DIRS = (
     # "runtime_instances" left by the same rule (DC-RUNTIME-INSTANCES-DIR-RESIDUE):
     # writer-less since S53.
     "persona_instances",
-    "persona_assignments",
     "workspaces",
     "realms",
     # DELIBERATELY ABSENT: "serve_instances". Its entries appear and vanish at

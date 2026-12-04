@@ -1,13 +1,12 @@
 """Revision-checked agent character commands; independent of office/rendering.
 
-The declared method names are the capability boundary. Older runtimes continue to
-use their existing writer. Once activated, an old client receives an explicit
-refusal if it attempts to edit the legacy placement character.
+The declared method names are the capability boundary. The agent record is the one
+owner of its character: an agent with no record has none until a choice is saved.
 """
 
 from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
 from agent_runtime.character_assignment import CharacterAssignmentReason, CharacterAssignmentRefused
-from agent_runtime.character_assignment_service import preview_character_migration, read_character_assignment, restore_character_assignment, write_character_assignment
+from agent_runtime.character_assignment_service import read_character_assignment, restore_character_assignment, write_character_assignment
 from agent_runtime.errors import NotFound
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
@@ -15,12 +14,11 @@ from agent_runtime.serve_rpc.registry import method
 __layer__ = "lanes"
 
 
-def _character_response(rid, params, handler, *, migrate=False):
+def _character_response(rid, params, handler):
     if not isinstance(params, dict):
         return err(rid, ERR_INVALID_PARAMS, "An agent subject is required.")
     try:
-        result = handler(params, migrate=True) if migrate else handler(params)
-        return ok(rid, result)
+        return ok(rid, handler(params))
     except CharacterAssignmentRefused as exc:
         code = ERR_INVALID_PARAMS if exc.reason == CharacterAssignmentReason.INVALID else ERR_CONFLICT
         return err(rid, code, exc.detail, {"reason": exc.reason.value})
@@ -49,19 +47,9 @@ def _runtime_character_assignment_get(rid, params, context=None):
     return _character_response(rid, params, read_character_assignment)
 
 
-@method("runtime.character.assignment.preview_migration", tier=TIER_READ)
-def _runtime_character_assignment_preview(rid, params, context=None):
-    return _character_response(rid, params, preview_character_migration)
-
-
 @method("runtime.character.assignment.set", tier=TIER_CONSOLE)
 def _runtime_character_assignment_set(rid, params, context=None):
     return _character_response(rid, params, write_character_assignment)
-
-
-@method("runtime.character.assignment.migrate", tier=TIER_CONSOLE)
-def _runtime_character_assignment_migrate(rid, params, context=None):
-    return _character_response(rid, params, write_character_assignment, migrate=True)
 
 
 @method("runtime.character.assignment.restore_previous", tier=TIER_CONSOLE)

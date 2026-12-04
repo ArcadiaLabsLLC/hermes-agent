@@ -115,10 +115,10 @@ STORE_PLACES: dict[str, PlaceClass] = {
     # A workspace's shared Lens recipes (``lens/recipe_shelf.py``): the folder is the workspace's token and
     # each document names its workspace, so the content and rename steps carry it like any MOVES place.
     paths.LENS_RECIPES_DIRNAME: _M,
-    PARKED_DIRNAME: _P, "persona_assignments": _P, paths.CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
+    PARKED_DIRNAME: _P, paths.CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
     "workspace_chat_fold": _P, "workspace_chat_exports": _P, "persona_chat_mint_receipts": _P,
     "chat_goal_bindings": _P, "chat_goal_parks": _P, "agent_create_reservations": _P, "state.db": _P,
-    "persona_instances_archive": _H, "persona_assignments_archive": _H, "events.jsonl": _H,
+    "persona_instances_archive": _H, "events.jsonl": _H,
     "events_archive": _H, "prompt_observability": _H, "prompt_observability_archive": _H, "patch_diffs": _H,
     "patch_diffs_archive": _H, paths.DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,
     "migration_backups": _H, JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,

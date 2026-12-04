@@ -7,12 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from hermes_time import now
-
 from .character_assignment import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused, validate_character_record
-from .character_assignment_legacy import character_legacy_sources, character_migration_choice, character_source_fingerprint
 from .config.roster import ensure_persisted_personas
-from .locks import character_legacy_assignment_lock
 from .persona_assignments.store import PersonaInstanceStore
 from .store import AgentStore
 
@@ -41,42 +37,17 @@ def read_character_assignment(params: dict[str, Any]) -> dict[str, Any]:
             "revision": assignment["revision"] if assignment else 0}
 
 
-def preview_character_migration(params: dict[str, Any]) -> dict[str, Any]:
+def write_character_assignment(params: dict[str, Any], *, restore_previous: bool = False, portrait: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Save a choice against the revision the editor read; a subject with no record saves at revision 0."""
     record = _character_subject(params)
-    instance_id = record.id if params["kind"] == "instance" else None
-    with character_legacy_assignment_lock(instance_id, params["persona_id"]):
-        sources = character_legacy_sources(instance_id=instance_id, persona_id=params["persona_id"], local_sources=params.get("local_sources", []))
-        result = read_character_assignment(params)
-        return {**result, "sources": sources, "source_fingerprint": character_source_fingerprint(sources)}
-
-
-def write_character_assignment(params: dict[str, Any], *, migrate: bool = False, restore_previous: bool = False, portrait: dict[str, Any] | None = None) -> dict[str, Any]:
-    record = _character_subject(params)
-    instance_id = record.id if params["kind"] == "instance" else None
-    with character_legacy_assignment_lock(instance_id, params["persona_id"]):
-        current = read_character_assignment(params)
-        receipt = None
-        mode, asset = params.get("mode"), params.get("asset_reference")
-        if current["assignment"] is None:
-            if restore_previous:
-                raise CharacterAssignmentRefused(CharacterAssignmentReason.CONFLICT, "Legacy ownership cannot be restored by a character command.")
-            sources = character_legacy_sources(instance_id=instance_id, persona_id=params["persona_id"], local_sources=params.get("local_sources", []))
-            fingerprint = character_source_fingerprint(sources)
-            if params.get("source_fingerprint") != fingerprint:
-                raise CharacterAssignmentRefused(CharacterAssignmentReason.STALE, "Review the current migration inventory before activating record ownership.")
-            receipt = {"version": 1, "sources": sources, "source_fingerprint": fingerprint, "migrated_at": now().isoformat()}
-            if migrate:
-                mode, asset = character_migration_choice(sources, persona=instance_id is None)
-        elif migrate:
-            # Migration retries never replay a legacy choice over a later edit.
-            return current
-        change = CharacterAssignmentChange(params.get("expected_revision"), mode, asset, params.get("operation_id"), receipt, restore_previous=restore_previous, portrait=portrait)
-        if instance_id is not None:
-            saved = PersonaInstanceStore().set_character_assignment(instance_id, change)
-        else:
-            saved = AgentStore().save(record, character_change=change)
-        assignment = saved.character_assignment
-        return {"kind": params["kind"], "id": saved.id, "persona_id": params["persona_id"], "assignment": assignment, "revision": assignment["revision"]}
+    change = CharacterAssignmentChange(params.get("expected_revision"), params.get("mode"), params.get("asset_reference"),
+                                       params.get("operation_id"), restore_previous=restore_previous, portrait=portrait)
+    if params["kind"] == "instance":
+        saved = PersonaInstanceStore().set_character_assignment(record.id, change)
+    else:
+        saved = AgentStore().save(record, character_change=change)
+    assignment = saved.character_assignment
+    return {"kind": params["kind"], "id": saved.id, "persona_id": params["persona_id"], "assignment": assignment, "revision": assignment["revision"]}
 
 
 def restore_character_assignment(params: dict[str, Any]) -> dict[str, Any]:

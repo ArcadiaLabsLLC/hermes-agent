@@ -56,8 +56,7 @@ def test_stale_whole_row_saves_keep_character_choices_and_other_settings(charact
     persona, instance = character_records
     store = PersonaInstanceStore()
     stale = store.get(instance.id)
-    receipt = {"version": 1, "sources": [{"source": "office", "value": "amelia"}]}
-    picked = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, "assigned", "amelia", "pick", receipt))
+    picked = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, "assigned", "amelia", "pick"))
     stale.current_chat_goal = "Preserved goal"
     stale.skill_overrides = ["existing-skill"]
     store.update(stale)
@@ -124,7 +123,7 @@ def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
     reloaded = next(p for p in ensure_persisted_personas() if p.id == persona.id)
     assert reloaded.model == "new-model"
     assert reloaded.character_assignment["asset_reference"] == "amelia"
-    # A different editor can still hold the pre-migration config persona.
+    # A different editor can still hold an older copy of the config persona.
     # Its existing whole-record save must carry the latest assignment forward.
     persona.display_name = "Renamed from older draft"
     saved = AgentStore().save(persona)
@@ -169,19 +168,19 @@ def test_realm_adoption_preserves_local_state_and_old_peer_omission(character_re
     assert reloaded.display_name == "Peer name"
 
 
-def test_new_instance_inherits_migrated_persona_without_cutting_over_old_siblings(character_records):
+def test_new_instance_inherits_the_persona_choice_and_an_older_sibling_keeps_none(character_records):
     from dataclasses import replace
 
-    persona, legacy = character_records
+    persona, older = character_records
     store = PersonaInstanceStore()
     persona = AgentStore().save(persona, character_change=CharacterAssignmentChange(0, "assigned", "amelia", "default"))
-    created = replace(legacy, id="personainst_character_new_33445566")
+    created = replace(older, id="personainst_character_new_33445566")
     store._write(created)
     restarted = store.get(created.id)
     assert restarted.character_assignment["mode"] == "inherit"
     assert resolve_character_assignment(restarted, persona)["asset_reference"] == "amelia"
-    store.update(legacy)
-    assert store.get(legacy.id).character_assignment is None
+    store.update(older)
+    assert store.get(older.id).character_assignment is None
     persona = AgentStore().save(persona, character_change=CharacterAssignmentChange(1, "assigned", "chara:aura", "changed-default"))
     assert resolve_character_assignment(restarted, persona)["asset_reference"] == "chara:aura"
 
@@ -191,8 +190,7 @@ def test_restore_is_a_cas_revision_not_a_second_assignment_writer(character_reco
     from agent_runtime.character_assignment_service import restore_character_assignment
     persona, instance = character_records
     store = PersonaInstanceStore()
-    receipt = {"version": 1, "sources": [{"source": "client_legacy", "value": "kept"}]}
-    first = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, mode, asset, "first", receipt))
+    first = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, mode, asset, "first"))
     stale = store.get(instance.id)
     store.set_character_assignment(instance.id, CharacterAssignmentChange(1, "assigned", "new-look", "edit"))
     request = {"kind": "instance", "id": instance.id, "persona_id": persona.id,
@@ -201,7 +199,6 @@ def test_restore_is_a_cas_revision_not_a_second_assignment_writer(character_reco
     assert restored["revision"] == 3
     assert restored["assignment"]["mode"] == mode
     assert restored["assignment"]["asset_reference"] == asset
-    assert restored["assignment"]["migration_receipt"] == receipt
     assert restore_character_assignment(request) == restored
     stale.display_name = "Keep other settings"
     store.update(stale)
@@ -215,11 +212,11 @@ def test_restore_is_a_cas_revision_not_a_second_assignment_writer(character_reco
         assert resolve_character_assignment(store.get(instance.id), AgentStore().get(persona.id))["asset_reference"] == "new-persona-default"
 
 
-def test_first_migration_never_restores_ambiguous_legacy_authority(character_records):
+def test_a_first_choice_has_no_previous_choice_to_restore(character_records):
     _persona, instance = character_records
     store = PersonaInstanceStore()
     first = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, "inherit", None, "first"))
-    with pytest.raises(CharacterAssignmentRefused, match="No previous record-owned"):
+    with pytest.raises(CharacterAssignmentRefused, match="No previous choice"):
         store.set_character_assignment(instance.id, CharacterAssignmentChange(1, "inherit", None, "restore", restore_previous=True))
     assert store.get(instance.id).character_assignment == first.character_assignment
 

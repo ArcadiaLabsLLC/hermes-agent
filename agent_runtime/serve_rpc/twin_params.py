@@ -55,7 +55,7 @@ GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 PROFILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.profiles.avatar": ("profile",),
     "runtime.profiles.avatar.set": ("data_base64", "expected_handle", "profile"),
-    "runtime.character.appearance.set": ("asset_reference", "expected_revision", "id", "kind", "local_sources", "mode", "operation_id", "persona_id", "portrait", "source_fingerprint"),
+    "runtime.character.appearance.set": ("asset_reference", "expected_revision", "id", "kind", "mode", "operation_id", "persona_id", "portrait"),
     "runtime.character.portrait": ("id", "kind", "persona_id"),
 }
 

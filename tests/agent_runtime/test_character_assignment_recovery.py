@@ -1,7 +1,8 @@
-"""Reviewed reconciliation and full-store recovery retain one assignment owner.
+"""An agent's character is its record alone, and full-store recovery keeps that one owner.
 
 All writes use the normal command/store owners under the fixture's isolated root.
-Recovery exercises a stopped-store copy, never a downgrade to a legacy writer.
+An office placement or the retired assignment store is never read as a choice
+(RT-FU-HERMES-DROPS-ITS-LAST-READERS-OF-RETIRED-CHARACTER-PLACEMENTS-AND-THE-OLD-ASSIGNMENT-STORE).
 """
 
 import base64
@@ -12,7 +13,7 @@ import pytest
 
 from agent_runtime import paths
 from agent_runtime.character_assignment import CharacterAssignmentRefused, resolve_character_assignment
-from agent_runtime.character_assignment_service import preview_character_migration, write_character_assignment
+from agent_runtime.character_assignment_service import read_character_assignment, write_character_assignment
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
@@ -35,53 +36,66 @@ def recovery_subject(isolate_agent_runtime_root):
         instances.append(instance)
     workspace = WorkspaceStore().create(name="Recovery office")
     payload = {"persona_id": persona.id, "persona_instance_id": instances[0].id, "items": [
-        {"item_id": "recovery_agent_aabbccdd", "persona_id": persona.id, "kind": "agent", "position": [1, 2]},
+        {"item_id": "recovery_agent_aabbccdd", "persona_id": persona.id, "kind": "agent", "position": [1, 2],
+         "pet_slug": "office-pet"},
     ]}
     actor = OfficeStore().upsert_actor(workspace.id, payload)
     return persona, instances, workspace.id, actor, payload
 
 
-def _reviewed_choice(subject, mode, asset=None, *, operation="reviewed", sources=None):
-    request = {**subject, "local_sources": sources or []}
-    preview = preview_character_migration(request)
-    return {**request, "expected_revision": preview["revision"],
-        "source_fingerprint": preview["source_fingerprint"], "operation_id": operation,
-        "mode": mode, "asset_reference": asset}
+def _choice(subject, mode, asset=None, *, operation="chosen"):
+    return {**subject, "expected_revision": read_character_assignment(subject)["revision"],
+        "operation_id": operation, "mode": mode, "asset_reference": asset}
 
 
-def test_reviewed_inheritance_keeps_unverified_history_and_sibling(recovery_subject):
-    persona, instances, workspace, actor, _ = recovery_subject
+def _rpc(method, params):
+    return handle_request({"jsonrpc": "2.0", "id": method, "method": method, "params": params})
+
+
+def test_an_old_placement_is_no_choice_and_the_first_pick_saves_at_revision_one(recovery_subject):
+    """The consumer is the character editor: it reads the record, then saves at the revision it read.
+
+    Mutations: refuse a first write that carries no inventory fingerprint (``write_character_assignment``) -> the
+    first ``set`` is refused, red; refuse an office write that changes an item's character (``upsert_actor_outcome``)
+    -> the office edit raises, red.
+    """
+    persona, instances, workspace, actor, payload = recovery_subject
     subject = {"kind": "instance", "id": instances[0].id, "persona_id": persona.id}
     actor_path = paths.office_actor_path(workspace, actor.actor_key)
     original = actor_path.read_bytes()
-    # An office placement from before the agent record is no assignment: the instance reads none (no
-    # start-time migration moves it, RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS).
-    assert PersonaInstanceStore().get(subject["id"]).character_assignment is None
-    # A concrete reviewed choice, not a guessed relationship between artworks.
-    local = [{"scope": "view:legacy-persona-default", "value": "original-pet"}]
-    request = _reviewed_choice(subject, "inherit", sources=local)
-    ack = write_character_assignment(request)
-    assert write_character_assignment(request) == ack
-    receipt = ack["assignment"]["migration_receipt"]
-    assert receipt["source_fingerprint"] == request["source_fingerprint"]
-    assert {source["value"] for source in receipt["sources"]} == {None, "original-pet"}
-    default_subject = {"kind": "persona", "id": persona.id, "persona_id": persona.id}
-    for asset in ("original-pet", "chara:aura"):
-        write_character_assignment(_reviewed_choice(default_subject, "assigned", asset, operation=asset))
-        inherited = PersonaInstanceStore().get(subject["id"])
-        assert resolve_character_assignment(inherited, AgentStore().get(persona.id))["asset_reference"] == asset
-        assert inherited.character_assignment["migration_receipt"] == receipt
-    assert PersonaInstanceStore().get(instances[1].id).character_assignment is None
+    retired = paths.store_root() / "persona_assignments"  # a profile may still hold the retired store
+    retired.mkdir(parents=True, exist_ok=True)
+    (retired / "assign_old.json").write_text(
+        '{"persona_instance_id": "%s", "pet_slug": "retired-pet"}' % subject["id"], encoding="utf-8")
+    assert OfficeStore().get_actor(workspace, actor.actor_key).items[0].pet_slug == "office-pet"  # positive control
+
+    read = _rpc("runtime.character.assignment.get", subject)["result"]
+    assert (read["assignment"], read["revision"]) == (None, 0)
+    saved = _rpc("runtime.character.assignment.set", {**subject, "expected_revision": 0,
+        "operation_id": "first", "mode": "assigned", "asset_reference": "picked-pet"})["result"]
+    assert saved["revision"] == 1
+    assert saved["assignment"]["asset_reference"] == "picked-pet"
     assert actor_path.read_bytes() == original
+    assert PersonaInstanceStore().get(instances[1].id).character_assignment is None
+
+    # Break matrix: a stale editor is refused.
+    stale = _rpc("runtime.character.assignment.set", {**subject, "expected_revision": 0,
+        "operation_id": "stale", "mode": "assigned", "asset_reference": "other"})
+    assert stale["error"]["data"]["reason"] == "stale_character_revision"
+    # An office edit of the placement's character is only office data now: accepted, the record unchanged.
+    moved = copy.deepcopy(payload)
+    moved["items"][0]["pet_slug"] = "office-edit"
+    OfficeStore().upsert_actor(workspace, moved, expect_revision=actor.revision)
+    assert PersonaInstanceStore().get(subject["id"]).character_assignment == saved["assignment"]
 
 
 @pytest.mark.parametrize("mode, asset", [("inherit", None), ("unassigned", None), ("assigned", "existing-pet")])
-def test_record_aware_recovery_preserves_choices_receipts_and_settings(recovery_subject, tmp_path, monkeypatch, mode, asset):
-    persona, instances, workspace, actor, payload = recovery_subject
+def test_record_aware_recovery_preserves_choices_and_settings(recovery_subject, tmp_path, monkeypatch, mode, asset):
+    persona, instances, _workspace, _actor, _payload = recovery_subject
     subject = {"kind": "instance", "id": instances[0].id, "persona_id": persona.id}
     default_subject = {"kind": "persona", "id": persona.id, "persona_id": persona.id}
-    write_character_assignment(_reviewed_choice(default_subject, "assigned", "persona-pet"))
-    request = _reviewed_choice(subject, mode, asset)
+    write_character_assignment(_choice(default_subject, "assigned", "persona-pet"))
+    request = _choice(subject, mode, asset)
     ack = write_character_assignment(request)
     root = paths.store_root()
     assert root.is_relative_to(tmp_path)
@@ -93,7 +107,7 @@ def test_record_aware_recovery_preserves_choices_receipts_and_settings(recovery_
     portrait_bytes = b"\x89PNG\r\n\x1a\nexisting custom portrait: keep independent of character"
     portrait.write_bytes(portrait_bytes)
     # This is a quiescent full-store recovery checkpoint, AFTER acknowledged edits.
-    # Restoring a pre-migration backup would discard those edits and is not tested
+    # Restoring an older backup would discard those edits and is not tested
     # or advertised as safe rollback.
     checkpoint = tmp_path / "recovery-checkpoint"
     shutil.copytree(root, checkpoint)
@@ -122,11 +136,3 @@ def test_record_aware_recovery_preserves_choices_receipts_and_settings(recovery_
         "params": {"profile": "existing-profile"}})["result"]
     assert portrait_reply["ok"] is True
     assert base64.b64decode(portrait_reply["data_base64"]) == portrait_bytes
-    # Old-client placement movement is allowed; its character writer is fenced.
-    moved = copy.deepcopy(payload)
-    moved["items"][0]["position"] = [3, 4]
-    current = OfficeStore().upsert_actor(workspace, moved, expect_revision=actor.revision)
-    moved["items"][0]["pet_slug"] = "wrong"
-    with pytest.raises(CharacterAssignmentRefused, match="agent record"):
-        OfficeStore().upsert_actor(workspace, moved, expect_revision=current.revision)
-    assert PersonaInstanceStore().get(subject["id"]).character_assignment == ack["assignment"]

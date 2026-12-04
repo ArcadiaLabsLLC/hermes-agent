@@ -48,10 +48,6 @@ def persona_chat_moves_path() -> Path:
     return store_root() / "persona_chat_moves.json"
 
 
-def persona_assignments_dir() -> Path:
-    return store_root() / "persona_assignments"
-
-
 def persona_chat_mint_receipts_dir() -> Path:
     """Durable idempotency receipts for server-minted persona chat roots."""
     return store_root() / "persona_chat_mint_receipts"
