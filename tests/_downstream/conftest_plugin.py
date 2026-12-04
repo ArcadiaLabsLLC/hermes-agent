@@ -574,6 +574,33 @@ def _isolate_hermes_shim_dir(tmp_path, monkeypatch, _hermetic_environment):
 
 
 
+#: Opt-in marker: the fork's real line-ending pre-read runs (its own control file carries it).
+REAL_LINE_ENDING_READ_MARK = "real_line_ending_read"
+
+
+@pytest.fixture(autouse=True)
+def _neutralize_git_line_ending_read(request, monkeypatch):
+    """Skip the fork's ``git config`` line-ending pre-read in ``noninteractive_git_env()``.
+
+    The fork half of upstream's ``_neutralize_git_safe_directory_read`` (``tests/conftest.py``):
+    the fork's seam (``hermes_cli.git_line_endings.user_line_ending_overrides``) asks upstream's
+    git resolver and spawns ``git config`` once per config state, and upstream tests that fake
+    ``subprocess.run``/``Popen`` or ``shutil.which`` with a fixed sequence trip on it
+    (FH-FU-UPSTREAM-TESTS-THAT-FAKE-GIT-RUN-AGAIN-BESIDE-THE-FORKS-LINE-ENDING-PROBE). ``_read``
+    holds both the probe and the spawn; the per-environment ``_cache`` is a fresh dict for the test,
+    so no answer crosses into or out of it. Tests of the read itself opt in with
+    ``@pytest.mark.real_line_ending_read``.
+    """
+    if request.node.get_closest_marker(REAL_LINE_ENDING_READ_MARK):
+        return
+    try:
+        from hermes_cli import git_line_endings
+    except Exception:
+        return
+    monkeypatch.setattr(git_line_endings, "_cache", {})
+    monkeypatch.setattr(git_line_endings, "_read", lambda env: [])
+
+
 @pytest.fixture(autouse=True)
 def _neutralize_claude_code_credentials_file(request, monkeypatch, _hermetic_environment):
     """Keep the suite off Claude Code's real ``~/.claude/.credentials.json``.
@@ -953,6 +980,11 @@ def pytest_configure(config):  # pytest hook
             config.option.timeout = FORK_TEST_TIMEOUT_SECONDS
         if getattr(config.option, "timeout_method", None) is None:
             config.option.timeout_method = FORK_TEST_TIMEOUT_METHOD
+    config.addinivalue_line(
+        "markers",
+        f"{REAL_LINE_ENDING_READ_MARK}: run the fork's real line-ending `git config` pre-read in "
+        "noninteractive_git_env (hermes_cli/git_line_endings.py), beside upstream's real_safe_directory",
+    )
     config.addinivalue_line(
         "markers",
         "real_venv_pip: opt out of the autouse stub that replaces "

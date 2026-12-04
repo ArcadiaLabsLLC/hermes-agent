@@ -590,3 +590,24 @@ def test_a_git_spawn_resolves_pms_git_once_per_process(monkeypatch, tmp_path):
     assert len(resolves) == 1, resolves
     for base, answer in zip(bases, answers):
         assert answer == real(dict(base))
+
+
+def test_the_forks_line_ending_pre_read_spawns_nothing(monkeypatch):
+    """``tests/_downstream/conftest_plugin.py::_neutralize_git_line_ending_read``: an unmarked test's
+    ``noninteractive_git_env()`` runs no ``git config`` line-ending read and asks no git resolver, as
+    upstream's conftest does for its own ``safe.directory`` pre-read, so an upstream test that fakes git
+    or ``shutil.which`` sees only the calls it planned. Mutation: drop the fixture's ``_read`` patch →
+    the spawn reaches the planted ``subprocess.run`` and this reds."""
+    import shutil
+    import subprocess
+
+    from hermes_cli._subprocess_compat import noninteractive_git_env
+
+    def spawned(*args, **kwargs):
+        raise AssertionError(f"the line-ending pre-read ran: {args!r}")
+
+    monkeypatch.setattr(subprocess, "run", spawned)
+    monkeypatch.setattr(shutil, "which", spawned)
+    pairs = {(env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"])
+             for env in [noninteractive_git_env()] for i in range(int(env.get("GIT_CONFIG_COUNT", "0")))}
+    assert not {key for key, _ in pairs} & {"core.autocrlf", "core.eol"}

@@ -774,26 +774,6 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         )
         for case in ("clarify-toolsets1", "delegate_task-toolsets2")
     },
-    # noninteractive_git_env's r-plugins seam reads the user's line endings with one cached
-    # ``git config`` spawn, which the test's patched Popen answers as its fake git.
-    "tests/test_windows_subprocess_no_window_flags.py::"
-    "test_bounded_git_probe_nonzero_returncode_returns_empty": (
-        _fork_replaces(
-            "hermes_cli.git_line_endings.user_line_ending_overrides (a cached `git config` spawn)",
-            "tests/hermes_cli/test_git_line_endings_downstream.py",
-        ),
-    ),
-    # Since v0.23.6 the same seam first asks upstream's git resolver whether the PATH's git may
-    # run (the macOS CLT stub), which calls ``shutil.which(name, path=...)``; this test replaces
-    # the process-wide ``shutil.which`` with a one-argument lambda, so the resolver's call raises.
-    # Upstream's own pre-read is neutralised for every test by ``tests/conftest.py``; the fork's is not.
-    "tests/hermes_cli/test_mcp_catalog.py::TestGitInstallShaRef::test_sha_ref_skips_branch_attempt": (
-        _fork_replaces(
-            "hermes_cli.git_line_endings.user_line_ending_overrides (a git-resolver probe, then a cached "
-            "`git config` spawn)",
-            "tests/hermes_cli/test_git_line_endings_downstream.py",
-        ),
-    ),
     "tests/gateway/test_multiplex_cold_profile_sidebar_mutation.py::"
     "test_cold_profile_archive_unarchive_while_another_profile_is_attached": (
         pytest.mark.xfail(reason=_FORK_LIVE_GUARD_ENSURE, strict=True),

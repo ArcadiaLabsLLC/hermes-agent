@@ -16,6 +16,10 @@ import pytest
 from hermes_cli import git_line_endings
 from hermes_cli._subprocess_compat import noninteractive_git_env
 
+# The read under test runs for real here; every other test has it neutralised
+# (tests/_downstream/conftest_plugin.py::_neutralize_git_line_ending_read).
+pytestmark = pytest.mark.real_line_ending_read
+
 
 def _config(path, body):
     path.write_text(body, encoding="utf-8")
