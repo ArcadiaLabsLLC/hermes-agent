@@ -11,6 +11,10 @@ tags: [queue, program/mission-control, runtime]
 
 
 
+## Filed on arrival — 2026-12-04 (Eternia lane w1127m-teampanel4: the Team panel's placements read; waits for a review batch)
+
+- **`RT-FU-EVERY-AGENT-CALL-NAMES-AN-AGENT-BY-THE-SAME-ID` — An agent hermes has re-keyed is named by the same id in the profile list's placements, the workspace's agent list and its detail, so Eternia's Team panel finds it and never counts it as hidden** · group: runtime-followups · from: `TASK-RUNTIME-FOLLOWUPS` (filed 2026-12-04 by Eternia lane w1127m-teampanel4, wave w1127m, at the coordinator's word) · read in code 2026-12-04 at hermes `49170f1ecc`, not run: `runtime.persona.list` names each placement and unlisted instance by its CANONICAL id (`agent_runtime/persona_templates/listing.py` `profile_placements`, through `resolve_persona_instance_ids`), while `runtime.persona.instance.list` and `runtime.persona.instance.detail` use the STORED id (`agent_runtime/persona_assignments/summary.py` row `persona_instance_id: instance.id`; `agent_runtime/persona_assignments/roster.py` `read_persona_instance` matches `item.id == instance_id`); so for an agent whose stored id has an alias, Eternia's Roster (listed by stored id) and its drop accounting (placements by canonical id) disagree, and a Local row's agent, asked by its placement's canonical id, is not found by the detail call; guessed, not seen: no aliased agent was on the QA runtime · architecture: the three calls name an agent one way, the canonical id (the identity lookup's), and the detail call also answers an asked alias; Eternia joins no aliases (`EterniaLauncher` `packages/agents/eternia_agent_identity/lib/src/team/mission_agent_catalog.dart`) and adds no workaround · mandate: `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` (the calls Eternia reads instead of the frame) · done when: a re-keyed agent reads by one id in all three calls, and its detail answers for that id (killing mutation named) · size: S · READY 2026-12-04
+
 ## Filed on arrival — 2026-12-04 (Eternia lane w1127m-breakdown2: a custom-provider model's window never reaches the context budget; waits for a review batch)
 
 
