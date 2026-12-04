@@ -18,7 +18,7 @@ from tests.gateway.test_hosted_rooms import (  # upstream names the moved tests 
     _append,
     _create,
     _disband,
-    handle_fixture,  # noqa: F401 - the ``handle`` fixture
+    handle_fixture,
 )
 
 P = "profile"
@@ -77,7 +77,6 @@ def _fill(handle, room_id, *, text="x" * 2000, now=11):
 
 
 def test_pinned_history_is_exempt_from_the_age_sweep(handle, tmp_path):
-    db = tmp_path / "state.db"
     h = handle
     for room_id in ("room-pinned", "room-plain"):
         _create(h, room_id)
@@ -102,7 +101,6 @@ def test_pinned_history_is_exempt_from_the_age_sweep(handle, tmp_path):
 
 @pytest.mark.parametrize("pinned", [False, True])
 def test_pinned_tombstones_take_no_stock_tombstone_slot(handle, tmp_path, monkeypatch, pinned):
-    db = tmp_path / "state.db"
     h = handle
     monkeypatch.setattr(backend_rooms, "MAX_DISBANDED_ROOM_TOMBSTONES", 1)
     for room_id in ("room-plain", "room-kept"):

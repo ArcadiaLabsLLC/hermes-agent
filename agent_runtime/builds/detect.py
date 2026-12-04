@@ -328,7 +328,7 @@ def warm_detection() -> None:
     """
 
     try:
-        import psutil  # noqa: F401  # the phone profile omits it
+        import psutil  # the phone profile omits it
 
         from gateway.status import get_process_start_time
     except ImportError:
@@ -350,7 +350,7 @@ def scan(*, now: float, census: Any, owned: set[int], table: Iterable[Any] | Non
     if table is None:
         try:
             warm_detection()  # one-time imports: paid before the budget's clock starts, never inside it
-        except Exception:  # noqa: S110 - the walk below meets the same failure and types it scan_failed
+        except Exception:
             pass
     scanner = _Scanner(result, now=now, bound=list(census.bound), owned=owned, clock=clock, budget_ms=budget_ms)
     try:
@@ -460,7 +460,7 @@ class _SnapshotProcess(_PsutilProcess):
     snapshot, never through ``psutil.Process.parents()``, which names each ancestor the slow way.
     """
 
-    def __init__(self, pid: int, name: str, snapshot: "WindowsSnapshot", psutil: Any) -> None:
+    def __init__(self, pid: int, name: str, snapshot: WindowsSnapshot, psutil: Any) -> None:
         self.pid, self.name, self._snapshot, self._psutil, self._held = pid, name, snapshot, psutil, None
 
     @property

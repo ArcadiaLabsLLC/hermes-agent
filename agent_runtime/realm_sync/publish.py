@@ -72,7 +72,6 @@ __all__ = [
     "_publish_accounting",
     "_published_artifacts_differ",
     "_published_row",
-    "publish_set_changes",
     "_record_board_baseline",
     "_record_flow_graph_baseline",
     "_record_level_baseline",
@@ -85,6 +84,7 @@ __all__ = [
     "_record_skill_publish_baseline",
     "_stage_commit_and_push",
     "publish_realm_sync",
+    "publish_set_changes",
 ]
 
 #: The trailer naming who published a realm-sync commit: the member's Eternia public id.

@@ -89,7 +89,6 @@ class _MissingPackage:
     def find_spec(self, name, path=None, target=None):
         if name == self.target:
             raise ModuleNotFoundError(f"No module named {self.package!r}", name=self.package)
-        return None
 
 
 def test_a_seed_missing_a_package_names_the_package_not_the_build(base: Path, capsys, monkeypatch):

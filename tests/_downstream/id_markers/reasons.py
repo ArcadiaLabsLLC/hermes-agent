@@ -257,7 +257,7 @@ class _GitSpellsUtcAsOffset:
     throwaway repository, its ``%cI`` read back. Memoized; run only when a marked test is set up.
     """
 
-    _answer: "bool | None" = None
+    _answer: bool | None = None
 
     def __bool__(self) -> bool:
         if self._answer is None:

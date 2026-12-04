@@ -26,8 +26,8 @@ from datetime import timedelta
 
 import pytest
 
-from test_lens_act import _act, _actions, hooks  # noqa: F401  (hooks: fixture)
-from test_lens_exit_door import T0, _armed, _episode, _rpc, door  # noqa: F401  (door: fixture)
+from test_lens_act import _act, _actions, hooks
+from test_lens_exit_door import T0, _armed, _episode, _rpc, door
 
 from agent_runtime.lens.trigger import LensForge
 

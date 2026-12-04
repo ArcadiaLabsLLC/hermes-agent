@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     from agent_runtime.plugin_uses import PLUGIN_USES_PATH, PLUGIN_USES_SCHEMA_VERSION
 
     try:
-        committed = json.loads(PLUGIN_USES_PATH.read_text(encoding="utf-8")).get("plugins") or {}
+        committed = json.loads(PLUGIN_USES_PATH.read_text(encoding="utf-8-sig")).get("plugins") or {}
     except (OSError, ValueError):
         committed = {}
     with tempfile.TemporaryDirectory(prefix="plugin-uses-") as tmp:

@@ -640,7 +640,7 @@ def test_pull_skips_an_installer_owned_tombstone_with_a_warning(tmp_path):
     from agent_runtime.models import SkillTombstone
     from hermes_time import now
 
-    slug = sorted(CANONICAL_SHARED_SKILL_IDS)[0]
+    slug = min(CANONICAL_SHARED_SKILL_IDS)
     realm, _repo = _local_realm(tmp_path)
     _seed_canonical(slug, body="# Installer owned\n")
     item = RealmStore().get(realm.id)

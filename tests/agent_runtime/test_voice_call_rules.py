@@ -148,7 +148,7 @@ def test_a_phone_without_the_speech_service_still_answers(monkeypatch):
 
     import hermes_cli.config
 
-    monkeypatch.setattr(hermes_cli.config, "load_config_readonly", lambda: {})
+    monkeypatch.setattr(hermes_cli.config, "load_config_readonly", dict)
     monkeypatch.setitem(sys.modules, "agent_runtime.speech_service", None)  # import -> ImportError
     frame = handle_request({"jsonrpc": "2.0", "id": 9, "method": "runtime.speech.call_settings", "params": {}},
                            RpcContext(connection_key="conn-a", transport="socket"))

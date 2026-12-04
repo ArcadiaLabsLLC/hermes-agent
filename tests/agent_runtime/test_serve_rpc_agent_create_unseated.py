@@ -25,7 +25,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import serve_rpc
-from tests.agent_runtime.test_serve_rpc_agent_create import (  # noqa: F401  (fixture)
+from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
     qa_persona,
 )
@@ -254,7 +254,7 @@ def test_the_cli_create_flags_lower_to_the_one_sequence(monkeypatch, capsys, fla
     ``PersonaInstanceStore().add_instance`` in ``_cmd_persona_instance_create`` -> the
     ``add_instance`` case reds (the sequence is never asked)."""
 
-    import agent_runtime.agent_create as agent_create
+    from agent_runtime import agent_create
     from agent_runtime.agent_create.outcome import AgentCreateOutcome
     from hermes_cli.harness_parts.persona import lifecycle_commands
 

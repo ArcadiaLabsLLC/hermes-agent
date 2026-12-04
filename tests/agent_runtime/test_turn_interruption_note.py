@@ -25,8 +25,8 @@ from agent_runtime.persona_runtime import GPTPersonaRuntime
 from agent_runtime.surface_prompt_note import NOTE_OPEN
 from agent_runtime.turn_interruption_note import with_interruption_note
 from tests.agent_runtime.persona_samples import sample_personas
-from tests.agent_runtime.test_chat_turn_redo import _send, lane  # noqa: F401  (the production-lane fixture)
-from tests.agent_runtime.test_surface_prompt_note import SESSION, UpstreamShapedRunner, db  # noqa: F401
+from tests.agent_runtime.test_chat_turn_redo import _send, lane
+from tests.agent_runtime.test_surface_prompt_note import SESSION, UpstreamShapedRunner, db
 from speech.synthesis.streaming import SPEECH_INTERRUPTED_NOTE
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -62,7 +62,7 @@ def test_the_turn_parser_reads_what_the_send_lowers_and_the_serve_route_forwards
 
 
 @pytest.mark.parametrize("interrupted", [True, False])
-def test_the_production_turn_hands_interrupted_to_the_runtime(lane, capsys, isolate_agent_runtime_root,  # noqa: F811
+def test_the_production_turn_hands_interrupted_to_the_runtime(lane, capsys, isolate_agent_runtime_root,
                                                               interrupted):
     code, _answer = _send(lane, capsys, "cm-1", interrupted=interrupted)
     assert code == 0, _answer
@@ -82,13 +82,13 @@ def test_a_send_queued_behind_a_busy_chat_keeps_the_flag():
     assert _turn_args(entry, stream=False).interrupted is True
 
 
-def test_a_send_that_never_heard_of_the_flag_is_not_interrupted(lane, capsys, isolate_agent_runtime_root):  # noqa: F811
+def test_a_send_that_never_heard_of_the_flag_is_not_interrupted(lane, capsys, isolate_agent_runtime_root):
     code, _answer = _send(lane, capsys, "cm-1")
     assert code == 0, _answer
     assert lane.calls[-1]["interrupted"] is False
 
 
-def _chat(db, turns: list[dict]) -> list[str]:  # noqa: F811
+def _chat(db, turns: list[dict]) -> list[str]:
     """A persona chat turn by turn; each turn's model-bound user text as upstream builds it."""
     runner = UpstreamShapedRunner(db)
     runtime = GPTPersonaRuntime(default_provider="openai-codex", default_model="gpt-5.5", agent_runner=runner)
@@ -107,7 +107,7 @@ def _chat(db, turns: list[dict]) -> list[str]:  # noqa: F811
     return [turn["user"] for turn in runner.turns]
 
 
-def test_the_interrupting_turn_tells_the_model_and_no_other_turn_does(db):  # noqa: F811
+def test_the_interrupting_turn_tells_the_model_and_no_other_turn_does(db):
     users = _chat(db, [{}, {"interrupted": True}, {}])
     assert SPEECH_INTERRUPTED_NOTE not in users[0]
     assert users[1].index("request 2") < users[1].index(SPEECH_INTERRUPTED_NOTE)
@@ -115,13 +115,13 @@ def test_the_interrupting_turn_tells_the_model_and_no_other_turn_does(db):  # no
     assert SPEECH_INTERRUPTED_NOTE not in users[2]
 
 
-def test_a_first_turn_can_be_interrupting_too(db):  # noqa: F811
+def test_a_first_turn_can_be_interrupting_too(db):
     """No history means no surface note, but a call's first reply can still be talked over."""
     users = _chat(db, [{"interrupted": True}])
     assert SPEECH_INTERRUPTED_NOTE in users[0]
 
 
-def test_the_interruption_note_comes_before_a_surface_note_on_the_same_turn(db):  # noqa: F811
+def test_the_interruption_note_comes_before_a_surface_note_on_the_same_turn(db):
     users = _chat(db, [{"surface": "draft-1"}, {"surface": "draft-2", "interrupted": True}])
     assert NOTE_OPEN in users[1]
     assert users[1].index(SPEECH_INTERRUPTED_NOTE) < users[1].index(NOTE_OPEN)

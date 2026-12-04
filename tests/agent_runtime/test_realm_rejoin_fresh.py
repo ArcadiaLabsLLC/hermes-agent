@@ -215,7 +215,7 @@ def test_a_member_who_never_left_is_adopted_as_before(tmp_path, monkeypatch):
 def test_a_leave_with_nothing_running_takes_its_own_ids_at_once(tmp_path, reason):
     """Mutation: drop the ``run_owed_rekeys`` call from the leave -> ``rekey`` is ``owed`` with nothing
     running, red."""
-    realm, first, _second, _extra, _head = _left_realm(tmp_path)
+    _realm, _first, _second, _extra, _head = _left_realm(tmp_path)
     run_owed_rekeys(RekeyTrigger.IDLE)
     other = RealmStore().create(name="Other", server_id="srv_other", realm_id="realm_other")
     WorkspaceStore().create(name="Theirs", realm_id=other.id, workspace_id="ws_theirs")

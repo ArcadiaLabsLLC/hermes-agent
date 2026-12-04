@@ -26,12 +26,12 @@ from tests.agent_runtime.test_resident_core_equals_rebuild import (
     _differing_sections,
     _next_content,
     _stream,
-    patches_on,  # noqa: F401 -- the fixture, re-used
+    patches_on,
 )
 
 
 @pytest.fixture
-def no_full_build(patches_on, isolate_agent_runtime_root, monkeypatch):  # noqa: F811
+def no_full_build(patches_on, isolate_agent_runtime_root, monkeypatch):
     mint_free_floating("profile:reviewer")
     seed_workspace_record("ws_sections_a")
     seed_workspace_record("ws_sections_b")

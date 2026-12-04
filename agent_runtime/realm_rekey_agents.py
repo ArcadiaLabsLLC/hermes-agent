@@ -75,7 +75,7 @@ def agents_of(realm_id: str, workspace_ids: set[str]) -> dict[str, str]:
 
 
 def _placement(agent_id: str) -> str:
-    return agent_id[len(PERSONA_INSTANCE_ID_PREFIX):] if agent_id.startswith(PERSONA_INSTANCE_ID_PREFIX) else agent_id
+    return agent_id.removeprefix(PERSONA_INSTANCE_ID_PREFIX)
 
 
 def agent_forms(agents: dict[str, str]) -> dict[str, str]:

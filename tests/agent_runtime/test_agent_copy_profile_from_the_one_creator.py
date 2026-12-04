@@ -50,7 +50,7 @@ def hooks(monkeypatch):
     """The creator's two outward notices, recorded instead of sent."""
 
     import hermes_cli.profile_memory_config as memory_config
-    import hermes_cli.profiles as profiles
+    from hermes_cli import profiles
 
     calls: list[tuple[str, object]] = []
     monkeypatch.setattr(memory_config, "notify_memory_provider", lambda home, call: calls.append(("memory", Path(home))))

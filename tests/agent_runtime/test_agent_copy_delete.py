@@ -24,7 +24,7 @@ from agent_runtime.store import AgentStore, RealmStore
 from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
-    qa_persona,  # noqa: F401 — the fixture, re-exported for this file
+    qa_persona,
 )
 
 

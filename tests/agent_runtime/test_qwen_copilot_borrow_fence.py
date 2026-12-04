@@ -114,7 +114,7 @@ def test_copilot_acp_reads_not_connected_on_its_cli_login(home, monkeypatch):
     """Upstream reads an ACP provider signed in when its CLI resolves (the CLI owns its own login). Fenced,
     Copilot ACP is connected only through its pool. Mutation: answer None for a non-Anthropic fenced
     provider in ``account_signed_in`` -> the fenced assertion reds."""
-    import hermes_cli.auth as auth
+    from hermes_cli import auth
     from agent_runtime.provider_account import _signed_in
 
     monkeypatch.setattr(auth, "get_auth_status", lambda provider=None: {"logged_in": True, "auth_verified": True})

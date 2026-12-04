@@ -155,7 +155,7 @@ class _FakePsutil:
     def __init__(self, procs, created):
         self.procs, self.created, self.opened = procs, created, []
 
-    def Process(self, pid):  # noqa: N802 - psutil's name
+    def Process(self, pid):
         self.opened.append(pid)
         if pid not in self.created:
             raise ProcessLookupError(pid)

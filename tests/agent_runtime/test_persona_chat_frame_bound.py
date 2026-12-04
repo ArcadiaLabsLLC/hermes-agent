@@ -17,7 +17,7 @@ from agent_runtime.persona_chat_history import persona_chat_frame_history
 from agent_runtime.persona_chat_history.vocabulary import FRAME_RECENT_CHATS
 from agent_runtime.states import WorkerSessionState
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
-from tests.agent_runtime.test_stream_turn_section import home  # noqa: F401 - the fixture
+from tests.agent_runtime.test_stream_turn_section import home
 
 INSTANCE = "personainst_dev_agent_1"
 
@@ -108,7 +108,7 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
     assert len(kept) == FRAME_RECENT_CHATS + 2
 
 
-def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root, home):  # noqa: F811
+def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root, home):
     """Every root the core carries reads ``omitted: False`` in the overlay, every other one ``True``.
 
     MUTATION (red recorded 2026-11-22): call ``persona_chat_history_summary`` (its bound of 50) in
@@ -163,7 +163,7 @@ class _CountingStore:
         return getattr(self._db, name)
 
 
-def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root, home):  # noqa: F811
+def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root, home):
     """60 chats, the instance bound to the OLDEST: one page of 40 and the pin, not every page.
 
     The kept rows are the full walk's rows field for field (preview, activity, title), and the

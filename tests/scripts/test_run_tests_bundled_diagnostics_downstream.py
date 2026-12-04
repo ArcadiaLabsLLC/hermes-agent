@@ -45,7 +45,7 @@ def test_original_attempt_survives_green_retries_scratch_cleanup_and_recording(
     )
     assert all(item.rc == 0 for item in result.outcomes)
     assert all(not path.exists() for path in events_paths)
-    first = sorted(result.ledger.bundle_diagnostics, key=lambda entry: entry.bundle_index)[0]
+    first = min(result.ledger.bundle_diagnostics, key=lambda entry: entry.bundle_index)
     assert first.members == rels
     assert first.process_rc == rc and first.session_rc == session_rc
     assert first.session_ended == (session_rc is not None)

@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.running_work import surface
-from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona  # noqa: F401  (fixture)
+from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 
 
 def _rpc(method, **params):
@@ -95,7 +95,7 @@ def test_the_two_methods_are_on_the_manifest_and_the_board_list_is_untouched():
     assert {"runtime.work.running.list", "runtime.work.running.peek", "runtime.work.list"} <= names
 
 
-def test_elevate_tools_once_is_the_typed_permission_set(qa_persona):  # noqa: F811
+def test_elevate_tools_once_is_the_typed_permission_set(qa_persona):
     """``persona.elevate_tools_once``'s argv (``harness persona permission set --mode unbounded --turns 1
     --ttl-seconds N``) has its typed call already: the same handler, so the same approval posture.
     Mutation: drop ``unbounded`` from ``SUPPORTED_PERMISSION_MODES`` -> the call is refused, red."""

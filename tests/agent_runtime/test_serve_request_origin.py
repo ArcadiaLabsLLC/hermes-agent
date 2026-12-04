@@ -106,5 +106,5 @@ def test_a_rollup_record_is_cheap_enough_to_stay_on():
 def test_a_deferral_outside_a_request_logs_no_origin():
     """A deferral made outside any request (a direct call) logs ``-``."""
 
-    build = deferred_reply("r", "runtime.x", lambda: {})
+    build = deferred_reply("r", "runtime.x", dict)
     assert build.origin == NO_ORIGIN

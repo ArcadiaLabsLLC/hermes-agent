@@ -112,8 +112,8 @@ def test_omitted_session_mints_canonical_default_when_target_never_chatted(
 
     # The minted default embeds the CANONICAL instance id (personainst_qa_agent_1), not a
     # phantom personainst_qa_<hex>: prefix + single 12-hex session suffix.
-    assert minted.startswith(f"persona_chat_{_placed("qa")}_")
-    tail = minted[len(f"persona_chat_{_placed("qa")}_") :]
+    assert minted.startswith(f"persona_chat_{_placed('qa')}_")
+    tail = minted[len(f"persona_chat_{_placed('qa')}_") :]
     assert len(tail) == 12 and all(ch in "0123456789abcdef" for ch in tail)
     # No phantom double-hex instance segment: everything before the session suffix is the instance.
     assert minted[: minted.rfind("_")] == f"persona_chat_{_placed('qa')}"
@@ -129,14 +129,14 @@ def test_two_relays_thread_after_the_first_creates_the_session(
 
     relay1 = _session_for_test(store, persona_id="qa")
     instance = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=relay1)
-    assert instance.id == _placed("qa")  # canonical, no phantom mint
+    assert instance.id == _placed('qa')  # canonical, no phantom mint
 
     relay2 = _session_for_test(store, persona_id="qa")
     assert relay2 == relay1
     # The pointer is the canonical instance, updated through the normal write
     # path — no stray personainst_qa_<hex> row was created.
-    assert {inst.id for inst in store.list_all()} == {_placed("qa")}
-    assert store.get(_placed("qa")).session_id == relay1
+    assert {inst.id for inst in store.list_all()} == {_placed('qa')}
+    assert store.get(_placed('qa')).session_id == relay1
 
 
 def test_instance_shaped_target_canonicalizes_and_does_not_mint_a_variant(
@@ -204,7 +204,7 @@ def test_relay_exchange_is_visible_in_the_snapshot_projection(
     assert len(qa_rows) == 1, "the relay exchange must render as one visible chat row"
     row = qa_rows[0]
     assert row["session_id"] == first_session
-    assert row["persona_instance_id"] == _placed("qa")
+    assert row["persona_instance_id"] == _placed('qa')
     texts = [message["text"] for message in row["messages"]]
     assert "From Neko: hi" in texts and "QA here — hi Neko." in texts
     assert "From Neko: follow up" in texts and "QA here — ack." in texts
@@ -221,7 +221,7 @@ def test_resolve_default_never_mints_for_a_never_chatted_target(
     # The read verbs (agent_chat_threads / agent_chat_open) resolve WITHOUT
     # minting: a never-chatted target reports None, and no instance row is written.
     store = PersonaInstanceStore()
-    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed("qa")) is None
+    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) is None
     assert PersonaInstanceStore().list_all() == [], "resolving must not create a session/row"
 
 
@@ -237,8 +237,8 @@ def test_mint_mode_forces_a_fresh_canonical_session_even_with_a_default(
     assert _session_for_test(store, persona_id="qa") == existing.session_id
     fresh = _session_for_test(store, persona_id="qa", mint=True)
     assert fresh != existing.session_id
-    assert fresh.startswith(f"persona_chat_{_placed("qa")}_")
-    tail = fresh[len(f"persona_chat_{_placed("qa")}_"):]
+    assert fresh.startswith(f"persona_chat_{_placed('qa')}_")
+    tail = fresh[len(f"persona_chat_{_placed('qa')}_"):]
     assert len(tail) == 12 and all(ch in "0123456789abcdef" for ch in tail)
 
 
@@ -270,13 +270,13 @@ def test_new_session_mint_is_canonical_and_visible_in_the_projection(
     fresh = _relay("thread two — clean", "ack two", mint=True)
     assert fresh != first, "new_session must start a distinct thread"
     # The fresh session became the instance's default going forward.
-    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed("qa")) == fresh
+    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) == fresh
     assert _session_for_test(store, persona_id="qa") == fresh
 
     rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=db)
     fresh_rows = [row for row in rows if row["session_id"] == fresh]
     assert len(fresh_rows) == 1, "the fresh thread must render as a visible chat row"
-    assert fresh_rows[0]["persona_instance_id"] == _placed("qa")
+    assert fresh_rows[0]["persona_instance_id"] == _placed('qa')
 
 
 # --------------------------------------------------------------------------- #
@@ -316,7 +316,7 @@ def test_bare_persona_relay_never_adopts_a_sibling_session(
     store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=s2)
 
     assert s2 != sibling_session, "bare-persona send stole the sibling's session"
-    primary = store.get(_placed("qa"))
+    primary = store.get(_placed('qa'))
     assert primary.session_id == s2
     assert primary.session_id != store.get("personainst_qa_agent_2").session_id
     assert store.get("personainst_qa_agent_2").session_id == sibling_session
@@ -334,7 +334,7 @@ def test_open_chat_refuses_binding_a_siblings_session_onto_the_canonical(
     with pytest.raises(ValueError, match="belongs to instance"):
         store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=sibling.session_id)
     # The canonical primary's pointer was never written.
-    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed("qa")) is None
+    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) is None
 
 
 def test_resolve_default_ignores_a_foreign_pointer_and_self_heals(
@@ -350,15 +350,15 @@ def test_resolve_default_ignores_a_foreign_pointer_and_self_heals(
     primary = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=_session_for_test(store, persona_id="qa"))
     primary.session_id = sibling.session_id
     store.update(primary)
-    assert store.get(_placed("qa")).session_id == sibling.session_id
+    assert store.get(_placed('qa')).session_id == sibling.session_id
 
     # Read side ignores the foreign legacy scalar and keeps the dedicated root.
     own_root = primary.default_chat_session_id
-    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed("qa")) == own_root
+    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) == own_root
     healed = _session_for_test(store, persona_id="qa")
     assert healed == own_root
     store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=healed)
-    assert store.get(_placed("qa")).default_chat_session_id == healed
+    assert store.get(_placed('qa')).default_chat_session_id == healed
     assert store.get("personainst_qa_agent_2").session_id == sibling.session_id
 
 

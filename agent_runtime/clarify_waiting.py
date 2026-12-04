@@ -98,6 +98,6 @@ def clarify_question_moved_past(ticket: dict[str, Any]) -> bool:
 
 def _stamp_seconds(stamp: Any) -> float:
     try:
-        return datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+        return datetime.fromisoformat(str(stamp)).timestamp()
     except ValueError:
         return 0.0

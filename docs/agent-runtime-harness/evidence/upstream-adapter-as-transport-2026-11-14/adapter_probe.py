@@ -19,9 +19,9 @@ os.environ["HERMES_HOME"] = str(HOME)
 for key in ("TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN", "SLACK_BOT_TOKEN", "SLACK_APP_TOKEN"):
     os.environ.pop(key, None)
 
-from gateway.config import Platform, PlatformConfig  # noqa: E402
-from gateway.platforms.event import MessageEvent  # noqa: E402
-import gateway.session as gateway_session  # noqa: E402
+from gateway.config import Platform, PlatformConfig
+from gateway.platforms.event import MessageEvent
+import gateway.session as gateway_session
 
 STORES_BUILT = []
 _orig_init = gateway_session.SessionStore.__init__

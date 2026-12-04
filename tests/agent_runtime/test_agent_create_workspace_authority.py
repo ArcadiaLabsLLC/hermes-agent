@@ -7,7 +7,7 @@ import pytest
 from agent_runtime import paths, serve_rpc
 from agent_runtime.office_store import OfficeStore
 from tests.agent_runtime.office_seed import seed_workspace_record, unlink_workspace_record
-from tests.agent_runtime.test_agent_create_service import qa_persona as qa_persona
+from tests.agent_runtime.test_agent_create_service import qa_persona
 
 
 def _create_in_workspace(workspace_id: str) -> dict:

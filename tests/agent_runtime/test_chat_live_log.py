@@ -519,7 +519,7 @@ def test_dedupe_survives_rotation_across_a_generation_boundary(tmp_path, monkeyp
     reset_chat_live_log_state()
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     monkeypatch.setattr(chat_live_log.files, "LIVE_LOG_ROTATE_BYTES", 300)
-    resent = sorted(rotated_ids)[0]
+    resent = min(rotated_ids)
     before = len(_messages(path))
     record_chat_message(
         session_id="persona_chat_s1",

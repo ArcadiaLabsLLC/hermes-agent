@@ -165,7 +165,7 @@ def test_a_gateway_bound_row_is_adopted():
 def test_a_row_whose_chat_runs_a_goal_is_skipped_until_the_next_run(monkeypatch):
     from types import SimpleNamespace
 
-    import agent_runtime.chat_goal as chat_goal
+    from agent_runtime import chat_goal
 
     ensure_default_scope(seed_active_pointers=False)
     _seed(default_chat_session_id=CHAT)

@@ -270,7 +270,7 @@ def test_the_gateways_factory_builds_only_operator_sessions_through_the_operator
 
 # ── the completion drain: the engine's poller for an open chat, this lane's wake for a closed one ──
 
-from tests.agent_runtime.test_dispatch_delivery import SENDER_ROOT, resolvable_sender, store_home  # noqa: E402,F401
+from tests.agent_runtime.test_dispatch_delivery import SENDER_ROOT, resolvable_sender, store_home
 
 
 def _completion():
@@ -476,7 +476,7 @@ def test_an_agent_whose_transport_this_build_lacks_is_refused_before_a_token(mon
     # transport builds both pass.
     from types import SimpleNamespace
 
-    import agent.transports as transports
+    from agent import transports
     import pytest
 
     from agent_runtime.operator_gateway_turn import refuse_an_unshipped_transport

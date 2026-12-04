@@ -104,7 +104,7 @@ def test_a_publish_that_changed_one_workspace_counts_no_artifact(published):
     realm, other, subtree = published
     workspaces = sorted((subtree / "store" / "workspaces").glob("*"))
     assert workspaces and (subtree / REALM_MANIFEST_FILENAME).is_file()
-    workspace = workspaces[0] if workspaces[0].is_file() else sorted(p for p in workspaces[0].rglob("*") if p.is_file())[0]
+    workspace = workspaces[0] if workspaces[0].is_file() else min(p for p in workspaces[0].rglob("*") if p.is_file())
     workspace.write_text(workspace.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     manifest = subtree / REALM_MANIFEST_FILENAME
     manifest.write_text(manifest.read_text(encoding="utf-8").replace("generated_at", "generated_at ", 1),

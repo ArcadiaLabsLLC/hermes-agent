@@ -61,7 +61,7 @@ class _Recorder:
         # already recorded. MUTATION: buffer the file (drop buffering=1) and
         # test_a_test_that_never_finishes_is_named_unfinished reddens — the killed process's start
         # line never reaches the disk.
-        self._out = open(where / f"{os.getpid()}.jsonl", "a", encoding="utf-8", buffering=1)
+        self._out = open(where / f"{os.getpid()}.jsonl", "a", encoding="utf-8", buffering=1)  # windows-footgun: ok — append-only; utf-8-sig adds a BOM mid-file
         self._phases: dict[str, list] = {}
 
     def _write(self, record: dict) -> None:
@@ -116,7 +116,7 @@ def fold(where: Path, now: float | None = None) -> dict:
     for path in sorted(where.glob("*.jsonl")):
         pid = path.stem
         open_starts: dict[str, float] = {}
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
             try:
                 record = json.loads(line)
             except ValueError:  # a line cut short by a kill mid-write
@@ -221,7 +221,7 @@ def file_timings(folded: dict) -> dict[str, list]:
 
 def read_shared_record(record: Path) -> dict[str, list]:
     try:
-        data = json.loads(record.read_text(encoding="utf-8"))
+        data = json.loads(record.read_text(encoding="utf-8-sig"))
         files = data["files"]
     except (OSError, ValueError, KeyError, TypeError):
         return {}

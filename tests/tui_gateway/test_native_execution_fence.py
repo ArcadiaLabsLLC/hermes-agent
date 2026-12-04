@@ -183,7 +183,7 @@ def test_storage_rejection_settles_admitted_execution_without_starting_work(owne
 
 
 def test_unwritable_rejection_receipt_remains_uncertain(owner, monkeypatch):
-    session, db = owner
+    session, _db = owner
     execution.admit(session, "rejected")
     monkeypatch.setattr(server, "_ensure_session_db_row", lambda _: False)
     monkeypatch.setattr(server, "_release_active_session_slot", lambda _: None)

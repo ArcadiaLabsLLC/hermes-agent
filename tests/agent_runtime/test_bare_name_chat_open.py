@@ -161,7 +161,7 @@ def test_a_placements_batch_stays_patch_coverable(monkeypatch):
     monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
     ensure_default_scope(seed_active_pointers=False)
     floor = len(_all_events())
-    placed, refusal = reuse_or_place("dev")
+    _placed, refusal = reuse_or_place("dev")
     assert refusal is None
     batch = [
         e for e in _all_events()[floor:]

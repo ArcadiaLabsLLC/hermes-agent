@@ -12,7 +12,7 @@ from agent_runtime.conversation_owner import ConversationOwnerError, require_ses
 from agent_runtime.chat_session_scope import is_canonical_session_persistence
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 # Patched by the open-chat tests' config seam; the open itself no longer reads the roster.
-from agent_runtime.config import load_agent_runtime_config  # noqa: F401
+from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.persona_assignments import (
     AgentNotPlacedError,
     PersonaInstanceStore,

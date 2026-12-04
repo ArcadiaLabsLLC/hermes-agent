@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from agent_runtime import prompt_observability as po
 from agent_runtime.serve_rpc import console_operations as rpc
 from agent_runtime.serve_rpc.registry import method_tier
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
 
 def _persona(persona_id: str):
@@ -93,7 +93,7 @@ def test_the_catalog_fallback_builds_the_hash_an_agents_read_advertised(placed_a
     refs = {ref for row in section["chat_contexts"]
             for ref in (row.get("available_skills_ref"), row.get("accessible_skills_ref")) if ref}
     assert refs, section
-    ref = sorted(refs)[0]
+    ref = min(refs)
     assert catalog_store.load_skills_catalog_from_store(ref) is None
 
     reply = rpc.skills_catalog("catalog", {"content_hash": ref})["result"]

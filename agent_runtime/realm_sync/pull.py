@@ -190,7 +190,7 @@ def _subtree_relative(dropped: tuple[str, ...], *, repo: Path, subtree: Path) ->
     """``dropped``'s repository paths, relative to this realm's subtree where they lie under it."""
 
     prefix = subtree.relative_to(repo).as_posix().rstrip("/") + "/"
-    return sorted(path[len(prefix):] if path.startswith(prefix) else path for path in dropped)
+    return sorted(path.removeprefix(prefix) for path in dropped)
 
 
 def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Realm) -> tuple[int, bool]:

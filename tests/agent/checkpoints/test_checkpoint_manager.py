@@ -206,7 +206,6 @@ class TestTakeCheckpoint:
             index = Path(env["GIT_INDEX_FILE"])
             stage_indexes.append(index)
             Path(str(index) + ".lock").write_bytes(b"interrupted stage")
-            return None
 
         with monkeypatch.context() as m:
             m.setattr("agent.checkpoints.manager.bounded_probe_run", timeout)

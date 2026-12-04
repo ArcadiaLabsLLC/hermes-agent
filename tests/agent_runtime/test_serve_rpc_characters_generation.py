@@ -72,7 +72,7 @@ def test_the_whole_pipeline_runs_through_the_typed_calls(draft, tmp_path):
     assert rpc("approve_direction", draft=draft, all=True)["result"]["stage"] == "rows"
     rows = rpc("rows", draft=draft)["result"]
     assert rows["ok"] is True and rows["rows"]
-    row_key = sorted(rows["rows"])[0]
+    row_key = min(rows["rows"])
     assert rpc("reroll_row", draft=draft, row=row_key, note="slower")["result"]["row"] == row_key
     composed = rpc("compose", draft=draft)["result"]
     assert composed["stage"] == "composed" and composed["slug"] == "arrow-knight"

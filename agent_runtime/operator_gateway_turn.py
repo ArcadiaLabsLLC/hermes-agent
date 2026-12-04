@@ -46,7 +46,6 @@ from typing import Any
 __layer__ = "lanes"
 __all__ = [
     "OPERATOR_SOURCE",
-    "close_actor",
     "construct",
     "engine_judged_goals",
     "has_open_session",

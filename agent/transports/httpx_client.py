@@ -47,6 +47,7 @@ from agent.transports import sdk_shapes
 __all__ = [
     "CHAT_COMPLETIONS_WIRE",
     "CODEX_RESPONSES_WIRE",
+    "SDK_FREE_REPLACED",
     "APIConnectionError",
     "APIError",
     "APITimeoutError",
@@ -62,7 +63,6 @@ __all__ = [
     "iter_sse_data",
     "iter_sse_events",
     "missing_sdk",
-    "SDK_FREE_REPLACED",
     "packages_this_build_needs",
     "provider_sdks_enabled",
     "sdk_free_async_client",

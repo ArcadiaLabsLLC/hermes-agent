@@ -311,7 +311,7 @@ def test_delete_refuses_an_installer_owned_slug_before_writing_anything(capsys):
     # R-B: every pull reinstalls these from repo source, so a realm tombstone
     # would lose that argument on every pull. Read from the CONSTANT — the set
     # is four ids today and has been three sizes this month.
-    slug = sorted(CANONICAL_SHARED_SKILL_IDS)[0]
+    slug = min(CANONICAL_SHARED_SKILL_IDS)
     realm = _realm("Installer Owned")
     pkg = _seed_canonical(slug)
 

@@ -24,8 +24,8 @@ import threading
 
 import pytest
 
-from tests.agent_runtime.test_prewarm_yields_to_turn_downstream import SLOW_ADMISSION_S, slow_prewarm  # noqa: F401 (fixture)
-from tests.agent_runtime.test_persona_chat_actor_prewarm import _request, stub_runtime  # noqa: F401 (fixture)
+from tests.agent_runtime.test_prewarm_yields_to_turn_downstream import SLOW_ADMISSION_S, slow_prewarm
+from tests.agent_runtime.test_persona_chat_actor_prewarm import _request, stub_runtime
 
 from agent_runtime import turn_activity
 from agent_runtime.profile_runner.workdir import last_root_lock_wait, root_run_lock

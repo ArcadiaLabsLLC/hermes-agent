@@ -158,7 +158,7 @@ def _forge(clock=None):
 
 
 def test_a_turn_that_spends_its_budget_lands_and_its_receipt_says_so(door):
-    store = _armed_store()
+    _armed_store()
     assert _rpc("runtime.lens.budget.set", {"scope": "monitor", "monitor_id": "status",
                                             "limits": {"episode_tokens": 5_000}})["result"]
     door.during, agents = _spending(1_000, 1_500)

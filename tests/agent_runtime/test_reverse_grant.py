@@ -54,7 +54,7 @@ from agent_runtime.serve_rpc.protocol import RpcContext
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.server import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
-from tests.agent_runtime.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone  # noqa: F401
+from tests.agent_runtime.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
 
 INSTALL = "computer-install"
 
@@ -68,7 +68,7 @@ class _Computer:
         assert certificate.ok
         self.fingerprint = certificate.fingerprint
         self.lanes = ReverseLanes(root)
-        hook = lambda admitter, connection, reader, message: handoff(  # noqa: E731
+        hook = lambda admitter, connection, reader, message: handoff(
             self.lanes, admitter, connection, reader, message)
         common = dict(boot_id="computer-boot", dispatch_line=self._dispatch,
                       hello_payload=lambda message, c: {"event": "hello_ok", "transport": c.transport,
@@ -215,7 +215,7 @@ def test_the_computer_declines_and_the_offer_is_gone(phone, computer):
 def test_an_unpair_on_the_computer_drops_the_accept_and_refuses_the_phones_next_dial(phone, computer):
     """MUTATION (``list_accepts``): answer a row whose device was unpaired and it is still listed."""
 
-    device, answer = _grant(phone, computer)
+    device, _answer = _grant(phone, computer)
     computer.owner("runtime.gateway.reverse.accept", {"device_id": device.device_id})
     assert computer.owner("runtime.gateway.reverse.lanes")["result"]["accepted"]
     revoke_device(computer.root, device.device_id)
@@ -233,7 +233,7 @@ def test_an_unpair_on_the_computer_drops_the_accept_and_refuses_the_phones_next_
 def test_the_computer_reads_the_phone_away_once_it_hangs_up(phone, computer):
     """MUTATION (``ReverseLanes.status``): skip the eviction and the phone still reads parked."""
 
-    device, answer = _grant(phone, computer)
+    device, _answer = _grant(phone, computer)
     assert "result" in phone.rpc("runtime.gateway.reverse.dial", _way(computer, device))
     deadline = time.monotonic() + WAIT
     while time.monotonic() < deadline and not computer.lanes.status()["parked"]:
@@ -251,7 +251,7 @@ def test_the_computer_reads_the_phone_away_once_it_hangs_up(phone, computer):
 def test_the_owner_unpairing_the_computer_on_the_phone_ends_the_grant(phone, computer):
     """Unpairing on the phone side ends both directions: Eternia's unpair calls revoke."""
 
-    device, answer = _grant(phone, computer)
+    device, _answer = _grant(phone, computer)
     assert grants.grant_for_install(_phone_root(), INSTALL) is not None
     phone.rpc("runtime.gateway.reverse.revoke", {"computer_install_id": INSTALL})
     assert grants.grant_for_install(_phone_root(), INSTALL) is None
@@ -407,7 +407,7 @@ def test_the_phones_switch_off_tells_the_computer_to_forget_its_accept(phone, co
     """Seen live 2026-11-22 (w1122b-emu): after the phone's Off the computer still read "You can use this
     phone's agents". MUTATION (``_runtime_gateway_reverse_revoke``): skip the withdraw and the accept stays."""
 
-    device = _accepted(phone, computer)
+    _accepted(phone, computer)
     answer = phone.rpc("runtime.gateway.reverse.revoke", {"computer_install_id": INSTALL})["result"]
     assert answer == {"revoked": 1, "withdrawn": True}, answer
     assert computer.owner("runtime.gateway.reverse.lanes")["result"]["accepted"] == []
@@ -558,7 +558,7 @@ def test_held_answers_only_a_paired_device_and_only_its_own_rows(phone, computer
 
     device_a = _accepted(phone, computer)
     a_id = accepts.list_accepts(computer.root)[0].computer_id
-    lane = lambda: computer.lanes  # noqa: E731
+    lane = lambda: computer.lanes
     callers = {
         "stdio owner": ca.STDIO_OWNER,
         "peer": ca.RpcCaller(kind=ca.CALLER_PEER, transport="gateway", peer_install_id="inst-far"),

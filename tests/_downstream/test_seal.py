@@ -84,7 +84,7 @@ def _run_planted(tmp_path: Path, body: str, *, sealed: bool) -> subprocess.Compl
         return subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "no:randomly",
              str(planted.relative_to(REPO))],
-            cwd=REPO, env=env, capture_output=True, text=True, timeout=240,
+            cwd=REPO, env=env, capture_output=True, text=True, timeout=240, check=False,
         )
     finally:
         planted.unlink(missing_ok=True)

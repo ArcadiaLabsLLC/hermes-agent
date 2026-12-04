@@ -677,7 +677,7 @@ def every_kind(seeded, tmp_path, monkeypatch):
     )
     far = "sha256:" + "d" * 64
     _far_completions(monkeypatch, far, 64)
-    shot, payload = seeded
+    _shot, payload = seeded
     rows = _call(INDEX)["result"]["artifacts"]
     by_kind = {("remote" if row["remote"] else row["kind"]): row["handle"] for row in rows}
     assert set(by_kind) == {"image", "diff", "context_file", "remote"}, rows

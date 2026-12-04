@@ -54,7 +54,7 @@ def committed_wheel_paths(lock: dict) -> set[str]:
 def _lock_text(repo: Path, head: str | None) -> str | None:
     if head is None:
         disk = repo / PHONE_WHEELS_LOCK
-        return disk.read_text(encoding="utf-8") if disk.is_file() else None
+        return disk.read_text(encoding="utf-8-sig") if disk.is_file() else None
     proc = subprocess.run(["git", "cat-file", "blob", f"{head}:{PHONE_WHEELS_LOCK}"], cwd=repo,
                           capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                           timeout=60, check=False)

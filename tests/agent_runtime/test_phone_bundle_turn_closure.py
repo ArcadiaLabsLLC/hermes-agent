@@ -97,7 +97,7 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     from hermes_cli.harness_parts.serve import queued_turns
 
     started: list[str] = []
-    probe = lambda module: module in present  # noqa: E731
+    probe = lambda module: module in present
     monkeypatch.setattr(module_presence, "shipped", probe)
     monkeypatch.setattr(loop_tool_lifecycles, "shipped", probe)
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor",
@@ -178,7 +178,7 @@ def test_three_phone_call_paths_run_on_only_what_the_phone_bundle_ships(phone_mo
     env.update(HERMES_HOME=str(home), PYTHONPATH=str(repo), PYTHONDONTWRITEBYTECODE="1")
     child = Path(__file__).with_name("_phone_call_paths_child.py")
     done = subprocess.run([sys.executable, str(child), str(plan), str(out)], cwd=tmp_path, env=env,
-                          capture_output=True, text=True, timeout=240)
+                          capture_output=True, text=True, timeout=240, check=False)
     assert done.returncode == 0, done.stderr[-4000:]
     got = json.loads(out.read_text(encoding="utf-8"))
     cases = got["cases"]

@@ -20,10 +20,10 @@ from hermes_cli.profiles import (
     profiles_to_serve,
     resolve_profile_env,
 )
-from tests.hermes_cli.test_deleted_profile_tombstone import _named_homes, profile_env  # noqa: F401
+from tests.hermes_cli.test_deleted_profile_tombstone import _named_homes, profile_env
 
 
-def test_marker_less_shell_is_not_a_profile_on_any_path_spelling(profile_env):  # noqa: F811
+def test_marker_less_shell_is_not_a_profile_on_any_path_spelling(profile_env):
     """A ``profiles/<name>`` dir with no identity file is not listed, served, or seeded with the
     default install's ``.env``; ``profile create`` fails closed naming the stray dir, on every OS."""
     default_env = profile_env / ".hermes" / ".env"

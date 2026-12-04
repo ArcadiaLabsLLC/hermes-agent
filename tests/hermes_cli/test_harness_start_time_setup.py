@@ -144,7 +144,7 @@ def test_the_snapshot_worker_runs_no_start_time_migration(counted_migrations, mo
     ``_run_start_time_migrations`` -> all seven migrations run.
     """
 
-    import agent_runtime.snapshot_worker as snapshot_worker
+    from agent_runtime import snapshot_worker
 
     monkeypatch.setattr(snapshot_worker, "_READER_PROCESS", True)
 
@@ -161,7 +161,7 @@ def test_the_worker_main_marks_its_process_a_reader(monkeypatch):
     serves its first build unmarked.
     """
 
-    import agent_runtime.snapshot_worker as snapshot_worker
+    from agent_runtime import snapshot_worker
     from agent_runtime.snapshot_worker import child, entry
 
     monkeypatch.setattr(snapshot_worker, "_READER_PROCESS", False)

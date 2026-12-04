@@ -184,7 +184,7 @@ def test_a_config_that_is_the_root_raises_no_issue(monkeypatch):
 
 def test_a_scan_fault_yields_no_rows_and_never_raises(monkeypatch):
     # Red with the try/except in ``persona_profiles._root_only_knob_issues`` removed.
-    import agent_runtime.config.loader as loader
+    from agent_runtime.config import loader
 
     _root_and_profile(monkeypatch, root=_ROOT_CLEAN, profile=_PROFILE_RESTORE)
 
@@ -200,7 +200,7 @@ def test_every_root_knob_name_is_on_the_root_only_list():
     """A new ``knobs._root_knob`` name joins the one list, or its profile copy is silent again."""
 
     # Red when any ``mission_chat`` entry leaves ROOT_ONLY_CONFIG_KEYS.
-    import agent_runtime.config.knobs as knobs
+    from agent_runtime.config import knobs
     from agent_runtime.config import ROOT_ONLY_CONFIG_KEYS
 
     tree = ast.parse(Path(knobs.__file__).read_text(encoding="utf-8"))

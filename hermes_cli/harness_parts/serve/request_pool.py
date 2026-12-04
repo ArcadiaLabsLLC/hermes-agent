@@ -125,7 +125,7 @@ class LaneRollup:
             if now - window["opened"] < self.window_s:
                 return
             self._windows[lane] = _open_window(now)
-        logger.info(LANE_ROLLUP_RECEIPT, lane, int(round(now - window["opened"])), window["requests"],
+        logger.info(LANE_ROLLUP_RECEIPT, lane, round(now - window["opened"]), window["requests"],
                     window["queue_ms"], window["run_ms"], window["max_queue_ms"],
                     _top(window["methods"]), _top(window["origins"]))
 

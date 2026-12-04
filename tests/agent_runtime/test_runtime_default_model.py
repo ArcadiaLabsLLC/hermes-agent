@@ -160,7 +160,7 @@ def test_a_served_core_carries_the_sticky_profile_of_now_not_of_its_build(monkey
 
 # ── a sign-in gives an install with no default model one (RT-FU-A-PHONE-SIGNED-IN-TO-ONE-PROVIDER-…) ──
 
-from agent_runtime import runtime_default_model as rdm  # noqa: E402
+from agent_runtime import runtime_default_model as rdm
 
 
 @pytest.fixture
@@ -212,7 +212,7 @@ def test_an_empty_recommendation_writes_nothing(accepted_switch, monkeypatch):
 
 def test_the_recommendation_is_upstreams_silent_pick_from_the_providers_curated_list(monkeypatch):
     """The model comes from upstream's picker and ``pick_silent_default_model``, never a fork list."""
-    import hermes_cli.inventory as inventory
+    from hermes_cli import inventory
 
     monkeypatch.setattr(inventory, "load_picker_context", lambda: object())
     monkeypatch.setattr(inventory, "build_models_payload", lambda ctx: {"providers": [
@@ -234,7 +234,7 @@ def test_the_recommendation_is_upstreams_silent_pick_from_the_providers_curated_
 @pytest.fixture
 def signed_in(monkeypatch):
     """The sign-in table and which of its providers read signed in; records every status probe."""
-    import agent_runtime.provider_account as provider_account
+    from agent_runtime import provider_account
     import hermes_cli.provider_browser_login as browser_login
 
     state = {"table": ("openai-codex", "xai-oauth", "nous"), "in": set(), "probed": []}

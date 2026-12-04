@@ -32,7 +32,7 @@ from agent_runtime.session_controls import (
     turn_approval_policy,
 )
 from tests.agent_runtime.test_operator_session_inspection import target
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona
 from tests.waiting import wait_until
 
 HELPER = "persona_chat_dispatched_helper_root"

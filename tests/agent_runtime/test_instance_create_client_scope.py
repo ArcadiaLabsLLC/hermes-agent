@@ -29,7 +29,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.conversation_owner import session_client_scope
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
-    qa_persona,  # noqa: F401 — the fixture, re-exported for this file
+    qa_persona,
 )
 
 OWNER = "a" * 64

@@ -31,7 +31,12 @@ from .harness_settings import SETTINGS_PATH
 
 __layer__ = "lanes"
 __all__ = [
-    "ACCESS_KEY", "GatewayListenRefused", "GatewayListenReason", "LISTEN_KEY", "PORT_KEY", "set_gateway_access",
+    "ACCESS_KEY",
+    "LISTEN_KEY",
+    "PORT_KEY",
+    "GatewayListenReason",
+    "GatewayListenRefused",
+    "set_gateway_access",
     "set_gateway_listen",
 ]
 

@@ -1045,7 +1045,7 @@ def _home_store(monkeypatch, rows, *, home="neko_supervisor", ready=()):
                 out.append(instance)
             return out
 
-    import agent_runtime.home_next_chat as home_next_chat
+    from agent_runtime import home_next_chat
 
     patch_where_bound(monkeypatch, persona_assignments, "PersonaInstanceStore", _Store)
     monkeypatch.setattr(prewarm_module, "_home_agent_id", lambda: home)

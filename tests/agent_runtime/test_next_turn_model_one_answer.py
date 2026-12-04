@@ -110,7 +110,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
     patch_where_bound(monkeypatch, config_module, "ensure_persisted_personas", lambda cfg: [persona])
     monkeypatch.setattr(chat_session_scope, "resolve_instance_chat_scope", lambda instance: None)
     monkeypatch.setattr(persona_chat_durability, "persona_session_db_for", lambda scope: db)
-    import agent_runtime.models as models
+    from agent_runtime import models
 
     monkeypatch.setattr(models, "apply_instance_model_overrides", lambda p, i: p)
     monkeypatch.setattr("agent_runtime.profile_context.resolve_persona_profile", lambda p: None)

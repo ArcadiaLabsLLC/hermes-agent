@@ -87,7 +87,7 @@ def test_a_pull_of_a_desk_removed_by_hand_leaves_its_drawing_unpublished_too(tea
     Mutation: skip ``_release_out_of_scope_baselines`` in ``apply_flow_graph_pull`` -> the ``flow_graph``
     ``removed`` row."""
 
-    shared, workspace, _ = _shared_agent(team)
+    shared, _workspace, _ = _shared_agent(team)
     _remove_the_desk_file_by_hand(team, shared)
     team.be("bob")
     assert pull_realm_sync(shared.id)["office_sync"]["archived"] == 1
@@ -119,7 +119,7 @@ def test_reverting_a_drawing_whose_desk_left_leaves_nothing_to_publish(team):
 
     Mutation: drop ``settle_flow_graph_scope_for_realm`` in ``revert_realm_sync`` -> the row survives the revert."""
 
-    shared, workspace, _ = _shared_agent(team)
+    shared, _workspace, _ = _shared_agent(team)
     team.be("bob")
     entry = read_flow_graph_baseline(shared.id)[flow_graph_baseline_key(DRAWING)]
     _remove_the_desk_file_by_hand(team, shared)

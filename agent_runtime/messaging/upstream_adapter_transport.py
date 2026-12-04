@@ -224,7 +224,6 @@ class UpstreamAdapterTransport:
             text=str(event.text or ""))
         if self._on_update is not None:
             await asyncio.to_thread(self._on_update, message)
-        return None  # queued: the settle sends the reply through ``send``
 
     def deliver(self, event: Any) -> None:
         """Hand one ``MessageEvent`` to the adapter's real ``handle_message`` and wait until the bridge
@@ -487,7 +486,7 @@ class DiscordUpstreamAdapterTransport(UpstreamAdapterTransport):
     def _user_gate(self, user_id: Any, author: Any = None, *, guild: Any = None, is_dm: bool = False,
                    channel_ids: Any = None, **_kwargs: Any) -> bool:
         display = getattr(author, "display_name", None) or getattr(author, "name", None) or ""
-        chat = sorted(str(c) for c in channel_ids)[0] if channel_ids else ""
+        chat = min(str(c) for c in channel_ids) if channel_ids else ""
         report = bool(is_dm) or self._addressed(self._admitting)
         return self._decide(user_id, chat, display, report=report)
 

@@ -130,7 +130,7 @@ def test_an_install_sorted_before_seats_followed_is_repaired_by_a_second_run(own
     # The sort as it ran on the owner's install: the seat record moved, nothing else.
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(agent_duplicate, "follow_seat", lambda instance_id, **_: None)
-        patched.setattr(shipped_commands, "stray_seats", lambda: [])
+        patched.setattr(shipped_commands, "stray_seats", list)
         _sort(capsys)
     assert _history(NEKO) >= set(owner_shaped_root["chats"].values())
 

@@ -171,7 +171,7 @@ def build_env(source: Path, prefix: Path, toolchain: str = "stable") -> dict[str
 
 
 def check_toolchain(env: dict[str, str], cwd: Path) -> str:
-    found = subprocess.run(["rustc", "-V"], cwd=cwd, env=env, capture_output=True, text=True, check=False)
+    found = subprocess.run(["rustc", "-V"], cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", check=False)
     if found.returncode != 0 or not found.stdout.startswith(f"rustc {RUST_TOOLCHAIN} "):
         raise BuildRefused(f"this build needs rustc {RUST_TOOLCHAIN}; the toolchain answers "
                            f"{(found.stdout or found.stderr).strip()!r}")

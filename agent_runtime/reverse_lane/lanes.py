@@ -43,9 +43,9 @@ from . import grants as _grants
 __layer__ = "lanes"
 
 __all__ = [
-    "ComputerWay",
     "LANE_ID_PATTERN",
     "MAX_PARKED_LANES",
+    "ComputerWay",
     "ReverseLanes",
     "handoff",
     "lane_authenticator",

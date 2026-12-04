@@ -135,7 +135,7 @@ def test_a_never_promote_tool_is_not_bracketed(queue_registry, tools_reg):
 
 def test_every_never_promote_name_is_a_registered_tool():
     """RT-LONG-CALL-NEVER-PROMOTE-STALE-NAMES: ``armed`` matches by name, so a renamed tool leaves the list."""
-    import model_tools  # noqa: F401 — discovers the built-in tools into the process registry
+    import model_tools
     from tools.registry import registry
 
     registered = set(registry.get_all_tool_names())

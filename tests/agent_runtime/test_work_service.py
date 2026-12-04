@@ -467,9 +467,9 @@ def test_the_personal_board_gets_its_fixed_remote_only_when_the_person_asks(work
     assert created == ["eternia-work-personal"] and made["promotion"]["url"] == url
     assert service.execute("capabilities", {}, STDIO_OWNER)["personal_board"] == {"state": "remote", "clone_url": url}
     root = paths.default_brain_dir("personal")
-    head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout
     pushed = subprocess.run(["git", "-C", str(bare_root / "eternia-work-personal.git"), "rev-parse", "main"],
-                            capture_output=True, text=True).stdout
+                            capture_output=True, text=True, check=False).stdout
     assert head and head == pushed
     task = service.execute("start", {**personal.scope, "request_id": "pp2", "title": "Still mine"}, STDIO_OWNER)
     assert task["task"]["id"]  # the personal board stays the person's board after the remote

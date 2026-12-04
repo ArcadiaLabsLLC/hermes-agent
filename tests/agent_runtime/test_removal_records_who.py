@@ -22,8 +22,8 @@ from tests.agent_runtime.test_agent_retire_service import (
     WORKSPACE,
     _payloads,
     _place,
-    qa_persona,  # noqa: F401 — the fixture, re-exported for this file
-    seeded_workspace,  # noqa: F401 — the fixture, re-exported for this file
+    qa_persona,
+    seeded_workspace,
 )
 
 

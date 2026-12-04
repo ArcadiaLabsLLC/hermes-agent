@@ -42,7 +42,7 @@ def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=F
     only a local, bounded read a person waits on goes there (history recovery); a model list that dials
     a provider, or a write, stays on the shared lane (live 2026-11-23: ``conversation.models`` ran 16 s)."""
 
-    build = lambda: _inspect_reply(rid, params, inspect)  # noqa: E731
+    build = lambda: _inspect_reply(rid, params, inspect)
     return (defer_read if read_lane else defer_or_inline)(rid, operation, context, build)
 
 

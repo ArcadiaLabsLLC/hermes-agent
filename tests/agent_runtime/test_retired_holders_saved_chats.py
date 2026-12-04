@@ -87,7 +87,7 @@ def test_an_operator_channel_does_not_warn_about_a_retired_holders_chat(qa_works
     carries ``history_without_instance``, red."""
     from agent_runtime.operator_channels.summary import operator_channel_summary
 
-    _, chat = _retired_chat("hist-f")
+    _, _chat = _retired_chat("hist-f")
     instances = PersonaInstanceStore().list_all()
     channels = operator_channel_summary(
         persona_instances=instances,

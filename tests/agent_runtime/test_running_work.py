@@ -2308,7 +2308,7 @@ def test_stopping_a_dispatch_whose_process_ended_settles_it_at_once(dispatch_hom
     ``_request_cancel_elsewhere`` — the answer is ``cancel_requested`` and the
     row stays ``running``.
     """
-    import tools.agent_chat_dispatch  # noqa: F401 — the lane must be resident
+    import tools.agent_chat_dispatch
     from agent_runtime.dispatch_store import get_dispatch, set_dispatch_owner
 
     dispatch_id = _record_dispatch()
@@ -2327,7 +2327,7 @@ def test_stopping_a_dispatch_whose_process_ended_settles_it_at_once(dispatch_hom
 
 def test_stopping_a_live_dispatch_nobody_here_supervises_still_only_requests(dispatch_home, monkeypatch):
     """The settle needs PROOF the process is gone: a live owner keeps the durable request."""
-    import tools.agent_chat_dispatch  # noqa: F401
+    import tools.agent_chat_dispatch
     from agent_runtime.dispatch_store import get_dispatch, set_dispatch_owner
 
     dispatch_id = _record_dispatch()

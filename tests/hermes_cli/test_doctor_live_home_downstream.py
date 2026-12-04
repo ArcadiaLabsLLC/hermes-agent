@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-import hermes_cli.doctor as doctor
+from hermes_cli import doctor
 from hermes_constants import get_hermes_home
 
 

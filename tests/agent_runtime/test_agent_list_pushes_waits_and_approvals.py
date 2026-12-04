@@ -28,7 +28,7 @@ from agent_runtime.stream.frames import batch_is_running_work_only, batch_turn_r
 from tests.agent_runtime.test_clarify_dismiss import _asked, _dismiss
 from tests.agent_runtime.test_persona_chat_frame_bound import INSTANCE, _chats, _instance
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
-from tests.agent_runtime.test_stream_turn_section import home  # noqa: F401 - the fixture
+from tests.agent_runtime.test_stream_turn_section import home
 from tests.waiting import wait_until
 
 
@@ -65,7 +65,7 @@ def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtim
     assert all(row["clarify_token"] is None for row in rows.values())
 
 
-def test_the_overlay_row_carries_the_token_and_an_answer_clears_it(isolate_agent_runtime_root, home):  # noqa: F811
+def test_the_overlay_row_carries_the_token_and_an_answer_clears_it(isolate_agent_runtime_root, home):
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.turn_section_read import read_turn_sections

@@ -1,0 +1,22 @@
+# Fork-owned ruff config (owner ruling 2026-12-04, FH-FU-FORK-LINES-PASS-THE-LINT-AFTER-THE-V0236-MERGE).
+#
+# Upstream's ruff.toml is the only config upstream reads, and since upstream 2026-10-09 it shadowed the
+# fork's `[tool.ruff]` block in pyproject.toml (ruff reads one config per directory: `.ruff.toml`, then
+# `ruff.toml`, then `pyproject.toml`); the v0.23.6 merge dropped that dead block. This file is found
+# first, takes upstream's ruff.toml whole (`extend`), and only ADDS the fork's per-file ignores, so
+# upstream's file stays byte-identical and every upstream selection keeps applying.
+#
+# Moved from the fork's pyproject block, narrowed to what still applies: the PM extension's TID251.
+# Not moved: its F821 entries (upstream does not select F821), its PLW1514 entries (upstream's own now),
+# and its tests/** ASYNC/TID251 glob (no fork test line needs it, and the glob turns upstream tests'
+# own `noqa: ASYNC220` marks into RUF100 reds). A new entry is per file, never a glob.
+extend = "ruff.toml"
+
+[lint.extend-per-file-ignores]
+# The fork's PM extension module reaches the PM engine from inside the package. Per file: upstream's own
+# pm/ modules mark their reaches with `noqa: TID251`, which a pm/** glob would turn into RUF100 reds.
+"pm/_fork_extend_environment.py" = ["TID251"]
+# Lazy facades: names in `__all__` resolve through the module's own `__getattr__` (PEP 562), which
+# ruff's F822 does not follow. Per file, never a glob.
+"agent_runtime/serve_socket/__init__.py" = ["F822"]
+"agent_runtime/plugin_doors/harness_dashboard.py" = ["F822"]

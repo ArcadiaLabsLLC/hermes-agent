@@ -34,9 +34,9 @@ import pytest
 from agent_runtime.host_store import binding
 from agent_runtime.host_store.fake import FakeHostSecureStore
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 (autouse)
+from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona
 
 CODEX = "openai-codex"
 

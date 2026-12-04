@@ -18,7 +18,7 @@ from agent_runtime.lens.store import LensStore
 from agent_runtime.realm_revert import revert_realm_sync
 from agent_runtime.realm_sync import realm_sync_status
 from agent_runtime.realm_sync.document_family import DocumentStore
-from tests.agent_runtime.lens.test_lens_recipe_realm_sync import _manifest, team  # noqa: F401  (fixture)
+from tests.agent_runtime.lens.test_lens_recipe_realm_sync import _manifest, team
 
 
 def _recipe_rows(realm_id: str) -> list[dict]:

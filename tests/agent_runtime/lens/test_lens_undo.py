@@ -16,8 +16,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from test_lens_act import _act, _actions, _forge, hooks  # noqa: F401  (hooks: fixture)
-from test_lens_exit_door import _armed, _rpc, door  # noqa: F401  (door: fixture)
+from test_lens_act import _act, _actions, _forge, hooks
+from test_lens_exit_door import _armed, _rpc, door
 
 
 def _writes(door, hooks, monkeypatch, *writes):

@@ -344,7 +344,7 @@ def test_revert_all_frees_a_clone_stuck_in_a_conflict(team, monkeypatch):
     clone = team.clone("bob", shared.server_id)
     # The state an older engine left: git's own merge, which leaves a modify/delete in the index.
     stuck = subprocess.run(["git", "-C", str(clone), "-c", "user.email=b@localhost", "-c", "user.name=B",
-                            "pull", "-q", "--no-rebase", "--no-edit", "-X", "theirs"], capture_output=True, text=True)
+                            "pull", "-q", "--no-rebase", "--no-edit", "-X", "theirs"], capture_output=True, text=True, check=False)
     assert stuck.returncode != 0
     with pytest.raises(RealmSyncError) as conflicted:
         pull_realm_sync(shared.id)

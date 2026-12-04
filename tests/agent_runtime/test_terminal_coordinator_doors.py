@@ -22,8 +22,8 @@ from tests.agent_runtime.test_serve_rpc_agent_create import (
     WORKSPACE,
     _instances,
     _seed_workspace,
-    dev_persona,  # noqa: F401 — the fixture, re-exported for this file
-    qa_persona,  # noqa: F401 — the fixture, re-exported for this file
+    dev_persona,
+    qa_persona,
 )
 
 #: The flags review w1118a.62 D1 deleted: a caller may not declare its own budget or kill rights.

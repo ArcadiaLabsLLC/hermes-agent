@@ -159,7 +159,7 @@ class _Computer:
         assert certificate.ok
         self.fingerprint = certificate.fingerprint
         self.lanes = ReverseLanes(root)
-        hook = lambda admitter, connection, reader, message: handoff(  # noqa: E731
+        hook = lambda admitter, connection, reader, message: handoff(
             self.lanes, admitter, connection, reader, message)
         common = dict(boot_id="computer-boot", dispatch_line=lambda line, c: None,
                       hello_payload=lambda message, c: {"event": "hello_ok", "transport": c.transport,
@@ -466,7 +466,7 @@ def test_a_stored_look_or_chat_grant_reads_as_none_and_its_computers_hello_is_re
 
 
 def test_an_unpair_on_the_computer_refuses_the_next_dial_and_the_phone_drops_its_grant(phone, computer):
-    device, credential = _grant_and_dial(phone, computer)
+    device, _credential = _grant_and_dial(phone, computer)
     revoke_device(computer.root, device.device_id)
     # The parked lane belongs to a device that is no longer paired: the owner finds it away.
     with computer.attach(device.device_id) as (_client, attached):

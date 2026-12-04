@@ -248,7 +248,7 @@ class TestClassification:
         naming it cannot hide it (never-defer is checked first) — the ruled cost. Positive control:
         ``session_search``, from the same curated default, still defers, so the default list was read."""
         import tools.todo_tool  # registration runs at import
-        import tools.session_search_tool  # noqa: F401
+        import tools.session_search_tool
         from tools.deferral import ToolSearchConfig, _DEFAULT_DEFERRED_TOOLS, classify_tools
         assert {"todo_list", "session_search"} <= _DEFAULT_DEFERRED_TOOLS, (
             "the curated default no longer names both tools; this test would false-green")
@@ -685,7 +685,7 @@ class TestDirectCallToDeferredTool:
     attribute asked about here is the function they run."""
 
     def test_a_deferred_name_is_told_the_tool_call_route(self):
-        import tools.session_search_tool  # noqa: F401 — registration runs at import
+        import tools.session_search_tool
         from agent.conversation_loop import _invalid_tool_name_error_content
         from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
 
@@ -697,7 +697,7 @@ class TestDirectCallToDeferredTool:
         assert "loaded on demand" in answer and '"name": "session_search"' in answer, answer
 
     def test_blank_unknown_and_bridgeless_names_keep_upstreams_answer(self):
-        import tools.session_search_tool  # noqa: F401
+        import tools.session_search_tool
         from agent.conversation_loop import _invalid_tool_name_error_content
 
         assert _invalid_tool_name_error_content(" ", ["tool_call"]).startswith("Tool call rejected")

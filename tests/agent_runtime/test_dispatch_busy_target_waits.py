@@ -55,8 +55,7 @@ def store_home(tmp_path, monkeypatch):
 
 def _busy() -> dict:
     # The chat lane's own refusal shape (``chat_admission._busy_refused``).
-    return dict(
-        {
+    return {
             "ok": False,
             "capability_id": "mission.chat.message",
             "error_kind": "chat_busy",
@@ -64,8 +63,7 @@ def _busy() -> dict:
             "root_chat_session_id": TARGET_ROOT,
             "session_id": TARGET_ROOT,
             "error": f"persona chat root is busy: {TARGET_ROOT}",
-        },
-    )
+        }
 
 
 def _replied() -> dict:

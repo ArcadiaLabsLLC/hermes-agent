@@ -274,7 +274,7 @@ def _registered_toolset(name: str) -> str | None:
 def _toolset_closure(enabled: Iterable[str]) -> set[str]:
     """The enabled toolsets and every toolset they include, transitively."""
 
-    import tools.toolsets as toolsets
+    from tools import toolsets
     seen: set[str] = set()
     stack = [str(name) for name in enabled]
     while stack:
@@ -298,7 +298,7 @@ def requested_tool_names(
     toolset lists by name while it registers into ``browser-use`` (note §5 item 2).
     """
 
-    import tools.toolsets as toolsets
+    from tools import toolsets
     from agent_runtime.harness_toolset import ensure_harness_core
 
     ensure_harness_core()

@@ -19,9 +19,9 @@ os.environ["HERMES_HOME"] = str(HOME)
 for key in ("TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN", "SLACK_BOT_TOKEN", "SLACK_APP_TOKEN"):
     os.environ.pop(key, None)
 
-from gateway.config import Platform, PlatformConfig  # noqa: E402
-from gateway.platforms.event import MessageEvent  # noqa: E402
-import gateway.session as gateway_session  # noqa: E402
+from gateway.config import Platform, PlatformConfig
+from gateway.platforms.event import MessageEvent
+import gateway.session as gateway_session
 
 STORES_BUILT = []
 _orig_init = gateway_session.SessionStore.__init__
@@ -79,7 +79,6 @@ async def probe(name, module, cls_name, config):
 
     async def handler(event):
         seen.append({"text": event.text, "chat_id": event.source.chat_id, "user_id": event.source.user_id})
-        return None  # queued: the reply is sent later, from the settle
 
     adapter.set_message_handler(handler)
     before = files_under(HOME)

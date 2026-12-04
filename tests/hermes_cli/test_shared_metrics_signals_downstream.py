@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from hermes_cli.observability import shared_metrics_contract as contract
 from hermes_cli.observability import shared_metrics_signals as signals
-from tests.hermes_cli.test_shared_metrics_signals import marks  # noqa: F401  upstream fixture
+from tests.hermes_cli.test_shared_metrics_signals import marks
 
 _WITHOUT_BROWSER = ["browser", "browser-use"]
 
@@ -42,7 +42,7 @@ def test_a_builtin_the_session_disabled_is_reported_and_one_it_carries_is_not(mo
     assert signals.tool_unavailable_fields(_session(), "browser_exec", "invalid_json", route) is None
 
 
-def test_turn_validation_reports_the_disabled_builtin_once_and_unknown_names_never(marks, monkeypatch):  # noqa: F811
+def test_turn_validation_reports_the_disabled_builtin_once_and_unknown_names_never(marks, monkeypatch):
     from hermes_cli.observability.shared_metrics_model import record_tool_call_quality
 
     monkeypatch.setattr("tools.skill_provenance.is_background_review", lambda: False)

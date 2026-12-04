@@ -21,9 +21,9 @@ from contextlib import closing
 from agent_runtime import serve_rpc
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity import persona_chat_root_lease
-from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 — autouse fixture
+from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, create, default_persona_session_db, read_history
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401 — fixtures
+from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
 
 def _archive(session_id: str, *, method: str = "runtime.persona.chat.archive", **params) -> dict:

@@ -18,7 +18,7 @@ from agent_runtime.prompt_observability.installed_skills import INSTALLED_SKILL_
 from agent_runtime.serve_rpc import console_operations
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.serve_rpc.registry import method_tier
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = {"meadow-mowing": "How to mow a meadow.", "orchard-pruning": "When and where to prune.",
@@ -36,7 +36,7 @@ def _result(method: str, params: dict | None = None) -> dict:
 
 
 @pytest.fixture
-def installed(placed_agent):  # noqa: F811
+def installed(placed_agent):
     """Three skills in the install's own skill root, beside a placed agent."""
 
     from hermes_constants import get_hermes_home

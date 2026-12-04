@@ -318,7 +318,7 @@ def test_a_custom_pool_key_without_a_label_takes_upstreams_default_label(home):
 # --- the one key check (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-WHEN-IT-IS-SAVED) ---
 
 
-@pytest.mark.parametrize("hidden", ["\0", "\x1b", "\x7f", "​", "﻿"])
+@pytest.mark.parametrize("hidden", ["\0", "\x1b", "\x7f", "\u200b", "﻿"])
 @pytest.mark.parametrize("where", ["end", "inside"])
 def test_set_key_refuses_a_hidden_character(home, monkeypatch, hidden, where):
     """A NUL (the 2026-11-20 key), an escape, a DEL, a zero-width space or a BOM,

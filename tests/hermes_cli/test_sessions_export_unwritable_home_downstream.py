@@ -16,7 +16,7 @@ from argparse import Namespace
 
 import pytest
 
-import agent_runtime  # noqa: F401 -- installs the read-only snapshot seam, as every fork process does
+import agent_runtime
 from hermes_cli import sessions_cmd
 
 pytestmark = pytest.mark.skipif(

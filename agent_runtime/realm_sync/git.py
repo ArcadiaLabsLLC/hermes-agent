@@ -36,6 +36,8 @@ from .models import (
 __layer__ = "stores"
 __all__ = [
     "MERGE_REMOTE_THEIRS_STEP",
+    "SYNC_IDENTITY",
+    "SyncGitBackend",
     "_adopt_credential_remote",
     "_adopt_local_remote",
     "_authorize",
@@ -51,7 +53,6 @@ __all__ = [
     "_merge_remote",
     "_pull_remote_into_repo",
     "_push_was_rejected",
-    "push_step",
     "_realm_subtree",
     "_redact_text",
     "_refresh_remote_tracking",
@@ -60,8 +61,7 @@ __all__ = [
     "_scrub_config_values",
     "_sync_repo_path",
     "_sync_state",
-    "SYNC_IDENTITY",
-    "SyncGitBackend",
+    "push_step",
     "run_sync_git",
     "sync_git",
     "sync_git_backend",

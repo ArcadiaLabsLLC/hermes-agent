@@ -33,7 +33,7 @@ import copy
 from datetime import timedelta
 
 import pytest
-from test_lens_exit_door import T0, _armed, _episode, _forge, _monitor, door  # noqa: F401  (door: fixture)
+from test_lens_exit_door import T0, _armed, _episode, _forge, _monitor, door
 
 from agent_runtime.lens.guidance import SHIPPED_GUIDANCE, set_workspace_guidance
 from agent_runtime.lens.store import LensStore

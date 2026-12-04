@@ -79,7 +79,7 @@ def test_the_check_reds_when_the_committed_dump_drifts(dump, tmp_path):
     assert victim in contract["payloads"], sorted(contract["payloads"])
     keys = contract["payloads"][victim]["keys"]
     assert keys, victim
-    keys.pop(sorted(keys)[0])
+    keys.pop(min(keys))
 
     stale = tmp_path / "stale_contract.json"
     stale.write_text(json.dumps(contract, indent=2, sort_keys=True) + "\n", encoding="utf-8")

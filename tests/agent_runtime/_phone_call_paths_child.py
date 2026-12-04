@@ -31,7 +31,6 @@ class OnlyThePhonePlan(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path=None, target=None):
         if name.split(".")[0] in TOPS and name not in SHIPPED:
             raise ModuleNotFoundError(f"No module named {name!r} (not in the phone bundle)", name=name)
-        return None
 
 
 sys.meta_path.insert(0, OnlyThePhonePlan())
@@ -64,7 +63,7 @@ class Collect(logging.Handler):
 logging.getLogger().addHandler(Collect())
 logging.getLogger().setLevel(logging.WARNING)
 
-from agent_runtime import bundled_toolsets, installed_profile  # noqa: E402
+from agent_runtime import bundled_toolsets, installed_profile
 
 installed_profile.PHONE_PLATFORMS = frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform})
 
@@ -72,7 +71,7 @@ installed_profile.PHONE_PLATFORMS = frozenset({*installed_profile.PHONE_PLATFORM
 # agent_runtime/bundle_profiles/forced_tree.py), where tool discovery never looks: here, in one checkout,
 # discovery imports only what the phone's app/ holds: shipped and not switched off. (Since v0.23.6
 # upstream's discovery imports the fixed ``tools.registry._TOOL_MODULES`` list instead of scanning.)
-from tools import registry as _registry  # noqa: E402
+from tools import registry as _registry
 
 _SWITCHED_OFF = bundled_toolsets.bundled_profile().switched_off_modules
 
@@ -91,7 +90,7 @@ def case(name):
         before = len(spawns)
         try:
             results[name] = {"answer": fn()}
-        except BaseException as exc:  # noqa: BLE001 -- the parent judges every failure
+        except BaseException as exc:
             results[name] = {"error": f"{type(exc).__name__}: {exc}", "trace": traceback.format_exc()}
         results[name]["spawns"] = spawns[before:]
         return fn
@@ -122,7 +121,7 @@ def _tool_call():
     first = json.loads(model_tools.handle_function_call("read_file", {"path": "notes/TODO.md"}))
     # The turn-end cleanup (agent.client_lifecycle forget_file_state) imports upstream's module lazily;
     # its module-level registrations must not take the four names back.
-    import tools.file_tools  # noqa: F401
+    import tools.file_tools
 
     again = json.loads(model_tools.handle_function_call("read_file", {"path": "notes/TODO.md"}))
     return {"registered": registered, "first": first, "after_upstreams_import": again}

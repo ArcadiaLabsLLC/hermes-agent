@@ -286,7 +286,7 @@ def _canonical_instance(
 
 
 def _newest_instance(instances: list[PersonaInstance]) -> PersonaInstance:
-    return sorted(instances, key=_instance_recency, reverse=True)[0]
+    return max(instances, key=_instance_recency)
 
 
 def _source_instance_ids_conflict(
@@ -360,7 +360,7 @@ def _instance_recency(instance: PersonaInstance) -> tuple[int, str]:
 def _latest_history(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not rows:
         return None
-    return sorted(rows, key=lambda row: _row_recency(row), reverse=True)[0]
+    return max(rows, key=lambda row: _row_recency(row))
 
 
 def _row_recency(row: dict[str, Any]) -> tuple[int, str]:

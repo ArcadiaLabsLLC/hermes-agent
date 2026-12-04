@@ -37,8 +37,8 @@ from .reasons import Reason, WorkRefused
 __layer__ = "policy"
 __all__ = [
     "ARCHIVE_DIR",
-    "OUTCOME_REPO",
     "BODY_REQUIRED",
+    "OUTCOME_REPO",
     "STARTABLE",
     "STATUS_WORDS",
     "Assignee",

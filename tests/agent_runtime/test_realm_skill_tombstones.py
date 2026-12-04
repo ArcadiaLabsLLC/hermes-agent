@@ -99,7 +99,7 @@ def test_tombstone_refuses_installer_owned_slug():
     # R-B: every pull reinstalls these from repo source, so a ledger entry for
     # one would lose that argument forever — the door refuses instead of
     # minting a tombstone that silently does nothing.
-    slug = sorted(CANONICAL_SHARED_SKILL_IDS)[0]
+    slug = min(CANONICAL_SHARED_SKILL_IDS)
     realm = _realm()
 
     with pytest.raises(SkillTombstoneRefused) as excinfo:

@@ -366,7 +366,7 @@ def test_an_access_change_before_any_lane_builds_no_admitter(pair):
     """Mutation: build the admitter through ``PairCalls.admitter()`` in ``drop_lane_callers`` -> one is
     built though no lane ever opened, red."""
 
-    low, high = pair
+    _low, high = pair
     assert _access_change_on(high) == 0
     assert high.calls._admitter is None
 

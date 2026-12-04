@@ -80,7 +80,7 @@ def _a_pass_ends_and_its_check_is_held(chat, model):
 
 
 def test_a_run_checking_a_pass_is_listed_as_running(chat, model):
-    root, run, entry, first_pass, verdict, _ended = _a_pass_ends_and_its_check_is_held(chat, model)
+    root, _run, entry, first_pass, verdict, _ended = _a_pass_ends_and_its_check_is_held(chat, model)
 
     # The premise, as seen live: pass 1 has ended, its entry still holds the chat, and a message sent now waits.
     assert send_queue.find(root, entry.client_message_id).state == send_queue.STATE_RUNNING
@@ -97,7 +97,7 @@ def test_a_run_checking_a_pass_is_listed_as_running(chat, model):
 
 
 def test_stop_while_it_checks_ends_the_run(chat, model):
-    root, run, entry, first_pass, verdict, ended = _a_pass_ends_and_its_check_is_held(chat, model)
+    root, _run, _entry, first_pass, verdict, ended = _a_pass_ends_and_its_check_is_held(chat, model)
     [row] = _rows(root)
 
     answer = cancel_work(row["work_id"])

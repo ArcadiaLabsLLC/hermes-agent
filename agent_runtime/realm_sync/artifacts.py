@@ -58,13 +58,13 @@ __all__ = [
     "_workspace_realm_artifacts",
     "_workspaces_for_realm",
     "artifact_kind_counts",
-    "realm_workspace_ids",
-    "tombstoned_workspace_ids",
     "publishable_skill_packages",
     "published_skill_packages",
     "realm_agent_selection_state",
+    "realm_workspace_ids",
     "resolve_realm_sync_artifacts",
     "sync_artifacts_for_workspace_agent",
+    "tombstoned_workspace_ids",
 ]
 
 

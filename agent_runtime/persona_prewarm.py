@@ -439,11 +439,11 @@ def _reset_publish() -> None:
         _publish.clear()
 
 
-from .process_state import register_process_state  # noqa: E402 -- beside the global it resets
+from .process_state import register_process_state
 
 register_process_state(__name__, _reset_publish, holds=("_publish",))
 
-from .turn_activity import register_turn_idle_listener  # noqa: E402 -- after the event it sets
+from .turn_activity import register_turn_idle_listener
 
 register_turn_idle_listener(_turns_idle.set)
 

@@ -31,12 +31,12 @@ from agent_runtime.serve_gateway_auth import device_proof, device_store_path
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
 from agent_runtime.serve_socket.server import ServeSocketServer
-from tests.agent_runtime.test_reverse_lane import (  # noqa: F401
+from tests.agent_runtime.test_reverse_lane import (
     _phone_root,
     computer,
     phone,
 )
-from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401
+from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
     _store_root,
     gateway_on,
@@ -308,7 +308,7 @@ def test_dial_peer_sends_nothing_to_an_install_that_answers_from_another_machine
     MUTATION: drop the ``answer_address_refusal`` check in ``gateway_peers.dial.Dial.attempt`` ->
     the dial answers a connection, red."""
 
-    import agent_runtime.hello_address as hello_address
+    from agent_runtime import hello_address
     from agent_runtime.gateway_identity import ensure_install_identity
     from agent_runtime.gateway_peers import dial_peer, record_peer
     from tests.agent_runtime.test_serve_gateway_peer_lane import pair_peer

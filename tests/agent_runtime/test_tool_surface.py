@@ -103,7 +103,7 @@ def test_each_absent_name_carries_the_rule_that_moved_it(harness_lane):
 
 
 def test_the_cost_layer_never_adds_a_name(harness_lane):
-    import tools.toolsets as toolsets
+    from tools import toolsets
     receipt = _surface()
     callable_names = set().union(*(toolsets.resolve_toolset(t) for t in ENABLED)) | _names(harness_lane.raw)
     added = (set(receipt["eager"]) | set(receipt["deferred"])) - callable_names
@@ -141,7 +141,7 @@ def test_the_cdp_pair_beside_browser_use_is_a_check_fn_row_and_a_swap_still_read
     control on the classifier). Killing mutation: drop ``browser-use`` from HARNESS_CORE_INCLUDES ->
     the first assertion reads ``backend_swap`` again."""
 
-    import tools.toolsets as toolsets
+    from tools import toolsets
     from agent_runtime import tool_surface
 
     missing = sorted(

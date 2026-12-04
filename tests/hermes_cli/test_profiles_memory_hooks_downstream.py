@@ -17,10 +17,10 @@ Killing mutation (applied, red recorded, reverted): narrow the hook's
 
 from __future__ import annotations
 
-from tests.hermes_cli.test_profiles_memory_hooks import _select, profile_env  # noqa: F401  upstream fixture
+from tests.hermes_cli.test_profiles_memory_hooks import _select, profile_env
 
 
-def test_an_unreadable_config_backend_in_the_hook_never_fails_create(profile_env, monkeypatch, caplog):  # noqa: F811
+def test_an_unreadable_config_backend_in_the_hook_never_fails_create(profile_env, monkeypatch, caplog):
     import hermes_cli.config as config_mod
     import hermes_cli.profile_memory_config as hook_mod
     from hermes_cli.config_backend import ConfigBackendUnavailable

@@ -307,7 +307,7 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
     ``default_chat_session_id`` -> the new agent opens the team's chat, red; skip
     ``apply_replicated_steering`` -> the new helper has no parent, red; drop the canonical-channel test in
     ``agents_of`` -> ``personainst_qa`` parks, red."""
-    realm, first, second, extra, _ = _left_realm(tmp_path)
+    realm, first, _second, _extra, _ = _left_realm(tmp_path)
     store = PersonaInstanceStore()
     channel = mint_hidden_copy(store=store, persona=AgentStore().get("qa"))
     team = {agent: store.get(agent) for agent in (LEAD, HELPER)}
@@ -382,7 +382,7 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
     ``ws_shared_2`` in the note is rewritten, red."""
     from agent_runtime.work_store import board, default_brain
 
-    realm, first, second, extra, _ = _left_realm(tmp_path)
+    realm, first, second, _extra, _ = _left_realm(tmp_path)
     issued = "2026-11-12T12:00:00+00:00"
     default_brain.ensure_default_brain(first.id, issued_at=issued)
     default_brain.ensure_default_brain(second.id, issued_at=issued)
@@ -453,7 +453,7 @@ def _store_root_literals() -> set[str]:
     sources = [*(repo / "agent_runtime").rglob("*.py"), *(repo / "hermes_cli" / "harness_parts").rglob("*.py")]
     texts = {path: path.read_text(encoding="utf-8") for path in sources}
     for text in texts.values():
-        constants.update(re.findall(r"^([A-Z_][A-Z0-9_]*) = \"([^\"]+)\"$", text, flags=re.M))
+        constants.update(re.findall(r"^([A-Z_][A-Z0-9_]*) = \"([^\"]+)\"$", text, flags=re.MULTILINE))
     for text in texts.values():
         for _, literal, constant in joined.findall(text):
             names.add(literal or constants.get(constant) or f"<unresolved {constant}>")
@@ -550,7 +550,7 @@ def test_the_realm_row_and_one_event_say_which_ids_changed_and_when(tmp_path):
     from agent_runtime.scope_activation import realm_row
     from agent_runtime.store.rows import realm_summary
 
-    realm, first, second, extra, _ = _left_realm(tmp_path)
+    realm, _first, _second, _extra, _ = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
     assert realm_summary(RealmStore().get(realm.id), workspaces=[])["rekeyed_from"] is None  # owed, not run
 

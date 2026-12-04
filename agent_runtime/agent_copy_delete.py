@@ -58,7 +58,7 @@ from .store import RealmStore, WorkspaceStore
 
 __layer__ = "stores"
 
-__all__ = ["AgentDeleteRefused", "COPY_OWNER_FILE", "delete_agent_copy"]
+__all__ = ["COPY_OWNER_FILE", "AgentDeleteRefused", "delete_agent_copy"]
 
 #: The marker a copy's own profile carries (the independent create writes it; the
 #: duplicate verb writes it since this row). Shared with ``independent.py``.

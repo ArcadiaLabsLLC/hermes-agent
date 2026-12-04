@@ -37,7 +37,7 @@ PHONE_WHEELS = ROOT / "agent_runtime" / "bundle_profiles" / "phone_wheels.lock.j
 
 
 def load(path: Path = PHONE_WHEELS) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def _wheels(doc: dict | None) -> dict[str, dict]:

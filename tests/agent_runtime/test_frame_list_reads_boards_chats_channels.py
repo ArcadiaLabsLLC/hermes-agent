@@ -141,7 +141,7 @@ def test_a_boards_detail_is_the_frames_board(boards_in_two_workspaces):
     board = _result("runtime.board.get", {"board_id": boards_in_two_workspaces["board"]})["board"]
 
     assert board == frame["boards"][boards_in_two_workspaces["board"]]
-    assert [card["title"] for card in board["cards"]][0] == "Rotate api_key: [redacted]"
+    assert next(card["title"] for card in board["cards"]) == "Rotate api_key: [redacted]"
 
 
 @pytest.mark.parametrize(

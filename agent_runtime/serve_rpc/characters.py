@@ -52,18 +52,18 @@ __all__ = [
     "_runtime_characters_approve_direction",
     "_runtime_characters_auto",
     "_runtime_characters_base",
+    "_runtime_characters_cells",
     "_runtime_characters_compose",
+    "_runtime_characters_list",
+    "_runtime_characters_recolour",
     "_runtime_characters_reopen",
     "_runtime_characters_reroll_direction",
     "_runtime_characters_reroll_row",
     "_runtime_characters_rows",
-    "_runtime_characters_turnaround",
-    "_runtime_characters_cells",
-    "_runtime_characters_list",
-    "_runtime_characters_recolour",
     "_runtime_characters_sprite",
     "_runtime_characters_status",
     "_runtime_characters_thumb",
+    "_runtime_characters_turnaround",
 ]
 
 class _Invalid(ValueError):

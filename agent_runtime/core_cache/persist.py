@@ -49,12 +49,12 @@ __layer__ = "stores"
 __all__ = [
     "GENERATION_RESIDUE_BOUND",
     "_GENERATION_RESIDUE_NAMES",
+    "PreparedWriteBack",
     "_entries_payload",
     "_reap_superseded_generations",
     "_receipt_generation_residue",
     "_sidecar_for",
     "_stage_and_land",
-    "PreparedWriteBack",
     "land_write_back",
     "prepare_write_back",
     "write_back",

@@ -40,6 +40,6 @@ HARNESS_CORE_INCLUDES: tuple[str, ...] = (
 
 def ensure_harness_core() -> None:
     """Define ``harness_core`` in upstream's ``TOOLSETS`` unless it is already there."""
-    import tools.toolsets as toolsets
+    from tools import toolsets
     if HARNESS_CORE not in toolsets.TOOLSETS:
         toolsets.create_custom_toolset(HARNESS_CORE, _DESCRIPTION, [], list(HARNESS_CORE_INCLUDES))

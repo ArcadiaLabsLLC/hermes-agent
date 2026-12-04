@@ -45,8 +45,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from scripts.bundles import elf_alignment  # noqa: E402
-from scripts.bundles import phone_wheels  # noqa: E402
+from scripts.bundles import elf_alignment
+from scripts.bundles import phone_wheels
 
 CRATE = ROOT / "crates" / "project_files_match"
 DIST = CRATE / "dist"
@@ -102,12 +102,12 @@ def wheel_bytes(library: bytes, version: str, target: str, build: dict) -> bytes
             f"Name: {DISTRIBUTION}\n"
             f"Version: {version}\n"
             "Summary: ripgrep's matcher (grep-regex + grep-searcher) as a C-ABI library for Hermes on a phone\n"
-            "License: MIT\n").encode("utf-8"),
+            "License: MIT\n").encode(),
         f"{dist_info}/WHEEL": (
             "Wheel-Version: 1.0\n"
             "Generator: scripts/native/build_project_files_match.py\n"
             "Root-Is-Purelib: false\n"
-            f"Tag: py3-none-{TARGETS[target][2]}\n").encode("utf-8"),
+            f"Tag: py3-none-{TARGETS[target][2]}\n").encode(),
         f"{dist_info}/BUILD.json": (json.dumps(build, indent=2, sort_keys=True) + "\n").encode("utf-8"),
     }
     record = "".join(f"{name},{_record_hash(data)},{len(data)}\n" for name, data in sorted(files.items()))
@@ -143,7 +143,7 @@ def build_env(toolchain: str) -> dict[str, str]:
 def check_toolchain(env: dict[str, str]) -> str:
     """``rustc -V`` under ``env``; refused unless it is the channel ``rust-toolchain.toml`` names."""
 
-    found = subprocess.run(["rustc", "-V"], cwd=CRATE, env=env, capture_output=True, text=True)
+    found = subprocess.run(["rustc", "-V"], cwd=CRATE, env=env, capture_output=True, text=True, check=False)
     channel = toolchain_channel()
     if found.returncode != 0 or not found.stdout.startswith(f"rustc {channel} "):
         raise BuildRefused(f"rust-toolchain.toml names {channel}; this toolchain answers "
@@ -167,7 +167,7 @@ def ndk_version() -> str:
 def build_library(target: str, env: dict[str, str]) -> bytes:
     abi, triple, _ = TARGETS[target]
     run = subprocess.run(["cargo", "ndk", "-t", abi, "--platform", str(API_LEVEL), "build", "--release",
-                          "--locked"], cwd=CRATE, env=env)
+                          "--locked"], cwd=CRATE, env=env, check=False)
     if run.returncode != 0:
         raise BuildRefused(f"cargo ndk for {abi} exited {run.returncode}")
     return (CRATE / "target" / triple / "release" / LIBRARY_FILE).read_bytes()

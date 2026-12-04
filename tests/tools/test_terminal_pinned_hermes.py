@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-import terminal_backends.local as local
+from terminal_backends import local
 from agent_runtime.terminal_pinned_hermes import front_move_line, pinned_launcher_dir
 from tests._downstream.real_bash import real_bash_or_skip
 
@@ -84,5 +84,5 @@ def test_the_login_profile_does_not_put_another_install_first(tmp_path, monkeypa
     # What `bash -lic` does: the login profile runs first and prepends the machine install's dir.
     profile = f"PATH={machine}:\"$PATH\"; export PATH\n"
     out = subprocess.run([real_bash_or_skip(), "-c", profile + command], env={"PATH": spawn_path},
-                         capture_output=True, text=True, timeout=30)
+                         capture_output=True, text=True, timeout=30, check=False)
     assert out.stdout.strip() == "own", out.stderr

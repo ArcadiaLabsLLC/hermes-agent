@@ -24,8 +24,8 @@ from tests.agent_runtime.test_serve_socket_lane import _read_until, client, runn
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     WORKSPACE,
     _instances,
-    dev_persona,  # noqa: F401 — the fixture, re-exported for this file
-    qa_persona,  # noqa: F401 — the fixture, re-exported for this file
+    dev_persona,
+    qa_persona,
 )
 from tests.agent_runtime.test_terminal_coordinator_doors import _lead, _parser, _qa_seats
 

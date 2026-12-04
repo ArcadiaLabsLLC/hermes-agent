@@ -44,8 +44,6 @@ __all__ = [
     "_destination_for_sync_path",
     "_exactly",
     "_is_hard_excluded_path",
-    "is_realm_bookkeeping_path",
-    "is_secretish_path",
     "_kind_for_sync_path",
     "_prefix",
     "_profile_file_kind",
@@ -53,6 +51,8 @@ __all__ = [
     "classify_destination",
     "content_hash",
     "entity_key",
+    "is_realm_bookkeeping_path",
+    "is_secretish_path",
     "published_relative_path",
     "split_entity_key",
 ]

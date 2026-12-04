@@ -243,7 +243,7 @@ def test_a_namespaced_boot_installs_into_its_namespace_not_the_base_root(tmp_pat
 
     summary = install_harness_skills_at_boot()
 
-    skill = sorted(HARNESS_SKILLS)[0]
+    skill = min(HARNESS_SKILLS)
     assert (namespace / "shared" / "skills" / skill / "SKILL.md").is_file()
     assert not (base / "shared").exists()
     assert f"into: {namespace / 'shared' / 'skills'}" in summary

@@ -72,22 +72,22 @@ from agent_runtime.serve_rpc.registry import method
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_gateway_reverse_accept",
-    "_runtime_gateway_reverse_decline",
-    "_runtime_gateway_reverse_dial",
-    "_runtime_gateway_reverse_grant",
-    "_runtime_gateway_reverse_held",
-    "_runtime_gateway_reverse_offer",
-    "_runtime_gateway_reverse_reoffer",
-    "_runtime_gateway_reverse_revoke",
-    "_runtime_gateway_reverse_withdraw",
-    "_runtime_gateway_reverse_hangup",
-    "_runtime_gateway_reverse_lanes",
     "_runtime_gateway_call_calls",
     "_runtime_gateway_call_dial",
     "_runtime_gateway_call_hangup",
     "_runtime_gateway_call_listen",
     "_runtime_gateway_call_unlisten",
+    "_runtime_gateway_reverse_accept",
+    "_runtime_gateway_reverse_decline",
+    "_runtime_gateway_reverse_dial",
+    "_runtime_gateway_reverse_grant",
+    "_runtime_gateway_reverse_hangup",
+    "_runtime_gateway_reverse_held",
+    "_runtime_gateway_reverse_lanes",
+    "_runtime_gateway_reverse_offer",
+    "_runtime_gateway_reverse_reoffer",
+    "_runtime_gateway_reverse_revoke",
+    "_runtime_gateway_reverse_withdraw",
 ]
 
 _TEXT_LIMIT = 256

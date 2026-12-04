@@ -84,7 +84,7 @@ def test_it_is_never_a_general_config_write(params):
 
 
 def test_a_managed_install_is_refused(monkeypatch):
-    import hermes_cli.config as config
+    from hermes_cli import config
 
     monkeypatch.setattr(config, "is_managed", lambda: True)
     reply = _rpc(listen="0.0.0.0")

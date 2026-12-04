@@ -52,13 +52,13 @@ __layer__ = "stores"
 __all__ = [
     "ACCOUNT",
     "API_KEY",
-    "CHOSEN_CREDENTIAL_UNUSABLE",
     "BORROWED_LOGINS",
     "BORROWED_SOURCES",
+    "CHOSEN_CREDENTIAL_UNUSABLE",
     "account_signed_in",
     "account_usage_token",
-    "borrowed_login_fenced",
     "benched_entry_ids",
+    "borrowed_login_fenced",
     "chosen_credential_source",
     "chosen_credential_unusable",
     "chosen_unusable_message",
@@ -237,7 +237,7 @@ def benched_entry_ids(provider: str, entries: Iterable[Any]) -> frozenset[str]:
 #: (RT-FU-A-SAVED-API-KEY-IS-NEVER-USED-WHILE-THE-CHOSEN-SIGN-IN-IS-EXHAUSTED, D1 (a)); the constant
 #: lives in the models layer. The bench stays: ``credential_source`` is a spending choice, so nothing
 #: is spent from the other kind until the person switches (``runtime.provider.source.set``).
-from .provider_login_expiry import CHOSEN_CREDENTIAL_UNUSABLE  # noqa: E402  (models layer, points down)
+from .provider_login_expiry import CHOSEN_CREDENTIAL_UNUSABLE
 
 
 def chosen_credential_unusable(provider: str, pool: Any = None, *, model: Optional[str] = None) -> bool:

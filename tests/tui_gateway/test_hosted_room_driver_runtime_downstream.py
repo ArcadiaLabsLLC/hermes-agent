@@ -22,7 +22,7 @@ from tests.tui_gateway.test_hosted_room_driver_runtime import (  # upstream name
     _runtime,
     _wait_for,
     db,
-    store_fixture,  # noqa: F401 - the ``store`` fixture
+    store_fixture,
 )
 
 P = "profile"

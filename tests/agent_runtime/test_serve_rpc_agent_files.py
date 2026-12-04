@@ -137,7 +137,7 @@ def test_a_path_or_a_guessed_handle_is_refused(written):
 
 
 def test_the_peer_keyhole_never_serves_an_agent_written_file(written):
-    diff_path, files = written
+    _diff_path, files = written
     peer = RpcCaller(kind=CALLER_PEER, connection_key="c2", transport=TRANSPORT_GATEWAY,
                      peer_install_id="inst_far_away")
     for data in (_DIFF.encode(), files["soul"][1]):

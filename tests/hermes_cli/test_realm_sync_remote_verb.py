@@ -57,7 +57,7 @@ def _run(argv: list[str], capsys) -> tuple[int, dict]:
 
 def _origin(repo: Path) -> str:
     proc = subprocess.run(["git", "-C", str(repo), "config", "--get", "remote.origin.url"],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, check=False)
     return proc.stdout.strip()
 
 

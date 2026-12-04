@@ -27,11 +27,11 @@ __all__ = [
     "CHARACTER_STEPS",
     "_CHARACTERS_AUTO_STEPS",
     "CharacterStep",
-    "_characters_step_base_from_concept",
     "_characters_auto_next",
     "_characters_auto_plan",
     "_characters_auto_steps",
     "_characters_auto_write",
+    "_characters_step_base_from_concept",
     "_cmd_characters_auto",
 ]
 

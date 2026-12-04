@@ -53,7 +53,7 @@ def test_a_first_pull_s_shipped_skills_read_as_nothing_to_push(realm):
 
 def test_an_edited_built_in_skill_still_reads_as_the_members_change(realm):
     """Mutation: skip every harness slug whatever its content -> the edit reads as nothing, red."""
-    slug = sorted(HARNESS_SKILLS)[0]
+    slug = min(HARNESS_SKILLS)
     skill = get_shared_skills_dir() / slug / "SKILL.md"
     skill.write_text(skill.read_text(encoding="utf-8") + "\nMy own rule.\n", encoding="utf-8")
     assert _skill_rows(_status(realm.id)) == [(slug, "added")]

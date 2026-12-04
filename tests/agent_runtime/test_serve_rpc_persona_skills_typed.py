@@ -15,7 +15,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
-from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona  # noqa: F401  (fixture)
+from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 
 
 def _rpc(method, **params):
@@ -62,7 +62,7 @@ def test_update_profile_of_an_unknown_instance_is_the_argv_refusal():
     assert reply["error"]["data"]["ok"] is False and "not found" in reply["error"]["data"]["error"]
 
 
-def test_set_skills_writes_the_template_and_refuses_nothing_to_write(qa_persona):  # noqa: F811
+def test_set_skills_writes_the_template_and_refuses_nothing_to_write(qa_persona):
     """Mutation: drop ``skills=params.get("skills")`` in ``set_skills_operation_result`` -> refused
     ``nothing_to_write`` instead of applied, red."""
     from agent_runtime.store import AgentStore

@@ -420,7 +420,7 @@ def test_the_upstream_warm_registration_seam_exists():
 
     from tools.mcp import client as mcp_tool
 
-    import tools.mcp.registration as registration
+    from tools.mcp import registration
 
     assert isinstance(mcp_tool._servers, dict)
     assert callable(registration._register_server_tools)
@@ -441,7 +441,7 @@ def test_a_missing_warm_seam_fails_closed(monkeypatch, clean_registry, warm_laun
     from tools.mcp import client as mcp_tool
     from agent_runtime.mcp_admission import _default_registrar
 
-    import tools.mcp.registration as registration
+    from tools.mcp import registration
 
     monkeypatch.delattr(registration, "_register_server_tools")
 

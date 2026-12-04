@@ -16,7 +16,7 @@ from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.persona_chat_continuity import runtime_registry as residents
 from agent_runtime.operator_turn_policy import OperatorTurn
 from agent_runtime.profile_runner.models import AgentRunRequest
-from tests.agent_runtime.test_chat_session_writer import (  # noqa: F401 -- fixtures
+from tests.agent_runtime.test_chat_session_writer import (
     assert_closed, assert_open, canonical_scope, closes, live_writers_at,
 )
 

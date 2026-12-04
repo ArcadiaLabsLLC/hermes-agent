@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.serde import to_jsonable
-from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona  # noqa: F401
+from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -36,7 +36,7 @@ def _lean_of(frame_row: dict, lean: dict) -> dict:
 
 
 @pytest.fixture
-def seeded(qa_persona, dev_persona):  # noqa: F811
+def seeded(qa_persona, dev_persona):
     """Two personas (``qa`` with its own model), three workspaces (one archived), two realms (one
     archived), a placed agent, a busy instance and an instance whose profile is gone (stored, never offered)."""
 

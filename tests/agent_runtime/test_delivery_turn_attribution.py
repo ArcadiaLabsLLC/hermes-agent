@@ -502,7 +502,7 @@ def test_a_stopped_request_with_no_thread_still_names_its_target_to_the_console(
         "platform_message_id": "dispatch-delivery-dispatch-2b1a0ea3f539", "created_at": "2026-11-20T00:00:00Z",
     }])
     rows, _status, _unread = _safe_recent_messages(db, session_id="persona_chat_personainst_neko_abc123def456")
-    delivered = [item for item in rows if item.get("kind") == PERSONA_HARNESS_DELIVERY_KIND][0]
+    delivered = next(item for item in rows if item.get("kind") == PERSONA_HARNESS_DELIVERY_KIND)
     message = _project(_history_row(
         kind=PERSONA_HARNESS_DELIVERY_KIND, delivery_dispatch_id=delivered["delivery_dispatch_id"],
         delivery_state=delivered["delivery_state"],

@@ -63,7 +63,7 @@ def test_off_android_nothing_loads(tmp_path):
 
 def test_a_library_that_never_loads_is_named_and_the_rest_still_load(tmp_path, caplog):
     paths = _site(tmp_path, "libjpeg.so", "libtiff.so")
-    load, loaded = _loader({"libtiff.so": ["libz-missing.so"]})
+    load, _loaded = _loader({"libtiff.so": ["libz-missing.so"]})
     with caplog.at_level(logging.WARNING, logger=phone_native_libs.__name__):
         names = phone_native_libs.load_phone_native_libs(platform="android", paths=paths, loader=load)
     assert names == ["libjpeg.so"]

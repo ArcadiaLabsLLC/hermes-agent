@@ -47,7 +47,7 @@ def test_the_wheel_holds_the_library_its_locator_and_a_true_record(tmp_path):
         expected = base64.urlsafe_b64encode(hashlib.sha256(files[name]).digest()).rstrip(b"=").decode()
         assert (digest, int(size)) == (f"sha256={expected}", len(files[name])), name
     namespace: dict = {"__file__": "/site/eternia_project_files_match/__init__.py"}
-    exec(files["eternia_project_files_match/__init__.py"].decode(), namespace)  # noqa: S102 — our own locator
+    exec(files["eternia_project_files_match/__init__.py"].decode(), namespace)
     assert namespace["LIBRARY"] == "/site/eternia_project_files_match/libproject_files_match.so"
 
 

@@ -71,7 +71,7 @@ def test_the_check_reds_when_the_committed_dump_drifts(dump, tmp_path):
     assert victim in contract["commands"], sorted(contract["commands"])[:5]
     options = contract["commands"][victim]["options"]
     assert options, victim
-    options.pop(sorted(options)[0])
+    options.pop(min(options))
 
     stale = tmp_path / "stale_contract.json"
     stale.write_text(json.dumps(contract, indent=2, sort_keys=True) + "\n", encoding="utf-8")

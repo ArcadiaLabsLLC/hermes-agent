@@ -36,7 +36,7 @@ class _Model:
 
 @pytest.fixture
 def model(monkeypatch, guardian):
-    import agent.auxiliary_client as auxiliary_client
+    from agent import auxiliary_client
     import approval.smart as approval_smart
 
     monkeypatch.setattr(lens_guardian, "guardian_verdict", guardian.real)  # the real layer, not the fake

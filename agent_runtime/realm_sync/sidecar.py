@@ -36,9 +36,9 @@ __layer__ = "stores"
 __all__ = [
     "_append_realm_sync_event",
     "_held_profile_artifacts",
+    "_skipped_workspaces",
     "_sync_result",
     "_timestamp_file",
-    "_skipped_workspaces",
     "_workspace_sync_statuses",
     "_write_sync_metadata",
     "_write_sync_sidecar",

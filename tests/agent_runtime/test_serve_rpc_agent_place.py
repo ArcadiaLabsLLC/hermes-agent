@@ -18,7 +18,7 @@ from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
     _params,
     _seed_workspace,
-    qa_persona,  # noqa: F401 — the fixture, re-exported for this file
+    qa_persona,
 )
 
 

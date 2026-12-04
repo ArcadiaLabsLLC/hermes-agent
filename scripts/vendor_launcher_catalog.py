@@ -152,7 +152,7 @@ def vendor_file_tree_spec(source: Path, out: Path, source_commit: str) -> dict:
 def _main_file_tree_spec(source: Path, launcher: Path | None, out: Path) -> int:
     old = {}
     if (out / SPEC_PIN).is_file():
-        old = json.loads((out / SPEC_PIN).read_text(encoding="utf-8")).get("files", {})
+        old = json.loads((out / SPEC_PIN).read_text(encoding="utf-8-sig")).get("files", {})
     pin = vendor_file_tree_spec(source, out, launcher_head(launcher or source))
     changed = [f"+ {p}" for p in sorted(pin["files"].keys() - old.keys())]
     changed += [f"- {p}" for p in sorted(old.keys() - pin["files"].keys())]

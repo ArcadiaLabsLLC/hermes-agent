@@ -34,7 +34,7 @@ from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
     _rpc,
     device_client,
-    gateway_on,  # noqa: F401 - the fixture, used by name
+    gateway_on,
     pair_device,
     running_serve,
 )
@@ -96,7 +96,7 @@ def _gateway_hello(handle, **hello) -> dict:
         connection.close()
 
 
-def test_no_transport_hands_the_dispatcher_an_unplaced_caller(gateway_on, placed):  # noqa: F811
+def test_no_transport_hands_the_dispatcher_an_unplaced_caller(gateway_on, placed):
     from agent_runtime.serve_auth import read_token
     from tests.agent_runtime.test_serve_socket_lane import _store_root
 

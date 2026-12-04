@@ -25,8 +25,8 @@ import json
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.hermes_cli.test_placement_id_discriminability import (  # the module's fixtures
     _dispatch,
-    hermetic_runtime_root,  # noqa: F401 — autouse, re-exported for this file
-    qa_persona,  # noqa: F401 — the fixture, re-exported for this file
+    hermetic_runtime_root,
+    qa_persona,
 )
 
 WORKSPACE = "ws_seat_test"

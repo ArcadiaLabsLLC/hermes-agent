@@ -70,7 +70,7 @@ __layer__ = "stores"
 
 # The receipt's words (rungs, refusal reasons, the issue code) live one layer down, where the turn
 # record's sanitizer can read them too; re-exported here, where every caller already imports them.
-from .mission_chat_workdir_words import (  # noqa: F401 - re-exported
+from .mission_chat_workdir_words import (
     MISSION_CHAT_WORKDIR_UNRESOLVED,
     WORKDIR_REASON_MISSING,
     WORKDIR_REASON_NOT_A_DIRECTORY,

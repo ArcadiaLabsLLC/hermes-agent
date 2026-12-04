@@ -46,7 +46,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _SESSION_ID,
     _TranscriptDB,
     _seed,
-    isolate_agent_runtime_root,  # noqa: F401 - re-exported fixture
+    isolate_agent_runtime_root,
 )
 from tests.hermes_cli.test_mission_chat_turn_phases import _args, _record_on_disk  # type: ignore
 
@@ -85,7 +85,7 @@ def _drive(monkeypatch, capsys, raw: dict, turn_id: str):
 
 
 @pytest.fixture
-def grounded_turn(monkeypatch, capsys, isolate_agent_runtime_root, tmp_path):  # noqa: F811
+def grounded_turn(monkeypatch, capsys, isolate_agent_runtime_root, tmp_path):
     home = str(tmp_path / "operator-home")
     out, db = _drive(monkeypatch, capsys, {TURN_WORKDIR_KEY: _receipt(home)}, "workdir_turn")
     return SimpleNamespace(home=home, frame=out, db=db,
@@ -132,7 +132,7 @@ def test_no_history_row_names_the_workdir(grounded_turn):
 
 
 def test_a_turn_whose_runner_reported_no_receipt_records_no_block(
-    monkeypatch, capsys, isolate_agent_runtime_root,  # noqa: F811
+    monkeypatch, capsys, isolate_agent_runtime_root,
 ):
     _drive(monkeypatch, capsys, {}, "no_workdir_turn")
     record = _record_on_disk(isolate_agent_runtime_root, "no_workdir_turn")

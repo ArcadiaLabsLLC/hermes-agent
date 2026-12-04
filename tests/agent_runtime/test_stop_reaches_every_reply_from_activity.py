@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401 (fixtures)
-from tests.agent_runtime.test_stop_reaches_every_reply_through_one_seam import (  # noqa: F401 (fixtures)
+from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
+from tests.agent_runtime.test_stop_reaches_every_reply_through_one_seam import (
     STARTERS, chat, chat_head, model, stop_the_reply,
 )
 

@@ -17,7 +17,7 @@ def test_mission_chat_recall_tools_name_the_tool_call_route():
     by default, so the rules say to reach them through `tool_call`, not by the bare name."""
     from agent_runtime.mission_chat_prompts import _mission_chat_operative_rules
     from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
-    import tools.session_search_tool  # noqa: F401 — registration runs at import
+    import tools.session_search_tool
 
     cfg = ToolSearchConfig.from_raw(None)
     assert is_deferrable_tool_name("session_search", cfg.effective_defer_tools, config=cfg), (

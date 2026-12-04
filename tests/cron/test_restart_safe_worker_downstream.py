@@ -35,7 +35,7 @@ def test_marked_worker_never_runs_on_a_generation_built_for_another_python():
     interpreter.parent.mkdir(parents=True, exist_ok=True)
     interpreter.write_bytes(b"")
     child = _marked_worker(repo_root, subprocess.PIPE)
-    out, err = child.communicate(timeout=60)
+    _out, err = child.communicate(timeout=60)
     assert f"built for Python {foreign}" in err, err
     assert "keeping this interpreter's own packages" in err, err
     assert "No module named '_generation_sentinel'" in err, err  # the foreign tree stayed off sys.path

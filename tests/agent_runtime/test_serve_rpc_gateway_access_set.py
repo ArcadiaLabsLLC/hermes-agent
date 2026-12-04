@@ -153,7 +153,7 @@ def test_turning_access_off_closes_an_open_device_subscription(tmp_path):
         assert (client.read_frame() or {}).get("event") == "hello_ok"
         assert len(computer.gateway.connections()) == 1
 
-        door = lambda reason: drop_remote_callers((computer.loopback, computer.gateway), reason=reason)  # noqa: E731
+        door = lambda reason: drop_remote_callers((computer.loopback, computer.gateway), reason=reason)
         answer = _call("runtime.gateway.access.set", {"allow": False}, close_remote_callers=door)
         assert answer["result"] == {"access": False, "changed": True, "closed": 1}, answer
         deadline = time.monotonic() + WAIT
