@@ -19,11 +19,25 @@ from agent_runtime.gateway_identity import ensure_install_identity
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.persona_chat_mints import PersonaChatMintTransaction
+from hermes_cli.session_export import to_legacy_export_dict
 from hermes_state import SessionDB
+from persistence.conversation.sessions import ReplaceSessionConfig
+from agent_runtime._upstream_doors import session_store
 from tests.agent_runtime.legacy_conversation_seed import seed_route, seed_turn, set_worker
 from tests.agent_runtime.test_instance_conversation_owner import OWNER, OTHER, chat_head
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, WORKSPACE, qa_persona, placed_agent
 
+
+
+# v0.23.6: the SessionDB stand-in keeps only the plugin guide's methods; the import, the lineage
+# export, the config replace and the resume-target read are the storage interface's verbs.
+def _lineage(db, session_id):
+    exported = session_store(db).maintenance.export_session_lineage(session_id, include_inactive=True)
+    return None if exported is None else to_legacy_export_dict(exported, session_id=session_id)
+
+
+def _replace_config(db, session_id, model_config, model):
+    session_store(db).sessions.replace_session_config(session_id, ReplaceSessionConfig(model_config, model))
 
 @pytest.fixture
 def legacy(placed_agent, tmp_path, monkeypatch):
@@ -39,7 +53,7 @@ def legacy(placed_agent, tmp_path, monkeypatch):
     params = {"install_id": install, "client_scope": OWNER, "profile": "default", "session_id": route.id,
               "persona_id": PERSONA, "persona_instance_id": placed_agent["persona_instance_id"]}
     with closing(SessionDB(db_path=home / "state.db")) as db:
-        result = db.import_sessions([
+        result = session_store(db).maintenance.import_sessions([
             {"id": "legacy-root", "source": "eternia_intelligence", "started_at": 1,
              "end_reason": "compression", "ended_at": 2, "title": "Existing work", "messages": [
                  {"role": "user", "content": "Original request", "timestamp": 1},
@@ -49,7 +63,7 @@ def legacy(placed_agent, tmp_path, monkeypatch):
              "parent_session_id": "legacy-root", "messages": [
                  {"role": "assistant", "content": "Current answer", "timestamp": 3}]},
         ])
-        assert result["ok"] and result["imported"] == 2
+        assert result.ok and result.imported == 2
     yield service, scope, params, home
 
 
@@ -71,10 +85,10 @@ def test_imported_choice_is_used_by_native_inspection_and_next_turn_without_chan
     _, _, params, home = legacy
     before = PersonaInstanceStore().get(params["persona_instance_id"])
     with closing(SessionDB(db_path=home / "state.db")) as db:
-        db.update_session_meta("legacy-root", json.dumps({"provider": "anthropic"}), "earlier-model")
-        db.update_session_meta("legacy-tip", json.dumps({"provider": "openai-codex",
-            "reasoning_config": {"effort": "high"}}), "gpt-6-luna")
-        donor = db.export_session_lineage("legacy-root", include_inactive=True)
+        _replace_config(db, "legacy-root", {"provider": "anthropic"}, "earlier-model")
+        _replace_config(db, "legacy-tip", {"provider": "openai-codex",
+            "reasoning_config": {"effort": "high"}}, "gpt-6-luna")
+        donor = _lineage(db, "legacy-root")
     result = migrate(legacy)
     target = {**params, "session_id": result["session_id"], "workspace_id": result["workspace_id"]}
     effective = inspect_operator_settings(target)["model"]
@@ -90,7 +104,7 @@ def test_imported_choice_is_used_by_native_inspection_and_next_turn_without_chan
         assert override["source"] == "profile_migration"
     assert PersonaInstanceStore().get(params["persona_instance_id"]) == before
     with closing(SessionDB(db_path=home / "state.db", read_only=True)) as db:
-        assert db.export_session_lineage("legacy-root", include_inactive=True) == donor
+        assert _lineage(db, "legacy-root") == donor
 
 
 def test_directory_resolves_adopted_source_before_paging_and_with_account_isolation(legacy):
@@ -122,7 +136,7 @@ def test_import_is_atomic_retry_stable_owned_and_keeps_compression_history(legac
     service, scope, params, home = legacy
     before = selected(params["persona_instance_id"])
     with closing(SessionDB(db_path=home / "state.db", read_only=True)) as db:
-        donor = db.export_session_lineage("legacy-root", include_inactive=True)
+        donor = _lineage(db, "legacy-root")
     first = migrate(legacy)
     replay = migrate(legacy)
     assert first["session_id"] == replay["session_id"] and replay["idempotent_replay"]
@@ -130,7 +144,7 @@ def test_import_is_atomic_retry_stable_owned_and_keeps_compression_history(legac
     assert selected(params["persona_instance_id"]) == before
     with closing(default_persona_session_db()) as db:
         root = first["session_id"]
-        exported = db.export_session_lineage(root, include_inactive=True)
+        exported = _lineage(db, root)
         assert len(exported["segments"]) == 2
         assert [m["content"] for m in exported["messages"]] == [
             "Original request", "Archived answer", "Current answer"]
@@ -140,9 +154,9 @@ def test_import_is_atomic_retry_stable_owned_and_keeps_compression_history(legac
             config = json.loads(segment["model_config"])
             assert config["persona_instance_id"] == params["persona_instance_id"]
             assert config["mission_chat_root_id"] == root
-        assert db.resolve_resume_session_id(root) == exported["segments"][-1]["id"]
+        assert session_store(db).lineage.resolve_resume_target(root) == exported["segments"][-1]["id"]
     with closing(SessionDB(db_path=home / "state.db", read_only=True)) as db:
-        assert db.export_session_lineage("legacy-root", include_inactive=True) == donor
+        assert _lineage(db, "legacy-root") == donor
     route = service.store.get(params["session_id"], scope)
     assert service.store.migration_target(route) == (PERSONA, params["persona_instance_id"])
 

@@ -19,7 +19,7 @@ import types
 
 from agent_runtime.context_build_receipt import CONTEXT_BUILD_PARTS, ContextBuildLaps
 from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import ChatTurnRecord
-from tests.agent_runtime.test_native_revision_of_read import (  # noqa: F401 (lineage_home is a fixture)
+from tests.agent_runtime.test_native_revision_of_read import (  # lineage_home is a fixture
     HISTORY,
     ROOT,
     _CountingSessionDB,
