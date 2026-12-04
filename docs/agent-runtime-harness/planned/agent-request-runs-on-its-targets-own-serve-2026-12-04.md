@@ -90,8 +90,9 @@ address, so A never composes B's). Realm-pulled replicas keep today's rule (iden
 here, `persona_instance_sync/contract.py`), so a replica's address is the machine it runs on; the other reading is
 owner question Q1.
 
-**D3 — Lookup lists paired installs' instances.** `agent_chat_threads` lists this install's rows plus each usable
-peer's CACHED roster rows, each with `address`, the machine's name, `here: true|false`, `roster_cached_at` and the
+**D3 — Lookup lists a named paired machine's instances.** (Corrected 2026-12-04 to the owner's Q2 ruling, §6.)
+`agent_chat_threads` with no machine lists this install's rows only; given a machine (a usable peer's id or name, from
+`agent_chat_installs`) it lists that peer's CACHED roster rows, each with `address`, the machine's name, `here: true|false`, `roster_cached_at` and the
 peer's reachability; it dials nothing. A far row whose address names a machine other than its peer record's
 `machine_id`, or another namespace, is dropped (a peer can only offer its own agents). Fresh far rows come from
 `agent_chat_installs(install=<install_id>)`, which dials `peer.roster.list` once and caches (as today). Eternia reads
@@ -195,7 +196,7 @@ work as its own turn), `wait=true` and `wait=false` both, and the sender's chat 
 | # | Row | What | Size | Waits on |
 |---|---|---|---|---|
 | S1 | `RT-FU-EVERY-AGENT-AN-AGENT-OR-ETERNIA-LISTS-CARRIES-ITS-FULL-ADDRESS` | D1, D2: `persona_instance_address`; `address` on the list, detail, threads and peer roster rows | S | — |
-| S2 | `RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES` | D3: threads lists cached far rows with address, machine, reachability; mismatched rows dropped | M | S1 |
+| S2 | `RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES` | D3: threads lists a named paired machine's cached rows with address, machine, reachability; mismatched rows dropped | M | S1 |
 | S3 | `RT-FU-AN-AGENT-REQUEST-REACHES-ITS-TARGET-BY-ONE-ROUTE-FROM-THE-ADDRESS` | D4: `agent_request_route`; `target` param; `@install/` grammar deleted | M | S1, S2 |
 | S4 | `RT-FU-AN-AGENT-REQUEST-THAT-WAITS-WAITS-FOR-THE-TARGETS-OWN-TURN-ON-ITS-OWN-SERVE` | D5: inline relay deleted; waited dispatch with claim_delivery; local live read | L | S3 |
 | S5 | `RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE` | D6: peer execute admits a token the far serve checks | M | S4 |
@@ -221,10 +222,17 @@ far serve that never answers). S4 adds one negative source gate: `tools/agent_ch
   because a teammate's machine is another account's namespace and no peer edge or hello can reach it
   (`hello_address.py`); routing home would widen the peer tier across accounts. runbook: "A widening needs the
   owner's ask".
+  **RULED 2026-12-04 (owner):** "there is no cross account agent messaging but in theory since workspaces are recipes
+  each pc has an instance of the workspace thus a different address" — addressed where it runs, never routed to a
+  home machine; no agent request crosses accounts; lookup lists only this machine and your paired ones.
 - **Q2 — A bare name never reaches another machine.** Recommend: a bare name or handle resolves on this install
   only, and an agent on a paired machine is reached only by the address its lookup row carries, so a private
   briefing never crosses a machine on a name match (the reason `gateway_targets` gave for "unqualified is local").
   runbook: "A widening needs the owner's ask".
+  **RULED 2026-12-04 (owner):** "no it shouldn't reach it if machine is not specified / you could search on another
+  machine if you specifcy and have access to the other machine address" — a bare name not found here refuses
+  (`not_here`) and never falls through to a peer (S3); far agents are listed only for a machine the agent names (S2,
+  D3 above).
 
 ## 7. Out of scope
 
