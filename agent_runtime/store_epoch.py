@@ -262,6 +262,20 @@ MIGRATION_REGISTRY: tuple[dict[str, Any], ...] = (
                   "an older edition has no reader for them and ignores them; no existing path moves",
         "pins_sha256": "37c66753af1b6b6db4838cff487743f4b9dd840e9b9ed5432e580595b1ca258d",
     },
+    {
+        "id": "session-schema-owner-workspace-chat-home-and-retired-assignment-paths",
+        "date": "2026-12-04",
+        "store": "all",
+        "breaking": False,
+        "reason": "pinned late (FH-FU-THE-STORE-SHAPE-GATE-READS-A-SESSION-STORE-CONSTANT-THAT-NO-LONGER-EXISTS): "
+                  "the session schema pins read its new owner persistence.sqlite._schema_ddl (be3d6affc8 removed "
+                  "hermes_state_common's copy; v33 -> v34 is data-only, 4f0214f1d4); the paths table drops the "
+                  "reader-less persona_assignments_dir and persona_assignments_archive_dir (96652be2cc, f8a782dad8) and "
+                  "moves a workspace's shared chat store from workspace_chats/<ws>.db to workspace_chats/<ws>/state.db "
+                  "(24ac43b9df); an older edition reading this namespace finds no shared chats there, "
+                  "and no compatibility is kept for it (owner 2026-11-22, no old-Hermes support)",
+        "pins_sha256": "f7a1e4565fb59af94ed6dd74325e5b41bd1cf63f2f6084e64fe9fec18094b5f3",
+    },
 )
 
 #: ``1 + count(breaking entries)`` — ``tests/agent_runtime/test_store_epoch_gate.py`` holds it to that.

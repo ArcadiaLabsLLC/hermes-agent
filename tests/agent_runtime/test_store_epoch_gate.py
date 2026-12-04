@@ -58,7 +58,8 @@ def _path_table(monkeypatch, root: Path) -> dict[str, str]:
 
 
 def current_pins(monkeypatch, root: Path) -> dict[str, object]:
-    import hermes_state_common
+    # The session store's schema lives with its backend since be3d6affc8 removed the old store.
+    from persistence.sqlite import _schema_ddl as session_schema
     from agent_runtime import migrations, mission_chat_phases, models
 
     defaults = {}
@@ -70,8 +71,8 @@ def current_pins(monkeypatch, root: Path) -> dict[str, object]:
                 defaults[name] = item.default
     table = _path_table(monkeypatch, root)
     return {
-        "hermes_state_common.SCHEMA_VERSION": hermes_state_common.SCHEMA_VERSION,
-        "hermes_state_common.SCHEMA_SQL.sha256": hashlib.sha256(hermes_state_common.SCHEMA_SQL.encode()).hexdigest(),
+        "persistence.sqlite._schema_ddl.SCHEMA_VERSION": session_schema.SCHEMA_VERSION,
+        "persistence.sqlite._schema_ddl.SCHEMA_SQL.sha256": hashlib.sha256(session_schema.SCHEMA_SQL.encode()).hexdigest(),
         "mission_chat_phases.TURN_RECORD_SCHEMA_VERSION": mission_chat_phases.TURN_RECORD_SCHEMA_VERSION,
         "migrations.CURRENT_RUNTIME_SCHEMA_VERSION": migrations.CURRENT_RUNTIME_SCHEMA_VERSION,
         "models.schema_version_defaults": dict(sorted(defaults.items())),

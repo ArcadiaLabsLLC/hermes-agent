@@ -1,7 +1,5 @@
 {
   "pins": {
-    "hermes_state_common.SCHEMA_SQL.sha256": "abe1cb3853f0567a4c533be14f5b268dc58e87093ccacfef9c002e804f61d1d9",
-    "hermes_state_common.SCHEMA_VERSION": 33,
     "migrations.CURRENT_RUNTIME_SCHEMA_VERSION": 1,
     "mission_chat_phases.TURN_RECORD_SCHEMA_VERSION": 3,
     "models.schema_version_defaults": {
@@ -17,8 +15,10 @@
       "Realm": 1,
       "Workspace": 1
     },
-    "paths.path_table.count": 131,
-    "paths.path_table.sha256": "9ca677bc3c34aff171e00f9440f8810cc54324ff8703d7af7384bc59574351ad"
+    "paths.path_table.count": 130,
+    "paths.path_table.sha256": "1cd1923e84ccbfa4565da8880cfed90dc1ef85a8334e3ba78be5440dc6de816f",
+    "persistence.sqlite._schema_ddl.SCHEMA_SQL.sha256": "4be103af561c068beeb463890ad96ec527bd75f32e1d051c0c8226bd6662db0c",
+    "persistence.sqlite._schema_ddl.SCHEMA_VERSION": 34
   },
   "schema": 1
 }
