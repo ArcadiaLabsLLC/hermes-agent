@@ -323,7 +323,7 @@ def profile_secret_fallback(profile_home: Path | str | None) -> Iterator[None]:
     hosting (``tui_gateway.server._profile_home`` -> ``activate_multi_profile_hosting``). From then on
     ``get_secret`` raises ``UnscopedSecretError`` on every read with no secret scope bound, and a run's
     work outside the engine's own turn (the runner's runtime resolve, provider refusal records) had none:
-    the turn after a helper's first turn on a second profile was refused "provider unavailable"
+    the turn after an agent request's first turn on a second profile was refused "provider unavailable"
     (RT-FU-A-HELPERS-FIXTURE-TURN-AND-A-QUEUED-FOLLOW-UP-ARE-REFUSED-AS-PROVIDER-UNAVAILABLE).
 
     The run's profile owns its secrets, exactly as the engine binds them around its own turn

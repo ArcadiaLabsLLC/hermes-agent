@@ -47,7 +47,7 @@ def _notify_root(session_id: str, data: dict) -> None:
     """The gateway notify callback of a root's turn: the root's notifier, if any. Never raises: a
     raising notify would make upstream deny the approval for every surface (``notify_failed``).
 
-    Every turn of a chat root runs in the serve — a dispatched helper's too, since 2026-11-21 (row
+    Every turn of a chat root runs in the serve — an agent request's target's too, since 2026-11-21 (row
     ``RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES``) — so the serve's own queue holds
     every request; the file relay that carried a dispatch child's requests (``approval_relay``)
     retired with the child.
@@ -173,7 +173,7 @@ def pending_session_approvals(session_id: str) -> list[dict]:
     from agent.redact import redact_sensitive_text
     from approval.gate import list_gateway_approvals
 
-    # The serve's own queue holds every request of this chat, a dispatched helper turn's included.
+    # The serve's own queue holds every request of this chat, an agent request's turn included.
     rows = list_gateway_approvals(session_id)
     return [{"id": row["request_id"],
              "command": redact_sensitive_text(str(row.get("command") or ""), force=True),
@@ -182,13 +182,13 @@ def pending_session_approvals(session_id: str) -> list[dict]:
             for row in rows]
 
 
-#: A dispatched helper's chat root -> the ROOT lead chat it acts for, as its latest turn found it.
+#: An agent request target's chat root -> the ROOT lead chat it acts for, as its latest turn found it.
 #: Written by :func:`session_approval_scope` only: a dispatched turn records its root lead, any other
-#: turn of that chat drops the entry, so a helper that dispatches in turn passes its own lead up the
+#: turn of that chat drops the entry, so a target that sends an agent request in turn passes its own lead up the
 #: chain (``A -> B -> C``: C answers to A) and a chat a person drives again is its own root. Bounded;
 #: an evicted entry makes the requester its own lead (its chat's mode), never a looser one by design.
 _dispatch_leads: dict[str, str] = {}
-#: A dispatched turn in flight (its ``turn_key``) -> ``(helper root, human-wait seconds at its start)``:
+#: A dispatched turn in flight (its ``turn_key``) -> ``(target root, human-wait seconds at its start)``:
 #: what :func:`dispatched_person_wait_seconds` reads for the turn's budget clocks.
 _dispatched_turns: dict[str, tuple[str, float]] = {}
 _dispatch_lock = threading.Lock()
@@ -208,7 +208,7 @@ class TurnApprovalPolicy:
 
 def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     """The lead chat's policy, read from THIS install's own records, or None when this install does
-    not hold that chat (a turn sent from another install keeps the helper's own policy).
+    not hold that chat (a turn sent from another install keeps the target's own policy).
 
     The mode is the lead chat's saved ``approval_mode``, else the lead profile's ``approvals.mode`` read in
     the lead's profile home; the lead profile's ``approvals.deny`` globs come with it. Nothing is read
@@ -227,11 +227,11 @@ def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     try:
         persona = AgentStore().get(owner[0])
     except Exception:
-        logger.warning("the lead of %s is not in this install's roster; the helper keeps its own policy",
+        logger.warning("the lead of %s is not in this install's roster; the agent request's target keeps its own policy",
                        lead_root, exc_info=True)
         return None
     binding = resolve_persona_profile(persona)
-    # A lead bound to no profile runs on the head home, not on the helper's profile home this turn holds.
+    # A lead bound to no profile runs on the head home, not on the target's profile home this turn holds.
     with process_home_scope(binding.profile_home or get_hermes_head_home()):
         profile_mode = approval_policy_mode()
         deny = (load_config_readonly().get("approvals") or {}).get("deny") or []
@@ -246,8 +246,8 @@ def turn_approval_policy(session_id: str, *, requested_by_session: str | None = 
 
     A managed install's policy wins for every turn. A turn another chat of this install dispatched
     (``requested_by_session``) follows the ROOT lead of its chain: that chat's mode, its profile's deny
-    globs added to the helper's own, and a person-wait with no expiry. Any other turn: its own chat's
-    saved mode, else its profile's. Never raises for a missing lead: the helper keeps its own policy."""
+    globs added to the target's own, and a person-wait with no expiry. Any other turn: its own chat's
+    saved mode, else its profile's. Never raises for a missing lead: the target keeps its own policy."""
     from hermes_cli.config import is_managed
 
     from .approval_surface_policy import approval_policy_mode
@@ -261,7 +261,7 @@ def turn_approval_policy(session_id: str, *, requested_by_session: str | None = 
         try:
             lead = _lead_policy(lead_root)
         except Exception:
-            logger.warning("the lead policy of %s was not read; the helper keeps its own", lead_root, exc_info=True)
+            logger.warning("the lead policy of %s was not read; the agent request's target keeps its own", lead_root, exc_info=True)
             lead = None
         if lead is not None:
             return lead
@@ -279,7 +279,7 @@ def _record_turn_origin(session_id: str, policy: TurnApprovalPolicy) -> None:
 
 def dispatched_person_wait_seconds(turn_key: str | None) -> float:
     """Seconds the dispatched turn ``turn_key`` has spent waiting on a person so far (0 for any other
-    turn). Its budget clocks add them back, so a person-wait never ends a helper as over budget.
+    turn). Its budget clocks add them back, so a person-wait never ends an agent request's turn as over budget.
 
     Read under the no-expiry window the turn's own wait runs under, so upstream's per-window ceiling
     (``approvals.timeout`` + margin) cannot cut a long wait short from a supervisor's thread."""
@@ -300,7 +300,7 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
                            turn_key: str | None = None):
     """Use Hermes' authoritative queue/wait/timeout lifecycle on this operator root.
 
-    The queue is always this chat's own (a dispatched helper's card shows in its lead's chat through the
+    The queue is always this chat's own (an agent request target's card shows in its lead's chat through the
     dispatch thread binding); the POLICY is :func:`turn_approval_policy`'s. ``turn_key`` (the turn's
     ``client_message_id``) names a dispatched turn for :func:`dispatched_person_wait_seconds`."""
     if not session_id:

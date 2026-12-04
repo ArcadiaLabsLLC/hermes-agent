@@ -171,7 +171,7 @@ def _next_models(instance: Any) -> dict[str, Any]:
     """What this instance's chats run next, read through the one resolver the turn folds.
 
     RT-FU-A-LEAD-CANNOT-READ-ITS-HELPERS-MODEL-BEFORE-DISPATCHING: a lead read only the instance's own
-    override (``instance.model``) while the helper's chat ran another the operator picked in the console.
+    override (``instance.model``) while the target's chat ran another the operator picked in the console.
     ``default_chat`` is that chat's next turn; ``new_dispatch`` is the fresh thread a dispatch to this
     instance mints by default (``dispatch_session_policy``), which inherits the default chat's pick
     (``persona_chat_session.next_turn_model_selection``). An unreadable answer says so, never guesses.

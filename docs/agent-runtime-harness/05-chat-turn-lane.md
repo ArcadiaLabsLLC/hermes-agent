@@ -305,8 +305,8 @@ tracked separately in the Launcher's console live-contract audit.
 `RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES`). `agent_chat_send(wait=false)` records
 its row and hands the turn to the dispatch supervisor (`tools/agent_chat_dispatch`), which runs it
 through the mission-chat door on a thread of the serve (`native.run_turn`), as the inline relay and
-the delivery forge do. It never spawns a second Hermes. So the helper's turn shares the serve's
-memory, its approvals land in the serve's own per-session queue on the helper's chat root (no
+the delivery forge do. It never spawns a second Hermes. So the agent request's turn shares the serve's
+memory, its approvals land in the serve's own per-session queue on the target's chat root (no
 relay), its model resolves as any chat's, a background job it starts stays in the serve's process
 registry after the turn ends, and Stop reaches it through `live_turns`. Crash and hang isolation is
 cooperative, as for upstream's `delegate_task` children: the turn lands itself at its own budget; the

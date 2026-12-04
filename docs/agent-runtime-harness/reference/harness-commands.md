@@ -295,8 +295,8 @@ positional arguments:
     stream              Emit Mission Control hydrate/delta frames as NDJSON
     serve               Persistent NDJSON bridge: dispatch harness argv requests in one warm process
                         (Mission Control serve lane), on stdio and on the per-root localhost socket
-    work                What is running now: processes, builds, helper agents, chat turns, tool
-                        calls (list / peek / cancel). Board tasks are not listed here
+    work                What is running now: processes, builds, sub-agents, agent requests, chat
+                        turns, tool calls (list / peek / cancel). Board tasks are not listed here
     builds              The announced-build registry (where build writers announce)
     pets                Mission Control Petdex bridge
     characters          Mission Control character-sheet bridge (8-way sheets + QA)
@@ -564,9 +564,9 @@ options:
 
 ```text
 usage: hermes harness gateway introduce [-h] [--for-install FOR_INSTALL] [--for-device FOR_DEVICE]
-                                        [--correlation CORRELATION] [--note NOTE]
-                                        [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                        [--fields FIELDS]
+                                        [--for-machine FOR_MACHINE] [--correlation CORRELATION]
+                                        [--note NOTE] [-o {json,table,yaml,wide}] [--json] [-q]
+                                        [--no-color] [--fields FIELDS]
 
 options:
   -h, --help            show this help message and exit
@@ -576,6 +576,9 @@ options:
   --for-device FOR_DEVICE
                         The ACCOUNT device id this introduction is for — copied onto the device row
                         as a join key (a label, not a check)
+  --for-machine FOR_MACHINE
+                        The requester's hermes machine id (mach_…) from its account record: the
+                        redeemed row is bound to it, and a hello from any other machine is refused
   --correlation CORRELATION
                         The backend grant id, stamped through both mints and every event so all
                         three parties name one errand
@@ -3295,10 +3298,10 @@ usage: hermes harness mission-chat message [-h] --persona PERSONA_ID
                                            [--requested-by REQUESTED_BY]
                                            [--client-message-id CLIENT_MESSAGE_ID]
                                            [--idempotency-key IDEMPOTENCY_KEY]
-                                           [--input-mode {typed,voice}] [--retry-of RETRY_OF]
-                                           [--turn-provider TURN_PROVIDER] [--turn-model TURN_MODEL]
-                                           [--image IMAGES] [--file FILES] [--skill SKILLS]
-                                           [--stream] [--max-seconds MAX_SECONDS]
+                                           [--input-mode {typed,voice}] [--interrupted]
+                                           [--retry-of RETRY_OF] [--turn-provider TURN_PROVIDER]
+                                           [--turn-model TURN_MODEL] [--image IMAGES] [--file FILES]
+                                           [--skill SKILLS] [--stream] [--max-seconds MAX_SECONDS]
                                            [--compression-threshold-tokens COMPRESSION_THRESHOLD_TOKENS]
                                            [--compression-protect-first-n COMPRESSION_PROTECT_FIRST_N]
                                            [--compression-protect-last-n COMPRESSION_PROTECT_LAST_N]
@@ -3342,6 +3345,9 @@ options:
   --input-mode {typed,voice}
                         How the operator made this message (typed | voice; absent = typed); recorded
                         on the turn and carried on its history row
+  --interrupted         This message cut off the agent's previous reply (a voice call's talk-over):
+                        the turn tells the model so with hermes's own SPEECH_INTERRUPTED_NOTE, on
+                        this turn only
   --retry-of RETRY_OF   client_message_id of the interrupted or budget-exhausted turn of this chat
                         that this send re-runs, or, with --turn-model, of the chat's latest
                         delivered turn this send redoes (recorded as the turn's lineage; any other

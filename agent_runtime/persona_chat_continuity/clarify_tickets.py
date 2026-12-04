@@ -111,7 +111,7 @@ class PersonaChatClarifyTicketStore:
 
         The ticket keeps the question and its choices (bounded as the turn
         journal bounds them), so the chat read can name a question asked in a
-        turn no client was waiting on (a helper's reply delivered by the
+        turn no client was waiting on (an agent request's reply delivered by the
         runtime): RT-FU-A-QUESTION-ASKED-IN-A-BACKGROUND-TURN-IS-NAMED-BY-THE-CHAT-READ.
 
         Returns the token to ship down inside ``clarify_request``, or ``None``

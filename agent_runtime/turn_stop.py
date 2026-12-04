@@ -2,7 +2,7 @@
 
 A reply is started by many hands: the operator's send (admitted by the serve), a send that waited on its
 busy chat (the queued-send runner), a schedule's fire, a Work pass, a goal's next turn, a lens episode, a
-relay from another agent, a helper's result coming back. Every one of them runs through the mission-chat
+relay from another agent, an agent request's answer or a sub-agent's result coming back. Every one of them runs through the mission-chat
 turn handler, and the handler registers ONE stop handle for the turn when it starts
 (:func:`agent_runtime.live_turns.turn_stop_handle`, upstream's ``InterruptScope``). Stop reaches a reply
 through that handle, whoever started it, and two doors call this one function:

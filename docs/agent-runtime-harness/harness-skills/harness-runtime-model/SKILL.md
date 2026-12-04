@@ -145,7 +145,7 @@ snapshot's goal, stage, run, proof and incident sections — gone, not missing.
 | `agent_chat` | `agent_add_instance` · `agent_chat_dispatches` · `agent_chat_installs` · `agent_chat_log_path` · `agent_chat_open` · `agent_chat_send` · `agent_chat_threads` · `harness_query` | teammates: list, message, read, dispatches, transcript path; `harness_query` for roster / instance / sessions / live QA lookups |
 | `board` | `board_card_add` · `board_cards` | record follow-up work — planning state only |
 | `clarify` | `clarify` | ask the operator a question mid-turn |
-| `delegation` | `delegate_task` | hand a bounded subtask to a helper with fresh context |
+| `delegation` | `delegate_task` | hand a bounded subtask to a sub-agent with fresh context |
 | `terminal` | `process_manage` · `terminal` | run commands and manage background processes |
 | `file` | `patch` · `read_file` · `search_files` · `write_file` | read, write, patch and search files |
 | `web` | `web_extract` · `web_search` | search the web and pull a page's content |
@@ -179,7 +179,7 @@ for rows where no tool exists.
 | see your background dispatches | `agent_chat_dispatches` | — |
 | track follow-up work | `board_card_add` · `board_cards` — planning state only | `hermes harness board card add …` (operator path) |
 | ask the operator a question | `clarify` | — |
-| hand a bounded subtask to a helper with fresh context | `delegate_task` | — |
+| hand a bounded subtask to a sub-agent with fresh context | `delegate_task` | — |
 | continue a chat root · mint a new one | — | `hermes harness persona instance open-chat` (`--session-id <root>`, or `--new-session --idempotency-key <key>`) |
 | steer an in-flight turn · abandon an outcome-unknown one | — | `hermes harness mission-chat steer` · `mission-chat turn-resolve --action abandon` |
 | load a skill on the next turn | — | `hermes harness mission-chat queue-skill` |
@@ -196,28 +196,28 @@ On `unknown_chat_session`, `chat_turn_outcome_unknown` or `chat_turn_provider_re
 retry the same turn: each has its own repair in `references/operations.md`, "Diagnosing a
 stalled or failed chat turn" (the why: `references/persona-chat.md`).
 
-## Delegation — helpers without context bloat
+## Agent requests and sub-agents — without context bloat
 
 Recipe and flags: `references/operations.md`, "Delegation"; why: `references/model-notes.md`.
 
-- Message ONE helper at a time; the message is the whole handoff (objective, stop
+- Send ONE agent request at a time; the message is the whole handoff (objective, stop
   condition, parent session id). One unanswered approval is never a stop condition.
-- **Never slurp** the helper's transcript, logs, or reasoning — carry pointers, and
+- **Never slurp** the target's transcript, logs, or reasoning — carry pointers, and
   return with `persona instance return-summary` (bounded, records `returned_to`).
 - Intervene only on a stall, a block, or scope drift, on the SAME chat root.
-- **A helper sent to a queue row gets a lane name of its own, in the brief**: a
+- **An agent you send to a queue row gets a lane name of its own, in the brief**: a
   `wNNNNx-<slug>` (your wave, else today's date plus this box's own letter, never another box's)
-  or the helper's instance handle without the `@` — never its bare persona id (`dev`), shared by every instance, and never
+  or that agent's instance handle without the `@` — never its bare persona id (`dev`), shared by every instance, and never
   `persona:<id>` (that hands the row to the Work engine). With none to give, the brief says
   "pick a `wNNNNx-<slug>` lane yourself, without asking". Give it the claim line,
   `dart tool/queue/task.dart --claim <ID> --as <lane> --tree <its own worktree> --push`, run
   from the repo's primary checkout with a timeout of at least 300 s, and the worktree folder:
   OUTSIDE every primary checkout (EterniaLauncher's sibling `EterniaLauncher-worktrees/`,
-  hermes's `.worktrees/` beside the clone). "TAKEN by <lane>" under that lane is your helper's.
+  hermes's `.worktrees/` beside the clone). "TAKEN by <lane>" under that lane is that agent's.
 - **A brief follows the repo's own rules file, never your paraphrase of it.** The rules of each
   folder you work in are in your context under `## <slot> — CLAUDE.md` (or `AGENTS.md`) — the
   folders sheet's checked folders, with its CLAUDE.md / AGENTS.md switch. Brief against that
   text. A finished queue row is CLOSED, which archives it — in EterniaLauncher
-  `dart tool/queue/close_row.dart <ID> --done <sha> --commit` — never deleted: never tell a
-  helper to delete a row. No `## <slot> —` section in your context means no folder is checked
+  `dart tool/queue/close_row.dart <ID> --done <sha> --commit` — never deleted: never tell an
+  agent to delete a row. No `## <slot> —` section in your context means no folder is checked
   for you; say so instead of guessing the repo's rules.

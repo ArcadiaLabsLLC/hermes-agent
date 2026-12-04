@@ -32,12 +32,12 @@ def _belongs(record, db, session_id, home):
     requested_tip = lineage.resolve_resume_target(session_id)
     if not requested_tip:
         return False
-    # A helper's own helper is owned by the HELPER's session (RT-SUBAGENT-ROSTER-OMITS-HELPERS-HELPER: one
-    # ran four minutes and was never listed). Climb the delegation edge the helper's session recorded —
+    # A sub-agent's own sub-agent is owned by the SUB-AGENT's session (RT-SUBAGENT-ROSTER-OMITS-HELPERS-HELPER: one
+    # ran four minutes and was never listed). Climb the delegation edge the sub-agent's session recorded —
     # ``model_config._delegate_from``, the one edge upstream follows out of an execution transcript
     # (``gateway/run_notifications_ownership.py``) and ``history_store.owned_history_sessions`` already reads —
     # until a session resolves to this conversation's tip. A branch or a reset carries no such edge.
-    # MUTATION: return after the first hop and test_subagent_operator_descendants reddens (the nested helper
+    # MUTATION: return after the first hop and test_subagent_operator_descendants reddens (the nested sub-agent
     # is not listed).
     seen = set()
     for _hop in range(_MAX_DELEGATE_HOPS + 1):
@@ -55,7 +55,7 @@ def _belongs(record, db, session_id, home):
     return False
 
 
-#: How far a helper's lineage is climbed to its conversation. Real nesting is ``delegation.max_spawn_depth``
+#: How far a sub-agent's lineage is climbed to its conversation. Real nesting is ``delegation.max_spawn_depth``
 #: (default 2); this only stops a corrupt chain from costing an unbounded run of session reads.
 _MAX_DELEGATE_HOPS = 8
 

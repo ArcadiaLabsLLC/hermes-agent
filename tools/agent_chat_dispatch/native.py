@@ -5,9 +5,9 @@ agent sends another runs in the same Hermes as every other turn — the same mem
 resolution and job lifecycle — never in a second Hermes spawned for it. It therefore enters through the
 same door as the inline relay and the delivery forge (``agent_runtime.mission_chat_door``, bound to the
 CLI's turn handler at serve boot), on a thread of this process. What a turn gets from that door, it gets
-here unchanged: the helper's own approval queue (``approval.gate``'s per-session gateway queue, bound by
-``profile_runner``'s ``session_approval_scope`` on the helper's chat root, under its LEAD's approval policy
-with no expiry on a person-wait, which this supervisor's budget does not count), the helper's chat model
+here unchanged: the target's own approval queue (``approval.gate``'s per-session gateway queue, bound by
+``profile_runner``'s ``session_approval_scope`` on the target's chat root, under its LEAD's approval policy
+with no expiry on a person-wait, which this supervisor's budget does not count), the target's chat model
 resolution, its background jobs in this process's registry, and its entry in ``live_turns``.
 
 Crash and hang isolation (the row's open question; decided 2026-11-21 by this lane, recorded on the row):
@@ -195,7 +195,7 @@ def run_turn(
             return run
         now = time.monotonic()
         stopping = stop_requested()
-        # A person-wait (the helper's approval card in its lead's chat, no expiry) is not budget spent
+        # A person-wait (the target's approval card in its lead's chat, no expiry) is not budget spent
         # (row RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS). A Stop still ends it.
         # MUTATION: drop ``+ _person_wait(args)`` and
         # test_a_manual_leads_helper_waits_past_its_budget_then_runs reddens.
@@ -229,9 +229,9 @@ def _person_wait(args: SimpleNamespace) -> float:
 def jobs_left_running(payload: dict[str, Any] | None, started_at: float) -> list[dict[str, Any]]:
     """The background processes a finished turn started and left running in this serve; ``[]`` when none.
 
-    RT-FU-A-HELPERS-BACKGROUND-JOB-DIES-WHEN-ITS-TURN-ENDS: a helper's job (a two-hour bisect) died with the
+    RT-FU-A-HELPERS-BACKGROUND-JOB-DIES-WHEN-ITS-TURN-ENDS: an agent request's job (a two-hour bisect) died with the
     child Hermes its turn ran in. A native turn's job stays in the serve's process registry, keyed by the
-    helper's chat root (``chat_root_session_key_scope``), and its completion comes back to the helper as a
+    target's chat root (``chat_root_session_key_scope``), and its completion comes back to the target as a
     turn of its own; this names it so the lead is told at once that the work goes on. Never raises.
     """
 

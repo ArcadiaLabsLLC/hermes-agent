@@ -10,7 +10,7 @@ owner started a new chat with that agent at 15:30 and worked there.
 The rule, read off the runtime's own records and never written: a question has been moved past
 when its agent's current chat (``default_chat_session_id``, repointed by every committed turn) is
 another chat where a turn somebody sent started after the question was asked. A turn the runtime
-delivered there on its own (a helper's answer, a background completion) is not the operator moving
+delivered there on its own (an agent request's answer, a background completion) is not the operator moving
 on, so it does not count. The ticket stays open on disk
 (answering it still binds); it stops being reported as waiting. Every reader of "is a question
 waiting in this chat" asks :func:`waiting_clarify_ticket`.
@@ -46,7 +46,7 @@ def waiting_clarify_question(ticket: dict[str, Any] | None) -> dict[str, Any] | 
 
     The ticket holds the question since RT-FU-A-QUESTION-ASKED-IN-A-BACKGROUND-TURN-IS-NAMED-BY-THE-CHAT-READ;
     a ticket minted before holds only its asking turn, whose journal record keeps the question in
-    ``auxiliary_result.clarify``. A question asked in a turn no client waited on (a helper's reply the
+    ``auxiliary_result.clarify``. A question asked in a turn no client waited on (an agent request's reply the
     runtime delivered) reaches its chat only through this read. No question text, nothing named: a
     bare token stays the read's ``clarify_token`` alone."""
 
