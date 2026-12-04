@@ -272,19 +272,6 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         ),
     ),
     **{
-        f"tests/providers/test_entry_point_discovery.py::{test}": (
-            _fork_replaces(
-                "hermes_cli.plugins_discovery split (the enable lists are read there, "
-                "not on hermes_cli.plugins)",
-                "tests/providers/test_entry_point_discovery_downstream.py",
-            ),
-        )
-        for test in (
-            "test_entry_point_callable_and_module_targets",
-            "test_entry_point_failure_is_isolated",
-        )
-    },
-    **{
         f"tests/test_live_system_guard.py::{test}": (
             _fork_replaces(
                 "_live_system_guard backend-spawn arm (tests/conftest.py)",
