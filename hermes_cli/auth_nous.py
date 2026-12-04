@@ -1052,40 +1052,6 @@ def _sync_nous_pool_from_auth_store() -> None:
         logger.debug("Failed to sync Nous credential pool from auth store: %s", exc)
 
 
-def _heal_persisted_nous_inference_urls(store: dict[str, Any]) -> None:
-    """Heal every durable Nous inference URL in a freshly loaded auth *store*, in place.
-
-    ``providers.nous`` and each ``credential_pool.nous`` row carry an ``inference_base_url`` that
-    came from a Portal response and becomes the bearer's destination (``runtime_base_url``). One
-    persisted before login admission validated it would otherwise survive an upgrade as send
-    authority. A present value the network allowlist refuses heals to the canonical default (the
-    welcome host for a guest, as ``_nous_effective_routing`` falls back); an allowlisted URL, or the
-    host of the operator's ``NOUS_INFERENCE_BASE_URL``, is left as it is.
-    """
-    from hermes_cli.auth import _optional_base_url
-    from hermes_cli.anon_auth import is_guest_state
-    providers = store.get("providers")
-    pool = store.get("credential_pool")
-    records = [providers.get("nous")] if isinstance(providers, dict) else []
-    if isinstance(pool, dict) and isinstance(pool.get("nous"), list):
-        records.extend(pool["nous"])
-    for record in records:
-        if not isinstance(record, dict):
-            continue
-        raw_url = record.get("inference_base_url")
-        stored = _validate_nous_inference_url_from_network(
-            _optional_base_url(record.get("inference_base_url")))
-        if not _optional_base_url(raw_url) or stored:
-            continue
-        healed = DEFAULT_NOUS_WELCOME_URL if is_guest_state(record) else DEFAULT_NOUS_INFERENCE_URL
-        # Log the raw rejected value, never a re-parse of it: the validator rejects strings
-        # ``urlparse`` raises on (``https://[``), and a raise here would leave them unhealed.
-        logger.warning(
-            "auth: healing persisted nous inference_base_url %.120r (not allowed) -> %s",
-            raw_url, healed)
-        record["inference_base_url"] = healed
-
-
 def _nous_effective_routing(state: dict[str, Any]) -> tuple[str, str, str, str]:
     """``(portal_url, stored_inference_url, effective_inference_url, client_id)`` from *state*.
 

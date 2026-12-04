@@ -103,20 +103,6 @@
       },
       "reviewed_base": "e017fe5ceb4dc3fb8cc09cc03cf935627aafb9a1"
     },
-    "121642": {
-      "head_ref": "origin/up/nous-login-inference-url",
-      "reviewed_head": "b65424b648a86b93cff8443dc0c9bda771f5d406",
-      "base_ref": "upstream/main",
-      "files": {
-        "hermes_cli/auth_nous.py": {
-          "mode": "hunks"
-        },
-        "tests/hermes_cli/test_auth_commands.py": {
-          "mode": "hunks"
-        }
-      },
-      "reviewed_base": "e017fe5ceb4dc3fb8cc09cc03cf935627aafb9a1"
-    },
     "121643": {
       "head_ref": "origin/up/win-remote-posix-paths",
       "reviewed_head": "0dbed9968ffb198e043eeb14616917eff442cb5b",
