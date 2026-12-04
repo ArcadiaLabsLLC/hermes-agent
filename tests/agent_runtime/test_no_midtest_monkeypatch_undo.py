@@ -388,13 +388,15 @@ def test_the_gate_scanned_a_real_tree():
     # three live there — and a bare count floor only ever proves "many files",
     # never "the right files". These are the five converted sites, one per
     # newly admitted directory, matched on RELATIVE PATH so a same-named file
-    # somewhere else cannot stand in for one of them.
+    # somewhere else cannot stand in for one of them. (v0.23.6 deleted the
+    # ByteRover provider and its converted test; tests/plugins/memory is now
+    # witnessed by a file that stays there.)
     root = _repo_root()
     relative = {Path(p).relative_to(root).as_posix() for p in scanned}
     for expected_path in (
         "tests/cron/test_cron_profile_isolation.py",
         "tests/hermes_cli/test_plugins.py",
-        "tests/plugins/memory/test_byterover_provider.py",
+        "tests/plugins/memory/test_config_schema.py",
         "tests/plugins/platforms/photon/test_sidecar_paths.py",
         "tests/tools/test_process_registry.py",
     ):
