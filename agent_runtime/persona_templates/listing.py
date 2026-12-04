@@ -9,6 +9,13 @@ and ``persona_roster``) build their rows here, and so do the calls (``serve_rpc/
 included (:func:`read_persona_template`). Either list's rows are the frame's values for
 that id (RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 
+Where each profile is placed rides the same call (RT-PKG-ETERNIA-READS-WHERE-EACH-AGENT-PROFILE-IS-
+PLACED-WITH-ONE-CALL): each row's ``placements`` names every offered instance of that profile with
+the workspace it is placed in, and ``unlisted_instances`` the offered instances whose profile neither
+list names (:func:`profile_placements`). Ids only, derived at read from the instance records; an
+instance is named by its canonical id (the identity lookup's), so a client needs no aliases. The
+workspace is a placement record looked up here, never part of an agent's address (owner 2026-12-04).
+
 Readiness follows the demand rule (``readiness_demand``, owner 2026-11-22): Home's
 agent and the agents someone asked for are walked; every other row reads
 ``not_checked`` and resolves no tools.
@@ -23,7 +30,8 @@ from typing import Any
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import active_persona_instance_agent_summaries
-from agent_runtime.persona_assignments.roster import runtime_personas_by_id
+from agent_runtime.persona_assignments.identity_lookup import resolve_persona_instance_ids
+from agent_runtime.persona_assignments.roster import offered_persona_instances, runtime_personas_by_id
 from agent_runtime.persona_templates import rows
 from agent_runtime.readiness_demand import home_agent_persona_id, not_checked_readiness, readied_persona_ids
 
@@ -33,6 +41,7 @@ __all__ = [
     "PERSONA_LIST_FIELDS",
     "persona_readiness",
     "persona_template_rows",
+    "profile_placements",
     "read_persona_list",
     "read_persona_template",
 ]
@@ -126,6 +135,36 @@ def _lean(row: Mapping[str, Any]) -> dict[str, Any]:
     return {key: row[key] for key in PERSONA_LIST_FIELDS if key in row}
 
 
+def profile_placements(listed: Iterable[str]) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+    """``(placements by profile id, unlisted)`` over every offered instance, in the roster's order.
+
+    A placement is ``{persona_instance_id, workspace_id}``: the instance's canonical id (two records
+    one identity names are one placement, the first seen) and its workspace, ``None`` when it is placed
+    nowhere. An instance whose profile is not in *listed* is ``{persona_instance_id, persona_id,
+    workspace_id}`` in ``unlisted``."""
+
+    listed = set(listed)
+    instances = offered_persona_instances()
+    canonical = resolve_persona_instance_ids([instance.id for instance in instances], instances=instances)
+    by_profile: dict[str, list[dict[str, Any]]] = {}
+    unlisted: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for instance in instances:
+        instance_id = canonical[instance.id]
+        if instance_id in seen:
+            continue
+        seen.add(instance_id)
+        persona_id = str(instance.persona_id or "")
+        workspace_id = instance.workspace_id or None
+        if persona_id in listed:
+            by_profile.setdefault(persona_id, []).append(
+                {"persona_instance_id": instance_id, "workspace_id": workspace_id})
+        else:
+            unlisted.append({"persona_instance_id": instance_id, "persona_id": persona_id,
+                             "workspace_id": workspace_id})
+    return by_profile, unlisted
+
+
 def read_persona_list() -> dict[str, Any]:
     """``{agents, available_personas}``, lean: each template's :data:`PERSONA_LIST_FIELDS`.
 
@@ -133,13 +172,17 @@ def read_persona_list() -> dict[str, Any]:
     are ``runtime.persona.instance.list``'s); ``available_personas`` the profile templates
     it can place. Readiness follows the demand rule, as a frame build's. Admits new local
     profiles first, at most once per discovery window, as a frame build does
-    (``rows._maybe_reconcile_profile_personas``)."""
+    (``rows._maybe_reconcile_profile_personas``). Each row of either list also carries its
+    ``placements``, and the answer ``unlisted_instances`` (:func:`profile_placements`)."""
 
     from agent_runtime.prompt_observability.skills_resolver import _SkillObservabilityResolver
 
     rows._maybe_reconcile_profile_personas()
     agents = list(runtime_personas_by_id().values())
     home, readiness = persona_readiness(agents, skill_resolver=_SkillObservabilityResolver(root_registries=None))
+    templates = [_lean(row) for row in rows._available_persona_summary(agents)]
+    placed, unlisted = profile_placements(
+        [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates])
     return {
         "agents": [
             {
@@ -149,10 +192,12 @@ def read_persona_list() -> dict[str, Any]:
                 # test_a_persona_list_row_is_the_frames_row_for_that_id reddens (Home's walked readiness is lost).
                 "profile_readiness": readiness[_persona_id(agent)]["readiness"],
                 "home_agent": _persona_id(agent) == home,
+                "placements": placed.get(_persona_id(agent), []),
             }
             for agent in agents
         ],
-        "available_personas": [_lean(row) for row in rows._available_persona_summary(agents)],
+        "available_personas": [{**row, "placements": placed.get(row["persona_id"], [])} for row in templates],
+        "unlisted_instances": unlisted,
     }
 
 

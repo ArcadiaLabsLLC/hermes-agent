@@ -26,10 +26,15 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  full row is ``runtime.persona.instance.detail``
                                  ``{instance_id}``'s ``persona_instance``
 runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
-                                 profile_readiness, home_agent}],             read_persona_list``
+                                 profile_readiness, home_agent, placements}], read_persona_list``
                                  available_personas: [{persona_id,
-                                 display_name, profile_readiness}]}`` — few
-                                 templates, so unscoped
+                                 display_name, profile_readiness,
+                                 placements}], unlisted_instances}`` — few
+                                 templates, so unscoped; a placement is
+                                 ``{persona_instance_id, workspace_id}``
+                                 (canonical id; workspace null: placed
+                                 nowhere), an unlisted instance adds
+                                 ``persona_id``
 runtime.persona.get              ``{persona}`` — the frame's template row     ``persona_templates.listing.
 (``persona_id``)                 (missing skills / MCP servers, tool scalars) read_persona_template``
 runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``store.listing.read_workspace_list``

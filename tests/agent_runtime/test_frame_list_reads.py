@@ -159,12 +159,51 @@ def test_a_persona_list_row_is_the_frames_row_for_that_id(seeded):
     assert {"qa", "dev"} <= set(frame_agents)
     assert {row["profile_readiness"] for row in personas["agents"]} - {"not_checked"}, "Home's agent is walked"
     for row in personas["agents"]:
-        assert set(row) == PERSONA_LIST_FIELDS
+        assert set(row) == PERSONA_LIST_FIELDS | {"placements"}
+        row = {key: value for key, value in row.items() if key != "placements"}
         assert row == _lean_of(frame_agents[row["persona_id"]], row)
     assert [row["persona_id"] for row in personas["available_personas"]] == list(frame_templates)
     for row in personas["available_personas"]:
-        assert set(row) == PERSONA_LIST_FIELDS - {"home_agent"}
+        assert set(row) == PERSONA_LIST_FIELDS - {"home_agent"} | {"placements"}
+        row = {key: value for key, value in row.items() if key != "placements"}
         assert row == _lean_of(frame_templates[row["persona_id"]], row)
+
+
+def test_a_persona_list_says_where_each_profile_is_placed(seeded):
+    """RT-PKG-ETERNIA-READS-WHERE-EACH-AGENT-PROFILE-IS-PLACED-WITH-ONE-CALL: Eternia's Team panel reads
+    each profile's placements, by canonical id, and the instances no listed profile names, off this call;
+    every one is the frame's instance and identity map (the frame Eternia stops reading).
+
+    KILLING MUTATIONS (seen red): ``profile_placements`` naming each instance by its stored id (the
+    aliased record is named twice, once by its alias); keeping an unlisted instance out of ``unlisted``;
+    reading every instance's workspace as ``None``; reading the stored instances without the roster's
+    offer (the orphan is named)."""
+
+    from tests.agent_runtime.test_persona_instance_identity import _seed_row
+
+    _seed_row("personainst_neko_supervisor", persona_id="neko_supervisor", display_name="Neko Supervisor")
+    _seed_row("persona_personainst_neko_supervisor", persona_id="neko_supervisor", display_name="Neko Lead")
+    frame = _frame()
+    personas = _result("runtime.persona.list")
+    canonical = frame["identity_map"]
+    expected: dict[str, set] = {}
+    for instance_id, row in frame["persona_instances"].items():
+        expected.setdefault(row["persona_id"], set()).add(
+            (canonical.get(instance_id, instance_id), row.get("workspace_id")))
+
+    named = {row["persona_id"]: row["placements"] for row in personas["agents"] + personas["available_personas"]}
+    placed = {persona_id: {(p["persona_instance_id"], p["workspace_id"]) for p in rows}
+              for persona_id, rows in named.items() if rows}
+    unlisted = personas["unlisted_instances"]
+    assert placed == {persona_id: pairs for persona_id, pairs in expected.items() if persona_id in named}
+    [placed_here] = [row for row in frame["persona_instances"].values() if row.get("workspace_id") == WORKSPACE]
+    assert named[placed_here["persona_id"]] == [
+        {"persona_instance_id": placed_here["persona_instance_id"], "workspace_id": WORKSPACE}]
+    assert None in {placement[1] for placement in placed["dev"]}
+    assert unlisted == [{"persona_instance_id": "personainst_neko_supervisor", "persona_id": "neko_supervisor",
+                         "workspace_id": None}]
+    every = [p["persona_instance_id"] for rows in named.values() for p in rows] + [u["persona_instance_id"] for u in unlisted]
+    assert len(every) == len(set(every)) and seeded["orphan"] not in every
 
 
 def test_a_personas_detail_is_the_frames_row(seeded):
