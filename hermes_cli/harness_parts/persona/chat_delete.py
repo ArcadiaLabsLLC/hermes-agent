@@ -32,6 +32,7 @@ from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
 from hermes_constants import get_hermes_home
 from hermes_time import now
+from .._upstream_doors import is_session_store
 from .chat_request import _emit_persona_verb_payload
 from agent_runtime.persona_chat_session import _persona_chat_bound_owner, _persona_chat_session_owner
 
@@ -224,8 +225,6 @@ def _cmd_persona_chat_delete(args) -> int:
         from agent_runtime.profile_home import get_hermes_head_home
 
         SuggestionStore(get_hermes_head_home() / "state" / "console_suggestions.sqlite3").erase_session(session_id)
-
-        from hermes_cli.harness_parts._upstream_doors import is_session_store
 
         if is_session_store(session_db):  # a real session store
             deleted_session = bool(
