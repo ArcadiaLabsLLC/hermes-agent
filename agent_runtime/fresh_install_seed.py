@@ -1,16 +1,20 @@
-"""The agents a FRESH harness root starts with: Neko Mission Lead and Base Agent.
+"""The shipped agents every harness root gets at init: Neko Mission Lead and Base Agent.
 
 Owner rulings: "new installs default agent should be neko mission lead"
 (2026-11-18, ``RT-FRESH-INSTALL-SEEDS-NEKO``); only Base Agent and Neko Mission
 Lead ship, and they always update (2026-11-19, ``RT-BUNDLED-AGENTS-LIVE-IN-THE-BUILD``).
 Personas otherwise stay data; this seed is narrow on purpose:
 
-* it runs only when the roster (persisted store merged over config records) is
-  EMPTY — a root holding any persona gains nothing;
+* it places each shipped agent the roster (persisted store merged over config
+  records) lacks, on every root, so an install made before Neko shipped gains her
+  at its next init (owner 2026-12-04, ``RT-FU-AN-INSTALL-THAT-ALREADY-HAS-AGENTS-GETS-NEKO-MISSION-LEAD-TOO``);
+  nothing else is added and nothing present is rewritten;
 * it writes REFERENCES (``origin: "eternia"``): the definition and Neko's SOUL are
   read from the build on every load (``agent_runtime.bundled_agents``), so a later
   build updates them with no store write;
-* it never overwrites: a ``neko`` profile this seed did not stage keeps Neko out;
+* it never overwrites: a ``neko`` profile this seed did not stage keeps Neko out (and
+  its discovered ``profile_neko`` is not folded); placing goes through
+  ``bundled_agents.sort_existing.place_shipped`` only once that guard passed;
 * it ships no model and no provider — the user's own sign-in decides those;
 * Base's profile is Eternia's bundled ``base`` profile: never staged or touched here.
 
@@ -29,7 +33,7 @@ from hermes_cli.profiles import get_profile_dir
 from hermes_cli.profiles_initialization import finish_profile_layout
 
 from . import yaml_io
-from .bundled_agents import reference_record, shipped_agent
+from .bundled_agents import shipped_agent
 from .config import ensure_persisted_personas
 from .config.schema import AgentRuntimeConfig
 from .locks import agent_create_lock
@@ -79,27 +83,45 @@ def _seeded_by_us(home: Path) -> bool:
 
 
 def seed_fresh_install_persona(cfg: AgentRuntimeConfig) -> list[AgentPersona]:
-    """Reference the shipped agents on a root with no personas; ``[]`` when nothing was seeded."""
+    """Place each shipped agent this root lacks; ``[]`` when it lacked none (or Neko's profile is the user's own)."""
 
-    if ensure_persisted_personas(cfg):
+    if _missing_shipped(cfg) == []:
         return []
     with agent_create_lock(f"fresh-install-{NEKO_PERSONA_ID}"):
-        if ensure_persisted_personas(cfg):
-            return []
+        missing = _missing_shipped(cfg)
         store = AgentStore()
         seeded: list[AgentPersona] = []
-        home = get_profile_dir(NEKO_PROFILE)
-        if home.exists() or home.is_symlink():
-            neko_ok = _seeded_by_us(home)
-        else:
-            _stage_neko_profile(home)
-            neko_ok = True
-        if neko_ok:
-            neko = store.save(reference_record(shipped_agent(NEKO_PERSONA_ID)))
+        if NEKO_PERSONA_ID in missing and _neko_profile_is_ours():
+            neko = _place(NEKO_PERSONA_ID, store)
             seeded.append(neko)
             # The owner-ruled config seed keys every persona create fills (2026-10-03),
             # through their one writer, as ``persona_profiles.promote_profile_to_persona`` does.
             for profile_home in persona_profile_homes([neko]):
                 seed_persona_profile(profile_home)
-        seeded.append(store.save(reference_record(shipped_agent(BASE_PERSONA_ID))))
+        if BASE_PERSONA_ID in missing:
+            seeded.append(_place(BASE_PERSONA_ID, store))
     return seeded
+
+
+def _missing_shipped(cfg: AgentRuntimeConfig) -> list[str]:
+    present = {persona.id for persona in ensure_persisted_personas(cfg)}
+    return [persona_id for persona_id in (NEKO_PERSONA_ID, BASE_PERSONA_ID) if persona_id not in present]
+
+
+def _neko_profile_is_ours() -> bool:
+    """Stage Neko's profile when it is absent; a ``neko`` profile the seed did not stage keeps Neko out."""
+
+    home = get_profile_dir(NEKO_PROFILE)
+    if home.exists() or home.is_symlink():
+        return _seeded_by_us(home)
+    _stage_neko_profile(home)
+    return True
+
+
+def _place(persona_id: str, store: AgentStore) -> AgentPersona:
+    """The shipped reference, through the one door that places it (an unedited discovery over its profile folds in)."""
+
+    from .bundled_agents.sort_existing import place_shipped
+
+    place_shipped(shipped_agent(persona_id), store)
+    return store.get(persona_id)

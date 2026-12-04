@@ -109,7 +109,7 @@ def place_if_missing(persona_id: str, *, dry_run: bool) -> bool:
     """Add the shipped reference when this install has no agent under ``persona_id``.
 
     A realm's seats may sit at a shipped agent the member's install never held
-    (Neko is seeded on fresh installs only). Returns whether one was (or, dry,
+    (an install whose own ``neko`` profile keeps Neko out at init). Returns whether one was (or, dry,
     would be) added.
     """
 

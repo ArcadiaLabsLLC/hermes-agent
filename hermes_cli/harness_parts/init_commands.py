@@ -26,7 +26,7 @@ __all__ = [
 
 def _cmd_init(args) -> int:
     cfg = load_agent_runtime_config()
-    # A fresh root (no personas at all) gets the shipped agents; any other root gains nothing.
+    # Every root gets the shipped agents it lacks (a user's own `neko` profile keeps Neko out).
     seed_fresh_install_persona(cfg)
     # A reference written under an older build takes this build's definition (owner
     # 2026-11-19: shipped agents always update; a local change is reset by the update).
@@ -45,9 +45,9 @@ def _cmd_init(args) -> int:
     if args.json:
         print(emit_json(data))
     else:
-        # Personas are data: init seeds only the shipped agents, only on a root with
-        # none, so the list is never empty after a seed; the old unconditional line
-        # rendered a dangling "personas: " with nothing after it.
+        # Personas are data: init places only the shipped agents a root lacks, so the
+        # list is never empty after it; the old unconditional line rendered a
+        # dangling "personas: " with nothing after it.
         print(
             f"Initialized harness personas: {', '.join(data['personas'])}"
             if data["personas"]

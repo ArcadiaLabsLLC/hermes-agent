@@ -1,8 +1,8 @@
-"""``hermes harness init`` gives a fresh root the shipped agents, and nothing else ever.
+"""``hermes harness init`` gives every root the shipped agents it lacks, and nothing else ever.
 
 Rows ``RT-FRESH-INSTALL-SEEDS-NEKO`` (owner 2026-11-18): a new install's default
-agent is Neko; a root holding any persona gains nothing; a second init is a
-no-op; the shipped SOUL says nothing about the owner. ``RT-BUNDLED-AGENTS-LIVE-IN-THE-BUILD``
+agent is Neko; a second init is a no-op; ``RT-FU-AN-INSTALL-THAT-ALREADY-HAS-AGENTS-GETS-NEKO-MISSION-LEAD-TOO``
+(owner 2026-12-04): a root that already has agents gets her too, unless its ``neko`` profile is its own; the shipped SOUL says nothing about the owner. ``RT-BUNDLED-AGENTS-LIVE-IN-THE-BUILD``
 (owner 2026-11-19): Base Agent ships beside her, and both are references to the build.
 """
 
@@ -64,13 +64,61 @@ def test_a_second_init_changes_nothing(capsys):
     assert fresh_install_seed.seed_fresh_install_persona(load_agent_runtime_config()) == []
 
 
-def test_a_root_holding_any_persona_gains_no_neko(capsys):
-    AgentStore().save(AgentPersona("someone", "Someone", "agent", None, None, None))
+def _discovered_neko() -> AgentPersona:
+    """Profile discovery's unedited record over the ``neko`` profile (``reconcile_profile_personas``)."""
+    from agent_runtime.personas import PROFILE_ROLE_SENTINEL, AutonomyLevel
+
+    return AgentStore().save(AgentPersona(
+        id="profile_neko", display_name="Neko", role=PROFILE_ROLE_SENTINEL, model=None, provider=None,
+        api_mode=None, autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile="neko",
+        include_profile_memory=True, readiness={"auto_discovered_profile": True},
+    ))
+
+
+def test_a_root_that_already_has_agents_gets_neko_and_base_beside_them(capsys):
+    """RT-FU-AN-INSTALL-THAT-ALREADY-HAS-AGENTS-GETS-NEKO-MISSION-LEAD-TOO: an install made before Neko
+    shipped gets her at its next init, as a fresh one does; its own agent is untouched."""
+    someone = AgentStore().save(AgentPersona("someone", "Someone", "agent", None, None, None))
 
     data = _init(capsys)
 
-    assert data["personas"] == ["someone"]
-    assert not get_profile_dir("neko").exists()
+    assert data["personas"] == ["base", "neko_supervisor", "someone"]
+    assert AgentStore().get("someone") == someone
+    shipped = fresh_install_seed._SOUL_SOURCE.read_text(encoding="utf-8")
+    assert (get_profile_dir("neko") / "SOUL.md").read_text(encoding="utf-8") == shipped
+    assert AgentStore().get("neko_supervisor").display_name == "Neko Mission Lead"
+    home, record, before = get_profile_dir("neko"), AgentStore().get("neko_supervisor"), _tree(get_profile_dir("neko"))
+    assert _init(capsys) == data
+    assert (_tree(home), AgentStore().get("neko_supervisor")) == (before, record)
+    assert fresh_install_seed.seed_fresh_install_persona(load_agent_runtime_config()) == []
+
+
+def test_a_users_own_neko_profile_on_a_root_with_agents_keeps_neko_out(capsys):
+    AgentStore().save(AgentPersona("someone", "Someone", "agent", None, None, None))
+    home = get_profile_dir("neko")
+    home.mkdir(parents=True)
+    (home / "SOUL.md").write_text("the user's own neko", encoding="utf-8")
+    discovered = _discovered_neko()
+    before = _tree(home)
+
+    data = _init(capsys)
+
+    assert "neko_supervisor" not in data["personas"]
+    assert AgentStore().get("profile_neko") == discovered
+    assert _tree(home) == before
+
+
+def test_a_discovery_over_the_seeds_own_profile_folds_into_neko(capsys):
+    """A run interrupted between staging Neko's profile and saving her leaves the seed's marker; discovery's
+    record over that profile is folded into Neko (place_shipped), not listed beside her."""
+    AgentStore().save(AgentPersona("someone", "Someone", "agent", None, None, None))
+    fresh_install_seed._stage_neko_profile(get_profile_dir("neko"))
+    _discovered_neko()
+
+    data = _init(capsys)
+
+    assert "neko_supervisor" in data["personas"]
+    assert "profile_neko" not in data["personas"]
 
 
 def test_a_neko_profile_the_seed_did_not_stage_is_never_overwritten(capsys):
