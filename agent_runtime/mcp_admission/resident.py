@@ -5,7 +5,7 @@ admission content, not as long as one run. R2 tore the scope down after every ru
 N ``registry.deregister`` calls, then N ``registry.register`` calls on the next run off the
 very session the transport had kept warm — 10-11 ms of ``mcp_admission_ms`` and a 2N move of
 ``registry.generation``, which drops upstream's tool-definitions memo
-(``model_tools._tool_defs_cache_key``) on every reused actor's turn (D1.02, 202-215 ms per miss).
+(``tools.schemas._tool_defs_cache_key``) on every reused actor's turn (D1.02, 202-215 ms per miss).
 
 Isolation between personas was never the teardown: it is
 :func:`agent_runtime.mcp_admission.resolve.scope_toolsets_to_admission`, which strips every
