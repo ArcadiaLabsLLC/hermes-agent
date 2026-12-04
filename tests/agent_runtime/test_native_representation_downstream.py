@@ -5,6 +5,7 @@ import json
 import pytest
 
 from agent.context_compressor import _DB_PERSISTED_MARKER
+from agent.agent_init_session import stand_in_interface
 from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime.operator_images import OperatorImage, native_user_message, resolve_refs, store_images, with_media_lines
 from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
@@ -17,6 +18,9 @@ class _Agent(SessionPersistenceMixin):
     def __init__(self, db, *, native=True):
         self.session_id = "native" if native else "upstream"
         self._session_db = db
+        # As AIAgent's init does (agent/agent_init.py): since v0.23.6 the flush writes through the
+        # storage interface handle the SessionDB stand-in holds.
+        self.persistence = stand_in_interface(db)
         self._session_db_created = True
         self._last_flushed_db_idx = 0
         if native:

@@ -33,7 +33,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 def test_an_absorbed_steer_is_found_in_a_real_session_db_under_its_own_id(tmp_path, isolate_agent_runtime_root):
     """Real inbox, real steer buffer, real drain, real flush, real ``SessionDB`` read."""
-
+    from agent.agent_init_session import stand_in_interface
     from agent.agent_runtime_helpers import apply_pending_steer_to_tool_results
     from agent.interrupt_control import InterruptControlMixin
     from agent.session_persistence import SessionPersistenceMixin
@@ -52,6 +52,7 @@ def test_an_absorbed_steer_is_found_in_a_real_session_db_under_its_own_id(tmp_pa
         agent = NativeAgent()
         agent.session_id = "chat"
         agent._session_db = db
+        agent.persistence = stand_in_interface(db)  # as AIAgent's init does since v0.23.6
         agent._session_db_created = True
         agent._last_flushed_db_idx = 0
         agent._persona_chat_root_session_id = "chat"
