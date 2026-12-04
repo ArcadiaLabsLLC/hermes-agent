@@ -414,9 +414,11 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.fork_tools import import_fork_tool_modules
 
     import_fork_tool_modules()  # agent chat, board and course tools: upstream's builtin list names only its own
-    from agent_runtime.plugin_doors.harness import run_start_time_setup
+    from agent_runtime.plugin_doors.harness import install_harness_globals
 
-    run_start_time_setup()  # the door, the start-time migrations, harness_core, process presence
+    # The door, harness_core, process presence and the guard's names. No start-time migration: a plugin
+    # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
+    install_harness_globals()
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)
     ctx.register_system_prompt_section("eternia-harness.windows-tooling", render_windows_tooling)
     ctx.register_middleware("llm_request", brief_tool_descriptions)

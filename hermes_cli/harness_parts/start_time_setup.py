@@ -1,17 +1,19 @@
 """What a harness process sets up before it does anything: the start-time migrations and four process globals.
 
-Moved out of ``plugins/eternia-harness/__init__.py::register`` (``RT-HARNESS-PARSER-PLUGIN-LOAD-TWICE``) so
-the two callers share one function: the plugin's ``register(ctx)`` and ``hermes_cli.harness._harness_entry``,
-which runs it before a ``hermes harness`` verb's handler. None of it is registered on a plugin context, so
-unloading the plugin undoes none of it.
+Two calls, two owners (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``):
 
-The ``harness`` command line is built from ``plugin.yaml``'s ``setup:`` row with no plugin load, so a verb no
-longer gets this work as a side effect of the parse: ``_harness_entry`` asks for it, and ``--help`` or a
-mistyped verb runs none of it. The migrations run ONCE per process for one set of stores
-(:func:`_stores_key`): a ``harness serve`` runs them before its verb and its post-ready plugin discovery
-calls ``register(ctx)`` without repeating them. The four globals are idempotent on their own and run on
-every call (a test that resets ``toolsets.TOOLSETS`` and registers again gets ``harness_core`` back).
-Pinned by ``tests/hermes_cli/test_harness_start_time_setup.py``.
+* :func:`run_start_time_setup` is the process ENTRY's one call: ``hermes_cli.harness._harness_entry`` runs it
+  before a ``hermes harness`` verb's handler. It installs the process globals and runs the start-time
+  migrations ONCE per process for one set of stores (:func:`_stores_key`).
+* :func:`install_harness_globals` is what the plugin's ``register(ctx)`` installs on every load: the
+  mission-chat door, ``harness_core``, process presence and the guard's filesystem-read names. Each is
+  idempotent and is what any process that resolves the plugin's tools needs. A plugin load runs NO
+  migration: discovery happens at unpredictable points (the first chat close of a conversation process ran
+  them inside ``_close_session_by_id``), and the serve, a harness verb, owns the stores' start-time rewrites.
+
+The ``harness`` command line is built from ``plugin.yaml``'s ``setup:`` row with no plugin load, so ``--help``
+or a mistyped verb runs none of it. None of it is registered on a plugin context, so unloading the plugin
+undoes none of it. Pinned by ``tests/hermes_cli/test_harness_start_time_setup.py``.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import os
 import threading
 
 __layer__ = "wiring"
-__all__ = ["run_start_time_setup"]
+__all__ = ["install_harness_globals", "run_start_time_setup"]
 
 
 def migrate_retired_local_llama_id() -> None:
@@ -31,7 +33,7 @@ def migrate_retired_local_llama_id() -> None:
         from agent_runtime.local_llama_adapter.legacy_id_migration import migrate_retired_provider_id_once
 
         migrate_retired_provider_id_once()
-    except Exception:  # a failed migration must not take plugin load down
+    except Exception:  # a failed migration must not take the process start down
         logging.getLogger(__name__).warning("local llama retired-id migration failed", exc_info=True)
 
 
@@ -47,7 +49,7 @@ def migrate_legacy_persona_toolsets() -> None:
 
         migrate_legacy_persona_toolsets_once()
         strip_legacy_persona_toolsets_from_configs()
-    except Exception:  # a failed migration must not take plugin load down
+    except Exception:  # a failed migration must not take the process start down
         logging.getLogger(__name__).warning("persona toolsets legacy-key migration failed", exc_info=True)
 
 
@@ -59,7 +61,7 @@ def retire_legacy_harness_blocks() -> None:
         from agent_runtime.harness_settings_legacy import retire_legacy_harness_blocks as retire
 
         retire()
-    except Exception:  # a failed migration must not take plugin load down
+    except Exception:  # a failed migration must not take the process start down
         logging.getLogger(__name__).warning("harness legacy-key retirement failed", exc_info=True)
 
 
@@ -70,7 +72,7 @@ def retire_persona_assignment_store() -> None:
         from agent_runtime.persona_assignments import retire_persona_assignment_store as retire
 
         retire()
-    except Exception:  # a failed migration must not take plugin load down
+    except Exception:  # a failed migration must not take the process start down
         logging.getLogger(__name__).warning("persona assignment store retirement failed", exc_info=True)
 
 
@@ -81,7 +83,7 @@ def migrate_legacy_office_schema() -> None:
         from agent_runtime.office_legacy_migration import run_office_legacy_migrations_once
 
         run_office_legacy_migrations_once()
-    except Exception:  # a failed migration must not take plugin load down
+    except Exception:  # a failed migration must not take the process start down
         logging.getLogger(__name__).warning("office legacy-schema migration failed", exc_info=True)
 
 
@@ -106,13 +108,13 @@ def seed_persona_profile_defaults() -> None:
         from agent_runtime.persona_seed_defaults import seed_all_persona_profiles
 
         seed_all_persona_profiles()
-    except Exception:  # a failed seed must not take plugin load down
+    except Exception:  # a failed seed must not take the process start down
         logging.getLogger(__name__).warning("persona seed defaults failed", exc_info=True)
 
 
 def _worker_config_frozen() -> bool:
     """A worker bound to an explicit config snapshot (upstream ``agent.safe_worker_policy``)
-    reads no profile ``config.yaml``, so plugin load runs none of the config-file migrations."""
+    reads no profile ``config.yaml``, so its start runs none of the config-file migrations."""
     try:
         from agent.safe_worker_policy import worker_config_snapshot
     except ImportError:  # a tree without upstream's worker policy has no frozen workers
@@ -128,20 +130,6 @@ def _compute_worker() -> bool:
     except ImportError:  # a tree without upstream's worker store has no compute workers
         return False
     return is_worker_process()
-
-
-def _snapshot_reader_worker() -> bool:
-    """The resident snapshot worker (``agent_runtime.snapshot_worker``) reads the stores its serve resolved;
-    the serve, which spawned it and loaded its own plugins first, owns the start-time migrations. Without this
-    the worker ran every one of them again inside a build, once per profile home its plugin loads met: on the
-    owner's box the first build after an update carried two plugin loads with a 12-profile skill walk each
-    (``persona_seed.line5`` x 24 in its receipts, 2026-11-22 18:47:51), and a second process wrote the same
-    profile ``config.yaml`` files the serve writes (w1122f-agentlist)."""
-    try:
-        from agent_runtime.snapshot_worker import is_reader_process
-    except ImportError:  # a tree without the resident worker has no reader process
-        return False
-    return is_reader_process()
 
 
 _MIGRATED: set[tuple] = set()
@@ -164,9 +152,6 @@ def _stores_key(config_frozen: bool, compute_worker: bool) -> tuple | None:
 
 
 def _run_start_time_migrations() -> None:
-    # MUTATION: drop this return and test_the_snapshot_worker_runs_no_start_time_migration reddens.
-    if _snapshot_reader_worker():
-        return
     config_frozen, compute_worker = _worker_config_frozen(), _compute_worker()
     key = _stores_key(config_frozen, compute_worker)
     with _MIGRATED_LOCK:  # held across the run: a second caller waits for the first one's migrations
@@ -185,13 +170,11 @@ def _run_start_time_migrations() -> None:
             _MIGRATED.add(key)
 
 
-def run_start_time_setup() -> None:
-    """Bind the door, run the start-time migrations (once per process and set of stores), and install
-    the three other process globals."""
+def install_harness_globals() -> None:
+    """The process globals the plugin's tools read, installed on every plugin load (each is idempotent)."""
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
     bind_mission_chat_door()  # ruling Q10: the runtime's door onto the CLI turn handler
-    _run_start_time_migrations()
     from agent_runtime.harness_toolset import ensure_harness_core
 
     ensure_harness_core()  # the persona lane's composite, through upstream's create_custom_toolset
@@ -201,3 +184,10 @@ def run_start_time_setup() -> None:
     from agent_runtime.guardrail_mcp_names import add_registry_spelled_filesystem_reads
 
     add_registry_spelled_filesystem_reads()  # the no-progress guard reads mcp__filesystem__* names
+
+
+def run_start_time_setup() -> None:
+    """A process entry's start: the process globals, then the start-time migrations (once per process
+    and set of stores)."""
+    install_harness_globals()
+    _run_start_time_migrations()

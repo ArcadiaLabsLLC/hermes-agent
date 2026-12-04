@@ -3,12 +3,17 @@
 ``RT-HARNESS-PARSER-PLUGIN-LOAD-TWICE``: the real ``plugins/eternia-harness/plugin.yaml`` names the parser
 setup, so the parse loads nothing and runs no migration; ``hermes_cli.harness._harness_entry`` runs
 ``hermes_cli.harness_parts.start_time_setup.run_start_time_setup`` before the handler; the migrations run
-once per process for one set of stores. Each guarantee carries its positive control.
+once per process for one set of stores. A plugin load installs only the process globals
+(``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``). Each guarantee carries its positive control.
 """
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -54,12 +59,12 @@ def test_the_harness_command_line_is_built_with_no_plugin_load_and_no_start_time
 
     assert args.harness_command == "doctor" and getattr(args.func, "__harness_entry__", False)
     assert plugin_loads == [] and start_time_calls == []
-    # Positive control: `postinstall`, the same plugin's row WITHOUT `setup:`, does load it to attach
-    # (and that load's register(ctx) is the start-time setup's other caller).
+    # Positive control: `postinstall`, the same plugin's row WITHOUT `setup:`, does load it to attach, and
+    # that load runs no start-time setup either: only the verb's entry does.
     monkeypatch.setattr(sys, "argv", ["hermes", "postinstall"])
     plugins_mod._reset_plugin_managers_for_tests()
     main_mod._build_cli_parser()
-    assert plugin_loads == ["eternia-harness"] and start_time_calls == ["start_time"]
+    assert plugin_loads == ["eternia-harness"] and start_time_calls == []
 
 
 def test_the_manifest_setup_is_the_function_the_plugin_registers(plugin_loads):
@@ -133,42 +138,40 @@ def test_a_frozen_config_worker_runs_only_the_store_migrations(counted_migration
     assert [n for n in counted_migrations if n in MIGRATIONS] == list(MIGRATIONS[4:])
 
 
-def test_the_snapshot_worker_runs_no_start_time_migration(counted_migrations, monkeypatch):
-    """The resident snapshot worker reads the stores its serve resolved; the serve owns their migrations.
+_CLOSE_IN_A_FRESH_PROCESS = """
+import json, sys, time
+from hermes_cli.harness_parts import start_time_setup
+ran = []
+real = start_time_setup._run_start_time_migrations
+start_time_setup._run_start_time_migrations = lambda: (ran.append("migrations"), real())[1]
+import tui_gateway.server as gateway
+from tools import toolsets
+with gateway._sessions_lock:
+    gateway._sessions["closing"] = {"last_active": time.time(), "running": False, "profile_home": sys.argv[1]}
+closed = gateway._close_session_by_id("closing", end_reason="tui_close")
+seen = {"closed": bool(closed), "ran": ran, "harness_core": "harness_core" in toolsets.TOOLSETS}
+open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(seen))  # the server's stdio guard owns stdout
+"""
 
-    Its builds load plugins once per profile home they meet, and each load ran every migration again inside
-    the build (w1122f-agentlist: 24 ``persona_seed.line5`` profile walks in the first build after an update).
-    The process globals still install.
 
-    MUTATION (red recorded 2026-11-22): drop the ``_snapshot_reader_worker()`` return in
-    ``_run_start_time_migrations`` -> all seven migrations run.
+def test_closing_a_chat_in_a_fresh_process_runs_no_start_time_migration(tmp_path):
+    """A conversation process's first close discovers the plugins (upstream's session-finalize hook), and
+    that load ran every start-time migration inside ``_close_session_by_id`` (w1127m-hmgate: 0.23 s of the
+    plugin's 0.34 s ``register``). The close now gets the plugin's globals and no migration.
+
+    MUTATION (red recorded 2026-12-04, w1127m-hmstart): ``register(ctx)`` calls ``run_start_time_setup()``
+    again instead of ``install_harness_globals()`` -> ``ran == ["migrations"]``.
     """
 
-    from agent_runtime import snapshot_worker
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {**os.environ, "HERMES_HOME": str(home)}
+    out = tmp_path / "seen.json"
+    done = subprocess.run([sys.executable, "-c", _CLOSE_IN_A_FRESH_PROCESS, str(home), str(out)], env=env,
+                          cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=120, check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
+    seen = json.loads(out.read_text(encoding="utf-8"))
 
-    monkeypatch.setattr(snapshot_worker, "_READER_PROCESS", True)
-
-    start_time.run_start_time_setup()
-
-    assert [n for n in counted_migrations if n in MIGRATIONS] == []
-    assert counted_migrations.count("door") == 1 and counted_migrations.count("harness_core") == 1
-
-
-def test_the_worker_main_marks_its_process_a_reader(monkeypatch):
-    """``python -m agent_runtime.snapshot_worker.entry`` marks the interpreter before its first request.
-
-    MUTATION (red recorded 2026-11-22): drop ``mark_reader_process()`` in ``entry.main`` -> the worker
-    serves its first build unmarked.
-    """
-
-    from agent_runtime import snapshot_worker
-    from agent_runtime.snapshot_worker import child, entry
-
-    monkeypatch.setattr(snapshot_worker, "_READER_PROCESS", False)
-    monkeypatch.setattr(entry, "own_protocol_pipes", lambda: ("requests", "replies"))
-    seen = []
-    monkeypatch.setattr(child, "serve", lambda requests, replies: seen.append(snapshot_worker.is_reader_process()))
-
-    entry.main()
-
-    assert seen == [True]
+    assert seen["closed"] and seen["ran"] == []
+    # Positive control: the close DID load the plugin, whose register installed harness_core.
+    assert seen["harness_core"]

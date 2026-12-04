@@ -26,7 +26,7 @@ DOOR: dict[str, str] = {
     "setup_harness_parser": "hermes_cli.harness_cli_setup",
     "add_postinstall_arguments": "hermes_cli.subcommands.postinstall",
     "cmd_postinstall": "hermes_cli._downstream_cli",
-    "run_start_time_setup": "hermes_cli.harness_parts.start_time_setup",
+    "install_harness_globals": "hermes_cli.harness_parts.start_time_setup",
     # system-prompt sections
     "WORK_SUBMIT_TOOLS": _PROMPT_GUIDANCE,
     "TOOL_DESCRIBE_GUIDANCE": _PROMPT_GUIDANCE,

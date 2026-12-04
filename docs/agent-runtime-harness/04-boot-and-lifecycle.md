@@ -262,11 +262,16 @@ plugin. `plugins/eternia-harness/plugin.yaml` names `hermes_cli/harness_cli_setu
 for `harness` (the same function `register(ctx)` registers); `postinstall` names none and keeps the
 transient load. What the load used to do as a side effect of the parse — the start-time migrations, the
 mission-chat door, `harness_core`, process presence, the registry-spelled filesystem reads — is one function,
-`hermes_cli/harness_parts/start_time_setup.py::run_start_time_setup`, with two callers: every harness verb's
-entry (`hermes_cli/harness.py::_harness_entry`, before the handler) and the plugin's `register(ctx)`. The
-migrations run once per process for one set of stores (profile home, head home, pinned store root), so the
-serve's post-ready plugin discovery does not repeat them; the four globals are idempotent and run on every
-call. `harness --help` and a mistyped verb run none of it. Counted on a sandbox `harness serve` boot: the
+`hermes_cli/harness_parts/start_time_setup.py::run_start_time_setup`, the process entry's one call: every
+harness verb's entry (`hermes_cli/harness.py::_harness_entry`, before the handler) runs it. The plugin's
+`register(ctx)` installs only the four globals (`install_harness_globals`, idempotent, every load) and runs no
+start-time migration (`RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS`, 2026-12-04): a plugin load happens
+wherever discovery first runs, and a conversation process's first chat close ran every migration inside
+`_close_session_by_id` (the fork's share of that close 0.15 s → 0.08 s, 3 cold runs each). The processes that
+load the plugin with no harness verb (the gateway, the chat command line and the snapshot worker among them)
+get the globals and need no migration: the serve, a harness verb, owns the stores' start-time rewrites, so
+the snapshot worker's reader mark that skipped them is gone. The migrations run once per process for one set
+of stores (profile home, head home, pinned store root). `harness --help` and a mistyped verb run none of it. Counted on a sandbox `harness serve` boot: the
 harness plugin's `register(ctx)` runs once (post-ready discovery) instead of twice, and the modules imported
 by `ready` go 1,636 → 1,612. Measured on the Linux dev box 2026-11-12, warm bytecode, interleaved, load
 32–41: `harness serve` spawn → `ready` median 2.04 s → 1.93 s (12 boots each; 1.84–2.37 → 1.74–2.82);
