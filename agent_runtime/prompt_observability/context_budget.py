@@ -20,6 +20,8 @@ __all__ = [
     "BUDGET_BASIS_METERED_FIRST_CALL",
     "COMPACTION_BASIS_LIVE_COMPRESSOR",
     "COMPACTION_BASIS_MODEL_RATIO",
+    "WINDOW_BASIS_LIVE_COMPRESSOR",
+    "WINDOW_BASIS_STATIC_MAP",
     "CONTEXT_BUDGET_DRIFT_ALARM_HIGH",
     "CONTEXT_BUDGET_DRIFT_ALARM_LOW",
     "_context_budget",
@@ -178,6 +180,18 @@ COMPACTION_BASIS_LIVE_COMPRESSOR = "live_compressor"
 COMPACTION_BASIS_MODEL_RATIO = "model_ratio"
 
 
+#: Where ``context_budget.window_tokens`` came from. ``live_compressor`` is the
+#: window the turn's compressor held when the prompt went out (the
+#: ``context_compaction`` row), so a custom-provider or local model whose config
+#: names ``model.context_length`` gets its own window; ``static_map`` is the
+#: name match over upstream's ``DEFAULT_CONTEXT_LENGTHS``, used only when the
+#: turn recorded none.
+WINDOW_BASIS_LIVE_COMPRESSOR = "live_compressor"
+
+
+WINDOW_BASIS_STATIC_MAP = "static_map"
+
+
 def _tool_schema_json_bytes(final_model_input: dict[str, Any] | None) -> int | None:
     if not isinstance(final_model_input, dict):
         return None
@@ -254,6 +268,23 @@ def _live_compaction_threshold(final_model_input: dict[str, Any] | None) -> int 
     return value
 
 
+def _live_context_window(final_model_input: dict[str, Any] | None) -> int | None:
+    """The context window the live compressor held for this turn, or None.
+
+    Reads ``context_length`` off the same row as :func:`_live_compaction_threshold`.
+    """
+
+    if not isinstance(final_model_input, dict):
+        return None
+    row = final_model_input.get("context_compaction")
+    if not isinstance(row, dict):
+        return None
+    value = row.get("context_length")
+    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        return None
+    return value
+
+
 def _context_budget(
     model_selection: dict[str, Any] | None,
     final_model_input: dict[str, Any] | None,
@@ -272,7 +303,11 @@ def _context_budget(
     provider = sel.get("effective_provider") or sel.get("chat_provider") or sel.get("default_provider")
     if not model:
         return None
-    window = _static_context_window(str(model), provider)
+    window = _live_context_window(final_model_input)
+    window_basis = WINDOW_BASIS_LIVE_COMPRESSOR
+    if window is None:
+        window = _static_context_window(str(model), provider)
+        window_basis = WINDOW_BASIS_STATIC_MAP
     if not window:
         return None
     ratio = _compaction_ratio(str(model), provider)
@@ -300,6 +335,7 @@ def _context_budget(
         "model": safe_assignment_text(str(model), limit=120),
         "provider": safe_assignment_token(provider) if provider else None,
         "window_tokens": int(window),
+        "window_basis": window_basis,
         "compaction_ratio": round(float(ratio), 4),
         "compaction_tokens": (
             effective_compaction if effective_compaction is not None else derived_compaction
