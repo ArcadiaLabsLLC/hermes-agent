@@ -35,6 +35,7 @@ __all__ = [
     "_context_row_key",
     "_filter_live_chat_contexts",
     "_merge_latest_contexts",
+    "load_chat_latest_context_row",
     "load_latest_prompt_observability_contexts",
     "load_live_prompt_observability_contexts",
     "load_persisted_context_row",
@@ -395,6 +396,33 @@ def load_persisted_context_row(context_id: str) -> dict[str, Any] | None:
             continue
         if isinstance(data, dict):
             return data
+    return None
+
+
+def load_chat_latest_context_row(persona_instance_id: str, session_id: str) -> dict[str, Any] | None:
+    """One chat's newest persisted observability row, through the latest-pointer index.
+
+    The chat is the index's lane, ``(persona_instance_id, session_id)``; both are
+    required, so another persona's chat (the same ``session_id`` under a different
+    instance) is a different lane and answers ``None``. The lane's ids are tried
+    newest-first and a row is returned only when it names that same lane. An absent
+    or corrupt index is an honest ``None`` (no glob: the next persist rebuilds the
+    index, its one owner); this read never writes."""
+
+    lane = (safe_assignment_token(persona_instance_id) or "",
+            safe_assignment_text(session_id, limit=200) or "")
+    if not all(lane):
+        return None
+    index = _load_prompt_observability_index()
+    entries = index.get("entries", []) if index is not None else []
+    entry = next((candidate for candidate in entries if isinstance(candidate, dict) and (
+        str(candidate.get("instance_id") or ""), str(candidate.get("session_id") or "")) == lane), None)
+    if entry is None:
+        return None
+    for context_id in entry.get("context_ids", []):
+        row = load_persisted_context_row(str(context_id or ""))
+        if row is not None and _lane_key_for_row(row) == lane:
+            return row
     return None
 
 

@@ -37,6 +37,8 @@ chat                     lanes   open_chat, prewarm, ``runtime.chat.message/stee
 channel                  lanes   ``runtime.channel.message`` (the owner's external gateways)
 operator_conversation    lanes   exact-session read, message, Stop and execution status
 operator_inspection      lanes   native session model controls, usage and skills
+chat_prompt_context      lanes   ``runtime.prompt_context.chat`` (one chat's latest prompt
+                                 context, through the store's latest-pointer index)
 instance_history         lanes   account-scoped native conversation directory
 scope                    lanes   ``runtime.workspace.use`` / ``runtime.realm.use``
 workspace_slots          lanes   ``runtime.workspace.slots.*`` / ``.slot.*`` (repo slots) and the
@@ -139,6 +141,7 @@ from agent_runtime.serve_rpc import (
     console_suggestions,
     operator_subagents,
     console_operations,
+    chat_prompt_context,
     instance_history,
     scope,
     workspace,

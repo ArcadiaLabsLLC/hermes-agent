@@ -1,0 +1,71 @@
+"""``runtime.prompt_context.chat``: one chat's current prompt context, read with one call.
+
+Eternia's context breakdown (how much of the window each part takes) reads a chat's
+latest persisted prompt-context row with this call instead of off the snapshot frame
+(owner 2026-12-03: "make sure we are doing rpc too not reading from the big frame").
+
+Params: ``persona_instance_id`` and ``session_id``, both required non-empty strings
+(anything else is ``invalid_params``, ``data.field`` naming the key). The answer is the
+row ``runtime.prompt_context.show`` answers by ``context_id`` — the chat's newest one,
+resolved through the prompt-observability store's latest-pointer index
+(``prompt_observability.load_chat_latest_context_row``) — or ``{"found": false,
+"persona_instance_id": …, "session_id": …}`` when the chat has none (a chat of another
+agent included: the index's lane is the pair). Tier ``console``, as ``.show``. Read-only,
+on the read lane. Imports nothing under ``agent_runtime.snapshot`` (W0-G6).
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.param_readers import read_text
+from agent_runtime.serve_rpc.protocol import (
+    ERR_HANDLER_FAILED,
+    ERR_INVALID_PARAMS,
+    RpcContext,
+    defer_read,
+    err,
+    ok,
+)
+from agent_runtime.serve_rpc.registry import method
+
+__layer__ = "lanes"
+__all__ = ["CHAT_PROMPT_CONTEXT_METHOD", "chat_prompt_context"]
+
+CHAT_PROMPT_CONTEXT_METHOD = "runtime.prompt_context.chat"
+_KEYS = ("persona_instance_id", "session_id")
+_REPLY_CAP_BYTES = 900 * 1024
+
+
+def _refuse(key: str, sentence: str) -> ValueError:
+    return ValueError(key)
+
+
+@method(CHAT_PROMPT_CONTEXT_METHOD, tier=TIER_CONSOLE)
+def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """The chat's newest prompt-context row, or ``found: false``."""
+
+    try:
+        persona_instance_id, session_id = (read_text(params, key, refuse=_refuse, required=True) for key in _KEYS)
+    except ValueError as exc:
+        return err(rid, ERR_INVALID_PARAMS, "Invalid operation parameters.",
+                   {"reason": "invalid_parameters", "field": str(exc)})
+
+    def answer() -> dict:
+        from agent_runtime.prompt_observability import load_chat_latest_context_row
+
+        try:
+            row = load_chat_latest_context_row(persona_instance_id, session_id)
+        except Exception as exc:  # class name only, never the message (a store path rides it)
+            return err(rid, ERR_HANDLER_FAILED, f"{CHAT_PROMPT_CONTEXT_METHOD} failed",
+                       {"reason": "handler_failed", "method": CHAT_PROMPT_CONTEXT_METHOD,
+                        "error_class": type(exc).__name__})
+        if row is None:
+            return ok(rid, {"found": False, "persona_instance_id": persona_instance_id, "session_id": session_id})
+        if len(json.dumps(row, ensure_ascii=True)) > _REPLY_CAP_BYTES:  # ``.show``'s cap and refusal
+            return err(rid, 4130, "This information is too large to display.", {"reason": "response_too_large"})
+        return ok(rid, row)
+
+    return defer_read(rid, CHAT_PROMPT_CONTEXT_METHOD, context, answer)
