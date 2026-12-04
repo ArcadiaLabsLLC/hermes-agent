@@ -641,7 +641,7 @@ def add_work(subs) -> None:
     # (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS). `list`/`peek` are strictly
     # read-only; `cancel` is a stage42 mutation verb and carries the confirm +
     # replay guards.
-    work = subs.add_parser("work", help="What is running now: processes, builds, helper agents, chat turns, tool calls (list / peek / cancel). Board tasks are not listed here")
+    work = subs.add_parser("work", help="What is running now: processes, builds, sub-agents, agent requests, chat turns, tool calls (list / peek / cancel). Board tasks are not listed here")
     work_subs = work.add_subparsers(dest="work_command", required=True)
     work_list = work_subs.add_parser("list", help="Everything running now, with per-source health (not board tasks)")
     work_list.add_argument("--kind", default=None, help="Only rows of this kind (terminal, delegation, chat_turn, mcp_server, cron_job, dispatch)")

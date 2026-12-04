@@ -84,7 +84,7 @@ def _call_goals(conn, session_id, message_id, tool_call_id):
     """``{task_index: goal}`` of the ``delegate_task`` call a transcript result answers; ``{}`` when unread.
 
     ``RT-SUBAGENT-HISTORY-RESULT-HAS-NO-GOAL``: upstream's result entry carries no goal, so a result read
-    from the transcript — every synchronous delegation, so every helper a helper ran — was listed with
+    from the transcript — every synchronous delegation, so every sub-agent a sub-agent ran — was listed with
     none ("Task 1"). The goal is the argument of the assistant's call with the result's own ``tool_call_id``,
     the nearest one BEFORE it in the SAME session (a call id is unique per session at best). A single task
     is index 0, as upstream numbers it; anything unreadable is no goal, never a guess.

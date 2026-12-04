@@ -1,6 +1,6 @@
 """Console-private Task methods (``runtime.work.<operation>``); every board read and git write runs off the reader lane.
 
-A Task is a row of a workspace board. What is running now (processes, builds, helper agents, tool
+A Task is a row of a workspace board. What is running now (processes, builds, sub-agents, agent requests, tool
 calls) is ``agent_runtime/serve_rpc/work.py``'s ``runtime.work.{cancel,restart,background.promote}`` —
 a separate id space; the messages here say "task" so a refusal is never read as one about running
 things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).

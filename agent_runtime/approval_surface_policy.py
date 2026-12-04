@@ -33,7 +33,7 @@ def scoped_approval_policy(mode: str, *, gateway_session: bool = False, wait_wit
     the platform-safe maximum, so upstream's gateway wait, its human-wait ceiling and every reader of the
     window agree). ``also_deny``: ``approvals.deny`` globs added to this task's own, never removing one —
     a floor only tightens. Both ride the fork's read projection (``hermes_cli.config_read_scope``), so no
-    upstream reader changes. A dispatched helper's turn binds both from its lead (row
+    upstream reader changes. An agent request's turn binds both from its lead (row
     ``RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS``; caller
     ``session_controls.session_approval_scope``).
     """

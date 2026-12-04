@@ -570,28 +570,28 @@ Never say "works end to end" unless you ran it and read the output. If a step wa
 report the exact blocker and what you did verify — a partial result honestly bounded is
 worth more than a confident summary that nobody can check.
 
-## Delegation — spawn a helper and get a summary back
+## Delegation — send an agent request and get a summary back
 
 *(Absorbed from `harness-continuity` 2026-08-28. The SKILL.md carries the
 four rules; this is the full recipe.)*
 
-Use this when a chat turn needs a helper agent, a deep investigation, or a
+Use this when a chat turn needs another agent, a deep investigation, or a
 narrow side quest that should not bloat the parent context.
 
-1. Message exactly one helper at a time — `agent_chat_send` from inside a
+1. Send exactly one agent request at a time — `agent_chat_send` from inside a
    turn, or `mission-chat message` against that instance's chat root. There
    is no assignment or dispatch surface; a message is the whole handoff.
-2. Give the helper a narrow objective, an explicit stop condition, and the
+2. Give the target a narrow objective, an explicit stop condition, and the
    parent session id or return target.
-3. Let the helper work in its own context. Do not copy the parent transcript
-   into the helper unless a short excerpt is required.
-4. Sample progress from what the helper actually returns and from artifact
-   refs. Never read or paste the helper's full transcript into the parent.
-5. When the helper is done, return only: one short summary paragraph;
+3. Let the target work in its own context. Do not copy the parent transcript
+   into the target unless a short excerpt is required.
+4. Sample progress from what the target actually returns and from artifact
+   refs. Never read or paste the target's full transcript into the parent.
+5. When the target is done, return only: one short summary paragraph;
    concrete artifact refs or Stage C proof ids; any blocker or next action.
 6. Resume the parent from that summary and refs.
 
-The first-class return primitive, when the helper result must appear in the
+The first-class return primitive, when the target's result must appear in the
 parent chat:
 
 ```text
@@ -609,7 +609,7 @@ into the parent session, records lineage via `returned_to`, and emits
 are capped — send pointers, not payload.
 
 There is no daemon, run row, or topology `progress_peek` field to poll —
-removed 2026-07-30. Progress is what the helper says in chat plus the
+removed 2026-07-30. Progress is what the target says in chat plus the
 artifacts it names. Intervene only on a stall, an explicit block, or scope
-drift, and intervene by sending the helper another message on the same chat
+drift, and intervene by sending the target another message on the same chat
 root so it keeps its context and prompt cache.

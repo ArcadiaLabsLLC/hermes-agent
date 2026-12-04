@@ -88,22 +88,22 @@ provider, model}` — read `reason`, never the prose — and the journal settles
 client message id.
 
 
-## Delegation — helpers without context bloat
+## Agent requests and sub-agents — without context bloat
 
 *(Absorbed `harness-continuity` 2026-08-28; full recipe and the return-summary
 flag set: `references/operations.md`, "Delegation".)*
 
-- Message exactly ONE helper at a time — `agent_chat_send` from inside a turn,
+- Send exactly ONE agent request at a time — `agent_chat_send` from inside a turn,
   or `mission-chat message` against its chat root. A message is the whole
   handoff: narrow objective, explicit stop condition, the parent session id.
-- **Never slurp.** Do not read or paste the helper's full transcript, raw
+- **Never slurp.** Do not read or paste the target's full transcript, raw
   logs, or hidden reasoning into the parent. Carry pointers: the parent gets
   one bounded summary plus artifact/proof refs, nothing more.
 - The first-class return is `persona instance return-summary` (Operate table
   above): posts a redaction-safe bounded message into the parent session,
   records lineage via `returned_to`, emits `steer.returned`. The summary is
   hard-truncated and refs are capped — send pointers, not payload.
-- Progress is what the helper says in chat plus the artifacts it names (the
+- Progress is what the target says in chat plus the artifacts it names (the
   daemon/run-row `progress_peek` died 2026-07-30). Intervene only on a stall,
   an explicit block, or scope drift — by another message on the SAME chat
-  root, so the helper keeps its context and prompt cache.
+  root, so the target keeps its context and prompt cache.

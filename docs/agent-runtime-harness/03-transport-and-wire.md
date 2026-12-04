@@ -2197,7 +2197,7 @@ recovery and pending discovery serve both directions.
 **Two things share the `runtime.work.` prefix, and they are named apart** (owner 2026-11-12,
 `RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS`). A **Task** is a row of a workspace board: the methods
 of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/work/rpc.py`), keyed
-`(slot, ID)`. What is **running now** — a terminal process, a build, a helper agent, a chat turn, a tool
+`(slot, ID)`. What is **running now** — a terminal process, a build, a sub-agent, an agent request, a chat turn, a tool
 call — is the `running_work` projection: `runtime.work.cancel`, `runtime.work.restart`,
 `runtime.work.background.promote` (`agent_runtime/serve_rpc/work.py`) and the argv family
 `harness work list|peek|cancel|restart`, keyed by a `<kind>:<id>` running-now id. The id spaces are

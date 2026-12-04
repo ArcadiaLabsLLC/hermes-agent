@@ -2,7 +2,7 @@
 
 Row ``RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE``. Eternia polled
 ``runtime.operator.conversation.approvals`` every 2 s for every chat it watched (a running turn,
-each running helper chat, Home's deck): on the owner's serve 2026-11-23 those reads queued about
+each running agent request's chat, Home's deck): on the owner's serve 2026-11-23 those reads queued about
 1.8 s each behind other reads. The approval is a fact hermes already holds — upstream's gateway
 queue (``approval.gate``), which every chat turn of the serve uses
 (``session_controls.session_approval_scope``) — so hermes pushes it instead:

@@ -10,12 +10,12 @@ asks of it. No retry loop in the runtime: the model respells a fixable block onc
 
 RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL: an approval nobody answered
 is its own class, ``unanswered``. It used to read ``final``, whose guidance ends the turn, and
-upstream's timeout text told the agent to "Stop the current workflow", so a dispatched helper
-whose one check timed out stopped its whole job. The command still never runs and is never
+upstream's timeout text told the agent to "Stop the current workflow", so an agent request's
+target whose one check timed out stopped its whole job. The command still never runs and is never
 retried or reworded; only the rest of the job goes on.
 
 RT-FU-A-HELPER-GIVES-UP-ITS-ROW-AFTER-ONE-UNANSWERED-STEP: that was not enough. Seen 2026-11-21
-05:23Z: a helper whose one read (failures out of its own test log) went unanswered was still told
+05:23Z: an agent request's target whose one read (failures out of its own test log) went unanswered was still told
 "do NOT attempt the same outcome via a different command" here, and "reach its result another way"
 was forbidden by the guidance; its job needed that read, its brief said "name it and stop", so it
 released its queue row and stopped. An unanswered step now forbids only a CHANGE by another route:

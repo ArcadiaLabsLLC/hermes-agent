@@ -482,7 +482,7 @@ def _cancel_delegation(work_id: str, kind: str, stable: str, row: dict[str, Any]
             "owning_lane": "serve",
         }
     try:
-        # By the row's own id: ``interrupt_for_session`` would stop every helper the owning
+        # By the row's own id: ``interrupt_for_session`` would stop every sub-agent the owning
         # session runs, and the operator pressed Stop on ONE (RT-STOP-ONE-DELEGATION-STOPS-SIBLINGS).
         interrupted = mod.interrupt_delegation(stable, reason=reason)
     except Exception as exc:

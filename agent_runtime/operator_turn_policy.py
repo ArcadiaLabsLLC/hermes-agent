@@ -861,7 +861,7 @@ class OperatorTurn:
         return timers
 
     def wall_timer_fired(self, max_wall_seconds: float, expired: Event, timers: list[Timer], credited: float) -> None:
-        """The hard wall, less a dispatched turn's person-wait: a helper waiting on its lead's person
+        """The hard wall, less a dispatched turn's person-wait: an agent request's target waiting on its lead's person
         (an approval card with no expiry) is not over budget for it (row
         ``RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS``). The timer re-arms for the
         wait not yet credited; any other turn's wait reads 0 and the wall fires as before."""
