@@ -546,8 +546,11 @@ def _seed_running_work_owner() -> None:
     # carrying it is the point: owner attribution is independent of whether the
     # runtime could prove the process is alive.
     from agent_runtime._upstream_doors import session_db_execute_write
+    from agent_runtime.profile_home import get_hermes_background_work_home
+    from persistence_assembly import open_persistence, profile_scope
 
-    with async_delegation._ledger() as ledger:
+    # The delegation ledger's store (``agent.subagents.background``'s ledger scope), opened by public name.
+    with open_persistence(profile_scope(home=get_hermes_background_work_home())) as ledger:
         session_db_execute_write(ledger, lambda conn: conn.execute("UPDATE async_delegations SET owner_started_at=NULL"))
 
 

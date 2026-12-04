@@ -17,7 +17,11 @@ import hashlib
 import json
 import time
 
-from ._upstream_doors import is_session_store, session_store_holder
+from ._upstream_doors import (
+    is_session_store, session_active_transcript_counts, session_check_transcript_write_guards,
+    session_clone_message_rows, session_db_resume_lineage_ids, session_dedupe_display_generations,
+    session_fetch_conversation_rows, session_rows_to_conversation, session_store_holder,
+)
 
 __layer__ = "stores"
 
@@ -132,10 +136,8 @@ def update_meta(store, key: str, update) -> str:
 
 def get_resume_message_watermark(store, session_id: str) -> int:
     """Durable upper bound for a display read, including compression ancestors."""
-    from persistence.sqlite.conversation._store.messages import _resume_lineage_ids
-
     holder = store_holder(store)
-    session_ids = _resume_lineage_ids(holder, session_id)
+    session_ids = session_db_resume_lineage_ids(store, session_id)
     return int(holder._read_one(
         f"SELECT COALESCE(MAX(id), 0) FROM messages WHERE session_id IN ({','.join('?' for _ in session_ids)})",
         tuple(session_ids))[0])
@@ -148,15 +150,11 @@ def display_history_through(store, session_id: str, through_row_id: int) -> list
     neither appear nor displace a copy inside it. It lives here, not as a keyword on upstream's
     ``read_conversation``, whose signature a worker's ``RuntimeSessionStore`` mirrors.
     """
-    from persistence.sqlite.conversation._store.messages import (
-        _dedupe_display_generations, _fetch_conversation_rows, _resume_lineage_ids, _rows_to_conversation,
-    )
-
     holder = store_holder(store)
-    rows = [row for row in _fetch_conversation_rows(  # display set: the clause is ignored
-        holder, _resume_lineage_ids(holder, session_id), "", with_session_id=False, with_compacted=True)
+    rows = [row for row in session_fetch_conversation_rows(  # display set: the clause is ignored
+        holder, session_db_resume_lineage_ids(store, session_id), "", with_session_id=False, with_compacted=True)
         if row["id"] <= through_row_id]
-    return _rows_to_conversation(holder, _dedupe_display_generations(holder, rows, drop_removed=True),
+    return session_rows_to_conversation(holder, session_dedupe_display_generations(holder, rows, drop_removed=True),
         session_id=session_id, include_ancestors=True, repair_alternation=False, include_row_ids=True)
 
 
@@ -196,20 +194,16 @@ def preview_rewind_redo(store, session_id: str, snapshot: dict, boundary: int) -
 def redo_rewind(store, session_id: str, *, snapshot: dict, boundary: int,
                 expected_history_digest: str, operation_receipt: tuple[str, str]) -> None:
     """Reactivate exactly one reviewed rewind, atomically with its receipt."""
-    from persistence.sqlite.conversation._store.messages import (
-        _active_transcript_counts, _check_transcript_write_guards,
-    )
-
     holder = store_holder(store)
 
     def apply(conn):
-        _check_transcript_write_guards(holder, conn, session_id, None,
+        session_check_transcript_write_guards(holder, conn, session_id, None,
             reject_active_turn_lease=True, reject_active_compression_lock=True)
         check_history_digest(conn, session_id, expected_history_digest)
         _check_rewind_redo(conn, session_id, snapshot, boundary)
         conn.executemany("UPDATE messages SET active = 1 WHERE session_id = ? AND id = ?",
                          [(session_id, i) for i in snapshot["ids"] if i >= boundary])
-        messages, tools = _active_transcript_counts(conn, session_id)
+        messages, tools = session_active_transcript_counts(conn, session_id)
         conn.execute("UPDATE sessions SET message_count = ?, tool_call_count = ? WHERE id = ?",
                      (messages, tools, session_id))
         write_history_receipt(conn, operation_receipt)
@@ -272,10 +266,8 @@ def rewind_user_turn(store, session_id: str, user_ordinal: int, *,
 
 def archived_history_message_ids(store, session_id: str) -> list[str]:
     """Only identity columns for rewind archives; never reload message bodies."""
-    from persistence.sqlite.conversation._store.messages import _resume_lineage_ids
-
     holder = store_holder(store)
-    lineage = _resume_lineage_ids(holder, session_id)
+    lineage = session_db_resume_lineage_ids(store, session_id)
     with holder._read_ctx() as conn:
         return [row[0] for row in conn.execute(
             "SELECT platform_message_id FROM messages WHERE session_id IN ("
@@ -291,10 +283,10 @@ def history_control_revision(store, session_id: str) -> str:
 
 def branch_history_revision(store, session_id: str) -> str:
     """The pin a branch preview hands to :func:`branch_before_message`: the whole compression lineage."""
-    from persistence.sqlite.conversation._store.messages import _resume_lineage_ids, resolve_resume_session_id
+    from persistence.sqlite.conversation._store.messages import resolve_resume_session_id
 
     holder = store_holder(store)
-    lineage = _resume_lineage_ids(holder, resolve_resume_session_id(holder, session_id))
+    lineage = session_db_resume_lineage_ids(store, resolve_resume_session_id(holder, session_id))
     with holder._read_ctx() as conn:
         return lineage_history_digest(conn, lineage)
 
@@ -318,23 +310,20 @@ def branch_before_message(
     boundary and ownership; this door checks the stored role and display membership too.
     """
     from persistence.sqlite._schema import next_title_in_lineage
-    from persistence.sqlite.conversation._store.messages import (
-        _active_transcript_counts, _check_transcript_write_guards, _clone_message_rows,
-        _dedupe_display_generations, _resume_lineage_ids, resolve_resume_session_id,
-    )
+    from persistence.sqlite.conversation._store.messages import resolve_resume_session_id
 
     holder = store_holder(store)
     tip = resolve_resume_session_id(holder, session_id)
-    lineage = _resume_lineage_ids(holder, tip)
+    lineage = session_db_resume_lineage_ids(store, tip)
 
     def apply(conn):
-        _check_transcript_write_guards(
+        session_check_transcript_write_guards(
             holder, conn, tip, None, reject_active_turn_lease=True,
             reject_active_compression_lock=True)
         if lineage_history_digest(conn, lineage) != expected_history_digest:
             raise HistoryControlError("history_changed")
         source = conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
-        display = _dedupe_display_generations(holder, _display_rows(conn, lineage))
+        display = session_dedupe_display_generations(holder, _display_rows(conn, lineage))
         position = next((index for index, row in enumerate(display) if row["id"] == target_message_id), None)
         target = display[position] if position is not None else None
         if source is None or target is None or target["role"] != ("assistant" if after_reply else "user"):
@@ -358,8 +347,8 @@ def branch_before_message(
         # One row per clone, in display order: a representative's id need not
         # follow its display position (a live tail copy outranks later rows).
         for row in display[:cut]:
-            _clone_message_rows(holder, conn, [int(row["id"])], session_id=child_session_id)
-        message_count, tool_count = _active_transcript_counts(conn, child_session_id)
+            session_clone_message_rows(holder, conn, [int(row["id"])], session_id=child_session_id)
+        message_count, tool_count = session_active_transcript_counts(conn, child_session_id)
         conn.execute("UPDATE sessions SET message_count = ?, tool_call_count = ? WHERE id = ?",
                      (message_count, tool_count, child_session_id))
         write_history_receipt(conn, operation_receipt)

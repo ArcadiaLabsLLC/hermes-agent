@@ -67,9 +67,12 @@ __all__ = [
     "reasoning_caps_disk_save",
     "reasoning_caps_disk_ttl",
     "sanitize_surrogates",
+    "session_active_transcript_counts",
     "session_async_delivery_unset",
     "session_async_delivery_var",
     "session_chain_search_where",
+    "session_check_transcript_write_guards",
+    "session_clone_message_rows",
     "session_db_active_clause",
     "session_db_display_messages",
     "session_db_execute_write",
@@ -77,7 +80,10 @@ __all__ = [
     "session_db_read_all",
     "session_db_read_ctx",
     "session_db_resume_lineage_ids",
+    "session_dedupe_display_generations",
+    "session_fetch_conversation_rows",
     "session_list_columns_sql",
+    "session_rows_to_conversation",
     "session_store",
     "session_store_holder",
     "session_store_path",
@@ -518,13 +524,63 @@ def session_db_display_messages(session_db: object, rows: list, *, warn_context:
     """``_store.messages._dedupe_display_generations`` then ``_row_to_message_dict`` (summary flag
     on) — the display read's dedupe and decode of raw ``messages`` rows; read by
     ``session_lineage_stamp.lineage_tool_rows``."""
-    from persistence.sqlite.conversation._store.messages import (
-        _dedupe_display_generations, _row_to_message_dict,
-    )
+    from persistence.sqlite.conversation._store.messages import _row_to_message_dict
 
     holder = session_store_holder(session_db)
     return [_row_to_message_dict(holder, row, warn_context=warn_context, summary_flag=True)
-            for row in _dedupe_display_generations(holder, rows)]
+            for row in session_dedupe_display_generations(holder, rows)]
+
+
+def session_dedupe_display_generations(holder: object, rows: list, **kwargs: object) -> list:
+    """``persistence.sqlite.conversation._store.messages._dedupe_display_generations`` — the display
+    dedupe every display projection applies; read by :func:`session_db_display_messages` and
+    ``history_controls.py`` (bounded display history, branch prefix)."""
+    from persistence.sqlite.conversation._store.messages import _dedupe_display_generations
+
+    return _dedupe_display_generations(holder, rows, **kwargs)
+
+
+def session_fetch_conversation_rows(holder: object, session_ids: list, active_clause: str, **kwargs: object) -> list:
+    """``persistence.sqlite.conversation._store.messages._fetch_conversation_rows`` — the raw rows of a
+    lineage's sessions; read by ``history_controls.py::display_history_through`` (its row bound must
+    apply before the dedupe, which upstream's ``display_generations`` verb cannot take)."""
+    from persistence.sqlite.conversation._store.messages import _fetch_conversation_rows
+
+    return _fetch_conversation_rows(holder, session_ids, active_clause, **kwargs)
+
+
+def session_rows_to_conversation(holder: object, rows: list, **kwargs: object) -> list[dict]:
+    """``persistence.sqlite.conversation._store.messages._rows_to_conversation`` — decode deduped rows
+    into replay messages; read by ``history_controls.py::display_history_through``."""
+    from persistence.sqlite.conversation._store.messages import _rows_to_conversation
+
+    return _rows_to_conversation(holder, rows, **kwargs)
+
+
+def session_check_transcript_write_guards(holder: object, conn: object, session_id: str,
+                                          compression_lock_holder: str | None, **kwargs: object) -> None:
+    """``persistence.sqlite.conversation._store.messages._check_transcript_write_guards`` — upstream's
+    turn-lease and compression-lock refusals, inside the caller's write transaction; read by
+    ``history_controls.py`` (rewind redo, branch)."""
+    from persistence.sqlite.conversation._store.messages import _check_transcript_write_guards
+
+    _check_transcript_write_guards(holder, conn, session_id, compression_lock_holder, **kwargs)
+
+
+def session_clone_message_rows(holder: object, conn: object, tail_ids: list[int], **kwargs: object) -> None:
+    """``persistence.sqlite.conversation._store.messages._clone_message_rows`` — clone message rows
+    inside the caller's write transaction; read by ``history_controls.py::branch_before_message``."""
+    from persistence.sqlite.conversation._store.messages import _clone_message_rows
+
+    _clone_message_rows(holder, conn, tail_ids, **kwargs)
+
+
+def session_active_transcript_counts(conn: object, session_id: str) -> tuple[int, int]:
+    """``persistence.sqlite.conversation._store.messages._active_transcript_counts`` — active message
+    and tool-call counts on the caller's connection; read by ``history_controls.py`` (redo, branch)."""
+    from persistence.sqlite.conversation._store.messages import _active_transcript_counts
+
+    return _active_transcript_counts(conn, session_id)
 
 
 def session_turn_lease_key(session_db: object, conn: object, session_id: str) -> str:
@@ -547,12 +603,10 @@ def session_db_list_row(row: object) -> dict:
 
 
 def session_db_resume_lineage_ids(session_db: object, session_id: str) -> list[str]:
-    """``persistence.sqlite.conversation._store.messages._resume_lineage_ids`` — the
-    verified compression lineage a display resume loads; read by
-    ``deliveries.py::chat_dispatch_deliveries``."""
-    from persistence.sqlite.conversation._store.messages import _resume_lineage_ids
-
-    return _resume_lineage_ids(session_store_holder(session_db), session_id)
+    """The verified compression lineage a display resume loads, through upstream's public lineage
+    verb (``SQLiteLineageRepository.resume_lineage_ids``); read by
+    ``deliveries.py::chat_dispatch_deliveries`` and ``history_controls.py``."""
+    return list(session_store(session_db).lineage.resume_lineage_ids(session_id))
 
 
 def session_list_columns_sql(alias: str = "s") -> str:
