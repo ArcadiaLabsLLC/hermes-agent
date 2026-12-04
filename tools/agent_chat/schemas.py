@@ -156,7 +156,7 @@ AGENT_CHAT_DISPATCHES_SCHEMA = {
 AGENT_CHAT_THREADS_SCHEMA = {
     "name": "agent_chat_threads",
     "description": (
-        "List your agent-to-agent chat threads with teammates on your level. Each row: persona id, display name, @personainst_* handle, and the default thread's session/title/activity when one exists. Read-only. Disambiguator: lists threads; agent_chat_open reads one, agent_chat_send sends."
+        "List your agent-to-agent chat threads with teammates on your level. Each row: persona id, display name, @personainst_* handle, its full address, and the default thread's session/title/activity when one exists. Lists this machine only, unless you name a paired machine in machine=. Read-only; never contacts another machine. Disambiguator: lists threads; agent_chat_open reads one, agent_chat_send sends."
     ),
     "parameters": {
         "type": "object",
@@ -167,9 +167,16 @@ AGENT_CHAT_THREADS_SCHEMA = {
                     "Optional filter: a single persona id or personainst_* handle to list just that "
                     "teammate's thread. Omit to list your addressable teammates on this level — each "
                     "persona's deliberate placement, with the plumbing canonical row shown only when "
-                    "the persona has no placement on your level. Prefix with @install/ (e.g. "
-                    "'@mac/dev') to list a teammate on another paired install instead; "
-                    "agent_chat_installs names the installs you can reach."
+                    "the persona has no placement on your level. Never put a machine in it; use machine."
+                ),
+            },
+            "machine": {
+                "type": "string",
+                "description": (
+                    "Optional: a paired machine's name, install id or machine id (from "
+                    "agent_chat_installs) to list ITS agents instead of this machine's, from the "
+                    "roster last fetched from it. Each row's handle is what agent_chat_send takes. "
+                    "Omit to list this machine only."
                 ),
             },
         },
@@ -219,7 +226,7 @@ AGENT_CHAT_OPEN_SCHEMA = {
 AGENT_CHAT_INSTALLS_SCHEMA = {
     "name": "agent_chat_installs",
     "description": (
-        "List the other INSTALLS (machines) paired with this one. Shows which are reachable right now, and optionally who is on one of them. Read-only: it never pairs, never mints and never sends. Use it before addressing @install/persona so you name a machine that is actually reachable and a teammate that is actually there. Disambiguator: agent_chat_installs lists MACHINES; agent_chat_threads lists teammates on this machine (or, with @install/, on one of theirs)."
+        "List the other INSTALLS (machines) paired with this one. Shows which are reachable right now, and optionally who is on one of them. Read-only: it never pairs, never mints and never sends. Use it before addressing @install/persona so you name a machine that is actually reachable and a teammate that is actually there. Disambiguator: agent_chat_installs lists MACHINES; agent_chat_threads lists teammates on this machine (or, with machine=, on one of these)."
     ),
     "parameters": {
         "type": "object",
@@ -228,7 +235,8 @@ AGENT_CHAT_INSTALLS_SCHEMA = {
                 "type": "string",
                 "description": (
                     "Optional: an install's name or id (from a previous call) to fetch THAT "
-                    "install's roster of addressable agents. Omit to list the paired installs "
+                    "install's roster of addressable agents now (and refresh what "
+                    "agent_chat_threads(machine=) lists). Omit to list the paired installs "
                     "themselves without contacting any of them."
                 ),
             },

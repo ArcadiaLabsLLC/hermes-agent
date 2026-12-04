@@ -1,4 +1,4 @@
-"""The far-install reads: a remote thread, a remote roster, and ``agent_chat_installs``."""
+"""The far-machine reads: a remote thread, a paired machine's cached agents, and ``agent_chat_installs``."""
 
 from __future__ import annotations
 
@@ -96,114 +96,144 @@ def _remote_thread_read(persona_id, *, session_id, limit):
     return json.dumps(result, default=str)
 
 
-def _remote_roster_rows(persona_id):
-    """The ``@install/`` branch of :func:`agent_chat_threads`, or ``None`` locally.
+def _peer_owns(row, *, machine_id, namespace):
+    """Is *row* one of the peer's OWN agents: its address names that peer's machine, our namespace, its handle?
 
-    Answers in the LOCAL threads-row shape rather than in the peer method's own
-    projection shape, because a tool that returned two different row schemas
-    depending on where the teammate lives would make every consumer branch on
-    residency to read a name. What differs is the ``handle`` — spelled as the
-    full ``@install/handle`` address, so a row an agent reads is a row it can
-    send to — and ``has_thread``, which is ``null`` rather than ``false``: this
-    install genuinely does not know whether the caller has a thread with that
-    far teammate, and ``false`` would be a claim.
+    The trust check of plan ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D3. The far serve
+    stamps each roster row's address itself, so a row is the peer's claim; the pairing bound the peer's machine
+    (``PeerRecord.machine_id``) and every hello checks it shares our namespace, so a row naming any other machine
+    or namespace is a peer offering agents it does not host, and is dropped. Fails closed: no bound machine, no
+    namespace here, or an address that will not parse drops the row.
     """
 
-    from agent_runtime.gateway_targets import (
-        TargetRefusal,
-        parse_install_target,
-        peer_store_root,
-        resolve_install_target,
-    )
+    from agent_runtime.address import AddressError, Kind, parse
 
-    parsed = parse_install_target(persona_id)
-    if parsed is None:
-        return None
-    if isinstance(parsed, TargetRefusal):
-        # ``@mac/`` is refused by the parser today (``install_qualifier_target_empty``)
-        # and STAYS refused: the verb for "everyone on that machine" is
-        # ``agent_chat_installs``, and letting an empty target mean "all" would
-        # give one spelling two meanings.
-        return refusal_json(
-            parsed.message, error_kind=parsed.reason, target_persona=persona_id
-        )
-
-    root = peer_store_root()
-    resolved = resolve_install_target(root, parsed)
-    if isinstance(resolved, TargetRefusal):
-        extra = {"candidates": list(resolved.candidates)} if resolved.candidates else {}
-        return refusal_json(
-            resolved.message,
-            error_kind=resolved.reason,
-            target_persona=persona_id,
-            **extra,
-        )
-
-    from agent_runtime.gateway_peers import cache_peer_roster
-    from tools.agent_chat_remote import call_peer_method
-
-    outcome = call_peer_method(
-        root,
-        resolved.install_id,
-        "peer.roster.list",
-        {"target": parsed.target},
-    )
-    refusal = outcome.get("refusal")
-    if refusal:
-        return refusal_json(
-            str(refusal.get("message") or refusal.get("reason")),
-            error_kind=str(refusal.get("reason")),
-            target_persona=persona_id,
-        )
-    result = outcome.get("result") or {}
-    rows = [row for row in (result.get("rows") or []) if isinstance(row, dict)]
-
-    # Cache what we just fetched, so the HUD's install lines can render a roster
-    # without dialling anything (R-IP11). The fetch already happened; keeping it
-    # is free, and NOT keeping it would mean the only way to see who is on
-    # another machine is to ask again every turn.
+    handle = str(row.get("handle") or "")
+    if not (machine_id and namespace and handle):
+        return False
     try:
-        cache_peer_roster(
-            root,
-            resolved.install_id,
-            workspace_id=result.get("workspace_id"),
-            rows=rows,
-        )
-    except Exception:  # pragma: no cover - bookkeeping is never the work
-        pass
+        address = parse(str(row.get("address") or ""))
+    except AddressError:
+        return False
+    return [(segment.kind, segment.id) for segment in address.segments] == [
+        (Kind.MACHINE, machine_id),
+        (Kind.NAMESPACE, namespace),
+        (Kind.PERSONA_INSTANCE, handle),
+    ]
 
-    wanted = str(parsed.target or "").strip()
-    install_block = {
-        "install_id": resolved.install_id,
-        "display_name": resolved.display_name,
+
+def machine_block(peer):
+    """Which paired machine a far row lives on, as every far read names it."""
+
+    record, cache = peer.record, peer.cache
+    return {
+        "machine_id": record.machine_id,
+        "install_id": record.peer_install_id,
+        "display_name": (cache.announced_display_name if cache is not None else None)
+        or record.display_name,
+        "reachability": cache.reachability if cache is not None else "unknown",
     }
-    threads = []
+
+
+def far_agent_rows(peer, rows, *, wanted=""):
+    """A paired machine's roster rows as threads rows, its forged rows dropped. ``(rows, dropped)``.
+
+    The local threads-row shape plus where the agent lives: ``address`` (the far serve's own stamp, checked by
+    :func:`_peer_owns`), ``here: false`` and the ``machine`` block. ``handle`` stays the ``@ref/handle``
+    spelling ``agent_chat_send`` takes today; ``has_thread`` is ``null`` because this install does not know.
+    """
+
+    from agent_runtime.address import Kind, here
+
+    root = here()
+    namespace = root.get(Kind.NAMESPACE) if root is not None else None
+    machine = machine_block(peer)
+    kept, dropped = [], 0
     for row in rows:
+        if not isinstance(row, dict):
+            continue
+        # MUTATION: keep every row here and test_a_far_row_naming_another_machine_or_namespace_is_dropped reddens.
+        if not _peer_owns(row, machine_id=peer.record.machine_id, namespace=namespace):
+            dropped += 1
+            continue
         handle = str(row.get("handle") or "")
         persona = str(row.get("persona_id") or "")
         if wanted and wanted not in {handle, persona}:
             continue
-        threads.append(
+        kept.append(
             {
                 "persona_id": persona,
                 "persona_instance_id": handle,
-                "handle": f"@{parsed.install_ref}/{handle}",
+                "handle": f"@{peer.ref}/{handle}",
                 "display_name": row.get("label") or handle,
                 "has_thread": None,
                 "last_activity": row.get("last_turn_at"),
-                "install": install_block,
+                "address": row["address"],
+                "here": False,
+                "machine": machine,
             }
         )
-    return json.dumps(
-        {
-            "ok": True,
-            "count": len(threads),
-            "install": install_block,
-            "workspace_id": result.get("workspace_id"),
-            "threads": threads,
-        },
-        default=str,
+    return kept, dropped
+
+
+def machine_threads(machine, *, persona_id=None):
+    """``agent_chat_threads(machine=…)``: the CACHED agents of one paired machine. Dials nothing.
+
+    Only a usable peer of this install is listed (``resolve_install_ref``, the predicate every send reads), so
+    a machine with no live edge of this account refuses ``machine_not_paired`` (or the edge's own revoked /
+    expired / revoked-you reason). A fresh roster comes from ``agent_chat_installs(install=…)``.
+    """
+
+    from agent_runtime.gateway_peers import usable_peers
+    from agent_runtime.gateway_targets import (
+        REASON_MACHINE_NOT_PAIRED,
+        REASON_UNKNOWN_INSTALL,
+        TargetRefusal,
+        peer_store_root,
+        resolve_install_ref,
     )
+
+    root = peer_store_root()
+    wanted_machine = str(machine or "").strip()
+    resolved = resolve_install_ref(root, wanted_machine)
+    if isinstance(resolved, TargetRefusal):
+        reason = (
+            REASON_MACHINE_NOT_PAIRED
+            if resolved.reason == REASON_UNKNOWN_INSTALL
+            else resolved.reason
+        )
+        extra = {"candidates": list(resolved.candidates)} if resolved.candidates else {}
+        return refusal_json(resolved.message, error_kind=reason, machine=wanted_machine, **extra)
+
+    peer = next(
+        (row for row in usable_peers(root) if row.peer_install_id == resolved.peer_install_id),
+        None,
+    )
+    if peer is None:  # the edge went unusable between the two reads
+        return refusal_json(
+            f"{wanted_machine!r} is no longer a usable paired machine.",
+            error_kind=REASON_MACHINE_NOT_PAIRED,
+            machine=wanted_machine,
+        )
+    roster = peer.cache.roster if peer.cache is not None else None
+    roster = roster if isinstance(roster, dict) else {}
+    wanted = str(persona_id or "").strip().lstrip("@")
+    threads, dropped = far_agent_rows(peer, roster.get("rows") or [], wanted=wanted)
+    answer = {
+        "ok": True,
+        "count": len(threads),
+        "machine": machine_block(peer),
+        "roster_cached_at": roster.get("fetched_at"),
+        "workspace_id": roster.get("workspace_id"),
+        "dropped": dropped,
+        "threads": threads,
+    }
+    if not roster:
+        answer["next_expected"] = (
+            f"no roster of {peer.ref} is cached yet: agent_chat_installs(install={peer.peer_install_id!r}) "
+            "fetches it once."
+        )
+    return json.dumps(answer, default=str)
 
 
 def agent_chat_installs(*, install=None, requested_by_session=None):
@@ -264,6 +294,8 @@ def agent_chat_installs(*, install=None, requested_by_session=None):
                 # refuse as ambiguous.
                 "ref": peer.ref,
                 "install_id": peer.record.peer_install_id,
+                # The address's ``machine:`` segment: ``agent_chat_threads(machine=…)`` takes it.
+                "machine_id": peer.record.machine_id,
                 "display_name": (
                     (cache.announced_display_name if cache is not None else None)
                     or peer.record.display_name
@@ -286,9 +318,9 @@ def agent_chat_installs(*, install=None, requested_by_session=None):
 
 
 def _install_roster(root, install_ref: str):
-    """One install's roster of addressable agents, fetched and cached."""
+    """One machine's roster of addressable agents, fetched once and cached; its forged rows dropped."""
 
-    from agent_runtime.gateway_peers import cache_peer_roster
+    from agent_runtime.gateway_peers import cache_peer_roster, usable_peers
     from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
     from tools.agent_chat_remote import call_peer_method
 
@@ -317,6 +349,11 @@ def _install_roster(root, install_ref: str):
         )
     except Exception:  # pragma: no cover - bookkeeping is never the work
         pass
+    peer = next(
+        (row for row in usable_peers(root) if row.peer_install_id == resolved.peer_install_id),
+        None,
+    )
+    roster, dropped = far_agent_rows(peer, rows) if peer is not None else ([], len(rows))
     return json.dumps(
         {
             "ok": True,
@@ -325,14 +362,11 @@ def _install_roster(root, install_ref: str):
                 "display_name": resolved.display_name,
             },
             "workspace_id": result.get("workspace_id"),
-            "count": len(rows),
+            "count": len(roster),
+            "dropped": dropped,
             "truncated": bool(result.get("truncated")),
-            # Each row spelled as the FULL address, so a roster line is
-            # actionable rather than merely informative.
-            "roster": [
-                {**row, "address": f"@{install_ref}/{row.get('handle')}"}
-                for row in rows
-            ],
+            # The same rows ``agent_chat_threads(machine=…)`` lists from the cache.
+            "roster": roster,
         },
         default=str,
     )

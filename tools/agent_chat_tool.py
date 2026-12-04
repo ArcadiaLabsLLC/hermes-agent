@@ -170,6 +170,7 @@ registry.register(
     schema=AGENT_CHAT_THREADS_SCHEMA,
     handler=lambda args, **kw: agent_chat_threads(
         persona_id=args.get("persona_id"),
+        machine=args.get("machine"),
         requested_by_session=kw.get("session_id"),
     ),
     description="List your agent-to-agent chat threads with reachable teammates (read-only, no mint).",

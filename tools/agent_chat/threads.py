@@ -10,25 +10,39 @@ from agent_runtime.dispatch_session_policy import coerce_optional_flag
 from agent_runtime.profile_home import get_hermes_head_home
 
 from .lane import _canonical_persona_token, _chat_lane_session_ids, _instance_handle, refusal_json, scope_off, session_belongs_to_chat_lane
-from .remote import _remote_roster_rows, _remote_thread_read
+from .remote import _remote_thread_read, machine_threads
 
 __layer__ = "lanes"
 
 
-def agent_chat_threads(*, persona_id=None, requested_by_session=None):
+def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=None):
+    """This machine's addressable agents; with ``machine``, one paired machine's cached ones instead.
+
+    A far agent is listed only for a machine the call names (owner 2026-12-04: a bare name never reaches
+    another machine), and the far read dials nothing (plan
+    ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D3).
+    """
+
     if scope_off():
         return refusal_json(
             "agent_chat is disabled on this runtime (HERMES_AGENT_CHAT_SCOPE=off). "
             "Tell the operator instead of retrying."
         )
 
-    # S2b (R-S2-12). SYNTAX first, before anything looks at the filter: an
-    # ``@install/target`` that will not parse must refuse rather than fall
-    # through to the local roster, which would list teammates on THIS machine
-    # under a heading naming another. ``None`` means local, exactly as before.
-    remote = _remote_roster_rows(persona_id)
-    if remote is not None:
-        return remote
+    if str(machine or "").strip():
+        return machine_threads(machine, persona_id=persona_id)
+
+    from agent_runtime.gateway_targets import is_install_qualified
+
+    # The machine is a parameter, never part of the name: an ``@install/…`` filter would otherwise reach the
+    # local resolver and list agents on THIS machine under a name meaning another.
+    # MUTATION: drop this refusal and test_a_call_naming_no_machine_lists_no_far_agent reddens.
+    if is_install_qualified(persona_id):
+        return refusal_json(
+            f"{persona_id!r} puts a machine in the name. Name the machine in machine= "
+            "(agent_chat_installs lists your paired machines) and the agent in persona_id.",
+            error_kind="machine_in_name",
+        )
 
     from agent_runtime import workspace_scope
     from agent_runtime.persona_assignments import (
@@ -124,6 +138,7 @@ def agent_chat_threads(*, persona_id=None, requested_by_session=None):
             "handle": instance_handle,
             "session_id": session_id,
             "has_thread": bool(session_id),
+            "here": True,
             # MUTATION: drop this and test_every_agent_list_and_detail_row_carries_its_address reddens.
             **persona_instance_address_field(instance_handle),
         }

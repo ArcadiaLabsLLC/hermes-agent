@@ -1103,77 +1103,7 @@ def test_an_unknown_install_is_refused_before_any_dial(tmp_path, monkeypatch):
     assert calls == []
 
 
-def test_agent_chat_threads_lists_the_far_installs_roster_rows(tmp_path, monkeypatch):
-    """Answers in the LOCAL threads-row shape, because a tool that returned two
-    schemas depending on where the teammate lives would make every consumer
-    branch on residency to read a name.
-
-    ``has_thread`` is ``null`` and not ``false``: this install genuinely does
-    not know whether the caller has a thread with that far teammate, and
-    ``false`` would be a claim.
-    """
-
-    from agent_runtime.gateway_peers import read_peer_cache
-    from tools.agent_chat_tool import agent_chat_threads
-
-    _paired(tmp_path, monkeypatch)
-    calls = _answered(
-        monkeypatch,
-        {
-            "result": {
-                "contract": 1,
-                "workspace_id": "ws-1",
-                "count": 1,
-                "rows": [
-                    {
-                        "handle": "personainst_dev_agent_2",
-                        "persona_id": "dev",
-                        "label": "Dev",
-                        "is_canonical_primary": False,
-                        "last_turn_at": "2026-09-03T10:00:00+00:00",
-                        "workspace_id": "ws-1",
-                    }
-                ],
-            }
-        },
-    )
-
-    answer = json.loads(agent_chat_threads(persona_id="@mac/dev"))
-
-    assert calls[0][1] == "peer.roster.list"
-    assert answer["threads"] == [
-        {
-            "persona_id": "dev",
-            "persona_instance_id": "personainst_dev_agent_2",
-            # The FULL address, so a row an agent reads is a row it can send to.
-            "handle": "@mac/personainst_dev_agent_2",
-            "display_name": "Dev",
-            "has_thread": None,
-            "last_activity": "2026-09-03T10:00:00+00:00",
-            "install": {"install_id": "inst_mac", "display_name": "mac"},
-        }
-    ]
-    # …and what was fetched is CACHED, so the HUD's install lines can render a
-    # roster without dialling. The fetch already happened; keeping it is free.
-    assert read_peer_cache(tmp_path)["inst_mac"].roster["rows"][0]["handle"] == (
-        "personainst_dev_agent_2"
-    )
-
-
-def test_an_empty_far_target_stays_refused_because_the_directory_verb_is_installs(
-    tmp_path, monkeypatch
-):
-    """``@mac/`` is refused by the parser today and STAYS refused: the verb for
-    "everyone on that machine" is ``agent_chat_installs``, and letting an empty
-    target mean "all" would give one spelling two meanings."""
-
-    from tools.agent_chat_tool import agent_chat_threads
-
-    _paired(tmp_path, monkeypatch)
-
-    answer = json.loads(agent_chat_threads(persona_id="@mac/"))
-
-    assert answer["error_kind"] == "install_qualifier_target_empty"
+# The far roster read by machine lives in test_agent_lookup_by_machine.py.
 
 
 # ── agent_chat_installs ─────────────────────────────────────────────────────
@@ -1231,8 +1161,8 @@ def test_agent_chat_installs_with_an_install_fetches_and_caches_that_roster(
 
     assert calls == [("inst_mac", "peer.roster.list", {})]
     assert answer["install"]["install_id"] == "inst_mac"
-    # Each row spelled as the FULL address: a roster line should be actionable.
-    assert answer["roster"][0]["address"] == "@mac/personainst_dev_agent_1"
+    # A row with no address of the peer's own is dropped (test_agent_lookup_by_machine.py has the matrix).
+    assert answer["roster"] == [] and answer["dropped"] == 1
     assert read_peer_cache(tmp_path)["inst_mac"].roster["workspace_id"] == "ws-1"
 
 

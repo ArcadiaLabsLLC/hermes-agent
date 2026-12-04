@@ -67,6 +67,7 @@ __all__ = [
     "REASON_AMBIGUOUS_INSTALL",
     "REASON_EMPTY_INSTALL",
     "REASON_EMPTY_TARGET",
+    "REASON_MACHINE_NOT_PAIRED",
     "REASON_UNKNOWN_INSTALL",
     "InstallTarget",
     "ResolvedInstallTarget",
@@ -101,6 +102,9 @@ REASON_EMPTY_INSTALL = "install_qualifier_empty"
 REASON_EMPTY_TARGET = "install_qualifier_target_empty"
 REASON_UNKNOWN_INSTALL = "unknown_peer_install"
 REASON_AMBIGUOUS_INSTALL = "ambiguous_peer_install"
+#: A lookup named a machine this install has no usable peer edge to (plan
+#: ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D3).
+REASON_MACHINE_NOT_PAIRED = "machine_not_paired"
 
 
 @dataclass(frozen=True, slots=True)
@@ -340,7 +344,13 @@ def resolve_install_ref(store_root: Path | str, install_ref: str):
         )
 
     folded = ref.casefold()
-    by_id = [row.record for row in usable if row.record.peer_install_id == ref]
+    # A machine is named by its install id or the machine id its pairing bound
+    # (``PeerRecord.machine_id``, the address's ``machine:`` segment), both unique.
+    by_id = [
+        row.record
+        for row in usable
+        if ref in {row.record.peer_install_id, row.record.machine_id}
+    ]
     matches = by_id or [
         row.record
         for row in usable
@@ -371,7 +381,8 @@ def _refuse_unmatched(root, ref: str, usable, every_row):
     unusable = [
         row
         for row in every_row
-        if row.peer_install_id == ref or (row.display_name or "").casefold() == folded
+        if ref in {row.peer_install_id, row.machine_id}
+        or (row.display_name or "").casefold() == folded
     ]
     if unusable:
         record = unusable[0]
