@@ -175,6 +175,9 @@ lazy-deps, profile-archive and blob-size guards (`tests/scripts/test_code_health
 | `scripts/check_no_tmp_literals.py` | `tests/scripts/test_check_no_tmp_literals.py` | no literal `/tmp` paths <!-- no-tmp: ok — names what the check forbids --> |
 | `scripts/check_subprocess_stdin.py` | `tests/tools/test_subprocess_stdin_guard.py` | TUI-context subprocess calls pass `stdin=` |
 | `scripts/check_profile_scope_patterns.py` | `tests/scripts/test_check_profile_scope_patterns.py` | advisory: a child env built from `os.environ` |
+| `scripts/check_packaged_imports.py` | `tests/scripts/test_check_packaged_imports.py` | packaged code imports no package the wheel would not ship (upstream, v0.23.6) |
+| `scripts/check_profile_create_entry.py` | — | only `hermes_cli/profile_provision.py` uses `create_profile` (upstream, v0.23.6) |
+| `scripts/check_tool_discovery.py` | `tests/scripts/test_check_tool_discovery.py` | the built-in tool module list and the modules that register a tool agree (upstream, v0.23.6) |
 | — | `tests/scripts/test_no_machine_paths_in_fork_scripts.py` | fork scripts never hard-code one machine's paths |
 
 ## Cost
