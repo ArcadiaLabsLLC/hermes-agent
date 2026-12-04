@@ -1,4 +1,4 @@
-"""The far-machine reads: a remote thread, a paired machine's cached agents, and ``agent_chat_installs``."""
+"""The far-machine reads: a paired machine's thread, a paired machine's cached agents, and ``agent_chat_installs``."""
 
 from __future__ import annotations
 
@@ -9,71 +9,31 @@ from .lane import _bounded_limit, refusal_json, scope_off
 __layer__ = "lanes"
 
 
-def _remote_thread_read(persona_id, *, session_id, limit):
-    """The ``@install/`` branch of :func:`agent_chat_open`, or ``None`` for local.
-
-    Split out rather than inlined so the local path above reads as it did before
-    S2b: one call to the shared reader, nothing else.
-    """
-
-    from agent_runtime.gateway_targets import (
-        TargetRefusal,
-        parse_install_target,
-        peer_store_root,
-        resolve_install_target,
-    )
-
-    parsed = parse_install_target(persona_id)
-    if parsed is None:
-        return None
-    if isinstance(parsed, TargetRefusal):
-        return refusal_json(
-            parsed.message, error_kind=parsed.reason, target_persona=persona_id
-        )
+def _remote_thread_read(peer, *, session_id, limit):
+    """:func:`agent_chat_open` for an agent on a paired machine (*peer*, a routed ``PeerTarget``)."""
 
     if not str(session_id or "").strip():
-        # **There is no "our default thread" on another install.** Locally the
-        # default session is the one this pair has been using; across a boundary
-        # the far install has its own default, which is the most recently
-        # established thread with ANYBODY and is almost never the one the caller
-        # means. So the thread must be named — and the refusal says where the
-        # name came from, because the dispatch delivery already printed it.
+        # There is no shared default thread across machines: the far default is that serve's most recent
+        # thread with ANYBODY, so the thread must be named (the dispatch delivery printed it).
         return refusal_json(
-            f"{persona_id} is on another install, and there is no shared default "
-            "thread across installs. Name the thread: pass session_id — the "
+            f"{peer.address} is on another machine, and there is no shared default "
+            "thread across machines. Name the thread: pass session_id — the "
             "session_id your dispatch delivery reported as 'Their thread'.",
             error_kind="remote_session_required",
-            target_persona=persona_id,
+            target_persona=peer.address,
         )
 
-    root = peer_store_root()
-    resolved = resolve_install_target(root, parsed)
-    if isinstance(resolved, TargetRefusal):
-        extra = (
-            {"candidates": list(resolved.candidates)} if resolved.candidates else {}
-        )
-        return refusal_json(
-            resolved.message,
-            error_kind=resolved.reason,
-            target_persona=persona_id,
-            **extra,
-        )
-
+    from agent_runtime.gateway_targets import peer_store_root
     from tools.agent_chat_remote import call_peer_method
 
     outcome = call_peer_method(
-        root,
-        resolved.install_id,
+        peer_store_root(),
+        peer.install_id,
         "peer.thread.read",
         {
-            "target": parsed.target,
+            "target": peer.target,
             "session_id": str(session_id).strip(),
-            # Coerced HERE rather than passed through, because the far handler
-            # fences ``limit`` as an int and refuses anything else — and a
-            # provider that hands a tool its numbers as strings would otherwise
-            # turn a legal call into an invalid-params refusal the caller cannot
-            # act on. The far side still clamps to 1..40; this only makes the
-            # value the right TYPE.
+            # Coerced here: the far handler fences ``limit`` as an int (and clamps it to 1..40).
             "limit": _bounded_limit(limit),
         },
     )
@@ -82,17 +42,12 @@ def _remote_thread_read(persona_id, *, session_id, limit):
         return refusal_json(
             str(refusal.get("message") or refusal.get("reason")),
             error_kind=str(refusal.get("reason")),
-            target_persona=persona_id,
+            target_persona=peer.address,
         )
     result = dict(outcome.get("result") or {})
-    result["install"] = {
-        "install_id": resolved.install_id,
-        "display_name": resolved.display_name,
-    }
-    # Spelled the way the grammar accepts, so the answer names an address the
-    # caller could use again rather than a bare persona id that would resolve
-    # locally.
-    result["target_persona"] = f"@{parsed.install_ref}/{result.get('target_persona') or parsed.target}"
+    result["install"] = {"install_id": peer.install_id, "display_name": peer.display_name}
+    # The address the caller named, never a bare id that would resolve on this machine.
+    result["target_persona"] = peer.address
     return json.dumps(result, default=str)
 
 
@@ -139,8 +94,9 @@ def far_agent_rows(peer, rows, *, wanted=""):
     """A paired machine's roster rows as threads rows, its forged rows dropped. ``(rows, dropped)``.
 
     The local threads-row shape plus where the agent lives: ``address`` (the far serve's own stamp, checked by
-    :func:`_peer_owns`), ``here: false`` and the ``machine`` block. ``handle`` stays the ``@ref/handle``
-    spelling ``agent_chat_send`` takes today; ``has_thread`` is ``null`` because this install does not know.
+    :func:`_peer_owns`), ``here: false`` and the ``machine`` block. ``address`` is the field a send names: a
+    far row carries no ``handle``, because a bare handle resolves on this machine only and the same id may name
+    an agent here too. ``has_thread`` is ``null`` because this install does not know.
     """
 
     from agent_runtime.address import Kind, here
@@ -164,7 +120,6 @@ def far_agent_rows(peer, rows, *, wanted=""):
             {
                 "persona_id": persona,
                 "persona_instance_id": handle,
-                "handle": f"@{peer.ref}/{handle}",
                 "display_name": row.get("label") or handle,
                 "has_thread": None,
                 "last_activity": row.get("last_turn_at"),
@@ -288,10 +243,8 @@ def agent_chat_installs(*, install=None, requested_by_session=None):
         cache = peer.cache
         installs.append(
             {
-                # The spelling the grammar accepts — a display name when it is
-                # unique, otherwise the id — so a value read here is an address
-                # ``@ref/target`` resolves rather than one the resolver would
-                # refuse as ambiguous.
+                # A display name when it is unique, otherwise the id: a value
+                # ``agent_chat_threads(machine=…)`` resolves, never one refused as ambiguous.
                 "ref": peer.ref,
                 "install_id": peer.record.peer_install_id,
                 # The address's ``machine:`` segment: ``agent_chat_threads(machine=…)`` takes it.

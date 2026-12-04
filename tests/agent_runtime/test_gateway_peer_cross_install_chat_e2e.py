@@ -12,9 +12,8 @@ What is REAL here
 
 * Two installs that cannot see each other's disk, paired through both halves of
   the Stage 6 ceremony.
-* The ``@install/target`` grammar resolved on install A against A's OWN
-  ``peers.json`` — the display name and the install id both, with the id
-  outranking the name.
+* An agent's address on install B routed on install A against A's OWN
+  ``peers.json``: the machine the ceremony bound, in A's own namespace.
 * ``peer.agent_chat.execute`` dialled A→B over B's gateway listener with the
   credential the ceremony minted, authorized on B as caller kind ``peer``, and
   ACCEPTED — then the turn's own frames read back on the same socket to their
@@ -64,24 +63,22 @@ from tests.agent_runtime.test_gateway_peer_two_roots_e2e import (
 pytestmark = pytest.mark.e2e_child
 
 
-#: Dialled from install A's environment. Resolves the `@install/target` spelling
-#: through the SAME functions the tool uses, dials with the SAME `dial_peer` the
+#: Dialled from install A's environment. Routes B's agent address (argv: B's
+#: machine id) through the SAME route the tool uses, dials with the SAME `dial_peer` the
 #: Stage 6 acceptance uses, and reads the turn's frames with the same rule the
 #: supervisor's remote leg reads them by.
 _EXECUTE_SOURCE = r"""
 import json, sys
+from agent_runtime.address import Kind, here
+from agent_runtime.agent_request_route import route
 from agent_runtime.gateway_peers import dial_peer
-from agent_runtime.gateway_targets import (
-    parse_install_target,
-    peer_store_root,
-    resolve_install_target,
-)
+from agent_runtime.gateway_targets import peer_store_root
 from tools.agent_chat_dispatch import SERVE_STDOUT_EVENT, parse_reply_payload
 
-spelling, turn_request_id, method = sys.argv[1], sys.argv[2], sys.argv[3]
+machine, turn_request_id, method = sys.argv[1], sys.argv[2], sys.argv[3]
 root = peer_store_root()
-parsed = parse_install_target(spelling)
-resolved = resolve_install_target(root, parsed)
+address = f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
+resolved = route(address)
 if not hasattr(resolved, "install_id"):
     print(json.dumps({"refused": {"reason": resolved.reason, "message": resolved.message}}))
     raise SystemExit(0)
@@ -155,23 +152,21 @@ print(json.dumps({
 _UNREACHABLE_SOURCE = r"""
 import json, sys
 from agent_runtime import dispatch_store
-from agent_runtime.gateway_targets import (
-    parse_install_target,
-    peer_store_root,
-    resolve_install_target,
-)
+from agent_runtime.address import Kind, here
+from agent_runtime.agent_request_route import route
 from tools import agent_chat_dispatch
 
 # The remote leg reads its own module's constants (tools/agent_chat_dispatch/remote.py).
 agent_chat_dispatch.remote.PEER_RETRY_BACKOFF_SECONDS = 0.0
 agent_chat_dispatch.remote.PEER_DIAL_TIMEOUT_SECONDS = 2.0
 
-resolved = resolve_install_target(peer_store_root(), parse_install_target(sys.argv[1]))
+address = f"machine:{sys.argv[1]}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
+resolved = route(address)
 dispatch_id = "dispatch-accept01"
 dispatch_store.record_dispatch(
     dispatch_id=dispatch_id,
     sender_session_id="persona_chat_personainst_sender",
-    target_persona=sys.argv[1],
+    target_persona=address,
     ask="Stage 7 acceptance: an install that is not there.",
     remote_install_id=resolved.install_id,
 )
@@ -212,13 +207,19 @@ def _last_json(output: str) -> dict:
     raise AssertionError(f"no JSON object in child output:\n{output[-4000:]}")
 
 
+def _bound_machine(a, b) -> str:
+    """B's machine id as the pairing bound it in A's store: the ``machine:`` segment of B's agents' addresses."""
+
+    peers = json.loads((a.root / "gateway" / "peers.json").read_bytes().decode("utf-8"))["peers"]
+    return peers[b.ready["install"]["install_id"]]["machine_id"]
+
+
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
 def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
     """The stage's acceptance, in the order the lane performs it."""
 
     a, b = two_installs
-    b_name = b.ready["install"]["display_name"]
 
     # ── 0. Two installs, and they are genuinely two ──────────────────────────
     assert a.ready["install"]["install_id"] != b.ready["install"]["install_id"]
@@ -233,6 +234,7 @@ def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
     )
     assert code == 0, output
     assert joined["peer_install_id"] == a.ready["install"]["install_id"]
+    b_machine = _bound_machine(a, b)
 
     # ── 2. A cross-install target resolves on A, against A's own store ───────
     # …and nothing here reached B: the name, the id and the endpoint all come
@@ -244,14 +246,14 @@ def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
     # ── 3. peer.agent_chat.execute, A → B, over B's gateway listener ─────────
     code, output = a.python(
         _EXECUTE_SOURCE,
-        f"@{b_name}/dev",
+        b_machine,
         "agent-dispatch-dispatch-accept00",
         "peer.agent_chat.execute",
     )
     assert code == 0, output
     answer = _last_json(output)
 
-    # The grammar resolved to the install the ceremony paired, by NAME.
+    # The address routed to the install the ceremony paired, by its machine.
     assert answer["resolved"]["install_id"] == b.ready["install"]["install_id"]
     assert answer["resolved"]["target"] == "dev"
     # A reached B and not itself.
@@ -283,7 +285,7 @@ def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
     # the turn is retried with the same key, and B answers out of its receipt.
     code, output = a.python(
         _EXECUTE_SOURCE,
-        f"@{b_name}/dev",
+        b_machine,
         "agent-dispatch-dispatch-accept00",
         "peer.agent_chat.execute",
     )
@@ -295,7 +297,7 @@ def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
     # ── 4. The edge is still exactly two verbs wide ──────────────────────────
     code, output = a.python(
         _EXECUTE_SOURCE,
-        f"@{b_name}/dev",
+        b_machine,
         "agent-dispatch-dispatch-accept02",
         "runtime.chat.message",
     )
@@ -324,17 +326,17 @@ def test_an_install_that_stops_answering_converges_to_peer_unreachable(two_insta
     produces."""
 
     a, b = two_installs
-    b_name = b.ready["install"]["display_name"]
 
     _c, minted, output = a.cli("gateway", "peers", "pair")
     code, _joined, output = b.cli(
         "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
     )
     assert code == 0, output
+    b_machine = _bound_machine(a, b)
 
     b.stop()
 
-    code, output = a.python(_UNREACHABLE_SOURCE, f"@{b_name}/dev")
+    code, output = a.python(_UNREACHABLE_SOURCE, b_machine)
     assert code == 0, output
     answer = _last_json(output)
     row = answer["row"]
@@ -357,13 +359,13 @@ def test_a_revoked_edge_is_refused_before_a_row_exists(two_installs):
     it cost no attempt."""
 
     a, b = two_installs
-    b_name = b.ready["install"]["display_name"]
 
     _c, minted, _o = a.cli("gateway", "peers", "pair")
     code, _joined, output = b.cli(
         "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
     )
     assert code == 0, output
+    b_machine = _bound_machine(a, b)
 
     code, revoked, output = a.cli(
         "gateway", "peers", "revoke", b.ready["install"]["install_id"]
@@ -372,7 +374,7 @@ def test_a_revoked_edge_is_refused_before_a_row_exists(two_installs):
     assert revoked["revoked"] is True
 
     code, output = a.python(
-        _EXECUTE_SOURCE, f"@{b_name}/dev", "agent-dispatch-dispatch-accept03", "peer.ping"
+        _EXECUTE_SOURCE, b_machine, "agent-dispatch-dispatch-accept03", "peer.ping"
     )
     assert code == 0, output
     answer = _last_json(output)

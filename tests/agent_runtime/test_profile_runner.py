@@ -719,7 +719,7 @@ def test_progress_adapter_agent_chat_send_carries_structured_dispatch_fields():
         "Keep it lightweight; no repo commits.\n"
         "Report the one-line result back."
     )
-    invocation = {"persona_id": "backend_dev", "message": order}
+    invocation = {"target": "backend_dev", "message": order}
     cb("call_1", "agent_chat_send", invocation)
 
     payload = events[0]
@@ -743,7 +743,7 @@ def test_agent_chat_dispatch_order_scrubs_secret_values_and_target_is_capped():
     cb = _progress_adapter(events.append, "run.tool.started")
 
     order = "Line one is fine.\napi_key=SUPERSECRET is scrubbed\nLine three is fine."
-    cb("call_1", "agent_chat_send", {"persona_id": "q" * 200, "message": order})
+    cb("call_1", "agent_chat_send", {"target": "q" * 200, "message": order})
 
     payload = events[0]
     # The secret VALUE is scrubbed in place; every line survives in order.
@@ -757,7 +757,7 @@ def test_agent_chat_dispatch_order_caps_at_1500_with_ellipsis():
     events = []
     cb = _progress_adapter(events.append, "run.tool.started")
 
-    cb("call_1", "agent_chat_send", {"persona_id": "dev", "message": "x" * 4000})
+    cb("call_1", "agent_chat_send", {"target": "dev", "message": "x" * 4000})
 
     order = events[0]["dispatch_order"]
     assert len(order) == 1500
@@ -1512,7 +1512,7 @@ def test_agent_chat_send_finished_keeps_result_but_not_duplicate_input():
         duration=None,
         is_error=False,
         result={"ok": True, "delivered": True},
-        invocation={"persona_id": "dev", "message": "run the check"},
+        invocation={"target": "dev", "message": "run the check"},
     )
     # The order already rides dispatch_order on the started event.
     assert "tool_input" not in payload
@@ -1539,7 +1539,7 @@ def test_agent_chat_send_finished_carries_the_target_thread():
             "chat_session_id": "persona_chat_personainst_backend_dev_bbbbbbbbbbbb",
             "persona_instance_id": "personainst_backend_dev_3ebfce41",
         },
-        invocation={"persona_id": "backend_dev", "message": "run the check"},
+        invocation={"target": "backend_dev", "message": "run the check"},
     )
 
     assert payload["dispatch_target_session_id"] == (
@@ -1569,7 +1569,7 @@ def test_agent_chat_send_finished_reads_a_serialized_relay_envelope():
                 "persona_instance_id": "personainst_qa_9f0a1b2c",
             }
         ),
-        invocation={"persona_id": "qa", "message": "review it"},
+        invocation={"target": "qa", "message": "review it"},
     )
 
     assert payload["dispatch_target_session_id"] == "persona_chat_personainst_qa_cccccccccccc"
@@ -1593,7 +1593,7 @@ def test_detached_agent_chat_send_names_no_thread():
                 "session_id": None,
             }
         ),
-        invocation={"persona_id": "backend_dev", "message": "run the long suite"},
+        invocation={"target": "backend_dev", "message": "run the long suite"},
     )
 
     assert "dispatch_target_session_id" not in payload
@@ -1610,7 +1610,7 @@ def test_refused_agent_chat_send_names_no_thread():
             "error": "no such persona",
             "chat_session_id": "persona_chat_personainst_dev_dddddddddddd",
         },
-        invocation={"persona_id": "nope", "message": "hi"},
+        invocation={"target": "nope", "message": "hi"},
     )
 
     assert "dispatch_target_session_id" not in payload

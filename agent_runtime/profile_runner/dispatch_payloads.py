@@ -34,7 +34,7 @@ def _agent_chat_target_label(tool_name: str | None, invocation: Any) -> str | No
 
     if tool_name != "agent_chat_send" or not isinstance(invocation, dict):
         return None
-    persona = str(invocation.get("persona_id") or "").strip()
+    persona = str(invocation.get("target") or "").strip()
     if not persona or has_secret_value(persona):
         return None
     excerpt = scrub_secret_values(" ".join(str(invocation.get("message") or "").split()))
@@ -86,7 +86,7 @@ def _agent_chat_dispatch_fields(tool_name: str | None, invocation: Any) -> dict[
     if tool_name != "agent_chat_send" or not isinstance(invocation, dict):
         return {}
     fields: dict[str, str] = {}
-    persona = str(invocation.get("persona_id") or "").strip()
+    persona = str(invocation.get("target") or "").strip()
     if persona and not has_secret_value(persona):
         fields["dispatch_target"] = persona[:_DISPATCH_TARGET_MAX]
     order = _scrub_dispatch_order(invocation.get("message"))

@@ -698,13 +698,17 @@ and the real phone `serve_loop` dialling a computer whose Eternia drives it on a
 
 ### 1.3 What an edge CARRIES — cross-install chat (gateway Stage 7)
 
-An agent on install A addresses an agent on install B by qualifying the target
-it already knows how to write: `@install_name/persona_or_instance`
-(`agent_runtime/gateway_targets.py`, ruling R4). **Unqualified is local,
-forever**, and that is a property of the parser rather than a default — a value
-with no `/` never reaches the peer resolver at all. Ids outrank display names
-and an ambiguous name is refused with both candidate ids, because names default
-to the hostname and two roots on one machine really do collide.
+An agent on install A reaches an agent on install B by the address B's agent
+carries (`machine:<id>/namespace:<id>/persona-instance:<id>`), read from
+`agent_chat_threads(machine=…)`; one route (`agent_runtime/agent_request_route.py`,
+plan `planned/agent-request-runs-on-its-targets-own-serve-2026-12-04.md` D4) sends
+it here when the machine and namespace are this process's, to a usable peer whose
+pairing bound that `machine_id` in our namespace, and refuses anything else with a
+typed reason (`not_an_address`, `malformed_address`, `other_namespace`,
+`machine_not_paired`, the edge's own `peer_*`) before any dial. **A bare name is
+local, always** (owner 2026-12-04): one not found here refuses `not_here` and never
+reaches a peer. No request crosses accounts, and the workspace is not part of the
+address.
 
 **The dispatch row lives on the SENDER install.** `agent_chat_send(wait=false)`
 records it exactly as it does for a local target, and the supervisor
@@ -713,8 +717,8 @@ turn it would otherwise run here — `peer.agent_chat.execute`, whose ack is an
 ACCEPT and whose turn's frames ride the per-request lane the local launcher
 already reads. B records the executed turn in its own chat store like any
 inbound agent message. There is no distributed row and no two-phase state.
-Cross-install sends are the DETACHED lane only: `wait: true` on a qualified
-target is refused `remote_requires_detached`.
+Cross-install sends are the DETACHED lane only: `wait: true` on a paired
+address is refused `remote_requires_detached`.
 
 **A local dispatch ends with its serve.** Its turn runs natively on a thread of the serve
 (`tools/agent_chat_dispatch/native.py`, 2026-11-21), so a serve that stops mid-dispatch takes the turn

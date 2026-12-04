@@ -25,8 +25,6 @@ which runs two serve children.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
-
 import json
 
 import pytest
@@ -109,19 +107,27 @@ def queued(monkeypatch):
     return calls
 
 
-def _pair(root, *, install_id: str, name: str) -> None:
+def _pair(root, *, install_id: str, name: str, machine_id: str = "mach_b0001") -> None:
     record_peer(
         root,
         peer_install_id=install_id,
         secret="a" * 64,
         display_name=name,
-        endpoints=[{"host": "127.0.0.1", "port": 9000}], machine_id=install_address()["machine_id"]
+        endpoints=[{"host": "127.0.0.1", "port": 9000}], machine_id=machine_id,
     )
+
+
+def _address(machine: str = "mach_b0001", instance: str = "personainst_dev", namespace: str | None = None) -> str:
+    """An agent's address as its lookup row carries it; our own namespace unless one is named."""
+
+    from agent_runtime.address import Kind, here
+
+    return f"machine:{machine}/namespace:{namespace or here().get(Kind.NAMESPACE)}/persona-instance:{instance}"
 
 
 def _send(**overrides):
     payload = {
-        "persona_id": "@workstation/dev",
+        "target": _address(),
         "message": "Run the launcher suite on your machine and report failures.",
         "wait": False,
         "requested_by_session": SENDER_ROOT,
@@ -130,17 +136,75 @@ def _send(**overrides):
     return json.loads(agent_chat_send(**payload))
 
 
-# ── the send: deterministic refusals cost no row ─────────────────────────────
+# ── the send: one route from the address; every refusal costs no row ─────────
+# KILLING MUTATIONS (lane w1127m-hmaddr3, each seen red): the route's namespace check dropped
+# (test_an_address_in_another_namespace_is_refused_before_any_dial), the route's machine-id check
+# dropped (test_an_address_naming_a_paired_machine_by_its_name_is_refused), ``addressing`` answering
+# ``unsupported_persona`` for a bare unknown name (test_a_bare_unknown_name_is_not_here_and_reaches_no_peer).
 
 
-def test_an_unknown_install_refuses_and_writes_no_row(
-    store_home, runtime_root, deliverable_lane, queued
+@pytest.mark.parametrize(
+    ("target", "reason"),
+    [
+        # The retired install-qualified spelling: no legacy path, even with a peer named "workstation".
+        ("@workstation/dev", "not_an_address"),
+        ("@workstation/personainst_dev", "not_an_address"),
+        # Names a machine and namespace but no agent.
+        ("machine:mach_b0001/namespace:base", "malformed_address"),
+        ("persona-instance:personainst_dev", "not_an_address"),
+        ("machine:/namespace:x/persona-instance:y", "not_an_address"),
+        ("machine:mach_b0001/namespace:base/persona-instance:personainst_dev/chat:c1", "malformed_address"),
+    ],
+)
+def test_text_that_is_no_agent_address_refuses_before_any_row(
+    store_home, runtime_root, deliverable_lane, queued, target, reason
 ):
-    result = _send()
+    _pair(runtime_root, install_id="install-b", name="workstation")
+
+    result = _send(target=target)
 
     assert result["ok"] is False
-    assert result["error_kind"] == "unknown_peer_install"
+    assert result["error_kind"] == reason
     assert queued == []
+    assert list_dispatches(limit=10) == []
+
+
+def test_an_address_on_an_unpaired_machine_refuses_and_writes_no_row(
+    store_home, runtime_root, deliverable_lane, queued
+):
+    _pair(runtime_root, install_id="install-b", name="workstation")
+
+    result = _send(target=_address(machine="mach_z0001"))
+
+    assert result["error_kind"] == "machine_not_paired"
+    assert queued == []
+    assert list_dispatches(limit=10) == []
+
+
+def test_an_address_in_another_namespace_is_refused_before_any_dial(
+    store_home, runtime_root, deliverable_lane, queued
+):
+    """No request crosses accounts: a paired machine in another namespace is not ours to reach."""
+
+    _pair(runtime_root, install_id="install-b", name="workstation")
+
+    result = _send(target=_address(namespace="someone-elses"))
+
+    assert result["error_kind"] == "other_namespace"
+    assert queued == []
+    assert list_dispatches(limit=10) == []
+
+
+def test_an_address_naming_a_paired_machine_by_its_name_is_refused(
+    store_home, runtime_root, deliverable_lane, queued
+):
+    """An address names a machine by its id; the edge's display name or install id is not a machine."""
+
+    _pair(runtime_root, install_id="install-b", name="workstation")
+
+    for machine in ("workstation", "install-b"):
+        result = _send(target=_address(machine=machine))
+        assert result["error_kind"] == "machine_not_paired"
     assert list_dispatches(limit=10) == []
 
 
@@ -156,27 +220,17 @@ def test_a_revoked_edge_refuses_with_its_own_reason(
     assert list_dispatches(limit=10) == []
 
 
-def test_two_installs_with_one_name_refuse_and_hand_back_both_ids(
+def test_two_edges_on_one_machine_refuse_and_hand_back_both_ids(
     store_home, runtime_root, deliverable_lane, queued
 ):
     _pair(runtime_root, install_id="install-b", name="workstation")
-    _pair(runtime_root, install_id="install-c", name="workstation")
+    _pair(runtime_root, install_id="install-c", name="laptop")
 
     result = _send()
 
     assert result["error_kind"] == "ambiguous_peer_install"
-    # The candidates ride the refusal so the agent can retry against an exact
-    # id instead of guessing which machine it meant.
     assert result["candidates"] == ["install-b", "install-c"]
-
-
-def test_a_malformed_qualifier_refuses_rather_than_addressing_this_machine(
-    store_home, runtime_root, deliverable_lane, queued
-):
-    result = _send(persona_id="@/dev")
-
-    assert result["error_kind"] == "install_qualifier_empty"
-    assert queued == []
+    assert list_dispatches(limit=10) == []
 
 
 def test_a_cross_install_send_requires_the_detached_lane(
@@ -191,23 +245,42 @@ def test_a_cross_install_send_requires_the_detached_lane(
     assert list_dispatches(limit=10) == []
 
 
-def test_an_unqualified_target_is_untouched_by_any_of_this(
+def test_a_bare_name_and_a_local_address_stay_on_this_machine(
     store_home, runtime_root, deliverable_lane, queued
 ):
-    """The compatibility assertion. A bare persona never reaches the peer
-    resolver, so a machine with no peers at all still dispatches locally."""
+    """A bare name never reaches the peer resolver, and an address on this machine is here."""
 
-    # An instance in reach: a bare persona is no longer sent to its hidden copy
-    # (RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED).
+    from agent_runtime.address import Kind, here
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
-    mint_placed_instance("dev")
-    result = _send(persona_id="dev")
+    _pair(runtime_root, install_id="install-b", name="workstation")
+    instance = mint_placed_instance("dev")
+    handle = instance.id
+    for target in ("dev", _address(machine=here().get(Kind.MACHINE), instance=handle)):
+        result = _send(target=target)
+        assert result["ok"] is True, result
+        assert get_dispatch(result["dispatch_id"])["remote_install_id"] == ""
+    assert [call["spec"].get("remote_install_id") for call in queued] == [None, None]
+    assert queued[1]["spec"]["persona_instance_id"] == handle
 
-    assert result["ok"] is True
-    assert result["target_persona"] == "dev"
-    assert queued[0]["spec"].get("remote_install_id") is None
-    assert get_dispatch(result["dispatch_id"])["remote_install_id"] == ""
+
+def test_a_bare_unknown_name_is_not_here_and_reaches_no_peer(
+    store_home, runtime_root, deliverable_lane, queued
+):
+    """Owner 2026-12-04: a name with no machine resolves on this machine only, even when a paired
+    machine has an agent by that name."""
+
+    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+
+    _pair(runtime_root, install_id="install-b", name="workstation")
+    mint_placed_instance("dev")
+
+    result = _send(target="Nobody Here")
+
+    assert result["error_kind"] == "not_here"
+    assert "machine=" in result["error"]
+    assert queued == []
+    assert list_dispatches(limit=10) == []
 
 
 # ── the send: a real cross-install row ───────────────────────────────────────
@@ -224,11 +297,9 @@ def test_the_row_lives_on_the_sender_and_names_the_install(
     assert result["ok"] is True
     assert row["state"] == STATE_RUNNING
     assert row["sender_session_id"] == SENDER_ROOT
-    # The id is the machine-readable half; the spelling is what an operator
-    # reads in Activity.
     assert row["remote_install_id"] == "install-b"
-    assert row["target_persona"] == "@workstation/dev"
-    # No local instance handle: the string after the `/` is B's vocabulary.
+    assert row["target_persona"] == _address()
+    # No local instance handle: the far instance id is B's.
     assert row["target_instance_id"] == ""
 
 
@@ -241,19 +312,7 @@ def test_the_spec_carries_the_id_not_the_name(
     spec = queued[0]["spec"]
     assert spec["remote_install_id"] == "install-b"
     assert spec["remote_display_name"] == "workstation"
-    assert spec["remote_target"] == "dev"
-
-
-def test_an_install_id_addresses_a_machine_whose_name_is_ambiguous(
-    store_home, runtime_root, deliverable_lane, queued
-):
-    _pair(runtime_root, install_id="install-b", name="workstation")
-    _pair(runtime_root, install_id="install-c", name="workstation")
-
-    result = _send(persona_id="@install-c/dev")
-
-    assert result["ok"] is True
-    assert get_dispatch(result["dispatch_id"])["remote_install_id"] == "install-c"
+    assert spec["remote_target"] == "personainst_dev"
 
 
 # ── the params on the wire ───────────────────────────────────────────────────

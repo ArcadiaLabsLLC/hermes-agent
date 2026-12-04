@@ -95,7 +95,7 @@ def test_an_agents_send_is_refused_in_the_sending_turn(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", lambda args: seen.append(args) or 0)
     token = relay_policy.RELAY_CHAIN.set(("personainst_qa",))
     try:
-        data = json.loads(agent_chat_send(persona_id=DEV, message="hi", wait=False))
+        data = json.loads(agent_chat_send(target=DEV, message="hi", wait=False))
     finally:
         relay_policy.RELAY_CHAIN.reset(token)
     assert (data["ok"], data["error_kind"]) == (False, "no_instance_in_scope")

@@ -174,8 +174,7 @@ def default_display_name(store_root: Path | str) -> str:
     """What an operator sees before they ever set a name.
 
     The hostname, because the fact a picker needs is "which MACHINE is this" and
-    that is the fact the operator already has a word for — the plan's own
-    ``@workstation/dev`` example is a hostname. Falls back to the store root's
+    that is the fact the operator already has a word for. Falls back to the store root's
     directory name (which distinguishes two roots on one machine) and then to a
     constant, so this never returns empty.
     """

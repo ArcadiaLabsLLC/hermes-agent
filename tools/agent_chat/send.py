@@ -35,7 +35,7 @@ def _inside_agent_run() -> bool:
 
 def agent_chat_send(
     *,
-    persona_id,
+    target,
     message,
     session_id=None,
     clarify_token=None,
@@ -49,7 +49,7 @@ def agent_chat_send(
     """Send *message* into another persona's chat lane — the six-tool contract
     in ``tools/agent_chat_tool.py``'s docstring; the phases are :class:`Send`."""
     return Send(
-        persona_id=persona_id,
+        target=target,
         message=message,
         session_id=session_id,
         clarify_token=clarify_token,
@@ -73,7 +73,7 @@ class Send:
     def __init__(
         self,
         *,
-        persona_id,
+        target,
         message,
         session_id,
         clarify_token,
@@ -84,7 +84,7 @@ class Send:
         notify_operator,
         requested_by_session,
     ) -> None:
-        persona_id = (persona_id or "").strip()
+        persona_id = str(target or "").strip()
         message = (message or "").strip()
         resolved_session_id = (str(session_id).strip() or None) if session_id else None
         resolved_clarify_token = (str(clarify_token).strip() or None) if clarify_token else None
@@ -126,25 +126,21 @@ class Send:
         return None
 
     def target(self):
-        """SYNTAX first: an ``@install/target`` that will not parse refuses here."""
-        persona_id = self.persona_id
-        # Gateway Stage 7 (R4). SYNTAX first, and before anything else looks at the
-        # target: an `@install/target` that will not parse must refuse rather than
-        # fall through to the local lane, because falling through would silently
-        # address somebody on THIS machine with a briefing written for another one.
-        # `None` here is the ordinary case and means "unqualified, i.e. local" —
-        # which is a property of the parser rather than a default (see
-        # `agent_runtime.gateway_targets`).
-        from agent_runtime.gateway_targets import TargetRefusal, parse_install_target
+        """Where the request goes, by the one route (``agent_runtime.agent_request_route``), before any work.
 
-        install_qualifier = parse_install_target(persona_id)
-        if isinstance(install_qualifier, TargetRefusal):
-            return refusal_json(
-                install_qualifier.message,
-                error_kind=install_qualifier.reason,
-                target_persona=persona_id,
-            )
-        self.install_qualifier = install_qualifier
+        A bare name stays on this machine (``local_target`` resolves it); an address is here or a paired
+        machine of this account; anything else refuses with its typed reason and nothing is dialled.
+        """
+        from agent_runtime.agent_request_route import PeerTarget, RouteRefusal, route
+
+        routed = route(self.persona_id)
+        if isinstance(routed, RouteRefusal):
+            extra = {"candidates": list(routed.candidates)} if routed.candidates else {}
+            return refusal_json(routed.message, error_kind=routed.reason, target=self.persona_id, **extra)
+        if isinstance(routed, PeerTarget):
+            self.persona_id, self.remote_target = routed.address, routed
+        else:
+            self.persona_id, self.remote_target = routed.name, None
         return None
 
     def envelope(self):
@@ -190,11 +186,8 @@ class Send:
         self.auto_detached = auto_detached
 
     def remote(self):
-        """A cross-install target: detached only, no clarify token, and it must resolve."""
-        from agent_runtime.gateway_targets import TargetRefusal, peer_store_root, resolve_install_target
-
-        remote_target = None
-        if self.install_qualifier is not None:
+        """A target on a paired machine: detached only, and no clarify token."""
+        if self.remote_target is not None:
             if not self.detached:
                 # **A cross-install send is the DETACHED lane only, and this is a
                 # scope statement rather than a limitation discovered late.** The
@@ -225,7 +218,7 @@ class Send:
                 # the route rather than only the wall.
                 return refusal_json(
                     f"a clarify_token belongs to this install and cannot answer a "
-                    f"question asked on {self.install_qualifier.install_ref}. Answer them "
+                    f"question asked on {self.remote_target.display_name}. Answer them "
                     "by naming their thread instead: send with session_id set to the "
                     "session_id your dispatch delivery reported as 'Their thread', "
                     "and your answer lands in the conversation the question came "
@@ -233,29 +226,12 @@ class Send:
                     error_kind="clarify_token_not_portable",
                     target_persona=self.persona_id,
                 )
-            remote_target = resolve_install_target(peer_store_root(), self.install_qualifier)
-            if isinstance(remote_target, TargetRefusal):
-                # DETERMINISTIC, so it fails fast here and burns no attempt — the
-                # `dispatch_delivery.py:123-132` class, reached before any row
-                # exists rather than after eight identical retries.
-                extra = (
-                    {"candidates": list(remote_target.candidates)}
-                    if remote_target.candidates
-                    else {}
-                )
-                return refusal_json(
-                    remote_target.message,
-                    error_kind=remote_target.reason,
-                    target_persona=self.persona_id,
-                    **extra,
-                )
-        self.remote_target = remote_target
         return None
 
     def local_target(self):
         """A local target must address a teammate NOW, not fail in the background (``addressing``):
         the name is resolved to a handle, then the turn's own target resolver judges it."""
-        if self.install_qualifier is not None:
+        if self.remote_target is not None:
             return None
         from .addressing import admit_send, resolve_send_target
 
@@ -424,11 +400,9 @@ class Send:
         # preserves placement-backed sibling ids (personainst_<persona>_agent_2). A
         # bare persona id forwards no handle → the persona's canonical primary.
         #
-        # A cross-install target forwards NO local handle: the string after the
-        # `/` is spelled in the far install's vocabulary and is split by the far
-        # install's own rule (`chat_turn.normalize_peer_chat_execute`), so running
-        # this machine's handle test over it would be this machine answering a
-        # question only the other one can.
+        # A target on a paired machine forwards NO local handle: its instance id
+        # is the far serve's, split by its own rule
+        # (`chat_turn.normalize_peer_chat_execute`).
         target_instance_id = (
             None
             if self.remote_target is not None
@@ -607,7 +581,7 @@ _REQUEST_REFUSALS: tuple[tuple[Callable[[Send], bool], Callable[[Send], str]], .
     ),
     (
         lambda send: not send.persona_id,
-        lambda send: refusal_json("agent_chat_send requires a persona_id."),
+        lambda send: refusal_json("agent_chat_send requires a target."),
     ),
     (
         lambda send: not send.message,

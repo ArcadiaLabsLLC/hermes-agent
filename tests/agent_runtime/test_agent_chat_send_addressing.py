@@ -46,7 +46,7 @@ def handled(monkeypatch):
 def test_a_display_name_is_resolved_to_its_instance_handle(handled):
     """Killing mutation: ``local_target`` returns None without resolving -> the handler gets "QA Agent"."""
 
-    data = json.loads(agent_chat_send(persona_id="  qa   AGENT ", message="hi"))
+    data = json.loads(agent_chat_send(target="  qa   AGENT ", message="hi"))
     assert data["ok"] is True
     assert handled == [(QA, QA)]
 
@@ -54,16 +54,17 @@ def test_a_display_name_is_resolved_to_its_instance_handle(handled):
 def test_an_unknown_name_is_refused_now_listing_the_addressable_handles(handled):
     """Killing mutation: drop the refusal (return ``persona_id, None``) -> it reaches the handler."""
 
-    data = json.loads(agent_chat_send(persona_id="QA Agent A", message="hi", wait=False))
-    assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona")
+    data = json.loads(agent_chat_send(target="QA Agent A", message="hi", wait=False))
+    # A bare name not found here is ``not_here`` (owner 2026-12-04): it never falls through to a paired machine.
+    assert (data["ok"], data["error_kind"]) == (False, "not_here")
     handles = [row["handle"] for row in data["addressable"]]
     assert QA in handles and QA in data["error"]
     assert handled == []
 
 
 def test_a_persona_id_and_an_instance_handle_pass_as_given(handled):
-    assert json.loads(agent_chat_send(persona_id="dev", message="hi"))["ok"] is True
-    assert json.loads(agent_chat_send(persona_id="personainst_dev", message="hi"))["ok"] is True
+    assert json.loads(agent_chat_send(target="dev", message="hi"))["ok"] is True
+    assert json.loads(agent_chat_send(target="personainst_dev", message="hi"))["ok"] is True
     assert handled == [("dev", None), ("personainst_dev", "personainst_dev")]
 
 
@@ -74,7 +75,7 @@ def test_an_invented_profile_handle_is_refused_now_not_in_the_background(handled
     send reaches the handler."""
 
     for target in ("personainst_profile_charsheet", "@personainst_profile_charsheet"):  # the second, seen live
-        data = json.loads(agent_chat_send(persona_id=target, message="hi", wait=False))
+        data = json.loads(agent_chat_send(target=target, message="hi", wait=False))
         assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona"), target
         assert "'charsheet' does not exist" in data["error"]
         assert QA in [row["handle"] for row in data["addressable"]]
@@ -89,7 +90,7 @@ def test_a_stored_profile_backed_instance_whose_profile_is_gone_is_refused(handl
 
     _ensure_hidden_copies(PersonaInstanceStore(), list(ensure_persisted_personas(load_agent_runtime_config())))
     monkeypatch.setattr(roster_reach, "profile_missing", lambda instance: "gone")
-    data = json.loads(agent_chat_send(persona_id="personainst_dev", message="hi"))
+    data = json.loads(agent_chat_send(target="personainst_dev", message="hi"))
     assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona")
     assert "'gone' does not exist" in data["error"]
     assert handled == []
@@ -103,7 +104,7 @@ def test_an_invented_handle_is_refused_when_the_sender_has_no_teammates(handled,
 
     real = addressing._addressable
     monkeypatch.setattr(addressing, "_addressable", lambda session: (*real(session)[:2], []))
-    data = json.loads(agent_chat_send(persona_id="personainst_profile_charsheet", message="hi", wait=False))
+    data = json.loads(agent_chat_send(target="personainst_profile_charsheet", message="hi", wait=False))
     assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona")
     assert "none are addressable" in data["error"]
     assert handled == []
@@ -117,7 +118,7 @@ def test_an_at_handle_is_forwarded_as_the_clean_instance_id(handled):
     reads the same ``target_instance_id`` (its dispatch row's owner key). Killing mutation: forward
     ``self.persona_id`` there when it looks like a handle -> the handler gets "@personainst_dev", red."""
 
-    assert json.loads(agent_chat_send(persona_id="@personainst_dev", message="hi"))["ok"] is True
+    assert json.loads(agent_chat_send(target="@personainst_dev", message="hi"))["ok"] is True
     assert [instance for _, instance in handled] == ["personainst_dev"]
 
 
@@ -129,7 +130,7 @@ def test_an_at_handle_is_judged_and_sent_on_clean_by_addressing(handled):
     from tools.agent_chat.addressing import resolve_send_target
 
     assert resolve_send_target("@personainst_dev") == ("personainst_dev", None)
-    assert json.loads(agent_chat_send(persona_id="@personainst_dev", message="hi"))["ok"] is True
+    assert json.loads(agent_chat_send(target="@personainst_dev", message="hi"))["ok"] is True
     assert handled == [("personainst_dev", "personainst_dev")]
 
 
@@ -138,7 +139,7 @@ def test_an_at_spelled_invented_profile_handle_is_refused_too(handled):
     the raw ``persona_id`` -> "@personainst_profile_…" misses the profile-channel test and the send reaches
     the handler, red."""
 
-    data = json.loads(agent_chat_send(persona_id="@personainst_profile_charsheet", message="hi", wait=False))
+    data = json.loads(agent_chat_send(target="@personainst_profile_charsheet", message="hi", wait=False))
     assert data["ok"] is False
     assert "charsheet" in data["error"]
     assert handled == []
@@ -184,7 +185,7 @@ def test_a_send_to_the_sender_itself_is_refused_now(handled, on_chain):
 
     on_chain("personainst_dev")
     for wait in (False, True):
-        data = json.loads(agent_chat_send(persona_id="@personainst_dev", message="hi", wait=wait))
+        data = json.loads(agent_chat_send(target="@personainst_dev", message="hi", wait=wait))
         assert (data["ok"], data["error_kind"]) == (False, "relay_cycle"), wait
         assert "personainst_dev" in data["error"] and data["relay_chain"] == ["personainst_dev"]
     assert handled == []
@@ -197,7 +198,7 @@ def test_a_bare_persona_that_resolves_onto_the_sender_is_refused_now(handled, on
     ``bind_turn`` step in ``chat_turn_target.admit_turn_target`` -> admitted, red."""
 
     on_chain(DEV)
-    data = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+    data = json.loads(agent_chat_send(target="dev", message="hi"))
     assert (data["ok"], data["error_kind"]) == (False, "relay_cycle")
     assert data["persona_instance_id"] == DEV
     assert handled == []
@@ -207,7 +208,7 @@ def test_a_send_to_another_agents_unplaced_instance_still_goes_through(handled, 
     """The other half of the row: a send to an instance placed nowhere reaches that instance."""
 
     on_chain("personainst_qa")
-    assert json.loads(agent_chat_send(persona_id="@personainst_dev", message="hi"))["ok"] is True
+    assert json.loads(agent_chat_send(target="@personainst_dev", message="hi"))["ok"] is True
     assert handled == [("personainst_dev", "personainst_dev")]
 
 

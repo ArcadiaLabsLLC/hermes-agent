@@ -130,7 +130,7 @@ def test_root_turn_seeds_speaker_so_self_send_is_refused(tmp_path, monkeypatch):
     deadline_token = relay_policy.RELAY_DEADLINE.set(None)  # healthy budget, not the failure under test
     try:
         raw = agent_chat_tool.agent_chat_send(
-            persona_id="neko_supervisor",
+            target="neko_supervisor",
             message="relay this back to myself",
         )
     finally:

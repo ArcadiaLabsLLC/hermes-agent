@@ -215,7 +215,7 @@ _VALUE_LANES = {
     "progress.dispatch_reply_from": _progress_lane("dispatch_reply_from"),
     "dispatch_payloads.order": _scrub_dispatch_order,
     "dispatch_payloads.target_label": lambda text: _agent_chat_target_label(
-        "agent_chat_send", {"persona_id": "base", "message": text}
+        "agent_chat_send", {"target": "base", "message": text}
     ),
     "tool_payloads.command_label": lambda text: _safe_command_label({"command": text}),
     "tool_payloads.reasoning_summary": lambda text: _safe_reasoning_summary(("_thinking", text), {}),

@@ -1,8 +1,8 @@
 """One JSON-RPC call to a paired install, dialled and closed. The whole client half.
 
-Four callers and one implementation (R-S2-12): ``agent_chat_installs`` fetching
-a far roster, ``agent_chat_threads`` and ``agent_chat_open`` reading through
-``@install/``, and ``gateway_announce`` pushing a change outward. Before this,
+Three callers and one implementation (R-S2-12): ``agent_chat_installs`` fetching
+a far roster, ``agent_chat_open`` reading a paired machine's thread by its
+address, and ``gateway_announce`` pushing a change outward. Before this,
 the only cross-install client was ``agent_chat_dispatch``'s — a 250-line
 supervisor built around a chat turn's retry posture, its dispatch row and its
 delivery promise. None of that applies to a read that has to answer inside a

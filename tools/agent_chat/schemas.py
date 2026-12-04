@@ -16,20 +16,17 @@ _MESSAGE_LIMIT = 12000
 AGENT_CHAT_SEND_SCHEMA = {
     "name": "agent_chat_send",
     "description": (
-        "Send a conversational message to ANOTHER Harness persona. Address it by persona id (e.g. neko_supervisor/dev/qa) or a @personainst_* handle for a specific instance; display names are refused. Each new task you dispatch starts a FRESH thread by default; to continue an exchange (an in-task follow-up) pass back the session_id their reply returned. Answering their clarifying question: pass back the clarify_token from their clarify_request and your answer lands in that question's thread. new_session=false continues the target's CURRENT default thread (the most recent one) instead. This is conversational only and does not create tracked work."
+        "Send a conversational message to ANOTHER agent. Display names are refused. Each new task you dispatch starts a FRESH thread by default; to continue an exchange pass back the session_id their reply returned. Answering their clarifying question: pass back the clarify_token from their clarify_request and your answer lands in that question's thread. new_session=false continues the target's CURRENT default thread instead. Conversational only; creates no tracked work."
     ),
     "parameters": {
         "type": "object",
         "properties": {
-            "persona_id": {
+            "target": {
                 "type": "string",
                 "description": (
-                    "Target persona id, e.g. 'neko_supervisor' (reaches the canonical primary "
-                    "instance). A personainst_* handle is also accepted and targets THAT specific "
-                    "instance — use it to reach a non-primary instance when a persona runs several. "
-                    "To reach an agent on a PAIRED INSTALL on another machine, qualify the target "
-                    "with that install: '@workstation/dev'. Cross-install sends need wait=false. "
-                    "Anything without an @install/ prefix is on this install."
+                    "The agent's address from agent_chat_threads, or here its persona id or handle. "
+                    "An agent on a paired machine is reached only by its address, with wait=false; "
+                    "a personainst_* handle targets that instance."
                 ),
             },
             "message": {
@@ -107,7 +104,7 @@ AGENT_CHAT_SEND_SCHEMA = {
                 ),
             },
         },
-        "required": ["persona_id", "message"],
+        "required": ["target", "message"],
     },
 }
 
@@ -196,8 +193,8 @@ AGENT_CHAT_OPEN_SCHEMA = {
                 "description": (
                     "Target teammate: a persona id (e.g. 'dev' — reaches the persona's deliberate "
                     "placement on your level, or the canonical channel when it has none) or a "
-                    "personainst_* handle (reaches THAT specific instance). Display names are not "
-                    "accepted."
+                    "personainst_* handle (reaches THAT specific instance), or an agent's address. "
+                    "Display names are not accepted."
                 ),
             },
             "session_id": {
@@ -205,9 +202,8 @@ AGENT_CHAT_OPEN_SCHEMA = {
                 "description": (
                     "Optional specific thread to review. Omit to review the default thread with the "
                     "target. Must belong to the target's chat lane; otherwise the read is refused. "
-                    "REQUIRED when persona_id names another install (@mac/dev): there is no shared "
-                    "default thread across installs — pass the session_id your dispatch delivery "
-                    "reported as 'Their thread'."
+                    "REQUIRED for a paired machine's agent: the session_id your dispatch "
+                    "delivery called 'Their thread'."
                 ),
             },
             "limit": {
@@ -224,7 +220,7 @@ AGENT_CHAT_OPEN_SCHEMA = {
 AGENT_CHAT_INSTALLS_SCHEMA = {
     "name": "agent_chat_installs",
     "description": (
-        "List the other INSTALLS (machines) paired with this one. Shows which are reachable right now, and optionally who is on one of them. Read-only: it never pairs, never mints and never sends. Use it before addressing @install/persona so you name a machine that is actually reachable and a teammate that is actually there. Disambiguator: agent_chat_installs lists MACHINES; agent_chat_threads lists teammates on this machine (or, with machine=, on one of these)."
+        "List the other INSTALLS (machines) paired with this one. Shows which are reachable right now, and optionally who is on one of them. Read-only: it never pairs, never mints and never sends. Use it to find a reachable machine, then agent_chat_threads(machine=) for the address of an agent there. Disambiguator: agent_chat_installs lists MACHINES; agent_chat_threads lists teammates on this machine (or, with machine=, on one of these)."
     ),
     "parameters": {
         "type": "object",

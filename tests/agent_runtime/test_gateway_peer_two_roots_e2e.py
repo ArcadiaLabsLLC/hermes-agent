@@ -860,10 +860,11 @@ def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(two_install
         """
 import json
 from agent_runtime import paths
-from agent_runtime.gateway_targets import parse_install_target, resolve_install_target
+from agent_runtime.address import Kind, here
+from agent_runtime.agent_request_route import route
 from agent_runtime.gateway_peers import list_peers
-target = [p.peer_install_id for p in list_peers(paths.store_root())][0]
-outcome = resolve_install_target(paths.store_root(), parse_install_target("@" + target + "/dev"))
+machine = [p.machine_id for p in list_peers(paths.store_root())][0]
+outcome = route(f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev")
 print(json.dumps({"reason": getattr(outcome, "reason", None)}))
 """
     )

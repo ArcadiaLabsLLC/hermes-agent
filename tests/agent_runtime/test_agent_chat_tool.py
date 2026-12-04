@@ -51,12 +51,12 @@ def test_tool_is_registered_on_the_agent_chat_toolset():
     entry = registry.get_entry("agent_chat_send")
     assert entry is not None
     assert entry.toolset == "agent_chat"
-    assert AGENT_CHAT_SEND_SCHEMA["parameters"]["required"] == ["persona_id", "message"]
+    assert AGENT_CHAT_SEND_SCHEMA["parameters"]["required"] == ["target", "message"]
 
 
 def test_refuses_blank_persona_and_message():
-    assert not json.loads(agent_chat_send(persona_id="", message="hi"))["ok"]
-    assert not json.loads(agent_chat_send(persona_id="dev", message="  "))["ok"]
+    assert not json.loads(agent_chat_send(target="", message="hi"))["ok"]
+    assert not json.loads(agent_chat_send(target="dev", message="  "))["ok"]
 
 
 def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch):
@@ -72,7 +72,7 @@ def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     # The autouse fixture's placement: admission refuses an instance no row backs.
-    data = json.loads(agent_chat_send(persona_id="personainst_dev_agent_2", message="hi"))
+    data = json.loads(agent_chat_send(target="personainst_dev_agent_2", message="hi"))
     assert data["ok"] is True
     assert seen["persona_id"] == "personainst_dev_agent_2"
 
@@ -91,18 +91,18 @@ def test_omitted_session_is_forwarded_as_none_so_the_handler_threads(monkeypatch
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(agent_chat_send(persona_id="qa", message="hi"))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
     assert seen["session_id"] is None
     # An explicit session id still passes through untouched (continue THAT thread).
     assert json.loads(
-        agent_chat_send(persona_id="qa", message="hi", session_id="persona_chat_personainst_qa_abc")
+        agent_chat_send(target="qa", message="hi", session_id="persona_chat_personainst_qa_abc")
     )["ok"]
     assert seen["session_id"] == "persona_chat_personainst_qa_abc"
 
 
 def test_scope_off_disables_the_tool(monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_CHAT_SCOPE", "off")
-    data = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+    data = json.loads(agent_chat_send(target="dev", message="hi"))
     assert data["ok"] is False
     assert "disabled" in data["error"]
 
@@ -127,7 +127,7 @@ def test_relay_envelope_is_forwarded_explicitly(monkeypatch):
     chain_token = RELAY_CHAIN.set(("neko_supervisor",))
     deadline_token = RELAY_DEADLINE.set(deadline)
     try:
-        data = json.loads(agent_chat_send(persona_id="dev", message="hi", max_seconds=240))
+        data = json.loads(agent_chat_send(target="dev", message="hi", max_seconds=240))
     finally:
         RELAY_CHAIN.reset(chain_token)
         RELAY_DEADLINE.reset(deadline_token)
@@ -151,7 +151,7 @@ def test_root_relay_mints_the_shared_deadline(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     before = time.time()
-    data = json.loads(agent_chat_send(persona_id="dev", message="hi", max_seconds=120))
+    data = json.loads(agent_chat_send(target="dev", message="hi", max_seconds=120))
     assert data["ok"] is True
     assert seen["relay_chain"] == []
     assert before + 110 <= seen["relay_deadline_epoch"] <= time.time() + 121
@@ -166,7 +166,7 @@ def test_exhausted_shared_deadline_fast_fails_before_the_send(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     deadline_token = RELAY_DEADLINE.set(time.time() + 1.0)
     try:
-        data = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+        data = json.loads(agent_chat_send(target="dev", message="hi"))
     finally:
         RELAY_DEADLINE.reset(deadline_token)
     assert data["ok"] is False
@@ -189,7 +189,7 @@ def test_typed_chokepoint_refusals_propagate(monkeypatch):
         return 2
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+    data = json.loads(agent_chat_send(target="dev", message="hi"))
     assert data["ok"] is False
     assert data["error_kind"] == "relay_cycle"
     assert data["relay_chain"] == ["neko_supervisor", "dev"]
@@ -217,7 +217,7 @@ def test_happy_path_returns_compact_reply_without_observability(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     data = json.loads(
         agent_chat_send(
-            persona_id="neko_supervisor",
+            target="neko_supervisor",
             message="Operator asks: prepare the stage 48 briefing.",
             requested_by_session="persona_chat_personainst_alice_x",
         )
@@ -236,7 +236,7 @@ def test_failed_target_turn_surfaces_typed_error(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     # A configured teammate: an unknown one is now refused before the handler (``addressing``).
-    data = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+    data = json.loads(agent_chat_send(target="dev", message="hi"))
     assert data["ok"] is False
     assert data["error"] == "the target turn failed"
     assert data["exit_code"] == 2
@@ -251,7 +251,7 @@ def test_tool_does_not_mutate_ambient_relay_state(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(agent_chat_send(persona_id="dev", message="hi"))["ok"]
+    assert json.loads(agent_chat_send(target="dev", message="hi"))["ok"]
     assert RELAY_CHAIN.get() == ()
     assert RELAY_DEADLINE.get() is None
 
@@ -274,7 +274,7 @@ def test_relay_trace_carries_target_and_briefing_excerpt():
     from agent_runtime.profile_runner import _tool_finished_payload, _tool_started_payload
 
     invocation = {
-        "persona_id": "neko_supervisor",
+        "target": "neko_supervisor",
         "message": "From Tony via Alice: review the Stage 47 results and report readiness.",
     }
     started = _tool_started_payload("run.tool.started", "agent_chat_send", invocation=invocation)
@@ -299,7 +299,7 @@ def test_relay_trace_scrubs_the_secret_value_and_keeps_the_briefing():
     started = _tool_started_payload(
         "run.tool.started",
         "agent_chat_send",
-        invocation={"persona_id": "dev", "message": "use API_KEY=sk-123456789 for the deploy"},
+        invocation={"target": "dev", "message": "use API_KEY=sk-123456789 for the deploy"},
     )
     assert started["target_label"] == "→ dev: use API_KEY=[REDACTED] for the deploy"
     assert "sk-123456789" not in str(started)
@@ -352,8 +352,9 @@ def test_send_schema_teaches_the_verb_set():
     text = AGENT_CHAT_SEND_SCHEMA["description"]
     assert "new_session" in text
     assert "session_id" in text
-    assert "personainst_" in text  # @handle addressing is taught
     props = AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]
+    assert "personainst_" in props["target"]["description"]  # handle addressing is taught
+    assert "address" in props["target"]["description"]
     assert "new_session" in props and props["new_session"]["type"] == "boolean"
     assert "title" in props and props["title"]["type"] == "string"
 
@@ -400,14 +401,14 @@ def test_new_session_flag_is_forwarded_to_the_handler(monkeypatch):
     # Absent → forwarded as None ("no opinion"), NOT False. Coercing to False
     # here would answer the policy question inside the tool and pin every
     # dispatch to the durable pair thread.
-    assert json.loads(agent_chat_send(persona_id="qa", message="hi"))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
     assert seen["new_session"] is None and seen["session_id"] is None
     # new_session=True forwarded; session stays None so the handler mints via the
     # chokepoint (one minting authority), not a tool-side mint.
-    assert json.loads(agent_chat_send(persona_id="qa", message="hi", new_session=True))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="hi", new_session=True))["ok"]
     assert seen["new_session"] is True and seen["session_id"] is None
     # Explicit False is a real answer of its own: continue the durable thread.
-    assert json.loads(agent_chat_send(persona_id="qa", message="hi", new_session=False))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="hi", new_session=False))["ok"]
     assert seen["new_session"] is False and seen["session_id"] is None
 
 
@@ -424,7 +425,7 @@ def test_registry_handler_does_not_default_new_session_to_false(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     entry = registry.get_entry("agent_chat_send")
-    assert json.loads(entry.handler({"persona_id": "qa", "message": "hi"}))["ok"]
+    assert json.loads(entry.handler({"target": "qa", "message": "hi"}))["ok"]
     assert seen["new_session"] is None
 
 
@@ -439,7 +440,7 @@ def test_string_boolean_new_session_is_not_inverted(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(agent_chat_send(persona_id="qa", message="hi", new_session="false"))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="hi", new_session="false"))["ok"]
     assert seen["new_session"] is False
 
 
@@ -456,14 +457,14 @@ def test_title_names_the_thread_this_dispatch_opens(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     assert json.loads(
-        agent_chat_send(persona_id="qa", message="triage this", title="Flaky login triage")
+        agent_chat_send(target="qa", message="triage this", title="Flaky login triage")
     )["ok"]
     assert seen["title"] == "Flaky login triage"
     # No title → None forwarded, never a placeholder like "Agent relay to qa",
     # which would name every dispatch thread after the plumbing.
-    assert json.loads(agent_chat_send(persona_id="qa", message="triage this"))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="triage this"))["ok"]
     assert seen["title"] is None
-    assert json.loads(agent_chat_send(persona_id="qa", message="triage this", title="   "))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="triage this", title="   "))["ok"]
     assert seen["title"] is None
 
 
@@ -488,7 +489,7 @@ def test_session_established_lineage_is_returned_to_the_caller(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(persona_id="qa", message="hi"))
+    data = json.loads(agent_chat_send(target="qa", message="hi"))
     assert data["session_established"] == {
         "fresh": True,
         "reason": "policy_new_per_dispatch",
@@ -505,7 +506,7 @@ def test_result_stays_compact_when_the_handler_reports_no_lineage(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert "session_established" not in json.loads(agent_chat_send(persona_id="qa", message="hi"))
+    assert "session_established" not in json.loads(agent_chat_send(target="qa", message="hi"))
 
 
 def test_new_session_with_explicit_session_is_a_typed_refusal(monkeypatch):
@@ -515,7 +516,7 @@ def test_new_session_with_explicit_session_is_a_typed_refusal(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     data = json.loads(
         agent_chat_send(
-            persona_id="qa",
+            target="qa",
             message="hi",
             new_session=True,
             session_id="persona_chat_personainst_qa_abc",
@@ -542,12 +543,12 @@ def test_clarify_token_is_offered_and_forwarded_verbatim(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     assert json.loads(
-        agent_chat_send(persona_id="qa", message="launcher", clarify_token="clarify-9f2c4ab17d03")
+        agent_chat_send(target="qa", message="launcher", clarify_token="clarify-9f2c4ab17d03")
     )["ok"]
     assert seen["clarify_token"] == "clarify-9f2c4ab17d03"
     # An omitted token reaches the handler as None, never as an empty string a
     # store lookup would have to special-case.
-    assert json.loads(agent_chat_send(persona_id="qa", message="hi"))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
     assert seen["clarify_token"] is None
 
 
@@ -564,7 +565,7 @@ def test_the_registry_handler_passes_the_clarify_token_through(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     entry = registry.get_entry("agent_chat_send")
     entry.handler(
-        {"persona_id": "qa", "message": "launcher", "clarify_token": "clarify-abcdef123456"}
+        {"target": "qa", "message": "launcher", "clarify_token": "clarify-abcdef123456"}
     )
     assert seen["clarify_token"] == "clarify-abcdef123456"
 
@@ -581,7 +582,7 @@ def test_clarify_token_with_new_session_is_a_typed_refusal(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     data = json.loads(
         agent_chat_send(
-            persona_id="qa",
+            target="qa",
             message="launcher",
             new_session=True,
             clarify_token="clarify-9f2c4ab17d03",
@@ -614,7 +615,7 @@ def test_clarify_binding_is_returned_to_the_answering_agent(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(persona_id="qa", message="launcher"))
+    data = json.loads(agent_chat_send(target="qa", message="launcher"))
     assert data["clarify_binding"]["bound_via"] == "clarify_token"
     assert (
         data["clarify_binding"]["overrode_session_id"]
@@ -627,7 +628,7 @@ def test_clarify_binding_is_returned_to_the_answering_agent(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", quiet_handler)
-    assert "clarify_binding" not in json.loads(agent_chat_send(persona_id="qa", message="hi"))
+    assert "clarify_binding" not in json.loads(agent_chat_send(target="qa", message="hi"))
 
 
 def test_threads_lists_default_thread_without_minting_for_never_chatted(isolate_agent_runtime_root):
@@ -759,11 +760,11 @@ def test_send_forwards_a_personainst_handle_as_the_target_instance(monkeypatch):
 
     PersonaInstanceStore().add_instance(persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
 
-    assert json.loads(agent_chat_send(persona_id="personainst_qa_agent_2", message="hi"))["ok"]
+    assert json.loads(agent_chat_send(target="personainst_qa_agent_2", message="hi"))["ok"]
     assert seen["persona_id"] == "personainst_qa_agent_2"
     assert seen["persona_instance_id"] == "personainst_qa_agent_2"
 
-    assert json.loads(agent_chat_send(persona_id="qa", message="hi"))["ok"]
+    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
     assert seen["persona_id"] == "qa"
     assert seen["persona_instance_id"] is None
 
@@ -912,8 +913,19 @@ def _seed_persona_chat(persona_id: str, turns, *, persona_instance_id=None):
 # ── S2b: @install/ on the two read tools, and the clarify wall (R-IP10) ─────
 
 
+FAR_MACHINE = "mach_farmac0001"
+
+
+def _far(instance="dev", machine=FAR_MACHINE):
+    """An agent's address on the paired machine, in this install's namespace."""
+
+    from agent_runtime.address import Kind, here
+
+    return f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:{instance}"
+
+
 def _paired(tmp_path, monkeypatch, install_id="inst_mac", name="mac"):
-    """One usable peer, and every tool pointed at THIS test's store root."""
+    """One usable peer on another machine, and every tool pointed at THIS test's store root."""
 
     from agent_runtime.gateway_peers import record_peer
 
@@ -923,7 +935,7 @@ def _paired(tmp_path, monkeypatch, install_id="inst_mac", name="mac"):
         secret="a" * 64,
         display_name=name,
         endpoints=[{"host": "10.0.0.4", "port": 9000}],
-        cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"]
+        cert_fingerprint="ab" * 32, machine_id=FAR_MACHINE,
     )
     monkeypatch.setattr(
         "agent_runtime.gateway_targets.peer_store_root", lambda: tmp_path
@@ -963,7 +975,7 @@ def test_a_far_clarify_token_is_refused_as_not_portable_and_names_the_session_ro
 
     answer = json.loads(
         agent_chat_send(
-            persona_id="@mac/dev",
+            target=_far(),
             message="here is the answer",
             clarify_token="clarify_abc123",
             wait=False,
@@ -977,7 +989,7 @@ def test_a_far_clarify_token_is_refused_as_not_portable_and_names_the_session_ro
     assert "Their thread" in answer["error"]
 
 
-def test_wait_true_to_an_install_qualified_target_stays_refused_remote_requires_detached(
+def test_wait_true_to_an_agent_on_a_paired_machine_stays_refused_remote_requires_detached(
     tmp_path, monkeypatch
 ):
     """Unchanged by S2b, and asserted here so the read verbs landing beside it
@@ -991,7 +1003,7 @@ def test_wait_true_to_an_install_qualified_target_stays_refused_remote_requires_
 
     answer = json.loads(
         agent_chat_send(
-            persona_id="@mac/dev",
+            target=_far(),
             message="hello",
             requested_by_session="persona_chat_me_0123456789ab",
         )
@@ -1028,7 +1040,7 @@ def test_agent_chat_open_on_a_far_thread_reads_through_peer_thread_read(
 
     answer = json.loads(
         agent_chat_open(
-            persona_id="@mac/dev",
+            persona_id=_far(),
             session_id="persona_chat_personainst_dev_0123456789ab",
         )
     )
@@ -1046,9 +1058,8 @@ def test_agent_chat_open_on_a_far_thread_reads_through_peer_thread_read(
     ]
     assert answer["ok"] is True
     assert answer["install"] == {"install_id": "inst_mac", "display_name": "mac"}
-    # Spelled the way the grammar accepts, so the answer names an address the
-    # caller could use again rather than a bare id that would resolve locally.
-    assert answer["target_persona"] == "@mac/dev"
+    # The address the caller named, never a bare id that would resolve locally.
+    assert answer["target_persona"] == _far()
 
 
 def test_a_far_open_without_a_session_id_is_refused_and_says_where_to_get_one(
@@ -1063,7 +1074,7 @@ def test_a_far_open_without_a_session_id_is_refused_and_says_where_to_get_one(
     _paired(tmp_path, monkeypatch)
     calls = _answered(monkeypatch, {"result": {}})
 
-    answer = json.loads(agent_chat_open(persona_id="@mac/dev"))
+    answer = json.loads(agent_chat_open(persona_id=_far()))
 
     assert answer["error_kind"] == "remote_session_required"
     assert "Their thread" in answer["error"]
@@ -1082,7 +1093,7 @@ def test_a_far_read_refusal_travels_with_its_own_reason(tmp_path, monkeypatch):
     )
 
     answer = json.loads(
-        agent_chat_open(persona_id="@mac/dev", session_id="persona_chat_x_0123456789ab")
+        agent_chat_open(persona_id=_far(), session_id="persona_chat_x_0123456789ab")
     )
 
     assert answer["ok"] is False
@@ -1096,10 +1107,21 @@ def test_an_unknown_install_is_refused_before_any_dial(tmp_path, monkeypatch):
     calls = _answered(monkeypatch, {"result": {}})
 
     answer = json.loads(
-        agent_chat_open(persona_id="@nowhere/dev", session_id="persona_chat_x_0123456789ab")
+        agent_chat_open(persona_id=_far(machine="mach_nowhere"), session_id="persona_chat_x_0123456789ab")
     )
 
-    assert answer["error_kind"] == "unknown_peer_install"
+    assert answer["error_kind"] == "machine_not_paired"
+    assert calls == []
+
+
+def test_a_log_path_is_only_for_an_agent_on_this_machine(tmp_path, monkeypatch):
+    from tools.agent_chat_tool import agent_chat_log_path
+
+    _paired(tmp_path, monkeypatch)
+    calls = _answered(monkeypatch, {"result": {}})
+
+    assert json.loads(agent_chat_log_path(persona_id=_far()))["error_kind"] == "remote_log_unavailable"
+    assert json.loads(agent_chat_log_path(persona_id="@mac/dev"))["error_kind"] == "not_an_address"
     assert calls == []
 
 
@@ -1180,11 +1202,7 @@ def test_the_directory_and_the_resolver_agree_on_which_installs_exist(
         revoke_peer,
         usable_peers,
     )
-    from agent_runtime.gateway_targets import (
-        TargetRefusal,
-        parse_install_target,
-        resolve_install_target,
-    )
+    from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
     from tools.agent_chat_tool import agent_chat_installs
 
     _paired(tmp_path, monkeypatch)
@@ -1197,11 +1215,9 @@ def test_the_directory_and_the_resolver_agree_on_which_installs_exist(
 
     assert listed == [peer.record.peer_install_id for peer in usable_peers(tmp_path)]
     for record in list_peers(tmp_path):
-        outcome = resolve_install_target(
-            tmp_path, parse_install_target(f"@{record.peer_install_id}/dev")
-        )
+        outcome = resolve_install_ref(tmp_path, record.peer_install_id)
         if record.peer_install_id in listed:
-            assert outcome.install_id == record.peer_install_id
+            assert outcome.peer_install_id == record.peer_install_id
         else:
             assert isinstance(outcome, TargetRefusal), record.peer_install_id
 
@@ -1222,7 +1238,7 @@ def test_the_inline_relay_runs_through_the_mission_chat_door(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+    data = json.loads(agent_chat_send(target="dev", message="hi"))
 
     assert data["ok"] is True
     assert data["reply"] == "through the door"
@@ -1232,7 +1248,7 @@ def test_an_unbound_door_is_a_typed_refusal_not_a_silent_no_op(monkeypatch):
     from agent_runtime import mission_chat_door
 
     monkeypatch.setattr(mission_chat_door, "_turn", None)
-    data = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+    data = json.loads(agent_chat_send(target="dev", message="hi"))
 
     assert data["ok"] is False
     assert data["error_kind"] == "mission_chat_door_unbound"

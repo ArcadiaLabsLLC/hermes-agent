@@ -32,17 +32,18 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
     if str(machine or "").strip():
         return machine_threads(machine, persona_id=persona_id)
 
-    from agent_runtime.gateway_targets import is_install_qualified
+    # A filter goes through the one route: an address on a paired machine lists that machine's cached row, a
+    # malformed or foreign one (``@x/y`` included) refuses, and only a here address or a bare name filters here.
+    from agent_runtime.agent_request_route import PeerTarget, RouteRefusal, route
 
-    # The machine is a parameter, never part of the name: an ``@install/…`` filter would otherwise reach the
-    # local resolver and list agents on THIS machine under a name meaning another.
-    # MUTATION: drop this refusal and test_a_call_naming_no_machine_lists_no_far_agent reddens.
-    if is_install_qualified(persona_id):
-        return refusal_json(
-            f"{persona_id!r} puts a machine in the name. Name the machine in machine= "
-            "(agent_chat_installs lists your paired machines) and the agent in persona_id.",
-            error_kind="machine_in_name",
-        )
+    if str(persona_id or "").strip():
+        routed = route(persona_id)
+        # MUTATION: skip this refusal and test_a_call_naming_no_machine_lists_no_far_agent reddens.
+        if isinstance(routed, RouteRefusal):
+            return refusal_json(routed.message, error_kind=routed.reason)
+        if isinstance(routed, PeerTarget):
+            return machine_threads(routed.install_id, persona_id=routed.target)
+        persona_id = routed.name
 
     from agent_runtime import workspace_scope
     from agent_runtime.persona_assignments import (
@@ -243,17 +244,17 @@ def agent_chat_open(*, persona_id, session_id=None, limit=20, requested_by_sessi
 
     from agent_runtime.peer_directory import read_chat_lane_tail
 
-    # S2b (R-S2-12). SYNTAX first, before anything looks at the target, for
-    # ``agent_chat_send``'s reason: an ``@install/target`` that will not parse
-    # must refuse rather than fall through to the local lane, because falling
-    # through would read a thread on THIS machine when the caller named another.
-    # ``None`` is the ordinary case and means local — a property of the parser
-    # rather than a default.
-    remote = _remote_thread_read(
-        persona_id, session_id=session_id, limit=limit
-    )
-    if remote is not None:
-        return remote
+    # The one route, before anything looks at the target: an address on a paired machine reads there, a
+    # malformed or foreign one refuses, and only a here address or a bare name reads this machine's lane.
+    from agent_runtime.agent_request_route import PeerTarget, RouteRefusal, route
+
+    routed = route(persona_id)
+    if isinstance(routed, RouteRefusal):
+        extra = {"candidates": list(routed.candidates)} if routed.candidates else {}
+        return refusal_json(routed.message, error_kind=routed.reason, target_persona=persona_id, **extra)
+    if isinstance(routed, PeerTarget):
+        return _remote_thread_read(routed, session_id=session_id, limit=limit)
+    persona_id = routed.name
 
     # ONE implementation, two doors: this body and ``peer.thread.read`` both
     # call ``read_chat_lane_tail``. The lane guard is what stands between
@@ -302,8 +303,20 @@ def agent_chat_log_path(
     from agent_runtime.chat_live_log.backfill import chat_live_log_stats
     from agent_runtime.chat_live_log.writes import ensure_chat_live_log
 
+    # A log file is on this machine only: an address routes here or refuses (a paired machine's agent included).
+    from agent_runtime.agent_request_route import PeerTarget, RouteRefusal, route
+
+    routed = route(persona_id)
+    if isinstance(routed, RouteRefusal):
+        return refusal_json(routed.message, error_kind=routed.reason, target_persona=persona_id)
+    if isinstance(routed, PeerTarget):
+        return refusal_json(
+            f"{persona_id} is on another machine; its log file is not on this one. Read the thread with "
+            "agent_chat_open and its session_id instead.",
+            error_kind="remote_log_unavailable", target_persona=persona_id,
+        )
     target, refusal = resolve_chat_lane_target(
-        persona_id, requested_by_session=requested_by_session, verb="agent_chat_log_path"
+        routed.name, requested_by_session=requested_by_session, verb="agent_chat_log_path"
     )
     if refusal is not None:
         return refusal

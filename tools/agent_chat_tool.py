@@ -129,7 +129,7 @@ registry.register(
     toolset="agent_chat",
     schema=AGENT_CHAT_SEND_SCHEMA,
     handler=lambda args, **kw: agent_chat_send(
-        persona_id=args.get("persona_id"),
+        target=args.get("target"),
         message=args.get("message"),
         session_id=args.get("session_id"),
         clarify_token=args.get("clarify_token"),

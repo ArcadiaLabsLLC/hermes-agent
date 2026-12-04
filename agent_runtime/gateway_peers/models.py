@@ -499,10 +499,9 @@ class UsablePeer:
 
     record: PeerRecord
     cache: PeerCacheRow | None
-    #: How this peer must be SPELLED in an ``@install/target`` to resolve: the
-    #: display name when it is unique among usable peers, otherwise the install
-    #: id. The line an operator reads is therefore always an address a send
-    #: would accept, rather than a name the resolver would refuse as ambiguous.
+    #: How this peer is named to resolve: the display name when it is unique
+    #: among usable peers, otherwise the install id, so the line an operator
+    #: reads is never a name the resolver would refuse as ambiguous.
     ref: str
 
     @property

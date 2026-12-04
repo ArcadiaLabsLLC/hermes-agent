@@ -303,14 +303,9 @@ def test_revoked_you_makes_the_next_send_refuse_deterministically_before_any_dia
 
     from agent_runtime import serve_socket
     from agent_runtime.gateway_peers.models import REASON_PEER_REVOKED_YOU
-    from agent_runtime.gateway_targets import (
-        TargetRefusal,
-        parse_install_target,
-        resolve_install_target,
-    )
+    from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
 
-    parsed = parse_install_target("@workstation/dev")
-    assert resolve_install_target(paired, parsed).install_id == PEER_A
+    assert resolve_install_ref(paired, "workstation").peer_install_id == PEER_A
 
     apply_peer_announce(paired, PEER_A, {"revoked_you": True})
 
@@ -322,7 +317,7 @@ def test_revoked_you_makes_the_next_send_refuse_deterministically_before_any_dia
         ),
     )
 
-    refusal = resolve_install_target(paired, parsed)
+    refusal = resolve_install_ref(paired, "workstation")
     assert isinstance(refusal, TargetRefusal)
     assert refusal.reason == REASON_PEER_REVOKED_YOU
     # The operator is told WHICH machine's decision this was, because no amount

@@ -92,7 +92,7 @@ def relay_runtime(tmp_path, monkeypatch):
 def _send(target, **kwargs):
     return json.loads(
         registry.get_entry("agent_chat_send").handler({
-            "persona_id": target,
+            "target": target,
             "message": "Please acknowledge",
             "wait": True,
             **kwargs,
@@ -157,7 +157,7 @@ def test_inline_head_scope_keeps_target_and_relay_refusals(relay_runtime, monkey
     }
     with _sender_scope("sender_a", homes):
         unknown = _send("not_a_runtime_persona")
-        assert not unknown["ok"] and unknown["error_kind"] == "unsupported_persona"
+        assert not unknown["ok"] and unknown["error_kind"] == "not_here"
         ambiguous = _send("dev")
         assert not ambiguous["ok"] and ambiguous["error_kind"] == "ambiguous_target"
         assert {row["persona_instance_id"] for row in ambiguous["candidates"]} == {

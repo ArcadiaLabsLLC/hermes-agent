@@ -97,7 +97,7 @@ def queued(monkeypatch):
 
 def _send(**overrides):
     payload = {
-        "persona_id": "dev",
+        "target": "dev",
         "message": "Run the full launcher suite and report failures.",
         "wait": False,
         "requested_by_session": SENDER_ROOT,
@@ -121,7 +121,7 @@ def test_a_send_to_the_senders_own_instance_is_refused_and_never_queued(store_ho
 
     token = RELAY_CHAIN.set(("personainst_dev",))
     try:
-        result = _send(persona_id="@personainst_dev")
+        result = _send(target="@personainst_dev")
     finally:
         RELAY_CHAIN.reset(token)
 
@@ -177,7 +177,7 @@ def test_wait_true_is_unchanged_and_never_touches_the_store(store_home, monkeypa
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    result = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+    result = json.loads(agent_chat_send(target="dev", message="hi"))
 
     assert result["ok"] is True
     assert result["reply"] == "ack"
@@ -362,7 +362,7 @@ def test_an_exhausted_chain_budget_still_fast_fails_a_WAITING_send(store_home):
 
     deadline_token = RELAY_DEADLINE.set(time.time() + 1.0)
     try:
-        result = json.loads(agent_chat_send(persona_id="dev", message="hi"))
+        result = json.loads(agent_chat_send(target="dev", message="hi"))
     finally:
         RELAY_DEADLINE.reset(deadline_token)
 
@@ -1113,7 +1113,7 @@ def test_an_inline_send_inside_a_run_is_detached_not_waited_on(store_home, deliv
     monkeypatch.setattr(send_module, "_inside_agent_run", lambda: True)
     token = RELAY_PARENT_TURN.set("turn-parent-1")
     try:
-        result = json.loads(agent_chat_send(persona_id="dev", message="hi", requested_by_session=SENDER_ROOT))
+        result = json.loads(agent_chat_send(target="dev", message="hi", requested_by_session=SENDER_ROOT))
     finally:
         RELAY_PARENT_TURN.reset(token)
 
@@ -1136,7 +1136,7 @@ def test_an_inline_send_inside_a_run_is_detached_not_waited_on(store_home, deliv
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", inline)
     monkeypatch.setattr(send_module, "_inside_agent_run", lambda: False)
-    result = json.loads(agent_chat_send(persona_id="dev", message="hi", requested_by_session=SENDER_ROOT))
+    result = json.loads(agent_chat_send(target="dev", message="hi", requested_by_session=SENDER_ROOT))
     assert result["reply"] == "ack" and "dispatched" not in result
     assert seen == ["dev"]
 
@@ -1169,7 +1169,7 @@ def test_the_run_lock_itself_is_what_detaches_the_send(store_home, deliverable_l
 
     def tool_thread():  # the tool runs on a worker thread, never the run's own
         outcome["result"] = json.loads(
-            agent_chat_send(persona_id="dev", message="hi", requested_by_session=SENDER_ROOT)
+            agent_chat_send(target="dev", message="hi", requested_by_session=SENDER_ROOT)
         )
 
     sender = threading.Thread(target=sender_run, daemon=True)
@@ -1198,7 +1198,7 @@ def test_an_auto_detached_send_that_cannot_deliver_names_the_turn_not_wait_true(
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", _never_called)
     monkeypatch.setattr(send_module, "_inside_agent_run", lambda: True)
 
-    result = json.loads(agent_chat_send(persona_id="dev", message="hi"))  # no session to deliver into
+    result = json.loads(agent_chat_send(target="dev", message="hi"))  # no session to deliver into
 
     assert result["ok"] is False
     assert result["error_kind"] == "inline_relay_unavailable"

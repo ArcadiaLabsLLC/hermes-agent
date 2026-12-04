@@ -23,10 +23,10 @@ LAYERED_ROOTS, so the constants are for the reader.
       query.py       lanes    harness_query: the in-turn door onto agent_runtime.harness_query (HQ1)
 
     entry point                                   opens
-    agent_chat_send                               send -> detached (wait=false) -> lane
+    agent_chat_send                               send -> route -> detached (wait=false) -> lane
     agent_chat_dispatches                         detached -> lane
     agent_chat_threads                            threads -> remote (machine=, cached) -> lane
-    agent_chat_open                               threads -> remote (@install/) -> lane
+    agent_chat_open                               threads -> route -> remote (paired address) -> lane
     agent_chat_installs                           remote -> lane
     agent_chat_log_path                           threads -> lane
     harness_query                                 query -> agent_runtime.harness_query

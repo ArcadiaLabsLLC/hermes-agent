@@ -211,7 +211,7 @@ def test_agent_chat_send_tool_surfaces_ambiguous_target_with_candidates(tmp_path
     _seed_two_instances(monkeypatch, tmp_path)
     from tools import agent_chat_tool
 
-    raw = agent_chat_tool.agent_chat_send(persona_id="dev", message="briefing for dev")
+    raw = agent_chat_tool.agent_chat_send(target="dev", message="briefing for dev")
     result = json.loads(raw)
     assert result["ok"] is False
     assert result["error_kind"] == "ambiguous_target"

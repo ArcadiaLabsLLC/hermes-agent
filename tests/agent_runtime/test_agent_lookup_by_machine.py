@@ -101,7 +101,8 @@ def test_a_named_paired_machine_lists_its_cached_agents_with_their_addresses_and
         assert row["address"] == _far_address()
         assert address.parse(row["address"]).get(address.Kind.MACHINE) == FAR_MACHINE
         assert row["here"] is False
-        assert row["handle"] == f"@mac/{HANDLE}"  # what agent_chat_send takes today
+        # The address is what a send names: a far row has no bare handle that would resolve here.
+        assert "handle" not in row
         assert row["machine"] == {
             "machine_id": FAR_MACHINE,
             "install_id": "inst_mac",
@@ -112,7 +113,7 @@ def test_a_named_paired_machine_lists_its_cached_agents_with_their_addresses_and
 
 
 def test_a_call_naming_no_machine_lists_no_far_agent(tmp_path, monkeypatch):
-    """KILLING MUTATION (seen red): drop the ``machine_in_name`` refusal in ``agent_chat_threads``."""
+    """KILLING MUTATION (seen red): skip the route's refusal in ``agent_chat_threads``' filter."""
 
     _pair(tmp_path, monkeypatch)
     _dials(monkeypatch, [_row()])
@@ -128,7 +129,10 @@ def test_a_call_naming_no_machine_lists_no_far_agent(tmp_path, monkeypatch):
 
     named_in_the_name = json.loads(agent_chat_threads(persona_id=f"@mac/{HANDLE}"))
     assert named_in_the_name["ok"] is False
-    assert named_in_the_name["error_kind"] == "machine_in_name"
+    assert named_in_the_name["error_kind"] == "not_an_address"
+
+    by_address = json.loads(agent_chat_threads(persona_id=_far_address()))
+    assert [row["address"] for row in by_address["threads"]] == [_far_address()]
 
 
 @pytest.mark.parametrize(

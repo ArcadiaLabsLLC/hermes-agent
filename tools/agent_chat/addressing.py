@@ -19,13 +19,16 @@ background delivery refused ``unknown persona QA_Agent_A``, after the sender had
   rewritten to that instance's handle;
 - two or more → refused ``ambiguous_target`` (the word and candidate shape
   :mod:`agent_runtime.target_policy` owns) with the candidates' handles;
-- none → refused ``unsupported_persona`` listing the addressable handles — except an id-shaped target
+- none → refused ``not_here`` listing the addressable handles (a bare name never reaches a paired
+  machine, owner 2026-12-04) — except an id-shaped target
   when NO teammate is addressable (a bare home has no roster to judge it by; the handler decides).
 """
 
 from __future__ import annotations
 
 from types import SimpleNamespace
+
+from agent_runtime.agent_request_route import REASON_NOT_HERE
 
 from .lane import _instance_handle, refusal_json
 
@@ -101,7 +104,9 @@ def resolve_send_target(persona_id: str, *, requested_by_session=None) -> tuple[
     if not roster and safe_assignment_token(persona_id) == persona_id:
         # No roster to judge an id-shaped target against (a bare home): the handler's own check decides.
         return persona_id, None
-    return persona_id, _no_teammate(persona_id, roster, None)
+    # A bare name never falls through to a paired machine (owner 2026-12-04): not here is the answer.
+    # MUTATION: answer ``unsupported_persona`` here and test_a_bare_unknown_name_is_not_here_and_reaches_no_peer reddens.
+    return persona_id, _no_teammate(persona_id, roster, None, error_kind=REASON_NOT_HERE)
 
 
 def admit_send(
@@ -189,12 +194,16 @@ def _unreachable_handle(handle: str) -> str | None:
 _PROFILE_CHANNEL = "personainst_profile_"
 
 
-def _no_teammate(persona_id: str, roster, why: str | None) -> str:
+def _no_teammate(persona_id: str, roster, why: str | None, *, error_kind: str = "unsupported_persona") -> str:
     listed = [{"handle": instance.id, "display_name": getattr(instance, "display_name", None) or instance.id}
               for instance in roster][:_LISTED]
     reason = f" ({why})" if why else ""
+    where = " on this machine" if error_kind == REASON_NOT_HERE else ""
+    elsewhere = (" An agent on a paired machine is reached only by its address (agent_chat_threads(machine=…))."
+                 if error_kind == REASON_NOT_HERE else "")
     return refusal_json(
-        f"no teammate is addressed as {persona_id!r}{reason}; send to a persona id or one of these handles: "
-        + (", ".join(f"{row['handle']} ({row['display_name']})" for row in listed) or "none are addressable"),
-        error_kind="unsupported_persona", target_persona=persona_id, addressable=listed,
+        f"no teammate is addressed as {persona_id!r}{where}{reason}; send to a persona id or one of these handles: "
+        + (", ".join(f"{row['handle']} ({row['display_name']})" for row in listed) or "none are addressable")
+        + "." + elsewhere,
+        error_kind=error_kind, target_persona=persona_id, addressable=listed,
     )

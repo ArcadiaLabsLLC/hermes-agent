@@ -93,7 +93,12 @@ DECLARED_TOOL_COUNT = 36
 # clarify, read_file, search_files, session_search, skill_manage, terminal, web_search), re-measured: 7323 -> 7359.
 # RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES (2026-12-04):
 # ``agent_chat_threads`` takes ``machine`` (a paired machine's cached agents), re-measured: 7359 -> 7399.
-DECLARED_TOKEN_ESTIMATE = 7399
+# RT-FU-AN-AGENT-REQUEST-REACHES-ITS-TARGET-BY-ONE-ROUTE-FROM-THE-ADDRESS (2026-12-04): ``agent_chat_send``'s
+# ``persona_id`` becomes ``target`` (an address or a local name), its lead sentences shorter, re-measured: 7399 -> 7393.
+# The rule for this pin (owner 2026-12-04, "depends if its a necessary feature i authorize it may raise otherwise
+# ideally it should try to shrink"): it rises only for a feature the owner authorized that needs the tokens; every
+# other change tries to shrink it.
+DECLARED_TOKEN_ESTIMATE = 7393
 MISSION_PERSONAS = ("neko_supervisor", "dev", "backend_dev", "qa")
 
 
