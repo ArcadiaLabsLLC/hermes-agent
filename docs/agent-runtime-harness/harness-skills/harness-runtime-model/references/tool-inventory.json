@@ -383,7 +383,7 @@
   "counts": {
     "tools": 36,
     "toolsets": 17,
-    "token_estimate": 7402
+    "token_estimate": 7399
   },
   "cli_only_verbs": [
     "persona instance open-chat",

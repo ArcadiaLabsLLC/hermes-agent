@@ -91,7 +91,9 @@ DECLARED_TOOL_COUNT = 36
 # RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE (2026-11-20): ``agent_add_instance``'s schema joins, re-measured: 7191 -> 7323.
 # Upstream v0.23.6 (2026-12-03 release merge): upstream rewrote eight kept tools' schemas (browser_exec,
 # clarify, read_file, search_files, session_search, skill_manage, terminal, web_search), re-measured: 7323 -> 7359.
-DECLARED_TOKEN_ESTIMATE = 7359
+# RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES (2026-12-04):
+# ``agent_chat_threads`` takes ``machine`` (a paired machine's cached agents), re-measured: 7359 -> 7399.
+DECLARED_TOKEN_ESTIMATE = 7399
 MISSION_PERSONAS = ("neko_supervisor", "dev", "backend_dev", "qa")
 
 
