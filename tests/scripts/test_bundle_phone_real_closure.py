@@ -43,11 +43,15 @@ pytestmark = pytest.mark.timeout(280)
 #: Killing mutation: drop ``recovery`` from ``bundled-phone.yaml``'s ``forced_modules`` -> 375 > 374, red.
 #: 375 -> 374 (RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS): the phone file tools ship
 #: through the embedded entry, and with them ``tools.patch_parser``, which ``generated_tree_teach`` imports lazily.
+#: Hermes v0.23.6 merge (owner 2026-12-03: never raised): its new pydantic / aiohttp / rich imports, pins and spawn
+#: sites were cut out of the phone path (profile switches, placeholders, spawn stand-ins). 374 -> 355: the Webapp's
+#: browser credential, its socket grants and listener switched off, which had forced the whole web server in.
+#: 22 -> 21: tools.plugin_guard's spawn site left the tree. ``browser`` counts upstream's ``browser.*`` package.
 CEILING = {
     "browser": 9,
-    "lazy_unshipped": 374,
+    "lazy_unshipped": 355,
     "pinned": 2,
-    "subprocess_call": 22,
+    "subprocess_call": 21,
 }
 
 

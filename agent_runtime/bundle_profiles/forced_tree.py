@@ -15,6 +15,12 @@ and the embedded entry (``EmbeddedServe.start``) appends ``phone_forced/tools`` 
 ``phone_forced/plugins`` to ``tools.__path__`` / ``plugins.__path__``. An import of a forced
 module resolves; no scan walks ``__path__``, so none reaches it. Upstream is untouched.
 
+Upstream v0.23.6 replaced the tool scan with a list (``tools.registry._TOOL_MODULES``), which
+imports each name whatever the tree holds: on a phone it would import the forced tree's tools
+(the terminal tool, the code runner, the browser tools …) and register them. So the mount first
+narrows that list to the tool modules ``app/`` ships (:func:`app_tool_modules`), before anything
+imports ``model_tools``, which runs the discovery.
+
 A forced module goes to the sibling tree when it lies under a scanned package with no KEPT
 package between (:func:`sibling_modules`): then appending to the scanned package's
 ``__path__`` is enough to resolve it (a regular sub-package found there carries its own
@@ -31,7 +37,8 @@ from typing import Iterable
 
 __layer__ = "policy"
 
-__all__ = ["FORCED_TREE_DIR", "SCANNED_PACKAGES", "forced_tree_root", "mount_forced_tree", "sibling_modules"]
+__all__ = ["FORCED_TREE_DIR", "SCANNED_PACKAGES", "app_tool_modules", "forced_tree_root", "mount_forced_tree",
+           "sibling_modules"]
 
 #: The sibling root's directory name, beside the bundle's ``app/``.
 FORCED_TREE_DIR = "phone_forced"
@@ -58,6 +65,18 @@ def forced_tree_root(app_root: Path) -> Path:
     return Path(app_root).parent / FORCED_TREE_DIR
 
 
+def app_tool_modules(names: Iterable[str], app_root: Path) -> tuple[str, ...]:
+    """The tool modules among *names* whose source ``app_root`` ships (``<app_root>/tools/x.py`` or the
+    package ``x/__init__.py``), in their order. Read from the files, never by import: a forced or absent
+    tool is not imported to learn it is not there."""
+
+    def ships(module: str) -> bool:
+        path = Path(app_root).joinpath(*module.split("."))
+        return path.with_suffix(".py").is_file() or (path / "__init__.py").is_file()
+
+    return tuple(name for name in names if ships(name))
+
+
 def mount_forced_tree(app_root: Path | None = None) -> list[str]:
     """Append the sibling tree's scanned-package directories to those packages' ``__path__``.
 
@@ -71,6 +90,9 @@ def mount_forced_tree(app_root: Path | None = None) -> list[str]:
     mounted: list[str] = []
     if not root.is_dir():
         return mounted
+    if (Path(app_root) / "tools" / "registry.py").is_file():  # a tree without upstream's registry has no list
+        registry = importlib.import_module("tools.registry")
+        registry._TOOL_MODULES = app_tool_modules(registry._TOOL_MODULES, app_root)
     for name in SCANNED_PACKAGES:
         directory = root / name
         if not directory.is_dir():

@@ -133,12 +133,26 @@ FACADE_TABLES = {
 FACADES_NOT_READ = {
     "hermes_cli.main": "the old updaters' frozen surface: only an installed updater reads it, from outside "
                        "the bundle, and importing hermes_cli.main to read the table loads the whole CLI",
-    "persistence.sqlite": "upstream v0.23.6's backend facade has no name table: every public name is defined in "
-                          "persistence.sqlite._backend, and the first access imports every PUBLIC module under "
-                          "the package by a directory scan the walk cannot follow; a profile switches off only "
-                          "private persistence.sqlite modules (bundled-phone: admin._lost_and_found), which "
-                          "the scan skips",
 }
+
+#: PEP 562 facades with no name table: the first access to a public name imports every PUBLIC module under
+#: the package (no dotted part below it starts with ``_``), found by a directory scan on disk. The walk
+#: follows the same scan over its index (:func:`scanned_modules`) as lazy edges: the scan runs on the first
+#: name access, never at import. Upstream v0.23.6's ``persistence.sqlite`` registers each repository
+#: (``conversation.sessions``, …) only in that scan; a wheel staged from the static closure left them out
+#: and every phone turn failed on ``'SQLiteStore' object has no attribute 'sessions'``. A profile switches
+#: off only private ``persistence.sqlite`` modules (bundled-phone: ``admin._lost_and_found``), which the
+#: scan skips.
+SCANNED_FACADES = frozenset({"persistence.sqlite"})
+
+
+def scanned_modules(facade: str, index: dict[str, Path]) -> tuple[str, ...]:
+    """The modules a :data:`SCANNED_FACADES` facade's directory scan imports, read from the walk's index."""
+    if facade not in SCANNED_FACADES:
+        return ()
+    prefix = facade + "."
+    return tuple(sorted(m for m, path in index.items() if m.startswith(prefix) and path.name != "__init__.py"
+                        and not any(part.startswith("_") for part in m[len(prefix):].split("."))))
 
 
 def _facade_target(facade: str, value: str) -> str:
@@ -420,7 +434,8 @@ class Walk:
                     elif package in index and _under(package, pruned) and not _under(module, pruned):
                         self.pinned.add(package)
                     package = package.rpartition(".")[0]
-            dynamic = ((target, False, False, 0) for target in DYNAMIC_IMPORTS.get(module, ()))
+            dynamic = ((target, False, False, 0)
+                       for target in (*DYNAMIC_IMPORTS.get(module, ()), *scanned_modules(module, index)))
             for dotted, eager, guarded, line in (*_imports(path, module, path.name == "__init__.py"), *dynamic):
                 owner = resolve_owner(dotted, index, facades)
                 if owner is None:

@@ -240,6 +240,24 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("speech.synthesis.delivery", "_ffmpeg_run"),
     StandIn("tools.vision_tools_image_prep", "_rasterize_svg_to_png", returns=False),
     StandIn("tui_gateway.server", "_SlashWorker.__init__", answer=_no_slash_commands),
+    # Upstream v0.23.6's new spawn sites in modules the phone keeps. The quick-command shell moved out of
+    # the mixin method above into its own helper; the detach helper, the git runner and the Xcode probe are
+    # new shared helpers; the rest is the update / gateway-migration / systemd machinery a kept module
+    # reaches lazily (update_pause_record, gateway_migrate, the terminal guards). Each fails as iOS's
+    # subprocess does (OSError ENOTSUP) unless its documented no-process answer is named.
+    StandIn("gateway.run_inbound_hooks", "_spawn_exec_shell"),
+    StandIn("hermes_cli._subprocess_compat", "popen_detached"),
+    StandIn("utils.git", "run_git"),
+    StandIn("hermes_platform.resolver.git", "_probe_xcode_select_developer_dir", returns=""),
+    StandIn("gateway.systemd_scope", "_systemd_run_user_scope_available", returns=False),
+    StandIn("gateway.systemd_scope", "list_systemd_user_scope_units", answer=lambda _mod, *_a, **_k: []),
+    StandIn("gateway.systemd_scope", "_stop_systemd_unit", returns=False),
+    StandIn("hermes_cli.plugins_install_scan", "_tracked_bytecode", answer=lambda _mod, *_a, **_k: set()),
+    StandIn("hermes_cli.update_cmd_posix_pause", "_escape_cgroup", returns=False),
+    *_stand("hermes_cli.update_cmd_posix_pause", "_stop_job", "_start_job", "_relaunch_bare"),
+    StandIn("hermes_cli.update_cmd_force_stop", "_kill_scope"),
+    *_stand("hermes_cli.gateway_migrate_backends_host", "_launchctl", "SystemHost.set_linger",
+            "SystemHost._respawn_manual", "SystemHost.spawn_detached"),
 )
 
 

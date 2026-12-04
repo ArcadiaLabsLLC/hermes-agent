@@ -18,6 +18,8 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 * ``"tools.connectors"`` dropped from ``FACADE_TABLES``
   -> ``test_every_facade_is_read_from_its_own_table`` and
   ``test_every_computed_import_facade_is_read_or_named_with_a_reason`` red.
+* ``Walk`` drops ``scanned_modules`` from its dynamic edges
+  -> ``test_a_scanned_facade_keeps_every_public_module_its_scan_imports`` red.
 """
 
 from __future__ import annotations
@@ -268,19 +270,22 @@ def test_every_computed_import_facade_is_read_or_named_with_a_reason():
     not read reds here until it is added to ``FACADE_TABLES`` (or ``FACADES_NOT_READ``, with why)."""
     import ast
 
-    from scripts.bundle_profile_closure import FACADE_TABLES, FACADES_NOT_READ
+    from scripts.bundle_profile_closure import FACADE_TABLES, FACADES_NOT_READ, SCANNED_FACADES
 
     found = set()
     for module, path in module_index().items():
         if module.startswith("tests."):
             continue
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            # Only a module naming ``__getattr__`` can define one: parsing the other ~5,000 took the test past
+            # its per-test timeout on a loaded box (25 s alone, 2026-12-03).
+            tree = ast.parse(text) if "__getattr__" in text else None
         except (SyntaxError, UnicodeDecodeError):
             continue
-        if _computed_import_getattr(tree):
+        if tree is not None and _computed_import_getattr(tree):
             found.add(module)
-    assert found - set(FACADE_TABLES) - set(FACADES_NOT_READ) == set()
+    assert found - set(FACADE_TABLES) - set(FACADES_NOT_READ) - SCANNED_FACADES == set()
     assert "tools.connectors" in found and "pm" in found  # positive control: the walk sees the known facades
 
 
@@ -302,6 +307,37 @@ def test_a_name_imported_through_a_facade_reaches_its_defining_module(tmp_path, 
     assert walk.pinned == {"fac.extras"}  # the name's own module, and not the facade's others
     monkeypatch.setattr(closure, "facade_exports", dict)  # positive control: the old blind spot
     assert Walk(("user",), ("fac.extras", "fac.heavy"), index, tops).pinned == set()
+
+
+def test_a_scanned_facade_keeps_every_public_module_its_scan_imports(tmp_path, monkeypatch):
+    """Upstream v0.23.6's ``persistence.sqlite`` registers its repositories only in the directory scan its
+    ``__getattr__`` runs; a phone wheel staged from the static closure left them out and every turn failed
+    on ``'SQLiteStore' object has no attribute 'sessions'``. The walk keeps every public module under a
+    scanned facade (lazily: a switched-off one is recorded like any lazy import into one), never a private one."""
+    import scripts.bundle_profile_closure as closure
+
+    files = {"fac/__init__.py": "", "fac/_backend.py": "", "fac/repo/__init__.py": "", "fac/repo/sessions.py": "",
+             "fac/repo/_store/core.py": "", "fac/off.py": "", "user.py": "import fac\n"}
+    for rel, text in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+    index = module_index(tmp_path)
+    monkeypatch.setattr(closure, "SCANNED_FACADES", frozenset({"fac"}))
+    walk = Walk(("user",), ("fac.off",), index, {"fac", "user"}, parents=True)
+    assert {"fac.repo.sessions", "fac.repo"} <= walk.kept
+    assert not {"fac._backend", "fac.repo._store.core"} & walk.kept
+    assert walk.unguarded_into_pruned == [{"module": "fac", "line": 0, "target": "fac.off"}]
+    monkeypatch.setattr(closure, "SCANNED_FACADES", frozenset())  # positive control: the scan unread
+    assert Walk(("user",), ("fac.off",), index, {"fac", "user"}, parents=True).kept == {"user", "fac"}
+
+
+def test_persistence_sqlite_is_the_scanned_facade():
+    from scripts.bundle_profile_closure import SCANNED_FACADES, scanned_modules
+
+    assert SCANNED_FACADES == {"persistence.sqlite"}
+    found = scanned_modules("persistence.sqlite", module_index())
+    assert "persistence.sqlite.conversation.sessions" in found
+    assert not [m for m in found if "._" in m]
 
 
 def test_a_kept_registry_keeps_what_it_imports_by_name(tmp_path, monkeypatch):

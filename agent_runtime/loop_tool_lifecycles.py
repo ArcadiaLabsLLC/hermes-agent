@@ -75,6 +75,12 @@ VAULT_UNLOCK = "agent.vault_backends.unlock"
 VAULT_STORE = "agent.vault_store"
 LSP = "agent.lsp"
 LSP_DEFERRED = "agent.lsp.deferred"
+BASE_ENVIRONMENT = "terminal_backends.environment"
+HERMES_TOOLS_MCP_SERVER = "agent.transports.hermes_tools_mcp_server"
+WAKE = "gateway.wake"
+#: ``HERMES_TOOLS_MCP_SERVER_NAME`` as upstream spells it (``agent/transports/hermes_tools_mcp_server.py``);
+#: ``tests/agent_runtime/test_loop_tool_lifecycles.py`` holds the two equal.
+HERMES_TOOLS_MCP_SERVER_NAME = "hermes-tools"
 
 
 class LifecycleNotShipped(RuntimeError):
@@ -145,8 +151,22 @@ def _loud(module: str, *names: str) -> dict[str, Any]:
     return {name: not_shipped(module, name) for name in names}
 
 
+def _absent_class(module: str, name: str) -> type:
+    """A stand-in for a class of *module* where *module* is not shipped: constructing one raises."""
+
+    def __init__(self, *_args: Any, **_kwargs: Any) -> None:
+        raise LifecycleNotShipped(f"{module}.{name} is not in this installation")
+
+    return type(name, (), {"__init__": __init__, "__module__": module})
+
+
 #: module -> the names upstream imports from it, as the absent tool answers them.
 _LOOP_NAMES: dict[str, dict[str, Any]] = {
+    # The execution backends' base environment (upstream v0.23.6 moved the terminal scope and the file tools'
+    # workspace paths into ``terminal_backends``, whose ``__init__`` binds ``BaseEnvironment``): a phone runs
+    # no backend, so it ships the package's light modules and none of its environments. First: probing any
+    # ``terminal_backends`` module below imports the package, which needs this answer.
+    BASE_ENVIRONMENT: {"BaseEnvironment": _absent_class(BASE_ENVIRONMENT, "BaseEnvironment")},
     TERMINAL_LIFECYCLE: {"cleanup_vm": _no_cleanup, "get_active_env": _no_env, "is_persistent_env": _not_persistent},
     BROWSER_LIFECYCLE: {"cleanup_browser": _no_cleanup},
     DELEGATE_TOOL: {"_get_max_concurrent_children": _no_delegation_cap},
@@ -182,13 +202,19 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     # settles them. With no language server shipped there is no check running and no verdict.
     LSP: {},
     LSP_DEFERRED: {"forward_to_agent": _no_callback, "settle_for_agent": _no_lsp_verdicts},
+    # The Codex app-server's tool bridge (upstream v0.23.6): the Codex runtime binds its MCP server name at
+    # module level, and the module builds its tool signatures with pydantic, which a phone leaves out. The
+    # bridge runs in the app-server's child process, which a phone never starts; the name is a constant.
+    HERMES_TOOLS_MCP_SERVER: {"HERMES_TOOLS_MCP_SERVER_NAME": HERMES_TOOLS_MCP_SERVER_NAME},
+    # The gateway's wake post (upstream v0.23.6 posts it to the API server's loopback with aiohttp, which a phone
+    # leaves out): the kanban watchers' notifier binds its profile-ownership check at module level, and the
+    # kanban board is off on a phone, so the check is never asked there.
+    WAKE: _loud(WAKE, "session_owned_by_profile"),
 }
 
 #: module -> the module whose presence decides it, when that is its switched-off PACKAGE: probing the
 #: package's spec does not run its ``__init__`` (``hermes_cli.local_runtime``'s imports the whole runtime).
 _PRESENCE: dict[str, str] = {
-    LOCAL_ENVIRONMENT: "terminal_backends",
-    HOSTED_SCOPE: "terminal_backends",
     LOCAL_RUNTIME_CAPABILITIES: "hermes_cli.local_runtime",
     VAULT_BACKENDS_BASE: VAULT_BACKENDS,
     VAULT_UNLOCK: VAULT_BACKENDS,

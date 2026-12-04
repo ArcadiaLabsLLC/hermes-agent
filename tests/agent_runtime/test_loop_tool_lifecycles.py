@@ -141,7 +141,8 @@ def test_the_loop_runs_a_turn_without_sdks_or_desktop_tool_lifecycles(tmp_path):
     assert "todo_list" in tool["tools"]
     assert tool["roles"] == ["system", "user", "assistant", "tool"]
     assert json.loads(tool["tool_results"][0])["todos"] == []  # the safe tool really ran
-    assert report["placed"] == ["terminal_backends.lifecycle", "browser.session_lifecycle", "agent.subagents.spawn",
+    assert report["placed"] == ["terminal_backends.environment",  # the package's base: v0.23.6 binds it in __init__
+                                "terminal_backends.lifecycle", "browser.session_lifecycle", "agent.subagents.spawn",
                                 "tools.computer_use.tool", "browser.session_cloud",
                                 "terminal_backends.local",
                                 "terminal_backends.hosted_scope"]  # blocked here; file_tools is not
@@ -155,6 +156,18 @@ def test_an_installation_that_ships_the_lifecycles_gets_no_placeholder():
 
     assert ensure_lifecycle_placeholders() == ()
     assert sys.modules["terminal_backends.lifecycle"] is real and not is_lifecycle_placeholder(real)
+
+
+def test_the_codex_bridge_placeholder_carries_upstreams_server_name():
+    """The phone's ``agent.transports.hermes_tools_mcp_server`` placeholder answers the one name the Codex
+    runtime binds at module level with upstream's own value (a drifted name would name a second MCP server).
+    Killing mutation: spell the placeholder's ``HERMES_TOOLS_MCP_SERVER_NAME`` differently -> red."""
+    from agent.transports.hermes_tools_mcp_server import HERMES_TOOLS_MCP_SERVER_NAME
+
+    from agent_runtime import loop_tool_lifecycles
+
+    answers = loop_tool_lifecycles._LOOP_NAMES[loop_tool_lifecycles.HERMES_TOOLS_MCP_SERVER]
+    assert answers == {"HERMES_TOOLS_MCP_SERVER_NAME": HERMES_TOOLS_MCP_SERVER_NAME}
 
 
 _UPSTREAM_IMPORTERS_CHILD = r'''
@@ -217,7 +230,8 @@ def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedit
     # v0.23.6 folds the terminal lifecycle and the hosted scope into ``terminal_backends`` beside the
     # environments, so switching that package off places their stand-ins too.
     assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "speech.synthesis.local",
-                             "terminal_backends.hosted_scope", "terminal_backends.lifecycle",
+                             "terminal_backends.environment", "terminal_backends.hosted_scope",
+                             "terminal_backends.lifecycle",
                              "terminal_backends.local"]
     assert out["managed_probe"] is None
     assert out["model_caches"] == {}

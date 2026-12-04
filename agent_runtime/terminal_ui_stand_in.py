@@ -86,6 +86,7 @@ def _get_cwidth(string: str) -> int:
 #: module -> {name: "class" | "function" | a value}: every name upstream imports from it.
 _NAMES: dict[str, dict[str, object]] = {
     "rich": {},
+    "rich.box": {"HORIZONTALS": None},  # a box style: the Panel it is handed raises first
     "rich.console": {"Console": "class", "Group": "class"},
     "rich.live": {"Live": "class"},
     "rich.markdown": {"Markdown": "class"},

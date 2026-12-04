@@ -176,6 +176,9 @@ packaging:
     - distribution: pydantic
       imports: [pydantic]
       degrades: the in-process gateway validates its wire against the generated contract catalog (agent_runtime/gateway/contract_seam.py, tui_gateway.pydantic_contracts false); the connectors RPCs and MCP OAuth are not packaged
+    - distribution: aiohttp
+      imports: [aiohttp]
+      degrades: nothing a phone serves — upstream v0.23.6 made it a base dependency, but only the messaging adapters, the API server and the webhook listener use it (gateway.platforms.api_server_authority_runs, gateway.platforms.webhook_ingress and gateway.wake are switched off below; the outbound senders' and the turn's imports are ImportError-guarded); a phone runs none of them and its HTTP is httpx
     - distribution: pydantic-core
       imports: [pydantic_core]
       degrades: nothing beyond pydantic's row — only pydantic imports it
@@ -221,6 +224,7 @@ packaging:
   # edge into an unshipped module left unjudged (scripts/bundle_profile_gate.py::lazy_into_unshipped).
   forced_modules:
     hermes_cli.local_runtime.recovery: "a chat whose model is a bare custom endpoint (no custom_providers entry) asks hermes_cli/runtime_provider_custom.py::_endpoint_identity, which asks hermes_cli/local_runtime/endpoint.py::_state_endpoint, which imports this; on a phone it finds no local-runtime state file under the profile's home and answers None (psutil answers through agent_runtime.psutil_stand_in, which reports no process); seen refusing every turn on the emulator (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS)"
+    hermes_cli.model_assignment: "a profile the phone creates in-process (the profile.create RPC and profile import reach hermes_cli.profile_provision, which ships forced) assigns its model through this, lazily (hermes_cli/profile_provision.py); upstream v0.23.6 moved the create there, and only the switched-off receipt read needs pydantic"
   # First-party modules ship without their `#` comments, every line kept where it was (tracebacks
   # still point at the source tree's lines; docstrings stay): about 3.3 MiB of the compressed
   # download (RT-PHONE-ENGINE-BUNDLE-FITS-THE-DOWNLOAD-LIMIT; scripts/bundles/strip_comments.py).
@@ -288,6 +292,9 @@ packaging:
     - terminal_backends.process_registry
     - tools.close_terminal_tool     # desktop_ui toolset: closes a background process's tab
     - agent.subagents.spawn           # imports the terminal tool; a placeholder answers the loop's cap
+    # The delegate_task tool's registration half (upstream v0.23.6 split tools.delegate_tool into it and
+    # agent.subagents.spawn): it imports spawn at module level, and the old tools.delegate_tool was off whole.
+    - tools.delegate_task_tool
     - tools.code_execution_tool
     - tools.file_tools
     - tools.browser_tool
@@ -296,6 +303,9 @@ packaging:
     - browser.supervisor_dialogs
     - browser.supervisor_frames
     - tools.browser_tool_install
+    # The bot desktop's browser profile (tools.bot_desktop.browser before v0.23.6, off with tools.bot_desktop):
+    # it imports bots.desktop at module level; browser.session reaches it only lazily.
+    - browser.desktop_profile
     - plugins.browser
     - tools.browser_cdp_tool
     - tools.browser_dialog_tool
@@ -303,7 +313,49 @@ packaging:
     - tools.browser_vault_tool
     - tools.computer_use_tool
     - tools.computer_use
-    - terminal_backends
+    # The execution backends (tools.environments and the terminal tool's backends, lifecycle and process
+    # registry before v0.23.6), named one by one: the package also holds the modules the phone kept under
+    # tools.* before the move — the terminal scope (tools.terminal_scope: per-run workdir grounding), the
+    # file tools' workspace paths (tools.file_tools_paths), credential files, env passthrough and sudo
+    # (tools.terminal_tool_sudo) with the config and path helpers they import. The package's __init__
+    # imports the base environment, which a placeholder answers (agent_runtime/loop_tool_lifecycles.py).
+    - terminal_backends.conformance
+    - terminal_backends.daytona
+    - terminal_backends.docker
+    - terminal_backends.docker_egress
+    - terminal_backends.docker_ownership
+    - terminal_backends.environment
+    - terminal_backends.environment_output
+    - terminal_backends.environment_processes
+    - terminal_backends.environment_session_env
+    - terminal_backends.environment_wait
+    - terminal_backends.fd_wait
+    - terminal_backends.file_sync
+    - terminal_backends.foreground_watch
+    - terminal_backends.hosted_scope
+    - terminal_backends.local
+    - terminal_backends.local_env_policy
+    - terminal_backends.local_pythonpath
+    - terminal_backends.local_secret_handoff
+    - terminal_backends.macos_open
+    - terminal_backends.managed_modal
+    - terminal_backends.modal
+    - terminal_backends.process_registry_checkpoint
+    - terminal_backends.process_registry_env_log
+    - terminal_backends.process_registry_env_scope
+    - terminal_backends.process_registry_output_log
+    - terminal_backends.process_registry_ownership
+    - terminal_backends.process_registry_results
+    - terminal_backends.process_registry_termination
+    - terminal_backends.process_registry_wait
+    - terminal_backends.process_registry_wsl
+    - terminal_backends.pty_query_responder
+    - terminal_backends.remote_common
+    - terminal_backends.ssh
+    - terminal_backends.streams
+    - terminal_backends.sudo_password_note
+    - terminal_backends.teardown_scope
+    - terminal_backends.vercel_sandbox
     - agent.subagents.worktree
     # The MCP client runtime (mcp.client false): no server is discovered, connected or run. Kept:
     # agent.tool_snapshot (the per-turn tool snapshot) and the common / schema / config helpers
@@ -368,6 +420,14 @@ packaging:
     - gateway.platforms.webhook
     - gateway.platforms.webhook_coalesce
     - gateway.platforms.webhook_filters
+    # aiohttp's three unguarded users (aiohttp is left out above): the API server's authority runs, the
+    # webhook listener's ingress and the wake self-post over the API server's loopback. Kept code reaches each
+    # only lazily, so each still ships (the lazy import forces it); only their aiohttp lines fail, and a phone
+    # serves no API server, no webhook and no loopback wake post. The kanban notifier binds one wake name at
+    # module level, which a placeholder answers (agent_runtime/loop_tool_lifecycles.py).
+    - gateway.platforms.api_server_authority_runs
+    - gateway.platforms.webhook_ingress
+    - gateway.wake
     - gateway.platforms.whatsapp_common
     - plugins.platforms             # every messaging adapter upstream moved under plugins/platforms/ (v0.22.4)
     # pydantic (pydantic-core is Rust): the gateway's pydantic contract models — the in-process gateway
@@ -404,6 +464,19 @@ packaging:
     - tui_gateway.owner_forward
     - hermes_cli.staged_uploads
     - hermes_cli.web_server_surface
+    # The Webapp's browser credential, its socket grants and the gateway's Webapp listener (the browser-hosted
+    # Desktop, like the web surface above): the credential is the web server's session token, so holding it
+    # forced the whole web server into the phone wheel. Kept code reaches the listener only through the gateway
+    # bootstrap's guarded import, and the credential lazily from it.
+    - hermes_cli.browser_credential
+    - hermes_cli.web_session_sockets
+    - gateway.webapp_listener
+    # A profile created from a gateway's receipt (ProfileCreateReceipt.from_wire validates it with pydantic,
+    # left out above): only a CLI talking to a separate gateway owner reads one. Kept code reaches the module
+    # only lazily (profile import, the profile.create RPC), so it still ships (the lazy import forces it) and
+    # a phone's in-process create runs; the receipt read is off.
+    - hermes_cli.profile_provision
+    - agent.transports.hermes_tools_mcp_server  # the Codex app-server's tool bridge (pydantic); a placeholder answers its name
     # Checkout-bound.
     - gateway.code_skew
     - hermes_cli.update_cmd
@@ -505,6 +578,11 @@ packaging:
     # run_inbound / run_shutdown / slash_commands it imports at module level; gateway.status (the
     # turn's delivery store asks it, agent_runtime/dispatch_store/delivery.py).
     - gateway.shutdown_forensics
+    # The cron Inbox on the canonical gateway and the gateway's cron firing (upstream v0.23.6): cron is off
+    # above. session_inbox imports cron.inbox and cron_fire the API server's fire-startup (aiohttp) at module
+    # level; kept code reaches each only lazily (session controls, the gateway bootstrap's guarded import).
+    - gateway.session_inbox
+    - gateway.cron_fire
     # The package manager (security.allow_lazy_installs is false). pm/__init__ stays (a lazy PEP 562
     # facade), and so does pm.extras: `from pm import install_hint` at module level (hermes_cli.auth
     # and others) resolves through the facade to pm.extras; the closure walk follows the facade's

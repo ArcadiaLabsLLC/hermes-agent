@@ -84,7 +84,7 @@ PTY_MODULES = frozenset({"pty", "tty", "termios"})
 #: Browser automation distributions.
 BROWSER_DISTRIBUTIONS = frozenset({"playwright", "selenium", "browser-use", "pyppeteer"})
 #: First-party browser / computer-use tool modules (prefixes).
-BROWSER_MODULE_PREFIXES = ("tools.browser", "tools.computer_use", "plugins.browser")
+BROWSER_MODULE_PREFIXES = ("tools.browser", "tools.computer_use", "plugins.browser", "browser.")
 #: Process spawners, by dotted call name. ``subprocess`` itself may be imported.
 SPAWN_CALLS = frozenset({
     *(f"subprocess.{n}" for n in ("run", "Popen", "call", "check_call", "check_output",
