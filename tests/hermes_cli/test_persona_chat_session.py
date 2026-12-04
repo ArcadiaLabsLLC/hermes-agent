@@ -17,6 +17,20 @@ from hermes_cli.harness_parts.persona.chat_history_writes import (
 from hermes_cli.harness_parts.persona.chat_open import _ensure_persona_chat_session
 from agent_runtime.persona_chat_session import _persona_chat_session_owner
 from agent_runtime.persona_chat_continuity import safe_native_history
+from agent_runtime._upstream_doors import session_store
+
+
+@pytest.fixture
+def real_store(tmp_path):
+    """A real session store: since v0.23.6 the title read and the usage write go through
+    upstream's storage interface (``session_store``), which a duck-typed double cannot reach."""
+    from hermes_state import SessionDB
+
+    db = SessionDB(db_path=tmp_path / "state.db")
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 class FakeSessionDB:
@@ -78,18 +92,18 @@ def test_operator_turn_is_persisted():
     assert db.get_messages("s1") == [{"role": "user", "content": "hi neko"}]
 
 
-def test_ensure_session_returns_true_when_title_already_exists():
-    db = FakeSessionDB()
-    db.titles["s1"] = "Existing title"
+def test_ensure_session_returns_true_when_title_already_exists(real_store):
+    real_store.create_session("s1", "agent_runtime_persona_chat")
+    real_store.set_session_title("s1", "Existing title")
 
     assert _ensure_persona_chat_session(
-        session_db=db,
+        session_db=real_store,
         session_id="s1",
         persona_id="dev",
         title="Replacement title",
         required=True,
     ) is True
-    assert db.titles["s1"] == "Existing title"
+    assert session_store(real_store).sessions.get_title("s1") == "Existing title"
 
 
 def test_ensure_session_persists_exact_owner_metadata_for_future_roots():
@@ -147,7 +161,15 @@ def test_assistant_turn_is_persisted():
     assert db.get_messages("s1") == [{"role": "assistant", "content": "hey, doing great"}]
 
 
-def test_persona_chat_token_counts_are_persisted():
+def _usage_row(store, session_id):
+    assert session_store(store).usage.flush_usage()
+    record = session_store(store).sessions.get(session_id)
+    return {name: getattr(record, name) for name in (
+        "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
+        "reasoning_tokens", "api_call_count")}
+
+
+def test_persona_chat_token_counts_are_persisted(real_store):
     # The bound-session write must forward the COMPLETE canonical usage — cache
     # reads/writes and reasoning, not just input/output. Dropping the cache
     # buckets here is what previously left the Launcher's source-of-truth session
@@ -161,24 +183,20 @@ def test_persona_chat_token_counts_are_persisted():
         api_calls = 2
         model = "gpt-test"
 
-    db = FakeSessionDB()
-    _update_persona_chat_token_counts(session_db=db, session_id="s1", result=Result())
+    real_store.create_session("s1", "agent_runtime_persona_chat")
+    _update_persona_chat_token_counts(session_db=real_store, session_id="s1", result=Result())
 
-    assert db.token_updates == [
-        {
-            "session_id": "s1",
-            "input_tokens": 120,
-            "output_tokens": 30,
-            "cache_read_tokens": 9000,
-            "cache_write_tokens": 300,
-            "reasoning_tokens": 45,
-            "api_call_count": 2,
-            "model": "gpt-test",
-        }
-    ]
+    assert _usage_row(real_store, "s1") == {
+        "input_tokens": 120,
+        "output_tokens": 30,
+        "cache_read_tokens": 9000,
+        "cache_write_tokens": 300,
+        "reasoning_tokens": 45,
+        "api_call_count": 2,
+    }
 
 
-def test_persona_chat_records_a_cache_only_turn():
+def test_persona_chat_records_a_cache_only_turn(real_store):
     # A turn that was served entirely from cache (no fresh full-price input, no
     # completion recorded on this hop) still carries billable cache activity —
     # the write must not be skipped just because input/output are zero.
@@ -191,11 +209,10 @@ def test_persona_chat_records_a_cache_only_turn():
         api_calls = 0
         model = "gpt-test"
 
-    db = FakeSessionDB()
-    _update_persona_chat_token_counts(session_db=db, session_id="s1", result=Result())
+    real_store.create_session("s1", "agent_runtime_persona_chat")
+    _update_persona_chat_token_counts(session_db=real_store, session_id="s1", result=Result())
 
-    assert len(db.token_updates) == 1
-    assert db.token_updates[0]["cache_read_tokens"] == 20000
+    assert _usage_row(real_store, "s1")["cache_read_tokens"] == 20000
 
 
 def test_continuity_preserves_prior_turns_as_native_structure():
