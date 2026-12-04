@@ -10,9 +10,9 @@ the current turn, in arrival order. Contract:
 Who queues: an OPERATOR send — one with no ``requested_by_session`` and no
 in-process ``payload_sink``. An agent relay and a delivery forge name their
 sender's root there; both keep ``chat_busy``, because both already retry from a
-queue of their own (``dispatch_store``) or need the reply inside the calling turn
-(``agent_chat_send`` wait=true). Every other in-process door caller (a discussion
-member turn) keeps it for the second reason.
+queue of their own (``dispatch_store``). Every other in-process door caller (a
+discussion member turn) keeps it because it needs the reply inside the calling
+turn.
 """
 
 from __future__ import annotations

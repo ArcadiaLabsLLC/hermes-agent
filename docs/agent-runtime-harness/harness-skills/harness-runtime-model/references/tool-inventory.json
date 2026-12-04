@@ -167,7 +167,7 @@
       "toolset": "agent_chat",
       "mutating": false,
       "gated": false,
-      "description": "Send a chat message to another Harness persona and return their reply, or dispatch it in the background with wait=false (agent-to-agent chat)."
+      "description": "Send a chat message to another agent; their reply arrives later as its own message (agent-to-agent chat)."
     },
     {
       "name": "agent_chat_threads",
@@ -383,7 +383,7 @@
   "counts": {
     "tools": 36,
     "toolsets": 17,
-    "token_estimate": 7399
+    "token_estimate": 7334
   },
   "cli_only_verbs": [
     "persona instance open-chat",

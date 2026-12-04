@@ -16,7 +16,7 @@ _MESSAGE_LIMIT = 12000
 AGENT_CHAT_SEND_SCHEMA = {
     "name": "agent_chat_send",
     "description": (
-        "Send a conversational message to ANOTHER agent. Display names are refused. Each new task you dispatch starts a FRESH thread by default; to continue an exchange pass back the session_id their reply returned. Answering their clarifying question: pass back the clarify_token from their clarify_request and your answer lands in that question's thread. new_session=false continues the target's CURRENT default thread instead. Conversational only; creates no tracked work."
+        "Send a conversational message to ANOTHER agent. Returns a dispatch_id at once; their reply arrives later as a new message here once you are idle, so carry on and do not poll (agent_chat_dispatches shows what is in flight). Display names are refused. Each new task starts a FRESH thread by default; to continue an exchange pass back the session_id their reply named. Answering their clarifying question: pass back the clarify_token from their clarify_request and your answer lands in that question's thread. new_session=false continues the target's CURRENT default thread instead. Conversational only; creates no tracked work."
     ),
     "parameters": {
         "type": "object",
@@ -25,7 +25,7 @@ AGENT_CHAT_SEND_SCHEMA = {
                 "type": "string",
                 "description": (
                     "The agent's address from agent_chat_threads, or here its persona id or handle. "
-                    "An agent on a paired machine is reached only by its address, with wait=false; "
+                    "An agent on a paired machine is reached only by its address; "
                     "a personainst_* handle targets that instance."
                 ),
             },
@@ -71,36 +71,17 @@ AGENT_CHAT_SEND_SCHEMA = {
                     "you continue an existing thread."
                 ),
             },
-            # No schema ``default``, for the same reason ``new_session`` has
-            # none: a provider that materialises schema defaults would send 240
-            # on every call, and a wait=false dispatch would then silently be
-            # capped at a conversational window instead of the 30-minute
-            # background budget. Absent must stay distinguishable from stated.
+            # No schema ``default``: a provider that materialises schema defaults would
+            # send it on every call, and absent must stay distinguishable from stated.
             "max_seconds": {
                 "type": "number",
-                "description": (
-                    "Wall budget for the target's reply turn. Omit unless you need a specific "
-                    "window: waiting sends default to 240s, and a wait=false dispatch defaults to "
-                    "the background budget (30 min)."
-                ),
-            },
-            "wait": {
-                "type": "boolean",
-                "description": (
-                    "Pass false to dispatch and keep working: returns a dispatch_id at once, their "
-                    "turn runs in the background on its own budget (default 30 min), and their reply "
-                    "arrives as a new message here once you are idle. Default true waits inline, "
-                    "except inside a running chat turn, where the send is dispatched automatically and "
-                    "the result says auto_detached: finish your reply, do not poll. Check in-flight "
-                    "work with agent_chat_dispatches."
-                ),
+                "description": "Wall budget for the target's reply turn. Omit for the default (30 min).",
             },
             "notify_operator": {
                 "type": "boolean",
                 "description": (
-                    "Only meaningful with wait=false. Pass true when the operator is waiting on "
-                    "this result: the delivered turn will instruct you to tell them what came back. "
-                    "Default false."
+                    "Pass true when the operator is waiting on this result: the delivered turn "
+                    "will instruct you to tell them what came back. Default false."
                 ),
             },
         },
@@ -112,7 +93,7 @@ AGENT_CHAT_SEND_SCHEMA = {
 AGENT_CHAT_DISPATCHES_SCHEMA = {
     "name": "agent_chat_dispatches",
     "description": (
-        "List the background dispatches YOU sent with agent_chat_send(wait=false). Shows who they went to, what you asked, whether they are still running or finished, and whether their answer has been delivered back to you yet. Bounded. Use it to check on long-running work without pestering the teammate. Disambiguator: this lists YOUR background dispatches; agent_chat_threads lists your threads; agent_chat_open reads one."
+        "List the dispatches YOU sent with agent_chat_send. Shows who they went to, what you asked, whether they are still running or finished, and whether their answer has been delivered back to you yet. Bounded. Use it to check on long-running work without pestering the teammate. Disambiguator: this lists YOUR background dispatches; agent_chat_threads lists your threads; agent_chat_open reads one."
     ),
     "parameters": {
         "type": "object",

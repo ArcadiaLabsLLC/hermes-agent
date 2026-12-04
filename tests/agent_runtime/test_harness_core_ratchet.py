@@ -95,10 +95,12 @@ DECLARED_TOOL_COUNT = 36
 # ``agent_chat_threads`` takes ``machine`` (a paired machine's cached agents), re-measured: 7359 -> 7399.
 # RT-FU-AN-AGENT-REQUEST-REACHES-ITS-TARGET-BY-ONE-ROUTE-FROM-THE-ADDRESS (2026-12-04): ``agent_chat_send``'s
 # ``persona_id`` becomes ``target`` (an address or a local name), its lead sentences shorter, re-measured: 7399 -> 7393.
+# RT-FU-AN-AGENT-REQUEST-THAT-WAITS-WAITS-FOR-THE-TARGETS-OWN-TURN-ON-ITS-OWN-SERVE (2026-12-04): ``agent_chat_send``
+# loses ``wait`` (every request is sent at once, owner ruling), re-measured: 7393 -> 7334.
 # The rule for this pin (owner 2026-12-04, "depends if its a necessary feature i authorize it may raise otherwise
 # ideally it should try to shrink"): it rises only for a feature the owner authorized that needs the tokens; every
 # other change tries to shrink it.
-DECLARED_TOKEN_ESTIMATE = 7393
+DECLARED_TOKEN_ESTIMATE = 7334
 MISSION_PERSONAS = ("neko_supervisor", "dev", "backend_dev", "qa")
 
 

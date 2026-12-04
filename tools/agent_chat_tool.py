@@ -8,17 +8,16 @@ Neko replies there, and the whole exchange is visible in Mission Control with
 real provenance). This is the CHAT lane: no task, no daemon, no proof gates,
 and no tracked-work creation.
 
-Runs fully in-process by invoking the same handler behind
-``hermes harness mission-chat message`` (session dedup, transcript persistence,
-prompt observability, trace — one canonical lane, nothing re-implemented).
-In-process matters: one Hermes process shelling out to another can hit the
-``agent.log`` rotation lock, and the operator lane
-must never fork a second, slightly different chat pipeline.
+Every send is dispatched at once (owner 2026-12-04: "it should just send it
+right away no wait needed"): the request is recorded in the dispatch store, the
+tool returns its handle, and the target's turn runs on the target's own serve —
+here as a native turn of this serve, on a paired machine as that serve's own
+turn — and its answer arrives later as its own message in the sender's thread.
 
 Thread contract (V3 — task-scoped dispatch, 2026-07-27): a send that names no
 thread opens a FRESH one per dispatched task (``agent_runtime.mission_chat.
 dispatch_session_policy``, default ``new_per_dispatch``); continuation is
-explicit — pass back the ``session_id`` the reply returned, or ``new_session:
+explicit — pass back the ``session_id`` the delivered reply named, or ``new_session:
 false`` to continue the target's CURRENT default thread (the most recently
 established one: every dispatch mint repoints that pointer through
 ``open_chat``, so it is NOT a stable per-pair thread — naming the ``session_id``
@@ -36,18 +35,17 @@ opaque session id. The token resolves in the handler (one ticket-store
 authority); this tool forwards it and reports the resulting ``clarify_binding``.
 
 Scope contract (V2 — chained relays enabled 2026-07-08):
-- relays may chain (operator -> Alice -> Neko -> Dev). Depth, cycle, and
-  budget decisions are owned by ONE authority — ``agent_runtime.relay_policy``
+- relays may chain (operator -> Alice -> Neko -> Dev). Depth and cycle
+  decisions are owned by ONE authority — ``agent_runtime.relay_policy``
   evaluated by the mission-chat handler at the canonical persona chokepoint
   (after persona-id canonicalization, so instance-id targets cannot dodge the
-  cycle guard). This tool only CARRIES the envelope: it reads the current
-  chain/deadline from the policy ContextVars (seeded per turn by the handler;
-  tool workers inherit them via ``copy_context``) and forwards them as
-  explicit ``relay_chain`` / ``relay_deadline_epoch`` request fields, so
-  provenance survives process boundaries;
-- typed refusals propagate honestly: ``relay_depth_limit``, ``relay_cycle``,
-  ``relay_budget_exhausted`` (all carry ``relay_chain``);
-- chained hops share ONE wall deadline — a relay does not reset the clock;
+  cycle guard). This tool only CARRIES the chain: it reads it from the policy
+  ContextVar (seeded per turn by the handler; tool workers inherit it via
+  ``copy_context``) and forwards it as the dispatch's ``relay_chain``, so
+  provenance survives the hop; a refused hop (``relay_depth_limit``,
+  ``relay_cycle``) comes back as the delivered answer;
+- each dispatched hop is a new chain root with its own budget: it buys time,
+  never reach;
 - ``HERMES_AGENT_CHAT_SCOPE=off`` disables the tool with a typed refusal;
   a blueprint-graph allow-list (only message agents wired to yours) is the
   planned ``graph`` scope and is not implemented yet — the tool passes the
@@ -137,16 +135,13 @@ registry.register(
         # resolver as "unset", not as an explicit request to continue.
         new_session=args.get("new_session"),
         title=args.get("title"),
-        # No `240` default here either: an omitted max_seconds must reach the
-        # budget resolvers as "unset" so a wait=false dispatch gets the
-        # background budget rather than a silently-applied conversational one.
+        # No default here either: an omitted max_seconds reaches the budget
+        # resolver as "unset" and gets the dispatch budget.
         max_seconds=args.get("max_seconds"),
-        # Tri-state like new_session: omitted stays unset (= wait inline).
-        wait=args.get("wait"),
         notify_operator=args.get("notify_operator"),
         requested_by_session=kw.get("session_id"),
     ),
-    description="Send a chat message to another Harness persona and return their reply, or dispatch it in the background with wait=false (agent-to-agent chat).",
+    description="Send a chat message to another agent; their reply arrives later as its own message (agent-to-agent chat).",
     emoji="🤝",
 )
 

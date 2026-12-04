@@ -15,15 +15,14 @@ LAYERED_ROOTS, so the constants are for the reader.
       schemas.py     models   the six AGENT_CHAT_*_SCHEMA tables and the two limits (a TABLE module)
       lane.py        lanes    the helpers every handler shares: the refusal reply, the scope switch,
                               the persona token, chat-lane membership, the limit clamp
-      send.py        lanes    agent_chat_send = Send phases + _REQUEST_REFUSALS; the inline relay goes through
-                              agent_runtime.mission_chat_door (ruling Q10), never the CLI namespace
-      detached.py    lanes    the wait=false half and agent_chat_dispatches
+      send.py        lanes    agent_chat_send = Send phases + _REQUEST_REFUSALS; every request is dispatched
+      detached.py    lanes    the dispatch every request takes, and agent_chat_dispatches
       threads.py     lanes    agent_chat_threads, agent_chat_open, agent_chat_log_path, the lane target resolver
       remote.py      lanes    the far-install reads and agent_chat_installs
       query.py       lanes    harness_query: the in-turn door onto agent_runtime.harness_query (HQ1)
 
     entry point                                   opens
-    agent_chat_send                               send -> route -> detached (wait=false) -> lane
+    agent_chat_send                               send -> route -> detached -> lane
     agent_chat_dispatches                         detached -> lane
     agent_chat_threads                            threads -> remote (machine=, cached) -> lane
     agent_chat_open                               threads -> route -> remote (paired address) -> lane

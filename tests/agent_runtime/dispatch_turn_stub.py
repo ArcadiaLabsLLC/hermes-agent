@@ -91,3 +91,30 @@ def bind_stub_turn(monkeypatch, stub: StubTurn) -> StubTurn:
 
     monkeypatch.setattr(mission_chat_door, "_turn", stub)
     return stub
+
+
+def a_lane_that_takes_the_answer_back(monkeypatch, sender_root: str, sender: tuple[str, str]):
+    """A send's admission holds for one test, and its dispatched turn runs to its end in the call.
+
+    Every agent request is a dispatch (owner 2026-12-04: no wait), so a send needs what its answer
+    lands on: a declared delivery channel and a sender root the drain resolves (to *sender*). The
+    supervisor is run in the call (``_run_dispatch``), so a test reads what the target's turn was
+    given as soon as the send returns. A generator: ``yield from`` it in a fixture.
+    """
+
+    from agent_runtime import dispatch_delivery
+    from agent_runtime.delivery_capability import declare_async_delivery_channel
+    from gateway.session_context import _SESSION_ASYNC_DELIVERY
+    from tests._downstream.split_package_source import patch_where_bound
+    from tools import agent_chat_dispatch
+
+    token = _SESSION_ASYNC_DELIVERY.set(_SESSION_ASYNC_DELIVERY.get())
+    declare_async_delivery_channel()
+    patch_where_bound(monkeypatch, dispatch_delivery, "_sender_persona",
+                      lambda root: sender if root == sender_root else None)
+    monkeypatch.setattr(
+        agent_chat_dispatch, "dispatch_detached_turn",
+        lambda *, dispatch_id, spec, max_concurrent: agent_chat_dispatch._run_dispatch(dispatch_id, spec),
+    )
+    yield
+    _SESSION_ASYNC_DELIVERY.reset(token)

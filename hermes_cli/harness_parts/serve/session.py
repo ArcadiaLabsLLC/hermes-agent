@@ -720,8 +720,8 @@ class ServeSession(
         # Settle push: resumes any pending settle a previous serve left on disk,
         # and stops with the liveness pump.
         self._start_settle_pusher()
-        # Detached-dispatch delivery. This is the half that makes
-        # `agent_chat_send(wait=false)` honest: the target's turn ran in the
+        # Dispatch delivery. This is the half that makes every
+        # `agent_chat_send` honest: the target's turn ran in the
         # background, its answer is durable, and this thread forges it back into
         # the SENDER's thread once that thread is idle. It lives HERE, and only
         # here, because serve is the one long-lived process that hosts persona
@@ -816,7 +816,7 @@ class ServeSession(
             # which carry no module logger.
             #
             # WARNING, not debug: a drain that fails to start disables the
-            # entire `agent_chat_send(wait=false)` lane for the life of this
+            # entire `agent_chat_send` lane for the life of this
             # serve — every dispatch is refused with
             # `async_delivery_unavailable` — and at debug level that
             # feature-killing fact was invisible in every live log
@@ -825,7 +825,7 @@ class ServeSession(
 
             _logging.getLogger(__name__).warning(
                 "dispatch delivery drain did not start; "
-                "agent_chat_send(wait=false) will be refused for this serve",
+                "agent_chat_send will be refused for this serve",
                 exc_info=True,
             )
         # An owed realm re-key runs the moment the serve is idle (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START).

@@ -1,11 +1,10 @@
-"""``agent_chat_send(wait=false)`` — the detached dispatch lane.
+"""``agent_chat_send`` — the dispatch every agent request takes (owner 2026-12-04: no wait).
 
-The lane's whole promise is "go do this, I'll keep working, bring me the answer
-later". These tests pin what makes that promise keepable: the call returns
-without running the turn, the row is durable BEFORE the work starts, the turn
-runs in its OWN PROCESS (never on a thread that would serialize behind
-``profile_runner._WORKDIR_LOCK`` and freeze the whole runtime), and the lane
-refuses outright whenever the answer would have nowhere to land.
+The promise is "go do this, I'll keep working, bring me the answer later". These
+tests pin what makes that promise keepable: the call returns without running the
+turn, the row is durable BEFORE the work starts, the turn runs natively on its own
+thread of the serve (never serialized behind ``profile_runner._WORKDIR_LOCK``), and
+the send refuses outright whenever the answer would have nowhere to land.
 """
 
 from __future__ import annotations
@@ -99,7 +98,6 @@ def _send(**overrides):
     payload = {
         "target": "dev",
         "message": "Run the full launcher suite and report failures.",
-        "wait": False,
         "requested_by_session": SENDER_ROOT,
     }
     payload.update(overrides)
@@ -169,20 +167,59 @@ def test_notify_operator_rides_the_row(store_home, deliverable_lane, queued):
     assert get_dispatch(result["dispatch_id"])["notify_operator"] is True
 
 
-def test_wait_true_is_unchanged_and_never_touches_the_store(store_home, monkeypatch):
-    """The default lane must behave exactly as it did before this feature."""
+def test_a_send_returns_its_handle_while_the_targets_turn_is_still_running(
+    store_home, deliverable_lane, monkeypatch
+):
+    """Owner 2026-12-04: "it should just send it right away no wait needed". Through the real
+    supervisor: the send returns its handle while the target's turn is still running on its own
+    thread, the reply is in no result of the sender's, and it arrives once as its own message.
 
-    def fake_handler(args):
-        args.payload_sink({"ok": True, "reply": "ack", "session_id": "s1"})
-        return 0
+    *Killing mutation:* ``_dispatch_detached`` runs the turn in the call
+    (``agent_chat_dispatch._run_dispatch(dispatch_id, spec)`` for ``dispatch_detached_turn``) ->
+    the send does not return while the turn is held, red."""
 
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    result = json.loads(agent_chat_send(target="dev", message="hi"))
+    import contextvars
+    import threading
+    import time
 
-    assert result["ok"] is True
-    assert result["reply"] == "ack"
-    assert "dispatched" not in result
-    assert running_dispatches() == []
+    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
+
+    from tools.agent_chat_dispatch import cancel_watch
+
+    monkeypatch.setattr(cancel_watch, "CANCEL_POLL_SECONDS", 0.02)
+    stub = bind_stub_turn(monkeypatch, StubTurn(
+        block=True, payload_on_release={"ok": True, "reply": "3 failures", "session_id": "s-dev"}))
+    answers = []
+    # The tool runs on a worker thread under the turn's copied context, where the delivery
+    # declaration lives (``propagate_context_to_thread``).
+    sender = threading.Thread(target=contextvars.copy_context().run, args=(lambda: answers.append(_send()),),
+                              daemon=True)
+    try:
+        sender.start()
+        assert stub.started.wait(10), "the target's turn never started"
+        sender.join(10)
+        assert not sender.is_alive(), "the send waited for the target's turn"
+        (result,) = answers
+        assert (result["ok"], result["dispatched"]) == (True, True)
+        assert "reply" not in result
+        assert get_dispatch(result["dispatch_id"])["state"] == STATE_RUNNING
+    finally:
+        stub.release.set()
+    assert stub.finished.wait(10)
+    give_up = time.monotonic() + 10
+    while (get_dispatch(result["dispatch_id"])["state"] == STATE_RUNNING
+           or cancel_watch._thread is not None) and time.monotonic() < give_up:
+        time.sleep(0.02)
+
+    delivered = []
+    drain_once(
+        policy=DrainPolicy(sender_persona=lambda root: ("neko_supervisor", "personainst_neko")
+                           if root == SENDER_ROOT else None, sender_is_idle=lambda root: True),
+        forge=lambda **call: delivered.append(call) or (True, {"ok": True}),
+    )
+    assert [call["dispatch_id"] for call in delivered] == [result["dispatch_id"]]
+    assert delivered[0]["root_session_id"] == SENDER_ROOT
+    assert "3 failures" in delivered[0]["message"]
 
 
 # --------------------------------------------------------------------------
@@ -223,7 +260,7 @@ def test_a_cold_cli_lane_refuses_instead_of_orphaning_the_work(store_home, monke
 
     assert result["ok"] is False
     assert result["error_kind"] == "async_delivery_unavailable"
-    assert "wait=true" in result["error"]
+    assert "wait=" not in result["error"]
     assert queued == []
     assert running_dispatches() == []
 
@@ -353,21 +390,6 @@ def test_a_detached_dispatch_still_forwards_the_chain(store_home, deliverable_la
 
     assert result["relay_chain"] == ["neko_supervisor", "qa"]
     assert native.turn_args(queued[0]["spec"], deadline_epoch=1.0).relay_chain == ["neko_supervisor", "qa"]
-
-
-def test_an_exhausted_chain_budget_still_fast_fails_a_WAITING_send(store_home):
-    """The clamp is skipped for detached sends ONLY — the inline lane is unchanged."""
-
-    import time
-
-    deadline_token = RELAY_DEADLINE.set(time.time() + 1.0)
-    try:
-        result = json.loads(agent_chat_send(target="dev", message="hi"))
-    finally:
-        RELAY_DEADLINE.reset(deadline_token)
-
-    assert result["ok"] is False
-    assert result["error_kind"] == "relay_budget_exhausted"
 
 
 def test_a_refusal_is_rewritten_for_the_lane_it_will_be_read_on():
@@ -764,11 +786,12 @@ def test_max_seconds_has_no_schema_default_so_the_dispatch_budget_survives():
     assert "default" not in AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]["max_seconds"]
 
 
-def test_the_send_schema_teaches_when_to_detach():
-    text = AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]["wait"]["description"]
-    assert "false" in text
-    assert "background" in text
-    assert "agent_chat_dispatches" in text
+def test_the_send_schema_says_the_reply_arrives_later():
+    description = AGENT_CHAT_SEND_SCHEMA["description"]
+    assert "wait" not in AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]
+    assert "dispatch_id at once" in description
+    assert "new message" in description
+    assert "agent_chat_dispatches" in description
 
 
 def test_a_dispatch_runs_while_another_thread_holds_the_workdir_lock(store_home):
@@ -1087,14 +1110,11 @@ def test_the_pumps_are_forced_loose_when_a_survivor_holds_the_pipe():
 
 
 # --------------------------------------------------------------------------
-# relay inside a run: detach, own, cancel (runtime-queue rows of 2026-10-08)
+# cancel: own, stop (runtime-queue rows of 2026-10-08)
 # --------------------------------------------------------------------------
 #
-# An inline relay from inside a run waits on locks the sender holds (measured
-# 203 s on Amelia turn ``agent-chat-send-db7a2d34``, 2026-10-08), so it is
-# detached. These tests pin that repair and the Stop contract beside it: normal
-# completion keeps a dispatch, Stop on the parent cancels that turn's own
-# dispatches, a turn that already replied keeps its reply.
+# The Stop contract: normal completion keeps a dispatch, Stop on the parent
+# cancels that turn's own dispatches, a turn that already replied keeps its reply.
 
 import threading
 import time
@@ -1102,109 +1122,16 @@ import time
 from agent_runtime.relay_policy import RELAY_PARENT_TURN
 
 
-def _never_called(*a, **k):
-    raise AssertionError("the inline relay handler must not run inside a running turn")
-
-
-def test_an_inline_send_inside_a_run_is_detached_not_waited_on(store_home, deliverable_lane, queued, monkeypatch):
-    from tools.agent_chat import send as send_module
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", _never_called)
-    monkeypatch.setattr(send_module, "_inside_agent_run", lambda: True)
+def test_a_send_is_owned_by_the_turn_that_sent_it(store_home, deliverable_lane, queued):
     token = RELAY_PARENT_TURN.set("turn-parent-1")
     try:
-        result = json.loads(agent_chat_send(target="dev", message="hi", requested_by_session=SENDER_ROOT))
+        result = _send()
     finally:
         RELAY_PARENT_TURN.reset(token)
 
-    assert result["ok"] is True
-    assert result["dispatched"] is True
-    assert result["auto_detached"] is True
-    assert "do not poll" in result["next_expected"]
-    assert "reply" not in result
     assert queued[0]["dispatch_id"] == result["dispatch_id"]
     # Owned by the turn that sent it: the one fact Stop needs.
     assert get_dispatch(result["dispatch_id"])["parent_turn_id"] == "turn-parent-1"
-
-    # Positive control: outside a run the inline lane is untouched.
-    seen = []
-
-    def inline(args):
-        seen.append(args.persona_id)
-        args.payload_sink({"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", inline)
-    monkeypatch.setattr(send_module, "_inside_agent_run", lambda: False)
-    result = json.loads(agent_chat_send(target="dev", message="hi", requested_by_session=SENDER_ROOT))
-    assert result["reply"] == "ack" and "dispatched" not in result
-    assert seen == ["dev"]
-
-
-def test_the_run_lock_itself_is_what_detaches_the_send(store_home, deliverable_lane, queued, monkeypatch):
-    """Reproduce the deadlock with the real gauge and the real lock, no stub of either.
-
-    *Killing mutation:* drop the ``_inside_agent_run`` check in ``Send.envelope``.
-    The fake child then blocks on ``_WORKDIR_LOCK`` exactly as the real one did,
-    and the send never returns within the join below.
-    """
-
-    from agent_runtime.profile_runner.workdir import _WORKDIR_LOCK, _counted_agent_run
-
-    def child_turn(args):  # the target's turn needs the run lock, like every run
-        with _WORKDIR_LOCK:
-            args.payload_sink({"ok": True, "reply": "late"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", child_turn)
-
-    run_entered, run_release = threading.Event(), threading.Event()
-
-    def sender_run():  # the sender's run: holds the lock and is counted in flight
-        with _counted_agent_run(), _WORKDIR_LOCK:
-            run_entered.set()
-            run_release.wait(10)
-
-    outcome = {}
-
-    def tool_thread():  # the tool runs on a worker thread, never the run's own
-        outcome["result"] = json.loads(
-            agent_chat_send(target="dev", message="hi", requested_by_session=SENDER_ROOT)
-        )
-
-    sender = threading.Thread(target=sender_run, daemon=True)
-    sender.start()
-    assert run_entered.wait(5)
-    try:
-        # The real executor runs a tool under the turn's copied context
-        # (``propagate_context_to_thread``); the delivery declaration the lane
-        # checks lives in that context, so the worker is started the same way.
-        import contextvars
-
-        worker = threading.Thread(target=contextvars.copy_context().run, args=(tool_thread,), daemon=True)
-        worker.start()
-        worker.join(5)
-        assert not worker.is_alive(), "the send waited on a lock its own turn holds"
-    finally:
-        run_release.set()
-        sender.join(5)
-    assert outcome["result"]["auto_detached"] is True
-    assert queued and queued[0]["dispatch_id"] == outcome["result"]["dispatch_id"]
-
-
-def test_an_auto_detached_send_that_cannot_deliver_names_the_turn_not_wait_true(store_home, monkeypatch, queued):
-    from tools.agent_chat import send as send_module
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", _never_called)
-    monkeypatch.setattr(send_module, "_inside_agent_run", lambda: True)
-
-    result = json.loads(agent_chat_send(target="dev", message="hi"))  # no session to deliver into
-
-    assert result["ok"] is False
-    assert result["error_kind"] == "inline_relay_unavailable"
-    assert "wait=true" not in result["error"]
-    assert "running turn" in result["error"]
-    assert queued == [] and running_dispatches() == []
 
 
 def test_cancel_before_start_settles_cancelled_and_the_worker_runs_nothing(store_home, monkeypatch):

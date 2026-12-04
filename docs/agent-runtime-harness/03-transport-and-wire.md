@@ -710,15 +710,15 @@ local, always** (owner 2026-12-04): one not found here refuses `not_here` and ne
 reaches a peer. No request crosses accounts, and the workspace is not part of the
 address.
 
-**The dispatch row lives on the SENDER install.** `agent_chat_send(wait=false)`
+**The dispatch row lives on the SENDER install.** `agent_chat_send`
 records it exactly as it does for a local target, and the supervisor
 (`tools/agent_chat_dispatch`) substitutes a peer-tier call for the native
 turn it would otherwise run here — `peer.agent_chat.execute`, whose ack is an
 ACCEPT and whose turn's frames ride the per-request lane the local launcher
 already reads. B records the executed turn in its own chat store like any
 inbound agent message. There is no distributed row and no two-phase state.
-Cross-install sends are the DETACHED lane only: `wait: true` on a paired
-address is refused `remote_requires_detached`.
+Every send returns its handle at once and the far answer arrives as its own
+message (owner 2026-12-04: no sender waits).
 
 **A local dispatch ends with its serve.** Its turn runs natively on a thread of the serve
 (`tools/agent_chat_dispatch/native.py`, 2026-11-21), so a serve that stops mid-dispatch takes the turn

@@ -1,4 +1,4 @@
-"""The ``wait=false`` half: the delivery preconditions, the detached dispatch, and ``agent_chat_dispatches``."""
+"""The dispatch every agent request takes: the delivery preconditions, the dispatch itself, and ``agent_chat_dispatches``."""
 
 from __future__ import annotations
 
@@ -36,8 +36,7 @@ def _async_delivery_available() -> bool:
         # this makes the silence a refusal rather than trusting the default.
         return bool(async_delivery_declared() and async_delivery_supported())
     except Exception:  # pragma: no cover - defensive
-        # Cannot read the capability ⇒ cannot promise delivery. Fail toward the
-        # inline lane, which always works.
+        # Cannot read the capability ⇒ cannot promise delivery, so the send refuses.
         return False
 
 
@@ -63,23 +62,18 @@ def _persona_of_chat_root(root_session_id) -> str:
 def _dispatch_homes() -> tuple[str, str]:
     """``(ambient_home, background_work_home)`` for the dispatched turn.
 
-    The ambient home is the HEAD home — the same authority the inline relay
+    The ambient home is the HEAD home — the same authority every mission-chat turn
     enters (``mission_chat_door_binding._mission_chat_turn_via_cli`` wraps the
     handler in ``process_home_scope(get_hermes_head_home())``) — and not the
     sender persona's profile home. The two differ inside a persona turn, and the
     difference is the roster: the launcher pins the serve's head to
     ``profiles/base``, whose ``config.yaml`` is where the configured personas
-    (``qa``, ``neko_supervisor``, ``backend_dev``, ``dev``) are defined. A turn
-    resolved on the SENDER's profile home loads a config with no persona block
-    and answers ``unknown persona`` for every one of them — which is what every
-    background relay did on 2026-10-08 (Amelia turn ``agent-chat-send-994a2059``,
-    four dispatches, four ``unknown persona`` deliveries), while the same
-    targets resolved inline because the serve process had loaded the base config
-    at boot. This function used to read ``get_hermes_home()`` here on purpose,
-    to mirror the ORIGINAL inline lane that ran nested in the sender's flipped
-    environment; the inline lane has since moved to head-home admission, and
-    the dispatched turn follows it so one target resolves the same way on both lanes
-    (``tools/agent_chat_dispatch/native.py`` binds both homes context-locally).
+    are defined. A turn resolved on the SENDER's profile home loads a config with
+    no persona block and answers ``unknown persona`` for every one of them — which
+    is what every background relay did on 2026-10-08 (Amelia turn
+    ``agent-chat-send-994a2059``, four dispatches, four ``unknown persona``
+    deliveries). ``tools/agent_chat_dispatch/native.py`` binds both homes
+    context-locally.
 
     Read HERE, inside the sender's turn, because by the time the supervisor
     thread spawns another persona turn may have flipped the process-global out
@@ -110,15 +104,12 @@ def _dispatch_detached(
     wall_budget,
     remote_target=None,
     parent_turn_id="",
-    auto_detached=False,
 ):
     """Record a detached dispatch durably, queue its native turn, return the handle.
 
     ``parent_turn_id`` is the sending turn (``relay_policy.RELAY_PARENT_TURN``),
     recorded on the row so the operator's Stop on that turn can cancel this
-    work. ``auto_detached`` says the lane chose this path because an inline
-    wait was impossible inside a running turn; the handle says so, because the
-    caller asked for a reply and must be told it is coming later instead.
+    work.
 
     ORDER IS THE CONTRACT. The durable row is written BEFORE the work is handed
     to the supervisor and before the caller is told anything, so there is no
@@ -184,7 +175,7 @@ def _dispatch_detached(
         logger.exception("agent_chat_send could not record dispatch %s", dispatch_id)
         return refusal_json(
             f"could not record the dispatch durably ({type(exc).__name__}); nothing was sent. "
-            "Send it with wait=true instead.",
+            "Tell the operator.",
             error_kind="dispatch_store_unavailable",
             target_persona=persona_id,
         )
@@ -236,14 +227,6 @@ def _dispatch_detached(
             "stop work of yours they are still doing."
         ),
     }
-    if auto_detached:
-        handle["auto_detached"] = True
-        handle["next_expected"] = (
-            "You asked to wait, but a turn cannot wait on another agent from inside itself, so "
-            "this was sent in the background instead. Their reply is NOT in this result; it "
-            "arrives as a new message in this conversation after this turn ends. Finish your own "
-            "reply now with what you have — do not poll, and do not re-send."
-        )
     return json.dumps(handle, indent=2, default=str)
 
 

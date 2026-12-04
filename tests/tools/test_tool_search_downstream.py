@@ -600,9 +600,9 @@ class TestOneDoorForAnEagerName:
         self._register("mcp_x_direct_probe")
 
         name, args, err = resolve_underlying_call(
-            {"calls": [{"name": "agent_chat_send", "arguments": {"persona_id": "dev", "message": "hi"}}]}
+            {"calls": [{"name": "agent_chat_send", "arguments": {"target": "dev", "message": "hi"}}]}
         )
-        assert (name, args, err) == ("agent_chat_send", {"persona_id": "dev", "message": "hi"}, None)
+        assert (name, args, err) == ("agent_chat_send", {"target": "dev", "message": "hi"}, None)
 
         # Positive control: a deferred name resolves exactly as before.
         name, _args, err = resolve_underlying_call({"calls": [{"name": "mcp_x_direct_probe", "arguments": {}}]})
@@ -641,12 +641,12 @@ class TestOneDoorForAnEagerName:
 
         result, redispatch = calls._dispatch_bridge_tool(
             "tool_call",
-            {"calls": [{"name": "agent_chat_send", "arguments": {"persona_id": "dev", "message": "hi"}}]},
+            {"calls": [{"name": "agent_chat_send", "arguments": {"target": "dev", "message": "hi"}}]},
             None, None,
         )
 
         assert result is None
-        assert redispatch == ("agent_chat_send", {"persona_id": "dev", "message": "hi"})
+        assert redispatch == ("agent_chat_send", {"target": "dev", "message": "hi"})
 
     def test_a_search_names_the_eager_tool_that_answers_the_query(self):
         from tools.deferral import ToolSearchConfig, dispatch_tool_search

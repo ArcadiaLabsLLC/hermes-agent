@@ -129,7 +129,6 @@ def _send(**overrides):
     payload = {
         "target": _address(),
         "message": "Run the launcher suite on your machine and report failures.",
-        "wait": False,
         "requested_by_session": SENDER_ROOT,
     }
     payload.update(overrides)
@@ -233,16 +232,44 @@ def test_two_edges_on_one_machine_refuse_and_hand_back_both_ids(
     assert list_dispatches(limit=10) == []
 
 
-def test_a_cross_install_send_requires_the_detached_lane(
-    store_home, runtime_root, deliverable_lane, queued
+def test_a_paired_send_returns_at_once_and_the_far_answer_arrives_as_its_own_message(
+    store_home, runtime_root, deliverable_lane, queued, no_sleep, monkeypatch
 ):
+    """Owner 2026-12-04 ("it should just send it right away no wait needed"), the paired half: a send
+    to an agent on a paired machine returns its handle with no reply in it, the far serve runs the
+    turn as its own (``peer.agent_chat.execute``), and its answer is delivered here as one message.
+
+    *Killing mutation:* ``Send.remote`` refuses every paired target again (the retired
+    ``remote_requires_detached``) -> no handle and nothing queued, red."""
+
+    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
+
     _pair(runtime_root, install_id="install-b", name="workstation")
+    result = _send()
 
-    result = _send(wait=True)
+    assert (result["ok"], result["dispatched"]) == (True, True)
+    assert "reply" not in result
+    (turn,) = queued
+    connection = _FakeConnection(
+        [_ack(f"peer-exec-{result['dispatch_id']}")]
+        + _turn_frames("chat-1", {"ok": True, "reply": "suite is green on B", "session_id": "root-on-b"})
+    )
+    monkeypatch.setattr(
+        "agent_runtime.gateway_peers.dial_peer",
+        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}),
+    )
+    agent_chat_dispatch._run_remote_dispatch(turn["dispatch_id"], turn["spec"])
+    assert connection.sent[0]["method"] == "peer.agent_chat.execute"
 
-    assert result["error_kind"] == "remote_requires_detached"
-    assert "wait=false" in result["error"]
-    assert list_dispatches(limit=10) == []
+    delivered = []
+    drain_once(
+        policy=DrainPolicy(sender_persona=lambda root: ("neko_supervisor", "personainst_neko")
+                           if root == SENDER_ROOT else None, sender_is_idle=lambda root: True),
+        forge=lambda **call: delivered.append(call) or (True, {"ok": True}),
+    )
+    assert [call["dispatch_id"] for call in delivered] == [result["dispatch_id"]]
+    assert "suite is green on B" in delivered[0]["message"]
+    assert "root-on-b" in delivered[0]["message"]
 
 
 def test_a_bare_name_and_a_local_address_stay_on_this_machine(

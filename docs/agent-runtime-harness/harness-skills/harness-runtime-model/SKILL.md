@@ -174,7 +174,7 @@ for rows where no tool exists.
 |---|---|---|
 | see who your teammates are / which instances you can reach | `agent_chat_threads` (read-only, no mint; `machine=` lists a paired machine's agents from its cached roster) · `harness_query` for the roster, a chat's state, live QA | — |
 | see which other installs (machines) you can reach, and who is on them | `agent_chat_installs` (read-only; `install=` fetches that install's roster) | the HUD's `Installs` line already names them — this is the fresh read |
-| message a teammate and get the reply in this turn | `agent_chat_send` (`wait=true`; `wait=false` to dispatch and continue) | `hermes harness mission-chat message …` is the OPERATOR's path, not yours |
+| message a teammate (their reply arrives later as its own message) | `agent_chat_send` | `hermes harness mission-chat message …` is the OPERATOR's path, not yours |
 | read what a teammate said | `agent_chat_open` (tail; `@install/…` reads a far thread, `session_id` required there) · `agent_chat_log_path` (full transcript path, then `read_file` / `search_files`) | — |
 | see your background dispatches | `agent_chat_dispatches` | — |
 | track follow-up work | `board_card_add` · `board_cards` — planning state only | `hermes harness board card add …` (operator path) |

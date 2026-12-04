@@ -3,8 +3,8 @@
 A mission-chat turn has ONE front door, the CLI handler
 ``hermes_cli.harness_parts.persona.chat_turn_message._cmd_mission_chat_message``
 (session dedup, transcript persistence, prompt observability, the relay
-guard). Three callers outside the CLI run a turn in-process through it — the
-agent-chat tool's inline relay (``tools/agent_chat/send.py``), the dispatch
+guard). Callers outside the CLI run a turn in-process through it — an agent
+request's dispatched turn (``tools/agent_chat_dispatch/native.py``), the dispatch
 delivery's forged turn (``agent_runtime/dispatch_delivery/forge.py``, lane B3)
 and the native discussion worker (``agent_runtime/discussions/native.py``) —
 and none may import the CLI namespace: that is the runtime reaching UP.

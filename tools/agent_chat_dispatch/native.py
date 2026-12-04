@@ -3,7 +3,7 @@
 Owner ruling 2026-11-21 (row ``RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES``): a turn one
 agent sends another runs in the same Hermes as every other turn — the same memory, approvals, model
 resolution and job lifecycle — never in a second Hermes spawned for it. It therefore enters through the
-same door as the inline relay and the delivery forge (``agent_runtime.mission_chat_door``, bound to the
+same door as the delivery forge (``agent_runtime.mission_chat_door``, bound to the
 CLI's turn handler at serve boot), on a thread of this process. What a turn gets from that door, it gets
 here unchanged: the target's own approval queue (``approval.gate``'s per-session gateway queue, bound by
 ``profile_runner``'s ``session_approval_scope`` on the target's chat root, under its LEAD's approval policy
@@ -68,7 +68,7 @@ class TurnRun:
 
 
 def turn_args(spec: dict[str, Any], *, deadline_epoch: float) -> SimpleNamespace:
-    """The mission-chat handler's arguments for a dispatched turn — the inline relay's namespace.
+    """The mission-chat handler's arguments for a dispatched turn.
 
     ``new_session`` travels uncoerced (``None`` lets the handler's thread policy decide). The relay chain
     travels whole so depth and cycle detection run at the handler's chokepoint; only the clock is fresh,
@@ -106,7 +106,7 @@ def _dispatch_homes_scope(spec: dict[str, Any]):
     """The homes the dispatch was made from, bound context-locally on the turn's thread.
 
     Captured in the sender's turn (``tools/agent_chat/detached.py::_dispatch_homes``): the head home, so
-    the target resolves against the roster the inline relay resolves against, and the background-work
+    the target resolves against the head's roster, as every mission-chat turn does, and the background-work
     home. A ContextVar binding, so no other turn of this process sees it.
     """
 

@@ -285,7 +285,7 @@ through its own store (`admit.py::_reattach_retried`); one that is gone refuses
 `attachment_missing` (admission family, `safe_details.missing` names the basenames) before the
 write-ahead. A retry that carries attachments keeps its own.
 
-**Inline relay admission uses the runtime head, not the sender's profile.**
+**A mission-chat turn run through the door uses the runtime head, not the caller's profile.**
 `hermes_cli/harness_parts/mission_chat_door_binding.py::_mission_chat_turn_via_cli`
 enters `profile_context.process_home_scope(get_hermes_head_home())` around the
 canonical handler only when the current home differs. An already-head caller
@@ -296,16 +296,17 @@ execution profile through `GPTPersonaRuntime.mission_chat_reply`; the sender's
 context is restored on success, refusal or exception. The two roster reads in
 `tools/agent_chat/threads.py` load that same head's config. This does not merge
 profile catalogs or change workspace, exact-instance, session or relay guards.
-`tests/agent_runtime/test_agent_chat_runtime_roster.py` exercises the actual
-inline registry/handler and stores with two sender homes and sibling targets;
-only model execution is stubbed. Live relay and thread-opening acceptance is
-tracked separately in the Launcher's console live-contract audit.
 
-**A dispatched turn is a native turn of the serve** (owner ruling 2026-11-21, row
-`RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES`). `agent_chat_send(wait=false)` records
-its row and hands the turn to the dispatch supervisor (`tools/agent_chat_dispatch`), which runs it
-through the mission-chat door on a thread of the serve (`native.run_turn`), as the inline relay and
-the delivery forge do. It never spawns a second Hermes. So the agent request's turn shares the serve's
+**Every agent request is sent at once, and its turn is a native turn of the target's serve** (owner
+rulings 2026-11-21, row `RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES`, and 2026-12-04:
+"it should just send it right away no wait needed, remove the wait feature for now"). `agent_chat_send`
+has no `wait`: every send records its dispatch row and hands the turn to the dispatch supervisor
+(`tools/agent_chat_dispatch`), and the sender's tool call returns the handle at once. A target here
+runs through the mission-chat door on a thread of the serve (`native.run_turn`), as the delivery
+forge does; a target on a paired machine runs on that serve's own chat-turn lane
+(`remote._run_remote_dispatch` → `peer.agent_chat.execute`). The answer arrives later as its own
+message in the sender's thread (`agent_runtime/dispatch_delivery`); the sender's chat never hosts the
+target's turn. It never spawns a second Hermes. So a local agent request's turn shares the serve's
 memory, its approvals land in the serve's own per-session queue on the target's chat root (no
 relay), its model resolves as any chat's, a background job it starts stays in the serve's process
 registry after the turn ends, and Stop reaches it through `live_turns`. Crash and hang isolation is
@@ -314,22 +315,15 @@ supervisor interrupts it on a Stop or at budget plus `KILL_GRACE_SECONDS`, and s
 without it (its thread left to return on its own) when it has not ended `ABANDON_GRACE_SECONDS`
 later. A fault that takes the interpreter down takes the serve, as for any turn.
 
-**A relay sent from inside a run is detached, never waited on.** A tool runs on a worker thread,
-so an inline `agent_chat_send` from inside a run would wait for a target turn that needs a lock the
-sender holds (its chat root's lock, or on POSIX the process `HOME` between profiles with different
-`home/` directories); the wait ended only when the sender's wall budget killed the sender (203 s of a
-240 s turn, `agent-chat-send-db7a2d34`, 2026-10-08). `tools/agent_chat/send.py::Send.envelope` reads
-`agent_runs_in_flight()` — the gauge the actor prewarm already yields on — and routes the send
-onto the dispatch lane, whose turn starts on its own thread after the sender's tool call returned.
-The handle says `auto_detached: true` and tells the model to finish its reply; the reply arrives as
-its own message. The admission refusals (no delivery channel, no sender session) are reworded for
-that case as `inline_relay_unavailable`, because "send it with wait=true" is the deadlock. The
-detached budget rule is unchanged: the turn's clock starts when it starts, and the row records
-`started_at` so the wait behind the concurrency cap is a visible `queued_seconds`. The turn resolves
-on the HEAD home (`get_hermes_head_home()`, the launcher's `profiles/base` pin), bound
-context-locally on its thread, the same home the inline shim enters, because that config is where
-the configured personas live; on the sender's profile home it answered `unknown persona` for every
-target (2026-10-08).
+A lane that cannot take the answer back refuses the send `async_delivery_unavailable` before any
+work: no sender chat session, no running delivery drain (a cold one-shot CLI turn, which ends with
+its turn), or a sender session that is not an agent's chat thread. The turn's budget is the dispatch
+budget (`resolve_mission_chat_dispatch_max_seconds`); its clock starts when it starts, and the row
+records `started_at` so the wait behind the concurrency cap is a visible `queued_seconds`. The chain
+still travels, so depth and cycle are decided at the handler's chokepoint. The turn resolves on the
+HEAD home (`get_hermes_head_home()`, the launcher's `profiles/base` pin), bound context-locally on
+its thread, because that config is where the configured personas live; on the sender's profile home
+it answered `unknown persona` for every target (2026-10-08).
 
 **Stop reaches the work the turn started, and nothing else.** A dispatch records the sending
 turn's `client_message_id` as `parent_turn_id` (`relay_policy.RELAY_PARENT_TURN`, seeded beside

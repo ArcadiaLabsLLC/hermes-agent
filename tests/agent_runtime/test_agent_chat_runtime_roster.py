@@ -1,4 +1,9 @@
-"""Inline chat resolves the head's roster, never its sender's execution profile."""
+"""An agent request resolves the head's roster, never its sender's execution profile.
+
+Every request is a dispatch (owner 2026-12-04: no wait); its target's turn runs through the real
+handler on the supervisor, run to its end in the send here, and what that turn did is read off the
+dispatch row the answer is delivered from.
+"""
 
 import json
 from pathlib import Path
@@ -7,7 +12,7 @@ import pytest
 
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.profile_context import persona_profile_context, process_home_scope
+from agent_runtime.profile_context import persona_profile_context
 from agent_runtime.profile_home import (
     PersonaProfileBinding,
     get_hermes_head_home,
@@ -18,6 +23,15 @@ from hermes_cli.config import atomic_config_replace, atomic_config_write
 from hermes_constants import get_hermes_home
 from tools.agent_chat_tool import agent_chat_open, agent_chat_threads
 from tools.registry import registry
+
+SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
+
+
+@pytest.fixture(autouse=True)
+def _deliverable(monkeypatch):
+    from tests.agent_runtime.dispatch_turn_stub import a_lane_that_takes_the_answer_back
+
+    yield from a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice"))
 
 
 @pytest.fixture
@@ -90,14 +104,26 @@ def relay_runtime(tmp_path, monkeypatch):
 
 
 def _send(target, **kwargs):
-    return json.loads(
-        registry.get_entry("agent_chat_send").handler({
-            "target": target,
-            "message": "Please acknowledge",
-            "wait": True,
-            **kwargs,
-        })
+    """The send, and, once dispatched, what the target's turn did (its dispatch row's outcome)."""
+
+    from agent_runtime.dispatch_store import STATE_COMPLETED, get_dispatch
+
+    handle = json.loads(
+        registry.get_entry("agent_chat_send").handler(
+            {"target": target, "message": "Please acknowledge", **kwargs}, session_id=SENDER_ROOT,
+        )
     )
+    if not handle.get("dispatched"):
+        return handle
+    row = get_dispatch(handle["dispatch_id"])
+    result = row.get("result") or {}
+    return {
+        "ok": row["state"] == STATE_COMPLETED,
+        "persona_instance_id": row.get("target_instance_id"),
+        "session_id": result.get("target_session_id") or row.get("target_session_id"),
+        "error_kind": result.get("error_kind"),
+        "error": result.get("error"),
+    }
 
 
 def _sender_scope(name, homes):
@@ -112,7 +138,7 @@ def _sender_scope(name, homes):
     )
 
 
-def test_real_inline_relay_uses_head_roster_and_keeps_sibling_threads_distinct(
+def test_a_real_agent_request_uses_head_roster_and_keeps_sibling_threads_distinct(
     relay_runtime,
 ):
     head, homes, store, siblings, executed = relay_runtime
@@ -148,7 +174,7 @@ def test_real_inline_relay_uses_head_roster_and_keeps_sibling_threads_distinct(
     assert len(executed) == 3
 
 
-def test_inline_head_scope_keeps_target_and_relay_refusals(relay_runtime, monkeypatch):
+def test_head_scope_keeps_target_and_relay_refusals(relay_runtime, monkeypatch):
     head, homes, store, siblings, executed = relay_runtime
     from agent_runtime.relay_policy import RELAY_CHAIN
 
@@ -203,24 +229,3 @@ def test_plain_head_caller_keeps_ambiguity_and_exact_handle_admission(
     assert len(executed) == 2
     assert get_hermes_home() == head
     assert not hermes_head_home_is_authoritative()
-
-
-def test_unbound_home_override_still_refuses_transcript_creation(
-    relay_runtime, monkeypatch,
-):
-    head, _homes, store, siblings, executed = relay_runtime
-    # A created agent's first bind records its own head (chat-head plan §7.2
-    # decision 8 (a)), and a recorded head needs no env. This guard is about a
-    # PROCESS record, whose head is only ever the env's: make the target one.
-    target = store.get(siblings[0].id)
-    assert target.chat_head_kind == "per_profile"
-    target.chat_head_kind, target.chat_head_home = "process", str(head)
-    store.update(target)
-    monkeypatch.delenv("HERMES_HEAD_HOME")
-    with process_home_scope(head):
-        assert not hermes_head_home_is_authoritative()
-        result = _send(siblings[0].id)
-        assert not result["ok"]
-        assert result["error_kind"] == "chat_session_db_unavailable"
-        assert get_hermes_home() == head
-    assert not executed

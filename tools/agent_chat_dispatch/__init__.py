@@ -1,11 +1,9 @@
-"""Detached execution for ``agent_chat_send(wait=false)`` — the target's turn runs natively in this Hermes.
+"""Execution for every ``agent_chat_send`` — the target's turn runs natively in this Hermes.
 
-The synchronous relay runs the target's turn INSIDE the sender's turn: the
-sender blocks for the whole thing, which caps agent-to-agent work at whatever
-fits in a conversational window and makes "go run the suite and tell me when
-it's done" impossible to express. This package is the other half — the
-target's turn runs on its own thread, the sender's tool call returns a handle
-immediately, and :mod:`agent_runtime.dispatch_delivery` forges the answer back
+Every agent request is sent at once (owner 2026-12-04: "it should just send it
+right away no wait needed, remove the wait feature for now"): the target's turn
+runs on its own thread (on a paired machine, on that serve's own lane), the
+sender's tool call returns a handle immediately, and :mod:`agent_runtime.dispatch_delivery` forges the answer back
 into the sender's thread later, when the sender is idle.
 
 ONE HERMES, ONE PATH (owner ruling 2026-11-21, row
@@ -17,15 +15,15 @@ answer off stdout; the child carried its own approval queue (relayed back
 through files), its own model reads, its own background-job registry (ended with
 its process group) and the code on disk rather than the code the serve runs.
 The turn now enters the mission-chat door on a thread of the serve, as the
-inline relay and the delivery forge do, so it shares all four with every other
+delivery forge does, so it shares all four with every other
 turn. The reasons the child was kept (the module history: the whole-run
 ``_WORKDIR_LOCK``, retired by run-serialization S5; the POSIX ``HOME`` gate,
 which now waits only between profiles with different ``home/`` directories, as
 any two turns do; the child's pid as the thing a sweep or kill could act on)
 are answered in ``native.py``: a native turn is stopped through its agent's own
 interrupt, and a turn that ignores it is left to its thread while its request
-settles. A nested ``wait: false`` from a dispatched turn is admitted like any
-serve-hosted turn's.
+settles. A nested send from a dispatched turn is admitted like any serve-hosted
+turn's.
 
 WHAT THE SUPERVISOR OWNS
 ------------------------
@@ -56,7 +54,7 @@ watch               ``cancel_requested`` another process left becomes this
                     process's ``request_cancel`` (D1.07, owner ruling a)
 ==========  ======  ===========================================================
 
-Entry points: ``agent_chat_send(wait=false)`` (``tools/agent_chat_tool``) ->
+Entry points: ``agent_chat_send`` (``tools/agent_chat_tool``) ->
 ``local.dispatch_detached_turn`` -> ``local._run_dispatch_guarded`` ->
 ``native.run_turn``; a cross-install dispatch -> ``local`` (the fork on
 ``remote_install_id``) -> ``remote`` -> ``outcome.parse_reply_payload``; the

@@ -1,4 +1,10 @@
-"""Agent-to-agent chat relay tool (tools/agent_chat_tool.py)."""
+"""Agent-to-agent chat tool (tools/agent_chat_tool.py).
+
+Every agent request is sent at once (owner 2026-12-04: "it should just send it right away no wait
+needed"): the send returns a handle and the target's turn runs as a dispatch, its answer arriving later
+as its own message. The sends below run on a lane that can take that answer back, and the dispatched
+turn is run to its end before the send returns, so a test reads what the target's turn was given.
+"""
 
 
 from agent_runtime.hello_address import install_address
@@ -31,6 +37,38 @@ from tools.agent_chat_tool import (
 )
 from tools.registry import registry
 
+SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
+
+
+@pytest.fixture(autouse=True)
+def _a_lane_that_takes_the_answer_back(monkeypatch):
+    from tests.agent_runtime.dispatch_turn_stub import a_lane_that_takes_the_answer_back
+
+    yield from a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice"))
+
+
+def _send(**kwargs):
+    """``agent_chat_send`` from the sender's chat root, decoded."""
+
+    kwargs.setdefault("requested_by_session", SENDER_ROOT)
+    return json.loads(agent_chat_send(**kwargs))
+
+
+def _delivered():
+    """The messages the delivery drain hands the sender's chat, one pass."""
+
+    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
+
+    calls = []
+
+    def forge(**kwargs):
+        calls.append(kwargs)
+        return True, {"ok": True}
+
+    drain_once(policy=DrainPolicy(sender_persona=lambda root: ("alice", "personainst_alice") if root == SENDER_ROOT
+                                  else None, sender_is_idle=lambda root: True), forge=forge)
+    return calls
+
 
 def _reply(args, payload):
     """Model the handler's payload seam.
@@ -55,8 +93,8 @@ def test_tool_is_registered_on_the_agent_chat_toolset():
 
 
 def test_refuses_blank_persona_and_message():
-    assert not json.loads(agent_chat_send(target="", message="hi"))["ok"]
-    assert not json.loads(agent_chat_send(target="dev", message="  "))["ok"]
+    assert not _send(target="", message="hi")["ok"]
+    assert not _send(target="dev", message="  ")["ok"]
 
 
 def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch):
@@ -72,7 +110,7 @@ def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     # The autouse fixture's placement: admission refuses an instance no row backs.
-    data = json.loads(agent_chat_send(target="personainst_dev_agent_2", message="hi"))
+    data = _send(target="personainst_dev_agent_2", message="hi")
     assert data["ok"] is True
     assert seen["persona_id"] == "personainst_dev_agent_2"
 
@@ -91,26 +129,26 @@ def test_omitted_session_is_forwarded_as_none_so_the_handler_threads(monkeypatch
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
+    assert _send(target="dev", message="hi")["ok"]
     assert seen["session_id"] is None
     # An explicit session id still passes through untouched (continue THAT thread).
-    assert json.loads(
-        agent_chat_send(target="qa", message="hi", session_id="persona_chat_personainst_qa_abc")
+    assert _send(target="dev", message="hi", session_id="persona_chat_personainst_qa_abc"
     )["ok"]
     assert seen["session_id"] == "persona_chat_personainst_qa_abc"
 
 
 def test_scope_off_disables_the_tool(monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_CHAT_SCOPE", "off")
-    data = json.loads(agent_chat_send(target="dev", message="hi"))
+    data = _send(target="dev", message="hi")
     assert data["ok"] is False
     assert "disabled" in data["error"]
 
 
-def test_relay_envelope_is_forwarded_explicitly(monkeypatch):
-    # The tool carries the CURRENT turn's chain/deadline (seeded by the
-    # handler into the policy ContextVars) as explicit request fields —
-    # provenance must survive transports that don't share this process.
+def test_the_chain_travels_and_the_target_turn_gets_its_own_budget(monkeypatch):
+    # The tool carries the CURRENT turn's chain (seeded by the handler into the
+    # policy ContextVar) to the target's turn, so depth and cycle are decided
+    # there; the sender's own deadline does not travel — a dispatched hop is a
+    # new chain root with its own budget, minted when its turn starts.
     seen = {}
 
     def fake_handler(args):
@@ -127,55 +165,20 @@ def test_relay_envelope_is_forwarded_explicitly(monkeypatch):
     chain_token = RELAY_CHAIN.set(("neko_supervisor",))
     deadline_token = RELAY_DEADLINE.set(deadline)
     try:
-        data = json.loads(agent_chat_send(target="dev", message="hi", max_seconds=240))
+        data = _send(target="dev", message="hi", max_seconds=240)
     finally:
         RELAY_CHAIN.reset(chain_token)
         RELAY_DEADLINE.reset(deadline_token)
-    assert data["ok"] is True
+    assert data["ok"] is True and data["dispatched"] is True
     assert seen["relay_chain"] == ["neko_supervisor"]
-    assert seen["relay_deadline_epoch"] == deadline
-    # This hop's wall budget is clamped to the shared chain deadline.
-    assert seen["max_seconds"] <= 60.0
+    assert seen["max_seconds"] == 240.0
+    assert seen["relay_deadline_epoch"] > deadline
 
 
-def test_root_relay_mints_the_shared_deadline(monkeypatch):
-    seen = {}
-
-    def fake_handler(args):
-        seen["relay_chain"] = args.relay_chain
-        seen["relay_deadline_epoch"] = args.relay_deadline_epoch
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    import time
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    before = time.time()
-    data = json.loads(agent_chat_send(target="dev", message="hi", max_seconds=120))
-    assert data["ok"] is True
-    assert seen["relay_chain"] == []
-    assert before + 110 <= seen["relay_deadline_epoch"] <= time.time() + 121
-
-
-def test_exhausted_shared_deadline_fast_fails_before_the_send(monkeypatch):
-    import time
-
-    def fake_handler(args):  # pragma: no cover - must not be reached
-        raise AssertionError("relay must fast-fail before dispatch")
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    deadline_token = RELAY_DEADLINE.set(time.time() + 1.0)
-    try:
-        data = json.loads(agent_chat_send(target="dev", message="hi"))
-    finally:
-        RELAY_DEADLINE.reset(deadline_token)
-    assert data["ok"] is False
-    assert data["error_kind"] == "relay_budget_exhausted"
-
-
-def test_typed_chokepoint_refusals_propagate(monkeypatch):
-    # Depth/cycle authority lives in the mission-chat handler; the tool must
-    # surface its typed refusal, not re-decide.
+def test_a_typed_chokepoint_refusal_arrives_as_its_own_message(monkeypatch):
+    # Depth/cycle authority lives in the mission-chat handler the target's turn
+    # enters; the tool does not re-decide, and the refusal reaches the sender as
+    # the delivered answer.
     def fake_handler(args):
         _reply(
             args,
@@ -189,17 +192,23 @@ def test_typed_chokepoint_refusals_propagate(monkeypatch):
         return 2
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(target="dev", message="hi"))
-    assert data["ok"] is False
-    assert data["error_kind"] == "relay_cycle"
-    assert data["relay_chain"] == ["neko_supervisor", "dev"]
+    data = _send(target="dev", message="hi")
+    assert data["ok"] is True and data["dispatched"] is True
+    (delivered,) = _delivered()
+    assert delivered["dispatch_id"] == data["dispatch_id"]
+    assert "Nothing was executed" in delivered["message"]
 
 
-def test_happy_path_returns_compact_reply_without_observability(monkeypatch):
+def test_a_send_returns_the_handle_and_the_reply_arrives_as_its_own_message(monkeypatch):
+    """The owner's no-wait ruling (2026-12-04), end to end on this machine: the send's
+    result is a handle with no reply in it; the target's turn ran as its own turn
+    (the target persona, the sender named as who asked); the reply comes back as
+    one delivered message in the sender's chat, without the turn's observability."""
+
     def fake_handler(args):
         assert args.persona_id == "neko_supervisor"
         assert args.stream is False and args.json is True
-        assert args.requested_by == "agent:persona_chat_personainst_alice_x"
+        assert args.requested_by == f"agent:{SENDER_ROOT}"
         _reply(
             args,
             {
@@ -207,7 +216,6 @@ def test_happy_path_returns_compact_reply_without_observability(monkeypatch):
                 "reply": "On it — briefing received.",
                 "session_id": "persona_chat_personainst_neko_supervisor_agent_1",
                 "chat_session_id": "persona_chat_personainst_neko_supervisor_agent_1",
-                "persona_instance_id": "personainst_operator_abc",
                 "total_tokens": 12345,
                 "prompt_observability": {"huge": "x" * 1000},
             }
@@ -215,43 +223,42 @@ def test_happy_path_returns_compact_reply_without_observability(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(
-        agent_chat_send(
-            target="neko_supervisor",
-            message="Operator asks: prepare the stage 48 briefing.",
-            requested_by_session="persona_chat_personainst_alice_x",
-        )
-    )
-    assert data["ok"] is True
-    assert data["reply"] == "On it — briefing received."
+    data = _send(target="neko_supervisor", message="Operator asks: prepare the stage 48 briefing.")
+    assert data["ok"] is True and data["dispatched"] is True
     assert data["target_persona"] == "neko_supervisor"
-    assert data["session_id"] == "persona_chat_personainst_neko_supervisor_agent_1"
-    assert "prompt_observability" not in data
+    assert "reply" not in data and data["session_id"] is None
+
+    delivered = _delivered()
+    assert [call["dispatch_id"] for call in delivered] == [data["dispatch_id"]]
+    assert delivered[0]["root_session_id"] == SENDER_ROOT
+    assert "On it — briefing received." in delivered[0]["message"]
+    assert "persona_chat_personainst_neko_supervisor_agent_1" in delivered[0]["message"]
+    assert "huge" not in delivered[0]["message"]
+    assert _delivered() == []
 
 
-def test_failed_target_turn_surfaces_typed_error(monkeypatch):
+def test_a_failed_target_turn_arrives_as_its_own_message(monkeypatch):
     def fake_handler(args):
         _reply(args, {"ok": False, "error": "the target turn failed"})
         return 2
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     # A configured teammate: an unknown one is now refused before the handler (``addressing``).
-    data = json.loads(agent_chat_send(target="dev", message="hi"))
-    assert data["ok"] is False
-    assert data["error"] == "the target turn failed"
-    assert data["exit_code"] == 2
+    data = _send(target="dev", message="hi")
+    assert data["ok"] is True
+    (delivered,) = _delivered()
+    assert "the target turn failed" in delivered["message"]
 
 
 def test_tool_does_not_mutate_ambient_relay_state(monkeypatch):
     # Seeding the turn chain is the HANDLER's job (single write path); the
-    # tool only reads and forwards the envelope.
+    # tool only reads and forwards the chain.
     def fake_handler(args):
-        assert RELAY_CHAIN.get() == ()
         _reply(args, {"ok": True, "reply": "ack"})
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(agent_chat_send(target="dev", message="hi"))["ok"]
+    assert _send(target="dev", message="hi")["ok"]
     assert RELAY_CHAIN.get() == ()
     assert RELAY_DEADLINE.get() is None
 
@@ -401,14 +408,14 @@ def test_new_session_flag_is_forwarded_to_the_handler(monkeypatch):
     # Absent → forwarded as None ("no opinion"), NOT False. Coercing to False
     # here would answer the policy question inside the tool and pin every
     # dispatch to the durable pair thread.
-    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
+    assert _send(target="dev", message="hi")["ok"]
     assert seen["new_session"] is None and seen["session_id"] is None
     # new_session=True forwarded; session stays None so the handler mints via the
     # chokepoint (one minting authority), not a tool-side mint.
-    assert json.loads(agent_chat_send(target="qa", message="hi", new_session=True))["ok"]
+    assert _send(target="dev", message="hi", new_session=True)["ok"]
     assert seen["new_session"] is True and seen["session_id"] is None
     # Explicit False is a real answer of its own: continue the durable thread.
-    assert json.loads(agent_chat_send(target="qa", message="hi", new_session=False))["ok"]
+    assert _send(target="dev", message="hi", new_session=False)["ok"]
     assert seen["new_session"] is False and seen["session_id"] is None
 
 
@@ -425,7 +432,7 @@ def test_registry_handler_does_not_default_new_session_to_false(monkeypatch):
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     entry = registry.get_entry("agent_chat_send")
-    assert json.loads(entry.handler({"target": "qa", "message": "hi"}))["ok"]
+    assert json.loads(entry.handler({"target": "dev", "message": "hi"}, session_id=SENDER_ROOT))["ok"]
     assert seen["new_session"] is None
 
 
@@ -440,7 +447,7 @@ def test_string_boolean_new_session_is_not_inverted(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(agent_chat_send(target="qa", message="hi", new_session="false"))["ok"]
+    assert _send(target="dev", message="hi", new_session="false")["ok"]
     assert seen["new_session"] is False
 
 
@@ -456,57 +463,15 @@ def test_title_names_the_thread_this_dispatch_opens(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(
-        agent_chat_send(target="qa", message="triage this", title="Flaky login triage")
+    assert _send(target="dev", message="triage this", title="Flaky login triage"
     )["ok"]
     assert seen["title"] == "Flaky login triage"
     # No title → None forwarded, never a placeholder like "Agent relay to qa",
     # which would name every dispatch thread after the plumbing.
-    assert json.loads(agent_chat_send(target="qa", message="triage this"))["ok"]
+    assert _send(target="dev", message="triage this")["ok"]
     assert seen["title"] is None
-    assert json.loads(agent_chat_send(target="qa", message="triage this", title="   "))["ok"]
+    assert _send(target="dev", message="triage this", title="   ")["ok"]
     assert seen["title"] is None
-
-
-def test_session_established_lineage_is_returned_to_the_caller(monkeypatch):
-    # The dispatching agent must be able to tell "I opened a fresh task thread
-    # (superseding this one)" from "I continued what we had" — and it needs the
-    # session id to continue THIS exchange rather than opening another thread.
-    def fake_handler(args):
-        _reply(
-            args,
-            {
-                "ok": True,
-                "reply": "ack",
-                "session_id": "persona_chat_personainst_qa_ffffffffffff",
-                "session_established": {
-                    "fresh": True,
-                    "reason": "policy_new_per_dispatch",
-                    "predecessor_session_id": "persona_chat_personainst_qa_aaaaaaaaaaaa",
-                },
-            }
-        )
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(target="qa", message="hi"))
-    assert data["session_established"] == {
-        "fresh": True,
-        "reason": "policy_new_per_dispatch",
-        "predecessor_session_id": "persona_chat_personainst_qa_aaaaaaaaaaaa",
-    }
-    assert data["session_id"] == "persona_chat_personainst_qa_ffffffffffff"
-
-
-def test_result_stays_compact_when_the_handler_reports_no_lineage(monkeypatch):
-    # The compact result is the whole point of this lane (the handler payload is
-    # ~75KB); an absent block must not become a null key on every reply.
-    def fake_handler(args):
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert "session_established" not in json.loads(agent_chat_send(target="qa", message="hi"))
 
 
 def test_new_session_with_explicit_session_is_a_typed_refusal(monkeypatch):
@@ -514,13 +479,12 @@ def test_new_session_with_explicit_session_is_a_typed_refusal(monkeypatch):
         raise AssertionError("contradictory thread target must refuse before dispatch")
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(
-        agent_chat_send(
+    data = _send(
             target="qa",
             message="hi",
             new_session=True,
             session_id="persona_chat_personainst_qa_abc",
-        )
+        
     )
     assert data["ok"] is False
     assert data["error_kind"] == "contradictory_thread_target"
@@ -542,13 +506,12 @@ def test_clarify_token_is_offered_and_forwarded_verbatim(monkeypatch):
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert json.loads(
-        agent_chat_send(target="qa", message="launcher", clarify_token="clarify-9f2c4ab17d03")
+    assert _send(target="dev", message="launcher", clarify_token="clarify-9f2c4ab17d03"
     )["ok"]
     assert seen["clarify_token"] == "clarify-9f2c4ab17d03"
     # An omitted token reaches the handler as None, never as an empty string a
     # store lookup would have to special-case.
-    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
+    assert _send(target="dev", message="hi")["ok"]
     assert seen["clarify_token"] is None
 
 
@@ -565,7 +528,8 @@ def test_the_registry_handler_passes_the_clarify_token_through(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     entry = registry.get_entry("agent_chat_send")
     entry.handler(
-        {"target": "qa", "message": "launcher", "clarify_token": "clarify-abcdef123456"}
+        {"target": "dev", "message": "launcher", "clarify_token": "clarify-abcdef123456"},
+        session_id=SENDER_ROOT,
     )
     assert seen["clarify_token"] == "clarify-abcdef123456"
 
@@ -580,55 +544,16 @@ def test_clarify_token_with_new_session_is_a_typed_refusal(monkeypatch):
         raise AssertionError("contradictory thread target must refuse before dispatch")
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(
-        agent_chat_send(
+    data = _send(
             target="qa",
             message="launcher",
             new_session=True,
             clarify_token="clarify-9f2c4ab17d03",
-        )
+        
     )
     assert data["ok"] is False
     assert data["error_kind"] == "contradictory_thread_target"
     assert "clarify_token" in data["error"]
-
-
-def test_clarify_binding_is_returned_to_the_answering_agent(monkeypatch):
-    # Where the answer actually landed, and why — including a session_id the
-    # token outranked, so the override is never silent to the caller either.
-    def fake_handler(args):
-        _reply(
-            args,
-            {
-                "ok": True,
-                "reply": "ack",
-                "session_id": "persona_chat_personainst_qa_ffffffffffff",
-                "clarify_binding": {
-                    "token": "clarify-9f2c4ab17d03",
-                    "state": "bound",
-                    "bound_via": "clarify_token",
-                    "bound_session_id": "persona_chat_personainst_qa_ffffffffffff",
-                    "overrode_session_id": "persona_chat_personainst_qa_aaaaaaaaaaaa",
-                },
-            }
-        )
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(target="qa", message="launcher"))
-    assert data["clarify_binding"]["bound_via"] == "clarify_token"
-    assert (
-        data["clarify_binding"]["overrode_session_id"]
-        == "persona_chat_personainst_qa_aaaaaaaaaaaa"
-    )
-
-    # Absent on every ordinary turn — the compact result must not grow a null key.
-    def quiet_handler(args):
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", quiet_handler)
-    assert "clarify_binding" not in json.loads(agent_chat_send(target="qa", message="hi"))
 
 
 def test_threads_lists_default_thread_without_minting_for_never_chatted(isolate_agent_runtime_root):
@@ -760,11 +685,11 @@ def test_send_forwards_a_personainst_handle_as_the_target_instance(monkeypatch):
 
     PersonaInstanceStore().add_instance(persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
 
-    assert json.loads(agent_chat_send(target="personainst_qa_agent_2", message="hi"))["ok"]
+    assert _send(target="personainst_qa_agent_2", message="hi")["ok"]
     assert seen["persona_id"] == "personainst_qa_agent_2"
     assert seen["persona_instance_id"] == "personainst_qa_agent_2"
 
-    assert json.loads(agent_chat_send(target="qa", message="hi"))["ok"]
+    assert _send(target="qa", message="hi")["ok"]
     assert seen["persona_id"] == "qa"
     assert seen["persona_instance_id"] is None
 
@@ -973,14 +898,12 @@ def test_a_far_clarify_token_is_refused_as_not_portable_and_names_the_session_ro
 
     _paired(tmp_path, monkeypatch)
 
-    answer = json.loads(
-        agent_chat_send(
+    answer = _send(
             target=_far(),
             message="here is the answer",
             clarify_token="clarify_abc123",
-            wait=False,
             requested_by_session="persona_chat_me_0123456789ab",
-        )
+        
     )
 
     assert answer["ok"] is False
@@ -989,27 +912,25 @@ def test_a_far_clarify_token_is_refused_as_not_portable_and_names_the_session_ro
     assert "Their thread" in answer["error"]
 
 
-def test_wait_true_to_an_agent_on_a_paired_machine_stays_refused_remote_requires_detached(
-    tmp_path, monkeypatch
-):
-    """Unchanged by S2b, and asserted here so the read verbs landing beside it
-    cannot quietly relax it: the synchronous relay's safety story is made
-    entirely of facts about THIS process, none of which hold across a machine
-    boundary."""
-
-    from tools.agent_chat_tool import agent_chat_send
+def test_wait_is_not_a_parameter_and_a_paired_agent_is_sent_at_once(tmp_path, monkeypatch):
+    """The owner's no-wait ruling (2026-12-04) as the model meets it: ``wait`` is not a
+    parameter of ``agent_chat_send`` — the registry names it as ignored — and a send to an
+    agent on a paired machine returns its handle at once instead of the old
+    ``remote_requires_detached`` refusal."""
 
     _paired(tmp_path, monkeypatch)
+    sent = []
+    monkeypatch.setattr("tools.agent_chat_dispatch.dispatch_detached_turn",
+                        lambda *, dispatch_id, spec, max_concurrent: sent.append(spec))
 
-    answer = json.loads(
-        agent_chat_send(
-            target=_far(),
-            message="hello",
-            requested_by_session="persona_chat_me_0123456789ab",
-        )
-    )
+    answer = json.loads(registry.dispatch(
+        "agent_chat_send", {"target": _far(), "message": "hello", "wait": True}, session_id=SENDER_ROOT,
+    ))
 
-    assert answer["error_kind"] == "remote_requires_detached"
+    assert "wait" not in AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]
+    assert answer["ok"] is True and answer["dispatched"] is True
+    assert "wait: not a parameter of agent_chat_send" in answer["_warning"]
+    assert [spec["remote_install_id"] for spec in sent] == ["inst_mac"]
 
 
 def test_agent_chat_open_on_a_far_thread_reads_through_peer_thread_read(
@@ -1225,33 +1146,32 @@ def test_the_directory_and_the_resolver_agree_on_which_installs_exist(
 # ── the Q10 door ─────────────────────────────────────────────────────────────
 
 
-def test_the_inline_relay_runs_through_the_mission_chat_door(monkeypatch):
-    """Positive control for the refusal below: with the door bound (the harness
-    plugin binds it at registration; the test plugin does the same), a stub on
-    the CLI handler is reached through the door and its payload comes back."""
-    from agent_runtime import mission_chat_door
+def test_an_agent_request_never_runs_the_target_turn_in_the_senders_call():
+    """S4's negative source gate: the send module imports nothing from the mission-chat
+    door, so no send can host the target's turn on the sender's thread (the retired
+    inline relay); every request goes through the dispatch."""
+    import ast
+    from pathlib import Path
 
-    assert mission_chat_door.mission_chat_turn_bound()
-
-    def fake_handler(args):
-        _reply(args, {"ok": True, "reply": "through the door"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = json.loads(agent_chat_send(target="dev", message="hi"))
-
-    assert data["ok"] is True
-    assert data["reply"] == "through the door"
+    source = Path(__file__).resolve().parents[2] / "tools" / "agent_chat" / "send.py"
+    reaches = [
+        node.lineno
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
+        if (isinstance(node, ast.ImportFrom) and "mission_chat_door" in (node.module or ""))
+        or (isinstance(node, ast.Import) and any("mission_chat_door" in alias.name for alias in node.names))
+    ]
+    assert reaches == []
 
 
-def test_an_unbound_door_is_a_typed_refusal_not_a_silent_no_op(monkeypatch):
+def test_an_unbound_door_arrives_as_a_failure_not_a_silent_no_op(monkeypatch):
     from agent_runtime import mission_chat_door
 
     monkeypatch.setattr(mission_chat_door, "_turn", None)
-    data = json.loads(agent_chat_send(target="dev", message="hi"))
+    data = _send(target="dev", message="hi")
 
-    assert data["ok"] is False
-    assert data["error_kind"] == "mission_chat_door_unbound"
+    assert data["ok"] is True
+    (delivered,) = _delivered()
+    assert "MissionChatDoorUnbound" in delivered["message"] or "door" in delivered["message"].lower()
 
 
 def test_the_tool_package_never_imports_the_cli_turn_handler():

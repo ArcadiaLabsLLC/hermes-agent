@@ -23,7 +23,7 @@ loop. The entry point is `_cmd_mission_chat_message` — defined at
 `hermes_cli/harness_parts/parser/persona.py::add_mission_chat`.
 
 Turn ingress has one path. Asynchronous agent-to-agent delivery
-(`agent_chat_send(wait=false)`) does not inject a message: a serve-hosted drain
+(`agent_chat_send`) does not inject a message: a serve-hosted drain
 forges a real turn through **the same handler an operator message goes through**
 (`agent_runtime/dispatch_delivery/forge.py::forge_delivery_turn`), which is what
 keeps transcript, live log, turn journal and projection consistent for free.

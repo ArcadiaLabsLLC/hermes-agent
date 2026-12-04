@@ -39,9 +39,9 @@ What is NOT real, and named rather than implied
 2. **No model turn on B.** The two roots are empty, and running a real persona
    turn would need a provider this suite does not have. So what is proven is
    that the turn reached B's mission-chat handler and was answered by B's own
-   admission — not that an agent on B composed a reply. The reply-forge into A's
-   chat is likewise proven by the unit lane (``test_remote_dispatch_leg``) and
-   by the delivery lane's own suites, not here.
+   admission — not that an agent on B composed a reply. The answer's delivery
+   into A's chat is read up to the forge's arguments (the message the sender's
+   chat gets); the forged turn itself is the delivery lane's own suites'.
 """
 
 from __future__ import annotations
@@ -186,6 +186,52 @@ print(json.dumps({"row": row, "cap": dispatch_store.MAX_DELIVERY_ATTEMPTS}))
 """
 
 
+#: Run in A's environment. An agent request sent through ``agent_chat_send`` itself
+#: (owner 2026-12-04: every request is sent at once, no wait) to B's agent by its
+#: address, from a sending turn's lane: a declared delivery channel and a sender
+#: root the drain resolves, answered here as a serve turn binds them. The handle
+#: comes back, the real supervisor runs the remote leg on its own thread, and one
+#: delivery pass hands the sender's chat B's answer as its own message.
+_SEND_SOURCE = r"""
+import json, sys, time
+import agent_runtime.dispatch_delivery as dispatch_delivery
+from agent_runtime import dispatch_store
+from agent_runtime.address import Kind, here
+from agent_runtime.delivery_capability import declare_async_delivery_channel
+from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
+from tools.agent_chat_tool import agent_chat_send
+
+SENDER_ROOT = "persona_chat_personainst_sender_aaaaaaaaaaaa"
+SENDER = ("sender", "personainst_sender")
+declare_async_delivery_channel()
+dispatch_delivery._sender_persona = lambda root: SENDER if root == SENDER_ROOT else None
+
+address = f"machine:{sys.argv[1]}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
+handle = json.loads(agent_chat_send(
+    target=address, message="Stage 7 acceptance: an agent request.", requested_by_session=SENDER_ROOT,
+))
+row = None
+if handle.get("dispatched"):
+    give_up = time.monotonic() + 120
+    while time.monotonic() < give_up:
+        row = dispatch_store.get_dispatch(handle["dispatch_id"])
+        if row["state"] != dispatch_store.STATE_RUNNING:
+            break
+        time.sleep(0.2)
+delivered = []
+drain_once(
+    policy=DrainPolicy(sender_persona=lambda root: SENDER if root == SENDER_ROOT else None,
+                       sender_is_idle=lambda root: True),
+    forge=lambda **call: delivered.append(call) or (True, {"ok": True}),
+)
+print(json.dumps({
+    "handle": handle,
+    "row": row,
+    "delivered": [{"dispatch_id": call["dispatch_id"], "message": call["message"]} for call in delivered],
+}, default=str))
+"""
+
+
 def _last_json(output: str) -> dict:
     """The last JSON object in a child's combined output.
 
@@ -315,6 +361,25 @@ def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
     assert verifier not in json.dumps(a_rows)
     assert verifier not in output
     assert verifier not in json.dumps(answer)
+
+    # ── 6. An agent request through the tool: sent at once, B's answer its own message ──
+    # Killing mutation: ``Send.remote`` refuses every paired target again (the retired
+    # ``remote_requires_detached``) -> no handle, nothing delivered, red.
+    code, output = a.python(_SEND_SOURCE, b_machine)
+    assert code == 0, output
+    sent = _last_json(output)
+    handle = sent["handle"]
+    assert (handle["ok"], handle["dispatched"]) == (True, True), handle
+    assert "reply" not in handle
+    row = sent["row"]
+    assert row["remote_install_id"] == b.ready["install"]["install_id"]
+    # B answered out of its own roster, on its own serve: `dev` is not there.
+    assert row["state"] == "error", row
+    assert "unknown persona dev" in row["result"]["error"], row
+    (delivered,) = sent["delivered"]
+    assert delivered["dispatch_id"] == handle["dispatch_id"]
+    assert row["result"]["error"] in delivered["message"]
+    assert verifier not in output
 
 
 @_REAL_CHILD_SPAWN
