@@ -1,4 +1,4 @@
-"""The six ``agent_chat_*`` tool schemas and the relay's two limits (a TABLE module: exempt from the 100-line floor)."""
+"""The six ``agent_chat_*`` tool schemas and the relay's message limit (a TABLE module: exempt from the 100-line floor)."""
 
 from __future__ import annotations
 
@@ -7,10 +7,6 @@ from __future__ import annotations
 __layer__ = "models"
 
 
-#: The relay's own reply bound — the same number as ``dispatch_store.REPLY_LIMIT``
-#: and ``dispatch_delivery.REPLY_LIMIT`` under a private spelling, and fenced
-#: equal to both by ``tests/agent_runtime/test_mirrored_constant_fences.py``.
-_REPLY_LIMIT = 8000
 _MESSAGE_LIMIT = 12000
 
 AGENT_CHAT_SEND_SCHEMA = {

@@ -14,8 +14,8 @@ __layer__ = "models"
 #: This is the PREFIX, not the whole value — see :func:`delivery_requested_by`.
 DELIVERY_REQUESTED_BY = "harness-delivery"
 
-#: Bound on the reply carried into the delivery message. Mirrors the relay
-#: tool's own reply bound and ``dispatch_store.REPLY_LIMIT``: past this, the
+#: Bound on the reply carried into the delivery message. Mirrors
+#: ``dispatch_store.REPLY_LIMIT``: past this, the
 #: answer belongs in the thread it was written in, which the block points at.
 #: Fenced against a one-sided edit by
 #: ``tests/agent_runtime/test_mirrored_constant_fences.py``.

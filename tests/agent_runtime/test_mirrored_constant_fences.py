@@ -40,27 +40,20 @@ def test_the_mission_chat_lane_token_is_one_spelling_in_two_files():
     )
 
 
-def test_the_dispatch_reply_bound_is_one_number_in_three_files():
-    """The reply-truncation bound is spelled three times along one path: the
-    relay tool truncates at ``_REPLY_LIMIT`` before handing the reply over
-    (``tools/agent_chat_tool.py``), the store bounds the persisted row
-    (``dispatch_store.py``), and the delivery lane bounds the text it carries
-    into the forged turn (``dispatch_delivery.py``). Three bounds that disagree
-    do not raise — they truncate an answer twice, at two different characters.
+def test_the_dispatch_reply_bound_is_one_number_in_two_files():
+    """The reply-truncation bound is spelled twice along one path: the store
+    bounds the persisted row (``dispatch_store``), and the delivery lane bounds
+    the text it carries into the forged turn (``dispatch_delivery``). Two bounds
+    that disagree do not raise — they truncate an answer twice, at two different
+    characters. (The relay tool's own bound went when agent requests stopped
+    waiting for a reply, RT-FU-THE-TRACE-FIELDS-FOR-A-REPLY-INSIDE-THE-SEND-RESULT-ARE-DELETED.)
     """
 
     from agent_runtime import dispatch_delivery, dispatch_store
-    from tools import agent_chat_tool
 
     assert dispatch_delivery.REPLY_LIMIT == dispatch_store.REPLY_LIMIT, (
         "REPLY_LIMIT has drifted: agent_runtime/dispatch_delivery.py and "
         "agent_runtime/dispatch_store.py must bound the reply at the same "
         "number. dispatch_store.py's own comment declares the mirror; this is "
         "the gate that comment cannot be."
-    )
-    assert dispatch_store.REPLY_LIMIT == agent_chat_tool._REPLY_LIMIT, (
-        "REPLY_LIMIT has drifted: agent_runtime/dispatch_store.py's REPLY_LIMIT "
-        "and tools/agent_chat_tool.py's _REPLY_LIMIT are the same bound under "
-        "two spellings. The store's comment says the reply bound 'matches the "
-        "relay tool's own _REPLY_LIMIT' — keep that true or change both."
     )

@@ -1080,63 +1080,13 @@ def test_tool_call_message_carries_dispatch_target_and_order():
     assert dispatch["status"] == "ok"
 
 
-def test_tool_call_message_carries_the_dispatch_target_thread():
-    """The mirror of the test above: the STARTED row cannot name the thread and
-    the FINISHED row can, so the newest-wins merge must carry the finished
-    value onto the collapsed tool_call the launcher reads."""
+def test_a_sends_tool_call_carries_its_target_and_order_and_no_reply():
+    """RT-FU-THE-TRACE-FIELDS-FOR-A-REPLY-INSIDE-THE-SEND-RESULT-ARE-DELETED: the collapsed tool_call the console reads names who
+    was told what, and nothing of a reply inside the send; a stored finished entry that still
+    carries the old thread and reply keys reads as none.
 
-    ts = now()
-    channels = operator_channel_summary(
-        persona_instances=[_dev_task_instance(ts)],
-        persona_chat_history=[],
-        persona_chat_trace=[
-            {
-                "session_id": "20260705_dev_session",
-                "persona_id": "dev",
-                "persona_instance_id": "personainst_dev",
-                "task_id": "task_goal",
-                "entries": [
-                    {
-                        "event": "tool_started",
-                        "tool_name": "agent_chat_send",
-                        "summary": "Started tool agent_chat_send: → backend_dev: run a check",
-                        "status": "started",
-                        "run_id": "run_a",
-                        "dispatch_target": "backend_dev",
-                        "ts": "2026-07-05T05:48:03Z",
-                    },
-                    {
-                        "event": "tool_finished",
-                        "tool_name": "agent_chat_send",
-                        "summary": "Finished tool agent_chat_send: passed",
-                        "status": "passed",
-                        "run_id": "run_a",
-                        "dispatch_target_session_id": (
-                            "persona_chat_personainst_backend_dev_bbbbbbbbbbbb"
-                        ),
-                        "ts": "2026-07-05T05:48:09Z",
-                    },
-                ],
-            }
-        ],
-    )
-
-    tool_calls = [
-        message
-        for message in channels[0]["conversation"]["messages"]
-        if message["kind"] == "tool_call"
-    ]
-    dispatch = next(m for m in tool_calls if m["tool"]["tool_name"] == "agent_chat_send")
-    assert dispatch["tool"]["dispatch_target"] == "backend_dev"
-    assert dispatch["tool"]["dispatch_target_session_id"] == (
-        "persona_chat_personainst_backend_dev_bbbbbbbbbbbb"
-    )
-
-
-def test_tool_call_message_carries_the_dispatch_reply_and_its_author():
-    """PA-2 through the merge: only the FINISHED entry can carry an answer, so
-    newest-wins must land the reply and its attribution on the collapsed
-    tool_call the launcher's exchange bubble reads."""
+    KILLING MUTATION (lane w1127m-hmid, seen red): ``trace_messages.py`` back as it was (the three keys
+    on the tool-detail merge) -- the stored thread and reply reach the tool_call."""
 
     ts = now()
     channels = operator_channel_summary(
@@ -1165,7 +1115,8 @@ def test_tool_call_message_carries_the_dispatch_reply_and_its_author():
                         "summary": "Finished tool agent_chat_send: passed",
                         "status": "passed",
                         "run_id": "run_a",
-                        "dispatch_reply": "On it — patch landed.\nSuite is green.",
+                        "dispatch_target_session_id": "persona_chat_personainst_backend_dev_bbbbbbbbbbbb",
+                        "dispatch_reply": "On it — patch landed.",
                         "dispatch_reply_from": "Backend Dev (instance)",
                         "ts": "2026-07-05T05:48:09Z",
                     },
@@ -1180,11 +1131,9 @@ def test_tool_call_message_carries_the_dispatch_reply_and_its_author():
         if message["kind"] == "tool_call"
     ]
     dispatch = next(m for m in tool_calls if m["tool"]["tool_name"] == "agent_chat_send")
-    # Both halves of the exchange on one collapsed row: the started entry's order
-    # survives, the finished entry's answer joins it.
+    assert dispatch["tool"]["dispatch_target"] == "backend_dev"
     assert dispatch["tool"]["dispatch_order"] == "Run a bounded backend health check."
-    assert dispatch["tool"]["dispatch_reply"] == "On it — patch landed.\nSuite is green."
-    assert dispatch["tool"]["dispatch_reply_from"] == "Backend Dev (instance)"
+    assert not {"dispatch_target_session_id", "dispatch_reply", "dispatch_reply_from"} & set(dispatch["tool"])
 
 
 def test_tool_call_message_carries_the_patch_artifact_and_counts():

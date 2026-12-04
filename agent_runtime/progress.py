@@ -52,15 +52,6 @@ _SAFE_PROGRESS_KEYS = {
     # and the FULL order, so the operator console shows exactly what each
     # teammate was told without parsing the 90-char-excerpted target_label prose.
     "dispatch_target", "dispatch_order",
-    # ...and WHERE it landed: the target's chat THREAD (never the target's
-    # instance id — a mutable binding pointer), from the RESULT of a waiting
-    # relay, so the console can open the other half of the exchange instead of
-    # only naming it. A detached (wait=false) dispatch cannot answer this.
-    "dispatch_target_session_id",
-    # ...and the ANSWER: the teammate's reply on a WAITING relay plus the display
-    # name of the agent who sent it, so the console renders the exchange instead
-    # of only the order. A detached (wait=false) dispatch carries neither.
-    "dispatch_reply", "dispatch_reply_from",
     # Patch observability: the local artifact's PATH plus the +/− line counts
     # and which patch grammar was used. Never the diff CONTENT — the body stays
     # on the machine that produced it and is read locally at view time, which is
@@ -92,24 +83,12 @@ _OPERATOR_OUTPUT_TAIL_MAX = 1200
 _OPERATOR_PATHS_MAX = 12
 _OPERATOR_DISPATCH_TARGET_MAX = 120
 _OPERATOR_DISPATCH_ORDER_MAX = 1500
-# The reply half of the exchange: same block grade and same bound as the order,
-# and the replying agent's display name at the target bound (it IS a name, so
-# the one-line target scrub is the right shape for it).
-_OPERATOR_DISPATCH_REPLY_MAX = 1500
-_OPERATOR_DISPATCH_REPLY_FROM_MAX = 120
 # The patch diff artifact's path. It IS a path, so it needs the operator-line
 # grade (paths kept whole, secret values scrubbed) — the default scalar arm
 # shortens an absolute path to its name, which is right for an undeclared
 # string and wrong for this one. Same bound and same shape as
 # `command_full`, the other declared path-bearing operator field.
 _OPERATOR_PATCH_ARTIFACT_MAX = 500
-# Relay thread pointers: opaque runtime ids, never prose. Re-asserted at the
-# sink (the producer already checked) because this is the redaction boundary —
-# a caller that hand-built the payload gets the same contract. Truncation would
-# yield a WRONG id rather than a short one, so an over-long value is dropped.
-_OPERATOR_DISPATCH_ID_MAX = 240
-_DISPATCH_ID_KEYS = ("dispatch_target_session_id",)
-_DISPATCH_ID_RE = re.compile(rf"[A-Za-z0-9_.:-]{{1,{_OPERATOR_DISPATCH_ID_MAX}}}")
 # Producer bounds are 1000/1600 (profile_runner) plus a one-line truncation
 # marker; these re-scrub bounds sit just above so the marker itself is never
 # re-truncated into garbage.
@@ -489,20 +468,13 @@ def _append_bounded_event(event_log: EventLog, event: Event) -> None:
     """Append, degrading oversized payloads instead of silently dropping them.
 
     The operator detail fields (``tool_result`` / ``output`` / ``tool_input`` /
-    ``dispatch_reply`` / ``dispatch_order``) are the variable-size fields that
-    can push a payload past the 4KB event cap; a too-large event previously
-    vanished into the sink's bare except. Shed them largest-and-least-critical
-    first so the tool row itself (command, target, status, files, the
-    ``→ target`` chip) always survives. If the row is still too large after all
-    five, the final append re-raises to the sink's best-effort boundary
-    (unchanged terminal behavior).
-
-    ``dispatch_reply`` sheds second-to-last on purpose. On a finished
-    ``agent_chat_send`` event its co-resident heavy field is ``tool_result``
-    (≤1700 — the raw JSON that CONTAINS the same reply), so shedding that first
-    usually frees the room and costs the operator nothing they can't read in the
-    bubble. The reply is the operator-facing signal; ``dispatch_order`` stays
-    last so the started event's shed ladder keeps its shape.
+    ``dispatch_order`` / ``todo_state``) are the variable-size fields that can
+    push a payload past the 4KB event cap; a too-large event previously vanished
+    into the sink's bare except. Shed them largest-and-least-critical first so
+    the tool row itself (command, target, status, files, the ``→ target`` chip)
+    always survives. If the row is still too large after all five, the final
+    append re-raises to the sink's best-effort boundary (unchanged terminal
+    behavior).
     """
 
     try:
@@ -514,7 +486,6 @@ def _append_bounded_event(event_log: EventLog, event: Event) -> None:
         ("tool_result", "tool_result_truncated"),
         ("output", "output_truncated"),
         ("tool_input", "tool_input_truncated"),
-        ("dispatch_reply", "dispatch_reply_truncated"),
         ("dispatch_order", "dispatch_order_truncated"),
         # Last: the live frame already carried the plan (``on_trace`` runs before
         # this append), so only the trace row loses it, and only when nothing else fit.
@@ -621,21 +592,6 @@ def _safe_progress_payload(event_type: str, payload: dict[str, Any]) -> dict[str
                 safe[key] = _observe_text(value, limit=_OPERATOR_DISPATCH_ORDER_MAX)
                 _mark_would_redact(safe, key, "dispatch_order")
             continue
-        if isinstance(value, str) and key == "dispatch_reply":
-            text = _safe_dispatch_order(value, limit=_OPERATOR_DISPATCH_REPLY_MAX)
-            if text:
-                safe[key] = text
-                _note_scrub(safe, key, value, "dispatch_reply", observe)
-            elif observe:
-                safe[key] = _observe_text(value, limit=_OPERATOR_DISPATCH_REPLY_MAX)
-                _mark_would_redact(safe, key, "dispatch_reply")
-            continue
-        if isinstance(value, str) and key == "dispatch_reply_from":
-            text = " ".join(value.strip().split())
-            if text:
-                safe[key] = scrub_secret_values(text)[:_OPERATOR_DISPATCH_REPLY_FROM_MAX]
-                _note_scrub(safe, key, text, "dispatch_reply_from", observe)
-            continue
         if isinstance(value, str) and key == "output":
             text = _safe_operator_output_tail(value)
             if text:
@@ -666,14 +622,6 @@ def _safe_progress_payload(event_type: str, payload: dict[str, Any]) -> dict[str
             if text:
                 safe[key] = f"{text[:497]}…" if len(text) > 500 else text
                 _note_scrub(safe, key, value, "reasoning_summary", observe)
-            continue
-        if isinstance(value, str) and key in _DISPATCH_ID_KEYS:
-            text = value.strip()
-            if text and not has_secret_value(text) and _DISPATCH_ID_RE.fullmatch(text):
-                safe[key] = text
-            elif observe and text:
-                safe[key] = _observe_text(text, limit=_OPERATOR_DISPATCH_ID_MAX)
-                _mark_would_redact(safe, key, key)
             continue
         if isinstance(value, str) and key == "command_label":
             text = scrub_display_text(" ".join(value.strip().replace("\\", "/").split()))
@@ -761,23 +709,19 @@ def _safe_operator_line(value: str, *, limit: int) -> str | None:
     return f"{text[: limit - 1]}…" if len(text) > limit else text
 
 
-def _safe_dispatch_order(value: str, *, limit: int = _OPERATOR_DISPATCH_ORDER_MAX) -> str | None:
+def _safe_dispatch_order(value: str) -> str | None:
     """Redaction boundary for the full agent-to-agent order: every line's secret
     VALUES scrubbed in place, newline structure intact (never whitespace-
-    collapsed), bounded at ``limit``. Consistent with the profile-runner scrub
-    that produces the field; idempotent when re-applied.
-
-    ``limit`` lets the exchange's REPLY half reuse this exact grade under its own
-    bound — one scrub for both directions of the relay, never two that could
-    drift apart.
+    collapsed), bounded at ``_OPERATOR_DISPATCH_ORDER_MAX``. Consistent with the
+    profile-runner scrub that produces the field; idempotent when re-applied.
     """
 
     text = str(value or "").replace("\r\n", "\n").replace("\r", "\n")
     order = "\n".join(scrub_secret_values(line) for line in text.split("\n")).strip()
     if not order:
         return None
-    if len(order) > limit:
-        order = f"{order[: limit - 1]}…"
+    if len(order) > _OPERATOR_DISPATCH_ORDER_MAX:
+        order = f"{order[: _OPERATOR_DISPATCH_ORDER_MAX - 1]}…"
     return order
 
 

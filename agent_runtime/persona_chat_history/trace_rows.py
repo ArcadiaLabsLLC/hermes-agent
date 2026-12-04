@@ -102,24 +102,6 @@ def _trace_entry(event: Any) -> dict[str, Any] | None:
         # the console renders the whole briefing, not the 90-char target excerpt.
         "dispatch_target": _safe_trace_operator_line(payload.get("dispatch_target"), limit=120),
         "dispatch_order": _safe_trace_operator_block(payload.get("dispatch_order"), limit=1500),
-        # Where the relay landed (finished event, WAITING lane only). This makes
-        # the dispatch tile navigable — the console opens this thread rather than
-        # re-deriving one from the order prose. A detached dispatch carries none,
-        # and the tile stays a read-only record.
-        "dispatch_target_session_id": _safe_trace_operator_line(
-            payload.get("dispatch_target_session_id"), limit=240
-        ),
-        # ...and the ANSWER (finished event, WAITING lane only): the teammate's
-        # reply plus the display name of the agent who sent it, so the console
-        # renders the exchange rather than only the order. 1600 sits ABOVE the
-        # producer's 1500 for the same reason the tool_input/tool_result limits
-        # below sit above theirs — the sink's truncation marker can inflate the
-        # producer bound, and a re-truncation here would cut the head, which is
-        # this record's operator signal.
-        "dispatch_reply": _safe_trace_operator_block(payload.get("dispatch_reply"), limit=1600),
-        "dispatch_reply_from": _safe_trace_operator_line(
-            payload.get("dispatch_reply_from"), limit=120
-        ),
         # Patch observability: the local diff artifact's PATH (operator-line
         # scrub — paths ALLOWED, secret-bearing values still dropped; the
         # pathish-dropping `_safe_trace_text` would be wrong here and is right

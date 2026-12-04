@@ -79,7 +79,6 @@ from tools.agent_chat.schemas import (
     AGENT_CHAT_SEND_SCHEMA,
     AGENT_CHAT_THREADS_SCHEMA,
     _MESSAGE_LIMIT,
-    _REPLY_LIMIT,
 )
 from tools.agent_chat.send import (
     agent_chat_send,
@@ -107,7 +106,6 @@ __all__ = [
     "AGENT_CHAT_THREADS_SCHEMA",
     "HARNESS_QUERY_SCHEMA",
     "_MESSAGE_LIMIT",
-    "_REPLY_LIMIT",
     "_async_delivery_available",
     "agent_add_instance",
     "agent_chat_dispatches",

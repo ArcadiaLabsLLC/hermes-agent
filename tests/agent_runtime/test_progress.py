@@ -269,46 +269,31 @@ def test_safe_progress_payload_passes_dispatch_fields():
     assert payload["target_label"] == "→ backend_dev: run a bounded backend health check"
 
 
-def test_safe_progress_payload_passes_the_dispatch_target_thread():
+def test_a_finished_send_passes_no_thread_or_reply_through_the_sink():
+    """RT-FU-THE-TRACE-FIELDS-FOR-A-REPLY-INSIDE-THE-SEND-RESULT-ARE-DELETED: a send's finished event carries no thread and no reply of the
+    teammate (every reply arrives as its own message); a payload that still names them, hand-built
+    or replayed, loses them at this boundary while the send's own fields pass.
+
+    KILLING MUTATION (lane w1127m-hmid, seen red): ``progress.py`` back as it was (the three keys on
+    ``_SAFE_PROGRESS_KEYS`` with their scrub arms) -- the thread and the reply pass."""
+
     payload = _safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
             "tool_name": "agent_chat_send",
             "status": "passed",
+            "dispatch_target": "backend_dev",
+            "dispatch_order": "Run the check.",
             "dispatch_target_session_id": "persona_chat_personainst_backend_dev_bbbbbbbbbbbb",
+            "dispatch_reply": "On it.",
+            "dispatch_reply_from": "Backend Dev",
         },
     )
 
-    assert payload["dispatch_target_session_id"] == (
-        "persona_chat_personainst_backend_dev_bbbbbbbbbbbb"
-    )
-
-
-def test_safe_progress_payload_drops_a_malformed_dispatch_target_thread():
-    # Re-asserted AT THE SINK, not only at the producer: this is the redaction
-    # boundary, and a caller that hand-built the payload gets the same contract.
-    # Truncating would hand the console a WRONG session to open, so an over-long
-    # or prose value is dropped whole.
-    payload = _safe_progress_payload(
-        "run.tool.finished",
-        {
-            "type": "run.tool.finished",
-            "tool_name": "agent_chat_send",
-            "dispatch_target_session_id": "the dev chat, probably",
-        },
-    )
-    assert "dispatch_target_session_id" not in payload
-
-    over_long = _safe_progress_payload(
-        "run.tool.finished",
-        {
-            "type": "run.tool.finished",
-            "tool_name": "agent_chat_send",
-            "dispatch_target_session_id": "s" * 241,
-        },
-    )
-    assert "dispatch_target_session_id" not in over_long
+    assert payload["dispatch_target"] == "backend_dev"
+    assert payload["dispatch_order"] == "Run the check."
+    assert not {"dispatch_target_session_id", "dispatch_reply", "dispatch_reply_from"} & set(payload)
 
 
 def test_safe_progress_payload_bounds_dispatch_order_at_1500():
@@ -383,113 +368,6 @@ def test_append_bounded_event_sheds_dispatch_order_when_output_not_enough(isolat
     assert rows[0].payload["output_truncated"] is True
     assert rows[0].payload["dispatch_order_truncated"] is True
     assert rows[0].payload["dispatch_target"] == "backend_dev"
-
-
-def test_safe_progress_payload_passes_the_dispatch_reply_and_its_author():
-    # The allowlist is the whole gate: a key missing from _SAFE_PROGRESS_KEYS
-    # vanishes SILENTLY at this boundary, which is exactly the bug class that
-    # keeps a producer-side field from ever reaching the operator.
-    payload = _safe_progress_payload(
-        "run.tool.finished",
-        {
-            "type": "run.tool.finished",
-            "tool_name": "agent_chat_send",
-            "status": "passed",
-            "dispatch_reply": (
-                "On it — patch landed.\n"
-                "api_key=SECRET-VALUE is scrubbed in place\n"
-                "Suite is green."
-            ),
-            "dispatch_reply_from": "Neko Mission Lead",
-        },
-    )
-
-    # Block grade: the secret VALUE is scrubbed in place, the lines survive.
-    assert payload["dispatch_reply"] == (
-        "On it — patch landed.\napi_key=[REDACTED] is scrubbed in place\nSuite is green."
-    )
-    assert "SECRET-VALUE" not in payload["dispatch_reply"]
-    assert payload["dispatch_reply_from"] == "Neko Mission Lead"
-
-
-def test_safe_progress_payload_bounds_dispatch_reply_at_1500():
-    payload = _safe_progress_payload(
-        "run.tool.finished",
-        {"type": "run.tool.finished", "tool_name": "agent_chat_send", "dispatch_reply": "y" * 4000},
-    )
-
-    assert len(payload["dispatch_reply"]) == 1500
-    assert payload["dispatch_reply"].endswith("…")
-
-
-def test_append_bounded_event_sheds_tool_result_before_dispatch_reply(isolate_agent_runtime_root):
-    # On a finished relay the co-resident heavy field is tool_result — the raw
-    # JSON that CONTAINS the same reply. It sheds first, so the operator-facing
-    # signal survives with the row.
-    log = EventLog()
-    payload = {
-        "type": "run.tool.finished",
-        "tool_name": "agent_chat_send",
-        "status": "passed",
-        "dispatch_target": "neko",
-        "dispatch_reply": "On it — patch landed.",
-        "dispatch_reply_from": "Neko Mission Lead",
-        "tool_result": "r" * 5000,
-    }
-    _append_bounded_event(
-        log,
-        Event(
-            ts=now(),
-            type="run.tool.finished",
-            task_id="task_shed_before_reply",
-            run_id="run_a",
-            persona_id="neko",
-            payload=payload,
-        ),
-    )
-
-    rows = log.for_task("task_shed_before_reply")
-    assert len(rows) == 1
-    assert "tool_result" not in rows[0].payload
-    assert rows[0].payload["tool_result_truncated"] is True
-    assert rows[0].payload["dispatch_reply"] == "On it — patch landed."
-    assert rows[0].payload["dispatch_reply_from"] == "Neko Mission Lead"
-    assert "dispatch_reply_truncated" not in rows[0].payload
-
-
-def test_append_bounded_event_sheds_dispatch_reply_when_the_rest_is_not_enough(
-    isolate_agent_runtime_root,
-):
-    log = EventLog()
-    payload = {
-        "type": "run.tool.finished",
-        "tool_name": "agent_chat_send",
-        "status": "passed",
-        "dispatch_target": "neko",
-        "dispatch_reply": "y" * 4200,
-        "tool_result": "r" * 4200,
-        "output": "x" * 4200,
-        "tool_input": "i" * 4200,
-    }
-    _append_bounded_event(
-        log,
-        Event(
-            ts=now(),
-            type="run.tool.finished",
-            task_id="task_shed_reply",
-            run_id="run_a",
-            persona_id="neko",
-            payload=payload,
-        ),
-    )
-
-    rows = log.for_task("task_shed_reply")
-    assert len(rows) == 1
-    # A truthful marker instead of a vanished event; the tool row survives.
-    assert "dispatch_reply" not in rows[0].payload
-    assert rows[0].payload["dispatch_reply_truncated"] is True
-    assert rows[0].payload["tool_result_truncated"] is True
-    assert rows[0].payload["dispatch_target"] == "neko"
 
 
 def test_safe_progress_payload_carries_tool_io_blocks():

@@ -20,11 +20,13 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
 (``workspace_id?``)              persona_instance_id, persona_id,             read_persona_instance_list``
                                  display_name, state,
                                  effective_model, character_assignment,
-                                 workspace_id, updated_at}]}`` — the
+                                 workspace_id, updated_at, address}]}`` —
+                                 one row per agent, by canonical id; the
                                  workspace's agents in the frame's order;
                                  unscoped, the 5 most recently updated; the
                                  full row is ``runtime.persona.instance.detail``
-                                 ``{instance_id}``'s ``persona_instance``
+                                 ``{instance_id}``'s ``persona_instance`` (the
+                                 canonical id or an alias of it)
 runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
                                  profile_readiness, home_agent, placements}], read_persona_list``
                                  available_personas: [{persona_id,

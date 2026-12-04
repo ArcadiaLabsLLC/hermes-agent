@@ -211,8 +211,6 @@ _VALUE_LANES = {
     "progress.command_label": _progress_lane("command_label"),
     "progress.dispatch_target": _progress_lane("dispatch_target"),
     "progress.dispatch_order": _progress_lane("dispatch_order"),
-    "progress.dispatch_reply": _progress_lane("dispatch_reply"),
-    "progress.dispatch_reply_from": _progress_lane("dispatch_reply_from"),
     "dispatch_payloads.order": _scrub_dispatch_order,
     "dispatch_payloads.target_label": lambda text: _agent_chat_target_label(
         "agent_chat_send", {"target": "base", "message": text}

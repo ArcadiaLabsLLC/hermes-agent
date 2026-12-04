@@ -143,7 +143,7 @@ def test_an_instances_detail_carries_the_frames_row(seeded):
     assert _result("runtime.persona.instance.detail", {"instance_id": "personainst_nope"})["found"] is False
 
 
-def _named_once(seeded):  # noqa: ARG001 -- the seeded install the aliased agents join
+def _named_once(seeded):
     """Two re-keyed ``dev`` agents: Neko stored under its canonical id AND an alias (the alias sorts first),
     and Solo stored under an alias alone."""
 

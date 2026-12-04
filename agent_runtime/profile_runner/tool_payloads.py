@@ -15,8 +15,6 @@ from agent_runtime.serde import strict_int
 from agent_runtime.mission_chat_turns.records import TODO_STATUSES
 from agent_runtime.profile_runner.dispatch_payloads import (
     _agent_chat_dispatch_fields,
-    _agent_chat_dispatch_reply_fields,
-    _agent_chat_dispatch_thread_fields,
     _agent_chat_target_label,
 )
 from agent_runtime.profile_runner.operator_redaction import (
@@ -154,13 +152,6 @@ def _tool_finished_payload(
     todo_state = _todo_state_payload(tool_name, result, invocation)
     if todo_state is not None:
         payload["todo_state"] = todo_state
-    # Where the relay landed. Additive: the started event's
-    # dispatch_target/dispatch_order are untouched, and a lane that cannot name
-    # a thread (detached dispatch, refusal) emits nothing at all.
-    payload.update(_agent_chat_dispatch_thread_fields(tool_name, result))
-    # ...and what came back. Finished-only, like the thread id: a reply is a
-    # result fact, so the started event stays byte-identical.
-    payload.update(_agent_chat_dispatch_reply_fields(tool_name, result))
     # agent_chat_send input is already first-class (dispatch_target/dispatch_order
     # on the started event) — re-attaching the order as tool_input would spend
     # the same bytes twice against the event cap. Its RESULT still attaches.

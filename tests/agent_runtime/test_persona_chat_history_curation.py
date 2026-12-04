@@ -1241,72 +1241,13 @@ def test_trace_entry_carries_operator_detail_fields():
     assert read["target"] == "lib/main.dart"
 
 
-def test_trace_entry_carries_the_dispatch_target_thread():
-    """PA-1: the typed thread pointer survives from the tool payload to the
-    launcher-facing trace entry. Without this the dispatch tile can only NAME
-    the teammate it briefed; with it the console can open that thread."""
+def test_a_sends_trace_entries_carry_no_thread_or_reply():
+    """RT-FU-THE-TRACE-FIELDS-FOR-A-REPLY-INSIDE-THE-SEND-RESULT-ARE-DELETED: a send's trace entries name who was told what and
+    nothing of a reply inside the send; a stored finished event that still carries the old thread and
+    reply keys decodes as none (absent, no legacy read).
 
-    events = EventLog()
-    ts = now()
-    events.append(
-        Event(
-            ts=ts,
-            type="run.tool.started",
-            task_id=None,
-            session_id="task_relay",
-            run_id="run_neko",
-            persona_id="neko_supervisor",
-            payload={
-                "tool_name": "agent_chat_send",
-                "status": "started",
-                "summary": "Started tool agent_chat_send: → backend_dev: run the check",
-                "dispatch_target": "backend_dev",
-                "dispatch_order": "Run a bounded backend health check.",
-            },
-        )
-    )
-    events.append(
-        Event(
-            ts=ts,
-            type="run.tool.finished",
-            task_id=None,
-            session_id="task_relay",
-            run_id="run_neko",
-            persona_id="neko_supervisor",
-            payload={
-                "tool_name": "agent_chat_send",
-                "status": "passed",
-                "summary": "Finished tool agent_chat_send: passed",
-                "dispatch_target_session_id": (
-                    "persona_chat_personainst_backend_dev_bbbbbbbbbbbb"
-                ),
-            },
-        )
-    )
-
-    rows = persona_chat_trace_summary(
-        persona_instances=[
-            _persona_instance("personainst_neko", "neko_supervisor", "task_relay")
-        ],
-        event_log=events,
-    )
-
-    entries = rows[0]["entries"]
-    started = next(entry for entry in entries if entry["event"] == "tool_started")
-    finished = next(entry for entry in entries if entry["event"] == "tool_finished")
-    # The started event names WHO and WHAT...
-    assert started["dispatch_target"] == "backend_dev"
-    # ...and cannot yet name WHERE (the thread is resolved downstream).
-    assert started["dispatch_target_session_id"] is None
-    assert finished["dispatch_target_session_id"] == (
-        "persona_chat_personainst_backend_dev_bbbbbbbbbbbb"
-    )
-
-
-def test_trace_entry_carries_the_dispatch_reply_and_its_author():
-    """PA-2: the teammate's ANSWER survives to the launcher-facing trace entry.
-    Without this the operator sees the order and a collapsed result blob; with
-    it the exchange reads in the feed, attributed by display name."""
+    KILLING MUTATION (lane w1127m-hmid, seen red): ``trace_rows.py`` back as it was (the three keys
+    projected) -- the stored thread and reply reach the entry."""
 
     events = EventLog()
     ts = now()
@@ -1339,6 +1280,7 @@ def test_trace_entry_carries_the_dispatch_reply_and_its_author():
                 "tool_name": "agent_chat_send",
                 "status": "passed",
                 "summary": "Finished tool agent_chat_send: passed",
+                "dispatch_target_session_id": "persona_chat_personainst_backend_dev_bbbbbbbbbbbb",
                 "dispatch_reply": "On it — patch landed.\nSuite is green.",
                 "dispatch_reply_from": "Backend Dev (instance)",
             },
@@ -1355,11 +1297,10 @@ def test_trace_entry_carries_the_dispatch_reply_and_its_author():
     entries = rows[0]["entries"]
     started = next(entry for entry in entries if entry["event"] == "tool_started")
     finished = next(entry for entry in entries if entry["event"] == "tool_finished")
-    # An order has no answer yet — the started row cannot carry one.
-    assert started["dispatch_reply"] is None
-    # Block scrub: the reply's newline structure survives the projection.
-    assert finished["dispatch_reply"] == "On it — patch landed.\nSuite is green."
-    assert finished["dispatch_reply_from"] == "Backend Dev (instance)"
+    assert (started["dispatch_target"], started["dispatch_order"]) == (
+        "backend_dev", "Run a bounded backend health check.")
+    for entry in (started, finished):
+        assert not {"dispatch_target_session_id", "dispatch_reply", "dispatch_reply_from"} & set(entry)
 
 
 def test_trace_entry_carries_the_patch_artifact_path_and_counts():

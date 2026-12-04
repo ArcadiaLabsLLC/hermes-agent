@@ -337,14 +337,6 @@ _TOOL_DETAIL_STR_FIELDS = (
     # full order, carried onto the tool{} payload under the same names the
     # launcher reads. Already operator-sanitized upstream; straight newest-wins.
     "dispatch_target", "dispatch_order",
-    # ...plus the thread the relay landed in, so the console's dispatch tile can
-    # open the other half of the exchange. Newest-wins like its siblings: the
-    # started entry has no thread yet, the finished entry supplies it.
-    "dispatch_target_session_id",
-    # ...plus the reply that came back and who sent it, so the console's tile
-    # renders the exchange. Newest-wins for the same reason: only the finished
-    # entry can carry an answer.
-    "dispatch_reply", "dispatch_reply_from",
     # ...plus the patch call's local diff artifact and the grammar it used, so
     # the console's patch tile can offer to open the diff. Newest-wins like its
     # siblings: only the finished entry has an artifact to name.
