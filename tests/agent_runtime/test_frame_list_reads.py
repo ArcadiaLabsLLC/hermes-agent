@@ -143,6 +143,84 @@ def test_an_instances_detail_carries_the_frames_row(seeded):
     assert _result("runtime.persona.instance.detail", {"instance_id": "personainst_nope"})["found"] is False
 
 
+def _named_once(seeded):  # noqa: ARG001 -- the seeded install the aliased agents join
+    """Two re-keyed ``dev`` agents: Neko stored under its canonical id AND an alias (the alias sorts first),
+    and Solo stored under an alias alone."""
+
+    from tests.agent_runtime.test_persona_instance_identity import _seed_row
+
+    _seed_row("personainst_neko_supervisor", persona_id="dev", display_name="Neko Supervisor")
+    _seed_row("persona_personainst_neko_supervisor", persona_id="dev", display_name="Neko Lead")
+    _seed_row("persona_personainst_solo", persona_id="dev", display_name="Solo Agent")
+    return {"neko": "personainst_neko_supervisor", "neko_alias": "persona_personainst_neko_supervisor",
+            "solo": "personainst_solo", "solo_alias": "persona_personainst_solo"}
+
+
+def _instance_of_address(row: dict) -> str:
+    from agent_runtime import address
+
+    return address.parse(row["address"]).get(address.Kind.PERSONA_INSTANCE)
+
+
+def test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call(seeded):
+    """RT-FU-EVERY-AGENT-CALL-NAMES-AN-AGENT-BY-THE-SAME-ID: an agent hermes re-keyed is one agent, named by
+    its canonical id, in the profile list's placements, the instance list and the detail, and its address is
+    built from that id; the detail takes the alias too and answers by the canonical id.
+
+    KILLING MUTATIONS (lane w1127m-hmid, each seen red): ``read_persona_instance_list`` listing each stored
+    record by its own id (the aliased agents list by their aliases, Neko twice); ``_by_identity`` keeping the
+    first record seen (the alias record, sorted first, answers for Neko: "Neko Lead"); the detail matching the
+    stored ``instance.id == token`` (Solo's canonical id is not found); ``persona_instance_summary`` building
+    the address from ``instance.id`` (Solo's detail address names its alias)."""
+
+    ids = _named_once(seeded)
+    listed = _result("runtime.persona.instance.list")["persona_instances"]
+    personas = _result("runtime.persona.list")
+    placed = [p["persona_instance_id"] for row in personas["agents"] + personas["available_personas"]
+              for p in row["placements"]] + [row["persona_instance_id"] for row in personas["unlisted_instances"]]
+
+    listed_ids = [row["persona_instance_id"] for row in listed]
+    assert sorted(listed_ids) == sorted(set(listed_ids))
+    assert {ids["neko"], ids["solo"]} <= set(listed_ids) <= set(placed)
+    assert not {ids["neko_alias"], ids["solo_alias"]} & (set(listed_ids) | set(placed))
+    by_id = {row["persona_instance_id"]: row for row in listed}
+    assert by_id[ids["neko"]]["display_name"] == "Neko Supervisor", "the record stored under the canonical id answers"
+    for row in listed:
+        assert _instance_of_address(row) == row["persona_instance_id"]
+
+    for asked, canonical, name in ((ids["neko"], ids["neko"], "Neko Supervisor"),
+                                   (ids["neko_alias"], ids["neko"], "Neko Supervisor"),
+                                   (ids["solo"], ids["solo"], "Solo Agent"),
+                                   (ids["solo_alias"], ids["solo"], "Solo Agent")):
+        detail = _result("runtime.persona.instance.detail", {"instance_id": asked})
+        row = detail["persona_instance"]
+        assert detail["persona_instance_id"] == canonical, asked
+        assert (row["persona_instance_id"], row["agent_profile_id"], row["display_name"]) == (canonical, canonical, name)
+        assert _instance_of_address(row) == canonical, asked
+        assert row["visibility_ref"]["id"] == canonical, asked
+    assert _result("runtime.persona.instance.detail", {"instance_id": "personainst_nobody"})["found"] is False
+
+
+def test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record(seeded):
+    """A verb that takes an instance id reaches an agent stored only under an alias by the canonical id
+    every list names it by, and by the alias, and writes the record it found (no second record).
+
+    KILLING MUTATION (lane w1127m-hmid, seen red): ``_resolve_stored_instance_id`` returning ``None`` after
+    the alias candidates (the canonical id is not found)."""
+
+    from agent_runtime.persona_assignments import PersonaInstanceStore
+
+    ids = _named_once(seeded)
+    for asked, name in ((ids["solo"], "Solo Renamed"), (ids["solo_alias"], "Solo Again")):
+        _result("runtime.persona.instance.update_profile", {"persona_instance_id": asked, "display_name": name})
+        assert PersonaInstanceStore().get(ids["solo_alias"]).display_name == name, asked
+        assert _result("runtime.persona.instance.detail", {"instance_id": ids["solo"]})[
+            "persona_instance"]["display_name"] == name
+    assert [i.id for i in PersonaInstanceStore().list_all() if "solo" in i.id] == [ids["solo_alias"]]
+    assert _call("runtime.persona.instance.update_profile",
+                 {"persona_instance_id": "personainst_nobody", "display_name": "x"}).get("error")
+
+
 PERSONA_LIST_FIELDS = {"persona_id", "display_name", "profile_readiness", "home_agent"}
 
 

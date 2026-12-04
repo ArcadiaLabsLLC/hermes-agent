@@ -30,7 +30,7 @@ from typing import Any
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import active_persona_instance_agent_summaries
-from agent_runtime.persona_assignments.identity_lookup import resolve_persona_instance_ids
+from agent_runtime.persona_assignments.identity_lookup import instances_by_identity
 from agent_runtime.persona_assignments.roster import offered_persona_instances, runtime_personas_by_id
 from agent_runtime.persona_templates import rows
 from agent_runtime.readiness_demand import home_agent_persona_id, not_checked_readiness, readied_persona_ids
@@ -139,21 +139,14 @@ def profile_placements(listed: Iterable[str]) -> tuple[dict[str, list[dict[str, 
     """``(placements by profile id, unlisted)`` over every offered instance, in the roster's order.
 
     A placement is ``{persona_instance_id, workspace_id}``: the instance's canonical id (two records
-    one identity names are one placement, the first seen) and its workspace, ``None`` when it is placed
-    nowhere. An instance whose profile is not in *listed* is ``{persona_instance_id, persona_id,
+    one identity names are one placement, ``identity_lookup.instances_by_identity``) and its workspace,
+    ``None`` when it is placed nowhere. An instance whose profile is not in *listed* is ``{persona_instance_id, persona_id,
     workspace_id}`` in ``unlisted``."""
 
     listed = set(listed)
-    instances = offered_persona_instances()
-    canonical = resolve_persona_instance_ids([instance.id for instance in instances], instances=instances)
     by_profile: dict[str, list[dict[str, Any]]] = {}
     unlisted: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for instance in instances:
-        instance_id = canonical[instance.id]
-        if instance_id in seen:
-            continue
-        seen.add(instance_id)
+    for instance_id, instance in instances_by_identity(offered_persona_instances()):
         persona_id = str(instance.persona_id or "")
         workspace_id = instance.workspace_id or None
         if persona_id in listed:

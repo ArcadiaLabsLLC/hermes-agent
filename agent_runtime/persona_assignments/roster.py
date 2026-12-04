@@ -16,6 +16,7 @@ from typing import Any
 
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.models import AgentPersona, PersonaInstance
+from agent_runtime.persona_assignments.identity_lookup import instance_for_id, instances_by_identity
 from agent_runtime.persona_assignments.summary import (
     PersonaRoster,
     persona_instance_list_row,
@@ -83,31 +84,37 @@ def _persona_for(instance: PersonaInstance, personas_by_id: Mapping[str, AgentPe
 def read_persona_instance_list(*, workspace_id: str | None = None) -> list[dict[str, Any]]:
     """The agent list one screen shows: lean rows (``persona_instance_list_row``), never the full row.
 
-    With *workspace_id*: the offered instances placed in that workspace, in the frame's order.
-    Without: the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated, newest first, never
-    every instance. Only the answered instances' rows are built."""
+    One row per agent, named by its canonical id (``identity_lookup.instances_by_identity``), as the
+    profile list's placements name it. With *workspace_id*: the offered agents placed in that
+    workspace, in the frame's order. Without: the :data:`UNSCOPED_RECENT_INSTANCES` most recently
+    updated, newest first, never every instance. Only the answered instances' rows are built."""
 
-    instances = offered_persona_instances()
+    # MUTATION: list ``(instance.id, instance)`` per stored record here and
+    # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (it lists twice, once by its alias).
+    agents = instances_by_identity(offered_persona_instances())
     if workspace_id is not None:
         # MUTATION: drop this filter and test_one_workspaces_instance_list_is_its_own_agents reddens.
-        instances = [instance for instance in instances if instance.workspace_id == workspace_id]
+        agents = [(agent_id, instance) for agent_id, instance in agents if instance.workspace_id == workspace_id]
     else:
         # MUTATION: keep every instance here and test_an_unscoped_instance_list_is_the_five_newest reddens.
-        instances = sorted(
-            instances, key=lambda instance: (to_jsonable(instance.updated_at) or "", instance.id), reverse=True,
+        agents = sorted(
+            agents, key=lambda agent: (to_jsonable(agent[1].updated_at) or "", agent[0]), reverse=True,
         )[:UNSCOPED_RECENT_INSTANCES]
     personas_by_id = runtime_personas_by_id()
     return [
-        persona_instance_list_row(instance, _persona_for(instance, personas_by_id), roster=ensure_persisted_personas)
-        for instance in instances
+        persona_instance_list_row(instance, _persona_for(instance, personas_by_id), roster=ensure_persisted_personas,
+                                  instance_id=agent_id)
+        for agent_id, instance in agents
     ]
 
 
 def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
-    """One offered instance's full row, as the frame's ``persona_instances`` carries it; ``None`` when none."""
+    """One offered agent's full row, as the frame's ``persona_instances`` carries it, named by its
+    canonical id; *instance_id* may be that id or an alias of it. ``None`` when none."""
 
-    instance = next((item for item in offered_persona_instances() if item.id == instance_id), None)
-    if instance is None:
+    found = instance_for_id(instance_id, offered_persona_instances())
+    if found is None:
         return None
-    (row,) = persona_instance_rows([instance], runtime_personas_by_id())
-    return row
+    agent_id, instance = found
+    return persona_instance_summary(instance, _persona_for(instance, runtime_personas_by_id()),
+                                    roster=ensure_persisted_personas, instance_id=agent_id)

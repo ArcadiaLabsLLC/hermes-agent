@@ -122,14 +122,17 @@ def persona_instance_list_row(
     persona: AgentPersona | None = None,
     *,
     roster: PersonaRoster | None = None,
+    instance_id: str | None = None,
 ) -> dict[str, Any]:
     """One instance's lean list row: :data:`PERSONA_INSTANCE_LIST_FIELDS`, each the value
     :func:`persona_instance_summary` gives that key, built through the same helpers but with
-    no tool-visibility or chat-lane resolution (the cost of the full row)."""
+    no tool-visibility or chat-lane resolution (the cost of the full row). *instance_id* is the
+    id the row names the agent by (its canonical id), the record's own when absent."""
 
+    instance_id = instance_id or instance.id
     visibility_persona = persona or _profile_visibility_persona(instance, roster)
     return {
-        "persona_instance_id": instance.id,
+        "persona_instance_id": instance_id,
         "persona_id": instance.persona_id,
         "display_name": instance.display_name,
         "state": _state_value(instance),
@@ -140,7 +143,7 @@ def persona_instance_list_row(
         "workspace_id": instance.workspace_id,
         "updated_at": instance.updated_at,
         # MUTATION: drop this and test_every_agent_list_and_detail_row_carries_its_address reddens.
-        **persona_instance_address_field(instance.id),
+        **persona_instance_address_field(instance_id),
     }
 
 
@@ -149,13 +152,18 @@ def persona_instance_summary(
     persona: AgentPersona | None = None,
     *,
     roster: PersonaRoster | None = None,
+    instance_id: str | None = None,
 ) -> dict[str, Any]:
     """One persona instance's wire row (``persona list``, the snapshot roster, ``status``).
+
+    *instance_id* is the id the row names the agent by (the detail call's canonical id), the
+    record's own when absent.
 
     Reads no profile readiness: the row carries only the tool-visibility head
     scalars, none of which depends on it (w3-perf; it was computed per row and
     discarded — credential pools and plugin discovery per profile home).
     """
+    instance_id = instance_id or instance.id
     state = _state_value(instance)
     visibility_persona = persona or _profile_visibility_persona(instance, roster)
     profile_id = instance.profile_id or getattr(visibility_persona, "hermes_profile", None)
@@ -172,11 +180,11 @@ def persona_instance_summary(
     model_selection = _model_selection(instance, visibility_persona)
     summary = {
         "character_assignment": resolve_character_assignment(instance, visibility_persona),
-        "agent_profile_id": instance.id,
+        "agent_profile_id": instance_id,
         "agent_profile_display_name": instance.display_name,
         "source_persona_id": instance.persona_id,
         "source_profile_id": profile_id,
-        "persona_instance_id": instance.id,
+        "persona_instance_id": instance_id,
         "persona_id": instance.persona_id,
         "role": instance.role,
         "display_name": instance.display_name,
@@ -276,8 +284,10 @@ def persona_instance_summary(
         summary["tool_count"] = tool_resolution["final_tool_count"]
         summary["blocked_tools_count"] = len(tool_resolution["blocked_tools"])
         summary["effective_toolsets"] = tool_resolution["effective_toolsets"]
-        summary["visibility_ref"] = persona_instance_visibility_ref(instance.id)
-    summary.update(persona_instance_address_field(instance.id))
+        summary["visibility_ref"] = persona_instance_visibility_ref(instance_id)
+    # MUTATION: build this from ``instance.id`` and test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call
+    # reddens (the detail's address names the alias).
+    summary.update(persona_instance_address_field(instance_id))
     return summary
 
 
@@ -315,6 +325,7 @@ def persona_instance_tool_detail(
     persona: AgentPersona | None = None,
     *,
     roster: PersonaRoster | None = None,
+    instance_id: str | None = None,
 ) -> dict[str, Any] | None:
     """The evicted tool-detail payloads for one persona instance, rebuilt from the
     same tool-visibility resolution ``persona_instance_summary`` used before R2.
@@ -343,7 +354,7 @@ def persona_instance_tool_detail(
     )
     tool_resolution = resolve_tool_visibility(visibility_persona, tool_options)
     return {
-        "persona_instance_id": instance.id,
+        "persona_instance_id": instance_id or instance.id,
         "persona_id": instance.persona_id,
         "display_name": instance.display_name,
         "tool_resolution": tool_resolution,

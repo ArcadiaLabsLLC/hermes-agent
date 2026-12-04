@@ -15,6 +15,7 @@ from typing import Any
 
 from agent_runtime.bundled_agents import directory_fields
 from agent_runtime.events import CachedEventLog
+from agent_runtime.persona_assignments.identity_lookup import instance_for_id
 from agent_runtime.persona_assignments.roster import read_persona_instance
 from agent_runtime.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.persona_assignments.summary import persona_instance_tool_detail
@@ -51,7 +52,8 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
 def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> dict[str, Any] | None:
     """One agent's detail, rebuilt read-only.
 
-    Resolves ``entity_id`` as a stored persona-instance id first, then falls back to a
+    Resolves ``entity_id`` as an agent's canonical id or an alias of it first
+    (``identity_lookup.instance_for_id``; the answer names the canonical id), then falls back to a
     persona (agent) id — both wire rows carry a ``visibility_ref`` pointing here. An
     instance answer carries ``persona_instance``: the frame's full row for it (``None``
     for a stored instance the roster does not offer). Read-only (lists stores, mutates
@@ -70,16 +72,20 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> 
     event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()
     personas_by_id = {str(getattr(a, "id", "") or ""): a for a in agents}
-    for instance in PersonaInstanceStore(event_log=event_log).list_all():
-        if str(getattr(instance, "id", "") or "") == token:
-            persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
-            detail = persona_instance_tool_detail(instance, persona, roster=ensure_persisted_personas)
-            if detail is None:
-                return None
-            settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
-            # MUTATION: drop ``persona_instance`` and test_an_instances_detail_carries_the_frames_row reddens.
-            return {**detail, **directory_fields(persona, instance), **settings,
-                    "persona_instance": to_jsonable(read_persona_instance(token))}
+    found = instance_for_id(token, PersonaInstanceStore(event_log=event_log).list_all())
+    if found is not None:
+        # MUTATION: match the stored ``instance.id == token`` here and
+        # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (its canonical id is not found).
+        instance_id, instance = found
+        persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
+        detail = persona_instance_tool_detail(instance, persona, roster=ensure_persisted_personas,
+                                              instance_id=instance_id)
+        if detail is None:
+            return None
+        settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
+        # MUTATION: drop ``persona_instance`` and test_an_instances_detail_carries_the_frames_row reddens.
+        return {**detail, **directory_fields(persona, instance), **settings,
+                "persona_instance": to_jsonable(read_persona_instance(instance_id))}
     persona = personas_by_id.get(token)
     if persona is not None:
         return {**agent_tool_detail(persona), **directory_fields(persona),

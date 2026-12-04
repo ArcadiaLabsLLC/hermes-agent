@@ -142,6 +142,8 @@ class PersonaInstanceStore:
         reconciler records). Returns a stored id whose file exists, or ``None``
         so the caller raises on a genuinely missing row. Read-only: it never
         mints or rewrites a row — the reconciler remains the durable cleanup.
+        The asked id may also be an agent's canonical id whose record is
+        stored under an alias (``identity_lookup.instance_for_id``).
         """
         candidates: list[str] = []
 
@@ -163,7 +165,14 @@ class PersonaInstanceStore:
         for candidate in candidates:
             if paths.persona_instance_path(candidate).exists():
                 return candidate
-        return None
+        # The other way round: an agent's canonical id -- the id every lean call names it by -- reaches
+        # its record still stored under an alias (RT-FU-EVERY-AGENT-CALL-NAMES-AN-AGENT-BY-THE-SAME-ID).
+        # MUTATION: return ``None`` here and test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record
+        # reddens.
+        from .identity_lookup import instance_for_id
+
+        found = instance_for_id(raw_id, self.list_all())
+        return None if found is None else found[1].id
 
     #: The instance model-override tier, in one place. ``update_profile`` stamps
     #: all five together (``model_override_issued_at`` is the tier's CLOCK) and
