@@ -104,6 +104,7 @@ class PersonaChatClarifyTicketStore:
         asked_by_client_message_id: str | None = None,
         asked_turn_id: str | None = None,
         requested_by_session: str | None = None,
+        requested_by: str | None = None,
         question: str | None = None,
         choices: list[str] | None = None,
     ) -> str | None:
@@ -113,6 +114,10 @@ class PersonaChatClarifyTicketStore:
         journal bounds them), so the chat read can name a question asked in a
         turn no client was waiting on (an agent request's reply delivered by the
         runtime): RT-FU-A-QUESTION-ASKED-IN-A-BACKGROUND-TURN-IS-NAMED-BY-THE-CHAT-READ.
+
+        ``requested_by`` is the asking turn's requester as the turn was run (``peer:<install id>``
+        for a turn a paired machine sent, from its authenticated edge): the one fact that lets
+        that machine, and only it, answer by token (``chat_turn.peer_clarify_token``).
 
         Returns the token to ship down inside ``clarify_request``, or ``None``
         when there is no session to bind to or the write failed. Best-effort by
@@ -137,6 +142,7 @@ class PersonaChatClarifyTicketStore:
             "asked_turn_id": safe_assignment_text(asked_turn_id, limit=240) or None,
             "requested_by_session": safe_assignment_text(requested_by_session, limit=240)
             or None,
+            "requested_by": safe_assignment_text(requested_by, limit=240) or None,
             "state": CLARIFY_TICKET_OPEN,
             **_ticket_question(question, choices),
             "created_at": time.time(),

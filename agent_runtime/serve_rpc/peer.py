@@ -154,7 +154,9 @@ def _peer_agent_chat_execute(
 
     Params: ``turn_request_id``, ``target``, ``message`` (required);
     ``session_id``, ``title``, ``new_session``, ``max_seconds``,
-    ``correlation_id`` (optional).
+    ``correlation_id``, ``clarify_token`` (optional). A ``clarify_token`` answers
+    only a question asked in a turn THIS peer sent, judged against the proven id
+    (``chat_turn.peer_clarify_token``); any other is ``clarify_token_foreign``.
 
     Result: :func:`runtime.chat.message`'s ack, plus ``peer`` — the install id
     THIS server proved about the caller, echoed for the same reason

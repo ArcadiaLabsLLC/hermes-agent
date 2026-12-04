@@ -494,6 +494,9 @@ class _SettlePhases:
             client_message_id=self.client_message_id,
             turn_id=self.stream_emitter.turn_id,
             requested_by_session=self.requested_by_session,
+            # ``peer:<install id>`` on a turn a paired machine sent: who may answer by token.
+            # MUTATION: drop this line and test_a_far_question_answered_by_token_lands_in_its_own_thread reddens.
+            requested_by=getattr(self.args, "requested_by", None),
         )
 
     def _success_payload(self, clarify_request) -> dict[str, Any]:

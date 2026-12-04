@@ -763,6 +763,113 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
     assert refusal["session_id"] == foreign
 
 
+# --------------------------------------------------------------------------- #
+# A paired machine answers its own agent's question by token                   #
+# (RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE, plan D6).       #
+# This install is the FAR serve: a paired machine's turn asked a question here, #
+# and its answer arrives on ``peer.agent_chat.execute`` with the token.         #
+# Killing mutations (reds recorded in the commit body):                         #
+# * ``settle._settle_clarify`` drops ``requested_by`` -> the own-ticket case red;#
+# * ``chat_turn.peer_clarify_token`` takes any resolvable ticket -> the matrix's #
+#   another-peer / operator / reseeded rows red;                                #
+# * ``normalize_peer_chat_execute`` drops ``--clarify-token`` -> own-ticket red. #
+# --------------------------------------------------------------------------- #
+
+
+def _peer_execute(caller, **params) -> tuple[dict, list[list[str]]]:
+    """``peer.agent_chat.execute`` through the serve dispatcher, as the edge's caller; the argv it spawned."""
+
+    from agent_runtime import serve_rpc
+
+    spawned: list[list[str]] = []
+    reply = serve_rpc.handle_request(
+        {"jsonrpc": "2.0", "id": "px", "method": "peer.agent_chat.execute",
+         "params": {"turn_request_id": f"peer-turn-{len(params)}-{params.get('clarify_token', '')}",
+                    "target": _DEV_INSTANCE, "message": "launcher", **params}},
+        serve_rpc.RpcContext(caller=caller, spawn_chat_turn=lambda _rid, argv, _tid: spawned.append(list(argv))),
+    )
+    return reply, spawned
+
+
+def _peer(install_id: str):
+    from agent_runtime.call_authorization import CALLER_PEER, RpcCaller
+
+    return RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id=install_id, connection_key=install_id)
+
+
+def _asked(capsys, client_message_id: str, requested_by: str) -> dict:
+    """A turn ``requested_by`` sent here, whose agent asked a question back: its payload."""
+
+    return _send(capsys, _dispatch_args("fix the failing test", client_message_id, requested_by=requested_by))
+
+
+def test_a_far_question_answered_by_token_lands_in_its_own_thread(
+    monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home
+):
+    """Install A's turn asked; A's answer comes back over the edge with only the token and runs, in
+    the real handler, in the thread the question was asked in."""
+
+    from hermes_cli.harness_parts.serve.argv_lane import _build_harness_parser
+
+    _install_dispatch_handler_doubles(monkeypatch, clarify_request={"question": "launcher or backend?"})
+    asked = _asked(capsys, "cm-peer-ask-1", "peer:install-a")
+    token = asked["clarify_request"]["clarify_token"]
+
+    reply, spawned = _peer_execute(_peer("install-a"), clarify_token=token)
+
+    assert reply["result"]["accepted"] is True, reply
+    answer = _send(capsys, _build_harness_parser().parse_args(spawned[0]))
+    assert answer["session_id"] == asked["session_id"]
+    assert answer["clarify_binding"]["bound_via"] == "clarify_token"
+    assert answer["clarify_binding"]["bound_session_id"] == asked["session_id"]
+
+
+@pytest.mark.parametrize(
+    ("asked_by", "caller", "token"),
+    [
+        # Another paired machine's question: install C asked, install A answers.
+        ("peer:install-c", "install-a", None),
+        # This install's own operator (or agent) asked; no peer may answer it by token.
+        ("agent:worker_session_lead", "install-a", None),
+        # A reseeded since it asked: its edge now proves a new install id, so its old ticket fails closed.
+        ("peer:install-a", "install-a-reseeded", None),
+        # A token no ticket here has (well-formed, or forged).
+        ("peer:install-a", "install-a", "clarify-0123456789ab"),
+        ("peer:install-a", "install-a", "../../etc/passwd"),
+    ],
+)
+def test_a_peer_answers_only_a_question_its_own_turn_asked(
+    monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home, asked_by, caller, token
+):
+    """Every case refuses with ONE kind, ``clarify_token_foreign``, so a peer cannot tell an unknown
+    ticket from another's, and no turn is spawned."""
+
+    _install_dispatch_handler_doubles(monkeypatch, clarify_request={"question": "launcher or backend?"})
+    asked = _asked(capsys, "cm-peer-ask-2", asked_by)
+
+    reply, spawned = _peer_execute(_peer(caller), clarify_token=token or asked["clarify_request"]["clarify_token"])
+
+    assert reply["error"]["data"]["reason"] == "clarify_token_foreign"
+    assert spawned == []
+
+
+def test_a_token_with_no_authenticated_edge_runs_nothing(
+    monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home
+):
+    """The right to answer comes only from the edge: a console caller is refused as no peer, and a
+    ``peer_install_id`` written into the params is not an edge."""
+
+    from agent_runtime.call_authorization import STDIO_OWNER
+
+    _install_dispatch_handler_doubles(monkeypatch, clarify_request={"question": "launcher or backend?"})
+    token = _asked(capsys, "cm-peer-ask-3", "peer:install-a")["clarify_request"]["clarify_token"]
+
+    reply, spawned = _peer_execute(STDIO_OWNER, clarify_token=token, peer_install_id="install-a")
+
+    assert reply["error"]["data"]["reason"] == "peer_identity_required"
+    assert spawned == []
+
+
 def test_a_prompt_compliant_answer_still_settles_the_open_question(
     monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home
 ):

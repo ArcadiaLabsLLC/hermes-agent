@@ -130,23 +130,22 @@ class Send:
         self.sender_session = str(self.requested_by_session or "").strip()
 
     def remote(self):
-        """A target on a paired machine takes no clarify token (until ``RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE``)."""
-        if self.remote_target is not None and self.resolved_clarify_token:
-            # A clarify token is minted by THIS install's clarify gateway and resolves
-            # against THIS install's pending questions, so carrying it to another
-            # machine would hand the far side a token it cannot look up. The
-            # continuity that DOES cross is the session id — which the dispatch
-            # delivery already reported as "Their thread" — so the refusal names
-            # the route rather than only the wall.
+        """A clarify token sent to a paired machine must be one that machine's reply to THIS sender
+        carried, from THIS target (plan D6): else it refuses before any dial. The far serve then
+        takes it only from the peer whose turn asked (``chat_turn.peer_clarify_token``)."""
+        if self.remote_target is None or not self.resolved_clarify_token:
+            return None
+        from agent_runtime.dispatch_store import dispatch_that_asked
+
+        asked = dispatch_that_asked(self.sender_session, self.resolved_clarify_token)
+        # MUTATION: pass every token here and
+        # test_a_far_question_is_answered_by_its_token_only_to_the_agent_that_asked reddens.
+        if asked is None or asked.get("target_address") != self.remote_target.address:
             return refusal_json(
-                f"a clarify_token belongs to this install and cannot answer a "
-                f"question asked on {self.remote_target.display_name}. Answer them "
-                "by naming their thread instead: send with session_id set to the "
-                "session_id your dispatch delivery reported as 'Their thread', "
-                "and your answer lands in the conversation the question came "
-                "from.",
-                error_kind="clarify_token_not_portable",
-                target_persona=self.persona_id,
+                f"that clarify_token was not asked by {self.persona_id}; send it to the agent whose "
+                "reply carried it, or answer by session_id. Nothing was sent.",
+                error_kind="clarify_token_other_target",
+                target=self.persona_id,
             )
         return None
 

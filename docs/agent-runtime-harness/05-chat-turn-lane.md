@@ -1258,15 +1258,25 @@ persona-chat append uses — refs and a distillation, never the child transcript
 Everything above holds when the target is on another install, with exactly two
 differences and both are stated on the refusal that enforces them.
 
-**`session_id` crosses; `clarify_token` does not.** A session id is a name the
-far install minted and handed back on the dispatch completion, and it means the
-same thing on both machines. A clarify token is minted by THIS install's clarify
-gateway and resolves against THIS install's pending questions, so carrying it
-across would hand the far side a token it cannot look up. `agent_chat_send`
-refuses an install-qualified target that carries one, as
-`clarify_token_not_portable`, and the refusal names the route rather than only
-the wall: answer them with `session_id` set to the session the delivery reported
-as "Their thread".
+**`session_id` crosses, and so does a clarify answer, to the machine that asked.**
+A session id is a name the far install minted and handed back on the dispatch
+completion, and it means the same thing on both machines. A clarify token is a
+ticket the FAR install minted when its agent asked a question in a turn this
+install sent; the remote leg keeps that `clarify_request` on the dispatch row, so
+the delivery hands the asker the token (plan
+`planned/agent-request-runs-on-its-targets-own-serve-2026-12-04.md` D6,
+RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE). `agent_chat_send`
+sends it on `peer.agent_chat.execute` only to the address whose reply carried it
+(`dispatch_store.dispatch_that_asked`), else it refuses `clarify_token_other_target`
+before any dial. The far serve takes it only when its ticket's question was asked
+in a turn that same peer sent — the ticket records the turn's `requested_by`
+(`peer:<install id>`), and the caller's install id comes off the authenticated
+edge, never a param (`chat_turn.peer_clarify_token`). The token is a 48-bit lookup
+key, not a secret, so it is the binding that grants the answer: an unknown token
+and another peer's both refuse `clarify_token_foreign`, one kind, so a peer learns
+nothing of tickets that are not its own; a peer reseeded since it asked has a new
+install id and is refused too (fail closed — answer by `session_id`). An accepted
+answer still passes the far serve's session guards and its own approval policy.
 
 **There is no shared default thread across installs.** Locally the default
 session is the one this pair has been using; on another install the default is

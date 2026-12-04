@@ -14,7 +14,7 @@ Entry points and the modules to open, at most three:
 * ``restore_undelivered_dispatches`` (``serve/boot_phases``) → ``delivery`` →
   ``writes`` (the settle) → ``db``.
 * ``running_dispatches`` / ``settled_dispatches`` / ``remote_media_completions`` (``running_work``,
-  ``media_handles``) → ``db``.
+  ``media_handles``) → ``db``; ``dispatch_that_asked`` (``agent_chat_send``'s clarify check) → ``db``.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
@@ -126,6 +126,7 @@ from agent_runtime.dispatch_store.models import (  # the package's export floor
 from agent_runtime.dispatch_store.db import (  # the package's export floor
     cancel_requested_dispatches,
     dispatch_db_path,
+    dispatch_that_asked,
     get_dispatch,
     list_dispatches,
     pending_deliveries,
@@ -193,6 +194,7 @@ __all__ = [
     "cancel_requested_dispatches",
     "claim_delivery",
     "dispatch_db_path",
+    "dispatch_that_asked",
     "list_dispatches",
     "mark_delivered",
     "mint_dispatch_id",

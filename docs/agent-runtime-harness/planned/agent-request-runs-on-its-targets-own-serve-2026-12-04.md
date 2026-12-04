@@ -7,7 +7,7 @@ address (`agent_runtime/address.py`), the roster reads (`agent_runtime/persona_a
 [naming-and-address-map-2026-10-25.md](naming-and-address-map-2026-10-25.md) § The address.
 **Row:** `RT-FU-AN-AGENT-REQUEST-RUNS-ON-ITS-TARGETS-OWN-SERVE-FOUND-BY-THE-FULL-ADDRESS-ITS-INSTANCE-CARRIES`
 (group `runtime-followups`), planned here into the slice rows of §5. **Status:** PLANNED (plan lane
-w1127m-agentreqplan); S1, S2, S3 and S4 built (S3: `agent_runtime/agent_request_route.py`, lane w1127m-hmaddr3; S4: the `wait` parameter and the inline relay deleted, lane w1127m-hmaddr4).
+w1127m-agentreqplan); S1 to S6 built (S3: `agent_runtime/agent_request_route.py`, lane w1127m-hmaddr3; S4: the `wait` parameter and the inline relay deleted, lane w1127m-hmaddr4; S5: `chat_turn.peer_clarify_token` and the sender's `dispatch_that_asked` check, S6: `target_address` / `target_machine_name` on the dispatch row, lane w1127m-hmaddr5).
 **Read:** 2026-12-04 against hermes `origin/main` `eb77d0a0d8`, in code; nothing was run.
 
 ## Owner's words, 2026-12-04

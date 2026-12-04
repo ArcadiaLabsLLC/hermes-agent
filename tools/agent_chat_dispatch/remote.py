@@ -60,9 +60,10 @@ def build_peer_execute_params(dispatch_id: str, spec: dict[str, Any]) -> dict[st
       ruling), applied one boundary further out. The honest consequence is
       named in the plan's notes rather than hidden: A→B→A across two installs is
       not detected as a cycle by either side's guard.
-    * There is no ``clarify_token`` and no ``requested_by``. The first is a
-      ticket in THIS install's store and means nothing on the other one; the
-      second is the field install B decides for itself, from the connection.
+    * There is no ``requested_by``: install B decides it for itself, from the
+      connection. A ``clarify_token`` travels when the send answers B's question
+      (plan agent-request-runs-on-its-targets-own-serve D6): it is B's ticket, and
+      B takes it only from the peer whose turn asked (``chat_turn.peer_clarify_token``).
     """
 
     from agent_runtime.dispatch_store.models import dispatch_turn_request_id
@@ -79,6 +80,8 @@ def build_peer_execute_params(dispatch_id: str, spec: dict[str, Any]) -> dict[st
         params["session_id"] = str(spec["session_id"])
     if spec.get("new_session") is True:
         params["new_session"] = True
+    if spec.get("clarify_token"):
+        params["clarify_token"] = str(spec["clarify_token"])
     return params
 
 
@@ -486,6 +489,9 @@ class RemoteDispatch:
             # `unknown_handle`. Read here, validated by `dispatch_store` (shape)
             # and by `media_handles` (grammar, allowlist, cap) — never trusted.
             media=payload.get("media"),
+            # B's question and the token B minted for it, so the delivery hands the asker a token
+            # to answer by (D6); without it a far question arrived as text with nothing to bind.
+            clarify_request=payload.get("clarify_request"),
         )
 
     def _settle_unreachable(self) -> None:

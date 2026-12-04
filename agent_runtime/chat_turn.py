@@ -626,6 +626,42 @@ def _file_refs(params: dict) -> list[str]:
         raise ChatTurnInvalid(exc.reason, exc.message) from exc
 
 
+#: The one refusal for a peer's ``clarify_token`` this install will not take: unknown, or not that
+#: peer's. One kind for both, so a peer cannot tell whether a ticket exists (review w1127m.47).
+CLARIFY_TOKEN_FOREIGN = "clarify_token_foreign"
+
+
+def peer_clarify_token(params: dict, *, peer_install_id: str) -> tuple[str, str]:
+    """``(token, the thread its question was asked in)`` for a peer's ``clarify_token``, else ``("", "")``.
+
+    Plan ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D6. The token is a 48-bit LOOKUP
+    key, not a secret (``persona_chat_continuity.clarify_tickets``), so it grants nothing by being known:
+    the right to answer is the BINDING. The ticket must record that its question was asked in a turn
+    this same peer sent (``requested_by`` ``peer:<install id>``), and ``peer_install_id`` comes off the
+    authenticated edge, never a param. An unknown token and another peer's (or this install's own
+    operator's) both refuse :data:`CLARIFY_TOKEN_FOREIGN` with one message. A peer reseeded since it
+    asked has a new install id and is refused too: fail closed, the asker re-asks by ``session_id``.
+    An accepted answer still meets the handler's own session guards and this install's approval policy.
+    """
+
+    token = _text(params, "clarify_token", limit=MAX_CLARIFY_TOKEN_LENGTH)
+    if not token:
+        return "", ""
+    from .persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
+    from .serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
+
+    ticket = PersonaChatClarifyTicketStore().resolve(token) or {}
+    session = str(ticket.get("chat_session_id") or "")
+    # MUTATION: accept any resolvable ticket here and test_a_peer_answers_only_a_question_its_own_turn_asked reddens.
+    if not session or ticket.get("requested_by") != f"{PEER_REQUESTED_BY_PREFIX}{peer_install_id}":
+        raise ChatTurnInvalid(
+            CLARIFY_TOKEN_FOREIGN,
+            "invalid params: clarify_token names no question an agent of this install asked you; "
+            "answer in their thread with session_id instead",
+        )
+    return token, session
+
+
 def normalize_peer_chat_execute(
     params: dict, *, peer_install_id: str
 ) -> ChatTurnRequest:
@@ -681,6 +717,7 @@ def normalize_peer_chat_execute(
     title = _text(params, "title", limit=200)
     new_session = _flag(params, "new_session")
     correlation_id = _correlation_id(params)
+    clarify_token, clarify_session = peer_clarify_token(params, peer_install_id=peer_install_id)
 
     max_seconds_raw = params.get("max_seconds")
     max_seconds: float | None = None
@@ -729,6 +766,8 @@ def normalize_peer_chat_execute(
         argv.append("--new-session")
     if max_seconds is not None:
         argv += ["--max-seconds", repr(max_seconds)]
+    if clarify_token:
+        argv += ["--clarify-token", clarify_token]
 
     return ChatTurnRequest(
         verb=PEER_CHAT_EXECUTE_METHOD,
@@ -740,7 +779,7 @@ def normalize_peer_chat_execute(
         # receipt would hand install C the ack for install B's turn. Scoping by
         # the proven id makes that unrepresentable rather than unlikely.
         session_scope=f"{PEER_REQUESTED_BY_PREFIX}{peer_install_id}/"
-        + (session_id or instance_id or f"persona:{target}"),
+        + (clarify_session or session_id or instance_id or f"persona:{target}"),
         argv=argv,
         correlation_id=correlation_id,
     )

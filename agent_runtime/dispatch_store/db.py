@@ -367,6 +367,22 @@ def list_dispatches(
     )
 
 
+def dispatch_that_asked(sender_session_id: str, clarify_token: str) -> dict[str, Any] | None:
+    """The sender's dispatch whose reply carried *clarify_token* (its ``clarify_request``), else ``None``.
+
+    Scoped like :func:`list_dispatches` (an empty scope finds nothing) and bounded to its newest 100
+    rows; the row's ``target_address`` is where an answer by that token may go (plan D6).
+    """
+
+    token = str(clarify_token or "").strip()
+    if not token:
+        return None
+    for row in list_dispatches(sender_session_id=sender_session_id, limit=100):
+        if ((row.get("result") or {}).get("clarify_request") or {}).get("clarify_token") == token:
+            return row
+    return None
+
+
 def remote_media_completions(*, limit: int = 128) -> list[dict[str, Any]]:
     """Every stored cross-install completion that carried a media map.
 

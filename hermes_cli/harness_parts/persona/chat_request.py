@@ -330,6 +330,7 @@ def _mission_chat_clarify_request_payload(
     client_message_id: str | None,
     turn_id: str | None,
     requested_by_session: str | None,
+    requested_by: str | None = None,
 ) -> dict[str, object] | None:
     """The turn's ``clarify_request``, with a freshly minted binding token.
 
@@ -357,6 +358,7 @@ def _mission_chat_clarify_request_payload(
         asked_by_client_message_id=client_message_id,
         asked_turn_id=turn_id,
         requested_by_session=requested_by_session,
+        requested_by=requested_by,
         question=raw.get("question"),
         choices=raw.get("choices"),
     )

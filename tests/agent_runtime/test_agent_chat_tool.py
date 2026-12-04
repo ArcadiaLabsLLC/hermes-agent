@@ -881,35 +881,25 @@ def _answered(monkeypatch, payload):
     return calls
 
 
-def test_a_far_clarify_token_is_refused_as_not_portable_and_names_the_session_route(
+def test_a_far_clarify_token_no_reply_carried_is_refused_and_names_the_session_route(
     tmp_path, monkeypatch
 ):
-    """R-IP10's ONE exception. Every local messaging feature crosses an install
-    boundary except this: a clarify token is minted by THIS install's gateway
-    and resolves against THIS install's pending questions, so carrying it would
-    hand the far side a token it cannot look up.
-
-    The refusal names the route rather than only the wall — the continuity that
-    DOES cross is the session id, which the dispatch delivery already printed as
-    "Their thread".
-    """
-
-    from tools.agent_chat_tool import agent_chat_send
+    """A token goes to a paired machine only when that machine's reply to this sender carried it
+    (plan D6; the whole matrix is ``test_remote_dispatch_leg``). Any other is refused before a
+    dial, and the refusal names the route that always crosses: the session id."""
 
     _paired(tmp_path, monkeypatch)
 
     answer = _send(
-            target=_far(),
-            message="here is the answer",
-            clarify_token="clarify_abc123",
-            requested_by_session="persona_chat_me_0123456789ab",
-        
+        target=_far(),
+        message="here is the answer",
+        clarify_token="clarify_abc123",
+        requested_by_session="persona_chat_me_0123456789ab",
     )
 
     assert answer["ok"] is False
-    assert answer["error_kind"] == "clarify_token_not_portable"
+    assert answer["error_kind"] == "clarify_token_other_target"
     assert "session_id" in answer["error"]
-    assert "Their thread" in answer["error"]
 
 
 def test_wait_is_not_a_parameter_and_a_paired_agent_is_sent_at_once(tmp_path, monkeypatch):

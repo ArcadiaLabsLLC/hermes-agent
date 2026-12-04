@@ -165,7 +165,7 @@ def test_text_that_is_no_agent_address_refuses_before_any_row(
     assert result["ok"] is False
     assert result["error_kind"] == reason
     assert queued == []
-    assert list_dispatches(limit=10) == []
+    assert list_dispatches(sender_session_id=SENDER_ROOT, limit=10) == []
 
 
 def test_an_address_on_an_unpaired_machine_refuses_and_writes_no_row(
@@ -177,7 +177,7 @@ def test_an_address_on_an_unpaired_machine_refuses_and_writes_no_row(
 
     assert result["error_kind"] == "machine_not_paired"
     assert queued == []
-    assert list_dispatches(limit=10) == []
+    assert list_dispatches(sender_session_id=SENDER_ROOT, limit=10) == []
 
 
 def test_an_address_in_another_namespace_is_refused_before_any_dial(
@@ -191,7 +191,7 @@ def test_an_address_in_another_namespace_is_refused_before_any_dial(
 
     assert result["error_kind"] == "other_namespace"
     assert queued == []
-    assert list_dispatches(limit=10) == []
+    assert list_dispatches(sender_session_id=SENDER_ROOT, limit=10) == []
 
 
 def test_an_address_naming_a_paired_machine_by_its_name_is_refused(
@@ -204,7 +204,7 @@ def test_an_address_naming_a_paired_machine_by_its_name_is_refused(
     for machine in ("workstation", "install-b"):
         result = _send(target=_address(machine=machine))
         assert result["error_kind"] == "machine_not_paired"
-    assert list_dispatches(limit=10) == []
+    assert list_dispatches(sender_session_id=SENDER_ROOT, limit=10) == []
 
 
 def test_a_revoked_edge_refuses_with_its_own_reason(
@@ -216,7 +216,7 @@ def test_a_revoked_edge_refuses_with_its_own_reason(
     result = _send()
 
     assert result["error_kind"] == "peer_revoked"
-    assert list_dispatches(limit=10) == []
+    assert list_dispatches(sender_session_id=SENDER_ROOT, limit=10) == []
 
 
 def test_two_edges_on_one_machine_refuse_and_hand_back_both_ids(
@@ -229,7 +229,7 @@ def test_two_edges_on_one_machine_refuse_and_hand_back_both_ids(
 
     assert result["error_kind"] == "ambiguous_peer_install"
     assert result["candidates"] == ["install-b", "install-c"]
-    assert list_dispatches(limit=10) == []
+    assert list_dispatches(sender_session_id=SENDER_ROOT, limit=10) == []
 
 
 def test_a_paired_send_returns_at_once_and_the_far_answer_arrives_as_its_own_message(
@@ -307,7 +307,7 @@ def test_a_bare_unknown_name_is_not_here_and_reaches_no_peer(
     assert result["error_kind"] == "not_here"
     assert "machine=" in result["error"]
     assert queued == []
-    assert list_dispatches(limit=10) == []
+    assert list_dispatches(sender_session_id=SENDER_ROOT, limit=10) == []
 
 
 # ── the send: a real cross-install row ───────────────────────────────────────
@@ -366,6 +366,51 @@ def test_running_work_names_where_each_agent_request_runs(
     assert scoped(since_revision=reply["revision"])["unchanged"] is True
 
 
+def test_a_far_question_is_answered_by_its_token_only_to_the_agent_that_asked(
+    store_home, runtime_root, deliverable_lane, queued, no_sleep, monkeypatch
+):
+    """RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE, the sender's half: B's agent asks
+    back; the delivery hands the asker B's token; an answer with it to that same address goes out on
+    ``peer.agent_chat.execute`` carrying the token. The same token to another machine's agent, to
+    another agent on B, or a token no reply carried, refuses ``clarify_token_other_target`` before any
+    row or dial.
+
+    *Killing mutations:* the remote leg drops ``clarify_request`` from its completion, or
+    ``Send.remote`` passes every token through -> red."""
+
+    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
+
+    _pair(runtime_root, install_id="install-b", name="workstation")
+    _pair(runtime_root, install_id="install-c", name="laptop", machine_id="mach_c0001")
+    asked = _send()
+    token = "clarify-0123456789ab"
+    connection = _FakeConnection([_ack(f"peer-exec-{asked['dispatch_id']}")] + _turn_frames("chat-1", {
+        "ok": True, "reply": "launcher or backend?", "session_id": "root-on-b",
+        "clarify_request": {"question": "launcher or backend?", "clarify_token": token},
+    }))
+    monkeypatch.setattr("agent_runtime.gateway_peers.dial_peer",
+                        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}))
+    agent_chat_dispatch._run_remote_dispatch(queued[0]["dispatch_id"], queued[0]["spec"])
+    delivered = []
+    drain_once(policy=DrainPolicy(sender_persona=lambda root: ("neko_supervisor", "personainst_neko"),
+                                  sender_is_idle=lambda root: True),
+               forge=lambda **call: delivered.append(call) or (True, {"ok": True}))
+    assert f"clarify_token={token}" in delivered[0]["message"]
+
+    for target, presented in ((_address(machine="mach_c0001"), token),
+                              (_address(instance="personainst_qa"), token),
+                              (_address(), "clarify-ffffffffffff")):
+        refused = _send(target=target, message="launcher", clarify_token=presented)
+        assert refused["error_kind"] == "clarify_token_other_target", (target, refused)
+    assert len(queued) == 1
+
+    answer = _send(message="launcher", clarify_token=token)
+    assert answer["ok"] is True, answer
+    params = agent_chat_dispatch.build_peer_execute_params(queued[1]["dispatch_id"], queued[1]["spec"])
+    assert (params["clarify_token"], params["target"]) == (token, "personainst_dev")
+    assert len(list_dispatches(sender_session_id=SENDER_ROOT, limit=10)) == 2
+
+
 def test_the_spec_carries_the_id_not_the_name(
     store_home, runtime_root, deliverable_lane, queued
 ):
@@ -398,11 +443,11 @@ def test_the_turn_request_id_is_derived_from_the_dispatch_and_the_chain_stays_ho
     assert params["target"] == "dev"
     assert params["title"] == "suite"
     # Not forwarded, each for its own stated reason: a chain B cannot verify is
-    # a cycle guard that can be talked past; a clarify token is a ticket in THIS
-    # install's store; provenance is B's to decide from the connection.
+    # a cycle guard that can be talked past; provenance is B's to decide from the
+    # connection. A clarify token travels: it is B's ticket, answered on B (plan D6).
     assert "relay_chain" not in params
-    assert "clarify_token" not in params
     assert "requested_by" not in params
+    assert params["clarify_token"] == "tok"
 
 
 # ── the leg: which failures retry and which settle ───────────────────────────
