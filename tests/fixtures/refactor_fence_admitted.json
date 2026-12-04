@@ -118,5 +118,20 @@
   "commit": "fe2409704c55f2d6cfc3e2d55341696dda8d83a5",
   "path": "gateway/platforms/base.py",
   "reason": "footprint move at the v0.23.6 release merge (TASK-UPSTREAM-FOOTPRINT-LEDGER; owner goal 2026-11-10: fewer fork lines in upstream files): FH-FOOT-MEDIA-DELIVERY-HARDENING-IS-UPSTREAMS: the merge took upstream's hardened media-path code (#155424) and this commit keeps a one-line quoted-path residual (+2/-1 against +22/-6 on main): it narrows the fork's footprint in this file, it re-adds one lookbehind alternative"
+ },
+ {
+  "commit": "e291fba945a22f75164b9be687b0fef96c7c832d",
+  "path": "hermes_cli/auth.py",
+  "reason": "footprint shrink on the v0.23.6 merge branch (owner ruling 2026-12-04, option A on RT-FU-ANONYMOUS-SIGN-IN-TO-STAGING-KEEPS-ITS-STAGING-ADDRESS): deletes the fork's load-time Nous inference-URL heal; it narrows the fork's footprint in this file (only fork lines removed, the test file back to upstream bytes)"
+ },
+ {
+  "commit": "e291fba945a22f75164b9be687b0fef96c7c832d",
+  "path": "hermes_cli/auth_nous.py",
+  "reason": "footprint shrink on the v0.23.6 merge branch (owner ruling 2026-12-04, option A on RT-FU-ANONYMOUS-SIGN-IN-TO-STAGING-KEEPS-ITS-STAGING-ADDRESS): deletes the fork's load-time Nous inference-URL heal; it narrows the fork's footprint in this file (only fork lines removed, the test file back to upstream bytes)"
+ },
+ {
+  "commit": "e291fba945a22f75164b9be687b0fef96c7c832d",
+  "path": "tests/hermes_cli/test_auth_commands.py",
+  "reason": "footprint shrink on the v0.23.6 merge branch (owner ruling 2026-12-04, option A on RT-FU-ANONYMOUS-SIGN-IN-TO-STAGING-KEEPS-ITS-STAGING-ADDRESS): deletes the fork's load-time Nous inference-URL heal; it narrows the fork's footprint in this file (only fork lines removed, the test file back to upstream bytes)"
  }
 ]
