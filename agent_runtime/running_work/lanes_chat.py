@@ -894,13 +894,19 @@ class DispatchLane(LanePass):
         return self.collected[-1]
 
     def asked_where(self, record: dict[str, Any]) -> dict[str, Any]:
-        """D12: the asking agent (the sender's chat root's owner), the target's workspace; the folder is the child's, unknown here."""
+        """D12: the asking agent, the target's workspace (the folder is the child's, unknown here); D8: where it runs."""
 
         sender_persona, sender_instance = _owner_of(record.get("sender_session_id"), memo=self.owners)
         return {
             "asked_by": self.context.agent(record.get("sender_persona_id") or sender_persona, sender_instance),
             "cwd": None,
             **self.context.workspace(record.get("target_instance_id")),
+            # Where the request runs (plan agent-request-runs-on-its-targets-own-serve D8): the target's
+            # address as the send routed it, and the paired machine's name; None when unknown or here.
+            # MUTATION: drop target_machine_name here and
+            # test_running_work_names_where_each_agent_request_runs reddens.
+            "target_address": bounded_operator_text(record.get("target_address"), limit=400) or None,
+            "target_machine_name": bounded_operator_text(record.get("target_machine_name"), limit=120) or None,
         }
 
     def undeliverable_rows(self, dispatch_store: Any) -> None:

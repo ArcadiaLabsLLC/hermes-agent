@@ -245,6 +245,8 @@ def _row_to_dict(row: tuple) -> dict[str, Any]:
         cancel_seen_at,
         supervisor_pid,
         supervisor_started_at,
+        target_address,
+        target_machine_name,
     ) = row
     try:
         result = json.loads(result_json) if result_json else None
@@ -298,6 +300,10 @@ def _row_to_dict(row: tuple) -> dict[str, Any]:
         # before the column, or one no supervisor has stamped yet).
         "supervisor_pid": int(supervisor_pid) if supervisor_pid else None,
         "supervisor_started_at": int(supervisor_started_at) if supervisor_started_at else None,
+        # Where the request went, as of its send: the target instance's address ("" when the send named
+        # no instance), and the paired machine's name ("" for a request on this machine).
+        "target_address": target_address or "",
+        "target_machine_name": target_machine_name or "",
     }
 
 
@@ -308,5 +314,5 @@ _SELECT = f"""SELECT dispatch_id, sender_session_id, sender_persona_id, target_p
                      owner_pid, owner_started_at, relay_chain_json, delivery_error,
                      remote_install_id, parent_turn_id, started_at, cancel_requested,
                      owner_group, cancel_requested_at, cancel_seen_at,
-                     supervisor_pid, supervisor_started_at
+                     supervisor_pid, supervisor_started_at, target_address, target_machine_name
               FROM {_TABLE}"""

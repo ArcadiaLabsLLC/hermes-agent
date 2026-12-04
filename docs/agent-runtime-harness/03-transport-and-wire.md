@@ -2356,6 +2356,14 @@ admitted and one sent while every row of the conversation says false is refused 
 never infers it from the turn's kind or its id. A turn can still end between the read and the steer: the
 refusal is then `no_active_turn` and the client's fall-back to a new message stands.
 
+Every `dispatch` row (an agent request) says where it runs: `target_address`, the target instance's
+address as the send routed it (`machine:…/namespace:…/persona-instance:…`; null when the send named a
+persona and no instance), and `target_machine_name`, the paired machine's announced name (null on this
+machine). Both are recorded on the dispatch store row at send time (`tools/agent_chat/detached.py::_where_it_runs`)
+and ride the lean row of `runtime.work.running.scoped` (`running_work/scoped.py::KIND_LEAN_KEYS`), so they
+count in its `revision`; neither ticks (RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS,
+2026-12-04; no sender waits, so there is no `waited`).
+
 ### Batch methods
 
 `runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/batch/rpc.py` over

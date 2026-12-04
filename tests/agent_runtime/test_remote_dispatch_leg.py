@@ -330,6 +330,42 @@ def test_the_row_lives_on_the_sender_and_names_the_install(
     assert row["target_instance_id"] == ""
 
 
+def test_running_work_names_where_each_agent_request_runs(
+    store_home, runtime_root, deliverable_lane, queued, monkeypatch
+):
+    """RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS: read through
+    ``runtime.work.running.scoped`` (Eternia's call), a request to an agent here names its address and no
+    machine; one to a paired machine names the far address and that machine's name; a send naming a
+    persona and no instance has no address yet. A later poll with the revision is unchanged (no ticking key).
+
+    *Killing mutations:* ``DispatchLane.asked_where`` drops ``target_machine_name``, or ``KIND_LEAN_KEYS``
+    loses the dispatch entry, or ``_where_it_runs`` answers ``{}`` for a paired target -> red."""
+
+    from agent_runtime import serve_rpc
+    from agent_runtime.address import persona_instance_address
+    from agent_runtime.running_work import lanes_chat, surface
+    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+
+    monkeypatch.setattr(surface, "_COLLECTORS", (("dispatch", lanes_chat._collect_dispatches, True),))
+    _pair(runtime_root, install_id="install-b", name="workstation")
+    handle = mint_placed_instance("dev").id
+    sent = {name: _send(target=target)["dispatch_id"]
+            for name, target in (("here", handle), ("paired", _address()), ("persona", "dev"))}
+
+    def scoped(**params):
+        return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rw", "method": "runtime.work.running.scoped",
+                                         "params": {"session_id": SENDER_ROOT, "kind": "dispatch", **params}})["result"]
+
+    reply = scoped()
+    where = {row["work_id"]: (row["target_address"], row["target_machine_name"]) for row in reply["rows"]}
+    assert where == {
+        f"dispatch:{sent['here']}": (str(persona_instance_address(handle)), None),
+        f"dispatch:{sent['paired']}": (_address(), "workstation"),
+        f"dispatch:{sent['persona']}": (None, None),
+    }
+    assert scoped(since_revision=reply["revision"])["unchanged"] is True
+
+
 def test_the_spec_carries_the_id_not_the_name(
     store_home, runtime_root, deliverable_lane, queued
 ):

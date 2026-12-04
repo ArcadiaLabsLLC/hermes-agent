@@ -99,7 +99,9 @@ def _initialize_schema(conn: sqlite3.Connection) -> None:
             cancel_requested_at REAL,
             cancel_seen_at REAL,
             supervisor_pid INTEGER,
-            supervisor_started_at INTEGER
+            supervisor_started_at INTEGER,
+            target_address TEXT NOT NULL DEFAULT '',
+            target_machine_name TEXT NOT NULL DEFAULT ''
         )"""
     )
     # CREATE TABLE IF NOT EXISTS does nothing to a store that already exists, so
@@ -138,6 +140,10 @@ def _initialize_schema(conn: sqlite3.Connection) -> None:
     # live serve still holds (leave it).
     _add_missing_column(conn, "supervisor_pid", "INTEGER")
     _add_missing_column(conn, "supervisor_started_at", "INTEGER")
+    # RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS: where the request
+    # went, as of its send — the target's instance address and, on a paired machine, that machine's name.
+    _add_missing_column(conn, "target_address", "TEXT NOT NULL DEFAULT ''")
+    _add_missing_column(conn, "target_machine_name", "TEXT NOT NULL DEFAULT ''")
 
 
 def _add_missing_column(conn: sqlite3.Connection, name: str, decl: str) -> None:

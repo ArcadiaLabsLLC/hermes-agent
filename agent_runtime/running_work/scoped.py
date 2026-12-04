@@ -47,7 +47,7 @@ from typing import Any
 from .row_context import RowContext
 from .rows import _iso
 from .surface import UnknownWorkKind, build_running_work
-from .vocabulary import KIND_CHAT_TURN, KIND_TOOL_CALL, RUNNING_WORK_KINDS
+from .vocabulary import KIND_CHAT_TURN, KIND_DISPATCH, KIND_TOOL_CALL, RUNNING_WORK_KINDS
 
 __layer__ = "lanes"
 
@@ -74,10 +74,12 @@ LEAN_KEYS = (
 )
 
 #: A kind's own keys its list row shows, copied the same way. A chat turn: whether a steer sent now
-#: lands in it. A tool call: how its card finds it, the tool, its limit, its quiet time and its last
-#: output line (the card's clock and the agent's live activity word).
+#: lands in it. An agent request: where it runs. A tool call: how its card finds it, the tool, its
+#: limit, its quiet time and its last output line (the card's clock and the agent's live activity word).
 KIND_LEAN_KEYS = {
     KIND_CHAT_TURN: ("steerable",),
+    # The target's address and, on a paired machine, its name; facts, not ticking keys.
+    KIND_DISPATCH: ("target_address", "target_machine_name"),
     KIND_TOOL_CALL: (
         "tool_call_id", "command", "tool_name", "timeout_seconds", "seconds_since_output", "tail_preview",
     ),
