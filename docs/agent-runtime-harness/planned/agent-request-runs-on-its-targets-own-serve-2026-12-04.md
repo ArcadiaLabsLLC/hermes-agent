@@ -180,8 +180,8 @@ Eternia places: the Activity stop copy in `lib/features/mission_control/activity
 `lib/features/agent_console/panel/agent_console_chat_approvals.dart`); `packages/agents/eternia_agent_console`
 (`trace/agent_console_dispatch_thread_binding.dart`, `agent_console_relayed_message_content_renderer.dart`,
 `timeline/agent_console_relayed_message_row.dart`) and `packages/agents/eternia_agent_tool_access`
-(`views/agent_approval_prompt.dart`); open row titles `MC-FU-A-WORKERS-DETAILS-CAN-BE-OPENED-FROM-THE-AGENT-CONSOLE`
-and `MC-OPS-F-THE-HOLD-HELPERS-ARE-DELETED` (mission-control-queue). Strings in Eternia's frozen folders change
+(`views/agent_approval_prompt.dart`); open row title `MC-FU-A-WORKERS-DETAILS-CAN-BE-OPENED-FROM-THE-AGENT-CONSOLE`
+(mission-control-queue; `MC-OPS-F-THE-HOLD-HELPERS-ARE-DELETED`'s "hold helpers" are code functions, not agents — review w1127m.47). Strings in Eternia's frozen folders change
 when their page is pulled (runbook "Frozen folders change only by import lines and whole-file moves"); package
 strings and row titles change now.
 
