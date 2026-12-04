@@ -121,11 +121,11 @@ def workspace_row(workspace, *, full: bool = False) -> dict:
     module-level ``from … import workspace_summary`` binds whichever
     definition existed at CLI import time, which is itself a second reference
     to the authority. Resolving through the module on every call means there is
-    exactly one live definition and it is the snapshot module's.
+    exactly one live definition and it is ``store.rows``'s.
     """
 
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.snapshot import workspace_summary
+    from agent_runtime.store.rows import workspace_summary
 
     summary = workspace_summary(workspace, persona_instances=PersonaInstanceStore().list_all())
     row = {
@@ -161,7 +161,7 @@ def realm_row(realm, *, full: bool = False) -> dict:
     scalars): ``sync_manifest_ref`` and ``created_at``.
     """
 
-    from agent_runtime.snapshot import realm_summary
+    from agent_runtime.store.rows import realm_summary
 
     summary = realm_summary(realm, workspaces=WorkspaceStore().list_all(include_archived=True))
     row = {

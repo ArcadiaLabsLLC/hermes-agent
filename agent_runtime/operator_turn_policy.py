@@ -73,6 +73,7 @@ from agent_runtime.profile_runner.workdir import (
     _agent_workdir,
     _posix_process_home,
     _workspace_turnstile,
+    last_root_lock_wait,
     root_run_lock,
 )
 
@@ -490,7 +491,7 @@ class OperatorTurn:
             # rather than a try/finally keeps the (large) run body unindented.
             ExitStack() as mcp_scope,
         ):
-            log_root_lock_wait(request, stage=stage)
+            log_root_lock_wait(request, last_root_lock_wait(), stage=stage)
             yield mcp_scope
 
     # ── phases before the agent exists ──────────────────────────────────────

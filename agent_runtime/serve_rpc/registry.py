@@ -243,6 +243,7 @@ def manifest() -> dict[str, Any]:
     from ..persona_open_chat import (OPEN_CHAT_METHOD, OPEN_CHAT_METHOD_PARAMS,
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
     from .board import BOARD_METHOD_PARAMS
+    from .reads import READ_METHOD_PARAMS
     from .home import ENSURE_PARAMS as HOME_ENSURE_PARAMS, GET_PARAMS as HOME_GET_PARAMS
     from .channel import CHANNEL_MESSAGE_METHOD_PARAMS
     from .twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_CHANGES_METHOD_PARAMS,
@@ -278,6 +279,7 @@ def manifest() -> dict[str, Any]:
                 **PERSONA_TOOLSET_METHOD_PARAMS,
                 **SKILL_CHANGES_METHOD_PARAMS,
                 **BOARD_METHOD_PARAMS,
+                **READ_METHOD_PARAMS,
                 **SUBAGENT_METHOD_PARAMS,
                 **WORK_READ_METHOD_PARAMS,
                 **WORKSPACE_CONTENT_METHOD_PARAMS,

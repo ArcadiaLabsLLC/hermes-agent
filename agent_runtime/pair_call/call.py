@@ -27,11 +27,11 @@ from typing import Any, Callable
 
 from ..serve_socket.vocabulary import MAX_SERVE_FRAME_BYTES
 from ..serve_socket.wire import _LineReader, _LineTooLong
-from .envelope import ID_PATTERN, Endpoint, address_refusal, mint_id, wrap
+from .envelope import ID_PATTERN, Endpoint, address_refusal, emit_quietly, mint_id, wrap
 
 __layer__ = "lanes"
 
-__all__ = ["LINK_CLOSED", "LaneClient", "PairCall", "emit_quietly", "not_confirmed"]
+__all__ = ["LINK_CLOSED", "LaneClient", "PairCall", "not_confirmed"]
 
 LINK_CLOSED = "link_closed"
 #: A frame carries one line of the lane (a serve frame), so it may be a little longer than one.
@@ -399,16 +399,6 @@ class LaneClient:
         with self._frame_ready:
             self._frames.append(frame)
             self._frame_ready.notify_all()
-
-
-def emit_quietly(log: Callable[[dict[str, Any]], None] | None, payload: dict[str, Any]) -> None:
-    """One line on the serve's service log (ids only, never a secret); a failing log never fails the call."""
-
-    if log is not None:
-        try:
-            log(payload)
-        except Exception:
-            pass
 
 
 def _close_quietly(sock: Any) -> None:

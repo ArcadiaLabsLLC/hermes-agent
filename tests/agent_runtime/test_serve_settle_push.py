@@ -490,3 +490,71 @@ def test_a_refusal_whose_redaction_fails_drops_its_free_text(monkeypatch):
     block = settles.outcome_from_payload(_refused_before_sending()).provider_refusal
     assert "message" not in block and "repair_hint" not in block
     assert block["failure_reason"] == "api_key_control_character"  # the codes pass as they are
+
+
+# ── RT-PKG-A-TURNS-SETTLE-NAMES-THE-ROOT-CHAT-IT-BELONGS-TO: the settle names the root chat ──
+#
+# A send can name its chat by the operator channel id (``<persona>::<root>``), which the turn adopts as
+# its root; the settle's ``session_id`` is the session the send named, so Eternia mapped it to the chat on
+# screen through the frame's chat history. The settle now names the root chat the turn resolved.
+#
+# Killing mutations (run 2026-12-03, lane w1127m-hmskillsreads): ``record_settle`` not storing the field ->
+# test_a_channel_addressed_turns_settle_names_its_root_chat red; ``_outcome_from`` not reading the
+# payload's root -> the same test red; the queued runner's root not passed ->
+# test_a_queued_turns_settle_names_the_root_it_ran_on red.
+
+CHANNEL_ROOT = "sess-root-chat-77"
+CHANNEL_ARGV = ["harness", "mission-chat", "message", "--session-id", f"qa::{CHANNEL_ROOT}",
+                "--client-message-id", "cm-channel-1", "--json", "hi"]
+
+
+def _channel_addressed_turn(argv):
+    """The real emit seam, as the turn answers a send that named its chat by the operator channel id."""
+    from types import SimpleNamespace
+
+    from hermes_cli.harness_parts.persona.chat_events import _mission_chat_emit
+
+    _mission_chat_emit(
+        SimpleNamespace(json=True, stream=False),
+        {"ok": True, "session_id": CHANNEL_ROOT, "chat_session_id": CHANNEL_ROOT,
+         "root_chat_session_id": CHANNEL_ROOT, "turn_id": "turn-channel-1", "reply": "hello"},
+    )
+    return 0
+
+
+def test_a_channel_addressed_turns_settle_names_its_root_chat():
+    with running_serve(dispatch=_channel_addressed_turn) as handle:
+        with client(handle, name="launcher") as (connection, _hello):
+            connection.send({"id": "turn-channel", "argv": CHANNEL_ARGV})
+            assert _read_until(connection, "exit")["code"] == 0
+            settled = _read_until(connection, "turn_settled")
+    record = read_settle(settle_id_for(f"qa::{CHANNEL_ROOT}", "cm-channel-1"))
+    assert record is not None
+    # The session the send named, and the root chat the turn ran in.
+    assert (record.session_id, record.root_chat_session_id) == (f"qa::{CHANNEL_ROOT}", CHANNEL_ROOT)
+    assert settled["session_id"] == f"qa::{CHANNEL_ROOT}"
+    assert settled["root_chat_session_id"] == CHANNEL_ROOT
+    assert settles.settles_listing()["settles"][0]["root_chat_session_id"] == CHANNEL_ROOT
+
+
+def test_a_queued_turns_settle_names_the_root_it_ran_on():
+    from agent_runtime import chat_root_send_queue as queue
+    from agent_runtime import chat_root_send_runner
+
+    entry = queue.QueuedSend(root_session_id=CHANNEL_ROOT, client_message_id="cm-queued-1", seq=1,
+                             queued_at="2026-12-03T00:00:00Z", args={})
+    # A refusal envelope names no root; the runner's entry holds the root it ran on.
+    chat_root_send_runner._settle(entry, 1, settles.outcome_from_payload(
+        {"kind": "error", "error": {"code": "chat_lock_timeout", "message": "busy"}}))
+
+    record = read_settle(settle_id_for(CHANNEL_ROOT, "cm-queued-1"))
+    assert record.root_chat_session_id == CHANNEL_ROOT
+    assert record.frame()["root_chat_session_id"] == CHANNEL_ROOT
+
+
+def test_a_settle_whose_turn_named_no_root_says_none():
+    record = record_settle(client_message_id="cm-no-root", session_id="qa::whatever", request_id="r",
+                           exit_code=1, outcome=settles.outcome_from_payload({"kind": "error", "error": "x"}))
+
+    assert record.root_chat_session_id is None
+    assert record.frame()["root_chat_session_id"] is None

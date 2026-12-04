@@ -13,7 +13,7 @@ Killing mutations (each red seen 2026-11-22):
   profile's ``model:`` block), and the exact-field-set and no-secret tests red;
 * ``agent_settings_summary.agent_settings_summary``: answer the profile's whole ``model:`` block for
   ``model``, and the no-secret test finds the key in the reply;
-* ``snapshot.details.persona_instance_detail_for_id``: drop the ``settings`` key on the agent path,
+* ``persona_assignments.detail.persona_instance_detail_for_id``: drop the ``settings`` key on the agent path,
   and the paired-device test finds no block.
 """
 

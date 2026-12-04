@@ -204,7 +204,7 @@ def test_the_board_row_cards_are_masked_too(fixture_store):
 
 
 def test_description_cap_is_marked(fixture_store):
-    from agent_runtime.snapshot import BOARD_CARD_DESC_LIMIT
+    from agent_runtime.board_store.summary import BOARD_CARD_DESC_LIMIT
 
     row = board_commands._card_row(fixture_store["card"], full=True)
     assert row["description_truncated"] is True
@@ -214,9 +214,9 @@ def test_description_cap_is_marked(fixture_store):
 def test_board_full_row_accounts_its_card_bound(fixture_store, monkeypatch):
     """A board past the projection bound reports the remainder count."""
 
-    from agent_runtime import snapshot
+    from agent_runtime.board_store import summary as board_summary
 
-    monkeypatch.setattr(snapshot.boards, "MAX_BOARD_CARDS_PROJECTED", 1)
+    monkeypatch.setattr(board_summary, "MAX_BOARD_CARDS_PROJECTED", 1)
     boards, board = fixture_store["boards"], fixture_store["board"]
     for i in range(3):
         boards.add_card(board_id=board.board_id, title=f"filler {i}")
@@ -513,40 +513,42 @@ def test_workspace_row_delegates_to_the_snapshot_builder(fixture_store, monkeypa
     """A sentinel the CLI cannot have computed itself proves the delegation —
     an assertion on VALUES alone would pass against a re-grown hand-roll."""
 
-    from agent_runtime import snapshot
+    from agent_runtime import store
+    from agent_runtime.store import rows
 
-    real = snapshot.workspace_summary
+    real = rows.workspace_summary
 
     def _tagged(workspace, **kwargs):
         row = real(workspace, **kwargs)
         row["name"] = "FROM-BUILDER"
         return row
 
-    # scope_activation reads the package lazily; summaries/sections hold the same object.
-    patch_where_bound(monkeypatch, snapshot, "workspace_summary", _tagged)
+    # scope_activation reads the module lazily; snapshot.sections holds the same object.
+    patch_where_bound(monkeypatch, store, "workspace_summary", _tagged)
     assert workspace_commands._workspace_row(fixture_store["workspace"])["name"] == "FROM-BUILDER"
 
 
 def test_realm_row_delegates_to_the_snapshot_builder(fixture_store, monkeypatch):
-    from agent_runtime import snapshot
+    from agent_runtime import store
+    from agent_runtime.store import rows
 
-    real = snapshot.realm_summary
+    real = rows.realm_summary
 
     def _tagged(realm, **kwargs):
         row = real(realm, **kwargs)
         row["name"] = "FROM-BUILDER"
         return row
 
-    # scope_activation reads the package lazily; summaries/sections hold the same object.
-    patch_where_bound(monkeypatch, snapshot, "realm_summary", _tagged)
+    # scope_activation reads the module lazily; snapshot.sections holds the same object.
+    patch_where_bound(monkeypatch, store, "realm_summary", _tagged)
     assert realm_commands._realm_row(fixture_store["realm"])["name"] == "FROM-BUILDER"
 
 
 def test_board_and_card_rows_delegate_to_the_snapshot_builders(fixture_store, monkeypatch):
-    from agent_runtime import snapshot
+    from agent_runtime.board_store import summary as board_summary
 
-    real_board = snapshot.board_summary_row
-    real_card = snapshot.board_card_row
+    real_board = board_summary.board_summary_row
+    real_card = board_summary.board_card_row
 
     def _tagged_board(board, cards, **kwargs):
         row = real_board(board, cards, **kwargs)
@@ -558,9 +560,9 @@ def test_board_and_card_rows_delegate_to_the_snapshot_builders(fixture_store, mo
         row["priority"] = "FROM-BUILDER"
         return row
 
-    # harness_parts.board imports both from ``snapshot.boards`` inside the row builders.
-    monkeypatch.setattr(snapshot.boards, "board_summary_row", _tagged_board)
-    monkeypatch.setattr(snapshot.boards, "board_card_row", _tagged_card)
+    # harness_parts.board imports both from ``board_store.summary`` inside the row builders.
+    monkeypatch.setattr(board_summary, "board_summary_row", _tagged_board)
+    monkeypatch.setattr(board_summary, "board_card_row", _tagged_card)
     boards, board = fixture_store["boards"], fixture_store["board"]
     assert board_commands._board_row(boards, board)["title"] == "FROM-BUILDER"
     assert board_commands._card_row(fixture_store["card"])["priority"] == "FROM-BUILDER"

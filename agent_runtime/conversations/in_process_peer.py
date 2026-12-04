@@ -207,8 +207,9 @@ class InProcessPeer(PeerCore):
             return False
         from tui_gateway import server
 
-        with server._sessions_lock:
-            return any(sid in server._sessions for sid in observed)
+        from agent_runtime.gateway.session_attachments import any_session_open
+
+        return any_session_open(server, observed)
 
     def write(self, frame: dict) -> None:
         # No write lock: the gateway admits concurrent requests (the WebSocket door does), and a
@@ -280,8 +281,10 @@ class InProcessPeer(PeerCore):
         """Release this transport's attachments through the gateway's disconnect decision."""
         from tui_gateway import server
 
+        from agent_runtime.gateway.session_attachments import release_transport
+
         try:
-            server._close_sessions_for_transport(self._transport, session_id=session_id, end_reason="tui_close")
+            release_transport(server, self._transport, session_id=session_id, end_reason="tui_close")
         except Exception:
             with self._lock:
                 self._release_uncertain = True

@@ -1,0 +1,460 @@
+"""The lean, scoped list calls Eternia reads each screen's facts with, and their detail verbs.
+
+Eternia reads each fact with one call instead of the whole snapshot frame (owner
+2026-12-03: "make sure we are doing rpc too not reading from the big frame"). Each
+answer is built by the domain module the frame's section builds its rows in, so a lean
+row's fields and a detail's row are the frame's values for that id.
+
+**Lean, scoped list calls** (owner 2026-12-03: "it should return just the instance ids
+with a quick reminder of an instances properties to pull if need be / typically you'd
+just get the list of a workspace not every single instance / as for the others same
+jist"; and "i'd add the recent 5 ids because it's like a random pull i don't know what im
+doing request, since you'd hone in by workspace"). Each row is the id and the few fields
+a list shows, built off the frame's own row for that id; the rest is the detail call.
+With no scope a scoped list answers its 5 most recent rows, never everything:
+
+================================ ============================================ ==========================================
+method (params)                  result                                       builder
+================================ ============================================ ==========================================
+runtime.persona.instance.list    ``{persona_instances: [{                     ``persona_assignments.roster.
+(``workspace_id?``)              persona_instance_id, persona_id,             read_persona_instance_list``
+                                 display_name, state,
+                                 effective_model, character_assignment,
+                                 workspace_id, updated_at}]}`` — the
+                                 workspace's agents in the frame's order;
+                                 unscoped, the 5 most recently updated; the
+                                 full row is ``runtime.persona.instance.detail``
+                                 ``{instance_id}``'s ``persona_instance``
+runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
+                                 profile_readiness, home_agent}],             read_persona_list``
+                                 available_personas: [{persona_id,
+                                 display_name, profile_readiness}]}`` — few
+                                 templates, so unscoped
+runtime.persona.get              ``{persona}`` — the frame's template row     ``persona_templates.listing.
+(``persona_id``)                 (missing skills / MCP servers, tool scalars) read_persona_template``
+runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``store.listing.read_workspace_list``
+                                 archived}], active_workspace_id}`` — every
+                                 workspace, archived too (a handful: unscoped)
+runtime.workspace.get            ``{workspace}`` — the frame's workspace row  ``store.listing.read_workspace``
+(``workspace_id``)
+runtime.realm.list               ``{realms: [{id, name, archived}],           ``store.listing.read_realm_list``
+                                 active_realm_id, default_realm_id}`` — every
+                                 realm, archived too (a handful: unscoped)
+runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``store.listing.read_realm``
+runtime.board.list               ``{boards: [{board_id, workspace_id, title,  ``board_store.summary.read_board_list``
+(``workspace_id?``)              revision, updated_at, orphaned}],
+                                 boards_unreadable}`` — the workspace's
+                                 boards; unscoped, the 5 newest
+runtime.board.get                ``{board}`` — the frame's board row          ``board_store.summary.read_board``
+(``board_id``)                   (columns, masked card rows, flags)
+runtime.persona.chat.list        ``{chats: [{session_id, persona_instance_id, ``persona_chat_history.chat_list.
+(``persona_instance_id?``)       title, state, updated_at, clarify_token}]}`` read_persona_chat_list``
+                                 newest first — the agent's chats;
+                                 unscoped, the 5 newest; one chat's turns
+                                 are ``runtime.persona.chat.history``
+runtime.operator.channel.list    ``{channels: [{channel_id,                   ``operator_channels.listing.
+                                 persona_instance_id, persona_id, session_id, read_operator_channel_list``
+                                 display_name, state, conversation_status}]}``
+                                 — one per agent, so unscoped
+runtime.operator.channel.get     ``{channel}`` — the frame's channel row      ``operator_channels.listing.
+(``channel_id``)                                                              read_operator_channel``
+runtime.persona.instance.resolve ``{canonical: {id: canonical_id}}`` — each   ``persona_assignments.
+(``persona_instance_ids``)       asked id looked up in the frame's            identity_lookup.
+                                 ``identity_map`` (itself when no alias)      resolve_persona_instance_ids``
+runtime.skills.installed.list    ``{skills: [{name, category, description,    ``prompt_observability.installed_skills.
+                                 source_kind, loadable}]}`` by name — every   read_installed_skill_list``
+                                 installed skill (install-wide, no recency:
+                                 unscoped, the catalog's cap)
+runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an ``prompt_observability.installed_skills.
+(``skill``)                      agent's ``available_skills`` carries for it  read_installed_skill``
+                                 (no agent asked: ``status`` ``available``)
+================================ ============================================ ==========================================
+
+An unknown ``board_id`` / ``channel_id`` / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
+``not_found`` (4001). The honoured params
+are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
+key, or a value of the wrong type, is ``invalid_params``.
+
+Tier ``read``; the unscoped lists take no params (any is refused ``invalid_params``). All answer on
+the read lane; read-only (``runtime.persona.list`` admits new local profiles first, as a frame
+build does). A failed read is ``handler_failed`` with ``error_class`` only. This module
+imports nothing under ``agent_runtime.snapshot`` (plan
+``docs/agent-runtime-harness/planned/hermes-knots-and-layered-packages-2026-12-03.md`` §4).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from agent_runtime.call_authorization import TIER_READ
+from agent_runtime.serve_rpc.protocol import (
+    ERR_HANDLER_FAILED,
+    ERR_INVALID_PARAMS,
+    ERR_NOT_FOUND,
+    RpcContext,
+    defer_read,
+    err,
+    ok,
+)
+from agent_runtime.serve_rpc.registry import method
+
+__layer__ = "lanes"
+
+__all__ = [
+    "READ_METHOD_PARAMS",
+    "_runtime_board_get",
+    "_runtime_board_list",
+    "_runtime_operator_channel_get",
+    "_runtime_operator_channel_list",
+    "_runtime_persona_chat_list",
+    "_runtime_persona_get",
+    "_runtime_persona_instance_list",
+    "_runtime_persona_instance_resolve",
+    "_runtime_persona_list",
+    "_runtime_realm_get",
+    "_runtime_realm_list",
+    "_runtime_skills_installed_get",
+    "_runtime_skills_installed_list",
+    "_runtime_workspace_get",
+    "_runtime_workspace_list",
+]
+
+
+def _list_read(rid: Any, params: dict, context: RpcContext | None, method_name: str, read: Callable[[], dict]) -> dict:
+    if params:
+        return err(rid, ERR_INVALID_PARAMS, "No parameters expected.", {"reason": "invalid_params"})
+
+    def answer() -> dict:
+        from agent_runtime.resolution import runtime_resolution_scope
+        from agent_runtime.serde import to_jsonable
+
+        try:
+            with runtime_resolution_scope():
+                result = read()
+        except Exception as exc:  # class name only, never the message (a store path rides it)
+            return err(
+                rid,
+                ERR_HANDLER_FAILED,
+                f"{method_name} failed",
+                {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__},
+            )
+        return ok(rid, to_jsonable(result))
+
+    return defer_read(rid, method_name, context, answer)
+
+
+@method("runtime.persona.instance.list", tier=TIER_READ)
+def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """A workspace's agents as lean rows (unscoped: the 5 most recently updated)."""
+
+    method_name = "runtime.persona.instance.list"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, workspace_id = _id_param(params, "workspace_id", required=False)
+    if not good:
+        return _bad_param(rid, "workspace_id")
+
+    def read() -> dict:
+        from agent_runtime.persona_assignments.roster import read_persona_instance_list
+
+        return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
+
+    return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.persona.list", tier=TIER_READ)
+def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """The agent templates as lean rows: id, name, readiness (and Home's mark)."""
+
+    def read() -> dict:
+        from agent_runtime.persona_templates.listing import read_persona_list
+
+        return read_persona_list()
+
+    return _list_read(rid, params, context, "runtime.persona.list", read)
+
+
+@method("runtime.persona.get", tier=TIER_READ)
+def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One template's detail: the frame's row for it (missing skills and MCP servers included)."""
+
+    def read(persona_id: str) -> dict | None:
+        from agent_runtime.persona_templates.listing import read_persona_template
+
+        return read_persona_template(persona_id)
+
+    return _one_item(rid, params, context, "runtime.persona.get", "persona", "persona_id", read)
+
+
+@method("runtime.workspace.list", tier=TIER_READ)
+def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Every workspace (archived too) as a lean row, and the active one's id."""
+
+    def read() -> dict:
+        from agent_runtime.store.listing import read_workspace_list
+
+        return read_workspace_list()
+
+    return _list_read(rid, params, context, "runtime.workspace.list", read)
+
+
+@method("runtime.workspace.get", tier=TIER_READ)
+def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One workspace's detail: the frame's row for it."""
+
+    def read(workspace_id: str) -> dict | None:
+        from agent_runtime.store.listing import read_workspace
+
+        return read_workspace(workspace_id)
+
+    return _one_item(rid, params, context, "runtime.workspace.get", "workspace", "workspace_id", read)
+
+
+@method("runtime.realm.list", tier=TIER_READ)
+def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Every realm (archived too) as a lean row, the active one's id and the default one's."""
+
+    def read() -> dict:
+        from agent_runtime.store.listing import read_realm_list
+
+        return read_realm_list()
+
+    return _list_read(rid, params, context, "runtime.realm.list", read)
+
+
+@method("runtime.realm.get", tier=TIER_READ)
+def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One realm's detail: the frame's row for it."""
+
+    def read(realm_id: str) -> dict | None:
+        from agent_runtime.store.listing import read_realm
+
+        return read_realm(realm_id)
+
+    return _one_item(rid, params, context, "runtime.realm.get", "realm", "realm_id", read)
+
+
+#: The honoured ``params`` of the lean list and detail calls, published in the manifest's ``params`` block.
+READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    "runtime.persona.instance.list": ("workspace_id",),
+    "runtime.persona.get": ("persona_id",),
+    "runtime.workspace.get": ("workspace_id",),
+    "runtime.realm.get": ("realm_id",),
+    "runtime.board.list": ("workspace_id",),
+    "runtime.board.get": ("board_id",),
+    "runtime.persona.chat.list": ("persona_instance_id",),
+    "runtime.operator.channel.get": ("channel_id",),
+    "runtime.persona.instance.resolve": ("persona_instance_ids",),
+    "runtime.skills.installed.get": ("skill",),
+}
+
+_ID_LIMIT = 200
+
+
+def _id_param(params: dict, key: str, *, required: bool) -> tuple[bool, str | None]:
+    """``(ok, value)``: *key* absent (when optional) or a non-blank id string of at most 200 characters."""
+
+    value = params.get(key)
+    if value is None:
+        return (not required, None)
+    # MUTATION: drop the type arm and test_a_lean_call_refuses_a_bad_param reddens.
+    if not isinstance(value, str) or not value.strip() or len(value) > _ID_LIMIT:
+        return (False, None)
+    return (True, value)
+
+
+def _params_refused(rid: Any, method_name: str, params: dict) -> dict | None:
+    if set(params) - set(READ_METHOD_PARAMS[method_name]):
+        return err(rid, ERR_INVALID_PARAMS, f"{method_name} takes only {', '.join(READ_METHOD_PARAMS[method_name])}.",
+                   {"reason": "invalid_params"})
+    return None
+
+
+def _bad_param(rid: Any, key: str) -> dict:
+    return err(rid, ERR_INVALID_PARAMS, f"{key} must be a non-empty id string.", {"reason": "invalid_params", "param": key})
+
+
+def _not_found(rid: Any, key: str, value: str) -> dict:
+    return err(rid, ERR_NOT_FOUND, f"No such {key.removesuffix('_id')}.", {"reason": "not_found", key: value})
+
+
+@method("runtime.board.list", tier=TIER_READ)
+def _runtime_board_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """A workspace's boards as lean rows (unscoped: the 5 newest), and how many boards would not read."""
+
+    method_name = "runtime.board.list"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, workspace_id = _id_param(params, "workspace_id", required=False)
+    if not good:
+        return _bad_param(rid, "workspace_id")
+
+    def read() -> dict:
+        from agent_runtime.board_store.summary import read_board_list
+
+        listing = read_board_list(workspace_id=workspace_id)
+        return {"boards": listing.boards, "boards_unreadable": listing.unreadable}
+
+    return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.board.get", tier=TIER_READ)
+def _runtime_board_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One board's detail: the frame's row for it (columns, masked card rows, flags)."""
+
+    method_name = "runtime.board.get"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, board_id = _id_param(params, "board_id", required=True)
+    if not good:
+        return _bad_param(rid, "board_id")
+
+    def read() -> dict | None:
+        from agent_runtime.board_store.summary import read_board
+
+        return read_board(board_id)
+
+    return _detail_read(rid, context, method_name, "board", "board_id", board_id, read)
+
+
+@method("runtime.persona.chat.list", tier=TIER_READ)
+def _runtime_persona_chat_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """An agent's chats as lean rows, newest first (unscoped: the 5 newest of every agent's)."""
+
+    method_name = "runtime.persona.chat.list"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, instance_id = _id_param(params, "persona_instance_id", required=False)
+    if not good:
+        return _bad_param(rid, "persona_instance_id")
+
+    def read() -> dict:
+        from agent_runtime.persona_chat_history.chat_list import read_persona_chat_list
+
+        return {"chats": read_persona_chat_list(persona_instance_id=instance_id)}
+
+    return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.operator.channel.list", tier=TIER_READ)
+def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Every agent's operator channel as a lean row, in the frame's order (one per agent, so unscoped)."""
+
+    def read() -> dict:
+        from agent_runtime.operator_channels.listing import read_operator_channel_list
+
+        return {"channels": read_operator_channel_list()}
+
+    return _list_read(rid, params, context, "runtime.operator.channel.list", read)
+
+
+@method("runtime.operator.channel.get", tier=TIER_READ)
+def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One operator channel's detail: the frame's row for it (conversation titles only, trace, warnings)."""
+
+    method_name = "runtime.operator.channel.get"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, channel_id = _id_param(params, "channel_id", required=True)
+    if not good:
+        return _bad_param(rid, "channel_id")
+
+    def read() -> dict | None:
+        from agent_runtime.operator_channels.listing import read_operator_channel
+
+        return read_operator_channel(channel_id)
+
+    return _detail_read(rid, context, method_name, "channel", "channel_id", channel_id, read)
+
+
+@method("runtime.persona.instance.resolve", tier=TIER_READ)
+def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Each asked instance id -> its canonical id, looked up in the frame's ``identity_map``."""
+
+    from agent_runtime.persona_assignments.identity_lookup import MAX_RESOLVE_IDS
+
+    method_name = "runtime.persona.instance.resolve"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    ids = params.get("persona_instance_ids")
+    if (not isinstance(ids, list) or not ids or len(ids) > MAX_RESOLVE_IDS
+            or not all(isinstance(item, str) and item.strip() and len(item) <= _ID_LIMIT for item in ids)):
+        return err(rid, ERR_INVALID_PARAMS, f"persona_instance_ids must be 1-{MAX_RESOLVE_IDS} id strings.",
+                   {"reason": "invalid_params", "param": "persona_instance_ids"})
+
+    def read() -> dict:
+        from agent_runtime.persona_assignments.identity_lookup import resolve_persona_instance_ids
+
+        return {"canonical": resolve_persona_instance_ids(ids)}
+
+    return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.skills.installed.list", tier=TIER_READ)
+def _runtime_skills_installed_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Every installed skill as a lean row, by name (install-wide, so unscoped)."""
+
+    def read() -> dict:
+        from agent_runtime.prompt_observability.installed_skills import read_installed_skill_list
+
+        return {"skills": read_installed_skill_list()}
+
+    return _list_read(rid, params, context, "runtime.skills.installed.list", read)
+
+
+@method("runtime.skills.installed.get", tier=TIER_READ)
+def _runtime_skills_installed_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One installed skill's detail: the catalog row an agent's ``available_skills`` carries for it."""
+
+    def read(skill: str) -> dict | None:
+        from agent_runtime.prompt_observability.installed_skills import read_installed_skill
+
+        return read_installed_skill(skill)
+
+    return _one_item(rid, params, context, "runtime.skills.installed.get", "skill", "skill", read)
+
+
+def _one_item(rid: Any, params: dict, context: RpcContext | None, method_name: str, field: str, key: str,
+              read: Callable[[str], dict | None]) -> dict:
+    """A detail verb over one required id param: refuses a foreign key or a bad id, then :func:`_detail_read`."""
+
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, value = _id_param(params, key, required=True)
+    if not good:
+        return _bad_param(rid, key)
+    return _detail_read(rid, context, method_name, field, key, value, lambda: read(value))
+
+
+def _detail_read(rid: Any, context: RpcContext | None, method_name: str, field: str, key: str, value: str,
+                 read: Callable[[], dict | None]) -> dict:
+    """:func:`_list_read` for one item: ``{field: row}``, or ``not_found`` (4001) when *read* finds none."""
+
+    def answer() -> dict:
+        from agent_runtime.resolution import runtime_resolution_scope
+        from agent_runtime.serde import to_jsonable
+
+        try:
+            with runtime_resolution_scope():
+                row = read()
+        except Exception as exc:  # class name only, never the message (a store path rides it)
+            return err(
+                rid,
+                ERR_HANDLER_FAILED,
+                f"{method_name} failed",
+                {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__},
+            )
+        if row is None:
+            # MUTATION: answer ``{field: None}`` here and test_an_unknown_id_is_not_found reddens.
+            return _not_found(rid, key, value)
+        return ok(rid, {field: to_jsonable(row)})
+
+    return defer_read(rid, method_name, context, answer)

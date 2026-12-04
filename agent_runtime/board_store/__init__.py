@@ -11,8 +11,9 @@ Entry points and the modules to open, at most three:
 * ``add_card`` / ``edit_card`` / ``move_card`` (the CLI, ``tools/board_tool``)
   → ``store`` → ``card_mechanics`` → ``files``.
 * ``archive_card`` / ``restore_card`` → ``store`` → ``files``.
-* ``scan_all`` / ``scan_cards`` (``realm_sync``, ``snapshot.sections``,
+* ``scan_all`` / ``scan_cards`` (``realm_sync``, ``summary``,
   ``store.WorkspaceStore.delete``) → ``store`` → ``files``.
+* ``read_board_list`` / ``read_board`` (``runtime.board.list`` / ``.get``) → ``summary`` → ``store``.
 * ``adopt_remote_*`` / ``resolve_conflict`` (``board_sync``, the CLI) →
   ``adopt`` → ``files`` (the one-line delegation on ``BoardStore`` is not a hop).
 
@@ -32,8 +33,11 @@ card_mechanics  stores  ``CardOrdering`` (the ONE ordering read; append /
                         (replay with typed refusals; record per board, per verb)
 adopt           stores  the realm-pull arms: ``adopt_remote_board``,
                         ``adopt_remote_card``, ``resolve_conflict``
+summary         stores  the board and card wire rows and the board list
+                        (``boards_summary``, ``read_board_list``, ``read_board``): the frame's
+                        ``boards`` and ``runtime.board.list`` answer from it
 rows            stores  the CLI / method-twin row projections (``_card_row``,
-                        ``_board_row``) — re-keys of ``snapshot.boards``' builders
+                        ``_board_row``) — re-keys of ``summary``'s builders
 store           stores  ``BoardStore`` — the verbs; nothing imports it but the map
 ==============  ======  =========================================================
 

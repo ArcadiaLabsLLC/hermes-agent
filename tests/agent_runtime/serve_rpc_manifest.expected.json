@@ -55,6 +55,8 @@
     "runtime.board.card.edit",
     "runtime.board.card.move",
     "runtime.board.card.restore",
+    "runtime.board.get",
+    "runtime.board.list",
     "runtime.board.resolve_conflict",
     "runtime.channel.message",
     "runtime.character.appearance.set",
@@ -255,6 +257,8 @@
     "runtime.office.surface.update",
     "runtime.office.unsubscribe",
     "runtime.office.upsert",
+    "runtime.operator.channel.get",
+    "runtime.operator.channel.list",
     "runtime.operator.conversation.approval.respond",
     "runtime.operator.conversation.approvals",
     "runtime.operator.conversation.checkpoint.preview",
@@ -313,16 +317,21 @@
     "runtime.persona.chat.delete",
     "runtime.persona.chat.history",
     "runtime.persona.chat.history.search",
+    "runtime.persona.chat.list",
     "runtime.persona.chat.rename",
     "runtime.persona.chat.unarchive",
+    "runtime.persona.get",
     "runtime.persona.instance.create",
     "runtime.persona.instance.detail",
+    "runtime.persona.instance.list",
     "runtime.persona.instance.open_chat",
     "runtime.persona.instance.recall.set",
+    "runtime.persona.instance.resolve",
     "runtime.persona.instance.set_model",
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
     "runtime.persona.instance.update_profile",
+    "runtime.persona.list",
     "runtime.persona.permission.preview",
     "runtime.persona.permission.set",
     "runtime.persona.prewarm",
@@ -363,6 +372,8 @@
     "runtime.realm.agents.show",
     "runtime.realm.archive",
     "runtime.realm.create",
+    "runtime.realm.get",
+    "runtime.realm.list",
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
     "runtime.realm.set_default",
@@ -384,6 +395,8 @@
     "runtime.settles.rearm",
     "runtime.skills.catalog",
     "runtime.skills.changes.list",
+    "runtime.skills.installed.get",
+    "runtime.skills.installed.list",
     "runtime.skills.pending.approve",
     "runtime.skills.pending.list",
     "runtime.skills.pending.reject",
@@ -429,7 +442,9 @@
     "runtime.workspace.conversations",
     "runtime.workspace.create",
     "runtime.workspace.delete",
+    "runtime.workspace.get",
     "runtime.workspace.guidance.set",
+    "runtime.workspace.list",
     "runtime.workspace.move_realm",
     "runtime.workspace.recipe.run_step",
     "runtime.workspace.recipe.script",
@@ -557,6 +572,12 @@
       "board_id",
       "card_id",
       "correlation_id"
+    ],
+    "runtime.board.get": [
+      "board_id"
+    ],
+    "runtime.board.list": [
+      "workspace_id"
     ],
     "runtime.board.resolve_conflict": [
       "board_id",
@@ -728,6 +749,9 @@
     "runtime.home.next_chat.get": [
       "client_scope",
       "install_id"
+    ],
+    "runtime.operator.channel.get": [
+      "channel_id"
     ],
     "runtime.operator.conversation.list": [
       "all_accounts",
@@ -915,6 +939,9 @@
       "limit",
       "session_id"
     ],
+    "runtime.persona.chat.list": [
+      "persona_instance_id"
+    ],
     "runtime.persona.chat.rename": [
       "client_scope",
       "persona_id",
@@ -929,6 +956,9 @@
       "requested_by",
       "session_id"
     ],
+    "runtime.persona.get": [
+      "persona_id"
+    ],
     "runtime.persona.instance.create": [
       "client_message_id",
       "client_scope",
@@ -937,6 +967,9 @@
       "requested_by",
       "session_id",
       "title"
+    ],
+    "runtime.persona.instance.list": [
+      "workspace_id"
     ],
     "runtime.persona.instance.open_chat": [
       "persona_id",
@@ -955,6 +988,9 @@
       "persona_instance_id",
       "enabled",
       "issued_at"
+    ],
+    "runtime.persona.instance.resolve": [
+      "persona_instance_ids"
     ],
     "runtime.persona.toolset.approve": [
       "mode",
@@ -1006,6 +1042,9 @@
     "runtime.realm.agents.show": [
       "realm_id"
     ],
+    "runtime.realm.get": [
+      "realm_id"
+    ],
     "runtime.realm.skills.set": [
       "all",
       "dry_run",
@@ -1052,6 +1091,9 @@
       "profile",
       "skill",
       "turn_id"
+    ],
+    "runtime.skills.installed.get": [
+      "skill"
     ],
     "runtime.skills.pending.approve": [
       "id",
@@ -1114,6 +1156,9 @@
       "shared",
       "credential"
     ],
+    "runtime.workspace.get": [
+      "workspace_id"
+    ],
     "runtime.workspace.guidance.set": [
       "workspace_id",
       "issued_at",
@@ -1158,6 +1203,8 @@
     "runtime.board.card.edit": "console",
     "runtime.board.card.move": "console",
     "runtime.board.card.restore": "console",
+    "runtime.board.get": "read",
+    "runtime.board.list": "read",
     "runtime.board.resolve_conflict": "console",
     "runtime.channel.message": "console",
     "runtime.character.appearance.set": "console",
@@ -1358,6 +1405,8 @@
     "runtime.office.surface.update": "console",
     "runtime.office.unsubscribe": "read",
     "runtime.office.upsert": "console",
+    "runtime.operator.channel.get": "read",
+    "runtime.operator.channel.list": "read",
     "runtime.operator.conversation.approval.respond": "console",
     "runtime.operator.conversation.approvals": "console",
     "runtime.operator.conversation.checkpoint.preview": "console",
@@ -1416,16 +1465,21 @@
     "runtime.persona.chat.delete": "console",
     "runtime.persona.chat.history": "console",
     "runtime.persona.chat.history.search": "console",
+    "runtime.persona.chat.list": "read",
     "runtime.persona.chat.rename": "console",
     "runtime.persona.chat.unarchive": "console",
+    "runtime.persona.get": "read",
     "runtime.persona.instance.create": "console",
     "runtime.persona.instance.detail": "read",
+    "runtime.persona.instance.list": "read",
     "runtime.persona.instance.open_chat": "console",
     "runtime.persona.instance.recall.set": "console",
+    "runtime.persona.instance.resolve": "read",
     "runtime.persona.instance.set_model": "console",
     "runtime.persona.instance.slots.set": "console",
     "runtime.persona.instance.slots.show": "console",
     "runtime.persona.instance.update_profile": "console",
+    "runtime.persona.list": "read",
     "runtime.persona.permission.preview": "console",
     "runtime.persona.permission.set": "console",
     "runtime.persona.prewarm": "read",
@@ -1466,6 +1520,8 @@
     "runtime.realm.agents.show": "console",
     "runtime.realm.archive": "console",
     "runtime.realm.create": "console",
+    "runtime.realm.get": "read",
+    "runtime.realm.list": "read",
     "runtime.realm.publishing.push": "console",
     "runtime.realm.revoked": "console",
     "runtime.realm.set_default": "console",
@@ -1487,6 +1543,8 @@
     "runtime.settles.rearm": "console",
     "runtime.skills.catalog": "read",
     "runtime.skills.changes.list": "console",
+    "runtime.skills.installed.get": "read",
+    "runtime.skills.installed.list": "read",
     "runtime.skills.pending.approve": "console",
     "runtime.skills.pending.list": "console",
     "runtime.skills.pending.reject": "console",
@@ -1532,7 +1590,9 @@
     "runtime.workspace.conversations": "console",
     "runtime.workspace.create": "console",
     "runtime.workspace.delete": "console",
+    "runtime.workspace.get": "read",
     "runtime.workspace.guidance.set": "console",
+    "runtime.workspace.list": "read",
     "runtime.workspace.move_realm": "console",
     "runtime.workspace.recipe.run_step": "console",
     "runtime.workspace.recipe.script": "console",

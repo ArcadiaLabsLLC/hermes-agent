@@ -640,7 +640,7 @@ the roster — the same class of lie D10(ii) was filed for. Proven end to end in
 placement with `--skill` absent answers `inherited: true`, keeps
 `skill_overrides = None`, and resolves the just-written set; a pre-existing
 non-overridden instance follows it; an instance with its own overrides does not;
-and both `ensure_persisted_personas` and `snapshot._agent_summary` report the
+and both `ensure_persisted_personas` and `persona_templates.rows._agent_summary` report the
 write with zero read-side changes.
 
 **Absent is NEVER a write at this tier.** `--skill` keeps the tree's
@@ -1256,7 +1256,7 @@ third was an observability artifact over a real 24 s window.
   leaked surface without hand surgery.
 - **`snapshot build Nms`** was ONE build wearing three log lines: the line is
   emitted per *hydrate caller* and measures that caller's WAIT. The vocabulary
-  now says so — `led` / `rode` / `shared_next` (`snapshot/receipts.py:207-213`) plus a
+  now says so — `led` / `rode` / `shared_next` (`snapshot/receipts.py:136-142`) plus a
   fourth, `cache`, added when the persisted-core fingerprint hit — printed on
   `snapshot_build_core role=… caller=… generation=… build_ms=… offset=…`
   (`snapshot/build_log.py:125-127`). **A boot's build count is the count of `led` lines, never

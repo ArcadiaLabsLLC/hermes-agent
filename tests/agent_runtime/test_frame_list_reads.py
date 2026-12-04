@@ -1,0 +1,291 @@
+"""The agents, templates, workspaces and realms: lean list calls with their detail calls.
+
+Row RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS (owner 2026-12-03:
+a list call returns ids with a short summary, scoped to what a screen shows; with no scope, the 5 most
+recent). One fixture builds both the frame and the calls: each lean row's fields are the frame's values
+for that id, and each detail call answers the frame's row. The handlers' module and the domain reads
+never reach into ``agent_runtime.snapshot`` (plan ``hermes-knots-and-layered-packages-2026-12-03.md`` §4).
+"""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pytest
+
+from agent_runtime import serve_rpc
+from agent_runtime.serde import to_jsonable
+from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona  # noqa: F401
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _call(method: str, params: dict | None = None) -> dict:
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": method, "method": method, "params": params or {}})
+
+
+def _result(method: str, params: dict | None = None) -> dict:
+    reply = _call(method, params)
+    assert "error" not in reply, reply
+    return reply["result"]
+
+
+def _lean_of(frame_row: dict, lean: dict) -> dict:
+    return {key: frame_row.get(key) for key in lean}
+
+
+@pytest.fixture
+def seeded(qa_persona, dev_persona):  # noqa: F811
+    """Two personas (``qa`` with its own model), three workspaces (one archived), two realms (one
+    archived), a placed agent, a busy instance and an instance whose profile is gone (stored, never offered)."""
+
+    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+
+    qa_persona.model, qa_persona.provider = "anthropic/claude-test", "openrouter"
+    AgentStore().save(qa_persona)
+
+    _seed_workspace()
+    second = _result_of("runtime.workspace.create", {"name": "Second team", "idempotency_key": "ws-2"})
+    realm = _result_of("runtime.realm.create", {"name": "Side realm"})
+    _result_of("runtime.agent.create", {
+        "persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "placed", "display_name": "Placed Agent"})
+    _result_of("runtime.agent.create", {
+        "persona_id": "dev", "idempotency_key": "unseated", "display_name": "Unseated Agent"})
+    store = PersonaInstanceStore()
+    busy = store.add_instance(persona_id="dev", placement_id="busy_agent_1", display_name="Busy Agent")
+    busy.state = WorkerSessionState.RUNNING
+    store.update(busy)
+    orphan = store.add_instance(persona_id="dev", placement_id="listorphan_agent_7", display_name="Orphan Agent")
+    orphan.role, orphan.profile_id = "profile", "base_agent_gone"
+    store.update(orphan)
+    archived_workspace = WorkspaceStore().create(name="Old team")
+    WorkspaceStore().archive(archived_workspace.id)
+    archived_realm = _result_of("runtime.realm.create", {"name": "Old realm"})
+    RealmStore().archive(archived_realm["id"])
+    return {"workspace": second, "realm": realm, "orphan": orphan.id, "busy": busy.id,
+            "archived_workspace": archived_workspace.id, "archived_realm": archived_realm["id"]}
+
+
+def _result_of(method: str, params: dict) -> dict:
+    reply = _call(method, params)
+    assert "error" not in reply, reply
+    return reply["result"]
+
+
+def _frame() -> dict:
+    from agent_runtime.snapshot import build_snapshot
+
+    return to_jsonable(build_snapshot())
+
+
+INSTANCE_LIST_FIELDS = {"persona_instance_id", "persona_id", "display_name", "state", "effective_model",
+                        "character_assignment", "workspace_id", "updated_at"}
+
+
+def test_one_workspaces_instance_list_is_its_own_agents(seeded):
+    """KILLING MUTATION (lane w1127m-hmreshape, seen red): ``read_persona_instance_list`` dropping the
+    workspace filter -- the unseated and busy agents join the workspace's list."""
+
+    frame = _frame()
+    rows = _result("runtime.persona.instance.list", {"workspace_id": WORKSPACE})["persona_instances"]
+
+    assert [row["display_name"] for row in rows] == ["Placed Agent"]
+    assert set(rows[0]) == INSTANCE_LIST_FIELDS
+    assert rows[0] == _lean_of(frame["persona_instances"][rows[0]["persona_instance_id"]], rows[0])
+    assert _result("runtime.persona.instance.list", {"workspace_id": "ws_nobody"})["persona_instances"] == []
+
+
+def test_an_instance_list_row_is_the_frames_row_for_that_id(seeded):
+    """KILLING MUTATION (seen red): ``persona_instance_list_row`` reading ``instance.model`` for
+    ``effective_model`` -- the placed agent inherits ``qa``'s model, so its row names none."""
+
+    frame = _frame()
+    rows = _result("runtime.persona.instance.list")["persona_instances"]
+
+    placed = next(row for row in rows if row["display_name"] == "Placed Agent")
+    assert placed["effective_model"] == "anthropic/claude-test"
+    assert seeded["orphan"] not in {row["persona_instance_id"] for row in rows}
+    for row in rows:
+        assert set(row) == INSTANCE_LIST_FIELDS
+        assert row == _lean_of(frame["persona_instances"][row["persona_instance_id"]], row)
+
+
+def test_an_unscoped_instance_list_is_the_five_newest(seeded):
+    """KILLING MUTATION (seen red): ``read_persona_instance_list`` keeping every instance when unscoped."""
+
+    from agent_runtime.persona_assignments import PersonaInstanceStore
+
+    store = PersonaInstanceStore()
+    for n in range(4):
+        store.add_instance(persona_id="dev", placement_id=f"extra_agent_{n}", display_name=f"Extra {n}")
+    frame = _frame()
+    rows = _result("runtime.persona.instance.list")["persona_instances"]
+
+    newest = sorted(frame["persona_instances"].values(), key=lambda r: (r["updated_at"] or "", r["persona_instance_id"]),
+                    reverse=True)[:5]
+    assert len(frame["persona_instances"]) > 5
+    assert [row["persona_instance_id"] for row in rows] == [row["persona_instance_id"] for row in newest]
+
+
+def test_an_instances_detail_carries_the_frames_row(seeded):
+    """KILLING MUTATION (seen red): ``persona_instance_detail_for_id`` without ``persona_instance``."""
+
+    frame = _frame()
+    busy = _result("runtime.persona.instance.detail", {"instance_id": seeded["busy"]})
+    orphan = _result("runtime.persona.instance.detail", {"instance_id": seeded["orphan"]})
+
+    assert busy["persona_instance"] == frame["persona_instances"][seeded["busy"]]
+    assert busy["persona_instance"]["state"] == "running"
+    assert orphan["persona_instance"] is None
+    assert _result("runtime.persona.instance.detail", {"instance_id": "personainst_nope"})["found"] is False
+
+
+PERSONA_LIST_FIELDS = {"persona_id", "display_name", "profile_readiness", "home_agent"}
+
+
+def test_a_persona_list_row_is_the_frames_row_for_that_id(seeded):
+    """KILLING MUTATION (seen red): ``read_persona_list`` answering ``not_checked`` for every row --
+    Home's agent loses its walked readiness."""
+
+    frame = _frame()
+    personas = _result("runtime.persona.list")
+    frame_agents = {row["persona_id"]: row for row in frame["agents"] if not row.get("runtime_agent_kind")}
+    frame_templates = {row["persona_id"]: row for row in frame["available_personas"]}
+
+    assert [row["persona_id"] for row in personas["agents"]] == list(frame_agents)
+    assert {"qa", "dev"} <= set(frame_agents)
+    assert {row["profile_readiness"] for row in personas["agents"]} - {"not_checked"}, "Home's agent is walked"
+    for row in personas["agents"]:
+        assert set(row) == PERSONA_LIST_FIELDS
+        assert row == _lean_of(frame_agents[row["persona_id"]], row)
+    assert [row["persona_id"] for row in personas["available_personas"]] == list(frame_templates)
+    for row in personas["available_personas"]:
+        assert set(row) == PERSONA_LIST_FIELDS - {"home_agent"}
+        assert row == _lean_of(frame_templates[row["persona_id"]], row)
+
+
+def test_a_personas_detail_is_the_frames_row(seeded):
+    """KILLING MUTATION (seen red): ``read_persona_template`` calling ``persona_readiness`` over the one
+    asked agent alone -- Home is then decided over that one, so a non-Home agent reads ``home_agent``."""
+
+    frame = _frame()
+    frame_agents = {row["persona_id"]: row for row in frame["agents"] if not row.get("runtime_agent_kind")}
+    for persona_id, frame_row in frame_agents.items():
+        detail = _result("runtime.persona.get", {"persona_id": persona_id})["persona"]
+        assert detail == frame_row
+        assert "missing_skills" in detail and "missing_mcp_servers" in detail
+    for template in frame["available_personas"]:
+        assert _result("runtime.persona.get", {"persona_id": template["persona_id"]})["persona"] == template
+
+
+WORKSPACE_LIST_FIELDS = {"id", "name", "realm_id", "archived"}
+REALM_LIST_FIELDS = {"id", "name", "archived"}
+
+
+def test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id(seeded):
+    """KILLING MUTATION (seen red): ``read_workspace_list`` listing without the archived workspaces."""
+
+    frame = _frame()
+    workspaces = _result("runtime.workspace.list")
+    realms = _result("runtime.realm.list")
+
+    assert [row["id"] for row in workspaces["workspaces"]] == [row["id"] for row in frame["workspaces"]]
+    assert [row["id"] for row in realms["realms"]] == [row["id"] for row in frame["realms"]]
+    assert {WORKSPACE, seeded["workspace"]["id"], seeded["archived_workspace"]} <= {row["id"] for row in workspaces["workspaces"]}
+    assert {seeded["realm"]["id"], seeded["archived_realm"]} <= {row["id"] for row in realms["realms"]}
+    frame_workspaces = {row["id"]: row for row in frame["workspaces"]}
+    frame_realms = {row["id"]: row for row in frame["realms"]}
+    for row in workspaces["workspaces"]:
+        assert set(row) == WORKSPACE_LIST_FIELDS
+        assert row == _lean_of(frame_workspaces[row["id"]], row)
+    for row in realms["realms"]:
+        assert set(row) == REALM_LIST_FIELDS
+        assert row == _lean_of(frame_realms[row["id"]], row)
+    assert frame_workspaces[seeded["archived_workspace"]]["archived"] is True
+    assert frame_realms[seeded["archived_realm"]]["archived"] is True
+    assert workspaces["active_workspace_id"] == frame["active_workspace_id"]
+    assert (realms["active_realm_id"], realms["default_realm_id"]) == (frame["active_realm_id"], frame["default_realm_id"])
+
+
+def test_a_workspace_and_realm_detail_is_the_frames_row(seeded):
+    """KILLING MUTATION (seen red): ``read_workspace`` scoping no instances (``persona_instances=()``)
+    -- the placed agent leaves its workspace's row."""
+
+    frame = _frame()
+    for row in frame["workspaces"]:
+        assert _result("runtime.workspace.get", {"workspace_id": row["id"]})["workspace"] == row
+    for row in frame["realms"]:
+        assert _result("runtime.realm.get", {"realm_id": row["id"]})["realm"] == row
+    placed = _result("runtime.workspace.get", {"workspace_id": WORKSPACE})["workspace"]
+    assert placed["live_scoped_agent_count"] == 1
+
+
+@pytest.mark.parametrize(
+    "method,params",
+    [("runtime.persona.get", {"persona_id": "nope"}), ("runtime.workspace.get", {"workspace_id": "ws_nope"}),
+     ("runtime.realm.get", {"realm_id": "realm_nope"})],
+)
+def test_an_unknown_detail_id_is_not_found(method, params):
+    reply = _call(method, params)
+    assert reply["error"]["code"] == 4001
+    assert reply["error"]["data"]["reason"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    "method,params",
+    [
+        ("runtime.persona.instance.list", {"workspace_id": 7}),
+        ("runtime.persona.instance.list", {"workspace_id": " "}),
+        ("runtime.persona.instance.list", {"realm_id": "r"}),
+        ("runtime.persona.list", {"workspace_id": "w"}),
+        ("runtime.workspace.list", {"workspace_id": "w"}),
+        ("runtime.realm.list", {"realm_id": "r"}),
+        ("runtime.persona.get", {}),
+        ("runtime.workspace.get", {"workspace_id": ["w"]}),
+        ("runtime.realm.get", {"realm_id": "r", "extra": 1}),
+    ],
+)
+def test_a_list_or_detail_call_refuses_a_bad_param(method, params):
+    reply = _call(method, params)
+    assert reply["error"]["code"] == -32602
+    assert reply["error"]["data"]["reason"] == "invalid_params"
+
+
+def _imported_modules(path: Path) -> set[str]:
+    """Every module a file imports, function bodies included, relative imports resolved."""
+
+    package = ".".join(path.relative_to(ROOT).with_suffix("").parts[:-1])
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = package.rsplit(".", node.level - 1)[0] if node.level else ""
+            module = ".".join(part for part in (base, node.module or "") if part)
+            found.add(module)
+            found.update(f"{module}.{alias.name}" for alias in node.names)
+    return found
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "agent_runtime/serve_rpc/reads.py",
+        "agent_runtime/persona_assignments/roster.py",
+        "agent_runtime/persona_assignments/summary.py",
+        "agent_runtime/persona_assignments/detail.py",
+        "agent_runtime/persona_templates/listing.py",
+        "agent_runtime/persona_templates/rows.py",
+        "agent_runtime/store/listing.py",
+        "agent_runtime/store/rows.py",
+    ],
+)
+def test_the_list_reads_import_nothing_under_the_snapshot(relative):
+    """The handlers and the domain reads they call stay below the read model (plan §4)."""
+
+    imported = _imported_modules(ROOT / relative)
+    assert imported, relative
+    assert not {name for name in imported if name == "agent_runtime.snapshot" or name.startswith("agent_runtime.snapshot.")}

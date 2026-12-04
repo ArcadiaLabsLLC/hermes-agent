@@ -216,7 +216,7 @@ def test_the_snapshot_persona_row_projects_the_absent_half(
     it: ``_agent_summary`` is the roster row every frame carries, and it used
     to copy ``skill_hash_mismatches`` out of readiness and stop."""
 
-    from agent_runtime.snapshot import _agent_summary
+    from agent_runtime.persona_templates.rows import _agent_summary
 
     assert not harness_skill_destination(SKILL).exists()
     _bind_ready(monkeypatch, tmp_path / "home")
@@ -233,7 +233,7 @@ def test_the_snapshot_persona_row_reports_no_absence_once_installed(
     """ANTI-VACUITY: the same row, one real install, and the projected list
     empties — so the field cannot be a constant."""
 
-    from agent_runtime.snapshot import _agent_summary
+    from agent_runtime.persona_templates.rows import _agent_summary
 
     install_harness_skill(SKILL)
     _bind_ready(monkeypatch, tmp_path / "home")

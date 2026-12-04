@@ -1,11 +1,11 @@
-"""The board's CLI row projections — re-keys of the snapshot's own builders.
+"""The board's CLI row projections — re-keys of the frame's own builders (``summary``).
 
 ``_card_row`` / ``_board_row`` (and the CLI-only ``active_cards`` column's
 ``_column_kind`` / ``_board_active_card_count``) used to live in
 ``hermes_cli/harness_parts/board.py``; they live here so the argv verbs and the
 ``runtime.board.*`` method twins project a card from ONE owner (``agent_runtime``
 never imports ``hermes_cli``). Both builders they re-key are
-``agent_runtime.snapshot.boards``'s; masking and truncation stay theirs.
+``agent_runtime.board_store.summary``'s; masking and truncation stay theirs.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def _board_row(store, board, *, full: bool = False) -> dict:
     question — see ``_board_active_card_count``) is not on the builder's row.
     """
 
-    from agent_runtime.snapshot.boards import board_summary_row
+    from agent_runtime.board_store.summary import board_summary_row
 
     # ``scan_cards``, not ``list_cards``: the CLI row states the same
     # completeness the wire row does, so the two cannot disagree about how much
@@ -99,7 +99,7 @@ def _card_row(card, *, full: bool = False, summary: dict | None = None) -> dict:
     """
 
     if summary is None:
-        from agent_runtime.snapshot.boards import board_card_row
+        from agent_runtime.board_store.summary import board_card_row
 
         summary = board_card_row(card)
     row = {

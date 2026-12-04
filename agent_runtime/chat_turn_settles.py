@@ -105,6 +105,8 @@ class TurnOutcome:
     #: The turn's ``provider_refusal`` block (``ProviderRefusal.as_dict()`` on its terminal
     #: payload), copied redacted by :func:`_refusal_block`; ``None`` when the turn ended on none.
     provider_refusal: dict[str, Any] | None = None
+    #: The root chat the turn ran in, as the turn resolved it (its payload's ``root_chat_session_id``).
+    root_chat_session_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -142,6 +144,13 @@ class SettleRecord:
     #: this settle, and without the block its composer said "send again to retry" over the provider's
     #: reason. Additive: an older record reads ``None`` and the schema version does not move.
     provider_refusal: dict[str, Any] | None = None
+    #: The root chat the turn belongs to (RT-PKG-A-TURNS-SETTLE-NAMES-THE-ROOT-CHAT-IT-BELONGS-TO).
+    #: ``session_id`` is the session the SEND named, which can be an operator channel id
+    #: (``<persona>::<tail>``) or a clarify-bound session the turn then resolved to its root chat;
+    #: this is that root, so Eternia matches a settle to the chat on screen without the frame's
+    #: chat history. ``None`` when the turn's payload named no root (a refusal before it resolved
+    #: one). Additive: an older record reads ``None`` and the schema version does not move.
+    root_chat_session_id: str | None = None
 
     def as_row(self) -> dict[str, Any]:
         """The stored record as one listing row (the operator verbs' shape)."""
@@ -157,6 +166,7 @@ class SettleRecord:
             "settle_id": self.settle_id,
             "client_message_id": self.client_message_id,
             "session_id": self.session_id,
+            "root_chat_session_id": self.root_chat_session_id,
             "turn_id": self.turn_id,
             "persona_instance_id": self.persona_instance_id,
             "persona_id": self.persona_id,
@@ -272,6 +282,7 @@ def _outcome_from(data: dict[str, Any]) -> TurnOutcome:
         persona_instance_id=_settle_text(data.get("persona_instance_id")),
         persona_id=_settle_text(data.get("persona_id")),
         provider_refusal=_refusal_block(data.get("provider_refusal")),
+        root_chat_session_id=_settle_text(data.get("root_chat_session_id")),
     )
 
 
@@ -328,6 +339,7 @@ def record_settle(
     exit_code: int,
     outcome: TurnOutcome,
     recorded_by: str | None = None,
+    root_chat_session_id: str | None = None,
 ) -> SettleRecord | None:
     """Durable BEFORE the exit frame. ``None`` when there is nothing to push.
 
@@ -336,6 +348,9 @@ def record_settle(
     Idempotent on (session, client message id): a record that already exists is
     returned unchanged — the first settle of a turn is its settle, and a replayed
     presentation of a committed turn reports the same outcome.
+
+    ``root_chat_session_id`` is the root the CALLER already holds (a queued send runs on its
+    resolved root), read when the turn's payload names none.
     """
 
     cmid = str(client_message_id or "").strip()
@@ -365,6 +380,8 @@ def record_settle(
             persona_instance_id=outcome.persona_instance_id,
             persona_id=outcome.persona_id,
             provider_refusal=outcome.provider_refusal,
+            # MUTATION: drop this field and test_a_channel_addressed_turns_settle_names_its_root_chat reddens.
+            root_chat_session_id=outcome.root_chat_session_id or _settle_text(root_chat_session_id),
         )
         _write(record)
         return record

@@ -11,7 +11,7 @@ autouse reset adds cross-test hygiene on top.
 """
 
 from agent_runtime import prompt_observability as po
-from agent_runtime import snapshot as snapshot_mod
+from agent_runtime.persona_templates import rows as template_rows
 from tools import skills_tool
 
 
@@ -162,10 +162,10 @@ def test_profile_template_memo_collapses_repeat_reads(monkeypatch):
         calls.append(1)
         return [_Template()]
 
-    monkeypatch.setattr(snapshot_mod.summaries, "available_profile_templates", fake_templates)
+    monkeypatch.setattr(template_rows, "available_profile_templates", fake_templates)
 
-    first = snapshot_mod._profile_templates_cached()
-    second = snapshot_mod._profile_templates_cached()
+    first = template_rows._profile_templates_cached()
+    second = template_rows._profile_templates_cached()
 
     assert len(calls) == 1
     assert first == second
@@ -179,14 +179,14 @@ def test_profile_template_memo_invalidates_when_fetcher_is_swapped(monkeypatch):
             self.description = ""
 
     monkeypatch.setattr(
-        snapshot_mod.summaries, "available_profile_templates", lambda: [_Template("alpha")]
+        template_rows, "available_profile_templates", lambda: [_Template("alpha")]
     )
-    assert [t.name for t in snapshot_mod._profile_templates_cached()] == ["alpha"]
+    assert [t.name for t in template_rows._profile_templates_cached()] == ["alpha"]
 
     monkeypatch.setattr(
-        snapshot_mod.summaries, "available_profile_templates", lambda: [_Template("beta")]
+        template_rows, "available_profile_templates", lambda: [_Template("beta")]
     )
-    assert [t.name for t in snapshot_mod._profile_templates_cached()] == ["beta"]
+    assert [t.name for t in template_rows._profile_templates_cached()] == ["beta"]
 
 
 def test_profile_template_memo_survives_fetch_failure(monkeypatch):
@@ -196,7 +196,7 @@ def test_profile_template_memo_survives_fetch_failure(monkeypatch):
     def broken():
         raise RuntimeError("profile store unavailable")
 
-    monkeypatch.setattr(snapshot_mod.summaries, "available_profile_templates", broken)
+    monkeypatch.setattr(template_rows, "available_profile_templates", broken)
 
-    assert snapshot_mod._profile_templates_cached() == []
-    assert snapshot_mod._available_persona_summary([]) == []
+    assert template_rows._profile_templates_cached() == []
+    assert template_rows._available_persona_summary([]) == []

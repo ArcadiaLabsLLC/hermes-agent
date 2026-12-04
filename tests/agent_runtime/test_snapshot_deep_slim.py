@@ -11,7 +11,7 @@ S9) removed the ``goals`` section from the wire contract, and the follow-up
 snapshot residue cut removed the builders that fed it — ``_goal_head``,
 ``GOAL_DETAIL_ONLY_FIELDS`` and ``goal_detail_for_task`` no longer exist. The
 head/detail assertions below now pin the *absence* of that lane; the surviving
-on-demand detail lane is ``persona_instance_detail_for_id``. The archived
+on-demand detail lane is ``persona_instance_detail_for_id`` (now ``persona_assignments.detail``). The archived
 operator-channel transcript eviction went with the same cut and is pinned by
 ``test_s18_snapshot_residue_removal.py`` (deleted 2026-09-24) instead.
 """
@@ -20,10 +20,10 @@ from __future__ import annotations
 
 from agent_runtime import prompt_observability as po
 from agent_runtime import snapshot as snapshot_module
+from agent_runtime.persona_assignments.detail import persona_instance_detail_for_id
 from agent_runtime.snapshot import (
     SNAPSHOT_CONTRACT_VERSION,
     build_snapshot,
-    persona_instance_detail_for_id,
 )
 from tests.agent_runtime.snapshot_bytes import snapshot_size_budget
 
@@ -177,7 +177,7 @@ def test_snapshot_size_budget_holds_after_deep_slim(isolate_agent_runtime_root):
 
 
 def test_a_persona_id_detail_rebuilds_the_evicted_tool_payloads(monkeypatch):
-    """Positive control for ``snapshot.details._agent_tool_detail`` (dead-code
+    """Positive control for ``persona_assignments.detail.agent_tool_detail`` (dead-code
     queue: DECIDE, untested live): the persona-id fallback of
     ``persona_instance_detail_for_id`` rebuilds exactly the four evicted
     tool-detail payloads from ONE visibility resolution."""
@@ -185,7 +185,7 @@ def test_a_persona_id_detail_rebuilds_the_evicted_tool_payloads(monkeypatch):
     from types import SimpleNamespace
 
     from agent_runtime import tool_visibility
-    from agent_runtime.snapshot import details
+    from agent_runtime.persona_assignments import detail as details
 
     resolution = {"blocked_tools": ["terminal"], "marker": "one-resolution"}
     seen: list[object] = []
@@ -201,7 +201,7 @@ def test_a_persona_id_detail_rebuilds_the_evicted_tool_payloads(monkeypatch):
         lambda agent, *, visibility: seen.append(visibility) or {"perm": True},
     )
     agent = SimpleNamespace(id="persona_x", display_name="X")
-    assert details._agent_tool_detail(agent) == {
+    assert details.agent_tool_detail(agent) == {
         "persona_id": "persona_x",
         "display_name": "X",
         "tool_resolution": resolution,

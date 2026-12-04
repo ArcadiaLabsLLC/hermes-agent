@@ -23,7 +23,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Iterator
 
-__layer__ = "lanes"
+#: A model: the request envelope's ``origin`` member reduced to a token, and the token of the request
+#: this thread answers. It imports nothing of the runtime, so ``protocol`` (models) may read it.
+__layer__ = "models"
 
 __all__ = ["NO_ORIGIN", "PART_LIMIT", "current_origin", "origin_scope", "origin_token"]
 

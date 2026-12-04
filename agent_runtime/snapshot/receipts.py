@@ -1,5 +1,6 @@
 """The build's receipt facts: build roles and callers, the coalescing state, the
-runtime-paths diagnostic and the chat-history frame a build carries.
+runtime-paths diagnostic. The chat-list and channel rows are
+``persona_chat_history.chat_list``'s and ``operator_channels.listing``'s.
 """
 
 from __future__ import annotations
@@ -23,81 +24,10 @@ __all__ = [
     "_BUILD_COALESCE",
     "_build_coalesce_state",
     "_keyed",
-    "_operator_channels_frame",
-    "_persona_chat_history_frame",
     "_runtime_paths_diagnostic",
     "_sections_top",
     "build_receipt_facts",
 ]
-
-
-# S2 read-model — history out of the live frame (operator move 6).
-# The persona-chat message tails are append-only HISTORY: read on demand at
-# most, never advancing. They are evicted from the steady-state frame and served
-# via a paged on-demand query (``harness persona chat history``).
-# Archive-never-delete: eviction removes rows from the FRAME, never from disk.
-#
-# S7-B RULING-0 COMPAT STRIP (2026-07-16): the ``read_model.history_in_frame``
-# kill-switch and its full-in-frame legacy branches were removed here — the
-# evicted (pointer-stub) shape is the ONLY shape. Rollback = ``git revert``, not
-# a flag flip. The helper below always evicts.
-#
-# S29: the sibling ``archived_tasks`` and ``incidents`` eviction helpers are
-# gone. S9 removed both as frame sections and S27 removed the archived-task
-# reader, so ``_open_incidents_frame`` had no list left to split and
-# ``snapshot_section_bytes`` had no section left to weigh; both survived S27
-# only as extra reachability roots seeded from a TEST pin, which is not a
-# caller. See tests/agent_runtime/test_s29_snapshot_dead_local_removal.py (deleted 2026-09-24).
-
-
-def _without_inline_messages(row: dict) -> dict:
-    """Mark the omitted transcript on a copy, retaining the session's own metadata."""
-    return {**row, "messages": [], "messages_evicted": True}
-
-
-def _persona_chat_history_frame(rows: list) -> list:
-    """The ``persona_chat_history`` frame rows: recency pointers only.
-
-    Keeps every recency pointer (session id + last-message anchors + counts +
-    timestamps) but drops the heavy ``messages`` tail, flagging each row so a
-    consumer distinguishes an evicted tail from a genuinely empty chat. The tail
-    is fetched per session via
-    ``harness persona chat history --session-id <id> --json``."""
-
-    return [_without_inline_messages(row) if isinstance(row, dict) else row for row in rows]
-
-
-def _operator_channels_frame(channels: list) -> list:
-    """The ``operator_channels`` frame rows: each conversation without its messages.
-
-    Titles only (owner ruling 2026-11-23, "Yes, titles only";
-    RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT): a channel's
-    conversation was the frame's last transcript, and a reply's overlay re-read the whole chat
-    to fill it. The conversation keeps its title, state and counts, flagged
-    ``messages_evicted`` like the history pointer rows, so a reader takes the chat's own read
-    (``runtime.persona.chat.history``) when it is opened. The live turn still rides the
-    channel's ``trace``. The chat's dispatch deliveries ride the channel as
-    ``dispatch_deliveries`` (off their stored markers), the banners' source."""
-
-    rows: list = []
-    for row in channels:
-        if not isinstance(row, dict):
-            rows.append(row)
-            continue
-        framed = dict(row)
-        conversation = row.get("conversation")
-        if isinstance(conversation, dict):
-            # MUTATION: keep the conversation's messages and test_a_frame_channel_carries_no_transcript reddens.
-            framed["conversation"] = _without_inline_messages(conversation)
-        history = row.get("history")
-        if isinstance(history, dict):
-            # The selected channel is opened through its bound history row.
-            framed["history"] = _without_inline_messages(history)
-            deliveries = history.get("dispatch_deliveries")
-            if isinstance(deliveries, list):
-                framed["dispatch_deliveries"] = deliveries
-        rows.append(framed)
-    return rows
 
 
 # S4 read-model — normalize (operator moves 4 + 5). The on-disk stores are

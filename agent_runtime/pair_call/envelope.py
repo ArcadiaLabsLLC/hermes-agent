@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 import secrets
 from dataclasses import dataclass
-from typing import Any, Final, Mapping
+from typing import Any, Callable, Final, Mapping
 
 __layer__ = "models"
 
@@ -29,6 +29,7 @@ __all__ = [
     "MISMATCH_NAMESPACE",
     "Endpoint",
     "address_refusal",
+    "emit_quietly",
     "mint_id",
     "wrap",
 ]
@@ -87,3 +88,13 @@ def address_refusal(frame: Mapping[str, Any], own: Endpoint) -> str | None:
     if frame.get("install") != own.install_id:
         return MISMATCH_INSTALL
     return None
+
+
+def emit_quietly(log: Callable[[dict[str, Any]], None] | None, payload: dict[str, Any]) -> None:
+    """One line on the serve's service log (ids only, never a secret); a failing log never fails the call."""
+
+    if log is not None:
+        try:
+            log(payload)
+        except Exception:
+            pass
