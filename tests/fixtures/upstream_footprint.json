@@ -1,8 +1,8 @@
 {
   "measured_at": "2026-12-03",
   "base": "a6d60eda2a",
-  "files": 237,
-  "deleted_lines": 994,
+  "files": 239,
+  "deleted_lines": 990,
   "heavy": 2,
   "reasons": [
     {
@@ -1674,6 +1674,21 @@
         "heavy": 2
       },
       "reason": "Upstream ships the content-keyed read_home_selection memo (0db846d3fe), skips a foreign-Python generation in pm.environments (owner ruling 2026-12-03 takes its skip-and-warn over the fork's refusal), imports hermes_cli.plugins at providers' module top (6f1f08ef38, so the fork's deferral deferred nothing), and the posix-match-forms helper's only user is a test that now reads tools/path_identity directly.",
+      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
+    },
+    {
+      "change": "v0.23.6 merge re-seats after the red-fix lanes (lane w1127m-hmrelease): the discussion store's NORMAL sync and one test stub's signature",
+      "before": {
+        "files": 237,
+        "deleted_lines": 994,
+        "heavy": 2
+      },
+      "after": {
+        "files": 239,
+        "deleted_lines": 990,
+        "heavy": 2
+      },
+      "reason": "The NORMAL-sync line moved with the hosted-room tables into persistence/sqlite/gateway/_hosted_store.py (was gateway/hosted_rooms_common.py, whose row left at the merge); the reattach-refusal stub accepts the keyword the fork's caller now passes.",
       "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
     }
   ]
