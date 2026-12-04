@@ -9,7 +9,7 @@ from agent_runtime import paths
 from agent_runtime.chat_session_scope import is_canonical_session_persistence
 from agent_runtime.workspace_chat_fold import (
     LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold,
-    open_shared_store)
+    shared_store_reader)
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_categories import set_category
 from agent_runtime.workspace_slots import bind, declare
@@ -30,11 +30,13 @@ def _write(folder, session, writer, *lines):
 
 
 def _messages(workspace_id, session):
-    db = open_shared_store(workspace_id, read_only=True)
-    try:
-        return [(m["message_uid"], m["content"]) for m in db.get_messages(session)]
-    finally:
-        db.close()
+    with shared_store_reader(workspace_id) as db:
+        return [(row.message_uid, row.content) for row in db.messages.read_transcript(session)]
+
+
+def _no_store(workspace_id):
+    with shared_store_reader(workspace_id) as db:
+        return db is None
 
 
 def _team(name="Team", realm_id=None):
@@ -50,9 +52,8 @@ def test_two_writers_of_one_chat_fold_into_one_session_in_turn_order(tmp_path):
     result = fold(ws, folder)
     assert result["inserted"] == 3 and result["sessions"] == ["chat_1"]
     assert _messages(ws, "chat_1") == [("u1", "a1"), ("u2", "b1"), ("u3", "a2")]
-    db = open_shared_store(ws, read_only=True)
-    assert db.get_session("chat_1")["source"] == SHARED_SOURCE
-    db.close()
+    with shared_store_reader(ws) as db:
+        assert db.sessions.get("chat_1").source == SHARED_SOURCE
     # A turn appended later by one writer folds alone, after the others.
     _write(folder, "chat_1", "mach_b", _line("u4", 400.0, 2, "user", "b2", "mach_b"))
     assert fold(ws, folder)["inserted"] == 1
@@ -76,13 +77,12 @@ def test_the_shared_store_is_never_canonical_chat_persistence(tmp_path):
 
     ws = _team()
     fold(ws, tmp_path)  # creates the store
-    shared = open_shared_store(ws, read_only=True)
     own = SessionDB(db_path=tmp_path / "state.db")
     try:
-        assert is_canonical_session_persistence(shared) is False
+        with shared_store_reader(ws) as shared:
+            assert shared is not None and is_canonical_session_persistence(shared) is False
         assert is_canonical_session_persistence(own) is True  # positive control: the real store is
     finally:
-        shared.close()
         own.close()
 
 
@@ -139,7 +139,7 @@ def test_a_realm_pull_folds_a_peers_shared_turns_on_a_machine_that_sent_none(tmp
     realm = RealmStore().create(name="Realm")
     ws = _team(realm_id=realm.id)
     _share(ws, mine, "https://example.com/l.git")
-    assert open_shared_store(ws, read_only=True) is None or _messages(ws, "chat_s") == []
+    assert _no_store(ws) or _messages(ws, "chat_s") == []
     run = types.SimpleNamespace(realm=realm, shared_chats=None)
     assert _pull_shared_chats(run) is False  # a fold changes no realm artifact
     assert run.shared_chats["folded"] == [{"workspace_id": ws, "inserted": 1, "stale": False}]
@@ -183,7 +183,7 @@ def test_a_realmless_shared_workspace_folds_on_the_serve_tick_and_a_realm_held_o
     tick = fold_realmless_workspaces()
     assert tick["folded"] == [{"workspace_id": solo, "inserted": 1, "stale": False}]
     assert _messages(solo, "chat_s") == [("u1", "no realm")]
-    assert open_shared_store(team, read_only=True) is None  # the realm pull's, not this tick's
+    assert _no_store(team)  # the realm pull's, not this tick's
     assert fold_from_remote(team)["inserted"] == 1  # the control: it was foldable all along
 
 
@@ -210,7 +210,7 @@ def test_the_serve_starts_a_realmless_fold_ticker_that_folds(tmp_path):
     try:
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline and not (
-                open_shared_store(solo, read_only=True) is not None and _messages(solo, "chat_s")):
+                not _no_store(solo) and _messages(solo, "chat_s")):
             time.sleep(0.02)
     finally:
         stop.set()
@@ -247,9 +247,8 @@ def test_a_project_edition_store_is_migrated_in_place_on_its_next_writable_open(
     conn.close()
     assert _store_names(ws) == ([LEGACY_SHARED_SOURCE], {LEGACY_UNIQUE_UID_INDEX})
     # A read-only open reads the old store as it is and migrates nothing.
-    db = open_shared_store(ws, read_only=True)
-    assert db.get_session("chat_1")["source"] == LEGACY_SHARED_SOURCE
-    db.close()
+    with shared_store_reader(ws) as db:
+        assert db.sessions.get("chat_1").source == LEGACY_SHARED_SOURCE
     assert _store_names(ws) == ([LEGACY_SHARED_SOURCE], {LEGACY_UNIQUE_UID_INDEX})
     # The next fold (a writable open) migrates; the turn is held, a new one folds, a replay inserts nothing.
     _write(folder, "chat_2", "mach_b", _line("u2", 200.0, 1, "user", "b1", "mach_b"))

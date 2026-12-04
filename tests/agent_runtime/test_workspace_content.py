@@ -13,7 +13,7 @@ import pytest
 from agent_runtime import paths, serve_rpc
 from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
 from agent_runtime.workspace_chat_export import ChatHome, share
-from agent_runtime.workspace_chat_fold import open_shared_store
+from agent_runtime.workspace_chat_fold import shared_store_reader
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slots import bind, declare, load_document
 from agent_runtime.workspace_slots_sync import apply_workspace_slots_pull, merge_documents
@@ -200,11 +200,8 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     folded = _rpc("runtime.workspace.chat.fold", workspace_id=ws)["result"]
     assert folded["workspace_id"] == ws and folded["inserted"] == 1 and folded["sessions"] == ["chat_1"]
     assert paths.workspace_chat_store_path(ws).is_file() and not (paths.store_root() / "project_chats").exists()
-    db = open_shared_store(home, read_only=True)
-    try:
-        assert [m["content"] for m in db.get_messages("chat_1")] == ["hello there"]
-    finally:
-        db.close()
+    with shared_store_reader(home) as db:
+        assert [row.content for row in db.messages.read_transcript("chat_1")] == ["hello there"]
     stopped = _rpc("runtime.workspace.chat.share", workspace_id=ws, session_id="chat_1", shared=False)["result"]
     assert stopped["shared"] is False and stopped["commit"]
     assert _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]["shared_chats"] == []

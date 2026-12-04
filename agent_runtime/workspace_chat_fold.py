@@ -2,10 +2,15 @@
 
 Plan ``docs/agent-runtime-harness/planned/project-slots-and-shared-chats-2026-10-29.md`` §6, re-homed on the
 workspace (RT-WS-ABSORB-RETIRE-PROJECT). Shared chats never enter an agent's own ``state.db``: they are
-folded into ``paths.workspace_chat_store_path(workspace)``, a :class:`WorkspaceSharedSessionDB` (a
-``SessionDB`` at that path — schema, FTS and ``search_messages`` come with it) that is NEVER a chat head:
+folded into ``paths.workspace_chat_store_path(workspace)``, the ``state.db`` of a folder shaped like a
+Hermes profile home (``paths.workspace_chat_store_home``), so upstream's store door opens it unchanged —
+:func:`open_shared_store` (the fold's writer) and :func:`shared_store_reader` answer
+``persistence_assembly``'s own handles (schema, FTS and search come with
+it; owner ruling 2026-12-03, no ``SessionDB`` subclass). It is NEVER a chat head:
 ``chat_session_scope`` cannot resolve to it and ``is_canonical_session_persistence`` answers False for
-it, so no turn guard, writer or memory pass treats it as an agent's chat persistence. The session
+the handle, so no turn guard, writer or memory pass treats it as an agent's chat persistence. A store
+an older build left at ``workspace_chats/<id>.db`` is not read (no migration: the next fold refills
+the folder's store from the chats folder). The session
 source is ``workspace_shared`` and the UNIQUE index ``workspace_shared_message_uid_unique``; a store
 written before the rename carries the Project-edition ``project_shared`` /
 ``project_shared_message_uid_unique``, and its next writable open migrates it in place, in one write
@@ -34,14 +39,15 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from utils import atomic_json_write
 
-from hermes_state import SessionDB
-
 from . import paths
+from ._upstream_doors import session_db_execute_write, session_db_read_all
 
 __layer__ = "stores"
 
@@ -52,23 +58,37 @@ LEGACY_SHARED_SOURCE = "project_shared"
 LEGACY_UNIQUE_UID_INDEX = "project_shared_message_uid_unique"
 
 
-class WorkspaceSharedSessionDB(SessionDB):
-    """A workspace's shared chat store: a ``SessionDB`` that is never canonical chat persistence."""
+def open_shared_store(home: Any) -> Any:
+    """The fold's writable handle on the home's shared store: ``persistence_assembly.open_persistence`` over
+    the store folder (created here), the Project-edition names migrated; the caller closes it."""
 
-    __hermes_canonical_session_persistence__ = False
+    from persistence_assembly import open_persistence, profile_scope
+
+    folder = paths.workspace_chat_store_home(_home(home).id)
+    folder.mkdir(parents=True, exist_ok=True)
+    handle = open_persistence(profile_scope(home=folder), eager=True)
+    try:
+        session_db_execute_write(handle, _migrate_project_names)
+    except BaseException:
+        handle.close()
+        raise
+    return handle
 
 
-def open_shared_store(home: Any, *, read_only: bool) -> WorkspaceSharedSessionDB | None:
-    """The home's shared store; ``None`` for a read of a store that does not exist (a read creates nothing)."""
+@contextmanager
+def shared_store_reader(home: Any) -> Iterator[Any]:
+    """A read-only handle on the home's shared store (``persistence_assembly.open_persistence_reader``),
+    closed on exit; ``None`` when the store does not exist (a read creates and migrates nothing)."""
 
-    target = _store_path(_home(home))
-    if read_only and not target.is_file():
-        return None
-    target.parent.mkdir(parents=True, exist_ok=True)
-    db = WorkspaceSharedSessionDB(db_path=target, read_only=read_only)
-    if not read_only:
-        db._execute_write(_migrate_project_names)
-    return db
+    from persistence_assembly import open_persistence_reader
+
+    folder = paths.workspace_chat_store_home(_home(home).id)
+    if not (folder / "state.db").is_file():
+        yield None
+        return
+    with open_persistence_reader(folder) as handle:
+        handle.ready()
+        yield handle
 
 
 def _migrate_project_names(conn: sqlite3.Connection) -> None:
@@ -77,12 +97,6 @@ def _migrate_project_names(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE sessions SET source = ? WHERE source = ?", (SHARED_SOURCE, LEGACY_SHARED_SOURCE))
     conn.execute(f"DROP INDEX IF EXISTS {LEGACY_UNIQUE_UID_INDEX}")
     conn.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {UNIQUE_UID_INDEX} ON messages(message_uid)")
-
-
-def _store_path(home: Any) -> Path:
-    """The workspace's shared store file."""
-
-    return paths.workspace_chat_store_path(home.id)
 
 
 def _home(home: Any):
@@ -127,28 +141,25 @@ def _read_new(path: Path, offset: int) -> tuple[list[dict[str, Any]], int, int]:
     return lines, max(end, offset), malformed
 
 
-def _held_uids(db: SessionDB, uids: list[str]) -> set[str]:
-    def read(conn):
-        found: set[str] = set()
-        for start in range(0, len(uids), 500):
-            chunk = uids[start:start + 500]
-            rows = conn.execute(f"SELECT message_uid FROM messages WHERE message_uid IN ({','.join('?' * len(chunk))})",
-                                chunk).fetchall()
-            found.update(row[0] for row in rows)
-        return found
-
-    return db._execute_write(read) if uids else set()
+def _held_uids(db: Any, uids: list[str]) -> set[str]:
+    found: set[str] = set()
+    for start in range(0, len(uids), 500):
+        chunk = uids[start:start + 500]
+        found.update(row[0] for row in session_db_read_all(
+            db, f"SELECT message_uid FROM messages WHERE message_uid IN ({','.join('?' * len(chunk))})", chunk))
+    return found
 
 
 def fold(home: Any, folder: Path) -> dict[str, Any]:
     """Fold every new line under ``folder`` (``<session>/<writer>.jsonl``) into the shared store; the counts."""
 
+    from persistence.conversation.messages import NewMessage
+
     from .work_store import receipts
 
     home = _home(home)
     offsets = _offsets(home)
-    db = open_shared_store(home, read_only=False)
-    assert db is not None
+    db = open_shared_store(home)
     inserted, skipped, malformed, sessions = 0, 0, 0, set()
     try:
         for session_dir in sorted(p for p in Path(folder).iterdir() if p.is_dir()) if Path(folder).is_dir() else []:
@@ -170,9 +181,10 @@ def fold(home: Any, folder: Path) -> dict[str, Any]:
                     continue
                 _ensure_session(db, session_id, line)
                 try:
-                    db.append_message(session_id, str(line.get("role") or "user"), line.get("content"),
-                                      tool_name=line.get("tool_name"), tool_calls=line.get("tool_calls"),
-                                      timestamp=line.get("ts"), message_uid=line["turn_uid"])
+                    db.messages.append(session_id, NewMessage.from_live({
+                        "role": str(line.get("role") or "user"), "content": line.get("content"),
+                        "tool_name": line.get("tool_name"), "tool_calls": line.get("tool_calls"),
+                        "timestamp": line.get("ts"), "message_uid": line["turn_uid"]}))
                 except sqlite3.IntegrityError:  # the UNIQUE index: a turn another fold already inserted
                     skipped += 1
                     continue
@@ -189,13 +201,15 @@ def fold(home: Any, folder: Path) -> dict[str, Any]:
     return result
 
 
-def _ensure_session(db: SessionDB, session_id: str, line: dict[str, Any]) -> None:
-    if db.get_session(session_id):
+def _ensure_session(db: Any, session_id: str, line: dict[str, Any]) -> None:
+    from persistence.conversation.sessions import NewSession
+
+    if db.sessions.get(session_id) is not None:
         return
     author = line.get("author") if isinstance(line.get("author"), dict) else {}
-    db.create_session(session_id, SHARED_SOURCE, model_config={
+    db.sessions.create(NewSession(session_id=session_id, source=SHARED_SOURCE, model_config={
         "persona_instance_id": author.get("persona_instance_id"), "profile_id": author.get("profile_id"),
-        "shared_from_machine": author.get("machine_id")})
+        "shared_from_machine": author.get("machine_id")}))
 
 
 def fold_from_remote(home: Any) -> dict[str, Any]:
@@ -297,12 +311,17 @@ def drop_chats(home: Any, *, reason: str) -> dict[str, Any]:
     from .work_store import receipts
 
     home = _home(home)
-    store = _store_path(home)
+    store_home = paths.workspace_chat_store_home(home.id)
     removed = []
-    for path in (store, store.with_name(store.name + "-wal"), store.with_name(store.name + "-shm"), home.fold_path()):
-        if path.exists():
-            path.unlink()
-            removed.append(path.name)
+    if store_home.is_dir():
+        from persistence_assembly import close_stores_under
+
+        close_stores_under(store_home)  # a fold's shared backend still open in this process lets go first
+        shutil.rmtree(store_home)
+        removed.append(store_home.name + "/")
+    if home.fold_path().exists():
+        home.fold_path().unlink()
+        removed.append(home.fold_path().name)
     cursors = home.exports_dir()
     if cursors.is_dir():
         shutil.rmtree(cursors)

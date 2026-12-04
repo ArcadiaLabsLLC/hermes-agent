@@ -117,7 +117,7 @@ def test_an_attachment_leaves_as_its_handle_never_its_path(tmp_path):
     image = tmp_path / "shots" / "screen.png"
     image.parent.mkdir()
     image.write_bytes(b"\x89PNG fake bytes")
-    db = SessionDB(db_path=tmp_path / "own.db")
+    db = SessionDB(db_path=tmp_path / "state.db")
     try:
         db.create_session("chat_a", "harness")
         db.append_message("chat_a", "user", f"look at this\nMEDIA:{image}\nMEDIA:{tmp_path / 'gone.png'}\n"

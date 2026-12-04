@@ -48,7 +48,9 @@ def world(tmp_path):
         "author": {"persona_instance_id": "personainst_alice", "machine_id": "nekwo-ubuntu24"}}) + "\n",
         encoding="utf-8")
     fold(workspace, tmp_path / "chats")
-    own = SessionDB(db_path=tmp_path / "state.db")
+    # The own store is the home's: upstream's session_search reads a ``db`` without a ``db_path`` (a
+    # ``SessionDB`` stand-in, the agent's recall store) through a reader over the current home's state.db.
+    own = SessionDB()
     own.create_session("own_old", "harness")
     own.append_message("own_old", "user", "my pineapple notes")
     own.create_session("cur", "harness")
@@ -113,7 +115,7 @@ def test_no_module_but_the_fold_and_recall_opens_the_shared_stores():
 
     Positive control: the walk finds the two modules that ARE allowed, so it is reading the tree.
     """
-    pattern = re.compile(r"\b(?:workspace_chat_store_path|open_shared_store|WorkspaceSharedSessionDB)\b")
+    pattern = re.compile(r"\b(?:workspace_chat_store_(?:path|home)|open_shared_store|shared_store_reader)\b")
     allowed = {"agent_runtime/workspace_chat_fold.py", "agent_runtime/workspace_chat_recall.py", "agent_runtime/paths.py",
                "agent_runtime/project_migration.py"}  # the merge moves a Project's store file, never opens it
     hits = set()

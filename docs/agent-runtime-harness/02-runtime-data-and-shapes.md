@@ -1002,7 +1002,7 @@ credential?}`` → ``{workspace_id, guidance}``; ``runtime.workspace.artifacts.l
 session_id, exported, shared, commit?, pushed?}`` (stop: ``{workspace_id, session_id, shared:
 false, commit, note}``); ``runtime.workspace.chat.fold {workspace_id}`` (local console) →
 ``{workspace_id, inserted, skipped, malformed, sessions, stale}``. ``runtime.workspace.slots.show``
-answers ``shared_chats``. A workspace's shared chats live at ``store/workspace_chats/<ws>.db``,
+answers ``shared_chats``. A workspace's shared chats live at ``store/workspace_chats/<ws>/state.db``,
 ``workspace_chat_fold/<ws>.json`` and ``workspace_chat_exports/<ws>/<session>.json``, published by
 the Work writer under pseudo-workspace ``workspace_chats_<ws>``; the realm pull and the realm-less
 tick fold every shared workspace as they fold Projects.

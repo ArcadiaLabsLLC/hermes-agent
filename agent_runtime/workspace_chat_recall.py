@@ -28,7 +28,10 @@ publishes the field under that name since RT-WS-RECALL-RENAME-S3-PUBLISH.)
 from __future__ import annotations
 
 import json
+from contextlib import ExitStack
 from dataclasses import dataclass
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 __layer__ = "stores"
@@ -38,9 +41,21 @@ SHARED_LINK_PREFIXES = ("@workspace:", "workspace:")
 
 @dataclass
 class SharedStore:
+    """One enabled shared store: ``db`` is the read-only store handle the labels read, ``path`` its file,
+    ``closer`` what releases the handle (:func:`close_stores`)."""
+
     workspace_id: str
     name: str
     db: Any
+    path: Path
+    closer: ExitStack
+
+    @property
+    def search_db(self) -> Any:
+        """What upstream's ``session_search(db=...)`` reads: an object whose ``db_path`` names the store file,
+        over which it opens its own read-only handle (a store handle carries no ``db_path``)."""
+
+        return SimpleNamespace(db_path=self.path)
 
 
 def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
@@ -51,7 +66,7 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
     from .errors import NotFound
     from .persona_assignments import PersonaInstanceStore
     from .workspace_chat_export import ChatHome
-    from .workspace_chat_fold import open_shared_store
+    from .workspace_chat_fold import shared_store_reader
     from .store import WorkspaceStore
     from .workspace_categories import category
     from .workspace_slots import load_document
@@ -65,14 +80,18 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
         return []
     if not category(load_document(workspace_id), "chats").get("shared"):
         return []
-    db = open_shared_store(ChatHome(workspace_id), read_only=True)
+    closer = ExitStack()
+    db = closer.enter_context(shared_store_reader(ChatHome(workspace_id)))
     if db is None:
+        closer.close()
         return []
     try:
         name = WorkspaceStore().get(workspace_id).name or workspace_id
     except NotFound:
         name = workspace_id
-    return [SharedStore(workspace_id, str(name), db)]
+    from . import paths
+
+    return [SharedStore(workspace_id, str(name), db, paths.workspace_chat_store_path(workspace_id), closer)]
 
 
 def shared_stores_for_current_turn() -> list[SharedStore]:
@@ -82,13 +101,8 @@ def shared_stores_for_current_turn() -> list[SharedStore]:
 
 
 def _author_label(db: Any, session_id: str) -> tuple[str | None, str | None]:
-    session = db.get_session(session_id) or {}
-    config = session.get("model_config") or {}
-    if isinstance(config, str):
-        try:
-            config = json.loads(config)
-        except ValueError:
-            config = {}
+    session = db.sessions.get(session_id)
+    config = dict(session.model_config or {}) if session is not None else {}
     instance_id = (config or {}).get("persona_instance_id")
     author = None
     if instance_id:
@@ -122,7 +136,7 @@ def merge_discover(own_payload: str, stores: list[SharedStore], *, discover, lim
         return own_payload
     ranked: list[list[dict[str, Any]]] = [list(own.get("results") or [])]
     for store in stores:
-        payload = json.loads(discover(store.db))
+        payload = json.loads(discover(store.search_db))
         ranked.append([_labelled(entry, store) for entry in payload.get("results") or []])
     merged: list[dict[str, Any]] = []
     for rank in range(max(len(r) for r in ranked)):
@@ -153,7 +167,7 @@ def store_for_link(workspace_id: str, stores: list[SharedStore]) -> SharedStore 
 def close_stores(stores: list[SharedStore]) -> None:
     for store in stores:
         try:
-            store.db.close()
+            store.closer.close()
         except Exception:  # a read-only handle that fails to close leaks nothing durable
             pass
 
@@ -174,7 +188,7 @@ def _recall(search, *, profile: Any, session_id: Any, limit: Any,
             if store is None:
                 return tool_error(f"@workspace:{link[0]} is not a shared chat store this agent recalls from",
                                   success=False)
-            return search(db=store.db, current_session_id=None, session_id=link[1])
+            return search(db=store.search_db, current_session_id=None, session_id=link[1])
         result = search()
         if stores and not (isinstance(session_id, str) and session_id.strip()):
             limit = max(1, min(10, int(limit or 3)))

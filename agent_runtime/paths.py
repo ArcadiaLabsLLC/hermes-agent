@@ -888,10 +888,17 @@ def workspace_chat_export_path(workspace_id: str, session_id: str) -> Path:
     return workspace_chat_exports_dir() / safe_path_token(workspace_id) / f"{safe_path_token(session_id)}.json"
 
 
-def workspace_chat_store_path(workspace_id: str) -> Path:
-    """A workspace's SHARED chat store, folded from its chats folder: never a chat head."""
+def workspace_chat_store_home(workspace_id: str) -> Path:
+    """The folder holding a workspace's SHARED chat store, shaped like a Hermes profile home so upstream's
+    store door opens its ``state.db`` unchanged: never a chat head."""
 
-    return store_root() / "workspace_chats" / f"{safe_path_token(workspace_id)}.db"
+    return store_root() / "workspace_chats" / safe_path_token(workspace_id)
+
+
+def workspace_chat_store_path(workspace_id: str) -> Path:
+    """A workspace's SHARED chat store file, folded from its chats folder: never a chat head."""
+
+    return workspace_chat_store_home(workspace_id) / "state.db"
 
 
 def workspace_chat_fold_path(workspace_id: str) -> Path:
