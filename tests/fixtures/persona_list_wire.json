@@ -2,6 +2,7 @@
   "persona_instances": [
     {
       "active_run_id": null,
+      "address": "machine:<machine>/namespace:base/persona-instance:personainst_gadget",
       "agent_profile_display_name": "Gadget Agent",
       "agent_profile_id": "personainst_gadget",
       "api_mode": null,
@@ -164,6 +165,7 @@
     },
     {
       "active_run_id": null,
+      "address": "machine:<machine>/namespace:base/persona-instance:personainst_sprocket",
       "agent_profile_display_name": "Sprocket",
       "agent_profile_id": "personainst_sprocket",
       "api_mode": null,
@@ -322,6 +324,7 @@
     },
     {
       "active_run_id": null,
+      "address": "machine:<machine>/namespace:base/persona-instance:personainst_widget",
       "agent_profile_display_name": "Widget Agent",
       "agent_profile_id": "personainst_widget",
       "api_mode": null,

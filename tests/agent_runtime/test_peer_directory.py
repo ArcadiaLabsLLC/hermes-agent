@@ -54,6 +54,7 @@ def test_roster_rows_carry_exactly_the_projection_fields_and_only_sendable_insta
             "is_canonical_primary",
             "last_turn_at",
             "workspace_id",
+            "address",
         }
         # No transcript, no session id, no path, no credential: the projection is
         # a directory and nothing else.

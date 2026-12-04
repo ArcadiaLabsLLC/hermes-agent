@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import Any
 
+from agent_runtime.address import persona_instance_address_field
 from agent_runtime.agent_create_phases import timed_create_subphase
 from agent_runtime.character_assignment import resolve_character_assignment
 from agent_runtime.models import AgentPersona, PersonaInstance
@@ -101,7 +102,8 @@ def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona
 
 
 #: The fields of a lean ``runtime.persona.instance.list`` row: what an agent list row shows
-#: (name, state, model, portrait), the ids it keys and groups on, and the recency it sorts by.
+#: (name, state, model, portrait), the ids it keys and groups on, the recency it sorts by, and the
+#: instance's address (absent when this process has no machine identity).
 PERSONA_INSTANCE_LIST_FIELDS = (
     "persona_instance_id",
     "persona_id",
@@ -111,6 +113,7 @@ PERSONA_INSTANCE_LIST_FIELDS = (
     "character_assignment",
     "workspace_id",
     "updated_at",
+    "address",
 )
 
 
@@ -136,6 +139,8 @@ def persona_instance_list_row(
         "character_assignment": resolve_character_assignment(instance, visibility_persona),
         "workspace_id": instance.workspace_id,
         "updated_at": instance.updated_at,
+        # MUTATION: drop this and test_every_agent_list_and_detail_row_carries_its_address reddens.
+        **persona_instance_address_field(instance.id),
     }
 
 
@@ -272,6 +277,7 @@ def persona_instance_summary(
         summary["blocked_tools_count"] = len(tool_resolution["blocked_tools"])
         summary["effective_toolsets"] = tool_resolution["effective_toolsets"]
         summary["visibility_ref"] = persona_instance_visibility_ref(instance.id)
+    summary.update(persona_instance_address_field(instance.id))
     return summary
 
 

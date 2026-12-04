@@ -82,7 +82,7 @@ def _frame() -> dict:
 
 
 INSTANCE_LIST_FIELDS = {"persona_instance_id", "persona_id", "display_name", "state", "effective_model",
-                        "character_assignment", "workspace_id", "updated_at"}
+                        "character_assignment", "workspace_id", "updated_at", "address"}
 
 
 def test_one_workspaces_instance_list_is_its_own_agents(seeded):

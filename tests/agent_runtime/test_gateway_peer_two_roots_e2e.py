@@ -741,7 +741,14 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path):
             "is_canonical_primary",
             "last_turn_at",
             "workspace_id",
+            "address",
         }
+        # B stamps its OWN address on its row: B's machine, the shared namespace, B's instance.
+        from agent_runtime import address
+
+        far = address.parse(row["address"])
+        assert far.get(address.Kind.PERSONA_INSTANCE) == row["handle"]
+        assert far.get(address.Kind.MACHINE).startswith("mach_")
         assert roster["result"]["peer"] == a.ready["install"]["install_id"]
 
         # ── a real thread on B, then read from A ────────────────────────────
