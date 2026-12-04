@@ -174,7 +174,7 @@ class _RunPhases:
         kept_history = [
             item for item in (native_history or [])
             if not is_abandoned_mission_chat_message(
-                str(item.get("platform_message_id") or ""), abandoned_ids,
+                str(item.get("platform_message_id") or item.get("message_id") or ""), abandoned_ids,
             )
         ]
         native_history = safe_native_history(kept_history)

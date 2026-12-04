@@ -14,7 +14,7 @@ from agent_runtime.discussions.attempt_store import AttemptStore
 from agent_runtime.discussions.definition_store import DefinitionStore
 from agent_runtime.discussions.run_store import RunStore
 from gateway import hosted_rooms
-from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
+from persistence.sqlite.gateway._hosted_rooms_schema import ROOMS_STEP
 from persistence.sqlite.gateway._hosted_store import _connect_shared
 from persistence.sqlite.gateway.hosted_room_driver import DRIVER_STEP
 
@@ -34,16 +34,18 @@ def test_attempt_receipts_stay_full(tmp_path):
 
 def test_room_and_run_stores_commit_at_normal(tmp_path):
     """Killing mutation: ``hosted_rooms_common.connect``'s ``synchronous`` default back to ``None`` (the build
-    default, FULL) -> red."""
+    default, FULL), or the ``# fork:`` line in ``persistence/sqlite/gateway/_hosted_store._connect_shared``
+    removed -> red."""
 
     db = tmp_path / "state.db"
     definitions = DefinitionStore(db)
     assert _level(definitions._connect()) == NORMAL
     assert _level(RunStore(definitions).connect()) == NORMAL
     assert _level(hosted_rooms._connect(db)) == NORMAL
-    # The driver's tables moved into upstream's hosted-room store (v0.23.6): its write connection.
+    # The driver's and the policy checkpoint's tables moved into upstream's hosted-room store (v0.23.6):
+    # each opens its write connection with its own schema step (the policy's is the rooms step).
     assert _level(_connect_shared(db, (DRIVER_STEP,))) == NORMAL
-    assert _level(HostedRoomPolicyCheckpoint(db, max_active_events=256)._connect()) == NORMAL
+    assert _level(_connect_shared(db, (ROOMS_STEP,))) == NORMAL
 
 
 def test_macos_keeps_full_on_the_room_stores(tmp_path, monkeypatch):

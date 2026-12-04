@@ -12,31 +12,40 @@ __layer__ = "stores"
 
 
 class ChatSessionWriterLease:
-    """One public registry reference, tied to the acquired object generation."""
+    """One writer on the scope's store: a ``hermes_state.SessionDB`` whose ``open_persistence`` handle shares the
+    profile's refcounted backend, released once. ``expected_db`` pins the generation that writer serves."""
 
     def __init__(self, scope: ChatSessionScope, *, expected_db=None):
-        import hermes_state_registry
+        from hermes_state import SessionDB
 
         self.scope = scope
         self._lock = Lock()
-        self.db = hermes_state_registry.acquire(scope.db_path)
+        self.db = SessionDB(db_path=scope.db_path)
         try:
-            if expected_db is not None and self.db is not expected_db:
+            if expected_db is not None and not self.serves(expected_db):
                 raise RuntimeError("canonical chat writer generation changed before resident pin")
             prepare_chat_session_writer(self.db, scope)
         except BaseException:
-            hermes_state_registry.release(self.db)
+            self.db.close()
             raise
         self._released = False
 
-    def close(self) -> None:
-        import hermes_state_registry
+    def serves(self, db) -> bool:
+        """Whether ``db`` reads and writes the store generation this lease's writer does (upstream's
+        ``serves_same_store``); a closed or storeless ``db`` does not."""
+        from ._upstream_doors import session_store
 
+        try:
+            return session_store(self.db).serves_same_store(session_store(db))
+        except (RuntimeError, AttributeError, TypeError):
+            return False
+
+    def close(self) -> None:
         with self._lock:
             if self._released:
                 return
             self._released = True
-        hermes_state_registry.release(self.db)
+        self.db.close()
 
 
 class ChatSessionWriterOwner:
@@ -54,6 +63,10 @@ class ChatSessionWriterOwner:
         if lease is None:
             lease = self._leases[key] = ChatSessionWriterLease(scope)
         return lease.db
+
+    def owns(self, db) -> bool:
+        """Whether ``db`` is a writer this request owner leased."""
+        return any(lease.db is db for lease in self._leases.values())
 
     def resident_pin(self, db):
         """Own the exact constructor generation independently of this request."""

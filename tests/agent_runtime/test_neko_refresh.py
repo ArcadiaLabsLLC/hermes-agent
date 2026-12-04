@@ -10,6 +10,7 @@ from threading import Event
 import pytest
 
 from agent_runtime import chat_session_scope, operator_gateway_turn, serve_rpc
+from agent_runtime._upstream_doors import session_store
 from agent_runtime.conversations.in_process_peer import start_in_process_worker
 from agent_runtime.models import AgentPersona
 from agent_runtime.operator_turn_policy import OperatorTurn
@@ -127,7 +128,7 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
             peer = operator_gateway_turn._peers[actor.home]
             peer.call("session.compress", {"session_id": actor.sid})
             tip = agent.session_id
-            assert tip != root and agent._session_db.resolve_resume_session_id(root) == tip
+            assert tip != root and session_store(agent._session_db).lineage.resolve_resume_target(root) == tip
             if mode == "rotated_viewer":
                 native = native_client()
                 sid = native.call("session.resume", {"session_id": tip, "observe_only": True})["session_id"]

@@ -215,8 +215,8 @@ class PersonaChatRuntimeRegistry:
                 self._close_entry(entry)
                 entry = None
             elif entry is not None and (
-                (entry.writer_lease.db if entry.writer_lease is not None else None)
-                is not writer_generation
+                writer_generation is not None if entry.writer_lease is None
+                else not entry.writer_lease.serves(writer_generation)
             ):
                 rebuild_reason = "writer_generation_changed"
                 self._close_entry(entry)

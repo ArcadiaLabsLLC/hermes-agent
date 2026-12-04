@@ -312,6 +312,9 @@ class OperatorTurn:
         self.turn_state: dict[str, Any] = {}
         self.agent: Any = None
         self.mcp_scope: ExitStack | None = None
+        #: The resident's own pinned writer while :meth:`acquire_session` builds a resident actor: the actor
+        #: outlives this turn's writer, so it is constructed on the pin, never on the turn's handle.
+        self.resident_writer: Any = None
         #: Set once the runtime is resolved: the turn's converse reuses the acquisition's answer
         #: (one resolve per turn).
         self._resolved = False
@@ -680,7 +683,7 @@ class OperatorTurn:
             platform=request.platform,
             session_id=request.session_id,
             credential_pool=runner._credential_pool,
-            session_db=runner._session_db,
+            session_db=runner._session_db if self.resident_writer is None else self.resident_writer,
             **self.turn_state,
         )
         from agent_runtime.chat_lane_skill_index import apply_chat_lane_skill_scope
@@ -929,6 +932,30 @@ class OperatorTurn:
 
         return open_actor(self)
 
+    def open_owned_session(self) -> Any:
+        """A new actor that no resident registry keeps: the gateway session still outlives this turn, so
+        its agent is built on a writer of its own (pinned to the turn writer's store generation) and
+        releases it when it closes. A writer no request owner leased stays the caller's."""
+
+        from agent_runtime.chat_session_writer import current_chat_session_writer_owner
+
+        writer = getattr(self.runner, "_session_db", None)
+        owner = current_chat_session_writer_owner()
+        if writer is None or owner is None or not owner.owns(writer):
+            return self.open_session()
+        pin = owner.resident_pin(writer)
+        self.resident_writer = pin.db
+        try:
+            agent = self.open_session()
+        except BaseException:
+            pin.close()
+            raise
+        finally:
+            self.resident_writer = None
+        # Upstream's own-writer contract: the agent's close() ends its row and releases this handle.
+        agent._owns_session_db = True
+        return agent
+
     def adopt_actor(self, agent: Any) -> None:
         """The engine's turn runs on ``agent``, the chat's actor: refresh it for this turn. The effort and
         the speed are per TURN, not per actor."""
@@ -947,7 +974,7 @@ class OperatorTurn:
 
         request, timing = self.request, self.timing
         if request.persona_chat_runtime_registry is None:
-            self.agent = self.open_session()
+            self.agent = self.open_owned_session()
             # This run BUILT its agent — there was no resident registry to
             # ask (the default: `persona_chat.hot_sessions_enabled` is off
             # unless the root config turns it on). That is a fact this branch
@@ -980,11 +1007,14 @@ class OperatorTurn:
             if owner is None:
                 raise RuntimeError("resident constructor writer has no request owner")
             pin = owner.resident_pin(writer)
+            self.resident_writer = pin.db
             try:
                 return OwnedResidentActor(self.open_session(), pin)
             except BaseException:
                 pin.close()
                 raise
+            finally:
+                self.resident_writer = None
 
         entry, reused, rebuild_reason, signature_diff = (
             request.persona_chat_runtime_registry.acquire(

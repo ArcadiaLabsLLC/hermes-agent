@@ -16,7 +16,7 @@ from typing import Callable, TypeVar
 from persistence import PermanentStoreError, StoreContention
 from persistence.gateway.hosted_rooms import HostedPlacement
 from session_rules.hosted_rooms import _JOURNAL_MODE_LOCK_RETRIES
-from sqlite_support import open_db, read_only_db_uri
+from sqlite_support import _apply_synchronous_pragma, open_db, read_only_db_uri
 
 from .._backend import SQLiteStore
 
@@ -71,9 +71,11 @@ def _run_steps(conn: sqlite3.Connection, path: Path, steps: tuple[SchemaStep, ..
 
 def _connect_shared(path: Path, steps: tuple[SchemaStep, ...]) -> sqlite3.Connection:
     """The write connection: WAL, foreign keys, 10 s busy wait, then each step that is not current in its own ``BEGIN IMMEDIATE``."""
-    return open_db(path, db_label="shared-state.db (hosted_rooms)", busy_timeout_ms=int(HOSTED_PATIENCE_S * 1000),
+    conn = open_db(path, db_label="shared-state.db (hosted_rooms)", busy_timeout_ms=int(HOSTED_PATIENCE_S * 1000),
                    foreign_keys=True, wal_lock_retries=_JOURNAL_MODE_LOCK_RETRIES,
                    initialize=lambda conn: _run_steps(conn, path, steps))
+    _apply_synchronous_pragma(conn, "NORMAL", db_label="shared-state.db (hosted_rooms)")  # fork: room stores commit at NORMAL, macOS floor FULL (owner RULED 2026-11-09, RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED)
+    return conn
 
 
 def _open_reader(path: Path) -> sqlite3.Connection:
