@@ -7,7 +7,7 @@ address (`agent_runtime/address.py`), the roster reads (`agent_runtime/persona_a
 [naming-and-address-map-2026-10-25.md](naming-and-address-map-2026-10-25.md) § The address.
 **Row:** `RT-FU-AN-AGENT-REQUEST-RUNS-ON-ITS-TARGETS-OWN-SERVE-FOUND-BY-THE-FULL-ADDRESS-ITS-INSTANCE-CARRIES`
 (group `runtime-followups`), planned here into the slice rows of §5. **Status:** PLANNED (plan lane
-w1127m-agentreqplan); no slice is built.
+w1127m-agentreqplan); S1, S2 and S3 built (S3: `agent_runtime/agent_request_route.py`, lane w1127m-hmaddr3).
 **Read:** 2026-12-04 against hermes `origin/main` `eb77d0a0d8`, in code; nothing was run.
 
 ## Owner's words, 2026-12-04
@@ -112,31 +112,17 @@ becomes `target` (the address from the lookup); `agent_chat_open` and the dispat
 `agent_chat_installs`. No legacy (runbook "No legacy paths"): `@x/y` now refuses as "not an address; look the
 agent up with agent_chat_threads".
 
-**D5 — The inline relay retires; `wait=true` waits for the target serve's own turn.** Every send records a dispatch
-row and runs through `dispatch_detached_turn`: a here target as `native.run_turn` on the serve's thread, a peer
-target through `_run_remote_dispatch` (the far serve's own turn). `wait` only decides what the sender's tool call
-does next:
-- `wait=false` returns the handle at once (today's detached lane, unchanged).
-- `wait=true` (the default) waits on the row for at most its wait budget. If the row turns terminal in time, the
-  sender takes the delivery itself (`dispatch_store.claim_delivery` + `mark_delivered`, so the forge never
-  delivers it twice) and returns today's compact reply (`reply`, `session_id`, `clarify_request`, `candidates`,
-  `relay_chain`). If not, it returns the handle with `still_running: true` and the answer arrives as its own
-  message, exactly as `wait=false`; where this lane cannot take a background delivery
-  (`detached._async_delivery_available` false), it stops the dispatch through `local.request_cancel` and says so,
-  so nothing runs unseen.
-- Across machines this is the same code: the remote supervisor already settles the row from the far turn's exit
-  frame, so a waited remote request needs no new wire; the `remote_requires_detached` refusal retires.
-- Deadlock: the target is another instance, so another chat root (`workdir.root_run_lock` never collides; a send to
-  oneself is refused by `addressing.admit_send`). A target whose profile needs a different POSIX `HOME` queues at
-  `workdir._ProcessHomeGate` behind the sender; the wait budget ends that, the sender's turn ends, and the target
-  runs. So `auto_detached`, `_inside_agent_run` and `inline_relay_unavailable` retire with `Send.relay`, and
-  `send.py` stops importing `mission_chat_door`.
-- Budget: the wait budget is `max_seconds` clamped to 10..600 s (default 240, today's inline numbers), cut to what
-  is left of the relay chain deadline (`relay_policy.remaining_budget_seconds`, the fast-fail below
-  `MIN_RELAY_BUDGET_SECONDS` kept). The target's turn budget is the dispatch budget
-  (`config.knobs.resolve_mission_chat_dispatch_max_seconds`) minted when its turn starts, as today, so a target
-  that outlives the wait keeps working. The chain still travels locally (depth and cycle at the handler's
-  chokepoint) and still does not cross installs (`remote.build_peer_execute_params`, unchanged).
+**D5 — Every agent request is sent at once; the wait feature and the inline relay retire.** RULED 2026-12-04
+(owner): "it should just send it right away no wait needed, remove the wait feature for now" (§6 Q3). Every send
+records a dispatch row and runs through `dispatch_detached_turn`: a here target as `native.run_turn` on the serve's
+thread, a peer target through `_run_remote_dispatch` (the far serve's own turn). The sender's tool call returns the
+handle at once and the answer arrives later as its own message (today's `wait=false` lane, unchanged). The `wait`
+parameter is removed from `agent_chat_send`, with no legacy path (an old `wait` argument is not read); `Send.relay`,
+`auto_detached`, `_inside_agent_run`, `inline_relay_unavailable` and `remote_requires_detached` retire, and `send.py`
+stops importing `mission_chat_door`. A lane where no background delivery exists
+(`detached._async_delivery_available` false) refuses the send, as `wait=false` does today. The target's turn budget
+is the dispatch budget (`config.knobs.resolve_mission_chat_dispatch_max_seconds`), minted when its turn starts. The
+chain still travels locally (depth and cycle at the handler's chokepoint) and still does not cross installs.
 
 **D6 — Clarify tokens across installs.** A token belongs to the install that minted it. A here token is unchanged.
 For a peer target the send carries the token to the target's serve: `peer.agent_chat.execute` admits
@@ -149,13 +135,12 @@ with security named.
 
 **D7 — Approvals stay with the serve that runs the turn.** A here target keeps today's rule (the lead's policy, the
 card in the lead's chat, a person-wait not counted against the budget). A peer target keeps its own install's
-policy and its card shows on its own install; no approval crosses a machine, and a sender's wait that ends while
-the far turn waits on a person returns the handle (D5). No slice changes this.
+policy and its card shows on its own install; no approval crosses a machine, and the sender already has the handle
+(D5). No slice changes this.
 
-**D8 — Eternia shows the target and where it runs.** The running-work `dispatch` row gains `target_address`,
-`target_machine_name` (for a peer target) and `waited` (the sender is waiting on it now); Eternia's "Agent request"
-row names the target and, when it runs on another machine, that machine, and says whether the asking agent is
-waiting. Eternia reads it through running work's own call, not the frame (runbook "Hermes reads are one RPC
+**D8 — Eternia shows the target and where it runs.** The running-work `dispatch` row gains `target_address` and
+`target_machine_name` (for a peer target); Eternia's "Agent request" row names the target and, when it runs on
+another machine, that machine. (`waited` is dropped: no sender waits, D5.) Eternia reads it through running work's own call, not the frame (runbook "Hermes reads are one RPC
 each"), so its row waits on Eternia's running-work capability.
 
 ## 3. Vocabulary
@@ -189,7 +174,8 @@ strings and row titles change now.
 
 An agent messaging an agent on this install and one on a paired install, each picked by lookup with no typed
 install, gets the answer from a normal turn on the target's own serve (seen in that serve's chat store and running
-work as its own turn), `wait=true` and `wait=false` both, and the sender's chat never hosts the target's turn.
+work as its own turn), sent at once with the answer arriving as its own message, and the sender's chat never hosts
+the target's turn.
 
 ## 5. Slices
 
@@ -198,9 +184,9 @@ work as its own turn), `wait=true` and `wait=false` both, and the sender's chat 
 | S1 | `RT-FU-EVERY-AGENT-AN-AGENT-OR-ETERNIA-LISTS-CARRIES-ITS-FULL-ADDRESS` | D1, D2: `persona_instance_address`; `address` on the list, detail, threads and peer roster rows | S | — |
 | S2 | `RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES` | D3: threads lists a named paired machine's cached rows with address, machine, reachability; mismatched rows dropped | M | S1 |
 | S3 | `RT-FU-AN-AGENT-REQUEST-REACHES-ITS-TARGET-BY-ONE-ROUTE-FROM-THE-ADDRESS` | D4: `agent_request_route`; `target` param; `@install/` grammar deleted | M | S1, S2 |
-| S4 | `RT-FU-AN-AGENT-REQUEST-THAT-WAITS-WAITS-FOR-THE-TARGETS-OWN-TURN-ON-ITS-OWN-SERVE` | D5: inline relay deleted; waited dispatch with claim_delivery; local live read | L | S3 |
+| S4 | `RT-FU-AN-AGENT-REQUEST-THAT-WAITS-WAITS-FOR-THE-TARGETS-OWN-TURN-ON-ITS-OWN-SERVE` | D5: the `wait` parameter and the inline relay deleted; every request dispatched, its answer its own message; local live read | M | S3 |
 | S5 | `RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE` | D6: peer execute admits a token the far serve checks | M | S4 |
-| S6 | `RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS` | D8 hermes half: `target_address`, `target_machine_name`, `waited` on the dispatch row | S | S1, S4 |
+| S6 | `RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS` | D8 hermes half: `target_address`, `target_machine_name` on the dispatch row | S | S1, S4 |
 | S7 | `RT-FU-AN-AGENT-REQUEST-TO-A-PAIRED-MACHINE-IS-READ-LIVE-ON-TWO-MACHINES` | the done-when's paired half, live on two paired machines | S | S4, S5 |
 | V | `RT-FU-AGENTS-AND-DOCS-SAY-SUB-AGENT-AND-AGENT-REQUEST-NEVER-HELPER-OR-WORKER` | §3, Hermes half | S | — |
 
@@ -233,6 +219,11 @@ far serve that never answers). S4 adds one negative source gate: `tools/agent_ch
   machine if you specifcy and have access to the other machine address" — a bare name not found here refuses
   (`not_here`) and never falls through to a peer (S3); far agents are listed only for a machine the agent names (S2,
   D3 above).
+
+- **Q3 — Does an agent request that waits wait for the target's own turn?** (Raised by S3's coordinator,
+  2026-12-04.) **RULED 2026-12-04 (owner):** "it should just send it right away no wait needed, remove the wait
+  feature for now" — every request is sent at once and the reply arrives as its own message; the `wait`
+  parameter and the inline relay are removed with no legacy path (D5, S4); running work drops `waited` (D8, S6).
 
 ## 7. Out of scope
 
