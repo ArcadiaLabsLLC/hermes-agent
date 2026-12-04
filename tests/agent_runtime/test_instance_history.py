@@ -4,6 +4,7 @@ from contextlib import closing
 from agent_runtime import paths, serve_rpc
 from agent_runtime.call_authorization import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.gateway_identity import ensure_install_identity
+from agent_runtime._upstream_doors import session_db_execute_write
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_serve_rpc_open_chat import (
@@ -12,6 +13,12 @@ from tests.agent_runtime.test_serve_rpc_open_chat import (
 
 OWNER, OTHER = "a" * 64, "b" * 64
 
+
+
+def _write_sql(db, sql, params):
+    """One raw row edit in upstream's writer transaction: the fixture state no public verb makes
+    (a row without its owner stamps). Since v0.23.6 ``SessionDB`` has no ``_write_sql``."""
+    session_db_execute_write(db, lambda conn: conn.execute(sql, params))
 
 def create(instance, key, owner=OWNER):
     return _call(dict(persona_id=PERSONA, persona_instance_id=instance["persona_instance_id"],
@@ -80,7 +87,7 @@ def test_history_requires_console_and_cursors_cannot_cross_account_or_install(pl
 def test_unowned_history_without_metadata_requires_all_accounts(placed_agent):
     session = create(placed_agent, "unassigned", None)
     with closing(default_persona_session_db()) as db:
-        db._write_sql("UPDATE sessions SET model_config=NULL WHERE id=?", (session,))
+        _write_sql(db, "UPDATE sessions SET model_config=NULL WHERE id=?", (session,))
     assert session not in {row["session_id"] for row in read_history()["result"]["conversations"]}
     rows = read_history(all_accounts=True)["result"]["conversations"]
     row = next(row for row in rows if row["session_id"] == session)
@@ -98,10 +105,10 @@ def test_instance_filter_precedes_page_bound_and_scopes_the_cursor(placed_agent)
     minted_only = create(placed_agent, "minted-only")
     with closing(default_persona_session_db()) as db:
         for session in foreign:
-            db._write_sql("UPDATE sessions SET model_config=json_set(model_config,'$.persona_instance_id',?)"
-                          " WHERE id=?", ("personainst_someone_else", session))
-        db._write_sql("UPDATE sessions SET model_config=json_remove(model_config,'$.persona_instance_id')"
-                      " WHERE id=?", (minted_only,))
+            _write_sql(db, "UPDATE sessions SET model_config=json_set(model_config,'$.persona_instance_id',?)"
+                           " WHERE id=?", ("personainst_someone_else", session))
+        _write_sql(db, "UPDATE sessions SET model_config=json_remove(model_config,'$.persona_instance_id')"
+                       " WHERE id=?", (minted_only,))
     page = read_history(limit=1, persona_instance_id=instance)["result"]
     found = [row["session_id"] for row in page["conversations"]]
     cursor = page["next_cursor"]
@@ -126,13 +133,13 @@ def test_persona_filter_precedes_page_bound_and_survives_an_instance_restamp(pla
     unstamped = create(placed_agent, "persona-unstamped")
     foreign = {create(placed_agent, f"persona-foreign-{i}") for i in range(3)}
     with closing(default_persona_session_db()) as db:
-        db._write_sql("UPDATE sessions SET model_config=json_set(model_config,'$.persona_instance_id',?)"
-                      " WHERE id=?", ("personainst_rebound_elsewhere", restamped))
-        db._write_sql("UPDATE sessions SET model_config=json_remove(model_config,'$.persona_id')"
-                      " WHERE id=?", (unstamped,))
+        _write_sql(db, "UPDATE sessions SET model_config=json_set(model_config,'$.persona_instance_id',?)"
+                       " WHERE id=?", ("personainst_rebound_elsewhere", restamped))
+        _write_sql(db, "UPDATE sessions SET model_config=json_remove(model_config,'$.persona_id')"
+                       " WHERE id=?", (unstamped,))
         for session in foreign:
-            db._write_sql("UPDATE sessions SET model_config=json_set(model_config,'$.persona_id',?)"
-                          " WHERE id=?", ("someone_else", session))
+            _write_sql(db, "UPDATE sessions SET model_config=json_set(model_config,'$.persona_id',?)"
+                           " WHERE id=?", ("someone_else", session))
     page = read_history(limit=1, persona_id=PERSONA)["result"]
     found = [row["session_id"] for row in page["conversations"]]
     cursor = page["next_cursor"]
