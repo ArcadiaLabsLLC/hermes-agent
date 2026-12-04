@@ -144,6 +144,32 @@ def here() -> Address | None:
         return None
 
 
+def persona_instance_address(instance_id: str | None) -> Address | None:
+    """Where an agent instance lives: ``here()`` + ``persona-instance:<id>``; ``None`` when unknown or malformed.
+
+    The one owner of an instance's address (plan ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md``
+    D1, D2). Derived, never stored: the instance record sits in this namespace's data on this machine, so that
+    location IS the prefix, and a stored copy would drift the first time a namespace is reseeded or a record
+    copied. A realm-synced copy is its own instance here, so it is addressed where it runs (owner 2026-12-04).
+    The workspace is not a segment: where an instance is placed is a separate lookup.
+    """
+
+    root = here()
+    if root is None or not instance_id:
+        return None
+    try:
+        return root.child(Kind.PERSONA_INSTANCE, instance_id)
+    except AddressError:
+        return None
+
+
+def persona_instance_address_field(instance_id: str | None) -> dict[str, str]:
+    """``{"address": <text>}`` for a row that names the instance, or ``{}``: an unknown address stays absent."""
+
+    address = persona_instance_address(instance_id)
+    return {} if address is None else {"address": str(address)}
+
+
 def turn_address(*, persona_instance_id: str | None, chat_id: str | None, turn_id: str | None) -> Address | None:
     """The full turn address, or ``None`` when any segment is unknown or malformed (absent stays absent)."""
 

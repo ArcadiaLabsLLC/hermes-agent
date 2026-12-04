@@ -39,6 +39,7 @@ from hermes_cli.harness import build_parser
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 GOLDEN = Path(__file__).resolve().parents[1] / "fixtures" / "persona_list_wire.json"
+_MACHINE_ID = re.compile(r"machine:mach_[0-9a-f]+")
 _TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})?$")
 
 
@@ -65,6 +66,8 @@ def _normalised(text: str, tmp_root: Path) -> str:
         if isinstance(value, str) and _TIMESTAMP.match(value):
             return "<timestamp>"
         if isinstance(value, str):
+            # The machine id is minted per run; the address around it is what the reply pins.
+            value = _MACHINE_ID.sub("machine:<machine>", value)
             return value.replace(str(tmp_root), "<tmp>").replace("\\", "/")
         return value
 

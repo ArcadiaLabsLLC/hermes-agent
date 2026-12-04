@@ -69,6 +69,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .address import persona_instance_address_field
+
 __layer__ = "lanes"
 
 __all__ = [
@@ -214,6 +216,9 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
                 "is_canonical_primary": False,
                 "last_turn_at": (summary or {}).get("updated_at"),
                 "workspace_id": getattr(instance, "workspace_id", None),
+                # This serve stamps its OWN address: the caller never composes a far agent's.
+                # MUTATION: drop this and test_every_agent_list_and_detail_row_carries_its_address reddens.
+                **persona_instance_address_field(handle),
             }
         )
 

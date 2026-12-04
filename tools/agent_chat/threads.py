@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+from agent_runtime.address import persona_instance_address_field
 from agent_runtime.dispatch_session_policy import coerce_optional_flag
 from agent_runtime.profile_home import get_hermes_head_home
 
@@ -123,6 +124,8 @@ def agent_chat_threads(*, persona_id=None, requested_by_session=None):
             "handle": instance_handle,
             "session_id": session_id,
             "has_thread": bool(session_id),
+            # MUTATION: drop this and test_every_agent_list_and_detail_row_carries_its_address reddens.
+            **persona_instance_address_field(instance_handle),
         }
         row = history_by_session.get(session_id) if session_id else None
         if row is not None:
