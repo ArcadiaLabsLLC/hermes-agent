@@ -667,7 +667,6 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
     capsys,
     isolate_agent_runtime_root,
 ):
-    import hermes_state_registry
 
     provider_calls = []
 
@@ -679,8 +678,9 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
             provider_calls.append("constructed")
 
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    # The turn's writer owner opens its store through upstream's registry (``_acquire_chat_writer``).
-    monkeypatch.setattr(hermes_state_registry, "acquire", _fail_session_db)
+    # The turn's writer lease opens its own SessionDB on the profile's shared store (chat_session_writer).
+    import hermes_state
+    monkeypatch.setattr(hermes_state, "SessionDB", _fail_session_db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     code = chat_turn_message._cmd_mission_chat_message(
