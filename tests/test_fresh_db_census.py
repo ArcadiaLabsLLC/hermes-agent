@@ -1,4 +1,4 @@
-"""The fresh-SessionDB census counts writer opens of an absent store, per file (D3.11).
+"""The fresh-store census counts writer opens of an absent store, per file (D3.11).
 
 A child pytest runs a two-test file with the census plugin loaded by name and
 its own empty ini, so neither the repo's conftests nor this session's receipt
@@ -23,19 +23,19 @@ from tests._downstream import fresh_db_census
 _REPO = Path(__file__).resolve().parents[1]
 
 _TWO_TESTS = '''
-from hermes_state import SessionDB
+from persistence.sqlite._holder import StoreHolder
 
 
 def test_fresh_writer_open(tmp_path):
-    db = SessionDB(db_path=tmp_path / "fresh.db")
-    # The census must not stand between SessionDB and the opener it names.
+    db = StoreHolder(tmp_path / "fresh" / "state.db")
+    # The census must not stand between the store holder and the opener it names.
     assert db._creation_site.endswith(".test_fresh_writer_open:" + db._creation_site.rsplit(":", 1)[1])
     db.close()
 
 
 def test_read_only_open_of_an_absent_store(tmp_path):
     try:
-        SessionDB(db_path=tmp_path / "absent.db", read_only=True).close()
+        StoreHolder(tmp_path / "absent" / "state.db", read_only=True).close()
     except Exception:
         pass
 '''
@@ -47,24 +47,25 @@ def test_enabled_reads_the_variable():
     assert not fresh_db_census.enabled({})
 
 
-def _half_imported_state(initializing: bool) -> types.ModuleType:
-    module = types.ModuleType("hermes_state")
-    module.__spec__ = ModuleSpec("hermes_state", None)
+def _half_imported_holder(initializing: bool) -> types.ModuleType:
+    module = types.ModuleType(fresh_db_census._HOLDER_MODULE)
+    module.__spec__ = ModuleSpec(fresh_db_census._HOLDER_MODULE, None)
     module.__spec__._initializing = initializing
     return module
 
 
-def test_a_hermes_state_another_thread_is_still_importing_is_skipped_not_a_crash(monkeypatch):
-    """FORK-FRESH-DB-CENSUS-INTERNALERROR: a serve thread importing ``hermes_state`` puts it in
-    ``sys.modules`` before ``SessionDB`` is bound; the census waits for the next test, the session
-    lives. Killing mutation: drop the ``_initializing`` check in ``install`` — the first call raises
-    AttributeError (pytest INTERNALERROR, 152 in the land-w5 gate log)."""
+def test_a_store_holder_module_another_thread_is_still_importing_is_skipped_not_a_crash(monkeypatch):
+    """FORK-FRESH-DB-CENSUS-INTERNALERROR: a serve thread importing the store holder's module puts it in
+    ``sys.modules`` before ``StoreHolder`` is bound; the census waits for the next test, the session
+    lives (since v0.23.6 the census wraps ``persistence.sqlite._holder.StoreHolder``). Killing mutation:
+    drop the ``_initializing`` check in ``install`` — the first call raises AttributeError (pytest
+    INTERNALERROR, 152 in the land-w5 gate log)."""
 
     monkeypatch.setattr(fresh_db_census, "_installed", {})
-    monkeypatch.setitem(sys.modules, "hermes_state", _half_imported_state(True))
+    monkeypatch.setitem(sys.modules, fresh_db_census._HOLDER_MODULE, _half_imported_holder(True))
     assert fresh_db_census.install() is False and fresh_db_census._installed == {}
-    # Finished importing and still no SessionDB: a real break, never swallowed.
-    monkeypatch.setitem(sys.modules, "hermes_state", _half_imported_state(False))
+    # Finished importing and still no StoreHolder: a real break, never swallowed.
+    monkeypatch.setitem(sys.modules, fresh_db_census._HOLDER_MODULE, _half_imported_holder(False))
     with pytest.raises(AttributeError):
         fresh_db_census.install()
 
