@@ -64,7 +64,7 @@ TESTS_ROOT = Path(__file__).resolve().parent
 pytestmark = pytest.mark.timeout(120)
 
 # Per-directory conftests that may carry a probe-backed registry.
-_FENCED_DIRS = ("agent", "gateway", "hermes_cli", "tools")
+_FENCED_DIRS = ("agent", "gateway", "hermes_cli", "tools", "terminal_backends", "browser", "bots", "speech")
 
 
 def _registry_module_path(directory: str) -> Path:
@@ -113,13 +113,13 @@ def _load_registry(directory: str) -> tuple[EnvGapSkipRegistry, Path] | None:
 
 
 def _this_host_carries_the_gaps() -> bool:
-    """Does ANY row, in ANY of the four registries, report its gap here?
+    """Does ANY row, in ANY of the fenced registries, report its gap here?
 
     The scope test for the stale verdict, and deliberately asked across all
-    four registries rather than per-directory. Per-directory would leave a
+    fenced registries rather than per-directory. Per-directory would leave a
     one-row registry — ``tests/agent`` is one today — unjudgeable the moment
     its single row went stale, because the registry would then look like one
-    that simply does not describe this host. The four are populated from one
+    that simply does not describe this host. They are populated from one
     developer host and describe one host class between them, so "is this that
     host" is a question about the fleet, not about a directory.
     """

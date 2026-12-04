@@ -75,6 +75,10 @@ _DIRECTORY_PLUGINS = {
     "tools": "tests._downstream.tools_conftest",
     "hermes_cli": "tests._downstream.hermes_cli_conftest",
     "tui_gateway": "tests._downstream.tui_gateway_conftest",
+    "terminal_backends": "tests._downstream.terminal_backends_conftest",
+    "browser": "tests._downstream.browser_conftest",
+    "bots": "tests._downstream.bots_conftest",
+    "speech": "tests._downstream.speech_conftest",
 }
 
 

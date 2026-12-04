@@ -166,18 +166,6 @@ def _no_process_groups() -> bool:
 
 _ENV_GAP_SKIPS: EnvGapSkipRegistry = {
     # ── NTFS records no POSIX mode bits ────────────────────────────────────
-    'test_base_environment.py': [
-        (
-            _no_posix_file_modes,
-            'asserts the snapshot and cwd files are mode 0o600; this filesystem '
-            'records only a read-only bit, so chmod(0o600) reads back as 0o666. '
-            'The ATOMICITY guarantee of the same writer is pinned separately by '
-            'TestAtomicSnapshotConcurrencyBehavioral, which runs here',
-            {
-                'TestSnapshotFileModes::test_snapshot_and_cwd_files_are_0600',
-            },
-        ),
-    ],
     'test_file_operations.py': [
         (
             _no_posix_file_modes,
@@ -189,18 +177,6 @@ _ENV_GAP_SKIPS: EnvGapSkipRegistry = {
                 'TestAtomicWriteNewFilePermissions::test_new_file_gets_umask_default_permissions[18]',
                 'TestAtomicWriteNewFilePermissions::test_new_file_gets_umask_default_permissions[63]',
                 'TestAtomicWriteNewFilePermissions::test_overwrite_still_preserves_existing_mode',
-            },
-        ),
-    ],
-    'test_browser_real_profile.py': [
-        (
-            _no_posix_file_modes,
-            'asserts the real-profile snapshot is owner-only (0o700 dirs, 0o600 '
-            'files) and that a lax one heals; chmod cannot express either mode '
-            'on this filesystem (class X, red on pure upstream too)',
-            {
-                'TestSnapshotRealProfile::test_snapshot_files_are_owner_only',
-                'TestSnapshotRealProfile::test_existing_lax_snapshot_heals_on_refresh',
             },
         ),
     ],
@@ -220,28 +196,6 @@ _ENV_GAP_SKIPS: EnvGapSkipRegistry = {
     # ── Shell premise (class U3, triage-561; lane h12-fix 2026-09-29) ───────
     # Red identically on pure upstream ee5f49b943. Keyed on the shell the test
     # REACHES (tests/_env_gap_fence.py, "Shared shell-premise probes").
-    'test_terminal_compound_background.py': [
-        (
-            bare_bash_is_not_posix,
-            'checks the rewrite with argv ["bash", "-n", "-c", ...]; CreateProcess '
-            'resolves a bare bash in System32 (the WSL launcher) before PATH, so '
-            'every parse answers E_UNEXPECTED even though Git Bash is installed',
-            {
-                'TestRewriteIsValidBash::test_rewrite_parses[echo hi && sleep 5 & echo done]',
-                'TestRewriteIsValidBash::test_rewrite_parses[a && b & c && d]',
-                'TestRewriteIsValidBash::test_rewrite_parses[echo hi && sleep 5 &>/dev/null & echo done]',
-                'TestRewriteIsValidBash::test_rewrite_parses[echo a && sleep 5 & echo b & echo c]',
-                'TestRewriteIsValidBash::test_rewrite_parses[A && B &]',
-                'TestRewriteIsValidBash::test_rewrite_parses[A && B &; C]',
-                'TestRewriteIsValidBash::test_rewrite_parses[A && B &\\nC]',
-                'TestRewriteIsValidBash::test_rewrite_parses[cd /tmp && python3 -m http.server 0 &>/dev/null & curl localhost]',
-                'TestRewriteIsValidBash::test_rewrite_parses[a && b & &>/dev/null c]',
-                'TestRewriteIsValidBash::test_rewrite_parses[case $x in p) b && c & ;; esac]',
-                'TestRewriteIsValidBash::test_rewrite_parses[A && B & echo x\\nC && D & echo y && E & echo z]',
-                'TestRewriteIsValidBash::test_trailing_statement_actually_runs',
-            },
-        ),
-    ],
     'test_file_ops_cwd_tracking.py': [
         (
             bare_bash_is_not_posix,
@@ -277,26 +231,6 @@ _ENV_GAP_SKIPS: EnvGapSkipRegistry = {
             },
         ),
     ],
-    'test_docker_environment.py': [
-        (
-            bare_bash_is_not_posix,
-            're-runs the wrapped docker exec script locally as argv '
-            '["bash", "-c", ...], which reaches the System32 WSL launcher',
-            {
-                'test_wrapped_exec_scopes_explicit_forward_env_across_profiles',
-            },
-        ),
-    ],
-    'test_bot_desktop_placement.py': [
-        (
-            bare_bash_is_not_posix,
-            'replays the ssh remote-shell reparse locally as argv ["bash", "-c", ...], '
-            'which reaches the System32 WSL launcher (class U4 remainder)',
-            {
-                'test_remote_command_survives_the_ssh_remote_shell_reparse',
-            },
-        ),
-    ],
     'test_terminal_foreground_timeout_cap.py': [
         (
             resolved_bash_spells_posix_mount_paths,
@@ -316,33 +250,6 @@ _ENV_GAP_SKIPS: EnvGapSkipRegistry = {
             'script ends inside an open quote (unexpected EOF)',
             {
                 'test_terminal_child_observes_declared_policy',
-            },
-        ),
-    ],
-    # ── POSIX-only syscalls: the mechanism is a missing attribute ──────────
-    'test_voice_mode.py': [
-        (
-            _no_af_unix,
-            'socket.AF_UNIX does not exist on this platform, so the PulseAudio '
-            'unix-socket reachability path cannot be exercised at all. NB the '
-            'three WSL/PowerShell rows that used to sit beside these were NOT '
-            'gaps — the test simply under-mocked and found the real '
-            'powershell.exe; they now pass',
-            {
-                'TestPulseSocketReachable::test_stale_socket_file_not_reachable',
-                'TestPulseSocketReachable::test_listening_socket_reachable_via_xdg_runtime',
-            },
-        ),
-    ],
-    'test_local_interrupt_cleanup.py': [
-        (
-            _no_process_groups,
-            'os.getpgid does not exist on this platform; the KeyboardInterrupt '
-            'path under test kills the child by PROCESS GROUP, which has no '
-            'analogue here. Its sibling row (the cached-pgid case) was a stale '
-            'test, not a gap, and now passes',
-            {
-                'test_wait_for_process_kills_subprocess_on_keyboardinterrupt',
             },
         ),
     ],
