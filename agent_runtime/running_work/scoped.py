@@ -15,14 +15,23 @@ reading from the big frame"). The call ``runtime.work.running.scoped`` answers w
   :data:`UNSCOPED_RECENT` most recently started rows.
 * **Every kind, one call.** ``kind`` narrows to one kind (``chat_turn`` for the boards' live
   runs); there is no turns-only call.
-* **Lean.** Each row is :data:`LEAN_KEYS` plus ``owner``, ``workspace_id`` and the current
-  tool's name, call id and whether it can go to the background (what promote needs). The rest
-  (command, tail, plan, goal, model route, pid, progress) is the detail call's,
-  ``runtime.work.running.peek`` by ``work_id``. Stop and promote are ``runtime.work.cancel`` and
-  ``runtime.work.background.promote``, unchanged.
-* **Followed by polling.** ``revision`` digests the answer's rows without their ticking
-  ``elapsed_seconds``; a caller that sends it back as ``since_revision`` gets ``unchanged: true``
-  and no rows. ``generated_at`` is when the rows' ``elapsed_seconds`` were measured (the
+* **A chat's scope is its work and what that work started.** ``session_id`` answers the rows the
+  chat owns and every row under them by ``parent_work_id``, whoever owns it: the turn another
+  agent runs for an agent request the chat sent (``dispatch:<id>``), and that turn's tool calls
+  (row ``RT-PKG-A-CHATS-SCOPED-RUNNING-WORK-INCLUDES-THE-AGENTS-IT-STARTED``). The walk runs over
+  the projection this call built; each row is taken once, so a parent cycle ends it. An agent's
+  and a workspace's scope are their own rows only.
+* **Lean.** Each row is :data:`LEAN_KEYS` plus ``owner``, ``workspace_id``, its kind's
+  :data:`KIND_LEAN_KEYS` and the current tool's :data:`CURRENT_TOOL_KEYS` (what a collapsed
+  running row shows: the tool card's clock and limit, Steer, a tool call's quiet time and last
+  output line; row ``RT-PKG-THE-SCOPED-RUNNING-WORK-ROWS-CARRY-WHAT-ETERNIA-SHOWS-AT-A-GLANCE``).
+  The rest (plan, goal, model route, pid, progress, any other kind's command and tail) is the
+  detail call's, ``runtime.work.running.peek`` by ``work_id``. Stop and promote are
+  ``runtime.work.cancel`` and ``runtime.work.background.promote``, unchanged.
+* **Followed by polling.** ``revision`` digests the answer's rows without their ticking keys
+  (:data:`TICKING_KEYS`: ``elapsed_seconds``, a tool call's ``seconds_since_output`` and the
+  current tool's ``elapsed_seconds``); a caller that sends it back as ``since_revision`` gets
+  ``unchanged: true`` and no rows. ``generated_at`` is when the ticking keys were measured (the
   timebase). Why a poll and not a pushed notice: a running row's facts (its current tool, its
   status, a retained ended row leaving) move with no event a notice could ride, so a screen
   showing them re-reads on a clock anyway; the revision makes the quiet reads cheap.
@@ -38,13 +47,16 @@ from typing import Any
 from .row_context import RowContext
 from .rows import _iso
 from .surface import UnknownWorkKind, build_running_work
-from .vocabulary import RUNNING_WORK_KINDS
+from .vocabulary import KIND_CHAT_TURN, KIND_TOOL_CALL, RUNNING_WORK_KINDS
 
 __layer__ = "lanes"
 
 __all__ = [
+    "CURRENT_TOOL_KEYS",
+    "KIND_LEAN_KEYS",
     "LEAN_KEYS",
     "SCOPE_KEYS",
+    "TICKING_KEYS",
     "UNSCOPED_RECENT",
     "running_work_in_scope",
 ]
@@ -61,7 +73,21 @@ LEAN_KEYS = (
     "elapsed_seconds", "parent_work_id", "cancellable", "background",
 )
 
-_CURRENT_TOOL_KEYS = ("name", "call_id", "promotable")
+#: A kind's own keys its list row shows, copied the same way. A chat turn: whether a steer sent now
+#: lands in it. A tool call: how its card finds it, the tool, its limit, its quiet time and its last
+#: output line (the card's clock and the agent's live activity word).
+KIND_LEAN_KEYS = {
+    KIND_CHAT_TURN: ("steerable",),
+    KIND_TOOL_CALL: (
+        "tool_call_id", "command", "tool_name", "timeout_seconds", "seconds_since_output", "tail_preview",
+    ),
+}
+
+#: The current tool's keys a running row shows: what it is, its clock and limit, and promote's facts.
+CURRENT_TOOL_KEYS = ("name", "call_id", "promotable", "elapsed_seconds", "timeout_seconds")
+
+#: Keys that move with the clock alone, left out of ``revision`` (else every poll answers rows).
+TICKING_KEYS = ("elapsed_seconds", "seconds_since_output")
 
 
 def _workspace_of(row: dict[str, Any], context: RowContext) -> str | None:
@@ -73,12 +99,12 @@ def _workspace_of(row: dict[str, Any], context: RowContext) -> str | None:
 
 def _lean(row: dict[str, Any], workspace_id: str | None) -> dict[str, Any]:
     owner = row.get("owner") or {}
-    lean = {key: row[key] for key in LEAN_KEYS if key in row}
+    lean = {key: row[key] for key in (*LEAN_KEYS, *KIND_LEAN_KEYS.get(row.get("kind"), ())) if key in row}
     lean["owner"] = {key: owner.get(key) for key in ("persona_id", "persona_instance_id", "session_id")}
     lean["workspace_id"] = workspace_id
     tool = row.get("current_tool")
     if isinstance(tool, dict):
-        lean["current_tool"] = {key: tool.get(key) for key in _CURRENT_TOOL_KEYS}
+        lean["current_tool"] = {key: tool.get(key) for key in CURRENT_TOOL_KEYS}
     return lean
 
 
@@ -88,8 +114,35 @@ def _in_scope(row: dict[str, Any], key: str, value: str, workspace_id: str | Non
     return (row.get("owner") or {}).get(key) == value
 
 
+def _with_descendants(rows: list[dict[str, Any]], held: set[str]) -> set[str]:
+    """``held`` plus every row under one of them by ``parent_work_id``, at any depth the rows hold.
+
+    Each row joins once, so a cycle of parents ends the walk; it is bounded by the rows given."""
+
+    children: dict[str, list[str]] = {}
+    for row in rows:
+        parent = row.get("parent_work_id")
+        if parent and row.get("work_id"):
+            children.setdefault(str(parent), []).append(str(row["work_id"]))
+    reached, frontier = set(held), list(held)
+    while frontier:
+        for child in children.get(frontier.pop(), ()):
+            if child not in reached:
+                reached.add(child)
+                frontier.append(child)
+    return reached
+
+
+def _still(value: Any) -> Any:
+    """``value`` without its ticking keys, at any depth (a row's own and its current tool's)."""
+
+    if isinstance(value, dict):
+        return {key: _still(item) for key, item in value.items() if key not in TICKING_KEYS}
+    return value
+
+
 def _revision(rows: list[dict[str, Any]], sources: dict[str, Any]) -> str:
-    still = [{key: value for key, value in row.items() if key != "elapsed_seconds"} for row in rows]
+    still = [_still(row) for row in rows]
     text = json.dumps([still, sources], sort_keys=True, ensure_ascii=True, default=str)
     return hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
 
@@ -112,12 +165,20 @@ def running_work_in_scope(
     generated_at = _iso(time.time())
     projection = build_running_work()
     context = RowContext()
+    every = [row for row in projection.get("rows") or [] if isinstance(row, dict)]
+    placed = [(row, _workspace_of(row, context)) for row in every]
+    held = None
+    if scope is not None:
+        held = {str(row.get("work_id")) for row, workspace_id in placed
+                if _in_scope(row, scope[0], scope[1], workspace_id)}
+        if scope[0] == "session_id":
+            # Before the kind filter: a chat's request row leads to the turn it started.
+            held = _with_descendants(every, held)
     rows: list[dict[str, Any]] = []
-    for row in projection.get("rows") or []:
+    for row, workspace_id in placed:
         if kind and row.get("kind") != kind:
             continue
-        workspace_id = _workspace_of(row, context)
-        if scope is not None and not _in_scope(row, scope[0], scope[1], workspace_id):
+        if held is not None and str(row.get("work_id")) not in held:
             continue
         rows.append(_lean(row, workspace_id))
     if scope is None:

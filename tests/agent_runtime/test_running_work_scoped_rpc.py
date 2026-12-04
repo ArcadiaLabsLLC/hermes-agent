@@ -152,3 +152,56 @@ def test_an_unknown_kind_names_the_supported_ones(home):
 def test_the_console_tier_refuses_an_unknown_caller(turns):
     denied = _call({"workspace_id": "ws-a"}, RpcContext(caller=UNKNOWN_CALLER))
     assert denied["error"]["data"]["reason"] == REASON_SCOPE_DENIED
+
+
+@pytest.fixture
+def agent_request(home, monkeypatch):
+    """chat-a sent an agent request (``dispatch:req-1``); inst-b's turn for it ran a tool call under it.
+
+    The target turn is a real journal turn under the request's turn request id, so its
+    ``parent_work_id`` is the projection's own link; the request row and the tool call are lane rows.
+    chat-b's own turn is unrelated work."""
+
+    from agent_runtime.dispatch_store.models import dispatch_turn_request_id
+
+    target = dispatch_turn_request_id("req-1")
+    _turn("inst-a", "chat-a", "turn-a-running")
+    _turn("inst-b", "chat-b-for-a", target)
+    _turn("inst-b", "chat-b", "turn-b-running")
+
+    def requests(*, now, accountant):
+        return [work_row(kind="dispatch", stable_id="req-1", label="ask inst-b", status="running",
+                         source_lane="durable", persona_instance_id="inst-b", session_id="chat-a")], _source("ok")
+
+    def tool_calls(*, now, accountant):
+        return [work_row(kind="tool_call", stable_id=f"{target}:call-1", label="ls", status="running",
+                         source_lane="live", persona_instance_id="inst-b", session_id="chat-b-for-a",
+                         extra={"parent_work_id": f"chat_turn:{target}"})], _source("ok")
+
+    monkeypatch.setattr(surface, "_COLLECTORS", (
+        ("chat_turn", surface._collect_chat_turns, True), ("dispatch", requests, True),
+        ("tool_call", tool_calls, True)))
+    return target
+
+
+def test_a_chats_scope_answers_the_agents_it_started_and_another_chats_does_not(agent_request):
+    target = agent_request
+    started = ["chat_turn:turn-a-running", f"chat_turn:{target}", "dispatch:req-1", f"tool_call:{target}:call-1"]
+    assert _ids(_call({"session_id": "chat-a"})) == sorted(started)
+    # The kind narrows after the scope: the request row still leads to the turn it started.
+    assert _ids(_call({"session_id": "chat-a", "kind": "chat_turn"})) == sorted(
+        ["chat_turn:turn-a-running", f"chat_turn:{target}"])
+    # Down, never up: the target chat answers its turn and tool call, not the request that asked.
+    assert _ids(_call({"session_id": "chat-b-for-a"})) == sorted([f"chat_turn:{target}", f"tool_call:{target}:call-1"])
+    assert _ids(_call({"session_id": "chat-b"})) == ["chat_turn:turn-b-running"]
+    assert _ids(_call({"persona_instance_id": "inst-a"})) == ["chat_turn:turn-a-running"]
+
+
+def test_a_cycle_of_parents_answers_each_row_once(home, monkeypatch):
+    def looped(*, now, accountant):
+        return [work_row(kind="tool_call", stable_id=name, label=name, status="running", source_lane="live",
+                         session_id=owner, extra={"parent_work_id": f"tool_call:{parent}"})
+                for name, owner, parent in (("x", "chat-a", "y"), ("y", "", "x"), ("z", "", "z"))], _source("ok")
+
+    monkeypatch.setattr(surface, "_COLLECTORS", (("tool_call", looped, True),))
+    assert _ids(_call({"session_id": "chat-a"})) == ["tool_call:x", "tool_call:y"]

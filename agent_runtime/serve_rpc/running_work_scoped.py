@@ -5,11 +5,18 @@ Eternia follows running work with this call instead of reading the snapshot fram
 the turn record plan's running-work capability and the boards' live runs (``kind: chat_turn``).
 
 Params, all optional: at most one scope of ``session_id`` / ``persona_instance_id`` /
-``workspace_id`` (non-empty text; with none, the 5 most recently started rows), ``kind`` (one
+``workspace_id`` (non-empty text; with none, the 5 most recently started rows; a chat's scope
+also answers the rows under its own by ``parent_work_id``, the agents it started), ``kind`` (one
 running-now kind) and ``since_revision`` (the ``revision`` of the caller's last answer). Answer:
 ``{scope, rows: [lean row], sources: {lane: {status, reason?}}, generated_at, revision}``, or
 ``{scope, unchanged: true, generated_at, revision}`` when nothing but elapsed time moved since
-``since_revision``. The lean row, the scope rules and why a poll is enough:
+``since_revision``. A lean row: ``work_id, kind, label, title, status, outcome, started_at,
+finished_at, elapsed_seconds, parent_work_id, cancellable, background, owner {persona_id,
+persona_instance_id, session_id}, workspace_id``, ``current_tool {name, call_id, promotable,
+elapsed_seconds, timeout_seconds}`` when a tool runs, a ``chat_turn``'s ``steerable``, and a
+``tool_call``'s ``tool_call_id, command, tool_name, timeout_seconds, seconds_since_output,
+tail_preview`` (each as the projection wrote it; absent stays absent). The scope rules and why a
+poll is enough:
 ``agent_runtime/running_work/scoped.py``. The detail of one row is ``runtime.work.running.peek``.
 
 Refused ``invalid_params`` with ``data.field``: an unknown key, a non-text or blank value, a second
