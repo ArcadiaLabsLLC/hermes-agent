@@ -1,0 +1,154 @@
+"""``runtime.work.running.scoped``: Eternia follows a chat's, agent's or workspace's running work with one call.
+
+Driven through the serve dispatcher over turns written to the real turn journal, so each answer is
+what Eternia's running-work capability and the boards' live runs get, with no snapshot frame:
+a running turn, an ended one (kept a while, with its outcome) and another workspace's.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from agent_runtime import serve_rpc
+from agent_runtime.call_authorization import REASON_SCOPE_DENIED, UNKNOWN_CALLER
+from agent_runtime.running_work import lanes_chat, lanes_process, ownership, surface
+from agent_runtime.running_work.row_context import RowContext
+from agent_runtime.running_work.rows import _source, work_row
+from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
+
+METHOD = "runtime.work.running.scoped"
+WORKSPACES = {"inst-a": "ws-a", "inst-a2": "ws-a", "inst-b": "ws-b"}
+
+
+def _call(params: dict | None = None, context: RpcContext | None = None) -> dict:
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rw", "method": METHOD, "params": params or {}},
+                                    context=context)
+
+
+def _turn(instance: str, session: str, turn: str) -> None:
+    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+
+    persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
+                              state="executing", write_ahead=True,
+                              metadata={"persona_instance_id": instance, "root_chat_session_id": session})
+
+
+def _end(session: str, turn: str) -> None:
+    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+
+    for state in ("native_committed", "projected"):
+        persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
+                                  state=state)
+
+
+@pytest.fixture
+def home(tmp_path, monkeypatch, isolate_agent_runtime_root):
+    head = tmp_path / "home"
+    head.mkdir()
+    for module in (lanes_chat, lanes_process, ownership):
+        if hasattr(module, "_head_home"):
+            monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
+    monkeypatch.setattr(lanes_chat, "_chat_titles", lambda ids: {})
+    monkeypatch.setattr(RowContext, "_read_workspace", lambda self, handle: (WORKSPACES.get(handle), None))
+
+
+@pytest.fixture
+def turns(home):
+    _turn("inst-a", "chat-a", "turn-a-running")
+    _turn("inst-a", "chat-a-old", "turn-a-ended")
+    _end("chat-a-old", "turn-a-ended")
+    _turn("inst-b", "chat-b", "turn-b-running")
+
+
+def _ids(reply: dict) -> list[str]:
+    return sorted(row["work_id"] for row in reply["result"]["rows"])
+
+
+def test_a_workspace_answers_its_running_and_just_ended_turns_and_not_another_workspaces(turns):
+    reply = _call({"workspace_id": "ws-a"})["result"]
+    rows = {row["work_id"]: row for row in reply["rows"]}
+    assert sorted(rows) == ["chat_turn:turn-a-ended", "chat_turn:turn-a-running"]
+    running, ended = rows["chat_turn:turn-a-running"], rows["chat_turn:turn-a-ended"]
+    assert running["status"] == "running" and running["owner"] == {
+        "persona_id": running["owner"]["persona_id"], "persona_instance_id": "inst-a", "session_id": "chat-a"}
+    assert running["workspace_id"] == "ws-a"
+    assert ended["status"] == "completed" and ended["outcome"] and ended["finished_at"]
+    assert reply["scope"] == {"workspace_id": "ws-a"} and reply["generated_at"] and reply["revision"]
+    assert reply["sources"]["chat_turn"]["status"] == "ok"
+    assert _ids(_call({"workspace_id": "ws-b"})) == ["chat_turn:turn-b-running"]
+    assert _call({"workspace_id": "ws-none"})["result"]["rows"] == []
+
+
+def test_a_row_is_lean_and_its_detail_is_the_peek(turns):
+    [row] = _call({"session_id": "chat-a"})["result"]["rows"]
+    for heavy in ("command", "tail_preview", "progress", "pid", "plan", "goal", "asked_by", "source_lane"):
+        assert heavy not in row, heavy
+    peek = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p", "method": "runtime.work.running.peek",
+                                     "params": {"work_id": row["work_id"]}})["result"]
+    assert peek["row"]["work_id"] == row["work_id"] and "progress" in peek["row"]
+
+
+@pytest.mark.parametrize(("params", "expected"), [
+    ({"session_id": "chat-a"}, ["chat_turn:turn-a-running"]),
+    ({"session_id": "chat-b"}, ["chat_turn:turn-b-running"]),
+    ({"persona_instance_id": "inst-a"}, ["chat_turn:turn-a-ended", "chat_turn:turn-a-running"]),
+    ({"persona_instance_id": "inst-a2"}, []),
+    ({"workspace_id": "ws-a", "kind": "chat_turn"}, ["chat_turn:turn-a-ended", "chat_turn:turn-a-running"]),
+    ({"workspace_id": "ws-a", "kind": "terminal"}, []),
+])
+def test_a_chat_or_an_agent_answers_only_its_own_work(turns, params, expected):
+    assert _ids(_call(params)) == expected
+
+
+def test_a_workspace_holds_the_work_its_agents_own(home, monkeypatch):
+    """A terminal names no workspace of its own: it is its owner agent's workspace's."""
+
+    def terminals(*, now, accountant):
+        return [work_row(kind="terminal", stable_id="proc-1", label="npm test", status="running",
+                         source_lane="durable", persona_instance_id="inst-a2", session_id="chat-a2")], _source("ok")
+
+    monkeypatch.setattr(surface, "_COLLECTORS", (("terminal", terminals, True),))
+    assert _ids(_call({"workspace_id": "ws-a"})) == ["terminal:proc-1"]
+    assert _call({"workspace_id": "ws-b"})["result"]["rows"] == []
+
+
+def test_with_no_scope_only_the_five_newest_answer(home):
+    for index in range(7):
+        _turn("inst-b", f"chat-{index}", f"turn-{index}")
+    rows = _call()["result"]["rows"]
+    assert len(rows) == 5
+    every = sorted((row["started_at"] for row in _call({"workspace_id": "ws-b"})["result"]["rows"]), reverse=True)
+    assert [row["started_at"] for row in rows] == every[:5]
+    assert _call()["result"]["scope"] is None
+
+
+def test_a_poll_with_the_last_revision_answers_unchanged_until_a_turn_ends(turns):
+    first = _call({"workspace_id": "ws-b"})["result"]
+    quiet = _call({"workspace_id": "ws-b", "since_revision": first["revision"]})["result"]
+    assert quiet["unchanged"] is True and "rows" not in quiet and quiet["revision"] == first["revision"]
+    _end("chat-b", "turn-b-running")
+    moved = _call({"workspace_id": "ws-b", "since_revision": first["revision"]})["result"]
+    assert "unchanged" not in moved and moved["rows"][0]["status"] == "completed"
+    assert moved["revision"] != first["revision"]
+
+
+@pytest.mark.parametrize(("params", "field"), [
+    ({"workspace_id": "ws-a", "session_id": "chat-a"}, "workspace_id"),
+    ({"session_id": "chat-a", "persona_instance_id": "inst-a"}, "persona_instance_id"),
+    ({"workspace": "ws-a"}, "workspace"),
+    ({"session_id": "  "}, "session_id"),
+    ({"workspace_id": 7}, "workspace_id"),
+    ({"kind": "nonsense"}, "kind"),
+])
+def test_a_malformed_call_is_refused(home, params, field):
+    error = _call(params)["error"]
+    assert (error["code"], error["data"]["field"]) == (ERR_INVALID_PARAMS, field)
+
+
+def test_an_unknown_kind_names_the_supported_ones(home):
+    assert "chat_turn" in _call({"kind": "nonsense"})["error"]["data"]["supported"]
+
+
+def test_the_console_tier_refuses_an_unknown_caller(turns):
+    denied = _call({"workspace_id": "ws-a"}, RpcContext(caller=UNKNOWN_CALLER))
+    assert denied["error"]["data"]["reason"] == REASON_SCOPE_DENIED

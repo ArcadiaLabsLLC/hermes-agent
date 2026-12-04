@@ -1,0 +1,134 @@
+"""What is running now in ONE scope, lean: a chat's, an agent's or a workspace's running work.
+
+Row ``RT-PKG-ETERNIA-FOLLOWS-RUNNING-AGENT-TURNS-WITH-ONE-CALL-OR-EVENT`` (Eternia follows running
+work by one call, not the snapshot frame; owner 2026-12-03 "make sure we are doing rpc too not
+reading from the big frame"). The call ``runtime.work.running.scoped`` answers with this.
+
+* **One owner.** The rows are :func:`~agent_runtime.running_work.surface.build_running_work`'s,
+  the projection the frame's ``running_work`` section carries; nothing is recomputed here. This
+  module only picks the scope's rows and cuts each to its list facts.
+* **Scoped** (Eternia runbook "A list call is lean and scoped"): at most one of ``session_id``
+  (a chat: the row's owner session), ``persona_instance_id`` (an agent: the row's owner instance)
+  or ``workspace_id``. A row's workspace is the one the row names (a chat turn, a request, a
+  build), else its owner instance's lane workspace (:class:`RowContext`, the same reader the chat
+  lane stamps rows with); a row with neither is in no workspace. With no scope, only the
+  :data:`UNSCOPED_RECENT` most recently started rows.
+* **Every kind, one call.** ``kind`` narrows to one kind (``chat_turn`` for the boards' live
+  runs); there is no turns-only call.
+* **Lean.** Each row is :data:`LEAN_KEYS` plus ``owner``, ``workspace_id`` and the current
+  tool's name, call id and whether it can go to the background (what promote needs). The rest
+  (command, tail, plan, goal, model route, pid, progress) is the detail call's,
+  ``runtime.work.running.peek`` by ``work_id``. Stop and promote are ``runtime.work.cancel`` and
+  ``runtime.work.background.promote``, unchanged.
+* **Followed by polling.** ``revision`` digests the answer's rows without their ticking
+  ``elapsed_seconds``; a caller that sends it back as ``since_revision`` gets ``unchanged: true``
+  and no rows. ``generated_at`` is when the rows' ``elapsed_seconds`` were measured (the
+  timebase). Why a poll and not a pushed notice: a running row's facts (its current tool, its
+  status, a retained ended row leaving) move with no event a notice could ride, so a screen
+  showing them re-reads on a clock anyway; the revision makes the quiet reads cheap.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from typing import Any
+
+from .row_context import RowContext
+from .rows import _iso
+from .surface import UnknownWorkKind, build_running_work
+from .vocabulary import RUNNING_WORK_KINDS
+
+__layer__ = "lanes"
+
+__all__ = [
+    "LEAN_KEYS",
+    "SCOPE_KEYS",
+    "UNSCOPED_RECENT",
+    "running_work_in_scope",
+]
+
+#: The scopes a caller may name, at most one per call.
+SCOPE_KEYS = ("session_id", "persona_instance_id", "workspace_id")
+
+#: With no scope the answer is only this many rows, the most recently started (owner 2026-12-03).
+UNSCOPED_RECENT = 5
+
+#: The row keys a list row shows, copied as the projection wrote them (absent stays absent).
+LEAN_KEYS = (
+    "work_id", "kind", "label", "title", "status", "outcome", "started_at", "finished_at",
+    "elapsed_seconds", "parent_work_id", "cancellable", "background",
+)
+
+_CURRENT_TOOL_KEYS = ("name", "call_id", "promotable")
+
+
+def _workspace_of(row: dict[str, Any], context: RowContext) -> str | None:
+    if "workspace_id" in row:
+        return row.get("workspace_id") or None
+    # MUTATION: return None here and test_a_workspace_holds_the_work_its_agents_own reddens.
+    return context.workspace((row.get("owner") or {}).get("persona_instance_id")).get("workspace_id")
+
+
+def _lean(row: dict[str, Any], workspace_id: str | None) -> dict[str, Any]:
+    owner = row.get("owner") or {}
+    lean = {key: row[key] for key in LEAN_KEYS if key in row}
+    lean["owner"] = {key: owner.get(key) for key in ("persona_id", "persona_instance_id", "session_id")}
+    lean["workspace_id"] = workspace_id
+    tool = row.get("current_tool")
+    if isinstance(tool, dict):
+        lean["current_tool"] = {key: tool.get(key) for key in _CURRENT_TOOL_KEYS}
+    return lean
+
+
+def _in_scope(row: dict[str, Any], key: str, value: str, workspace_id: str | None) -> bool:
+    if key == "workspace_id":
+        return workspace_id == value
+    return (row.get("owner") or {}).get(key) == value
+
+
+def _revision(rows: list[dict[str, Any]], sources: dict[str, Any]) -> str:
+    still = [{key: value for key, value in row.items() if key != "elapsed_seconds"} for row in rows]
+    text = json.dumps([still, sources], sort_keys=True, ensure_ascii=True, default=str)
+    return hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
+
+
+def running_work_in_scope(
+    *, scope: tuple[str, str] | None = None, kind: str = "", since_revision: str = "",
+) -> dict[str, Any]:
+    """The scope's running work: ``{scope, rows, sources, generated_at, revision}``.
+
+    ``scope`` is ``(key, value)`` with ``key`` in :data:`SCOPE_KEYS`, or ``None`` for the
+    :data:`UNSCOPED_RECENT` most recent rows. ``sources`` is each lane's health
+    (``{status, reason?}``): an unreadable lane is said, never read as nothing running.
+    ``since_revision`` equal to the answer's revision -> ``{scope, unchanged: true,
+    generated_at, revision}``. Raises :class:`UnknownWorkKind` for a kind no lane produces.
+    """
+
+    kind = str(kind or "").strip()
+    if kind and kind not in RUNNING_WORK_KINDS:
+        raise UnknownWorkKind(kind)
+    generated_at = _iso(time.time())
+    projection = build_running_work()
+    context = RowContext()
+    rows: list[dict[str, Any]] = []
+    for row in projection.get("rows") or []:
+        if kind and row.get("kind") != kind:
+            continue
+        workspace_id = _workspace_of(row, context)
+        if scope is not None and not _in_scope(row, scope[0], scope[1], workspace_id):
+            continue
+        rows.append(_lean(row, workspace_id))
+    if scope is None:
+        rows.sort(key=lambda row: str(row.get("started_at") or ""), reverse=True)
+        rows = rows[:UNSCOPED_RECENT]
+    sources = {
+        name: {key: entry.get(key) for key in ("status", "reason") if entry.get(key)}
+        for name, entry in (projection.get("sources") or {}).items() if isinstance(entry, dict)
+    }
+    revision = _revision(rows, sources)
+    named = None if scope is None else {scope[0]: scope[1]}
+    if since_revision and since_revision == revision:
+        return {"scope": named, "unchanged": True, "generated_at": generated_at, "revision": revision}
+    return {"scope": named, "rows": rows, "sources": sources, "generated_at": generated_at, "revision": revision}
