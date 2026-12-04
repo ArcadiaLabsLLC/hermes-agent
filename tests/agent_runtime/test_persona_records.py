@@ -1,4 +1,4 @@
-"""The persona-level ``toolsets`` list is gone — refused in config, stripped from the store.
+"""The persona-level ``toolsets`` list is gone — refused in config, dropped from a store row on load.
 
 The refusal is a typed issue row, never a raise: on 2026-10-09 the raise took the live
 serve's snapshot producer down on every rebuild (five operator profile configs carried
@@ -8,7 +8,7 @@ Plan: ``docs/agent-runtime-harness/archive/tool-visibility-authority-split-2026-
 §3 slice 1 (second half), ruling R2 in §6. The list admitted nothing since S0a A1;
 the bound profile's ``toolsets:`` is the one declaration. These pin both carriers:
 the root-config key (refused at load, typed) and the store row ``agents/<id>.json``
-(the LIVE carrier — Neko's list sat there, not in the root config), migrated once.
+(the LIVE carrier — Neko's list sat there, not in the root config), loaded without it.
 """
 
 from __future__ import annotations
@@ -128,79 +128,16 @@ def _legacy_row(store_root, persona_id: str = "neko_supervisor") -> object:
     return path
 
 
-def test_the_store_migration_strips_the_legacy_list(isolate_agent_runtime_root):
-    from agent_runtime import paths
-    from agent_runtime.persona_toolsets_migration import (
-        marker_path,
-        migrate_legacy_persona_toolsets_once,
-    )
-    from agent_runtime.store import AgentStore
-
-    store_root = paths.store_root()
-    path = _legacy_row(store_root)
-    # The row already LOADS without the attribute (serde keeps declared fields);
-    # the migration is what makes the disk agree.
-    assert not hasattr(AgentStore().get("neko_supervisor"), "toolsets")
-
-    report = migrate_legacy_persona_toolsets_once()
-
-    assert "toolsets" not in json.loads(path.read_text(encoding="utf-8"))
-    assert [row["persona_id"] for row in report["stripped"]] == ["neko_supervisor"]
-    assert report["stripped"][0]["toolsets"] == ["file", "search", "terminal"]
-    assert report["errors"] == []
-    assert AgentStore().get("neko_supervisor").hermes_profile == "base"
-    assert marker_path(store_root).exists()
-    # One-shot: the marker makes the next start a single stat.
-    assert migrate_legacy_persona_toolsets_once() is None
-
-
-def test_a_row_without_the_key_is_left_byte_identical(isolate_agent_runtime_root):
-    """Positive control for the strip: only a row that carries the key is rewritten."""
+def test_a_store_row_still_carrying_the_list_loads_without_it(isolate_agent_runtime_root):
+    """The store carrier, with no start-time strip (owner 2026-11-23, no legacy): the row on disk keeps the
+    key and the persona loads without it, so the list admits nothing."""
 
     from agent_runtime import paths
-    from agent_runtime.persona_toolsets_migration import strip_legacy_persona_toolsets
     from agent_runtime.store import AgentStore
 
-    AgentStore().save(
-        AgentPersona(id="dev", display_name="Dev", role="dev", model=None, provider=None, api_mode=None)
-    )
-    clean = paths.store_root() / "agents" / "dev.json"
-    before = clean.read_bytes()
+    path = _legacy_row(paths.store_root())
 
-    report = strip_legacy_persona_toolsets(paths.store_root())
+    persona = AgentStore().get("neko_supervisor")
 
-    assert report["stripped"] == []
-    assert clean.read_bytes() == before
-
-
-def test_the_config_migration_strips_the_key_from_every_profile_config(bundled_persona_profiles):
-    """The second carrier: ``profiles/*/config.yaml``. Comments and other keys survive; idempotent."""
-
-    from agent_runtime import yaml_io
-
-    from agent_runtime.persona_toolsets_migration import strip_legacy_persona_toolsets_from_configs
-    from hermes_cli.profiles import get_profile_dir
-    from hermes_constants import get_default_hermes_root
-
-    legacy = get_profile_dir("gpt-launcher") / "config.yaml"
-    legacy.write_text(_LEGACY_PROFILE_CONFIG, encoding="utf-8")
-    clean = get_profile_dir("qa") / "config.yaml"
-    clean.write_text("# untouched\nagent_runtime:\n  personas:\n    qa: {hermes_profile: qa}\n", encoding="utf-8")
-    clean_before = clean.read_bytes()
-
-    report = strip_legacy_persona_toolsets_from_configs(get_default_hermes_root())
-
-    assert report == {"stripped": [{"path": str(legacy), "persona_id": "neko_supervisor"}], "errors": []}
-    text = legacy.read_text(encoding="utf-8")
-    assert "# operator comment that must survive" in text
-    assert "# inline comment" in text
-    loaded = yaml_io.load(text)
-    assert loaded["model"] == {"default": "gpt-5.5"}
-    assert loaded["agent_runtime"]["personas"]["neko_supervisor"] == {
-        "hermes_profile": "gpt-launcher",
-        "display_name": "Neko",
-    }
-    assert clean.read_bytes() == clean_before
-    after = legacy.read_bytes()
-    assert strip_legacy_persona_toolsets_from_configs(get_default_hermes_root()) == {"stripped": [], "errors": []}
-    assert legacy.read_bytes() == after
+    assert not hasattr(persona, "toolsets") and persona.hermes_profile == "base"
+    assert "toolsets" in json.loads(path.read_text(encoding="utf-8"))  # read by nothing, left as it was

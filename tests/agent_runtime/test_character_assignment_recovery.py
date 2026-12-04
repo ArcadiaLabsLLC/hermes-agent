@@ -12,7 +12,6 @@ import pytest
 
 from agent_runtime import paths
 from agent_runtime.character_assignment import CharacterAssignmentRefused, resolve_character_assignment
-from agent_runtime.character_assignment_migration import migrate_authored_character_assignments
 from agent_runtime.character_assignment_service import preview_character_migration, write_character_assignment
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.office_store import OfficeStore
@@ -55,8 +54,8 @@ def test_reviewed_inheritance_keeps_unverified_history_and_sibling(recovery_subj
     subject = {"kind": "instance", "id": instances[0].id, "persona_id": persona.id}
     actor_path = paths.office_actor_path(workspace, actor.actor_key)
     original = actor_path.read_bytes()
-    result = migrate_authored_character_assignments()
-    assert result["retained"][subject["id"]] == "character_migration_conflict"
+    # An office placement from before the agent record is no assignment: the instance reads none (no
+    # start-time migration moves it, RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS).
     assert PersonaInstanceStore().get(subject["id"]).character_assignment is None
     # A concrete reviewed choice, not a guessed relationship between artworks.
     local = [{"scope": "view:legacy-persona-default", "value": "original-pet"}]
@@ -131,4 +130,3 @@ def test_record_aware_recovery_preserves_choices_receipts_and_settings(recovery_
     with pytest.raises(CharacterAssignmentRefused, match="agent record"):
         OfficeStore().upsert_actor(workspace, moved, expect_revision=current.revision)
     assert PersonaInstanceStore().get(subject["id"]).character_assignment == ack["assignment"]
-    assert migrate_authored_character_assignments()["migrated"] == []

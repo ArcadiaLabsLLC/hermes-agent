@@ -797,7 +797,7 @@ def test_store_persisted_model_survives_config_persona_override(monkeypatch, cap
 
 def test_cli_instance_set_model_stores_llamacpp(monkeypatch, capsys):
     # Lanes LLAMA-ALIAS / h9-bundle / h10b-fix: the provider is upstream's ``llamacpp``; the
-    # retired id is no longer read (rewritten once at startup by ``legacy_id_migration``).
+    # retired id is no longer read (a row still naming it is refused as an unknown provider).
     import uuid
     _patched_harness(monkeypatch)
     store = PersonaInstanceStore()

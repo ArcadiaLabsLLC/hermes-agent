@@ -48,8 +48,7 @@ SOURCE_NOT_LISTENING = "not_listening"
 def gateway_listen_config() -> tuple[str | None, int]:
     """``(host, port)`` from the harness settings ``remote_gateway_listen`` /
     ``remote_gateway_port`` (``agent_runtime.harness_settings``; a legacy
-    ``remote_gateway.*`` block is migrated by ``harness_settings_legacy``, never
-    read here); ``(None, …)`` means off.
+    ``remote_gateway.*`` block is never read); ``(None, …)`` means off.
 
     Off still names the STORED port (``(None, <port or 0>)``): this is the one
     reader of ``remote_gateway_port``, and the ``disabled`` greeting carries it

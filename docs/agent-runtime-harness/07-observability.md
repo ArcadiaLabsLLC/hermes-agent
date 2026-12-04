@@ -741,10 +741,9 @@ untouched: all three ask about ACTORS and item IDs, never about kinds.
 `OfficeItem.minted_kind` (H-H12) was stamped for that classifier and outlived it
 with no reader. It was DELETED on 2026-10-18 (RT-OFFICEITEM-MINTED-KIND, the standing
 old-schema rule): the field, its stamp and its `office_content_hash` exclusion are gone,
-and `agent_runtime.office_legacy_migration` strips the stored key from every live and
-archived actor file once per store, reporting the count in
-`<store>/migrations/office_item_minted_kind.json`. Hashes do not move: the key was
-already excluded.
+and a stored key left in an actor file is read by nothing (its start-time strip was deleted
+2026-12-04, `RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS`). Hashes do
+not move: the key was already excluded.
 
 **`duplicate_placements`** (H-H8) is the section's second sweep, and it
 OUTLIVED the residual it was written for: an instance-keyed write claiming an

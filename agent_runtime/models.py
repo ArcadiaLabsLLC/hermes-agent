@@ -402,7 +402,7 @@ class AgentPersona:
     # persona-level list admitted nothing since S0a A1 — the bound profile's
     # ``toolsets:`` is the one declaration (``persona_profiles.declared_lane_toolsets``).
     # Store rows that still carry the key load without it (``serde`` drops
-    # unknown keys) and ``persona_toolsets_migration`` strips it from disk.
+    # unknown keys); the key stays on disk, read by nothing.
     # Empty string and absent are the same thing — no dedicated prompt file
     # (resolve_persona_system_prompt_path returns None for both). Rows written
     # before 2026-08-29 may omit the key entirely.

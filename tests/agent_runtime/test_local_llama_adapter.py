@@ -622,9 +622,35 @@ def test_setup_mutations_pass_the_same_epoch_guard(manager):
 # ── the provider is upstream's ``llamacpp``; the retired id is no longer read (h10b-fix) ──
 def test_the_retired_id_is_not_the_local_provider():
     from agent_runtime.local_llama_adapter import is_local_llama_provider
-    from agent_runtime.local_llama_adapter.legacy_id_migration import RETIRED_PROVIDER_ID
     assert is_local_llama_provider(PROVIDER_ID)  # positive control
-    assert not is_local_llama_provider(RETIRED_PROVIDER_ID)
+    assert not is_local_llama_provider("local-llama-hermes")
+
+
+def test_a_row_still_naming_the_retired_id_is_refused_and_routes_to_no_provider(monkeypatch):
+    """No start-time rewrite of ``local-llama-hermes`` any more (owner 2026-12-05, "Yes, delete them"): a persona,
+    instance or chat-override row still naming it reaches the turn's resolve as an unknown provider and is
+    refused (``invalid_provider``). Its prompts run on no engine: not the local one, and not a cloud provider,
+    though one is configured here.
+
+    MUTATION (red recorded 2026-12-04, w1127m-hmstart): ``_resolve_request_runtime`` resolves ``auto`` when the
+    named provider is refused -> the stale row's turn resolves to ``openrouter``.
+    """
+    from agent_runtime import profile_runner
+    from hermes_cli.auth_constants import AuthError
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-not-a-real-key")
+    monkeypatch.setattr(provider, "resolve", lambda model, *, root=None: pytest.fail("reached the local engine"))
+    stale = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-stale", profile=None,
+                                           provider="local-llama-hermes", model="preset-id")
+
+    with pytest.raises(AuthError) as refused:
+        operator_turn_runtime._resolve_request_runtime(stale)
+
+    assert refused.value.code == "invalid_provider"
+    # Positive control: the configured cloud provider, named, does resolve in this home.
+    named = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-named", profile=None,
+                                           provider="openrouter", model="some/model")
+    assert operator_turn_runtime._resolve_request_runtime(named)["provider"] == "openrouter"
 
 
 @pytest.mark.parametrize("provider_id", [PROVIDER_ID])

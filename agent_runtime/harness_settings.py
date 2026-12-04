@@ -8,10 +8,8 @@ top-level blocks nobody declared — ``remote_gateway.*`` and ``charsheet.*`` �
 and every reader of a harness setting goes through :func:`harness_setting`.
 
 RETIRED (RT-RETIRE-LEGACY-TOP-LEVEL, 2026-10-25). The old top-level keys are no
-longer read: the launcher writes the new path since 290449df44, and
-``agent_runtime.harness_settings_legacy`` moves any value still at the old path to
-the new one, deletes the old block and reports it, once per config file at plugin
-load.
+longer read: the launcher writes the new path since 290449df44, and a value still at
+the old path reads as unset (no start-time move, owner 2026-11-23 no legacy).
 
 Layer: ``models`` — every layer may read a setting. ``hermes_cli.config`` is
 imported at CALL time, so a stub on it still reaches the read.

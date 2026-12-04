@@ -1,8 +1,7 @@
 """The persona-assignment package — the package map (program rule 16).
 
 Entry points (what calls in): ``PersonaInstanceStore`` (the roster store every
-persona lane reads and writes), ``retire_persona_assignment_store`` (the
-retired assignment store's one-shot archive), and the identity helpers most of the tree takes —
+persona lane reads and writes) and the identity helpers most of the tree takes —
 ``canonical_persona_instance_id``, ``persona_instance_id_for``,
 ``persona_chat_session_id_for``, ``persona_instance_display_name``,
 ``normalize_persona_id``, ``safe_assignment_token`` / ``safe_assignment_text``
@@ -33,14 +32,12 @@ chat_binding    stores  open / refuse / clear / roll back a chat binding
 profile_writes  stores  ``update_profile`` / ``set_backing_profile``
 store           stores  ``PersonaInstanceStore``: rows, mint, events, bindings
 lookups         stores  identity answers that read the roster
-assignments     stores  archives the retired assignment store's residual rows
 ==============  ======  ========================================================
 
 The assignment state sets and ``ACTIVE_LANE_STATES`` live in
 ``agent_runtime.states``, beside the worker states they overlap.
 
-Stores written: ``paths.persona_instances_dir()`` (instance rows),
-``paths.persona_assignments_archive_dir()`` (the retired assignment rows), the ``*_retire`` archive
+Stores written: ``paths.persona_instances_dir()`` (instance rows), the ``*_retire`` archive
 batches and their receipts, and the event log.
 
 Every name an importer takes from ``agent_runtime.persona_assignments`` is
@@ -135,10 +132,6 @@ from agent_runtime.persona_assignments.lookups import (
     sender_scope_workspace_id,
 )
 
-from agent_runtime.persona_assignments.assignments import (
-    retire_persona_assignment_store,
-)
-
 __layer__ = "stores"
 
 __all__ = [
@@ -183,7 +176,6 @@ __all__ = [
     "placed_instance_for",
     "resolve_default_chat_session_id_for_instance",
     "resolve_tool_visibility",
-    "retire_persona_assignment_store",
     "retire_receipt_path",
     "retired_persona_instance_ids",
     "safe_assignment_text",

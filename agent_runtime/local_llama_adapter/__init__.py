@@ -12,9 +12,8 @@ No import-time process or filesystem I/O.
 __layer__ = "policy"
 
 PROVIDER_ID = "llamacpp"
-# The id this provider published before it took upstream's ``llamacpp`` (owner ruling
-# 2026-09-25) is no longer read (owner 2026-09-29): stored rows carrying it are rewritten
-# once at startup (``legacy_id_migration``, run from the eternia-harness plugin).
+# The id this provider published before it took upstream's ``llamacpp`` is no longer read: a row
+# still naming it is an unknown provider, refused by the resolver (owner 2026-11-23, no legacy).
 PROVIDER_ID_ALIASES = frozenset({PROVIDER_ID})
 # "Hermes" alone names upstream (owner naming ruling 2026-09-29); this is the fork's.
 DISPLAY_NAME = "Eternia Harness local llama"

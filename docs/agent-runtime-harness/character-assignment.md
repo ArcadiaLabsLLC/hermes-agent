@@ -52,19 +52,19 @@ record ownership. Unknown record versions remain stored and render unavailable.
 
 ## Migration and compatibility
 
-`character_assignment_migration.migrate_authored_character_assignments` runs
-through the existing plugin startup. It scans the office once while holding
-the affected legacy assignment fences, then migrates only exact-instance
-placements whose explicit choices all agree. Original office bytes remain
-intact. Each record carries its source inventory and versioned migration
-receipt. Subsequent starts skip migrated records.
+No start-time migration moves an office placement onto the agent record (deleted
+2026-12-04, owner 2026-12-05 "Yes, delete them",
+`RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS`): an instance whose
+record carries no assignment reads none, whatever an old placement held. Original office bytes remain
+intact. A reviewed selection through `character_assignment_service` records its source inventory and
+versioned migration receipt.
 
 Conflicting placements, inherited placements, malformed references and missing
 instance bindings are retained. The client legacy maps have no reliable
 account/runtime provenance; a startup scan cannot invent that ownership. These
 subjects keep their existing appearance until an explicit character selection
 reconciles them. A profile's custom portrait remains an intentional override
-and is never rewritten by this migration.
+and is never rewritten by a selection.
 
 The lock order is legacy character fence, office lock, then agent-record leaf
 lock. Startup takes pending subject fences in sorted order. Neither the leaf
@@ -119,7 +119,7 @@ owner; custom portraits remain independent overrides.
 ## Validation
 
 Behavior is exercised by `tests/agent_runtime/test_character_assignment_records.py`
-and `tests/agent_runtime/test_character_assignment_migration.py`, alongside the
+and `tests/agent_runtime/test_character_assignment_recovery.py`, alongside the
 existing persona, instance, realm-sync, office and state-patch suites. Client
 qualification and rollout evidence live in the client plan; this document owns
 the runtime field and RPC contract.

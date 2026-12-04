@@ -137,3 +137,22 @@ def test_unchanged_ignores_only_the_stamped_fields():
     assert unchanged(live, stamped)
     assert not unchanged(live, dataclasses.replace(live, backing_profile="x"))
     assert not unchanged(live, dataclasses.replace(live, state="archived"))
+
+
+def test_an_item_still_carrying_the_retired_minted_kind_reads_without_it():
+    """No start-time strip of ``minted_kind`` (owner 2026-12-05, "Yes, delete them"): an actor file written
+    before RT-OFFICEITEM-MINTED-KIND keeps the key on disk, and the office reads the item without it."""
+    import json
+
+    ws = _workspace()
+    actor = OfficeStore().upsert_actor(ws, _payload())
+    path = paths.office_actor_path(ws, actor.actor_key)
+    row = json.loads(path.read_text(encoding="utf-8"))
+    for item in row["items"]:
+        item["minted_kind"] = "persona"  # what a pre-H-H12 writer stamped
+    path.write_text(json.dumps(row, indent=2, sort_keys=True), encoding="utf-8")
+
+    items = OfficeStore().get_actor(ws, actor.actor_key).items
+
+    assert [item.item_id for item in items] == ["dev", "desk-dev"]
+    assert not any(hasattr(item, "minted_kind") for item in items)

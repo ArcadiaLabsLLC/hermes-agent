@@ -3,7 +3,7 @@
 ``RT-HARNESS-PARSER-PLUGIN-LOAD-TWICE``: the real ``plugins/eternia-harness/plugin.yaml`` names the parser
 setup, so the parse loads nothing and runs no migration; ``hermes_cli.harness._harness_entry`` runs
 ``hermes_cli.harness_parts.start_time_setup.run_start_time_setup`` before the handler; the migrations run
-once per process for one set of stores. A plugin load installs only the process globals
+once per process for one set of stores, and none of them rewrites a retired format. A plugin load installs only the process globals
 (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``). Each guarantee carries its positive control.
 """
 
@@ -22,9 +22,9 @@ from hermes_cli import harness as harness_mod
 from hermes_cli import plugins as plugins_mod
 from hermes_cli.harness_parts import start_time_setup as start_time
 
-MIGRATIONS = ("migrate_retired_local_llama_id", "migrate_legacy_persona_toolsets", "retire_legacy_harness_blocks",
-              "seed_persona_profile_defaults", "migrate_legacy_office_schema", "migrate_shared_character_assignments",
-              "retire_persona_assignment_store")
+#: The once-per-stores start-time work. No retired-format migration is in it
+#: (RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS, owner 2026-12-05).
+ONCE_PER_STORES = ("seed_persona_profile_defaults",)
 
 
 @pytest.fixture
@@ -103,9 +103,9 @@ def test_a_harness_verb_runs_the_start_time_setup_before_its_handler(start_time_
 
 
 @pytest.fixture
-def counted_migrations(monkeypatch):
+def counted(monkeypatch):
     ran = []
-    for name in MIGRATIONS:
+    for name in ONCE_PER_STORES:
         monkeypatch.setattr(start_time, name, lambda _n=name: ran.append(_n))
     monkeypatch.setattr(start_time, "_MIGRATED", set())
     for name in ("bind_mission_chat_door",):
@@ -116,34 +116,35 @@ def counted_migrations(monkeypatch):
     return ran
 
 
-def test_two_calls_run_each_migration_once_and_the_globals_twice(counted_migrations, tmp_path, monkeypatch):
+def test_two_calls_run_the_seed_once_and_the_globals_twice(counted, tmp_path, monkeypatch):
     start_time.run_start_time_setup()
-    start_time.run_start_time_setup()  # the serve: the verb's entry, then post-ready register(ctx)
+    start_time.run_start_time_setup()  # two harness verbs' entries in one process
 
-    assert [n for n in counted_migrations if n in MIGRATIONS] == list(MIGRATIONS)
-    assert counted_migrations.count("door") == 2 and counted_migrations.count("harness_core") == 2
-    # Positive control: another profile home is another set of stores, and its migrations DO run.
+    assert [n for n in counted if n in ONCE_PER_STORES] == list(ONCE_PER_STORES)
+    assert counted.count("door") == 2 and counted.count("harness_core") == 2
+    # Positive control: another profile home is another set of stores, and its seed DOES run.
     other = tmp_path / "other_home"
     other.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(other))
     start_time.run_start_time_setup()
-    assert [n for n in counted_migrations if n in MIGRATIONS] == list(MIGRATIONS) * 2
+    assert [n for n in counted if n in ONCE_PER_STORES] == list(ONCE_PER_STORES) * 2
 
 
-def test_a_frozen_config_worker_runs_only_the_store_migrations(counted_migrations, monkeypatch):
+def test_a_frozen_config_worker_runs_no_seed(counted, monkeypatch):
     monkeypatch.setattr(start_time, "_worker_config_frozen", lambda: True)
 
     start_time.run_start_time_setup()
 
-    assert [n for n in counted_migrations if n in MIGRATIONS] == list(MIGRATIONS[4:])
+    assert [n for n in counted if n in ONCE_PER_STORES] == []
+    assert counted.count("harness_core") == 1  # the globals still install
 
 
 _CLOSE_IN_A_FRESH_PROCESS = """
 import json, sys, time
 from hermes_cli.harness_parts import start_time_setup
 ran = []
-real = start_time_setup._run_start_time_migrations
-start_time_setup._run_start_time_migrations = lambda: (ran.append("migrations"), real())[1]
+real = start_time_setup._seed_once_per_stores
+start_time_setup._seed_once_per_stores = lambda: (ran.append("migrations"), real())[1]
 import tui_gateway.server as gateway
 from tools import toolsets
 with gateway._sessions_lock:

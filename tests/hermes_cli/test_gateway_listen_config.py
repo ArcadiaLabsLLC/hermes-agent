@@ -39,7 +39,7 @@ def config(monkeypatch):
         from agent_runtime.harness_settings import SETTINGS_PATH
 
         # The keys live under the harness plugin's settings since 919eb8f0da; the legacy
-        # ``remote_gateway.*`` block is migrated (``harness_settings_legacy``), never read.
+        # ``remote_gateway.*`` block is never read.
         settings = {f"remote_gateway_{key}": value for key, value in (block or {}).items()}
         tree: dict = settings
         for segment in reversed(SETTINGS_PATH):
