@@ -38,8 +38,7 @@ toolsets:
     # Messaging platform tools — not packaged.
     - discord
     - discord_admin
-    - feishu_doc
-    - feishu_drive
+    # feishu_doc / feishu_drive left the tree in v0.23.6 (plugin-catalog/feishu.yaml): nothing to disable.
     # Upstream's kanban board and goal gates (git-backed workspaces; not the fork's Mission Board).
     - kanban
 

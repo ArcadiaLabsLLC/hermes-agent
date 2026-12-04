@@ -146,13 +146,19 @@ def test_skill_manage_full_docs_stay_profile_aware():
     assert "skills.create_dir" in full
 
 
-def test_shell_policy_left_the_terminal_wire_but_stays_in_full_docs():
+def test_shell_policy_left_the_terminal_wire_but_stays_upstreams():
     """The 'do not use cat/grep/sed' policy moved to the system prompt; it is
-    gone from the terminal wire brief but preserved in the full docs."""
+    gone from the terminal wire brief. Upstream v0.23.6 took the line out of the
+    terminal description (so out of the full docs, which serve the registry's
+    live text) into ``TERMINAL_FILE_TOOLS_HINT``, which ``tools.schemas`` appends
+    only for a session that has the file tools; the policy is still upstream's."""
+    from tools.terminal_tool import TERMINAL_FILE_TOOLS_HINT, TERMINAL_TOOL_DESCRIPTION
+
     wire = _wire("terminal")
     assert "Do NOT use cat/head/tail" not in wire
-    full = _full("terminal")
-    assert "instead of cat/head/tail" in full  # v0.22.2 rewording of upstream's policy line
+    assert "(cat, head, tail" not in wire
+    assert _full("terminal") == TERMINAL_TOOL_DESCRIPTION
+    assert "(cat, head, tail" in TERMINAL_FILE_TOOLS_HINT  # v0.23.6 home of upstream's policy line
 
 
 def test_tool_describe_injected_into_resolved_lane():
@@ -173,6 +179,6 @@ def test_terminal_wire_brief_states_persistence_full_docs_keep_the_detail():
     wire = _wire("terminal")
     assert "cwd/exported env persist" in wire
     full = _full("terminal")
-    assert "exported variables persist between calls" in full  # v0.22.2 rewording
+    assert "cwd and env persist between calls" in full  # v0.23.6 rewording
     assert "activate a virtualenv" in full
-    assert "once, not before every command" in full  # v0.22.2 rewording
+    assert "export once" in full  # v0.23.6 rewording

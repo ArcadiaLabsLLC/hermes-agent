@@ -29,11 +29,6 @@
     "discord_admin": "discord_admin",
     "drive_preview": "desktop_ui",
     "execute_code": "code_execution",
-    "feishu_doc_read": "feishu_doc",
-    "feishu_drive_add_comment": "feishu_drive",
-    "feishu_drive_list_comment_replies": "feishu_drive",
-    "feishu_drive_list_comments": "feishu_drive",
-    "feishu_drive_reply_comment": "feishu_drive",
     "focus_pane": "desktop_ui",
     "gui_tour": "desktop_ui",
     "harness_query": "agent_chat",
@@ -78,10 +73,7 @@
     "vision_analyze": "vision",
     "web_extract": "web",
     "web_search": "web",
-    "write_file": "file",
-    "x_search": "x_search",
-    "xai_video_edit": "video_gen",
-    "xai_video_extend": "video_gen"
+    "write_file": "file"
   },
   "modules": {
     "agent_chat_tool": [
@@ -137,7 +129,7 @@
     "cronjob_tools": [
       "cronjob_manage"
     ],
-    "delegate_tool": [
+    "delegate_task_tool": [
       "delegate_task"
     ],
     "discord_tool": [
@@ -146,15 +138,6 @@
     ],
     "drive_preview_tool": [
       "drive_preview"
-    ],
-    "feishu_doc_tool": [
-      "feishu_doc_read"
-    ],
-    "feishu_drive_tool": [
-      "feishu_drive_add_comment",
-      "feishu_drive_list_comment_replies",
-      "feishu_drive_list_comments",
-      "feishu_drive_reply_comment"
     ],
     "file_tools": [
       "patch",
@@ -191,7 +174,7 @@
     "preview_tool": [
       "desktop_preview"
     ],
-    "process_registry": [
+    "process_manage_tool": [
       "process_manage"
     ],
     "project_tools": [
@@ -247,13 +230,6 @@
     "web_tools": [
       "web_extract",
       "web_search"
-    ],
-    "x_search_tool": [
-      "x_search"
-    ],
-    "xai_video_tools": [
-      "xai_video_edit",
-      "xai_video_extend"
     ]
   }
 }

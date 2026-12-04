@@ -171,6 +171,16 @@ def _whole_text(where: _Located) -> str:
             return text
 
 
+def _tail_lines(offset: Any) -> int | None:
+    """N when ``offset`` asks for the last N lines (a negative integer), else None."""
+
+    try:
+        value = int(offset)
+    except (TypeError, ValueError):
+        return None
+    return -value if value < 0 else None
+
+
 def read_file(args: dict, **_kw: Any) -> str:
     def call() -> dict:
         where = _locate(args.get("path"))
@@ -180,6 +190,12 @@ def read_file(args: dict, **_kw: Any) -> str:
         # MUTATION: drop the ceiling and a limit past 2000 reads past upstream's maximum
         # (test_phone_file_tools: test_read_file_takes_upstreams_offset_and_limit).
         limit = min(_int_at_least(args.get("limit"), READ_LIMIT, 1), READ_LIMIT)
+        tail = _tail_lines(args.get("offset"))
+        if tail is not None:  # upstream's ``tail_request``: a negative offset reads the last N lines
+            # MUTATION: ignore the tail and offset=-N reads from line 1 (test_phone_file_tools:
+            # test_read_file_takes_upstreams_offset_and_limit).
+            limit = min(tail, limit)
+            start = max(1, len(lines) - tail + 1)
         window = lines[start - 1:start - 1 + limit]
         numbered = "\n".join(f"{start + index}|{line}" for index, line in enumerate(window))
         reply = {"path": where.shown, "content": numbered, "total_lines": len(lines)}
@@ -218,8 +234,13 @@ def patch(args: dict, **_kw: Any) -> str:
     def call() -> dict:
         from agent_runtime.project_files.writer import patch as replace
 
-        # Upstream's handler takes both shapes from any model, whatever its schema advertised.
-        if _choice(args, "mode", "replace", ("replace", "patch")) == "patch":
+        from tools.patch_parser import PatchShape, patch_shape
+
+        # Upstream's handler takes both shapes from any model, whatever its schema advertised: the
+        # arguments pick the shape (``patch_shape``), the unadvertised ``mode`` only breaks a tie.
+        if args.get("mode") is not None:
+            _choice(args, "mode", "replace", ("replace", "patch"))
+        if patch_shape(args) is PatchShape.V4A:
             return _apply_v4a(args.get("patch"))
         where = _locate(args.get("path"))
         done = replace(where.root, where.relative, args.get("old_string"), args.get("new_string"),
@@ -257,7 +278,7 @@ def _apply_v4a(text: Any) -> dict:
     from tools.patch_parser import OperationType, parse_v4a_patch
 
     if not isinstance(text, str) or not text.strip():
-        raise _refuse("mode='patch' needs the V4A patch text in patch")
+        raise _refuse("a V4A edit needs the patch text in patch")
     operations, error = parse_v4a_patch(text)
     if error:
         raise _refuse(error)
@@ -493,8 +514,8 @@ READ_FILE_SCHEMA = {
         "type": "object",
         "properties": {
             "path": {"type": "string", "description": f"Path to the file to read ({_PATH})"},
-            "offset": {"type": "integer", "description": "Line number to start reading from (1-indexed, default: 1)",
-                       "default": 1, "minimum": 1},
+            "offset": {"type": "integer", "description": "Line number to start reading from (1-indexed, default: 1); "
+                                                        "negative reads the last N lines", "default": 1},
             "limit": {"type": "integer", "description": "Maximum number of lines to read (default: 2000, max: 2000).",
                       "default": READ_LIMIT, "maximum": READ_LIMIT},
         },
@@ -537,22 +558,16 @@ PATCH_SCHEMA = {
                    "required": ["path", "old_string", "new_string"]},
 }
 
-_PATCH_V4A_DESCRIPTION = (
-    "Targeted find-and-replace edits in files in this phone's project folders. Matches exactly: old text "
-    "must appear in the file as written.\n\n"
-    "REPLACE MODE (mode='replace', default): find a unique string and replace it. "
-    "REQUIRED PARAMETERS: mode, path, old_string, new_string.\n"
-    "PATCH MODE (mode='patch'): apply V4A multi-file patches for bulk changes (Add File and Update File; "
-    "Delete File and Move File are not available on a phone yet). REQUIRED PARAMETERS: mode, patch."
+_PATCH_V4A_DESCRIPTION = PATCH_SCHEMA["description"] + (
+    " For multi-file or bulk edits, send only `patch` instead: a V4A patch that can update and add files "
+    "(Delete File and Move File are not available on a phone yet)."
 )
 
-_PATCH_V4A_PARAMS = {
-    "mode": {"type": "string", "enum": ["replace", "patch"], "default": "replace",
-             "description": "Edit mode. 'replace' (default): requires path + old_string + new_string. "
-                            "'patch': requires patch content only."},
-    "patch": {"type": "string", "description": "REQUIRED when mode='patch'. V4A format patch content. Format:\n"
-                                               "*** Begin Patch\n*** Update File: path/to/file\n@@ context hint @@\n"
-                                               " context line\n-removed line\n+added line\n*** End Patch"},
+_PATCH_V4A_PARAM = {
+    "type": "string",
+    "description": "V4A patch, sent instead of path, old_string and new_string. Format:\n*** Begin Patch\n"
+                   "*** Update File: path/to/file\n@@ context hint @@\n context line\n-removed line\n"
+                   "+added line\n*** End Patch",
 }
 
 
@@ -581,10 +596,8 @@ def patch_schema_overrides() -> dict:
 
     if not _is_openai_family_main():
         return {}
-    params = {"type": "object",
-              "properties": {"mode": _PATCH_V4A_PARAMS["mode"], **_PATCH_PROPERTIES,
-                             "patch": _PATCH_V4A_PARAMS["patch"]},
-              "required": ["mode"]}
+    # Nothing is required: either shape is a whole call (upstream v0.23.6 dropped the ``mode`` parameter).
+    params = {"type": "object", "properties": {**_PATCH_PROPERTIES, "patch": _PATCH_V4A_PARAM}}
     return {"description": _PATCH_V4A_DESCRIPTION, "parameters": params}
 
 

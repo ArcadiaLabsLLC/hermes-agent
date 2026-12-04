@@ -79,4 +79,5 @@ def test_launcher_settings_keeps_managed_python_for_explicit_profile(monkeypatch
     assert python == managed
     assert home == str(target)
     assert profile == "--profile alice"
-    assert cwd == str(caller)
+    # Upstream 1b903d5a3a (v0.23.6): another home's launcher runs from that home, not the caller's.
+    assert cwd == str(target)

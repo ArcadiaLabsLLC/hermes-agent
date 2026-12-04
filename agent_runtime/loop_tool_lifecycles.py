@@ -65,6 +65,7 @@ FILE_TOOLS = "tools.file_tools"
 COMPUTER_USE_TOOL = "tools.computer_use.tool"
 BROWSER_CLOUD = "browser.session_cloud"
 LOCAL_ENVIRONMENT = "terminal_backends.local"
+HOSTED_SCOPE = "terminal_backends.hosted_scope"
 LOCAL_TTS = "speech.synthesis.local"
 LOCAL_RUNTIME_CAPABILITIES = "hermes_cli.local_runtime.capabilities"
 GIT_COMMAND = "agent_runtime.git_cmd"
@@ -109,6 +110,10 @@ def _no_delegation_cap() -> int:
     return sys.maxsize
 
 
+def _no_hosted_scope() -> None:
+    return None
+
+
 def _not_managed(provider: Any = None, base_url: Any = None, *_args: Any, **_kwargs: Any) -> bool:
     return False
 
@@ -149,6 +154,10 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     COMPUTER_USE_TOOL: {"release_computer_use_session": _no_cleanup},
     BROWSER_CLOUD: {"is_headed_mode": _not_headed},
     LOCAL_ENVIRONMENT: _loud(LOCAL_ENVIRONMENT, "hermes_subprocess_env"),
+    # Upstream v0.23.6 keys the tool-definitions memo and the hosted tool refusal on
+    # ``terminal_backends.hosted_scope.hosted_scope()`` (tools.schemas, tools.context); a phone serves no
+    # hosted tenant, so it answers as a local install does: no hosted scope.
+    HOSTED_SCOPE: {"hosted_scope": _no_hosted_scope},
     LOCAL_TTS: {"_LOCAL_TTS_MODEL_CACHES": types.MappingProxyType({}),
                 **_loud(LOCAL_TTS, "_generate_kittentts", "_generate_neutts", "_generate_piper_tts",
                         "_load_kittentts_model_for_config", "_load_piper_voice_for_config")},
@@ -179,6 +188,7 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
 #: package's spec does not run its ``__init__`` (``hermes_cli.local_runtime``'s imports the whole runtime).
 _PRESENCE: dict[str, str] = {
     LOCAL_ENVIRONMENT: "terminal_backends",
+    HOSTED_SCOPE: "terminal_backends",
     LOCAL_RUNTIME_CAPABILITIES: "hermes_cli.local_runtime",
     VAULT_BACKENDS_BASE: VAULT_BACKENDS,
     VAULT_UNLOCK: VAULT_BACKENDS,

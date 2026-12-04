@@ -123,7 +123,7 @@ def _send_on_one_db(monkeypatch, capsys, model, client_message_id="no_model_turn
 
 
 def _operator_rows(db, client_message_id="no_model_turn"):
-    return [row for rows in db.messages.values() for row in rows
+    return [row for row in db.all_messages()
             if row["role"] == "user" and row.get("platform_message_id") == client_message_id]
 
 

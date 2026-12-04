@@ -2,8 +2,9 @@
 
 Upstream keeps the rows inline in ``hermes_cli/web_server_oauth.py``. The derived tuple must equal
 upstream's field-for-field (``status_fn`` aside, which the fork attaches by id). ``_UPSTREAM_ROWS``
-is upstream's row set at v0.23.1 (which dropped the copilot-acp card and its
-``_copilot_acp_status``; the anthropic card is "Anthropic Account" since 2f14d5e6e4e); when a merge brings a row edit, this literal and ``OAUTH_FLOW_OVERRIDES``
+is upstream's row set at v0.23.6 (v0.23.1 dropped the copilot-acp card and its
+``_copilot_acp_status``; the anthropic card is "Anthropic Account" since 2f14d5e6e4e; the qwen-oauth
+card is the discontinued legacy login, saved through ``hermes model``, since #161244); when a merge brings a row edit, this literal and ``OAUTH_FLOW_OVERRIDES``
 move together.
 """
 from hermes_cli import web_server_oauth as oauth
@@ -13,8 +14,9 @@ _UPSTREAM_ROWS = (
      "cli_command": "hermes auth add nous", "docs_url": "https://portal.nousresearch.com"},
     {"id": "openai-codex", "name": "ChatGPT or Codex Subscription", "flow": "device_code",
      "cli_command": "hermes auth add openai-codex", "docs_url": "https://platform.openai.com/docs"},
-    {"id": "qwen-oauth", "name": "Qwen (via Qwen CLI)", "flow": "external",
-     "cli_command": "hermes auth add qwen-oauth", "docs_url": "https://github.com/QwenLM/qwen-code"},
+    {"id": "qwen-oauth", "name": "Qwen (legacy Qwen CLI login, discontinued)", "flow": "external",
+     "cli_command": "hermes model", "docs_url": "https://github.com/QwenLM/qwen-code",
+     "completion": "saved_model"},
     {"id": "minimax-oauth", "name": "MiniMax (OAuth)", "flow": "device_code",
      "cli_command": "hermes auth add minimax-oauth", "docs_url": "https://www.minimax.io"},
     {"id": "xai-oauth", "name": "xAI Grok OAuth (SuperGrok / Premium+)", "flow": "device_code",

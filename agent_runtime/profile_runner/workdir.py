@@ -79,7 +79,11 @@ def _agent_workdir(workdir: Path | None):
         current = {key: value for key, value in os.environ.items() if key.startswith("TERMINAL_")}
     from agent.runtime_cwd import reset_session_cwd, set_session_cwd
 
-    token = set_terminal_scope({**current, "TERMINAL_CWD": str(path)})
+    from hermes_constants import get_hermes_home
+
+    # The run's own profile's policy with its directory swapped in: inside a bound scope upstream (v0.23.6)
+    # takes a policy only from the agent that owns it, which is the profile this run is bound to.
+    token = set_terminal_scope({**current, "TERMINAL_CWD": str(path)}, profile_home=get_hermes_home())
     # The run's turn thread is the gateway's (one turn engine), which pins its session's cwd for the
     # turn; that pin outranks TERMINAL_CWD in ``resolve_agent_cwd``, so the run pins its own over it.
     cwd_token = set_session_cwd(str(path))

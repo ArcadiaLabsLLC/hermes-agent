@@ -110,12 +110,12 @@ def test_a_view_answers_while_a_receipt_commit_holds_the_write_lock(room):
 def test_task_rows_reads_each_turn_as_a_view(room, monkeypatch):
     """The room's view (``RoomState.task_rows``) folds the journal and leaves the stored receipt alone."""
 
-    monkeypatch.setattr(room_state.driver, "list_tasks", lambda db_path, room_id: [{
+    monkeypatch.setattr(room_state.driver, "list_tasks", lambda store, *, placement, room_id: [{
         **TASK, "status": "dispatched",
         "payload": {"target_member_id": "m1", "source_event_seq": 1}}])
     monkeypatch.setattr(room_state.policy, "task_round_index", lambda identity, limits: 0)
     state = room_state.RoomState.__new__(room_state.RoomState)
-    state.db_path = None
+    state.store, state.placement = None, room_state.PLACEMENT
     state.runs = SimpleNamespace(get=lambda run_id: {"run_id": run_id})
     state.limits = lambda run: None
     state.executions = SimpleNamespace(for_run=lambda run: room.execution)

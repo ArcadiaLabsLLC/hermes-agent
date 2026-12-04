@@ -110,7 +110,7 @@ def test_the_policy_base_and_the_driver_family_reach_the_wire_typed(engine, monk
     """D3 typed the policy refusal by SUBCLASS; the base and the hosted-room driver's
     ``DriverStateError`` family fell through to ``handler_failed`` with raw text."""
     from gateway.hosted_room_discussion import DiscussionPolicyError
-    from gateway.hosted_room_driver import LeaseHeldError, RoomUnavailableError
+    from persistence.gateway.hosted_rooms import LeaseHeldError, RoomUnavailableError
 
     error = {
         "policy_base": DiscussionPolicyError,

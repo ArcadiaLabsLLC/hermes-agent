@@ -30,7 +30,7 @@ _NODES = (
         'tests/gateway/test_session_client_env.py::test_configured_toolchain_names_a_local_client_omitted_never_leak_from_the_daemon',
         'tests/gateway/test_session_client_env.py::test_host_values_apply_only_over_a_gateway_proven_local_attach',
         'tests/gateway/test_session_policy_remote_cwd.py::test_terminal_cwd_follows_the_backend[terminal2-params2-expected2]',
-        'tests/tools/test_browser_profile_live_cdp.py::test_each_profile_drives_and_reaps_its_own_harness_daemon',
+        'tests/browser/test_browser_profile_live_cdp.py::test_each_profile_drives_and_reaps_its_own_harness_daemon',
         'tests/tools/test_browser_profile_scope_edges.py::test_a_served_profile_under_an_inherited_tmp_dir_nests_inside_it',
         'tests/tools/test_browser_profile_scope_edges.py::test_installed_harness_names_a_shared_dir_socket_bu_name_sock',
         'tests/tools/test_browser_profile_scope_edges.py::test_the_short_socket_dir_is_claimed_only_when_private_and_ours',

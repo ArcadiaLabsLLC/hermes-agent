@@ -32,7 +32,7 @@ def _cut_off_turn(*, tail: list[dict] | None = None) -> None:
 
     db = _db()
     try:
-        db.ensure_session(ROOT, source="persona_chat")
+        db.create_session(ROOT, source="persona_chat")
         db.append_message(ROOT, "user", "hello")
         db.append_message(ROOT, "assistant", "hi")
         db.append_message(ROOT, "user", CUT_OFF, platform_message_id="cm-cut")

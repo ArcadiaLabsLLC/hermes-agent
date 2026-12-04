@@ -18183,9 +18183,25 @@
           "required": false,
           "type": null
         },
+        "--isolated-auth": {
+          "action": "store_true",
+          "canonical": "--isolated-auth",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
         "--no-alias": {
           "action": "store_true",
           "canonical": "--no-alias",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "--no-credentials": {
+          "action": "store_true",
+          "canonical": "--no-credentials",
           "choices": null,
           "nargs": 0,
           "required": false,

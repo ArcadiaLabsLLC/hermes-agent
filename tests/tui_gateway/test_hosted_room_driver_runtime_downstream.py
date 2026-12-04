@@ -1,7 +1,8 @@
 """Fork-owned half of ``tests/tui_gateway/test_hosted_room_driver_runtime.py``.
 
 Fork tests of the hosted-room driver's stop settlement and per-task
-recovery-probe reconciliation. The ``db`` fixture is upstream's, imported by name.
+recovery-probe reconciliation. The ``db`` (the room) and ``store`` (the profile's store handle) fixtures
+are upstream's, imported by name; since v0.23.6 the driver calls take the store handle and its placement.
 """
 
 from __future__ import annotations
@@ -21,7 +22,10 @@ from tests.tui_gateway.test_hosted_room_driver_runtime import (  # upstream name
     _runtime,
     _wait_for,
     db,
+    store_fixture,  # noqa: F401 - the ``store`` fixture
 )
+
+P = "profile"
 
 
 @pytest.mark.parametrize(
@@ -30,6 +34,7 @@ from tests.tui_gateway.test_hosted_room_driver_runtime import (  # upstream name
 )
 def test_inactive_session_settles_stop_only_when_its_outcome_is_resolved(
     db: Path,
+    store,
     stop_unresolved: bool,
     expected: str,
 ):
@@ -40,11 +45,11 @@ def test_inactive_session_settles_stop_only_when_its_outcome_is_resolved(
     the same session without that field can.
     """
     identity = _identity()
-    _admit(db, identity)
+    _admit(store, identity)
     rpc = FakeSessionRPC(auto_complete=False)
-    runtime = _runtime(db, rpc)
+    runtime = _runtime(store, rpc)
     lease = state.acquire_lease(
-        db,
+        store, placement=P,
         room_id=ROOM_ID,
         gateway_id=BINDING.gateway_id,
         authority_epoch=BINDING.authority_epoch,
@@ -54,9 +59,10 @@ def test_inactive_session_settles_stop_only_when_its_outcome_is_resolved(
     )
     runtime._leases[ROOM_ID] = lease
     attempt = state.start_task(
-        db,
+        store,
         identity,
         lease,
+        placement=P,
         expected_cancel_generation=0,
         clock=time.time,
     )
@@ -71,8 +77,9 @@ def test_inactive_session_settles_stop_only_when_its_outcome_is_resolved(
 
     rpc.info = info
     state.begin_task_cancel(
-        db,
+        store,
         identity,
+        placement=P,
         cancel_id="cancel-unresolved",
         expected_cancel_generation=attempt.cancel_generation,
         clock=time.time,
@@ -81,11 +88,12 @@ def test_inactive_session_settles_stop_only_when_its_outcome_is_resolved(
     result = runtime.cancel(identity, cancel_id="cancel-unresolved")
 
     assert result["status"] == expected
-    assert state.get_task(db, identity)["status"] == expected
+    assert state.get_task(store, identity, placement=P)["status"] == expected
 
 
 def test_request_reconciliation_reopens_only_the_named_task_s_recovery_probe(
     db: Path,
+    store,
 ):
     """Fresh host evidence invalidates one exact negative observation.
 
@@ -96,7 +104,7 @@ def test_request_reconciliation_reopens_only_the_named_task_s_recovery_probe(
     identity = _identity()
     now = [100.0]
     old_lease = state.acquire_lease(
-        db,
+        store, placement=P,
         room_id=ROOM_ID,
         gateway_id=BINDING.gateway_id,
         authority_epoch=BINDING.authority_epoch,
@@ -104,18 +112,19 @@ def test_request_reconciliation_reopens_only_the_named_task_s_recovery_probe(
         ttl_seconds=1.0,
         clock=lambda: now[0],
     )
-    _admit(db, identity)
+    _admit(store, identity)
     state.start_task(
-        db,
+        store,
         identity,
         old_lease,
+        placement=P,
         expected_cancel_generation=0,
         clock=lambda: now[0],
     )
     rpc = FakeSessionRPC(auto_complete=False)
     rpc.add_session(active=False, task_id=identity.task_id)
     now[0] += 2.0
-    runtime = _runtime(db, rpc, clock=lambda: now[0])
+    runtime = _runtime(store, rpc, clock=lambda: now[0])
 
     runtime.start()
     try:
@@ -135,4 +144,4 @@ def test_request_reconciliation_reopens_only_the_named_task_s_recovery_probe(
     finally:
         assert runtime.stop(timeout=5.0)
 
-    assert state.get_task(db, identity)["status"] == "indeterminate"
+    assert state.get_task(store, identity, placement=P)["status"] == "indeterminate"

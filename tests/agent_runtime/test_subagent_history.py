@@ -8,8 +8,9 @@ from types import SimpleNamespace
 import pytest
 
 from hermes_state import SessionDB
+from agent_runtime._upstream_doors import session_store_path
 from agent.subagents import background as ad
-from tools.delegate_tool_child_run import _build_result_entry, _SchemaOutcome
+from agent.subagents.child_run import _build_result_entry, _SchemaOutcome
 from tests.waiting import wait_until
 from agent_runtime.subagents.model import Refusal, SubagentError
 from agent_runtime.subagents.history import inspect_history
@@ -146,7 +147,7 @@ def test_changed_result_or_owner_during_read_refuses(stored):
     message_id = store_result(db, "parent")
     roster = history_call(home, db)
     params = {"expected_generation": roster["generation"], "history_ref": roster["results"][0]["history_ref"]}
-    with sqlite3.connect(db.db_path) as conn:
+    with sqlite3.connect(session_store_path(db)) as conn:
         conn.execute("UPDATE messages SET content=? WHERE id=?", (json.dumps(native_result("changed")), message_id))
     with pytest.raises(SubagentError, match="stale"):
         history_call(home, db, "result", params)
@@ -162,7 +163,7 @@ def test_operator_history_uses_the_existing_console_owner(request, tmp_path):
     params = target(placement["persona_instance_id"])
     with closing(default_persona_session_db()) as db:
         store_result(db, params["session_id"])
-        saved_tree(Path(db.db_path).parent, params["session_id"])
+        saved_tree(session_store_path(db).parent, params["session_id"])
     reply = inspect("subagents.history", params)
     assert "result" in reply, reply
     roster = reply["result"]
@@ -233,7 +234,7 @@ def test_native_completion_process_facts_and_bounded_content(stored):
 def test_history_source_failure_is_not_an_empty_success(stored):
     home, db = stored
     saved_tree(home)
-    with sqlite3.connect(db.db_path) as conn:
+    with sqlite3.connect(session_store_path(db)) as conn:
         conn.execute("ALTER TABLE messages RENAME TO unreadable_messages")
     reply = history_call(home, db)
     assert not reply["results_available"] and reply["trees_available"]

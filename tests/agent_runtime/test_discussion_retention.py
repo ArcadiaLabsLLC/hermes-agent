@@ -52,7 +52,7 @@ def test_start_takes_no_retention_claim_and_end_takes_exactly_one(engine):
 
     assert _pins(service.db_path) == {run["run_id"]}
     # And the claim it took is load-bearing: End is not Delete history.
-    hosted_rooms.prune_disbanded_rooms(service.db_path, now=time.time() + 365 * 86400)
+    hosted_rooms.prune_disbanded_rooms(service.store, placement=service.state.placement, now=time.time() + 365 * 86400)
     view = service.view("ws", run["run_id"])
     assert [e for e in view["log"]["events"] if e["kind"] == "message.member"]
     assert view["run"]["error"] is None

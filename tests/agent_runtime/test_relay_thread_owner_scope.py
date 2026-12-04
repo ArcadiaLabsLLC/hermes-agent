@@ -10,6 +10,8 @@ dispatching chat's owner. Another account's scope is still refused.
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import ReplaceSessionConfig
+from agent_runtime._upstream_doors import session_store
 from argparse import Namespace
 
 import pytest
@@ -59,7 +61,8 @@ def test_another_account_is_still_refused_the_relay_thread(db):
 
 def test_a_sender_on_another_chat_head_is_read_there(db, tmp_path, monkeypatch):
     # The target's head lacks the sender's row: the owner is read on the sender's own head.
-    target_db = SessionDB(tmp_path / "target.db")
+    (tmp_path / "target").mkdir()
+    target_db = SessionDB(tmp_path / "target" / "state.db")
     monkeypatch.setattr(
         "agent_runtime.chat_session_scope.open_chat_session_db", lambda scope, *, access: db,
     )
@@ -85,7 +88,7 @@ def test_a_relayed_thread_names_who_sent_it(db, monkeypatch):
 
     meta = json.loads(db.get_session(SENDER_ROOT)["model_config"] or "{}")
     meta["persona_instance_id"] = "personainst_base_agent_1"
-    db.update_session_meta(SENDER_ROOT, json.dumps(meta, sort_keys=True))
+    session_store(db).sessions.replace_session_config(SENDER_ROOT, ReplaceSessionConfig(model_config=meta))
     monkeypatch.setattr(history_rows, "persona_instance_display_name",
                         lambda instance: {"personainst_base_agent_1": "Base"}.get(instance, ""))
 

@@ -133,6 +133,11 @@ FACADE_TABLES = {
 FACADES_NOT_READ = {
     "hermes_cli.main": "the old updaters' frozen surface: only an installed updater reads it, from outside "
                        "the bundle, and importing hermes_cli.main to read the table loads the whole CLI",
+    "persistence.sqlite": "upstream v0.23.6's backend facade has no name table: every public name is defined in "
+                          "persistence.sqlite._backend, and the first access imports every PUBLIC module under "
+                          "the package by a directory scan the walk cannot follow; a profile switches off only "
+                          "private persistence.sqlite modules (bundled-phone: admin._lost_and_found), which "
+                          "the scan skips",
 }
 
 

@@ -366,6 +366,16 @@ class TelegramUpstreamAdapterTransport(UpstreamAdapterTransport):
 
         return InlineKeyboardMarkup([[InlineKeyboardButton(b.label, callback_data=b.data)] for b in buttons or ()])
 
+    def typing(self, chat: str, thread: str | None = None) -> None:
+        """The bridge's own typing action, on the ``Bot`` like the cards. The lane builds the adapter with
+        ``typing_indicator: false`` to keep upstream's refresh loop off, and since v0.23.6 upstream's
+        ``send_typing`` honours that switch too (#40885), so going through it would show none at all."""
+        try:
+            self._call(self.adapter._bot.send_chat_action(
+                chat_id=int(chat), action="typing", message_thread_id=int(thread) if thread is not None else None))
+        except Exception:
+            logger.debug("typing indicator failed", exc_info=True)
+
     def send_card(self, chat: str, text: str, buttons: Sequence[Button], thread: str | None = None) -> MessageRef:
         sent = self._call(self.adapter._bot.send_message(
             chat_id=int(chat), text=text[:4096], reply_markup=self._keyboard(buttons),

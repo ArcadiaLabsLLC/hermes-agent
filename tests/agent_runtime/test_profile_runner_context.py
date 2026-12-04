@@ -10,10 +10,15 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import pytest
+
 from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
 from tests.agent_runtime.test_profile_runner import FakeAgent
 
 
+# HERMES_HOME is the relative ``before_home``: whatever reads the ambient home resolves it against the
+# cwd, so the cwd is a temp dir and nothing lands in the checkout.
+@pytest.mark.usefixtures("authority_cwd_in_tmp")
 def test_runner_binds_the_profile_in_context_and_leaves_the_process_env_alone(tmp_path, monkeypatch):
     profile_home = tmp_path / "profiles" / "pm"
     (profile_home / "home").mkdir(parents=True)

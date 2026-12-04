@@ -1,17 +1,18 @@
-"""Exact-execution controls use the native session and real SessionDB receipts."""
+"""Exact-execution controls use the native session and real store receipts."""
 from contextlib import nullcontext
 import threading
 
 import pytest
 
-from hermes_state import SessionDB
+from persistence_assembly import open_persistence, profile_scope
 from tui_gateway import server
 from agent_runtime.gateway import session_execution as execution
 
 
 @pytest.fixture
 def owner(tmp_path, monkeypatch):
-    db = SessionDB(tmp_path / "state.db")
+    # The handle ``server._session_db`` yields in production (``_get_db`` / a profile's open_persistence).
+    db = open_persistence(profile_scope(home=tmp_path), eager=True)
     session = {"session_key": "stored", "history_lock": threading.RLock(), "running": True}
     monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(db))
     yield session, db
@@ -188,7 +189,7 @@ def test_unwritable_rejection_receipt_remains_uncertain(owner, monkeypatch):
     monkeypatch.setattr(server, "_release_active_session_slot", lambda _: None)
     def unavailable(*args):
         raise OSError("isolated storage fault")
-    monkeypatch.setattr(db, "update_meta", unavailable)
+    monkeypatch.setattr(execution, "update_meta", unavailable)
     assert server._persist_session_row_for_submit("rpc", session, "hello")["error"]["code"] == 5072
     assert not session["running"]
     session.pop("native_execution")

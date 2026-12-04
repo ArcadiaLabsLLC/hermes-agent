@@ -13,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+from agent.agent_init_session import stand_in_interface
 from agent.conversation_loop import _restore_or_build_system_prompt
 from agent_runtime import operator_gateway_turn
 from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
@@ -38,6 +39,7 @@ def _agent(db: SessionDB, session_id: str) -> MagicMock:
     agent.session_id = session_id
     agent.model, agent.provider, agent.platform = "test-model", "openrouter", "desktop"
     agent._session_db = db
+    agent.persistence = stand_in_interface(db)  # AIAgent init's own derivation from a SessionDB
     agent._use_prompt_caching = False
     agent._persist_disabled = False
     agent._build_system_prompt = MagicMock(return_value=BUILT)

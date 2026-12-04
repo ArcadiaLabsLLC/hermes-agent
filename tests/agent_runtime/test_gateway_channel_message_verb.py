@@ -57,8 +57,11 @@ def _send(caller: RpcCaller, *, channel_key: str, text: str = "hello", turn: str
 
 
 def _meta(session_id: str) -> dict:
+    from agent_runtime._upstream_doors import session_store
+
     with closing(default_persona_session_db()) as db:
-        return {key: db.get_session_model_config_value(session_id, key) for key in ("channel_source", "channel_key")}
+        sessions = session_store(db).sessions
+        return {key: sessions.get_model_config_value(session_id, key) for key in ("channel_source", "channel_key")}
 
 
 def test_one_channel_key_lands_in_one_session_and_a_second_key_opens_a_second(placed_agent):

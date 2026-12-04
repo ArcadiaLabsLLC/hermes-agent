@@ -26,6 +26,7 @@ serve's LANES carry is a different question and lives in
 
 from __future__ import annotations
 
+from agent_runtime._upstream_doors import session_store
 import argparse
 import json
 
@@ -327,8 +328,8 @@ def test_a_titled_new_session_is_titled_by_the_mint(placed_agent):
 
     session_db = default_persona_session_db()
     try:
-        assert session_db.get_session_title(titled["session_id"]) == "status · cpu_hot · #1"
-        assert session_db.get_session_title(other["session_id"]) == "status · disk_full · #2"
+        assert session_store(session_db).sessions.get_title(titled["session_id"]) == "status · cpu_hot · #1"
+        assert session_store(session_db).sessions.get_title(other["session_id"]) == "status · disk_full · #2"
     finally:
         getattr(session_db, "close", lambda: None)()
 

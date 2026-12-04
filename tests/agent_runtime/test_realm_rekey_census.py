@@ -5,6 +5,7 @@ The realm is seeded through the real stores, published to a bare team repository
 ``runtime.realm.revoked``, edited and synced while local (a re-key test without a sync run made while local
 proved nothing for lane hm-leftrealm), then re-keyed. The census reads every file name and every file's content
 under the store root. Killing mutations are named per test."""
+from agent_runtime._upstream_doors import session_db_read_all
 import inspect
 import json
 import shutil
@@ -112,7 +113,7 @@ def _seat_two_agents(workspace_id: str, realm_id: str) -> None:
 def _session_ids() -> set[str]:
     db = default_persona_session_db()
     try:
-        return {row[0] for row in db._conn.execute("SELECT id FROM sessions").fetchall()}
+        return {row[0] for row in session_db_read_all(db, "SELECT id FROM sessions")}
     finally:
         db.close()
 

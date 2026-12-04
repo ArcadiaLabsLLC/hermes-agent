@@ -139,6 +139,14 @@ def _seed_delegation_db(home, rows) -> None:
     conn.close()
 
 
+def _delegation_store_path():
+    """The file the delegation ledger writes: its store scope, resolved the way the writer resolves it."""
+    from agent.subagents.background import _scope
+    from persistence_assembly import store_location
+
+    return store_location(_scope())
+
+
 def _rows_of_kind(payload, kind):
     return [row for row in payload["rows"] if row["kind"] == kind]
 
@@ -155,13 +163,12 @@ def test_the_writers_and_the_reader_resolve_the_same_directory(real_home):
     """Under the launcher's own layout: HERMES_HOME=profile, HEAD_HOME=base."""
 
     from terminal_backends import process_registry
-    from agent.subagents.background import _db_path
 
     profile, head = real_home
     paths = running_work_store_paths()
 
     assert process_registry.checkpoint_path() == paths[0]
-    assert _db_path() == paths[-1]
+    assert _delegation_store_path() == paths[-1]
     from tools import mcp_job_wake
     assert mcp_job_wake._checkpoint_path() == str(paths[1])
     # ...and that shared directory is the operator's head, not the profile the
@@ -200,7 +207,6 @@ def test_with_no_explicit_head_both_sides_fall_back_to_the_ambient_home(
     """Gateway / TUI / plain CLI set no head — behaviour must be unchanged."""
 
     from terminal_backends import process_registry
-    from agent.subagents.background import _db_path
 
     ambient = tmp_path / "ambient"
     ambient.mkdir()
@@ -208,7 +214,7 @@ def test_with_no_explicit_head_both_sides_fall_back_to_the_ambient_home(
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
 
     assert process_registry.checkpoint_path() == ambient / "processes.json"
-    assert _db_path() == ambient / "state.db"
+    assert _delegation_store_path() == ambient / "state.db"
     assert running_work_store_paths() == (
         ambient / "processes.json",
         ambient / "mcp_jobs.json",
@@ -973,11 +979,12 @@ def test_a_read_only_question_does_not_run_delegation_recovery(tmp_path):
     # explicit path (no home resolution involved — a recorded head-home
     # contextvar in this long-lived test process must not be able to divert
     # the seed away from the home the subprocess will resolve).
-    from agent.subagents import background as ad
+    from persistence_assembly import open_persistence, profile_scope
 
+    with open_persistence(profile_scope(home=cold_home), eager=True):
+        pass  # the production store, schema included, created by its own door
     conn = sqlite3.connect(cold_home / "state.db")
     try:
-        ad._initialize_schema(conn)
         with conn:
             conn.execute(
                 """INSERT INTO async_delegations

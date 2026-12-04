@@ -1,4 +1,4 @@
-"""Fork half of ``tests/tools/test_execution_flag_detection.py``'s real-binary grammar pin (PR #121226).
+"""Fork half of ``tests/approval/test_execution_flag_detection.py``'s real-binary grammar pin (PR #121226).
 
 Upstream's test runs the bare name, which on Windows CreateProcess resolves from System32 FIRST
 (``sort`` ran ``C:\\Windows\\System32\\sort.exe``, a namesake with another grammar) while its skip guard

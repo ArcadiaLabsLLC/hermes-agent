@@ -5,8 +5,10 @@ import json
 
 import pytest
 
+from agent_runtime._upstream_doors import session_db_execute_write, session_store_holder
 from agent_runtime.persona_chat_history import content
 from hermes_state import SessionDB
+from persistence.sqlite.conversation._store.messages import _clone_message_rows
 
 IDS = ("call-a", "call-h", "call-b", "call-dup", "call-r", "missing", "call with space")
 
@@ -28,13 +30,15 @@ def _lineage(db):
     db.append_message("root", "assistant", None, tool_calls=_calls("call-r"))
     rewound = db.append_message("root", "tool", "rewound result", tool_call_id="call-r", tool_name="inspect")
 
+    holder = session_store_holder(db)
+
     def archive(conn):
         # A compaction generation: the protected tail is cloned live, the originals archived.
-        db._clone_message_rows(conn, [first, second])
+        _clone_message_rows(holder, conn, [first, second])
         conn.execute("UPDATE messages SET active = 0, compacted = 1 WHERE id IN (?, ?)", (first, second))
         conn.execute("UPDATE messages SET active = 0, compacted = 0 WHERE id = ?", (rewound,))
 
-    db._execute_write(archive)
+    session_db_execute_write(db, archive)
     db.end_session("root", "compression")
     db.create_session("tip", source="tui", parent_session_id="root")
     db.append_message("tip", "assistant", None, tool_calls=_calls("call-b") + _calls("call-dup"))

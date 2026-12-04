@@ -32,6 +32,7 @@ _BODIES = (
     "Ab3dE5gH7jK9mN1pQ3sT5vX7zB9dF1hJ3kL5",
     "AB3DE5GH7JK9MN1P",
     "12345-Ab3dE5gH7jK9mN1pQ3sT5vX7z",
+    "Ab3dE5gH7jK9mN1pQ3sT5vX7zB9dF1hJ3kL5nP7rS9",  # v0.23.6's Gemini ``AQ.`` keys take a 40+ body
 )
 
 
@@ -45,7 +46,7 @@ def _prefix_samples() -> list[str]:
         # ``\\.`` for a dot: ``xox[baprs]-`` gives ``xoxb-``, ``xapp-\\d+-`` ``xapp-1-``.
         spelled = re.sub(r"\[\\?(.)[^\]]*\](?![{*+?])", r"\1", pattern)
         spelled = spelled.replace("\\d+", "1").replace("\\.", ".")
-        prefix = re.match(r"[A-Za-z0-9_.\-]*", spelled).group(0)
+        prefix = re.match(r"[A-Za-z0-9_./\-]*", spelled).group(0)  # ``/``: v0.23.6's ``1//0`` refresh tokens
         sample = next(
             (prefix + body for body in _BODIES if re.fullmatch(pattern, prefix + body)), None
         )

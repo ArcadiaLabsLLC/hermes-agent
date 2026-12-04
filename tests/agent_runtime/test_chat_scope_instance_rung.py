@@ -348,7 +348,7 @@ def _mint_transcript(runtime_root, home_key: str = "head_home") -> None:
     from hermes_state import SessionDB
 
     db = SessionDB(db_path=runtime_root[home_key] / "state.db")
-    db.ensure_session(SESSION_ID, source=PERSONA_CHAT_SESSION_SOURCE)
+    db.create_session(SESSION_ID, source=PERSONA_CHAT_SESSION_SOURCE)
     db.append_message(SESSION_ID, "user", "where is my background task update?")
     db.append_message(SESSION_ID, "assistant", "it completed; here is the summary")
 

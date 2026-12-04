@@ -19,11 +19,15 @@ _LIVE_TASKS = frozenset({"queued", "running", "stopping", "indeterminate"})
 _TERMINAL = frozenset({"settled", "failed", "cancelled", "deferred"})
 #: The ended run's error while its room is still live: the start-up sweep's mark.
 DISBAND_DEFERRED = "room_disband_deferred"
+#: The hosted-room file a discussion's room lives in: the profile's own ``state.db``, beside the run tables.
+PLACEMENT = "profile"
 
 
 class RoomState:
-    def __init__(self, db_path, install_id, runs, attempts, executions, checkpoints):
-        self.db_path, self.install_id = db_path, install_id
+    def __init__(self, store, install_id, runs, attempts, executions, checkpoints):
+        """``store`` is the profile's store handle; the room, its log and its driver tasks are read and written
+        through it at :data:`PLACEMENT`."""
+        self.store, self.placement, self.install_id = store, PLACEMENT, install_id
         self.runs, self.attempts, self.executions = runs, attempts, executions
         self.checkpoints = checkpoints
 
@@ -32,7 +36,7 @@ class RoomState:
         return [{k: m[k] for k in ("member_id", "profile", "handle", "display_name")} for m in members]
 
     def room(self, run: Mapping[str, Any], *, include_ended: bool = False) -> dict[str, Any]:
-        room = rooms.room_state(self.db_path, room_id=run["run_id"], include_disbanded=include_ended)
+        room = rooms.room_state(self.store, placement=self.placement, room_id=run["run_id"], include_disbanded=include_ended)
         if room["authority_gateway_id"] != self.install_id or room["authority_epoch"] != 1:
             raise DiscussionError("authority_changed")
         # Historical catalog is monotonic; active membership is independent.
@@ -64,7 +68,7 @@ class RoomState:
     def initialize(self, run: Mapping[str, Any]) -> None:
         members = self.runs.members(run["run_id"])
         self.executions.for_run(run).initialize(run, members)
-        rooms.create_room(self.db_path, room_id=run["run_id"],
+        rooms.create_room(self.store, placement=self.placement, room_id=run["run_id"],
             name=execution_spec(run).name[:200], members=self.roster(members),
             authority_gateway_id=self.install_id)
         # Pin only on End; live rooms are not retention candidates.
@@ -75,7 +79,7 @@ class RoomState:
     def publish(self, run: Mapping[str, Any], room: Mapping[str, Any]) -> None:
         rid = run["run_id"]
         self.checkpoints.snapshot(room_id=rid, latest_seq=room["latest_seq"])
-        for task in driver.list_tasks(self.db_path, room_id=rid):
+        for task in driver.list_tasks(self.store, placement=self.placement, room_id=rid):
             status, generation = task["status"], task["execution_generation"]
             if status not in _TERMINAL or self.checkpoints.publication_exists(
                     room_id=rid, task_id=task["identity"].task_id, status=status, execution_generation=generation):
@@ -85,7 +89,7 @@ class RoomState:
                 result=task.get("result"), execution_generation=generation if status == "deferred" else None,
                 **self.policy_args(run))
             for event in publication.events:
-                rooms.append_event(self.db_path, **event.append_kwargs(rid))
+                rooms.append_event(self.store, placement=self.placement, **event.append_kwargs(rid))
         self.checkpoints.snapshot(room_id=rid, latest_seq=self.room(run)["latest_seq"])
 
     def unresolved(self, run_id: str, member_id: str | None = None) -> bool:
@@ -93,7 +97,7 @@ class RoomState:
         # rows after an explicitly approved retry; they cannot lock a new run.
         execution = self.executions.for_run(self.runs.get(run_id))
         attempts = None
-        for task in driver.list_tasks(self.db_path, room_id=run_id):
+        for task in driver.list_tasks(self.store, placement=self.placement, room_id=run_id):
             if member_id is not None and task["payload"]["target_member_id"] != member_id:
                 continue
             if task["status"] in _LIVE_TASKS:
@@ -105,7 +109,7 @@ class RoomState:
 
     def append_user(self, run: Mapping[str, Any], key: str, message: str, *, actor_id: str,
                      response: Mapping[str, Any] | None = None) -> None:
-        rooms.append_event(self.db_path, room_id=run["run_id"], event_id="user:" + digest({"key": key})[:40],
+        rooms.append_event(self.store, placement=self.placement, room_id=run["run_id"], event_id="user:" + digest({"key": key})[:40],
             kind="message.user", actor={"kind": "user", "id": actor_id},
             payload={"text": message, "thread_id": "discussion",
                      **({"response": response} if response is not None else {})},
@@ -114,7 +118,7 @@ class RoomState:
     def retain(self, run_id: str) -> str | None:
         """Retain Ended history; a full retention budget must not prevent End."""
         try:
-            pins.pin_room_history(self.db_path, room_id=run_id,
+            pins.pin_room_history(self.store, placement=self.placement, room_id=run_id,
                 expected_gateway_id=self.install_id, expected_epoch=1)
             return None
         except rooms.HostedRoomError as exc:
@@ -125,7 +129,7 @@ class RoomState:
     def release(self, run_id: str) -> None:
         """Drop a retention claim that no longer has a disbanded room behind it."""
         try:
-            pins.unpin_room_history(self.db_path, room_id=run_id,
+            pins.unpin_room_history(self.store, placement=self.placement, room_id=run_id,
                 expected_gateway_id=self.install_id, expected_epoch=1)
         except rooms.HostedRoomError:
             logger.warning("Discussion retention release deferred: %s", run_id)
@@ -139,7 +143,7 @@ class RoomState:
                 self.publish(run, room)
                 refusal = self.retain(rid)
                 try:
-                    rooms.disband_room(self.db_path, room_id=rid,
+                    rooms.disband_room(self.store, placement=self.placement, room_id=rid,
                         expected_gateway_id=self.install_id, expected_epoch=1)
                 except Exception as exc:
                     if refusal is None:
@@ -163,11 +167,11 @@ class RoomState:
                 self.runs.replace_error(run["run_id"], DISBAND_DEFERRED, self.finalize_room(run))
             except Exception:
                 logger.warning("Discussion deferred disband still held: %s", run["run_id"], exc_info=True)
-        for rid in pins.live_room_pins(self.db_path):
+        for rid in pins.live_room_pins(self.store, placement=self.placement):
             self.release(rid)
 
     def task(self, run_id: str, task_id: str, generation: int) -> dict[str, Any]:
-        task = next((t for t in driver.list_tasks(self.db_path, room_id=run_id) if t["identity"].task_id == task_id), None)
+        task = next((t for t in driver.list_tasks(self.store, placement=self.placement, room_id=run_id) if t["identity"].task_id == task_id), None)
         if task is None:
             raise DiscussionError("task_not_found")
         if task["execution_generation"] != generation:
@@ -188,7 +192,7 @@ class RoomState:
             if since_seq <= chunk_count(imported["source"]) + 1:
                 limit = min(limit, 3)
         try:
-            page = rooms.read_events(self.db_path, room_id=run_id, since_seq=since_seq, limit=limit, include_disbanded=True)
+            page = rooms.read_events(self.store, placement=self.placement, room_id=run_id, since_seq=since_seq, limit=limit, include_disbanded=True)
             room_error = None
         except rooms.RoomNotFoundError:
             page = {"events": [], "cursor": 0, "latest_seq": 0, "has_more": False}
@@ -203,7 +207,7 @@ class RoomState:
         limits = self.limits(run)
         execution = self.executions.for_run(run)
         attempts = execution.attempt_rows(run_id)
-        for task in driver.list_tasks(self.db_path, room_id=run_id):
+        for task in driver.list_tasks(self.store, placement=self.placement, room_id=run_id):
             row = execution.row(run_id, task, attempts, record=False)  # a view folds, never writes
             tasks.append({"task_id": task["identity"].task_id, "member_id": task["payload"]["target_member_id"],
                 "round_index": policy.task_round_index(task["identity"], limits=limits),

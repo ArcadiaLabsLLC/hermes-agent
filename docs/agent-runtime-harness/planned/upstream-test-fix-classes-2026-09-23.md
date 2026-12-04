@@ -196,7 +196,7 @@ Also not lifted as classes: a state-leak class (sys.modules restore, AWS scrub, 
 | `tests/tools/test_local_env_blocklist.py` | - | R3 | posix_path_arm/windows_path_arm fake _IS_WINDOWS + os.pathsep |
 | `tests/tools/test_local_env_cwd_recovery.py` | D | - |  |
 | `tests/tools/test_local_env_relative_cwd.py` | E | - |  |
-| `tests/tools/test_local_interrupt_cleanup.py` | - | R1 | Windows arm asserts the fork's _kill_process; red on upstream |
+| `tests/terminal_backends/test_local_interrupt_cleanup.py` | - | R1 | Windows arm asserts the fork's _kill_process; red on upstream |
 | `tests/tools/test_local_shell_init.py` | - | R3 | fakes _IS_WINDOWS; HOME part alone stays red |
 | `tests/tools/test_local_tempdir.py` | - | R6 | gone upstream (and R3) |
 | `tests/tools/test_mcp_tool.py` | G | - |  |

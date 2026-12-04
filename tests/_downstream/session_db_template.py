@@ -7,7 +7,7 @@ not exist runs the whole schema and FTS script: about a hundred autocommitted st
 (CPU, ``synchronous=OFF``): 87-110 ms per fresh store against 24 ms for a seeded one; 100
 autocommitted DDL statements cost 105 ms of CPU, the same 100 in one transaction 6 ms. Under
 the bundled gate's load that was the bulk of the 2026-10-17 features run's setup
-(``test_hermes_state.py`` 234 s setup, ``test_session_api.py`` 216 s).
+(the then-``hermes_state`` suite's 234 s setup, ``test_session_api.py`` 216 s).
 
 What this does: the first time a WRITER open meets a path that does not exist, the REAL
 ``StoreHolder`` builds a template once (one open, as a fresh store gets) and the template is
@@ -52,6 +52,12 @@ FRESH_SCHEMA_FILES = frozenset(
     {
         # asserts the fresh open's FTS bootstrap marks the store stale when admission is refused
         "tests/persistence_sqlite/core/test_fts_fresh_bootstrap_admission.py",
+        # v0.23.6: records which database files the ledger's schema reconcile ran on; a seeded store
+        # is reconciled in the template's file, not the test's own state.db
+        "tests/persistence_sqlite/authority/test_ledger_schema_reconciled_once_per_file.py",
+        # v0.23.6: counts the state.db connections one ledger writer open makes (exactly one); a
+        # seeded store adds the template's own build connection
+        "tests/agent/subagents/test_async_delegation_fd_leak.py",
     }
 )
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from agent_runtime._upstream_doors import session_store
 import json
 import time
 
@@ -86,7 +87,8 @@ def test_05_mint_different_keys_create_different_roots(isolate_agent_runtime_roo
     one = mint_chat_root(instance_store=store, session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="one", title="Dev chat")
     two = mint_chat_root(instance_store=store, session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="two", title="Dev chat")
     assert one.session_id != two.session_id
-    assert db.get_session_title(one.session_id) != db.get_session_title(two.session_id)
+    titles = session_store(db).sessions
+    assert titles.get_title(one.session_id) != titles.get_title(two.session_id)
 
 
 def _mint_receipt_path(key):

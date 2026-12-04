@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from agent.interrupt_control import InterruptControlMixin
 from agent.agent_runtime_helpers import apply_pending_steer_to_tool_results
-from tools.process_registry_notifications import TimelineNotification
+from agent.completion_notices.rendering import TimelineNotification
 from agent_runtime.native_persistence import project_native_message
 
 
@@ -101,6 +101,7 @@ def test_separate_pre_api_drains_preserve_arrival_order():
 
 
 def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, isolate_agent_runtime_root):
+    from agent.agent_init_session import stand_in_interface
     from agent.session_persistence import SessionPersistenceMixin
     from agent_runtime.mission_chat_steer import start_active_mission_chat_turn, submit_mission_chat_steer
     from agent_runtime.persona_chat_history.curation import _safe_curated_messages
@@ -117,6 +118,8 @@ def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, iso
         agent = NativeAgent()
         agent.session_id = "chat"
         agent._session_db = db
+        # AIAgent init's own derivation: an agent handed a SessionDB writes through the handle it holds.
+        agent.persistence = stand_in_interface(db)
         agent._session_db_created = True
         agent._last_flushed_db_idx = 0
         agent._persona_chat_root_session_id = "chat"

@@ -281,8 +281,6 @@ tests/tools/test_kanban_complete_parents_tool.py · unused: kanban (ADR 0015) ·
 tests/tools/test_kanban_persisted_identity.py · unused: kanban (ADR 0015) · e6899c8090
 tests/tools/test_kanban_redaction.py · unused: kanban (ADR 0015) · e6899c8090
 # unused: messaging platform adapters
-tests/gateway/test_dingtalk.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_dingtalk_reconnect_circuit_breaker.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_discord_admission_thread_exemption.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_discord_allow_bots_yaml_config.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_discord_allowed_mentions.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
@@ -330,16 +328,6 @@ tests/gateway/test_discord_view_base_parity.py · unused: messaging platform ada
 tests/gateway/test_discord_voice_mixer.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_discord_voice_rekey.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_discord_voice_role_grant.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_channel_prompts.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_comment.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_comment_rules.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_group_policy_surfacing.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_lazy_import.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_meeting_invite.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_onboard.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_sdk_executor.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_voice_message_type.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_feishu_ws_multiplex_isolation.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_matrix_approval_reaction_fail_closed.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_matrix_crypto_store_per_profile.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_matrix_deps_rebind.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
@@ -356,8 +344,6 @@ tests/gateway/test_matrix_plugin_setup.py · unused: messaging platform adapters
 tests/gateway/test_matrix_project_context_isolation.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_matrix_send_voice_dispatch.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_matrix_voice.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_qqbot_update_prompt_key.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_setup_feishu.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_signal_format.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_signal_rate_limit.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_slack_api_human_senders.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
@@ -440,12 +426,6 @@ tests/gateway/test_telegram_video_metadata.py · unused: messaging platform adap
 tests/gateway/test_telegram_voice_caption_markdown.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_telegram_voice_duration.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_telegram_webhook_secret.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_wecom_callback.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_wecom_double_send.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_wecom_per_turn.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_wecom_stream_dup_fix.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_weixin_typing.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/gateway/test_weixin_voice_warning_policy.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_whatsapp_allowlist_lid_resolution.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_whatsapp_bridge_dir_resolution.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_whatsapp_bridge_pidfile.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
@@ -462,7 +442,6 @@ tests/gateway/test_whatsapp_reply_prefix.py · unused: messaging platform adapte
 tests/gateway/test_whatsapp_stale_bridge.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_whatsapp_text_batching.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/gateway/test_whatsapp_to_jid.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/hermes_cli/test_dingtalk_auth.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/hermes_cli/test_telegram_managed_bot.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/hermes_cli/test_whatsapp_cloud_setup.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/plugins/platforms/matrix/test_blank_config_env_fallback.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
@@ -473,7 +452,6 @@ tests/plugins/platforms/telegram/test_notification_kwargs.py · unused: messagin
 tests/plugins/test_discord_runtime_failure.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/plugins/test_telegram_polling_progress_ptb.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/tools/test_discord_send_message_caption.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
-tests/tools/test_send_message_slack.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 tests/tools/test_whatsapp_send_message_media.py · unused: messaging platform adapters (ADR 0015) · e6899c8090
 
 # unused: upstream's Docker image (owner 2026-10-17, ADR 0015)
@@ -516,7 +494,6 @@ tests/ci/test_desktop_release_tag_admission.py · unused: desktop/Electron app a
 tests/ci/test_desktop_store_eligibility.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/ci/test_protected_canary_publication.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/ci/test_stable_release_commit_threading.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/ci/test_tag_builds_summary.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/ci/test_update_ci_routing.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/ci/test_update_transitive_routing.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/cron/test_cron_relay_dm_origin_user_id.py · unused: gateway relay, tests only - code stays for cron (ADR 0015) · e6899c8090
@@ -596,12 +573,6 @@ tests/gateway/test_email_imap_id_protocol.py · unused: messaging platform adapt
 tests/gateway/test_email_robustness.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_email_secret_scope.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_env_override_explicit_disable.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_feishu.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_feishu_approval_buttons.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_feishu_bot_admission.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_feishu_bot_auth_bypass.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_feishu_profile_scope_hops.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_feishu_table_markdown.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_google_chat.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_google_chat_oauth_dependencies.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_handoff_thread_session_key.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
@@ -635,9 +606,6 @@ tests/gateway/test_platform_adapter_i18n.py · unused: messaging platform adapte
 tests/gateway/test_platform_http_client_limits.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_platform_plugin_handlers.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_poller_fd_lifecycle.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_qqbot.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_qqbot_credential_isolation.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_qqbot_scope_paths.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_raft_adapter.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_relay_completion_injection_routing.py · unused: gateway relay, tests only - code stays for cron (ADR 0015) · e6899c8090
 tests/gateway/test_relay_delivery_followups.py · unused: gateway relay, tests only - code stays for cron (ADR 0015) · e6899c8090
@@ -673,7 +641,6 @@ tests/gateway/test_strip_markdown_links.py · unused: messaging platform adapter
 tests/gateway/test_task_card_destination_preflight.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_teams.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_teams_dotenv_isolation.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_teams_pipeline_runtime_wiring.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_telegram_approval_buttons.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_telegram_channel_posts.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_telegram_clarify_buttons.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
@@ -706,8 +673,6 @@ tests/gateway/test_webhook_offloop_delivery.py · unused: messaging platform ada
 tests/gateway/test_webhook_route_toolsets.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_webhook_session_close.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_webhook_signature_rate_limit.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_wecom.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/gateway/test_weixin_secret_scope.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_whatsapp_cloud.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_whatsapp_group_allowlist_env.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/gateway/test_whatsapp_multiplex_secret_scope.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
@@ -789,7 +754,6 @@ tests/hermes_cli/test_source_completion_stamp.py · unused: upstream updater and
 tests/hermes_cli/test_stable_forward_only_shallow.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/hermes_cli/test_stable_lookup_github_auth.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/hermes_cli/test_steward_detection.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/hermes_cli/test_teams_pipeline_plugin_cli.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/hermes_cli/test_uninstall_gui_userdata.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/hermes_cli/test_uninstall_install_kind.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/hermes_cli/test_update_apply_shallow_count.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
@@ -851,7 +815,6 @@ tests/hermes_cli/test_windows_gateway_cold_start_desktop_lifecycle.py · unused:
 tests/hermes_cli/test_windows_relaunch_ready_poll.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/hermes_cli/test_windows_relaunch_verify_budget.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/hermes_cli/test_windows_update_restart_reconciliation.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/hermes_state/test_telegram_topic_selfheal.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/plugins/platforms/buzz/test_buzz_unscoped_requirement_gate.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/plugins/platforms/photon/test_fatal_notify_self_cancel.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/plugins/platforms/photon/test_inbound.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
@@ -876,7 +839,6 @@ tests/plugins/test_kanban_dashboard_plugin.py · unused: kanban (ADR 0015; agent
 tests/plugins/test_kanban_estimate.py · unused: kanban (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/plugins/test_kanban_events_tail.py · unused: kanban (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/plugins/test_kanban_ws_idle_disconnect.py · unused: kanban (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/plugins/test_teams_pipeline_plugin.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/plugins/test_telegram_update_admission.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/scripts/desktop_update/test_desktop_update_windows_handoff_lineage.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/scripts/desktop_update/test_desktop_update_windows_marker_lock.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
@@ -919,12 +881,7 @@ tests/tools/test_kanban_provenance.py · unused: kanban (ADR 0015; agent-read 20
 tests/tools/test_kanban_tools.py · unused: kanban (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/tools/test_kanban_toolset_opt_in.py · unused: kanban (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/tools/test_kanban_unknown_arguments.py · unused: kanban (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/tools/test_qqbot_send_message_media.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/tools/test_send_message_missing_platforms.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/tools/test_send_message_multiplex_profile_adapter.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/tools/test_send_message_react.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/tools/test_send_message_relay_target_authz.py · unused: gateway relay, tests only - code stays for cron (ADR 0015) · e6899c8090
-tests/tools/test_send_message_telegram_proxy.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/tools/test_signal_media.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/tools/test_slack_send_message_media.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/tools/test_telegram_send_message_caption.py · unused: messaging platform adapters (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090

@@ -30,7 +30,7 @@ class Child:
 
 @pytest.fixture
 def world(runtime, monkeypatch, tmp_path):
-    from tools.delegate_tool_child_run import _register_child
+    from agent.subagents.child_run import _register_child
     from tui_gateway import server
     from tui_gateway.transport import _current_transport, bind_transport
 
@@ -43,16 +43,21 @@ def world(runtime, monkeypatch, tmp_path):
     monkeypatch.setattr(server, "handle_request", lambda request: {"result": snapshot})
 
     from agent import runtime_cwd
-    import hermes_state_registry
+    from contextlib import nullcontext
+    import persistence_assembly
     from agent_runtime import skill_activity, skill_inspection
     from agent_runtime import chat_lane_skill_index
     from agent_runtime.chat_verbs import queue_skill
 
     monkeypatch.setattr(runtime_cwd, "set_session_cwd", lambda cwd: seen.cwd.append(cwd) or "token")
     monkeypatch.setattr(runtime_cwd, "reset_session_cwd", lambda token: None)
-    db = SimpleNamespace(get_messages_as_conversation=lambda key, include_ancestors: seen.keys.append(key) or [key])
-    monkeypatch.setattr(hermes_state_registry, "acquire", lambda path: db)
-    monkeypatch.setattr(hermes_state_registry, "release_or_close", lambda handle: None)
+    def read_conversation(key, request):
+        seen.keys.append(key)
+        assert request.include_lineage, "the child's history reads its whole lineage"
+        return [SimpleNamespace(as_openai_message=lambda: key)]
+
+    store = SimpleNamespace(messages=SimpleNamespace(read_conversation=read_conversation))
+    monkeypatch.setattr(persistence_assembly, "open_persistence", lambda scope: nullcontext(store))
     monkeypatch.setattr(skill_activity, "skill_load_history", lambda messages: list(messages))
     reader = SimpleNamespace(catalog=lambda can_load: [{"id": "git", "can_load": can_load}],
                              detail=lambda skill_id, can_load: {"id": skill_id, "can_load": can_load})

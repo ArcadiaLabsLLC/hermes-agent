@@ -235,9 +235,9 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("agent.checkpoints.manager", "_init_store",
             returns="Shadow store init failed: git is not available on the phone"),
     StandIn("tools.mcp.config", "_packaged_npx_entry", returns=None),
-    StandIn("tools.tts_command_provider", "run_command_provider"),
-    StandIn("tools.tts_command_provider", "terminate_command_process_tree", returns=None),
-    StandIn("tools.tts_tool_delivery", "_ffmpeg_run"),
+    StandIn("speech.command_provider", "run_command_provider"),
+    StandIn("speech.command_provider", "terminate_command_process_tree", returns=None),
+    StandIn("speech.synthesis.delivery", "_ffmpeg_run"),
     StandIn("tools.vision_tools_image_prep", "_rasterize_svg_to_png", returns=False),
     StandIn("tui_gateway.server", "_SlashWorker.__init__", answer=_no_slash_commands),
 )

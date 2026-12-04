@@ -218,6 +218,15 @@ def test_gateway_attach_without_start_is_not_a_backend_start():
     assert backend_spawn_subcommand(["hermes", "gateway"], str) == "gateway"
 
 
+# ``hermes dashboard password`` / ``register`` write settings and exit; bare ``dashboard`` serves.
+def test_dashboard_password_is_not_a_backend_start():
+    dashboard = [sys.executable, "-m", "hermes_cli.main", "dashboard"]
+    assert backend_spawn_subcommand([*dashboard, "password", "--username", "a", "--password-stdin"], str) is None
+    assert backend_spawn_subcommand([*dashboard, "register", "--name", "x"], str) is None
+    assert backend_spawn_subcommand(dashboard, str) == "dashboard"
+    assert backend_spawn_subcommand([*dashboard, "--no-open", "--port", "9119"], str) == "dashboard"
+
+
 # FH-MAIN-RED-COMMAND-DISCOVERY-SERVE-GUARD: upstream's discovery test boots a dedicated
 # ``python -m hermes_cli.main serve --isolated`` with HERMES_HOME and HOME both re-homed to its
 # tmp dir; the guard lets exactly that through. The interpreter here does not exist, so a case

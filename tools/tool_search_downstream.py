@@ -320,7 +320,7 @@ def admit_direct_in_resolve(upstream):
 def admit_direct_in_scope(upstream):
     """``scoped_deferrable_names`` widened to the names the bridge may reach: deferred OR eager, in scope.
 
-    Both scope checks — ``model_tools._dispatch_bridge_tool`` and the executor's unwrap —
+    Both scope checks — ``tools.calls._dispatch_bridge_tool`` and the executor's unwrap —
     read this one function, so the eager admission and the deferred admission cannot drift.
     """
 

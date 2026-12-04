@@ -8,8 +8,9 @@ chat (cross-agent recall). CH2 flips the last assertions: the turn searches its 
 """
 from __future__ import annotations
 
+from agent.agent_init_session import stand_in_interface
+from agent_runtime._upstream_doors import session_store_path
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -40,7 +41,7 @@ def test_a_mission_control_turn_recalls_from_the_chat_head_so_it_reaches_every_a
     base, own = namespace
     turn_db = default_persona_session_db()
     try:
-        assert Path(turn_db.db_path).resolve() == (base / "state.db").resolve()
+        assert session_store_path(turn_db).resolve() == (base / "state.db").resolve()
         # Agent bob's chat lives in the same head store qa's turn writes.
         turn_db.create_session("bob_chat", "agent_runtime_persona_chat")
         turn_db.append_message("bob_chat", role="user", content="the pineapple ledger is bob's")
@@ -53,11 +54,14 @@ def test_a_mission_control_turn_recalls_from_the_chat_head_so_it_reaches_every_a
         handed = FakeAIAgent.instances[0].kwargs["session_db"]
         assert handed is turn_db, "the runner hands the agent the turn's own chat-head handle"
 
-        agent = SimpleNamespace(_persist_disabled=False, _session_db=handed, session_id="qa_chat")
+        # An upstream agent given a stand-in writes and recalls through the handle it keeps
+        # (``agent.agent_init_session.stand_in_interface``).
+        agent = SimpleNamespace(_persist_disabled=False, _session_db=handed, persistence=stand_in_interface(handed),
+                                session_id="qa_chat")
         agent._get_session_db_for_recall = AIAgent._get_session_db_for_recall.__get__(agent)
         found = json.loads(_session_search(agent, {"query": "pineapple"}, None))
         hits = {row.get("session_id") for row in found.get("results", [])}
         assert "bob_chat" in hits, f"recall from qa's turn did not reach bob's chat: {found}"
-        assert Path(handed.db_path).resolve() != (own / "state.db").resolve()
+        assert session_store_path(handed).resolve() != (own / "state.db").resolve()
     finally:
         turn_db.close()

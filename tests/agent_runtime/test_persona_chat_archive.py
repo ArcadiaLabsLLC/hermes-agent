@@ -15,6 +15,7 @@ Killing mutations (run 2026-11-21):
 
 from __future__ import annotations
 
+from agent_runtime._upstream_doors import session_db_execute_write
 from contextlib import closing
 
 from agent_runtime import serve_rpc
@@ -81,7 +82,8 @@ def test_archive_only_pages_deliberate_archives_for_the_current_account(placed_a
     # Idle-sweep archive has its own provenance on the same stored row.
     with closing(default_persona_session_db()) as db:
         assert db.get_session(live) is not None
-        db._write_sql("UPDATE sessions SET archived=1, auto_archived=1 WHERE id=?", (idle,))
+        session_db_execute_write(db, lambda conn: conn.execute(
+            "UPDATE sessions SET archived=1, auto_archived=1 WHERE id=?", (idle,)))
 
     page = read_history(archived_only=True, limit=1)["result"]
     assert len(page["conversations"]) == 1

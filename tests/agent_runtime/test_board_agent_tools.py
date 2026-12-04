@@ -20,7 +20,10 @@ from tools.registry import discover_builtin_tools, registry
 
 @pytest.fixture(autouse=True)
 def _tools_loaded():
+    from agent_runtime.plugin_doors.fork_tools import import_fork_tool_modules
+
     discover_builtin_tools()
+    import_fork_tool_modules()  # v0.23.6: the board tool loads with the harness plugin, not upstream's list
 
 
 def _make_workspace(name: str = "Default") -> str:

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from agent.agent_init_session import stand_in_interface
 from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime import native_persistence
 from agent_runtime.persona_chat_continuity import (
@@ -19,9 +20,8 @@ from agent_runtime.persona_chat_continuity import (
     native_wire_row, safe_native_history,
 )
 from hermes_state import SessionDB
-from tools.budget_config import BudgetConfig
 from tools.results import (
-    enforce_turn_budget, extract_persisted_path, maybe_persist_tool_result,
+    BudgetConfig, enforce_turn_budget, extract_persisted_path, maybe_persist_tool_result,
 )
 
 
@@ -32,6 +32,8 @@ class _NativeAgent(SessionPersistenceMixin):
         self._persona_chat_client_message_id = "turn-input"
         self._persona_chat_turn_id = "turn-one"
         self._session_db = db
+        # AIAgent init's own derivation: an agent handed a SessionDB writes through the handle it holds.
+        self.persistence = stand_in_interface(db)
         self._session_db_created = True
         self._last_flushed_db_idx = 0
         db.create_session(self.session_id, "test")

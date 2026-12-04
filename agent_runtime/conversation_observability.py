@@ -214,7 +214,8 @@ def compaction_progress_payload(kind: Any, text: Any) -> Optional[dict[str, Any]
     if state is None and kind == "lifecycle":
         from agent.conversation_compression import is_compaction_progress_status
 
-        state = "compacting" if is_compaction_progress_status(str(text or "")) else None
+        # The producer's own object: upstream decides by the mark it carries, which str() drops.
+        state = "compacting" if is_compaction_progress_status(text) else None
     if state is None:
         return None
     return {"type": "run.progress", "phase": COMPACTION_PHASE, "step": state}

@@ -6,8 +6,8 @@ The Launcher's worker snapshots all come from ``runtime.operator.conversation.su
 it. Real dispatcher, stores and native child registry; the skill reader and the steer are fakes that
 record what they were asked; the ``skill_lends`` record is the real one.
 """
+from agent_runtime._upstream_doors import session_store_path
 from contextlib import closing
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -48,7 +48,7 @@ def world(placed_agent, tmp_path, monkeypatch):
     child = Child("worker-1", str(tmp_path / "child-cwd"))
     with closing(default_persona_session_db()) as db:
         child._session_db = db
-        child.logs_dir = Path(db.db_path).parent / "sessions"
+        child.logs_dir = session_store_path(db).parent / "sessions"
         _register_child(child, SimpleNamespace(session_id=params["session_id"]), "work", owner_session_id=None,
                         owner_transport=None, owner_session_record=None)
         try:

@@ -31,8 +31,7 @@ toolsets:
     # Messaging platform tools — off in bundled.
     - discord
     - discord_admin
-    - feishu_doc
-    - feishu_drive
+    # feishu_doc / feishu_drive left the tree in v0.23.6 (plugin-catalog/feishu.yaml): nothing to disable.
 
 config:
   # Sub-agent git worktrees: off (needs a checkout and git).

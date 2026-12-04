@@ -3,7 +3,7 @@
 Three fork modules carried their own chmod-and-retry handler (RT-READ-ONLY-TREE-REMOVAL-COPIED-THREE-TIMES);
 theirs cleared the bit on the failing file only, so a read-only objects FOLDER (a POSIX unlink needs a
 writable parent) still stopped the removal. Upstream's helper clears the parent too and is tested in
-``tests/test_utils_rmtree_readonly.py``; these pin that each fork caller uses it.
+``tests/utils/test_utils_rmtree_readonly.py``; these pin that each fork caller uses it.
 """
 
 from __future__ import annotations

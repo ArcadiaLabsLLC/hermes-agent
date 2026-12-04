@@ -42,10 +42,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: rule to a `.gitattributes` too, and writing the reason here: a keeper without
 #: a reason is indistinguishable from the accident this gate exists to catch.
 DELIBERATE_CRLF: frozenset[str] = frozenset({
-    # Upstream's own bytes (CRLF as upstream committed them); the fork stopped
-    # carrying a normalising edit in an upstream file (lane FOOTPRINT-DROP,
-    # 2026-09-27). Keeper: contributors/emails/.gitattributes.
-    "contributors/emails/uperLu@users.noreply.github.com",
     # Eternia-Companion's Lens conformance oracle, copied byte-for-byte: Companion
     # commits these with CRLF and corpus_manifest.json pins Companion's own sha256
     # over those bytes, so normalising them would break the oracle pin. Their

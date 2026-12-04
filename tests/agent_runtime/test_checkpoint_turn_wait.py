@@ -9,7 +9,7 @@ from agent.checkpoints.manager import CheckpointManager
 
 def test_checkpoint_and_write_waits_share_remaining_turn_budget(tmp_path, monkeypatch):
     from agent_runtime import turn_budget
-    from tools import checkpoint_pruning
+    from agent.checkpoints import pruning as checkpoint_pruning
 
     from agent.checkpoints import manager as checkpoint_manager
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
@@ -62,7 +62,7 @@ def test_checkpoint_and_write_waits_share_remaining_turn_budget(tmp_path, monkey
 
 
 def test_native_unbudgeted_checkpoint_remains_fail_fast(tmp_path, monkeypatch):
-    from tools import checkpoint_pruning
+    from agent.checkpoints import pruning as checkpoint_pruning
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     work = tmp_path / "work"

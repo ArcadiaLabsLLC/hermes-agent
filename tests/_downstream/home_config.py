@@ -57,6 +57,10 @@ PARTIAL_WRITER_FILES = frozenset({
     "tests/gateway/test_named_custom_provider_session_identity.py",
     "tests/tools/test_tool_defs_memo_availability.py",
     "tests/tools/test_tool_defs_memo_availability_downstream.py",  # runs that file's bodies
+    # v0.23.6 (new upstream files): write a partial config through atomic_config_write.
+    "tests/agent/test_bedrock_ultrafast.py",
+    "tests/gateway/test_fallback_chain_suspend.py",
+    "tests/speech/test_tts_lease_owner.py",
 })
 
 

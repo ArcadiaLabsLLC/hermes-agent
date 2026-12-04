@@ -394,6 +394,18 @@ def _is_discovery_only_attach(rest: list) -> bool:
     return not any(str(token).split("=", 1)[0] in _ATTACH_STARTING_FLAGS for token in rest)
 
 
+#: ``hermes dashboard`` actions that write settings and exit, never serving (``hermes_cli/subcommands/dashboard.py``):
+#: ``password`` stores a hash in config.yaml, ``register`` creates a Portal OAuth client. Bare
+#: ``hermes dashboard`` still launches the server.
+_DASHBOARD_OFFLINE_ACTIONS = ("password", "register")
+
+
+def _is_offline_dashboard_action(rest: list) -> bool:
+    """True when *rest* (the tokens after ``dashboard``) names one of :data:`_DASHBOARD_OFFLINE_ACTIONS`."""
+    words = [str(token) for token in rest if not str(token).startswith("-")]
+    return bool(words) and words[0].lower() in _DASHBOARD_OFFLINE_ACTIONS
+
+
 def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
     """Which backend subcommand this argv would START, or ``None``."""
     executed = _as_executed(cmd, kwargs)
@@ -422,6 +434,9 @@ def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
         if text.lower() in _BACKEND_SUBCOMMANDS:
             # MUTATION: drop this check and test_gateway_attach_without_start_is_not_a_backend_start reddens.
             if text.lower() == "gateway" and _is_discovery_only_attach(rest[index + 1:]):
+                return None
+            # MUTATION: drop this check and test_dashboard_password_is_not_a_backend_start reddens.
+            if text.lower() == "dashboard" and _is_offline_dashboard_action(rest[index + 1:]):
                 return None
             return text.lower()
     return None

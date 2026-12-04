@@ -165,7 +165,9 @@
       "registers": [
         "register_video_gen_provider"
       ],
-      "toolsets": []
+      "toolsets": [
+        "video_gen"
+      ]
     },
     "web/brave_free": {
       "registers": [
@@ -231,7 +233,9 @@
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "toolsets": [
+        "x_search"
+      ]
     }
   },
   "schema_version": 1

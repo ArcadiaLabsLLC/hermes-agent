@@ -95,10 +95,13 @@ def test_session_db_directory_wins_over_a_scope_capture(tmp_path, monkeypatch):
 
     db_home = tmp_path / "dbhome"
     db_home.mkdir()
-    db = _FakeDb(db_path=db_home / "state.db")
-    assert record_chat_message(
-        session_id="persona_chat_s1", role="assistant", text="ack", session_db=db
-    ) is True
+    from persistence_assembly import open_persistence, profile_scope
+
+    # The root comes from the store handle's own file (``session_store_path``), as the runtime passes it.
+    with open_persistence(profile_scope(home=db_home)) as db:
+        assert record_chat_message(
+            session_id="persona_chat_s1", role="assistant", text="ack", session_db=db
+        ) is True
     assert (db_home / "chat_live_logs" / "persona_chat_s1.jsonl").exists()
 
 

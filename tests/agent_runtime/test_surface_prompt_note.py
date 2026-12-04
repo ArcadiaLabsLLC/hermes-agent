@@ -19,6 +19,7 @@ import pytest
 from agent_runtime.persona_runtime import GPTPersonaRuntime
 from agent_runtime.profile_runner import AgentRunResult
 from agent_runtime.surface_prompt_note import NOTE_OPEN
+from agent.agent_init_session import stand_in_interface
 from hermes_state import SessionDB
 from tests.agent_runtime.persona_samples import sample_personas
 
@@ -57,6 +58,8 @@ def _turn_agent(db) -> MagicMock:
     agent._persist_disabled = False
     agent._use_prompt_caching = False
     agent._session_db = db
+    # AIAgent init's own derivation: an agent handed a SessionDB writes through the handle it holds.
+    agent.persistence = stand_in_interface(db)
     agent._platform_hint_overrides = None
     agent._surface_switch_note = ""
     agent._gateway_turn_context_notes = ""

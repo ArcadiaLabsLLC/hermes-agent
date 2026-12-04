@@ -545,8 +545,10 @@ def _seed_running_work_owner() -> None:
     # honesty fields a reviewer most needs to see. The row is still carried, and
     # carrying it is the point: owner attribution is independent of whether the
     # runtime could prove the process is alive.
-    with async_delegation._transaction() as conn:
-        conn.execute("UPDATE async_delegations SET owner_started_at=NULL")
+    from agent_runtime._upstream_doors import session_db_execute_write
+
+    with async_delegation._ledger() as ledger:
+        session_db_execute_write(ledger, lambda conn: conn.execute("UPDATE async_delegations SET owner_started_at=NULL"))
 
 
 def _build_running_work_section_frame(owner_hydrate: dict) -> dict:

@@ -13,8 +13,10 @@ from contextlib import closing
 from agent_runtime.discussions.attempt_store import AttemptStore
 from agent_runtime.discussions.definition_store import DefinitionStore
 from agent_runtime.discussions.run_store import RunStore
-from gateway import hosted_room_driver, hosted_rooms
+from gateway import hosted_rooms
 from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
+from persistence.sqlite.gateway._hosted_store import _connect_shared
+from persistence.sqlite.gateway.hosted_room_driver import DRIVER_STEP
 
 NORMAL, FULL = 1, 2
 
@@ -39,7 +41,8 @@ def test_room_and_run_stores_commit_at_normal(tmp_path):
     assert _level(definitions._connect()) == NORMAL
     assert _level(RunStore(definitions).connect()) == NORMAL
     assert _level(hosted_rooms._connect(db)) == NORMAL
-    assert _level(hosted_room_driver._connect(db)) == NORMAL
+    # The driver's tables moved into upstream's hosted-room store (v0.23.6): its write connection.
+    assert _level(_connect_shared(db, (DRIVER_STEP,))) == NORMAL
     assert _level(HostedRoomPolicyCheckpoint(db, max_active_events=256)._connect()) == NORMAL
 
 

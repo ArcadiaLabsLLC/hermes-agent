@@ -1,7 +1,6 @@
 """Auxiliary room turns enter the real handler without replacing operator state."""
 from __future__ import annotations
 
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -27,7 +26,7 @@ def test_native_room_turn_preserves_operator_pointer_and_concurrent_row_fields(
     monkeypatch, capsys, isolate_agent_runtime_root, outcome, operator_changes_thread,
 ):
     db = _TranscriptDB()
-    db.create_session(ROOM, "persona_chat", model_config=json.dumps({
+    db.create_session(ROOM, "persona_chat", model_config=({
         "persona_id": "dev", "persona_instance_id": "personainst_dev",
     }))
     store = PersonaInstanceStore()

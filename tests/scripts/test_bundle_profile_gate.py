@@ -172,14 +172,14 @@ def test_a_pin_the_loop_placeholders_answer_is_a_seam_proven_at_run_time(tmp_pat
         "terminal_backends.lifecycle": ["cleanup_vm", "get_active_env"],
     }
 
-    # A table name that is a VALUE, not a callable, resolves too: ``tools.tts_tool_lifecycle`` binds
+    # A table name that is a VALUE, not a callable, resolves too: ``speech.synthesis.lifecycle`` binds
     # the local TTS engines' model-cache mapping at module level (an empty, read-only mapping stands in).
-    index["loop_b"].write_text("from tools.tts_tool_local import _LOCAL_TTS_MODEL_CACHES, _generate_piper_tts\n",
+    index["loop_b"].write_text("from speech.synthesis.local import _LOCAL_TTS_MODEL_CACHES, _generate_piper_tts\n",
                                encoding="utf-8")
-    manifest = SimpleNamespace(switched_off_modules=("tools.tts_tool_local",))
-    walk = SimpleNamespace(pinned={"tools.tts_tool_local"}, kept={"loop_b"})
+    manifest = SimpleNamespace(switched_off_modules=("speech.synthesis.local",))
+    walk = SimpleNamespace(pinned={"speech.synthesis.local"}, kept={"loop_b"})
     assert placeholder_seams(manifest, walk, index) == {
-        "tools.tts_tool_local": ["_LOCAL_TTS_MODEL_CACHES", "_generate_piper_tts"]}
+        "speech.synthesis.local": ["_LOCAL_TTS_MODEL_CACHES", "_generate_piper_tts"]}
     manifest = SimpleNamespace(switched_off_modules=tuple(sorted(pinned)))
     walk = SimpleNamespace(pinned=pinned, kept=set(sources))
 

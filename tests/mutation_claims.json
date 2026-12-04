@@ -2804,7 +2804,7 @@
     },
     {
       "id": "ctp3-tool-schema-memo-hit-is-not-counted",
-      "path": "model_tools.py",
+      "path": "tools/schemas.py",
       "symbol": "get_tool_definitions",
       "operator": "drop-hit-counter",
       "find": "        _bump_tool_defs_counter(\"hits\")\n",
@@ -2819,7 +2819,7 @@
     },
     {
       "id": "ctp3-tool-schema-rebuild-is-not-counted",
-      "path": "model_tools.py",
+      "path": "tools/schemas.py",
       "symbol": "get_tool_definitions.compute",
       "operator": "drop-miss-counter",
       "find": "        _bump_tool_defs_counter(\"misses\")\n",
@@ -2834,11 +2834,11 @@
     },
     {
       "id": "ctp3-invalidation-erases-work-that-was-already-paid",
-      "path": "model_tools.py",
+      "path": "tools/schemas.py",
       "symbol": "_clear_tool_defs_cache",
       "operator": "reset-cumulative-receipt",
-      "find": "    _tool_defs_cache.clear()",
-      "replace": "    _tool_defs_cache.clear()\n    _tool_defs_counters.hits = 0\n    _tool_defs_counters.misses = 0",
+      "find": "        _tool_defs_cache.clear()\n        _tool_defs_expiry.clear()",
+      "replace": "        _tool_defs_cache.clear()\n        _tool_defs_expiry.clear()\n        from tools.tool_defs_observability import _tool_defs_counters\n        _tool_defs_counters.hits = 0\n        _tool_defs_counters.misses = 0",
       "test": [
         "{python}",
         "-m",
@@ -3661,10 +3661,10 @@
     {
       "id": "sh-loader-failed-exec-leaves-module-published",
       "path": "plugins/plugin_loader.py",
-      "symbol": "_load_plugin_module_locked",
+      "symbol": "_exec_package",
       "operator": "retain-failed-module-registration",
-      "find": "    if not _exec(mod, logger):\n        sys.modules.pop(module_name, None)\n        return None",
-      "replace": "    if not _exec(mod, logger):\n        return None",
+      "find": "    except BaseException:\n        sys.modules.pop(module_name, None)\n        raise",
+      "replace": "    except BaseException:\n        raise",
       "test": [
         "{python}",
         "-m",

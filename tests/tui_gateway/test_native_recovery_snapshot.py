@@ -5,6 +5,8 @@ import threading
 
 import pytest
 
+from agent.agent_init_session import stand_in_interface
+from agent_runtime._upstream_doors import session_store_holder
 from hermes_state import SessionDB
 from tui_gateway import event_replay, server, server_requests
 from agent_runtime.gateway import recovery_history, session_execution, session_recovery
@@ -18,7 +20,8 @@ def owner(tmp_path, monkeypatch):
     session = server._deferred_session_record(
         "stored", cols=80, cwd=str(tmp_path), history=[], lease=None, lazy=True)
     monkeypatch.setitem(server._sessions, "live", session)
-    monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(db))
+    # Production's ``_session_db`` yields the store handle (``_get_db``'s open_persistence), not a SessionDB.
+    monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(stand_in_interface(db)))
     event_replay.reset_replay_state()
     yield session, db
     server_requests.reset_for_tests()
@@ -150,11 +153,18 @@ def read_history(session, position):
     return [json.loads(text) for text in rows.values()]
 
 
+def archive_and_compact(db, session_id, messages):
+    """The store's generation writer, which the retired ``SessionDB.archive_and_compact`` forwarded to."""
+    from persistence.sqlite.conversation._store.messages import archive_and_compact as compact
+
+    return compact(session_store_holder(db), session_id, messages)
+
+
 def test_recovery_uses_native_compacted_lineage_and_display_visibility(owner):
     session, db = owner
     db.append_message("stored", "user", "original question")
     db.append_message("stored", "assistant", "original answer")
-    db.archive_and_compact("stored", [{"role": "user", "content": "model scaffold", "display_kind": "hidden"}])
+    archive_and_compact(db, "stored", [{"role": "user", "content": "model scaffold", "display_kind": "hidden"}])
     # A rotation ends the parent ``compression``: since the 2026-09-29 upstream merge the display read
     # walks only that VERIFIED lineage (``SessionDB._resume_lineage_ids``), never a bare parent pointer.
     db.end_session("stored", "compression")
@@ -202,7 +212,7 @@ def test_native_execution_link_survives_compaction_copy(owner):
     session_execution.submitted(session)
     original = session_execution.snapshot(session, "execution")["user_row_id"]
     history = db.get_messages_as_conversation("stored", include_row_ids=True)
-    db.archive_and_compact("stored", history)
+    archive_and_compact(db, "stored", history)
     position = session_recovery.recover(server, "live", session)["history"]
     rows = read_history(session, position)
     assert len(rows) == 1

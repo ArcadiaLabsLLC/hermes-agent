@@ -46,6 +46,9 @@ def test_a_replayed_registry_spelled_read_is_blocked_as_no_progress(restore_idem
     name = mcp_prefixed_tool_name("filesystem", "read_file")
     args = {"path": "a.txt"}
     for _ in range(config.no_progress_block_after):
-        assert guard.before_call(name, args).action != "block"
+        assert guard.before_call(name, args).action == "allow"
         guard.after_call(name, args, "same bytes", failed=False)
-    assert guard.before_call(name, args).action == "block"
+    # v0.23.6 refuses a replay as a steer on every surface; the code says the read was judged as an
+    # idempotent no-progress read (without the fork's names it is the generic successful-replay steer).
+    replay = guard.before_call(name, args)
+    assert (replay.action, replay.code) == ("steer", "idempotent_no_progress_steer")

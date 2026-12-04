@@ -51,6 +51,17 @@ def _cache_key(env: Mapping[str, str]) -> tuple:
     )
 
 
+def _git_usable(env: Mapping[str, str]) -> bool:
+    """Whether the ``git`` on *env*'s PATH may be spawned, as upstream's own ``safe.directory`` read
+    asks first: macOS's uninstalled Command Line Tools stub (``/usr/bin/git``) opens an install
+    dialog when run (upstream ``hermes_platform.resolver.git``)."""
+    try:
+        from hermes_platform.resolver import git as git_resolver
+    except ModuleNotFoundError:
+        return True
+    return git_resolver.resolve_usable_git(env) is not None
+
+
 def _read(env: Mapping[str, str]) -> list[tuple[str, str]] | None:
     """The effective pairs, or ``None`` when a probe ran but returned no text output (a
     substituted ``subprocess.run`` in a test): that answer adds nothing and is not cached."""
@@ -60,11 +71,14 @@ def _read(env: Mapping[str, str]) -> list[tuple[str, str]] | None:
     probe_env["GIT_TERMINAL_PROMPT"] = "0"
     from agent_runtime.host_tools import git_command
 
+    git = git_command()
+    if git == "git" and not _git_usable(env):
+        return []
     effective: dict[str, str] = {}
     for scope in ("--system", "--global"):  # lowest precedence first; a later scope overrides
         try:
             proc = subprocess.run(
-                [git_command(), "config", scope, "-z", "--get-regexp", _KEYS_REGEXP],
+                [git, "config", scope, "-z", "--get-regexp", _KEYS_REGEXP],
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
                 timeout=5, stdin=subprocess.DEVNULL, env=probe_env, check=False,
                 creationflags=windows_hide_flags(),

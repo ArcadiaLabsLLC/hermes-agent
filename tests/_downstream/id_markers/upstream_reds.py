@@ -54,7 +54,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
 
 if _WIN:
     ROWS.update({
-        "tests/tools/test_approval.py::TestDetectDangerousRm::test_symlinked_temp_dir_only_exempts_canonical_target": (
+        "tests/approval/test_approval.py::TestDetectDangerousRm::test_symlinked_temp_dir_only_exempts_canonical_target": (
             pytest.mark.xfail(reason=_TMP_LITERAL, strict=True),
         ),
         "tests/tools/test_computer_use.py::TestCuaDriverSessionReconnect::"
@@ -282,57 +282,55 @@ if _WIN:
         # PRs are paused (owner 2026-09-24), so these are rows, not a PR.
         **{node: (_up_red('fakes a console with isatty(); _stdin_is_console() also asks '
                           'GetConsoleMode of the real handle (class e-TTY)'),) for node in (
-            'tests/tools/test_mcp_cimd.py::test_build_oauth_auth_forwards_the_document_url',
-            'tests/tools/test_mcp_cimd.py::test_build_oauth_auth_omits_the_url_when_disabled',
-            'tests/tools/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-supports-cimd]',
-            'tests/tools/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-does-not]',
-            'tests/tools/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-silent]',
-            'tests/tools/test_mcp_cimd.py::test_manager_forwards_the_document_url',
-            'tests/tools/test_mcp_cimd.py::test_rejected_document_stops_being_presented',
-            'tests/tools/test_mcp_cimd.py::test_rejected_document_stays_rejected_after_a_restart',
-            'tests/tools/test_mcp_cimd.py::test_rejected_dcr_client_leaves_cimd_available',
-            'tests/tools/test_mcp_oauth.py::TestBuildOAuthAuth::test_scope_passed_through',
-            'tests/tools/test_mcp_oauth.py::TestBuildOAuthAuth::test_token_response_accepts_201_created',
-            'tests/tools/test_mcp_oauth.py::TestBuildOAuthAuth::test_failed_token_exchange_carries_a_bounded_redacted_excerpt',
-            'tests/tools/test_mcp_oauth.py::TestIsInteractive::test_suppress_interactive_oauth_disables_stdin_prompts',
-            'tests/tools/test_mcp_oauth_manager.py::test_manager_restore_entry_preserves_newer_concurrent_entry',
-            'tests/tools/test_mcp_oauth_manager.py::test_invalid_client_metadata_does_not_trip',
-            'tests/tools/test_mcp_oauth_manager.py::test_bridge_forwards_requests_and_poisons_on_token_endpoint_400',
-            'tests/tools/test_mcp_oauth_manager.py::test_manager_provider_token_exchange_includes_dcr_secret',
-            'tests/tools/test_mcp_oauth_manager.py::test_manager_malformed_201_token_response_does_not_expose_body',
-            'tests/tools/test_mcp_oauth_manager.py::test_manager_token_read_error_does_not_expose_body',
-            'tests/tools/test_mcp_oauth_manager.py::test_manager_malformed_201_refresh_response_clears_tokens',
-            'tests/tools/test_mcp_oauth_manager.py::test_manager_refresh_read_error_clears_tokens',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_response_without_refresh_token_keeps_stored_one',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_response_with_new_refresh_token_rotates',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_400_recovers_token_rotated_by_peer',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_400_rejects_disk_token_without_refresh_token',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_400_still_clears_when_disk_is_same_token',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_400_does_not_recover_expired_disk_token',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_400_does_not_recover_tokenless_disk_entry',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_400_recovery_never_logs_token_material',
-            'tests/tools/test_mcp_oauth_manager.py::test_concurrent_refresh_presents_single_use_token_exactly_once',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_fails_closed_while_a_peer_holds_the_fence',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_adopts_expired_peer_pair_and_posts_its_refresh_token',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_adopts_peer_pair_without_expiry_and_skips_the_post',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_restarts_flow_when_disk_pair_is_from_another_issuer',
-            'tests/tools/test_mcp_oauth_manager.py::test_refresh_400_recovery_rejects_disk_pair_from_another_issuer',
-            'tests/tools/test_mcp_oauth_user_agent.py::test_token_requests_carry_the_configured_user_agent[build_oauth_auth]',
-            'tests/tools/test_mcp_oauth_user_agent.py::test_token_requests_carry_the_configured_user_agent[oauth_manager]',
-            'tests/tools/test_mcp_oauth_user_agent.py::test_unconfigured_user_agent_falls_back_to_the_hermes_default[build_oauth_auth]',
-            'tests/tools/test_mcp_oauth_user_agent.py::test_unconfigured_user_agent_falls_back_to_the_hermes_default[oauth_manager]',
-            'tests/tools/test_mcp_oauth_user_agent.py::test_user_agent_does_not_disturb_token_auth_preparation',
+            'tests/tools/mcp/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-supports-cimd]',
+            'tests/tools/mcp/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-does-not]',
+            'tests/tools/mcp/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-silent]',
+            'tests/tools/mcp/test_mcp_cimd.py::test_manager_forwards_the_document_url',
+            'tests/tools/mcp/test_mcp_cimd.py::test_rejected_document_stops_being_presented',
+            'tests/tools/mcp/test_mcp_cimd.py::test_rejected_document_stays_rejected_after_a_restart',
+            'tests/tools/mcp/test_mcp_cimd.py::test_rejected_dcr_client_leaves_cimd_available',
+            'tests/tools/mcp/test_mcp_oauth.py::TestOAuthProvider::test_scope_passed_through',
+            'tests/tools/mcp/test_mcp_oauth.py::TestOAuthProvider::test_token_response_accepts_201_created',
+            'tests/tools/mcp/test_mcp_oauth.py::TestOAuthProvider::test_failed_token_exchange_carries_a_bounded_redacted_excerpt',
+            'tests/tools/mcp/test_mcp_oauth.py::TestIsInteractive::test_suppress_interactive_oauth_disables_stdin_prompts',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_restore_entry_preserves_newer_concurrent_entry',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_invalid_client_metadata_does_not_trip',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_bridge_forwards_requests_and_poisons_on_token_endpoint_400',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_provider_token_exchange_includes_dcr_secret',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_malformed_201_token_response_does_not_expose_body',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_token_read_error_does_not_expose_body',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_malformed_201_refresh_response_clears_tokens',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_refresh_read_error_clears_tokens',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_response_without_refresh_token_keeps_stored_one',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_response_with_new_refresh_token_rotates',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_recovers_token_rotated_by_peer',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_rejects_disk_token_without_refresh_token',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_still_clears_when_disk_is_same_token',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_does_not_recover_expired_disk_token',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_does_not_recover_tokenless_disk_entry',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_recovery_never_logs_token_material',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_concurrent_refresh_presents_single_use_token_exactly_once',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_fails_closed_while_a_peer_holds_the_fence',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_adopts_expired_peer_pair_and_posts_its_refresh_token',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_adopts_peer_pair_without_expiry_and_skips_the_post',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_restarts_flow_when_disk_pair_is_from_another_issuer',
+            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_recovery_rejects_disk_pair_from_another_issuer',
+            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_token_requests_carry_the_configured_user_agent[build_oauth_auth]',
+            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_token_requests_carry_the_configured_user_agent[oauth_manager]',
+            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_unconfigured_user_agent_falls_back_to_the_hermes_default[build_oauth_auth]',
+            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_unconfigured_user_agent_falls_back_to_the_hermes_default[oauth_manager]',
+            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_user_agent_does_not_disturb_token_auth_preparation',
         )},
-        'tests/tools/test_mcp_startup_summary_names_failures.py::test_register_summary_names_failed_server_with_reason': (
+        'tests/tools/mcp/test_mcp_startup_summary_names_failures.py::test_register_summary_names_failed_server_with_reason': (
             _up_red('the summary carries the OS error text, `[WinError 2] The system cannot find the file specified`, not the missing binary name'),
         ),
-        'tests/tools/test_mcp_windows_orphan_fix.py::TestWindowsTreeKillHelpers::test_tree_kill_terminates_descendants': (
+        'tests/tools/mcp/test_mcp_windows_orphan_fix.py::TestWindowsTreeKillHelpers::test_tree_kill_terminates_descendants': (
             _up_red('the fake psutil.Process tree is never terminated (`assert [] == [2, 3]`) on this host'),
         ),
-        'tests/tools/test_mcp_shared_connection_resolved_identity.py::test_profile_with_other_secret_source_value_gets_its_own_stdio_connection': (
+        'tests/tools/mcp/test_mcp_shared_connection_resolved_identity.py::test_profile_with_other_secret_source_value_gets_its_own_stdio_connection': (
             _up_red_skip('its secrets command is `cat <file>`; the stdio discovery hangs past the 30 s per-test cap on Windows and the thread-method timeout kills the whole process'),
         ),
-        'tests/tools/test_mcp_shared_connection_resolved_identity.py::test_profile_with_other_profile_identity_header_gets_its_own_http_connection': (
+        'tests/tools/mcp/test_mcp_shared_connection_resolved_identity.py::test_profile_with_other_profile_identity_header_gets_its_own_http_connection': (
             _up_red_skip('polls 30 s for the spawned HTTP server port file, which never appears on this host; the 30 s per-test cap kills the whole process'),
         ),
         **{node: (_up_red('an open handle or read-only file blocks the delete, WinError 5 (class c-H)'),) for node in (
@@ -400,7 +398,7 @@ if _WIN:
         # SQLite 3.45.3 bundled with Windows CPython 3.12.5 (CI runs 3.50.4), or a
         # Windows-only caller of a process-wide patch.
         **{
-            f"tests/hermes_state/test_fts_runtime_rebuild.py::TestRuntimeFtsRebuild::{test}": (
+            f"tests/persistence_sqlite/core/test_fts_runtime_rebuild.py::TestRuntimeFtsRebuild::{test}": (
                 _up_red_when(sqlite3.sqlite_version_info < (3, 46), "SQLite 3.45.3 cannot DROP a corrupt FTS5 table from a fresh "
                         "connection ('vtable constructor failed: messages_fts'), so the "
                         "stale-FTS rebuild never recovers; product defect, runtime-queue "
@@ -413,12 +411,12 @@ if _WIN:
                 "test_legacy_inline_fts_fails_open_and_recovers",
             )
         },
-        "tests/hermes_state/test_state_db_malformed_repair.py::test_repair_rebuilds_stale_btree_indexes": (
+        "tests/persistence_sqlite/core/test_state_db_malformed_repair.py::test_repair_rebuilds_stale_btree_indexes": (
             _up_red_when(sqlite3.sqlite_version_info < (3, 46), "pins SQLite >= 3.46 integrity_check wording 'wrong # of entries'; "
                     "3.45.3 reports 'row N missing from index', which the product also "
                     "parses and repairs via reindex_btree (probed)"),
         ),
-        "tests/hermes_state/test_state_db_repair_non_destructive.py::"
+        "tests/persistence_sqlite/core/test_state_db_repair_non_destructive.py::"
         "test_interrupted_snapshot_rolls_back_destination": (
             _up_red_skip("patches time.monotonic process-wide with a 2-tick iterator; the "
                          "conftest's Proactor loop close (IocpProactor.close) calls it at "
@@ -445,8 +443,6 @@ if _WIN:
                 "test_relay_rewrite_precedes_sequential_policy_approval_checkpoint_and_dispatch",
                 "tests/tools/test_bot_relay.py::"
                 "test_waiter_is_a_runner_entrypoint_the_approval_gate_lets_through",
-                "tests/tools/test_project_tools.py::"
-                "test_agent_session_project_create_keeps_profile_active_pointer_and_moves_session",
                 "tests/tools/test_project_tools.py::"
                 "test_agent_session_project_switch_keeps_profile_active_pointer",
                 "tests/tools/test_tool_result_storage.py::TestMaybePersistToolResult::"
@@ -703,7 +699,7 @@ if _WIN and not sys.flags.utf8_mode:
         )
     })
     ROWS.update({
-        f"tests/tools/test_browser_real_profile.py::TestWindowsLockedProfileCopy::"
+        f"tests/browser/test_browser_real_profile.py::TestWindowsLockedProfileCopy::"
         f"test_copy_auth_file_bounds_locks_without_overwriting[{locked}]": (
             _up_red("the child prints _AUTH_DB_LOCKED's em dash as UTF-8 and the parent decodes "
                     "it under the cp1252 locale (class e-ENC; class X)"),

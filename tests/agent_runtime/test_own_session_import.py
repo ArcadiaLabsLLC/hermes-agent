@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime._upstream_doors import session_store
 from agent_runtime import own_session_import as imp
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_chat_history import persona_chat_history_summary
@@ -88,6 +89,14 @@ def _recreate_instances(item: ns.Layout, ids: tuple[str, ...] = TARGETS) -> list
     return out
 
 
+def _all_rows(db) -> list[dict]:
+    """Every session row of ``db``'s store, most recently active first (upstream's ``sessions.search_sessions``)."""
+    from persistence.conversation.sessions import SessionWindow
+
+    return [entry.session.as_session_row()
+            for entry in session_store(db).sessions.search_sessions(window=SessionWindow(limit=1000))]
+
+
 def _target_db(item: ns.Layout) -> SessionDB:
     return SessionDB(db_path=item.head_home / "state.db")
 
@@ -96,7 +105,7 @@ def _bound(item: ns.Layout) -> dict[str, str]:
     db = _target_db(item)
     try:
         return {row["id"]: json.loads(row["model_config"] or "{}").get("persona_instance_id")
-                for row in db.search_sessions(source=None, limit=1000)}
+                for row in _all_rows(db)}
     finally:
         db.close()
 
@@ -224,7 +233,7 @@ def _ids(path: Path) -> set[str]:
         return set()
     db = SessionDB(db_path=path, read_only=True)
     try:
-        return {row["id"] for row in db.search_sessions(source=None, limit=1000)}
+        return {row["id"] for row in _all_rows(db)}
     finally:
         db.close()
 

@@ -632,14 +632,14 @@ class TestOneDoorForAnEagerName:
         assert "agent_chat_dispatches" not in scoped
 
     def test_the_dispatcher_hands_an_eager_tool_call_to_the_real_tool(self, monkeypatch):
-        import model_tools
+        from tools import calls, schemas
         from tools.deferral import ToolSearchConfig
 
         send_def = self._send_def()
-        monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **kw: [send_def])
+        monkeypatch.setattr(schemas, "get_tool_definitions", lambda **kw: [send_def])
         monkeypatch.setattr("tools.deferral.load_config", lambda: ToolSearchConfig.from_raw({"enabled": "on"}))
 
-        result, redispatch = model_tools._dispatch_bridge_tool(
+        result, redispatch = calls._dispatch_bridge_tool(
             "tool_call",
             {"calls": [{"name": "agent_chat_send", "arguments": {"persona_id": "dev", "message": "hi"}}]},
             None, None,
@@ -703,9 +703,10 @@ class TestDirectCallToDeferredTool:
         assert _invalid_tool_name_error_content(" ", ["tool_call"]).startswith("Tool call rejected")
         assert _invalid_tool_name_error_content("no_such_tool_xyz", ["terminal", "tool_call"]) == (
             "Tool 'no_such_tool_xyz' does not exist. Available tools: terminal, tool_call")
-        # Without the bridge there is no route to name.
+        # Without the bridge there is no route to name: upstream's answer for a registered tool
+        # this session withholds (v0.23.6 wording).
         assert _invalid_tool_name_error_content("session_search", ["terminal"]) == (
-            "Tool 'session_search' does not exist. Available tools: terminal")
+            "Tool 'session_search' does not exist in this session. Available tools: terminal")
 
 
 class TestRarityTieKeepsEveryTiedWord:

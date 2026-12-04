@@ -3,10 +3,12 @@ from contextlib import closing
 import json
 import pytest
 
+from agent_runtime._upstream_doors import session_store
 from agent_runtime import serve_rpc
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.persona_chat_history.content import CONTENT_WINDOW_CHARS
 from hermes_state import SessionDB
+from persistence.conversation.messages import NewMessage
 from tests.agent_runtime.test_operator_conversation_attachment import fixture, call
 
 
@@ -56,7 +58,7 @@ def test_native_tool_read_redacts_and_is_scoped_to_the_requested_session(tmp_pat
                 "name": "inspect", "arguments": json.dumps({"api_key": "fixture-private", "source": "x" * 30000})}}])
         db.append_message(target["session_id"], "tool", "full result " * 3000,
                           tool_call_id="real-call", tool_name="inspect")
-        db.patch_session_model_config(target["session_id"], {"client_scope": "a" * 64})
+        session_store(db).sessions.patch_model_config(target["session_id"], {"client_scope": "a" * 64})
     for kind in ("tool_input", "tool_result"):
         params = {**target, "client_scope": "a" * 64, "content_ref": {"kind": kind, "id": "real-call"}}
         result = _read(params)["result"]
@@ -78,8 +80,8 @@ def test_archived_display_history_is_readable_but_hidden_rows_are_not(tmp_path, 
     body = "Original reply\n" * 2000
     with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
         db.append_message(target["session_id"], "assistant", body)
-        db.archive_and_compact(target["session_id"], [
-            {"role": "user", "content": "internal handoff", "display_kind": "hidden"}])
+        session_store(db).messages.compact(target["session_id"], [NewMessage.from_live(
+            {"role": "user", "content": "internal handoff", "display_kind": "hidden"})])
         db.append_message(target["session_id"], "tool", "hidden result",
                           tool_call_id="hidden", display_kind="hidden")
     rows = call("read", target)["result"]["messages"]
@@ -100,7 +102,8 @@ def test_a_carried_message_keeps_its_reference_across_compaction(tmp_path, monke
     reference = call("read", target)["result"]["messages"][-1]["content_ref"]
     assert reference["id"] == original["message_uid"]
     with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        db.archive_and_compact(target["session_id"], [original], tail_count=1)
+        session_store(db).messages.compact(target["session_id"], [NewMessage.from_live(original)],
+                                           carried_tail_count=1)
     result = _read({**target, "content_ref": {**reference, "unused": "x" * 30000}})["result"]
     assert result["text"] == body[:CONTENT_WINDOW_CHARS]
     assert result["content_ref"] == reference

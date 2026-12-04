@@ -1,4 +1,5 @@
 """Native instance inspection preserves account, profile and transcript ownership."""
+from agent_runtime._upstream_doors import session_store
 from contextlib import closing
 from dataclasses import replace
 import json
@@ -116,7 +117,7 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
         "trusted_project_dirs": [str(workspace)]}}), encoding="utf-8")
     # A created agent's chat lives in its own profile's head (chat-head plan §7.2 decision 8 (a)).
     with closing(persona_session_db_for(resolve_conversation_chat_scope(session_id=params["session_id"]))) as db:
-        db.update_session_cwd(params["session_id"], str(workspace))
+        session_store(db).sessions.update_cwd(params["session_id"], str(workspace))
         db.append_message(params["session_id"], "assistant", "", tool_calls=[{
             "id": "load-one", "type": "function", "function": {"name": "skill_view",
                 "arguments": json.dumps({"name": "alpha"})}}])

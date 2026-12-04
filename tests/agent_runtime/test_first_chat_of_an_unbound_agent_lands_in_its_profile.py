@@ -18,6 +18,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime._upstream_doors import session_db_read_all
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.chat_session_scope import (
     ChatHeadSource,
@@ -63,7 +64,7 @@ def _session_ids(home) -> set[str]:
         return set()
     db = SessionDB(db_path=home / "state.db", read_only=True)
     try:
-        return {row["id"] for row in db._read_all("SELECT id FROM sessions", [])}
+        return {row["id"] for row in session_db_read_all(db, "SELECT id FROM sessions", [])}
     finally:
         db.close()
 
@@ -77,7 +78,7 @@ def _first_turn(store: PersonaInstanceStore, instance_id: str) -> str:
     db = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
     try:
         store.open_chat(persona_id="neko", persona_instance_id=instance_id, session_id=root)
-        db.ensure_session(root, source="persona_chat")
+        db.create_session(root, source="persona_chat")
     finally:
         db.close()
     return root

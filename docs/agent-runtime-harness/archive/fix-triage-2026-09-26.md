@@ -130,7 +130,7 @@ and names the rest in `why`.
 | `tests/agent/test_skill_utils.py` | upstream | KEEP-HELD `test/win-test-fixes-2` | win-tests-2 | `Path()` compare; REVERT the orphan S5 banner; one hunk already upstream (b2ecd3518f) |
 | `tests/cron/test_cron_memory_contract.py` | upstream | KEEP-HELD `test/test-hygiene` | test-hygiene | stale doc pointer |
 | `tests/docker/test_dashboard.py` | upstream | DROP | docker-tests | the fork runs no docker tier; a comment repoint in a test it never runs — revert |
-| `tests/gateway/test_feishu.py` | upstream | DROP | feishu-adapter | see the adapter |
+| the feishu adapter tests (left the tree in v0.23.6; `tests/hermes_cli/test_left_core_feishu.py`) | upstream | DROP | feishu-adapter | see the adapter |
 | `tests/gateway/test_media_spaced_paths_and_history_dedupe.py` | upstream | KEEP-PR #121222 | win-tilde-home | — |
 | `tests/hermes_cli/test_apply_profile_override.py` | upstream | KEEP-HELD `test/win-test-fixes-2` | win-tests-2 | pin `_get_platform_default_hermes_home` + encoding |
 | `tests/hermes_cli/test_auth_nous_provider.py` | upstream | KEEP-PR #121225 | win-posix-only-apis | also in #121642's file set |

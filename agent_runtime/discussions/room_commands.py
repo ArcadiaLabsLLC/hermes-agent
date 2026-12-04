@@ -50,7 +50,7 @@ class RoomCommands:
             logger.exception("Discussion command awaits reconciliation: %s %s", rid, op)
 
     def _cancel(self, run, key, member_id=None):
-        for task in driver.list_tasks(self.state.db_path, room_id=run["run_id"]):
+        for task in driver.list_tasks(self.state.store, placement=self.state.placement, room_id=run["run_id"]):
             if task["status"] in {"settled", "failed", "cancelled"}:
                 continue
             if member_id is not None and task["payload"]["target_member_id"] != member_id:
@@ -60,7 +60,7 @@ class RoomCommands:
     def _stop(self, run, key, body, op):
         rid = run["run_id"]
         try:
-            rooms.request_room_stop(self.state.db_path, room_id=rid, cancel_id=key,
+            rooms.request_room_stop(self.state.store, placement=self.state.placement, room_id=rid, cancel_id=key,
                 expected_gateway_id=self.context.install_id, expected_epoch=1)
             self._cancel(run, key)
         except rooms.RoomNotFoundError:

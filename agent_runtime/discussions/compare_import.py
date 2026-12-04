@@ -87,7 +87,7 @@ def prepare_compare(service, params, actor_id, conversation_actor_id):
 
 
 def _ensure_history_room(service, run):
-    rooms.create_room(service.db_path, room_id=run["run_id"], name=run["initial"]["discussion"]["name"],
+    rooms.create_room(service.store, placement=service.state.placement, room_id=run["run_id"], name=run["initial"]["discussion"]["name"],
         members=service.state.roster(service.runs.members(run["run_id"])), authority_gateway_id=service.context.install_id)
 
 

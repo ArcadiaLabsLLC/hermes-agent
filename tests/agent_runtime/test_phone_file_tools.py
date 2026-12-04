@@ -233,7 +233,7 @@ def test_the_v4a_layer_follows_upstreams_rule(monkeypatch, provider, model):
 
 
 def test_a_registered_phone_patch_advertises_v4a_by_upstreams_rule(monkeypatch):
-    """Killing mutation: skip ``_layer_v4a_on_patch`` -> the OpenAI-family schema has no ``mode``, red."""
+    """Killing mutation: skip ``_layer_v4a_on_patch`` -> the OpenAI-family schema has no ``patch``, red."""
 
     import agent.auxiliary_client as auxiliary
     import tools.registry as registry_module
@@ -245,11 +245,12 @@ def test_a_registered_phone_patch_advertises_v4a_by_upstreams_rule(monkeypatch):
     monkeypatch.setattr(auxiliary, "_read_main_provider", lambda: "openai")
     monkeypatch.setattr(auxiliary, "_read_main_model", lambda: "gpt-5")
     (definition,) = fresh.get_definitions({"patch"}, quiet=True)
-    assert definition["function"]["parameters"]["required"] == ["mode"]
+    assert "patch" in definition["function"]["parameters"]["properties"]
+    assert "required" not in definition["function"]["parameters"]  # either shape is a whole call
     monkeypatch.setattr(auxiliary, "_read_main_provider", lambda: "anthropic")
     monkeypatch.setattr(auxiliary, "_read_main_model", lambda: "claude-opus")
     (definition,) = fresh.get_definitions({"patch"}, quiet=True)
-    assert "mode" not in definition["function"]["parameters"]["properties"]
+    assert "patch" not in definition["function"]["parameters"]["properties"]
 
 
 def test_read_file_takes_upstreams_offset_and_limit(project):
@@ -262,6 +263,10 @@ def test_read_file_takes_upstreams_offset_and_limit(project):
     assert wide["next_offset"] == 2001
     tail = _call(tools.read_file, path="notes/long.txt", offset=0, limit=2)
     assert tail["content"] == "1|line 1\n2|line 2"
+    # Upstream v0.23.6: a negative offset reads the last N lines, still bounded by limit.
+    last = _call(tools.read_file, path="notes/long.txt", offset=-3)
+    assert last["content"] == "2098|line 2098\n2099|line 2099\n2100|line 2100" and "next_offset" not in last
+    assert _call(tools.read_file, path="notes/long.txt", offset=-3, limit=1)["content"] == "2098|line 2098"
 
 
 _V4A = """*** Begin Patch
@@ -279,7 +284,7 @@ _V4A = """*** Begin Patch
 
 
 def test_a_v4a_patch_adds_and_updates_files_through_the_writer(project):
-    got = _call(tools.patch, mode="patch", patch=_V4A)
+    got = _call(tools.patch, patch=_V4A)  # upstream v0.23.6 advertises no mode: the arguments pick the shape
     assert got["success"] is True
     assert got["files_modified"] == ["notes/TODO.md"] and got["files_created"] == ["notes/ideas/new.md"]
     assert (project / "TODO.md").read_text(encoding="utf-8") == "# Notes\n- buy milk\n- call dad\n- water plants\n"

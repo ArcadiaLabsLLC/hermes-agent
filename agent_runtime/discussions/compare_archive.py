@@ -72,7 +72,7 @@ def append_chunk(service, run, index, data):
     expected = min(CHUNK_BYTES, source["bytes"] - index * CHUNK_BYTES)
     if len(raw) != expected:
         raise DiscussionError("invalid_archive_chunk")
-    return rooms.append_event(service.db_path, room_id=run["run_id"], event_id=f"compare-archive:{index}",
+    return rooms.append_event(service.store, placement=service.state.placement, room_id=run["run_id"], event_id=f"compare-archive:{index}",
         kind=ARCHIVE_KIND, actor={"kind": "gateway", "id": service.context.install_id},
         payload={"index": index, "data": data}, authority_gateway_id=service.context.install_id, authority_epoch=1)
 
@@ -81,7 +81,7 @@ def read_archive(service, run):
     source = run["initial"]["compare_import"]["source"]
     chunks, cursor = {}, 0
     while True:
-        page = rooms.read_events(service.db_path, room_id=run["run_id"], since_seq=cursor, limit=3)
+        page = rooms.read_events(service.store, placement=service.state.placement, room_id=run["run_id"], since_seq=cursor, limit=3)
         for event in page["events"]:
             if event["kind"] == ARCHIVE_KIND:
                 chunks[event["payload"]["index"]] = decode_chunk(event["payload"]["data"])

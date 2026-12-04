@@ -8,7 +8,7 @@ from gateway import hosted_rooms
 from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
 from tests.gateway.test_hosted_room_discussion import (
     GATEWAY_ID, LOCAL_PROFILES, ROOM_ID, _append_activity, _append_publication,
-    _events, room_db,
+    _events, room_db, store_fixture,  # noqa: F401 - room_db's store
 )
 
 
@@ -16,7 +16,7 @@ def append(db, key, text, response=None):
     payload = {"text": text, "thread_id": "thread-1"}
     if response is not None:
         payload["response"] = response
-    return hosted_rooms.append_event(db, room_id=ROOM_ID, event_id=key,
+    return hosted_rooms.append_event(db, placement="profile", room_id=ROOM_ID, event_id=key,
         kind="message.user", actor={"kind": "user", "id": "operator"},
         authority_gateway_id=GATEWAY_ID, authority_epoch=1, payload=payload)
 
@@ -58,8 +58,8 @@ def test_compare_freezes_public_context_then_discussion_sees_all_answers(room_db
     for number in range(3):
         assert f"Candidate {number}" in resumed.payload["prompt"]
     assert "independent answer" not in resumed.payload["prompt"]
-    checkpoint = HostedRoomPolicyCheckpoint(db)
-    state = hosted_rooms.room_state(db, room_id=ROOM_ID)
+    checkpoint = HostedRoomPolicyCheckpoint(db, placement="profile")
+    state = hosted_rooms.room_state(db, placement="profile", room_id=ROOM_ID)
     checkpoint.sync(room_id=ROOM_ID, latest_seq=state["latest_seq"])
     snapshot = checkpoint.snapshot(room_id=ROOM_ID, latest_seq=state["latest_seq"])
     restored = policy.plan_next_task(room, snapshot.events, local_profiles=LOCAL_PROFILES,
@@ -113,7 +113,7 @@ def test_compare_task_reconstruction_and_stop_keep_exact_identity(room_db):
         {"identity": task.identity, "payload": task.payload}, local_profiles=LOCAL_PROFILES)
     assert reconstructed == task
     assert next_step(db, room).task == task
-    hosted_rooms.request_room_stop(db, room_id=ROOM_ID, cancel_id="stop",
+    hosted_rooms.request_room_stop(db, placement="profile", room_id=ROOM_ID, cancel_id="stop",
         expected_gateway_id=GATEWAY_ID, expected_epoch=1)
     assert next_step(db, room).status == "idle"
 

@@ -387,7 +387,6 @@ def test_registry_hygiene_is_not_mislabeled_as_persona_safety_policy(bounded_cha
     blocked = {item["name"]: item["reason"] for item in preview["blocked_tools"]}
 
     assert blocked["kanban_create"] == "registry_hygiene"
-    assert blocked["feishu_doc_read"] == "registry_hygiene"
     assert blocked["skill_manage"] == "session_tool_policy"
 
 

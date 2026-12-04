@@ -49,7 +49,11 @@ def test_hygiene_set_covers_exactly_the_kanban_and_feishu_toolsets():
     # Upstream adds review/changes requests; both inherit the fork's existing
     # exclusion of the entire kanban toolset on native runtime lanes.
     assert len(_static_toolset_tools("kanban")) == 14
-    assert len(_static_toolset_tools("feishu_doc") | _static_toolset_tools("feishu_drive")) == 5
+    # v0.23.6: Feishu left core for a platform plugin (plugin-catalog/feishu.yaml): upstream's static
+    # ``toolsets.py`` no longer lists ``feishu_doc`` / ``feishu_drive`` and their five tools left
+    # ``tools/``, so the regenerated builtin manifest names none and the block is kanban's alone.
+    assert not (_static_toolset_tools("feishu_doc") | _static_toolset_tools("feishu_drive"))
+    assert builtin_tool_names_for_toolsets(("feishu_doc", "feishu_drive")) == []
 
 
 def test_hygiene_set_keeps_delegate_task_and_memory_registered():

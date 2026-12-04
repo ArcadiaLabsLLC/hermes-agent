@@ -20,8 +20,12 @@ def eligible(server, sid, session, execution_id):
     if server._pending_approval_request_payload(str(session.get("session_key") or "")):
         return False
     if execution_id is None:
+        # ``_session_db`` yields upstream's store handle: any live row keeps the session.
+        from persistence.conversation.messages import TranscriptRead, TranscriptView
+
         with server._session_db(session) as db:
-            if db is None or db.get_messages(str(session.get("session_key") or ""), limit=1):
+            if db is None or db.messages.read_transcript(
+                    str(session.get("session_key") or ""), TranscriptRead(view=TranscriptView.ACTIVE, limit=1)):
                 return False
     evidence = session_execution.snapshot(session, execution_id)
     return (evidence is None and execution_id is None or evidence is not None

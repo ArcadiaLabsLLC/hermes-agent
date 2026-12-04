@@ -74,7 +74,9 @@ def test_a_config_cannot_load_a_toolset_the_closure_switched_off(shipped: set[st
         f"{ {t: sorted(by_toolset[t] & shipped) for t in config_only} } — a new one is a leak; a fixed one "
         "leaves CONFIG_ONLY")
     closed = {toolset for toolset, mods in by_toolset.items() if mods and not mods & shipped}
-    assert len(closed) >= 5  # positive control: the registry walk mapped the closure-refused toolsets
+    # positive control: the registry walk mapped the closure-refused toolsets (4 since v0.23.6 moved the
+    # feishu_doc / feishu_drive tools out of the tree)
+    assert len(closed) >= 4
 
 
 @pytest.fixture

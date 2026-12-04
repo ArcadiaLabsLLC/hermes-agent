@@ -8,12 +8,12 @@ from dataclasses import replace
 from gateway import hosted_room_discussion as policy
 from gateway import hosted_rooms
 from tests.gateway.test_hosted_room_discussion import (
-    GATEWAY_ID, LOCAL_PROFILES, ROOM_ID, _append_publication, _events, room_db,
+    GATEWAY_ID, LOCAL_PROFILES, ROOM_ID, _append_publication, _events, room_db, store_fixture,  # noqa: F401
 )
 
 
 def _user(db, key, text):
-    return hosted_rooms.append_event(db, room_id=ROOM_ID, event_id=key, kind="message.user",
+    return hosted_rooms.append_event(db, placement="profile", room_id=ROOM_ID, event_id=key, kind="message.user",
         actor={"kind": "user", "id": "operator"}, authority_gateway_id=GATEWAY_ID, authority_epoch=1,
         payload={"text": text, "thread_id": "thread-1"})
 

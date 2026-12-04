@@ -23,6 +23,7 @@ D1/D2 are fixed here too, and pinned below.
 
 from __future__ import annotations
 
+from agent_runtime._upstream_doors import session_store_path
 import json
 import re
 
@@ -378,7 +379,7 @@ def _mint_on_the_cli_lane(session_id: str) -> None:
     from hermes_cli.harness_parts.persona.chat_delete import _default_persona_session_db
 
     db = _default_persona_session_db()
-    db.ensure_session(session_id, source=PERSONA_CHAT_SESSION_SOURCE)
+    db.create_session(session_id, source=PERSONA_CHAT_SESSION_SOURCE)
 
 
 def _projected_session_ids(instance) -> tuple[list[str], ProjectionAccountant]:
@@ -494,7 +495,7 @@ def test_continuity_returns_the_summary_to_the_head_database(
     _cli_lane(monkeypatch, runtime_root)
     db = continuity._session_db()
 
-    assert db.db_path == runtime_root["head_home"] / "state.db"
+    assert session_store_path(db) == runtime_root["head_home"] / "state.db"
     assert not (runtime_root["other_home"] / "state.db").exists()
 
 

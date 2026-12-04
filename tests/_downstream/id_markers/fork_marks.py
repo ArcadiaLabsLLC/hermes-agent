@@ -172,6 +172,14 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # subprocess bound (180 s); the runner's file bound comes from scripts/fork_heavy_test_files.txt.
     "tests/scripts/test_icon_flavors.py": (pytest.mark.timeout(600),),
     "tests/scripts/install/test_install_ps1_native_calls.py": (pytest.mark.timeout(400),),
+    # v0.23.6: two full approval evaluations of a 500-line grep script; 36 s alone on the Linux box,
+    # past the fork's --timeout=30.
+    "tests/approval/test_approval_scan_incomplete_human_only.py::"
+    "test_approvals_test_matches_the_runtime": (pytest.mark.timeout(120),),
+    # v0.23.6: the patched 0.05 s batch timeout is raised to terminal's own 180 s deadline floor
+    # (upstream tools/terminal_tool.py::_terminal_deadline_floor), so the guard fires at ~188 s.
+    "tests/agent/test_interrupt_issuer_attribution.py::"
+    "test_soft_interrupt_with_tool_reason_is_attributed_to_the_system": (pytest.mark.timeout(300),),
     # MCF-66: reads the real ~/.claude/.credentials.json via the fixture's
     # redirected Path.home() (gate: tests/test_claude_code_credentials_file_gate.py).
     "tests/hermes_cli/test_codex_cli_model_picker.py::"
@@ -229,8 +237,14 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_anthropic_spent_rotation_verdict",
             # h10b-fix: arm A needs the real reader over CLAUDE_CONFIG_DIR=tmp_path.
             "test_anthropic_external_login_optout",
+            # v0.23.6 (#154242 Foundry key binding, the pool-bound refresh): each seeds a Claude
+            # Code login under a tmp CLAUDE_CONFIG_DIR and needs the real reader to load it.
+            "test_anthropic_foundry_pool_rotation",
+            "test_anthropic_pool_bound_refresh",
+            "test_auxiliary_anthropic_foundry_key",
         )
     },
+    "tests/hermes_cli/test_runtime_provider_anthropic_foundry_pool.py": (_CREDENTIALS_FILE, _CLAUDE_HOME_TMP),
     # macOS-only classes; each _setup redirects Path.home() itself.
     **{
         f"tests/agent/test_anthropic_keychain.py::{cls}": (_CREDENTIALS_FILE,)
@@ -296,6 +310,73 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_a_quote_in_the_hermes_path_still_proves_ownership_of_our_serve": (_LOOKALIKE,),
     "tests/hermes_cli/test_gateway_connections_ssh.py::"
     "test_spawn_command_refuses_while_an_update_marker_is_live": (_LOOKALIKE, _LIVE_GUARD_BYPASS),
+    # v0.23.6 expects a load_config_readonly() parse to leave the last-known-good backup the broken
+    # edit then falls back to; the fork's read-only loads write nothing (RT-SESSIONS-EXPORT-HOME-WRITES).
+    "tests/tools/mcp/test_mcp_tool_secret_source_env.py::"
+    "test_secret_source_withholds_last_good_credential_while_config_is_broken": (
+        _fork_replaces(
+            "hermes_cli/config.py _load_config_impl(ensure_home=False) (a read-only load writes no "
+            "last-known-good backup)",
+            "tests/hermes_cli/test_config_readonly_no_scaffold.py",
+        ),
+    ),
+    # v0.23.6's explicit-empty platform toolsets expect no toolset; the fork's eternia-lens plugin
+    # registers the default-on plugin toolset ``lens``, which upstream keeps on an explicit empty list.
+    **{
+        f"tests/hermes_cli/test_tools_config.py::{test}": (
+            _fork_replaces(
+                "plugins/eternia-lens toolset 'lens' (a default-on plugin toolset)",
+                "tests/hermes_cli/test_plugin_toolset_defaults_downstream.py",
+            ),
+        )
+        for test in ("test_explicit_empty_platform_toolsets_merge_no_mcp_servers",
+                     "test_explicit_empty_gateway_platform_toolsets_keep_mcp_controls")
+    },
+    # v0.23.6's Store-update launcher repair steers the interpreter through gateway.get_python_path;
+    # the fork's resolve_managed_python renders the launcher instead (test_an_unstattable_... passes).
+    **{
+        f"tests/hermes_cli/test_gateway_windows_dead_launcher.py::{test}": (
+            pytest.mark.xfail(reason=_FORK_MANAGED_PYTHON, strict=True),
+        )
+        for test in (
+            "test_ensure_rerenders_the_task_launcher_before_running_it",
+            "test_ensure_rerenders_the_startup_entry_launcher",
+            "test_an_unreadable_cmd_helper_blocks_neither_discovery_nor_the_vbs",
+            "test_a_named_profile_client_renders_the_root_launcher_for_the_root",
+            "test_the_repair_keeps_the_installed_home_spelling",
+            "test_a_live_or_foreign_launcher_is_left_alone",
+        )
+    },
+    # v0.23.6 reads least_used's per-login request_count back from auth.json; the fork keeps the
+    # counts in the rotation-cursor sidecar and writes no auth.json row per pick (MCF-16).
+    "tests/hermes_cli/test_external_process_provider_seam.py::"
+    "test_least_used_spreads_fresh_runtimes_and_overlapping_picks_both_count": (
+        _fork_replaces(
+            "agent_runtime/pool_rotation.py PoolRotationMixin._record_pick (counts in the cursor sidecar, no "
+            "auth.json write per pick)",
+            "tests/agent/test_credential_pool_least_used_durability.py",
+        ),
+    ),
+    # v0.23.6: the backend under test is a test-owned stand-in (a sleeper written to
+    # tmp_path/checkout/hermes_cli/main.py; a systemd-run recorder on a tmp PATH) whose argv
+    # spells ``dashboard`` / ``gateway``; the fork's backend-spawn arm and the tests/hermes_cli
+    # gateway fence are the only refusals (the lookalike mark is that fence's stand-in exemption).
+    **{
+        f"tests/hermes_cli/gateway_migrate_backends_apply/test_preflight_round5.py::{test}": (
+            _LOOKALIKE, _LIVE_GUARD_BYPASS)
+        for test in ("test_a_working_directory_that_cannot_be_entered_is_refused",
+                     "test_a_working_directory_that_exists_still_migrates")
+    },
+    "tests/hermes_cli/test_gateway_migrate_backends_host_writes.py::"
+    "test_a_detached_run_starts_the_real_located_systemd_run_with_a_string_argv": (_LOOKALIKE, _LIVE_GUARD_BYPASS),
+    # v0.23.6 boots a REAL ``hermes -p worker serve --isolated`` whose env keeps the developer's
+    # HOME, which is not the re-homed isolated serve the guard admits; the guard is right to refuse.
+    "tests/hermes_cli/test_isolated_scope_listing.py::"
+    "test_real_profile_flag_isolated_serve_lists_only_its_profile": (
+        pytest.mark.xfail(strict=True, reason=(
+            "the fork's live-system guard (tests/_downstream/live_guard_classify.py::refuse_backend_spawn) "
+            "refuses a real `hermes -p worker serve --isolated` that keeps the developer's HOME")),
+    ),
     # v0.23.1's holder scan finds a sleeper the test spawned with its cwd in tmp_path's release
     # dir; tests/hermes_cli's _no_live_process_table empties psutil.process_iter, so it found none.
     "tests/hermes_cli/test_desktop_release_holders.py": (_REAL_PROCESS_TABLE,),

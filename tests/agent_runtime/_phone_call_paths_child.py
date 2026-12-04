@@ -68,23 +68,20 @@ from agent_runtime import bundled_toolsets, installed_profile  # noqa: E402
 
 installed_profile.PHONE_PLATFORMS = frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform})
 
-# The phone ships a switched-off module of a scanned package in the sibling tree (``phone_forced/``,
-# agent_runtime/bundle_profiles/forced_tree.py), where the tool scan never looks: here, in one checkout,
-# the scan sees only what the phone's app/ holds: shipped and not switched off.
+# The phone ships a switched-off module of a listed package in the sibling tree (``phone_forced/``,
+# agent_runtime/bundle_profiles/forced_tree.py), where tool discovery never looks: here, in one checkout,
+# discovery imports only what the phone's app/ holds: shipped and not switched off. (Since v0.23.6
+# upstream's discovery imports the fixed ``tools.registry._TOOL_MODULES`` list instead of scanning.)
 from tools import registry as _registry  # noqa: E402
 
 _SWITCHED_OFF = bundled_toolsets.bundled_profile().switched_off_modules
-_candidates = _registry._tool_module_candidates
 
 
-def _scanned_on_the_phone(tools_path):
-    def module(path):
-        return ".".join(("tools", *path.relative_to(tools_path).with_suffix("").parts))
-    return [path for path in _candidates(tools_path) if module(path) in SHIPPED
-            and not any(module(path) == off or module(path).startswith(off + ".") for off in _SWITCHED_OFF)]
+def _shipped_on_the_phone(module):
+    return module in SHIPPED and not any(module == off or module.startswith(off + ".") for off in _SWITCHED_OFF)
 
 
-_registry._tool_module_candidates = _scanned_on_the_phone
+_registry._TOOL_MODULES = tuple(module for module in _registry._TOOL_MODULES if _shipped_on_the_phone(module))
 
 results: dict[str, dict] = {}
 

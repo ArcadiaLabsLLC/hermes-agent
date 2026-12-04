@@ -202,8 +202,13 @@ def test_the_gate_still_has_subjects() -> None:
     expected = {
         "tools/skills_sync.py",
         "tools/skills_tool.py",
-        "tools/skill_manager_tool.py",
     }
+    # v0.23.6: ``skill_manager_tool`` gave up its own ``SKILLS_DIR`` / ``_SKILLS_DIR_AT_IMPORT`` pair and
+    # reads the root through ``skills_tool``'s guarded accessor, so its call-time root is that member's.
+    import tools.skill_manager_tool as skill_manager
+    import tools.skills_tool as skills_tool
+
+    assert skill_manager._skills_dir is skills_tool._skills_dir
     missing = sorted(expected - set(family))
     assert not missing, (
         "The call-time-accessor family lost a known member: "

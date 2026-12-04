@@ -114,17 +114,6 @@ FROZEN_LEDGER: dict[str, tuple[frozenset[str], str]] = {
         frozenset({"_ACTION_LOG_DIR"}),
         "upstream: dashboard action log directory",
     ),
-    "hermes_state.py": (
-        frozenset({"DEFAULT_DB_PATH", "_IMPORT_DEFAULT_DB_PATH"}),
-        "upstream, and benign: SessionDB resolves live via "
-        "_default_db_path and only falls back to DEFAULT_DB_PATH when "
-        "it has been deliberately reassigned. _IMPORT_DEFAULT_DB_PATH exists "
-        "precisely to detect that reassignment.",
-    ),
-    "plugins/platforms/feishu/feishu_comment_rules.py": (
-        frozenset({"PAIRING_FILE", "RULES_FILE", "_PAIRING_FILE_AT_IMPORT", "_RULES_FILE_AT_IMPORT"}),
-        "upstream plugin: feishu comment rule store",
-    ),
     "run_agent.py": (
         frozenset({"_hermes_home"}),
         "upstream: process entry resolves the home once at startup",
@@ -157,11 +146,6 @@ FROZEN_LEDGER: dict[str, tuple[frozenset[str], str]] = {
     # environment took a ``RuntimeError: Could not determine home directory``
     # out of a *snapshot-store path* it never touches. Now the lazy
     # ``_snapshot_store()`` (upstream adf23550f5).
-    "tools/skill_manager_tool.py": (
-        frozenset({"HERMES_HOME", "SKILLS_DIR", "_SKILLS_DIR_AT_IMPORT"}),
-        "upstream tool: skills root; _SKILLS_DIR_AT_IMPORT is a deliberate "
-        "import-time snapshot used to detect reassignment",
-    ),
     "tools/skills_sync.py": (
         frozenset({
             "HERMES_HOME", "MANIFEST_FILE", "SKILLS_DIR",
@@ -199,6 +183,12 @@ FROZEN_LEDGER: dict[str, tuple[frozenset[str], str]] = {
 # import failure is not a pass: it means the module was never checked, so it is
 # recorded here rather than silently dropped.
 UNPROBED: dict[str, str] = {
+    "plugins/disk-cleanup/__init__.py": (
+        "a plugin package whose folder name ('disk-cleanup') is not an importable "
+        "package name, so the probe loads it standalone and its relative "
+        "`from . import disk_cleanup` cannot resolve. Probed since v0.23.6 "
+        "(its slash handler reads dg.get_hermes_home() at call time)."
+    ),
     "scripts/profile-tui.py": (
         "imports `termios`, a POSIX-only stdlib module, so it cannot load on "
         "Windows. Probed on any POSIX host."

@@ -63,9 +63,14 @@ def _counts(home) -> dict[str, int]:
 
     if not (home / "state.db").is_file():
         return {}
+    from agent_runtime._upstream_doors import session_db_read_all
+    from persistence_assembly import open_profile_repair, profile_scope
+
     db = SessionDB(db_path=home / "state.db", read_only=True)
+    repair = open_profile_repair(profile_scope(home=home), read_only=True)
     try:
-        return {row["id"]: db.count_messages_all(row["id"]) for row in db._read_all("SELECT id FROM sessions", [])}
+        return {row["id"]: repair.count_messages_all(row["id"])
+                for row in session_db_read_all(db, "SELECT id FROM sessions", [])}
     finally:
         db.close()
 
@@ -123,9 +128,11 @@ def test_a_busy_chat_is_refused_and_nothing_moves(heads):
 
 
 def test_an_unverified_copy_never_flips_and_never_deletes(heads, monkeypatch):
-    from hermes_state import SessionDB
+    from persistence.sqlite.admin.profile_repair import SQLiteProfileRepairAdmin
 
-    monkeypatch.setattr(SessionDB, "import_moved_session", lambda self, payload, *, profile_name: "present")
+    # The move imports through upstream's profile-repair admin (``chat_head_migration._apply_move``).
+    monkeypatch.setattr(SQLiteProfileRepairAdmin, "import_moved_session",
+                        lambda self, payload, *, profile_name: "present")
 
     report = migrate_chat_heads(instance_id=INSTANCE_ID, apply=True)
 

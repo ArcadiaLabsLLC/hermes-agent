@@ -27,11 +27,14 @@ from __future__ import annotations
 
 import ast
 import json
+import os
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from hermes_state import SessionDB
 from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
 from hermes_cli.harness_parts.persona import (
     chat_delete,
@@ -100,72 +103,28 @@ def _args(client_message_id: str):
     )
 
 
-class _TranscriptDB:
-    """Minimal SessionDB stand-in: enough for the chat lane's reads and writes.
+class _TranscriptDB(SessionDB):
+    """The chat lane's session store for these rows: a real store on a fresh ``state.db``.
 
-    Deliberately NOT canonical persistence (no
-    ``__hermes_canonical_session_persistence__``, not defined in ``hermes_state``),
-    so the ``unknown_chat_session`` / ``foreign_chat_session`` guards correctly
-    decline to refuse against it — see
-    ``agent_runtime.chat_session_scope.is_canonical_session_persistence``. It
-    also carries no catch-all ``__getattr__`` for exactly that reason: one would
-    answer that marker truthily and silently turn every row here into an
-    admission refusal.
+    Each open is a new empty store, as each open of the old in-memory double was. A subclass
+    defined HERE is deliberately NOT canonical persistence (no
+    ``__hermes_canonical_session_persistence__``, its class module is not ``hermes_state``), so
+    the ``unknown_chat_session`` / ``foreign_chat_session`` guards correctly decline to refuse
+    against it — see ``agent_runtime.chat_session_scope.is_canonical_session_persistence``.
+    The fork's reads of retired ``SessionDB`` methods go through the store handle it keeps
+    (``agent_runtime._upstream_doors.session_store``), so they answer from the same rows.
     """
 
     def __init__(self):
-        self.sessions: dict[str, dict] = {}
-        self.messages: dict[str, list] = {}
-        self.titles: dict[str, str | None] = {}
+        home = os.environ.get("HERMES_HOME") or None
+        super().__init__(Path(tempfile.mkdtemp(prefix="mission-chat-", dir=home)) / "state.db")
 
-    def create_session(self, session_id, source, **kwargs):
-        self.sessions.setdefault(session_id, {"source": source, **kwargs})
-        self.messages.setdefault(session_id, [])
-        return session_id
-
-    def get_session_model_config_value(self, session_id, key, default=None):
-        raw = (self.get_session(session_id) or {}).get("model_config")
-        config = json.loads(raw) if isinstance(raw, str) else raw
-        return (config or {}).get(key, default)
-
-    def get_session(self, session_id):
-        session = self.sessions.get(session_id)
-        if session is None:
-            return None
-        return {
-            "id": session_id,
-            "source": session.get("source"),
-            "system_prompt": session.get("system_prompt"),
-            "model": session.get("model"),
-            "model_config": session.get("model_config"),
-            "title": self.titles.get(session_id),
-            "preview": None,
-            "message_count": len(self.messages.get(session_id, [])),
-            "started_at": None,
-            "last_active": None,
-            "archived": 0,
-        }
-
-    def append_message(self, session_id, role, content=None, **kwargs):
-        self.messages.setdefault(session_id, []).append(
-            {"role": role, "content": content, **kwargs}
-        )
-        return len(self.messages[session_id])
-
-    def get_messages(self, session_id, include_inactive=False):
-        return list(self.messages.get(session_id, []))
-
-    def get_session_title(self, session_id):
-        return self.titles.get(session_id)
-
-    def set_session_title(self, session_id, title):
-        self.titles[session_id] = title
-
-    def update_session_meta(self, session_id, model_config_json, model=None):
-        session = self.sessions.setdefault(session_id, {})
-        session["model_config"] = model_config_json
-        if model is not None:
-            session["model"] = model
+    def all_messages(self) -> list[dict]:
+        """Every stored message, across every session this store holds."""
+        return [row for session in self.list_sessions_rich(
+                    limit=1000, include_children=True, include_archived=True, include_hidden=True,
+                    include_subagents=True)
+                for row in self.get_messages(session["id"])]
 
 
 def _seed(monkeypatch, provider):

@@ -41,7 +41,7 @@ def _settled_run(service):
 
 
 def _room(service, run_id):
-    return hosted_rooms.room_state(service.db_path, room_id=run_id, include_disbanded=True)
+    return hosted_rooms.room_state(service.store, placement=service.state.placement, room_id=run_id, include_disbanded=True)
 
 
 def test_a_pin_left_on_a_live_room_by_a_crash_is_cleared_at_start_up(tmp_path, monkeypatch):
@@ -56,13 +56,13 @@ def test_a_pin_left_on_a_live_room_by_a_crash_is_cleared_at_start_up(tmp_path, m
             patched.setattr(hosted_rooms, "disband_room", crash)
             with pytest.raises(_Crash):
                 command(service, run, "end")
-        assert pins.live_room_pins(service.db_path) == [run["run_id"]]
+        assert pins.live_room_pins(service.store, placement=service.state.placement) == [run["run_id"]]
     finally:
         service.close()
 
     restarted = _service(tmp_path, start_worker=False)
     try:
-        assert pins.live_room_pins(restarted.db_path) == []
+        assert pins.live_room_pins(restarted.store, placement=restarted.state.placement) == []
     finally:
         restarted.close()
 
@@ -71,7 +71,7 @@ def test_a_pin_left_on_a_live_room_by_a_crash_is_cleared_at_start_up(tmp_path, m
     try:
         wait_until(lambda: resumed.runs.get(run["run_id"])["phase"] == "ended")
         assert _room(resumed, run["run_id"]).get("disbanded_at") is not None
-        assert pins.live_room_pins(resumed.db_path) == []
+        assert pins.live_room_pins(resumed.store, placement=resumed.state.placement) == []
     finally:
         resumed.close()
 
@@ -94,7 +94,7 @@ def test_a_refused_disband_ends_the_run_and_start_up_retries_it(tmp_path, monkey
             assert conn.execute("SELECT COUNT(*) FROM mc_discussion_instance_claims WHERE run_id=?",
                                 (run["run_id"],)).fetchone()[0] == 0
         assert _room(service, run["run_id"]).get("disbanded_at") is None
-        assert pins.live_room_pins(service.db_path) == []
+        assert pins.live_room_pins(service.store, placement=service.state.placement) == []
     finally:
         service.close()
 

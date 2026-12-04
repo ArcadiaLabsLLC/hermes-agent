@@ -144,7 +144,9 @@ def test_a_provider_that_fails_to_exec_leaves_neither_half_behind(loader_sandbox
         init_body="MemoryProvider = None\nraise RuntimeError('provider is broken')\n",
     )
 
-    assert memory._load_provider_from_dir(directory) is None
+    # Upstream v0.23.6: the loader hands back the package's own exception (``_load_package``).
+    with pytest.raises(RuntimeError, match="provider is broken"):
+        memory._load_provider_from_dir(directory)
 
     assert f"plugins.memory.{name}" not in sys.modules
     assert not hasattr(sys.modules["plugins.memory"], name)

@@ -99,17 +99,10 @@ _MIN_SCANNED_FILES = 60
 #: ``(module, function) -> reason``. A registration is a claim that the raw
 #: comparison at that site is CORRECT, and the claim has to be defensible on its
 #: own terms. "It has always been like that" is not a reason.
-_RAW_PATH_COMPARISON_EXEMPTIONS: dict[tuple[str, str], str] = {
-    ("tools/approval_detection.py", "_is_exempt_verification_artifact_path"): (
-        "Deliberate LITERAL-SPELLING guard, not an identity question. The "
-        "operand must be written as the canonical temp dir joined with a bare "
-        "basename; that string equality is exactly what refuses "
-        "'/tmp/nested/../x', '/var/tmp/x' and every alternate spelling of "
-        "temp. Replacing it with denotes_same_file would delete the traversal "
-        "rejection outright. The identity half of the same function — that the "
-        "operand still resolves into temp — DOES go through path_identity."
-    ),
-}
+# Empty since v0.23.6: the one entry (``_is_exempt_verification_artifact_path``'s deliberate
+# literal-spelling guard) moved with upstream's approval gate out of ``tools/`` into
+# ``approval/detection/patterns.py``, which this sweep does not walk.
+_RAW_PATH_COMPARISON_EXEMPTIONS: dict[tuple[str, str], str] = {}
 
 
 def _called_name(call: ast.Call) -> str | None:

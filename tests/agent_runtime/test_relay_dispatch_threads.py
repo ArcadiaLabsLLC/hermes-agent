@@ -74,79 +74,61 @@ def dispatch_home(tmp_path, monkeypatch):
 
 
 class _DispatchTranscriptDB:
-    """Minimal SessionDB stand-in for driving the handler end to end."""
+    """The profile's real session store behind the handler, under this test's own name.
+
+    v0.23.6: the handler reaches the store through upstream's storage interface
+    (``agent_runtime._upstream_doors.session_store``), which an in-memory double cannot
+    answer, so this wraps a real ``hermes_state.SessionDB`` on the test home's ``state.db``
+    (the ``dispatch_home`` fixture) and keeps the double's own name: the canonical-persistence
+    predicate reads it as a double unless a subclass opts in. The readers below are the
+    assertions' view of the store."""
 
     def __init__(self):
-        self.sessions: dict[str, dict] = {}
-        self.messages: dict[str, list] = {}
-        self.titles: dict[str, str] = {}
+        from hermes_state import SessionDB
+
+        self._db = SessionDB()
+        self._store = self._db._store  # the handle ``session_store`` hands the handler
+        self._before = set(self._rows())  # the double started empty: rows already stored are not its
+
+    def _rows(self) -> dict[str, dict]:
+        from agent_runtime._upstream_doors import session_db_read_all
+
+        rows = session_db_read_all(self, "SELECT id, source FROM sessions ORDER BY started_at, rowid")
+        return {row[0]: {"source": row[1]} for row in rows}
+
+    def __getattr__(self, name):
+        return getattr(self._db, name)
 
     def create_session(self, session_id, source, **kwargs):
-        self.sessions.setdefault(session_id, {"source": source, **kwargs})
-        self.messages.setdefault(session_id, [])
-        return session_id
+        return self._db.create_session(session_id, source, **kwargs)
 
-    def get_session_model_config_value(self, session_id, key, default=None):
-        return self.session_meta(session_id).get(key, default)
+    def rebaseline(self) -> None:
+        """Rows stored so far are the setup's (a placement mints its own root), not the handler's."""
+        self._before = set(self._rows())
 
-    def get_session(self, session_id):
-        session = self.sessions.get(session_id)
-        if session is None:
-            return None
-        return {
-            "id": session_id,
-            "source": session.get("source"),
-            "system_prompt": session.get("system_prompt"),
-            "model": session.get("model"),
-            "model_config": session.get("model_config"),
-            "title": self.titles.get(session_id),
-            "preview": None,
-            "message_count": len(self.messages.get(session_id, [])),
-            "started_at": None,
-            "last_active": None,
-            "archived": 0,
-        }
-
-    def list_sessions_rich(self, **kwargs):
-        source = kwargs.get("source")
-        exclude_sources = set(kwargs.get("exclude_sources") or [])
-        rows = []
-        for session_id, session in self.sessions.items():
-            row_source = session.get("source")
-            if source and row_source != source:
-                continue
-            if row_source in exclude_sources:
-                continue
-            rows.append({**self.get_session(session_id)})
-        return rows
-
-    def append_message(self, session_id, role, content=None, **kwargs):
-        self.messages.setdefault(session_id, []).append({"role": role, "content": content, **kwargs})
-        return len(self.messages[session_id])
-
-    def get_messages(self, session_id, include_inactive=False):
-        return list(self.messages.get(session_id, []))
+    @property
+    def sessions(self) -> dict[str, dict]:
+        return {sid: row for sid, row in self._rows().items() if sid not in self._before}
 
     def get_session_title(self, session_id):
-        return self.titles.get(session_id)
+        from agent_runtime._upstream_doors import session_store
 
-    def set_session_title(self, session_id, title):
-        self.titles[session_id] = title
+        return session_store(self).sessions.get_title(session_id)
 
     def update_session_meta(self, session_id, model_config_json, model=None):
-        session = self.sessions.setdefault(session_id, {})
-        session["model_config"] = model_config_json
-        if model is not None:
-            session["model"] = model
+        import json as _json
 
-    def delete_session(self, session_id, **kwargs):
-        return bool(self.sessions.pop(session_id, None))
+        from persistence.conversation.sessions import ReplaceSessionConfig
+        from agent_runtime._upstream_doors import session_store
+
+        session_store(self).sessions.replace_session_config(
+            session_id, ReplaceSessionConfig(model_config=_json.loads(model_config_json)))
 
     def session_meta(self, session_id) -> dict:
         import json as _json
 
-        raw = (self.sessions.get(session_id) or {}).get("model_config")
-        return _json.loads(raw) if raw else {}
+        raw = (self._db.get_session(session_id) or {}).get("model_config")
+        return _json.loads(raw) if isinstance(raw, str) and raw else dict(raw or {})
 
 
 def _dispatch_args(message: str, client_message_id: str, **overrides):
@@ -898,6 +880,7 @@ def test_a_dispatch_to_a_retired_placement_mints_nothing(
     # from outside this call site's typed handler, i.e. as a traceback.
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()
+    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
 
     refusal = _refused(
         capsys,
@@ -979,6 +962,7 @@ def test_a_dispatch_to_a_retired_placement_leaves_live_threads_alone(
     # refused dispatch at the corpse untouched — pointer and all.
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, _ = _retire_a_placement()
+    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
 
     established = _send(capsys, _dispatch_args("task one", "cm-retired-live-1"))
     receipts_before = _mint_receipt_files()
@@ -1005,6 +989,7 @@ def test_a_streamed_dispatch_to_a_retired_placement_refuses_the_same_way(
 
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()
+    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
 
     code = chat_turn_message._cmd_mission_chat_message(
         _dispatch_args(
@@ -1051,6 +1036,7 @@ def test_a_retired_target_is_refused_before_the_mint_lane_is_ever_entered(
 
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()
+    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
 
     def _never_reached(self, *args, **kwargs):
         raise AssertionError(

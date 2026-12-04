@@ -89,11 +89,14 @@ def test_the_generator_check_mode_agrees_byte_for_byte():
 
 
 def test_the_manifest_is_a_real_corpus_and_not_an_empty_shell():
-    """MCF-53 discipline. Floors, so a new tool never reds this."""
+    """MCF-53 discipline. Floors, so a new tool never reds this.
+
+    The tool floor is 70 since v0.23.6 moved eight builtin tools out of ``tools/`` into plugins
+    (feishu doc/drive, x_search, xai video edit/extend): 81 -> 73 scanned."""
 
     manifest = _committed()
     assert manifest["schema_version"] == 1
-    assert len(manifest["tools"]) >= 80
+    assert len(manifest["tools"]) >= 70
     assert len(manifest["modules"]) >= 30
     assert len(set(manifest["tools"].values())) >= 25
 
@@ -182,7 +185,7 @@ def test_the_reader_answers_a_toolset_without_importing_a_registrar_module():
     payload = json.loads(result.stdout.strip().splitlines()[-1])
 
     assert payload["answer"] == "desktop_ui"
-    assert payload["count"] >= 80
+    assert payload["count"] >= 70
     assert payload["model_tools"] is False
     assert payload["registrars"] == [], payload["registrars"]
 

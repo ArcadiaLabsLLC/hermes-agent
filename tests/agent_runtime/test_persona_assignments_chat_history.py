@@ -667,7 +667,7 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
     capsys,
     isolate_agent_runtime_root,
 ):
-    import hermes_state
+    import hermes_state_registry
 
     provider_calls = []
 
@@ -679,7 +679,8 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
             provider_calls.append("constructed")
 
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(hermes_state, "SessionDB", _fail_session_db)
+    # The turn's writer owner opens its store through upstream's registry (``_acquire_chat_writer``).
+    monkeypatch.setattr(hermes_state_registry, "acquire", _fail_session_db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     code = chat_turn_message._cmd_mission_chat_message(
@@ -776,7 +777,7 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
     capsys.readouterr()
 
     assert first_session_id != second_session_id
-    assert sorted(db.sessions) == sorted([first_session_id, second_session_id])
+    assert sorted(db.session_ids()) == sorted([first_session_id, second_session_id])
 
     rows = persona_chat_history_summary(
         persona_instances=PersonaInstanceStore().list_all(),
@@ -830,7 +831,7 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
     assert payload["ok"] is True
     assert payload["deleted_session"] is True
     assert payload["cleared_bindings"] == [instance.id]
-    assert instance.session_id not in db.sessions
+    assert instance.session_id not in db.session_ids()
     updated = PersonaInstanceStore().get(instance.id)
     assert updated.session_id is None
     assert updated.mode == "configured"
@@ -1050,12 +1051,12 @@ def test_persona_chat_transcript_records_operator_and_assistant_turn(isolate_age
         text="Hey — what are we working on?\n\n- Scope\n- Proof",
     )
 
-    assert [item["role"] for item in db.messages[session_id]] == [
+    assert [item["role"] for item in db.transcript(session_id)] == [
         "user",
         "assistant",
     ]
-    assert db.messages[session_id][0]["content"] == "hi"
+    assert db.transcript(session_id)[0]["content"] == "hi"
     assert (
-        db.messages[session_id][1]["content"]
+        db.transcript(session_id)[1]["content"]
         == "Hey — what are we working on?\n\n- Scope\n- Proof"
     )

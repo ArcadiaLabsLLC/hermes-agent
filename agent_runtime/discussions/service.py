@@ -28,7 +28,7 @@ from .run_store import DiscussionError, RunStore
 from .room_definition import RoomSpec
 from .executions import Executions
 from .profile_groups import is_group_scope
-from .room_state import RoomState
+from .room_state import PLACEMENT, RoomState
 from .room_commands import RoomCommands
 from .room_owner import room_client_scope
 
@@ -59,19 +59,23 @@ class DiscussionService:
         with closing(self.runs.connect()), closing(self.attempts.connect()):
             pass
         self._wal_keeper = self.runs.keep_wal()
+        # The hosted room, its log and its driver tasks live behind the storage interface, in this
+        # profile's own state.db (``placement='profile'``), beside the run tables above.
+        from persistence_assembly import open_persistence, profile_scope
+        self.store = open_persistence(profile_scope(home=context.home))
         # The checkpoint's DDL indexes hosted_room_events: open the room store (its schema) first.
-        rooms.list_rooms(self.db_path, limit=1)
-        self.checkpoints = HostedRoomPolicyCheckpoint(self.db_path, max_active_events=256)
+        rooms.list_rooms(self.store, placement=PLACEMENT, limit=1)
+        self.checkpoints = HostedRoomPolicyCheckpoint(self.store, placement=PLACEMENT, max_active_events=256)
         self._legacy_routes_factory = legacy_routes
         self._legacy_routes = None
         self.executions = Executions(context, self.attempts)
         self.turns = self.executions.instances.turns
-        self.state = RoomState(self.db_path, context.install_id, self.runs,
+        self.state = RoomState(self.store, context.install_id, self.runs,
             self.attempts, self.executions, self.checkpoints)
         self._lock = threading.RLock()
         self._started, self._closed, self._draining = False, False, False
         self.runtime = HostedRoomRuntime(
-            db_path=self.db_path, rooms=self.bindings, turn_lock=self._turn_lock,
+            store=self.store, placement=PLACEMENT, rooms=self.bindings, turn_lock=self._turn_lock,
             transport_resolver=self.transport, prepare_room=self.prepare,
             publish_terminal=self.published, active_poll_interval_seconds=active_poll_interval,
             poll_interval_seconds=2.0, turn_timeout_seconds=1830.0, lease_ttl_seconds=lease_ttl)
@@ -119,6 +123,7 @@ class DiscussionService:
         self.context.launcher.close()
         self.runtime.stop(timeout=5.0)
         self._wal_keeper.close()
+        self.store.close()
 
     @property
     def accepting(self) -> bool:
@@ -269,16 +274,17 @@ class DiscussionService:
             decision = self._plan(run, room)
             if decision.status == "task" and decision.task is not None:
                 for task in decision.ready_tasks or (decision.task,):
-                    driver.admit_task(self.db_path, task.identity, payload=task.payload, clock=time.time)
+                    driver.admit_task(self.store, task.identity, placement=PLACEMENT, payload=task.payload,
+                                      clock=time.time)
             elif decision.status in {"settled", "bounded"}:
-                rooms.append_event(self.db_path, room_id=run["run_id"],
+                rooms.append_event(self.store, placement=PLACEMENT, room_id=run["run_id"],
                     event_id=f"dactivity:{decision.discussion_event_id}:{decision.reason}", kind="room.activity",
                     actor={"kind": "gateway", "id": self.context.install_id},
                     payload={"status": decision.status, "reason_code": decision.reason,
                         "thread_id": decision.thread_id, "discussion_event_id": decision.discussion_event_id},
                     authority_gateway_id=self.context.install_id, authority_epoch=1)
             self.checkpoints.compact_completed(room_id=run["run_id"])
-            driver.prune_published_terminal_tasks(self.db_path, room_id=run["run_id"], clock=time.time)
+            driver.prune_published_terminal_tasks(self.store, placement=PLACEMENT, room_id=run["run_id"], clock=time.time)
 
     def published(self, binding: HostedRoomBinding, _task: Mapping[str, Any]) -> None:
         self.prepare(binding)

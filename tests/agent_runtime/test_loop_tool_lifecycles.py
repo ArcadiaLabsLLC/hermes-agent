@@ -36,8 +36,8 @@ import json, os, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 UNSHIPPED = ("openai", "anthropic", "psutil", "pty")
-UNSHIPPED_TOOLS = ("tools.terminal_tool", "tools.browser", "terminal_backends", "terminal_backends.process_registry",
-                   "tools.code_execution", "tools.computer_use")
+UNSHIPPED_TOOLS = ("tools.terminal_tool", "tools.browser", "browser.", "terminal_backends",
+                   "terminal_backends.process_registry", "tools.code_execution", "tools.computer_use")
 # The delegate tool is one module: the phone switches off ``agent.subagents.spawn`` but ships
 # ``agent.subagents.config`` (the tool build reads ``delegation.backend`` through it).
 UNSHIPPED_MODULES = ("agent.subagents.spawn",)
@@ -143,7 +143,8 @@ def test_the_loop_runs_a_turn_without_sdks_or_desktop_tool_lifecycles(tmp_path):
     assert json.loads(tool["tool_results"][0])["todos"] == []  # the safe tool really ran
     assert report["placed"] == ["terminal_backends.lifecycle", "browser.session_lifecycle", "agent.subagents.spawn",
                                 "tools.computer_use.tool", "browser.session_cloud",
-                                "terminal_backends.local"]  # blocked here; file_tools is not
+                                "terminal_backends.local",
+                                "terminal_backends.hosted_scope"]  # blocked here; file_tools is not
     assert report["loaded"] == []
 
 
@@ -177,7 +178,7 @@ if sys.argv[1] == "control":
 from agent_runtime.loop_tool_lifecycles import LifecycleNotShipped, ensure_lifecycle_placeholders
 out["placed"] = sorted(m for m in ensure_lifecycle_placeholders() if m.startswith(OFF))
 import agent.copilot_acp_client as acp, agent.transports.codex_app_server as app_server
-import tools.tts_tool_lifecycle as tts_lifecycle, tools.tts_tool  # noqa: F401
+import speech.synthesis.lifecycle as tts_lifecycle, tools.tts_tool  # noqa: F401
 from agent.image_routing import _probe_managed_runtime
 out["managed_probe"] = _probe_managed_runtime("custom", "m", {})
 out["model_caches"] = dict(tts_lifecycle._LOCAL_TTS_MODEL_CACHES)
@@ -201,7 +202,7 @@ def _run_importers_child(mode: str, tmp_path) -> dict:
 
 
 def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedited(tmp_path):
-    """``agent.copilot_acp_client``, ``agent.transports.codex_app_server``, ``tools.tts_tool(_lifecycle)``
+    """``agent.copilot_acp_client``, ``agent.transports.codex_app_server``, ``tools.tts_tool``, ``speech.synthesis.lifecycle``
     and ``agent.image_routing`` carry upstream's bytes: with the environments package, the local TTS
     engines and the local runtime absent, they load on the stand-ins and answer as the absent feature
     does — no managed local runtime, no model cache, and a loud refusal to start a child process.
@@ -213,8 +214,11 @@ def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedit
     assert control == {"imported": False, "missing": "terminal_backends"}
 
     out = _run_importers_child("seam", tmp_path)
-    assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "terminal_backends.local",
-                             "speech.synthesis.local"]
+    # v0.23.6 folds the terminal lifecycle and the hosted scope into ``terminal_backends`` beside the
+    # environments, so switching that package off places their stand-ins too.
+    assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "speech.synthesis.local",
+                             "terminal_backends.hosted_scope", "terminal_backends.lifecycle",
+                             "terminal_backends.local"]
     assert out["managed_probe"] is None
     assert out["model_caches"] == {}
     assert out["acp"] == out["app_server"] == "refused"
@@ -303,10 +307,10 @@ from agent_runtime.loop_tool_lifecycles import LifecycleNotShipped, ensure_lifec
 out["placed"] = sorted(m for m in ensure_lifecycle_placeholders() if m.startswith(OFF))
 from agent.vault_backends import unlock
 from agent.vault_backends.unlock import set_unlock_prompt_callback
-from tools.context import _callback_api
+from tools.context import prompt_callback_accessors
 set_unlock_prompt_callback(lambda *a: "pw")
 out["prompt"] = unlock.get_unlock_prompt_callback()
-out["pairs"] = len(_callback_api())
+out["pairs"] = len(prompt_callback_accessors())
 unlock.release_session("s1")
 for name, call in (("enabled_backends", lambda: __import__("agent.vault_backends", fromlist=["x"]).enabled_backends()),
                    ("vault_store", lambda: __import__("agent.vault_store", fromlist=["x"]).get_vault_store()),
@@ -334,7 +338,7 @@ def test_the_turn_wires_no_password_manager_where_the_vault_is_switched_off(tmp_
     out = _run_vault_child("seam", tmp_path)
     assert out["placed"] == ["agent.vault_backends", "agent.vault_backends.base", "agent.vault_backends.unlock",
                              "agent.vault_store"]
-    assert out["prompt"] is None and out["pairs"] == 6  # upstream 80d92daceb added the unlock owner pair
+    assert out["prompt"] is None and out["pairs"] == 7  # upstream 80d92daceb added the unlock owner pair, v0.23.6 the tool whitelist
     assert out["enabled_backends"] == out["vault_store"] == out["lock"] == "refused"
 
 

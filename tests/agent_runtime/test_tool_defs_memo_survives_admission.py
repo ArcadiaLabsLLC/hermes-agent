@@ -91,7 +91,9 @@ def test_the_second_admitting_turn_hits_the_tool_definitions_memo(warm_probe):
     assert tool_defs_cache_misses_this_thread() == misses
     assert second.reused == (_SERVER,) and first.reused == ()
     assert [d["function"]["name"] for d in second_defs] == [d["function"]["name"] for d in first_defs]
-    probe_keys = [key for key in model_tools._tool_defs_cache if key[1] == frozenset({_TOOLSET})]
+    from tools import schemas
+
+    probe_keys = [key for key in schemas._tool_defs_cache if key[1] == frozenset({_TOOLSET})]
     assert len(probe_keys) == 1
 
 

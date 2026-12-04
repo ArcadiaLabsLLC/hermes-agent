@@ -6,6 +6,7 @@ members, room log, route receipts and member transcripts seeded as the retired p
 (``legacy_conversation_seed``) — and adoption is what happens to it: explicit (``run.migrate_group``) or
 at the discussion service's start (``adopt_legacy_groups``).
 """
+import sqlite3
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -94,7 +95,7 @@ def saved_group(a, *, phase="paused", history=True, key="legacy"):
     seeded = seed_group(a.service.db_path, install=a.install, run_id=run_id, workspace_id=a.scope,
         actor="operator", client=OWNER, cwd=a.cwd, phase=phase,
         members=[(p, a.home / "profiles" / p, p) for p in ("a", "b")])
-    rooms.create_room(a.service.db_path, room_id=run_id, name="Saved group",
+    rooms.create_room(a.service.store, placement=a.service.state.placement, room_id=run_id, name="Saved group",
         members=a.service.state.roster(a.service.runs.members(run_id)), authority_gateway_id=a.install)
     if history:
         a.service.state.append_user(a.service.runs.get(run_id), "old", "Original request", actor_id="operator")
@@ -168,8 +169,8 @@ def test_partial_import_fences_commands_and_reuses_roots_after_retry(adoption, m
     assert all(m["instance_id"] is None for m in a.service.runs.members(a.run["run_id"]))
     with pytest.raises(DiscussionError, match="migration in progress"):
         command(a, "stop", "forbidden")
-    with closing(SessionDB(db_path=a.home / "state.db")) as db:
-        roots = {r[0] for r in db._conn.execute("SELECT id FROM sessions WHERE id LIKE 'persona_chat_%'")}
+    with closing(sqlite3.connect(a.home / "state.db")) as conn:
+        roots = {r[0] for r in conn.execute("SELECT id FROM sessions WHERE id LIKE 'persona_chat_%'")}
     assert len(roots) == 2
     assert group_migration_store.commit is original
     restart(a)  # the start's own adoption finishes the pending one, on the intent it recorded

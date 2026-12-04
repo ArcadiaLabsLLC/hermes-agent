@@ -209,7 +209,7 @@
       "toolset": "browser-use",
       "mutating": false,
       "gated": true,
-      "description": "Drive a real browser for JS pages, logins, forms and clicks (Browser Use CLI). `code` runs as full Python (stdlib available) with pre-imported browser helper..."
+      "description": "Drive a real browser for JS pages, logins, forms and clicks (Browser Use CLI). `code` runs as full Python (stdlib available); print(...) any data you need ba..."
     },
     {
       "name": "browser_vault",
@@ -223,7 +223,7 @@
       "toolset": "clarify",
       "mutating": false,
       "gated": true,
-      "description": "Ask the user one or more questions when you need a decision or feedback. Pass every question in `questions` (1-5 entries) — a single question is a one-entry..."
+      "description": "Ask the user one or more questions when you need a decision or feedback. Pass every question in `questions` — a single question is a one-entry array, and sev..."
     },
     {
       "name": "course_checkout",
@@ -293,28 +293,28 @@
       "toolset": "file",
       "mutating": false,
       "gated": true,
-      "description": "Read a text file with line numbers and pagination. Use this instead of cat/head/tail in terminal. Output format: 'LINE_NUM\\|CONTENT'. Suggests similar filenam..."
+      "description": "Read a text file with line numbers and pagination, or list a directory. Use this instead of cat/head/tail/ls in terminal. Output format: 'LINE_NUM\\|CONTENT'...."
     },
     {
       "name": "search_files",
       "toolset": "file",
       "mutating": false,
       "gated": true,
-      "description": "Search file contents or find files by name. Use this instead of grep/rg/find/ls in terminal. Ripgrep-backed, faster than shell equivalents. Content search (t..."
+      "description": "Search file contents or find files by name. Use this instead of grep/rg/find/ls in terminal. Ripgrep-backed, faster than shell equivalents."
     },
     {
       "name": "session_search",
       "toolset": "session_search",
       "mutating": false,
       "gated": true,
-      "description": "Search or read past Hermes conversations (FTS5), or scroll inside one. Four shapes, picked by args: `query` = discovery (top-N matching sessions, top result..."
+      "description": "Search or read past Hermes conversations (FTS5), or scroll inside one. Five shapes, picked by args: `query` = discovery (top-N matching sessions, top result..."
     },
     {
       "name": "skill_manage",
       "toolset": "skills",
       "mutating": false,
       "gated": false,
-      "description": "Create, update or delete skills: your procedural memory for recurring tasks. The call is an operations array (a single edit is a list of one); it applies ato..."
+      "description": "Create, update or delete skills: your procedural memory for recurring tasks. The operations apply atomically — any failure rolls every touched skill back. Op..."
     },
     {
       "name": "skill_search",
@@ -342,7 +342,7 @@
       "toolset": "terminal",
       "mutating": true,
       "gated": true,
-      "description": "Run shell commands on the OS/shell/backend named in your environment section. The working directory, files and exported variables persist between calls: acti..."
+      "description": "Run shell commands on the OS/shell/backend named in your environment section. The cwd and env persist between calls: activate a virtualenv or export once. Ou..."
     },
     {
       "name": "todo_list",
@@ -370,7 +370,7 @@
       "toolset": "web",
       "mutating": false,
       "gated": true,
-      "description": "Search the web: returns titles, URLs and snippets (5 by default). Read pages with web_extract. The query is passed through to the configured backend, so oper..."
+      "description": "Search the web: returns titles, URLs and snippets. Read pages with web_extract. The query is passed through to the configured backend, so operators such as s..."
     },
     {
       "name": "write_file",
@@ -383,7 +383,7 @@
   "counts": {
     "tools": 36,
     "toolsets": 17,
-    "token_estimate": 7323
+    "token_estimate": 7359
   },
   "cli_only_verbs": [
     "persona instance open-chat",

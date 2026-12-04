@@ -27,6 +27,7 @@ from agent_runtime.snapshot import build_snapshot
 from agent_runtime.states import RunState, WorkerSessionState
 from agent_runtime.status import build_status
 from agent_runtime.store import RunStore
+from agent_runtime._upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     chat_open,
     instance_commands,
@@ -646,7 +647,7 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
     assert not list(paths.persona_assignments_dir().glob("*.json"))
     assert RunStore().list_all() == []
     assert session_db.get_session(instance.session_id) is not None
-    assert session_db.get_session_title(instance.session_id) == f"{instance.display_name} chat"
+    assert session_store(session_db).sessions.get_title(instance.session_id) == f"{instance.display_name} chat"
     payload = json.loads(capsys.readouterr().out)
     assert payload["previous_session_id"] == previous.session_id
     assert payload["binding_receipt"] == {

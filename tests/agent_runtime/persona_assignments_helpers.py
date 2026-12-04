@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -11,6 +13,7 @@ from agent_runtime.config import AgentRuntimeConfig
 from agent_runtime.models import AgentPersona, AgentRun
 from agent_runtime.serde import to_jsonable
 from agent_runtime.states import RunState
+from hermes_state import SessionDB
 from hermes_time import now
 from utils import atomic_json_write
 
@@ -65,98 +68,39 @@ def _assignment_config() -> AgentRuntimeConfig:
     return AgentRuntimeConfig()
 
 
-class _TranscriptDB:
+class _TranscriptDB(SessionDB):
+    """The chat lane's session store for these rows: a real store on a fresh ``state.db``.
+
+    Each open is a new empty store, as each open of the old in-memory double was. A subclass
+    defined HERE is deliberately NOT canonical persistence (its class module is not
+    ``hermes_state``), so the ``unknown_chat_session`` / ``foreign_chat_session`` guards decline
+    to refuse against it. The fork's reads of retired ``SessionDB`` methods go through the store
+    handle it keeps (``agent_runtime._upstream_doors.session_store``), so they answer from the
+    same rows. ``close()`` keeps the handle, as the old double's did: one test hands the same
+    store to several chat commands, each of which closes what it was given.
+    """
+
     def __init__(self):
-        self.sessions = {}
-        self.messages = {}
-        self.titles = {}
+        home = os.environ.get("HERMES_HOME") or None
+        super().__init__(Path(tempfile.mkdtemp(prefix="persona-chat-", dir=home)) / "state.db")
 
     def close(self):
         return None
 
-    def get_session_model_config_value(self, session_id, key, default=None):
+    def session_ids(self) -> list[str]:
+        """Every session this store holds."""
+        return [row["id"] for row in self.list_sessions_rich(
+            limit=-1, include_children=True, include_archived=True, include_hidden=True,
+            include_subagents=True, project_compression_tips=False)]
+
+    def model_config(self, session_id: str) -> dict:
+        """The session's stored ``model_config``."""
         raw = (self.get_session(session_id) or {}).get("model_config")
-        config = json.loads(raw) if isinstance(raw, str) else raw
-        return (config or {}).get(key, default)
+        return (json.loads(raw) if isinstance(raw, str) else raw) or {}
 
-    def create_session(self, session_id, source, **kwargs):
-        self.sessions.setdefault(session_id, {"source": source, **kwargs})
-        self.messages.setdefault(session_id, [])
-        return session_id
-
-    def list_sessions_rich(self, **kwargs):
-        source = kwargs.get("source")
-        exclude_sources = set(kwargs.get("exclude_sources") or [])
-        rows = []
-        for session_id, session in self.sessions.items():
-            row_source = session.get("source")
-            if source and row_source != source:
-                continue
-            if row_source in exclude_sources:
-                continue
-            rows.append(
-                {
-                    "id": session_id,
-                    "source": row_source,
-                    "system_prompt": session.get("system_prompt"),
-                    "model": session.get("model"),
-                    "model_config": session.get("model_config"),
-                    "title": self.titles.get(session_id),
-                    "preview": None,
-                    "message_count": len(self.messages.get(session_id, [])),
-                    "started_at": None,
-                    "last_active": None,
-                    "archived": 0,
-                }
-            )
-        return rows
-
-    def append_message(self, session_id, role, content=None, **kwargs):
-        self.messages.setdefault(session_id, []).append(
-            {"role": role, "content": content, **kwargs}
-        )
-        return len(self.messages[session_id])
-
-    def get_messages(self, session_id, include_inactive=False):
-        return list(self.messages.get(session_id, []))
-
-    def get_session(self, session_id):
-        session = self.sessions.get(session_id)
-        if session is None:
-            return None
-        return {
-            "id": session_id,
-            "source": session.get("source"),
-            "system_prompt": session.get("system_prompt"),
-            "model": session.get("model"),
-            "model_config": session.get("model_config"),
-            "title": self.titles.get(session_id),
-            "preview": None,
-            "message_count": len(self.messages.get(session_id, [])),
-            "started_at": None,
-            "last_active": None,
-            "archived": 0,
-        }
-
-    def get_session_title(self, session_id):
-        return self.titles.get(session_id)
-
-    def set_session_title(self, session_id, title):
-        self.titles[session_id] = title
-
-    def update_session_meta(self, session_id, model_config_json, model=None):
-        session = self.sessions.setdefault(session_id, {})
-        session["model_config"] = model_config_json
-        if model is not None:
-            session["model"] = model
-
-    def delete_session(self, session_id, **kwargs):
-        if session_id not in self.sessions:
-            return False
-        del self.sessions[session_id]
-        self.messages.pop(session_id, None)
-        self.titles.pop(session_id, None)
-        return True
+    def transcript(self, session_id: str) -> list[dict]:
+        """The session's live rows, oldest first."""
+        return self.get_messages(session_id)
 
 
 class _FailingTranscriptDB(_TranscriptDB):

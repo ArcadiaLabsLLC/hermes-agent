@@ -25,6 +25,7 @@ that a send refused on its own arguments mints nothing at all.
 
 from __future__ import annotations
 
+from agent_runtime._upstream_doors import session_store_path
 from pathlib import Path
 
 import pytest
@@ -399,7 +400,7 @@ def test_persona_session_db_binds_to_head_home_under_profile_override(
 
     # Top level (no override): ordinary default DB, head resolves to itself.
     assert get_hermes_head_home() == head_home
-    assert Path(chat_delete._default_persona_session_db().db_path) == head_home / "state.db"
+    assert session_store_path(chat_delete._default_persona_session_db()) == head_home / "state.db"
 
     # Inside the relay's profile-home override: get_hermes_home() is diverted to
     # the profile, but the operator-visible chat DB still binds to the head home.
@@ -407,8 +408,8 @@ def test_persona_session_db_binds_to_head_home_under_profile_override(
         assert get_hermes_home() == profile_home  # the override IS active
         assert get_hermes_head_home() == head_home  # …but head is preserved
         db = chat_delete._default_persona_session_db()
-        assert Path(db.db_path) == head_home / "state.db"
-        assert Path(db.db_path) != profile_home / "state.db"
+        assert session_store_path(db) == head_home / "state.db"
+        assert session_store_path(db) != profile_home / "state.db"
 
 
 def test_explicit_head_home_is_stable_across_launcher_profile_selection(
@@ -429,14 +430,14 @@ def test_explicit_head_home_is_stable_across_launcher_profile_selection(
 
     assert get_hermes_home() == selected_home
     assert get_hermes_head_home() == shared_head
-    assert Path(chat_delete._default_persona_session_db().db_path) == shared_head / "state.db"
-    assert Path(snapshot._default_persona_session_db().db_path) == shared_head / "state.db"
+    assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
+    assert session_store_path(snapshot._default_persona_session_db()) == shared_head / "state.db"
 
     with persona_profile_context(_qa_profile_binding(persona_home)):
         assert get_hermes_home() == persona_home
         assert get_hermes_head_home() == shared_head
-        assert Path(chat_delete._default_persona_session_db().db_path) == shared_head / "state.db"
-        assert Path(snapshot._default_persona_session_db().db_path) == shared_head / "state.db"
+        assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
+        assert session_store_path(snapshot._default_persona_session_db()) == shared_head / "state.db"
 
 
 def test_head_bound_persona_override_equal_to_head_home_is_the_same_db(
@@ -460,7 +461,7 @@ def test_head_bound_persona_override_equal_to_head_home_is_the_same_db(
         assert get_hermes_home() == shared_head
         assert get_hermes_head_home() == shared_head
         db = chat_delete._default_persona_session_db()
-        assert Path(db.db_path) == shared_head / "state.db"
+        assert session_store_path(db) == shared_head / "state.db"
 
 
 def test_override_without_any_head_authority_still_fails_closed(
@@ -509,7 +510,7 @@ def test_relay_under_profile_override_persists_transcript_to_the_projection_home
         store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, default_display_name="QA Agent")
         db = chat_delete._default_persona_session_db()
         # The write path resolved the head home even though the override is live.
-        assert Path(db.db_path) == head_home / "state.db"
+        assert session_store_path(db) == head_home / "state.db"
         chat_open._ensure_persona_chat_session(
             session_db=db,
             session_id=session_id,
@@ -553,7 +554,7 @@ def test_head_home_is_the_outermost_across_nested_relay_hops(
         with persona_profile_context(_qa_profile_binding(qa_home)):
             assert get_hermes_home() == qa_home  # deepest override
             assert get_hermes_head_home() == head_home  # still the operator home
-            assert Path(chat_delete._default_persona_session_db().db_path) == head_home / "state.db"
+            assert session_store_path(chat_delete._default_persona_session_db()) == head_home / "state.db"
 
 
 # --------------------------------------------------------------------------- #

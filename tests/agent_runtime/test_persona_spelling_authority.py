@@ -151,7 +151,7 @@ def _owned_root(db, *, persona_id="profile_alice", display_name="Alice", persona
     db.create_session(
         instance.session_id,
         "agent_runtime_persona_chat",
-        model_config=json.dumps(
+        model_config=(
             {
                 "source": "agent_runtime_persona_chat",
                 "persona_instance_id": instance.id,
@@ -740,7 +740,7 @@ def _retired_root(db, *, persona_id="dev", placement_id="dev_agent_retired_agent
     db.create_session(
         instance.session_id,
         "agent_runtime_persona_chat",
-        model_config=json.dumps(
+        model_config=(
             {
                 "source": "agent_runtime_persona_chat",
                 "persona_instance_id": instance.id,

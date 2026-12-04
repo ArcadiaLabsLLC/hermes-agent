@@ -100,7 +100,7 @@ def _owned_root(db, *, persona_id="dev", display_name="Dev"):
     db.create_session(
         instance.session_id,
         "agent_runtime_persona_chat",
-        model_config=json.dumps(
+        model_config=(
             {
                 "source": "agent_runtime_persona_chat",
                 "persona_instance_id": instance.id,
@@ -233,7 +233,7 @@ def test_retired_persona_instance_send_refusal_is_durably_recorded(
     db.create_session(
         instance.session_id,
         "agent_runtime_persona_chat",
-        model_config=json.dumps(
+        model_config=(
             {
                 "source": "agent_runtime_persona_chat",
                 "persona_instance_id": instance.id,

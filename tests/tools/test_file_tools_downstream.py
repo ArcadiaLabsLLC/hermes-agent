@@ -20,8 +20,8 @@ class TestSensitivePathCheck:
         The permitted rows below are the non-vacuity half: without them a guard
         that refused EVERYTHING would satisfy the refusals above.
         """
-        monkeypatch.setattr("tools.file_tools_write_guards._hermes_config_resolved", "/some/other/path")
-        monkeypatch.setattr("tools.file_tools_write_guards._hermes_config_resolved_loaded", True)
+        # The config guard reads the ACTIVE home's config.yaml per call (upstream #107327); the
+        # isolated test home is on none of the roots below.
         from tools.file_tools import _check_sensitive_path
 
         refused = (
@@ -64,10 +64,8 @@ class TestSensitivePathCheck:
         except (OSError, NotImplementedError):
             pytest.skip("symlink creation unavailable for this user")
 
-        monkeypatch.setattr(
-            "tools.file_tools_write_guards._hermes_config_resolved", str(config.resolve())
-        )
-        monkeypatch.setattr("tools.file_tools_write_guards._hermes_config_resolved_loaded", True)
+        # The guard resolves the ACTIVE home's config.yaml per call (upstream #107327): make it this one.
+        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
 
         def _resolution_unavailable(*_args, **_kwargs):
             raise OSError("resolution unavailable")

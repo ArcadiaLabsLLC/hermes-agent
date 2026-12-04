@@ -4,6 +4,8 @@ Killing mutation: omit set_session_title in rename._write_title and the
 directory still returns the old title after the RPC.
 """
 
+from persistence.conversation.sessions import TitleSource
+from agent_runtime._upstream_doors import session_store
 from contextlib import closing
 
 from agent_runtime import serve_rpc
@@ -32,7 +34,7 @@ def test_rename_persists_one_user_title_in_the_directory(placed_agent):
     assert rows[saved] == "Release review"
     assert rows[loaded] != rows[saved]
     with closing(default_persona_session_db()) as db:
-        assert db.get_session_title_source(saved) == db.TITLE_SOURCE_USER
+        assert session_store(db).sessions.get_title_source(saved) is TitleSource.USER
 
 
 def test_rename_refuses_wrong_account_wrong_holder_and_empty_title(placed_agent):
@@ -45,4 +47,4 @@ def test_rename_refuses_wrong_account_wrong_holder_and_empty_title(placed_agent)
         refused = _rename(placed_agent, saved, **fields)
         assert refused["error"]["data"]["reason"] == reason, refused
     with closing(default_persona_session_db()) as db:
-        assert db.get_session_title(saved) != "Release review"
+        assert session_store(db).sessions.get_title(saved) != "Release review"

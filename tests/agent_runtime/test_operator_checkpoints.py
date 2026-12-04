@@ -1,4 +1,5 @@
 """The real RPC resolves one chat's workspace/profile and restores only its files."""
+from agent_runtime._upstream_doors import session_store
 from contextlib import closing
 from types import SimpleNamespace
 import sys
@@ -20,7 +21,7 @@ def test_rpc_checkpoint_round_trip_is_workspace_pinned(tmp_path, monkeypatch):
     path = work / "change.txt"
     path.write_text("before")
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        db.update_session_cwd(target["session_id"], str(work))
+        session_store(db).sessions.update_cwd(target["session_id"], str(work))
     manager = CheckpointManager(enabled=True)
     assert manager.ensure_checkpoint(str(work))
     path.write_text("after")

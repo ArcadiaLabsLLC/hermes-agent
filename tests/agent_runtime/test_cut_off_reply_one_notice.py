@@ -159,14 +159,14 @@ def test_a_failed_turn_row_carries_its_kind_and_surface(placed_agent, model):
     import json
     import sqlite3
 
-    from hermes_state import SessionDB
+    from persistence_assembly import profile_scope, store_location
     from agent_runtime.persona_chat_history import history_evidence
     from agent_runtime.persona_chat_history.vocabulary import PERSONA_FAILED_TURN_KIND
 
     instance, root = _new_chat(placed_agent)
     model.reply = lambda body: (CUT_TOOL_CALL, "length")
     operator_turn(instance, root, "msg-1", "Run the long job.").join(120)
-    with sqlite3.connect(SessionDB().db_path) as db:
+    with sqlite3.connect(store_location(profile_scope())) as db:
         db.execute("UPDATE messages SET display_metadata = ? WHERE session_id = ? AND display_kind = ?",
                    (json.dumps({"error_surface": RATE_LIMIT_SURFACE}), root, FAILED_TURN_DISPLAY_KIND))
     real = history_evidence.history_turn_records

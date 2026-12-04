@@ -5,6 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from agent_runtime._upstream_doors import session_store
 from hermes_state import SessionDB
 from tui_gateway import event_replay, server, server_requests
 from agent_runtime.gateway import session_execution, session_retirement
@@ -18,7 +19,8 @@ def owner(tmp_path, monkeypatch):
     session = server._deferred_session_record(
         "stored", cols=80, cwd=str(tmp_path), history=[], lease=None, lazy=True)
     monkeypatch.setitem(server._sessions, "live", session)
-    monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(db))
+    # The gateway's ``_session_db`` hands out upstream's store handle, not the stand-in.
+    monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(session_store(db)))
     monkeypatch.setattr(server, "_teardown_session", Mock())
     monkeypatch.setattr(server, "_teardown_popped_session", Mock(wraps=server._teardown_popped_session))
     event_replay.reset_replay_state()

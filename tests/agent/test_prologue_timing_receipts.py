@@ -9,7 +9,7 @@ The first half was FALSIFIED against the live record and is documented in
 contains that serialization (``profile_conversation_request_build_ms``) bills
 **1 ms** on a warm turn, and the cache the plan describes — bounded, keyed on the
 toolset frozensets AND ``registry._generation``, copy-on-out, with an explicit
-hatch — already exists as ``model_tools._tool_defs_cache``. What it never had is
+hatch — already exists as ``tool_schemas._tool_defs_cache``. What it never had is
 the receipt. So this file pins the receipts, not a second cache.
 
 The end-to-end tests here matter more than the unit ones, because both halves of
@@ -30,7 +30,7 @@ import pytest
 
 import agent.agent_init as agent_init_mod
 import agent.conversation_loop as loop_mod
-import model_tools
+from tools import schemas as tool_schemas
 from tools import tool_defs_observability
 from agent.conversation_loop import (
     _emit_conversation_timing,
@@ -184,24 +184,24 @@ class TestToolSchemaMemoReceipt:
 
         # This home's first plugin discovery registers tools, and a registration
         # change rebuilds (the epoch test below): discover before measuring.
-        model_tools._ensure_plugin_tools_discovered()
-        model_tools._clear_tool_defs_cache()
+        tool_schemas._ensure_plugin_tools_discovered()
+        tool_schemas._clear_tool_defs_cache()
         computed: list[int] = []
 
         def _fake_compute(*args, **kwargs):
             computed.append(1)
             return [{"function": {"name": "read_file"}}]
 
-        monkeypatch.setattr(model_tools, "_compute_tool_definitions", _fake_compute)
+        monkeypatch.setattr(tool_schemas, "_compute_tool_definitions", _fake_compute)
 
         misses0 = tool_defs_observability.tool_defs_cache_misses_this_thread()
         hits0 = tool_defs_observability.tool_defs_cache_hits_this_thread()
 
-        model_tools.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
+        tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
         assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses0 + 1
         assert tool_defs_observability.tool_defs_cache_hits_this_thread() == hits0
 
-        model_tools.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
+        tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
         assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses0 + 1
         assert tool_defs_observability.tool_defs_cache_hits_this_thread() == hits0 + 1
         assert len(computed) == 1, "the serializer must run once across two builds"
@@ -220,28 +220,28 @@ class TestToolSchemaMemoReceipt:
 
         # This home's first plugin discovery registers tools, and a registration
         # change rebuilds (the epoch test below): discover before measuring.
-        model_tools._ensure_plugin_tools_discovered()
-        model_tools._clear_tool_defs_cache()
+        tool_schemas._ensure_plugin_tools_discovered()
+        tool_schemas._clear_tool_defs_cache()
         computed: list[int] = []
 
         def _fake_compute(*args, **kwargs):
             computed.append(1)
             return [{"function": {"name": "read_file"}}]
 
-        monkeypatch.setattr(model_tools, "_compute_tool_definitions", _fake_compute)
+        monkeypatch.setattr(tool_schemas, "_compute_tool_definitions", _fake_compute)
 
-        model_tools.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
-        model_tools.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
+        tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
+        tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
         assert len(computed) == 1
 
         misses_before = tool_defs_observability.tool_defs_cache_misses_this_thread()
-        model_tools.registry._generation += 1
+        tool_schemas.registry._generation += 1
         try:
-            model_tools.get_tool_definitions(
+            tool_schemas.get_tool_definitions(
                 enabled_toolsets=["files"], quiet_mode=True
             )
         finally:
-            model_tools.registry._generation -= 1
+            tool_schemas.registry._generation -= 1
         assert len(computed) == 2, "a registration change must rebuild the schemas"
         assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses_before + 1
 
@@ -249,15 +249,15 @@ class TestToolSchemaMemoReceipt:
         """An invalidation does not un-perform the work that was already done."""
 
         monkeypatch.setattr(
-            model_tools,
+            tool_schemas,
             "_compute_tool_definitions",
             lambda *a, **k: [{"function": {"name": "read_file"}}],
         )
-        model_tools.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
+        tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
         misses = tool_defs_observability.tool_defs_cache_misses_this_thread()
         hits = tool_defs_observability.tool_defs_cache_hits_this_thread()
 
-        model_tools._clear_tool_defs_cache()
+        tool_schemas._clear_tool_defs_cache()
 
         assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses
         assert tool_defs_observability.tool_defs_cache_hits_this_thread() == hits

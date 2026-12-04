@@ -1,6 +1,7 @@
 """A resident actor hands its stamped history to the next turn only while the stamp holds (lineage-stamp S3)."""
 from __future__ import annotations
 
+from agent_runtime._upstream_doors import session_store
 from hermes_state import SessionDB
 
 from agent_runtime.persona_chat_continuity.runtime_registry import PersonaChatRuntimeRegistry
@@ -51,7 +52,7 @@ def test_a_repaired_ancestor_between_turns_forces_a_fresh_read(tmp_path):
     _chain(db)
     registry = _resident(db)
     root_user = next(m["id"] for m in db.get_messages("root") if m["role"] == "user")
-    assert db.set_user_message_content("root", root_user, "repaired start") == 1
+    assert session_store(db).messages.set_user_message_content("root", root_user, "repaired start") is True
     assert registry.resident_native_history("root", stamp=lineage_stamp(db, "root")) is None
     db.close()
 

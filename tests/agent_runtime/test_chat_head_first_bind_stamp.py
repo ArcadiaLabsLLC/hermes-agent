@@ -59,9 +59,11 @@ def _session_ids(home) -> set[str]:
 
     if not (home / "state.db").is_file():
         return set()
+    from agent_runtime._upstream_doors import session_db_read_all
+
     db = SessionDB(db_path=home / "state.db", read_only=True)
     try:
-        return {row["id"] for row in db._read_all("SELECT id FROM sessions", [])}
+        return {row["id"] for row in session_db_read_all(db, "SELECT id FROM sessions", [])}
     finally:
         db.close()
 

@@ -172,7 +172,7 @@ def test_twelve_same_profile_instances_run_distinct_sessions_and_end_retains_his
     assert len({e["payload"]["member_id"] for e in public}) == 12
     command(service, run, "end")
     wait_until(lambda: (v if (v := service.view("ws", run["run_id"]))["run"]["phase"] == "ended" else None), _TWELVE_SETTLE_SECONDS)
-    hosted_rooms.prune_disbanded_rooms(service.db_path, now=time.time() + 365 * 86400)
+    hosted_rooms.prune_disbanded_rooms(service.store, placement=service.state.placement, now=time.time() + 365 * 86400)
     assert len([e for e in service.view("ws", run["run_id"])["log"]["events"] if e["kind"] == "message.member"]) == 12
     # End released both definition edit and embodied-instance claims.
     table = service.definitions.get("table", "ws", "table")
@@ -191,6 +191,10 @@ def test_a_room_view_reads_every_attempt_on_one_connection(engine, monkeypatch):
     service, _ctx = engine
     run = begin(service, 3)
     wait_until(lambda: settled(service, run))
+    # The room worker's own preparation reads the attempts too, and its last pass can still be running when the
+    # room reads as settled (since v0.23.6 its store reads take long enough to straddle the count): stop it, so
+    # only the view's and the check's own reads are counted.
+    assert service.runtime.stop(timeout=5.0)
     opens = {"attempts": 0, "definitions": 0}
     attempt_connect, definition_connect = service.attempts.connect, service.definitions._connect
     def counted(name, real):
