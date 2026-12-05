@@ -23,8 +23,9 @@ reading from the big frame"). The call ``runtime.work.running.scoped`` answers w
   and a workspace's scope are their own rows only.
 * **Lean.** Each row is :data:`LEAN_KEYS` plus ``owner``, ``workspace_id``, its kind's
   :data:`KIND_LEAN_KEYS` and the current tool's :data:`CURRENT_TOOL_KEYS` (what a collapsed
-  running row shows: the tool card's clock and limit, Steer, a tool call's quiet time and last
-  output line; row ``RT-PKG-THE-SCOPED-RUNNING-WORK-ROWS-CARRY-WHAT-ETERNIA-SHOWS-AT-A-GLANCE``).
+  running row shows: the current tool's command, the tool card's clock and limit, Steer, a tool
+  call's quiet time and last output line; row
+  ``RT-PKG-THE-SCOPED-RUNNING-WORK-ROWS-CARRY-WHAT-ETERNIA-SHOWS-AT-A-GLANCE``).
   The rest (plan, goal, model route, pid, progress, any other kind's command and tail) is the
   detail call's, ``runtime.work.running.peek`` by ``work_id``. Stop and promote are
   ``runtime.work.cancel`` and ``runtime.work.background.promote``, unchanged.
@@ -85,8 +86,10 @@ KIND_LEAN_KEYS = {
     ),
 }
 
-#: The current tool's keys a running row shows: what it is, its clock and limit, and promote's facts.
-CURRENT_TOOL_KEYS = ("name", "call_id", "promotable", "elapsed_seconds", "timeout_seconds")
+#: The current tool's keys a running row shows: what it is, the command it runs (``preview``, the
+#: projection's bounded text; row ``RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-CURRENT-TOOLS-COMMAND``),
+#: its clock and limit, and promote's facts. The model route stays the peek's.
+CURRENT_TOOL_KEYS = ("name", "call_id", "preview", "promotable", "elapsed_seconds", "timeout_seconds")
 
 #: Keys that move with the clock alone, left out of ``revision`` (else every poll answers rows).
 TICKING_KEYS = ("elapsed_seconds", "seconds_since_output")

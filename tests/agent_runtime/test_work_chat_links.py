@@ -6,7 +6,7 @@ import pytest
 from agent_runtime.call_authorization import STDIO_OWNER
 from agent_runtime.work import service
 from agent_runtime.work.model import Reason, WorkRefused
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
+from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 from tests.agent_runtime.test_work_service import call, rows_of, start, work
 
 
@@ -22,26 +22,34 @@ def test_a_retired_native_conversation_reference_is_refused(work):
 
 
 def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch):
+    """The chat's instance is the assignee, so its context offers This agent (``agent``) beside ``all``
+    and a ``kind: agent`` list from the chat answers that instance's own rows (RT-FU-AN-OPERATOR-CHATS-
+    WORK-CONTEXT-OFFERS-THE-AGENT-IT-TALKS-TO). Mutation: key ``agent`` on ``WorkContext.profile`` in
+    ``work.context.WorkContext.wire`` -> red (scopes ``["all"]``)."""
     from agent_runtime import operator_conversation
 
-    alice = mint_free_floating("alice")
+    alice = mint_placed_instance("alice", placement="agent_1", workspace_id=work.ws)
+    bob = mint_placed_instance("bob", placement="agent_1", workspace_id=work.ws)
     reference = {"kind": "operator", "workspace_id": work.ws, "persona_id": alice.persona_id,
                  "persona_instance_id": alice.id, "session_id": "operator-session"}
     calls = []
     monkeypatch.setattr(operator_conversation, "validate_operator_conversation", lambda value: calls.append(value))
     context = call(work, "context", conversation=reference)
-    assert context["scopes"] == ["conversation", "all"] and context["agent_profile"] is None
+    assert context["scopes"] == ["agent", "all"] and context["agent_profile"] is None
     assert context["assignee"] == f"persona:{alice.id}"
     assert calls == [{**reference, "install_id": work.scope["install_id"]}]
     started = start(work, "q1", conversation=reference)["task"]  # started here: assigned, never taken
     assert started["assignee"] == f"persona:{alice.id}" and started["taken"] is None  # RT-WORK-START-NEVER-CLAIMS
     call(work, "claim", request_id="c0", slot="brain", task_id=started["id"], conversation=reference)
     later = start(work, "q2", title="Picked up later")["task"]["id"]
-    start(work, "q3", title="Someone else's")
+    start(work, "q3", title="Someone else's", assignee=f"persona:{bob.id}")
     claimed = call(work, "claim", request_id="c1", slot="brain", task_id=later, conversation=reference)["task"]
     assert claimed["taken"]["who"] == f"persona:{alice.id}" and claimed["in_conversation"] is True
     rows = rows_of(call(work, "list", view="conversation", conversation=reference))
     assert sorted(row["id"] for row in rows) == sorted([started["id"], later])
+    agent = call(work, "list", kind="agent", conversation=reference)  # no assignee: the chat's instance
+    assert agent["assignee"] == f"persona:{alice.id}"
+    assert [row["id"] for owner in agent["owners"] for row in rows_of(owner)] == [started["id"]]
 
     def refuse(value):
         raise operator_conversation.OperatorConversationRefused("foreign_session")

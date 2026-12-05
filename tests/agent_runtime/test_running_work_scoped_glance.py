@@ -40,6 +40,10 @@ def test_a_running_turn_and_its_tool_call_carry_the_cards_facts(journal):
     assert (tool["name"], tool["call_id"], tool["timeout_seconds"]) == (
         full_tool["name"], full_tool["call_id"], full_tool["timeout_seconds"])
     assert isinstance(tool["elapsed_seconds"], int)
+    # The command the current tool runs, as the projection bounded it
+    # (RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-CURRENT-TOOLS-COMMAND).
+    # Mutation: drop ``preview`` from ``scoped.CURRENT_TOOL_KEYS`` -> red.
+    assert tool["preview"] == full_tool["preview"] and "sleep 6" in tool["preview"]
     for key in STILL_TOOL_CALL_KEYS:
         assert call[key] == full[KIND_TOOL_CALL][key], key
     assert call["tool_call_id"] == "call_build" and "RW2-LIVE-MARKER" in call["tail_preview"]

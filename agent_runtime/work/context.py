@@ -16,8 +16,13 @@ class WorkContext:
     assignee: str | None = None
 
     def wire(self):
+        # ``agent`` is offered when the chat names the instance it talks to: the agent view
+        # (``runtime.work.list`` with ``kind: agent``) lists that assignee's rows. ``conversation``
+        # left the wire with Eternia's This chat (owner 2026-12-04).
+        # MUTATION: key ``agent`` on ``self.profile`` again and
+        # test_operator_reference_names_its_instance_as_the_assignee reddens.
         return {"agent_profile": self.profile, "can_start": self.can_start, "assignee": self.assignee,
-                "scopes": ["conversation", *(["agent"] if self.profile else []), "all"]}
+                "scopes": [*(["agent"] if self.assignee else []), "all"]}
 
 
 def resolve(reference, client, caller, install):

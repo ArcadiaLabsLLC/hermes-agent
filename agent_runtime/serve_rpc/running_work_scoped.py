@@ -12,7 +12,7 @@ running-now kind) and ``since_revision`` (the ``revision`` of the caller's last 
 ``{scope, unchanged: true, generated_at, revision}`` when nothing but elapsed time moved since
 ``since_revision``. A lean row: ``work_id, kind, label, title, status, outcome, started_at,
 finished_at, elapsed_seconds, parent_work_id, cancellable, background, owner {persona_id,
-persona_instance_id, session_id}, workspace_id``, ``current_tool {name, call_id, promotable,
+persona_instance_id, session_id}, workspace_id``, ``current_tool {name, call_id, preview, promotable,
 elapsed_seconds, timeout_seconds}`` when a tool runs, a ``chat_turn``'s ``steerable``, and a
 ``tool_call``'s ``tool_call_id, command, tool_name, timeout_seconds, seconds_since_output,
 tail_preview`` (each as the projection wrote it; absent stays absent). The scope rules and why a
