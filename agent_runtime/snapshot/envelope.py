@@ -26,13 +26,13 @@ from agent_runtime.snapshot.warnings import (
     _parity_warnings,
     _redaction_observed,
 )
-from agent_runtime.persona_templates.rows import _safe_model_label, _safe_repo_scope_label
+from agent_runtime.persona_templates.rows import _safe_repo_scope_label
+from agent_runtime.profile_identity import runtime_profile_identity
 
 __layer__ = "stores"
 
 __all__ = [
     "_projection_age_ms",
-    "_runtime_profile_identity",
     "_runtime_root_identity",
     "_snapshot_payload_size",
     "parity_envelope",
@@ -96,7 +96,7 @@ def parity_envelope(data, *, build_started, last_event, completeness, drop_sampl
         "watermark": watermark,
         "runtime_root": _runtime_root_identity(),
         "resolution": resolution_payload(resolution),
-        "profile": _runtime_profile_identity(),
+        "profile": runtime_profile_identity(),
         "capabilities": [
             "operator_capabilities",
             "server_minted_chat_sessions",
@@ -145,32 +145,3 @@ def _runtime_root_identity() -> dict:
     }
 
 
-def _runtime_profile_identity() -> dict:
-    """``name`` is the profile this serve runs (whose ``model.default`` agents
-    resolve); ``cli_active_profile`` is the CLI's sticky profile, the one a bare
-    ``hermes model`` in a terminal edits, and ``cli_active_profile_differs`` says
-    the two are not the same profile. Additive keys on the parity block: a
-    reader that ignores them is unchanged, so no contract bump (the "52 KEPT"
-    rule in docs/agent-runtime-harness/02-runtime-data-and-shapes.md).
-
-    Not a build input — no fingerprint covers the sticky marker — so
-    ``core_cache.read.label_core`` re-stamps this block on every served core.
-    """
-
-    try:
-        from ..profile_context import active_profile_name
-
-        name = active_profile_name()
-    except Exception:
-        name = None
-    try:
-        from ..profile_context import cli_sticky_profile_name
-
-        cli_name = cli_sticky_profile_name()
-    except Exception:
-        cli_name = None
-    safe = _safe_model_label(str(name)) if name else None
-    safe_cli = _safe_model_label(str(cli_name)) if cli_name else None
-    serve = safe or "default"
-    cli = safe_cli or "default"
-    return {"name": serve, "cli_active_profile": cli, "cli_active_profile_differs": cli != serve}

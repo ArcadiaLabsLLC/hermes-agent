@@ -334,9 +334,9 @@ def label_core(core: dict, *, source: str, stale: bool) -> dict:
     # that wrote it. Re-stamped here, on every served core.
     profile = parity.get("profile")
     if isinstance(profile, dict):
-        from ..snapshot.envelope import _runtime_profile_identity
+        from ..profile_identity import runtime_profile_identity
 
-        profile.update(_runtime_profile_identity())
+        profile.update(runtime_profile_identity())
     if stale:
         parity["core_stale"] = True
         freshness = parity.get("freshness")

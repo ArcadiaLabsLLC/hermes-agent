@@ -124,16 +124,16 @@ def test_a_pick_upstream_rejects_is_model_rejected(monkeypatch):
 def test_envelope_reports_the_cli_sticky_profile_beside_the_serve_profile(monkeypatch):
     from hermes_cli.profiles import _get_active_profile_path
 
-    from agent_runtime.snapshot.envelope import _runtime_profile_identity
+    from agent_runtime.profile_identity import runtime_profile_identity
 
     marker = _get_active_profile_path()
     marker.parent.mkdir(parents=True, exist_ok=True)
     # A serve pinned to ``base`` (live: HERMES_HOME=.../profiles/base).
     monkeypatch.setenv("HERMES_PROFILE", "base")
     marker.write_text("base\n", encoding="utf-8")
-    same = _runtime_profile_identity()
+    same = runtime_profile_identity()
     marker.write_text("alice\n", encoding="utf-8")
-    split = _runtime_profile_identity()
+    split = runtime_profile_identity()
 
     assert same == {"name": "base", "cli_active_profile": "base", "cli_active_profile_differs": False}
     assert split["cli_active_profile"] == "alice"
