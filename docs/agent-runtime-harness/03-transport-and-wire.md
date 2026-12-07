@@ -1234,7 +1234,12 @@ somebody edits the function above.
 
 Both follow one discipline: **a set plus an integer.** The set grows when a verb
 is added — a client only ever sends a verb it FOUND — and the integer moves only
-when an existing verb's shape changes incompatibly. `ops` is answered **per
+when an existing verb's shape changes incompatibly. Beside them the `rpc` block
+carries `revision` (`RPC_REVISION`, `serve_rpc/protocol.py`, ledger there): it
+rises by one whenever an answer gains something a client is built to rely on or
+changes shape in place, and never falls. A client keeps one floor and tells its
+user to update the harness below it; a manifest without `revision` is revision
+0. `ops` is answered **per
 transport** because the answer genuinely differs: `shutdown` is the stdio
 owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
 unioned in only for stdio, and the block names the transport it describes so a

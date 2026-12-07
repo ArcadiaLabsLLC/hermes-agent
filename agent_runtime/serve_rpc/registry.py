@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from agent_runtime.call_authorization import TIER_CONSOLE, TIERS
 
-from agent_runtime.serve_rpc.protocol import RPC_CONTRACT_VERSION, RpcContext, err, ok
+from agent_runtime.serve_rpc.protocol import RPC_CONTRACT_VERSION, RPC_REVISION, RpcContext, err, ok
 
 __layer__ = "lanes"
 
@@ -233,6 +233,13 @@ def manifest() -> dict[str, Any]:
     ``files`` is ``operator_files.files_limits()`` — the native conversation lane's
     ``files_capability()``, one owner of the number (D2.01) — the bound on
     ``runtime.chat.message``'s ``files`` (RT-MISSION-CHAT-MESSAGE-TAKES).
+
+    ``revision`` is :data:`~agent_runtime.serve_rpc.protocol.RPC_REVISION`: how
+    new the answers are, rising with each answer a client is built to rely on.
+    A client floors on it and asks its user to update the harness below the
+    floor, so an older answer reads as "update" and never as an empty or
+    refused one. Additive like the blocks above; a manifest without it is a
+    runtime from before it, revision 0.
     """
 
     from ..agent_create.request import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS
@@ -261,6 +268,7 @@ def manifest() -> dict[str, Any]:
 
     return {
         "contract": RPC_CONTRACT_VERSION,
+        "revision": RPC_REVISION,
         "methods": method_names(),
         "tiers": method_tiers(),
         "params": {
