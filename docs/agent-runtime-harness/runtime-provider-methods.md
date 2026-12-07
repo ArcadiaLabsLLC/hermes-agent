@@ -338,3 +338,18 @@ or `unset`. A failed config read is `handler_failed` with `error_class` only.
 A client detects the method by its name in the serve manifest (`methods`,
 tier `read` under `tiers`) that rides `ready` / `hello_ok` / `version`.
 Owner: `agent_runtime/runtime_default_model.py::read_runtime_default_model`.
+
+## `runtime.profile.identity.get` — read the serve and terminal profiles
+
+Tier `read`, no params, answered on the read lane; read-only (no write, no
+event). Result: `{contract: 1, ok: true, name, cli_active_profile,
+cli_active_profile_differs}` — the snapshot frame's `parity.profile` block, key
+for key. `name` is the profile this serve runs (the one `runtime.default_model.set`
+writes); `cli_active_profile` is the CLI's sticky profile, the one a bare
+`hermes model` in a terminal writes; `cli_active_profile_differs` is true when
+they are not the same profile. A name that is not a safe label reads as
+`default`. The sticky profile is read at call time, so a `hermes profile use`
+in a terminal shows on the next call. A client detects the method by its name
+in the serve manifest (`methods`, tier `read` under `tiers`). Owner:
+`agent_runtime/profile_identity.py::runtime_profile_identity`, which the frame's
+envelope also calls; the method is `agent_runtime/serve_rpc/profile_identity.py`.

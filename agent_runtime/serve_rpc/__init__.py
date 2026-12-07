@@ -61,6 +61,8 @@ reverse_lane             lanes   ``runtime.gateway.reverse.dial`` / ``.hangup`` 
 provider                 lanes   ``runtime.provider.*`` (catalog, sign-in, usage)
 default_model            lanes   ``runtime.default_model.set`` / ``.get`` (the serve
                                  profile's ``model.default`` / ``model.provider``)
+profile_identity         lanes   ``runtime.profile.identity.get`` (the serve profile beside
+                                 the terminal's sticky one; ``agent_runtime/profile_identity.py``)
 speech                   lanes   ``runtime.speech.*`` (load, recognize, synthesize)
 text                     lanes   ``runtime.text.summarize`` (an auxiliary-task summary;
                                  ``agent_runtime/text_summary.py``)
@@ -159,6 +161,7 @@ from agent_runtime.serve_rpc import (
     reverse_lane,
     provider,
     default_model,
+    profile_identity,
     speech,
     text,
     local_inference,
