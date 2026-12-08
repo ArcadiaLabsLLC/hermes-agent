@@ -28,6 +28,7 @@ __all__ = [
     "_persona_chat_fault_injection",
     "_redact_persona_chat_text",
     "_resolve_relay_sender_marker",
+    "stored_turn_row_ids",
 ]
 
 
@@ -89,6 +90,11 @@ def _persona_chat_existing_turn(
         messages = _persona_chat_native_history(session_db, active_session_id)
     except Exception:
         return {}
+    return _turn_rows_in(messages, client_message_id)
+
+
+def _turn_rows_in(messages, client_message_id: str) -> dict[str, object]:
+    """:func:`_persona_chat_existing_turn`'s answer over rows already read: ``operator`` and ``assistant``."""
 
     result: dict[str, object] = {}
     for item in messages or []:
@@ -107,6 +113,20 @@ def _persona_chat_existing_turn(
         elif role == "assistant" and not _is_tool_step(item) and not _is_failed_turn_boundary(item):
             result["assistant"] = item
     return result
+
+
+def stored_turn_row_ids(messages, client_message_id: str | None) -> dict[str, str]:
+    """The ids the history read gives this turn's stored rows (``curation.stored_row_id``), as
+    ``{person_row_id, reply_row_id}``, each absent when its row is not stored
+    (RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES): the live frames name the rows a reload draws."""
+
+    from agent_runtime.persona_chat_history.curation import stored_row_id
+
+    if not client_message_id:
+        return {}
+    rows = _turn_rows_in(messages, client_message_id)
+    named = (("person_row_id", rows.get("operator")), ("reply_row_id", rows.get("assistant")))
+    return {key: row_id for key, row in named if isinstance(row, dict) and (row_id := stored_row_id(row))}
 
 
 def _is_failed_turn_boundary(message: dict) -> bool:

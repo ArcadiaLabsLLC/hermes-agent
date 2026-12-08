@@ -111,6 +111,9 @@ class TurnCommit(_AdmitPhases, _RunPhases, _SettlePhases, _StoppedPhases):
         # RT-CHAT-TURN-MODEL-AND-REDO: the delivered turn this send redoes on its own model, once admitted.
         self.redo_of: str | None = None
         self.terminal_outcome = None
+        # The ids the history read gives this turn's stored rows, read once the reply is durable
+        # (``chat_history_writes.stored_turn_row_ids``); the turn's end frames carry them.
+        self.stored_row_ids: dict[str, str] = {}
 
     def _warn(self, kind, detail: object, *, step: str | None = None) -> None:
         self.finalization_warnings.append(

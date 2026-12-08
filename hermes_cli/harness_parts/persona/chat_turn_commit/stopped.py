@@ -32,7 +32,7 @@ from agent_runtime.persona_chat_session import (
     _persona_chat_native_revision_of_read,
 )
 from ..chat_events import _mission_chat_emit
-from ..chat_history_writes import _mirror_persona_chat_message, _redact_persona_chat_text
+from ..chat_history_writes import _mirror_persona_chat_message, _redact_persona_chat_text, stored_turn_row_ids
 from ..chat_reply_stamps import _stamp_turn_visibility
 
 __layer__ = "lanes"
@@ -80,13 +80,14 @@ class _StoppedPhases:
         self.reply_text = reply_text
         self.active_session_id = active_session_id
         self.native_revision = native_revision
+        self.stored_row_ids = stored_turn_row_ids(native_history, self.client_message_id)
         run_budget_block = self._budget_metadata()
         if self.runtime_registry is not None:
             self.runtime_registry.finish(
                 session_id, active_session_id=active_session_id, revision=native_revision,
                 native_snapshot=(native_stamp, active_session_id, native_history),
             )
-        stream_emitter.finish(state=TURN_STATE_INTERRUPTED)
+        stream_emitter.finish(state=TURN_STATE_INTERRUPTED, row_ids=self.stored_row_ids)
         outcome = stop_mission_chat_turn(
             session_id=session_id,
             client_message_id=self.client_message_id,

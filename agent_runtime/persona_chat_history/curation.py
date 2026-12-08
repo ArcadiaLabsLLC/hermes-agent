@@ -73,6 +73,7 @@ __all__ = [
     "_encode_history_cursor",
     "_history_revision",
     "_safe_curated_messages",
+    "stored_row_id",
 ]
 
 
@@ -874,11 +875,19 @@ def _carry_failed_turn(row: dict[str, Any], raw: Mapping[str, Any]) -> None:
         row["error_surface"] = kept
 
 
+def stored_row_id(raw: dict[str, Any]) -> str | None:
+    """The id a stored row is read under (its ``message_uid``, else its SQLite id); ``None`` when it has neither.
+
+    One rule: the history read keys its rows by it and the live turn frames name their stored rows by it
+    (``chat_history_writes.stored_turn_row_ids``), so both carry one id."""
+
+    return safe_assignment_text(raw.get("message_uid") or raw.get("id"), limit=120) or None
+
+
 def _message_row(ctx: RowContext, *, session_id: str, text: str, status: str) -> dict[str, Any]:
     raw = ctx.raw
     return {
-        "id": safe_assignment_text(raw.get("message_uid") or raw.get("id"), limit=120)
-        or f"{session_id}:{ctx.index}",
+        "id": stored_row_id(raw) or f"{session_id}:{ctx.index}",
         "role": ctx.role,
         "text": text,
         "timestamp": iso_timestamp(

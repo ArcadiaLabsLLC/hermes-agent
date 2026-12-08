@@ -571,7 +571,10 @@ class _ChatProtocolV2Emitter:
         output_tokens: object = None,
         total_tokens: object = None,
         reasoning: dict[str, int] | None = None,
+        row_ids: dict[str, str] | None = None,
     ) -> None:
+        # ``row_ids`` names the turn's stored rows as the history read keys them (``person_row_id``,
+        # ``reply_row_id``; RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES), absent when not stored.
         # ``reasoning`` is the turn's ``reasoning_tokens`` / ``reasoning_ms``
         # (h-think-tokens): additive keys on ``turn.end``, the live half of the
         # one turn-end update -- the Thinking frames went out before the
@@ -600,6 +603,7 @@ class _ChatProtocolV2Emitter:
                     "output_tokens": output_tokens,
                     "total_tokens": total_tokens,
                     **(reasoning or {}),
+                    **(row_ids or {}),
                 }
             )
         finally:

@@ -107,6 +107,9 @@ class TurnOutcome:
     provider_refusal: dict[str, Any] | None = None
     #: The root chat the turn ran in, as the turn resolved it (its payload's ``root_chat_session_id``).
     root_chat_session_id: str | None = None
+    #: The ids the history read gives the turn's stored person row and reply row (its payload's).
+    person_row_id: str | None = None
+    reply_row_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -151,6 +154,12 @@ class SettleRecord:
     #: chat history. ``None`` when the turn's payload named no root (a refusal before it resolved
     #: one). Additive: an older record reads ``None`` and the schema version does not move.
     root_chat_session_id: str | None = None
+    #: The ids the history read gives the turn's stored person row and reply row
+    #: (RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES), so Eternia swaps a settled turn's live rows
+    #: for the stored ones by id. ``None`` when the row was not stored (a refusal, a reply-less turn).
+    #: Additive: an older record reads ``None`` and the schema version does not move.
+    person_row_id: str | None = None
+    reply_row_id: str | None = None
 
     def as_row(self) -> dict[str, Any]:
         """The stored record as one listing row (the operator verbs' shape)."""
@@ -179,6 +188,7 @@ class SettleRecord:
             "attempt": self.attempts + 1,
             # Sent only when present, so a settle with no refusal keeps its frame byte for byte.
             **({"provider_refusal": dict(self.provider_refusal)} if self.provider_refusal else {}),
+            **{key: value for key in ("person_row_id", "reply_row_id") if (value := getattr(self, key))},
         }
 
 
@@ -283,6 +293,8 @@ def _outcome_from(data: dict[str, Any]) -> TurnOutcome:
         persona_id=_settle_text(data.get("persona_id")),
         provider_refusal=_refusal_block(data.get("provider_refusal")),
         root_chat_session_id=_settle_text(data.get("root_chat_session_id")),
+        person_row_id=_settle_text(data.get("person_row_id")),
+        reply_row_id=_settle_text(data.get("reply_row_id")),
     )
 
 
@@ -382,6 +394,9 @@ def record_settle(
             provider_refusal=outcome.provider_refusal,
             # MUTATION: drop this field and test_a_channel_addressed_turns_settle_names_its_root_chat reddens.
             root_chat_session_id=outcome.root_chat_session_id or _settle_text(root_chat_session_id),
+            # MUTATION: drop this field and test_a_turns_end_frames_name_the_rows_the_history_read_draws reddens.
+            reply_row_id=outcome.reply_row_id,
+            person_row_id=outcome.person_row_id,
         )
         _write(record)
         return record

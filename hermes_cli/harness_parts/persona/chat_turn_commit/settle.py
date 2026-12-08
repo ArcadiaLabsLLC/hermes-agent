@@ -62,6 +62,7 @@ from ..chat_history_writes import (
     _mirror_persona_chat_message,
     _persona_chat_fault_injection,
     _redact_persona_chat_text,
+    stored_turn_row_ids,
 )
 from ..chat_reply_stamps import _stamp_reply_media, _stamp_turn_visibility
 from ..chat_request import (
@@ -351,6 +352,8 @@ class _SettlePhases:
         self.reply_text = reply_text
         self.active_session_id = active_session_id
         self.native_revision = native_revision
+        # MUTATION: leave this unset and test_a_turns_end_frames_name_the_rows_the_history_read_draws reddens.
+        self.stored_row_ids = stored_turn_row_ids(native_history, self.client_message_id)
         run_budget_block = self._budget_metadata()
         if runtime_registry is not None:
             runtime_registry.finish(
@@ -547,6 +550,9 @@ class _SettlePhases:
             # copy above.
             "relay_chain": list(self.turn_relay_chain),
             "client_message_id": self.client_message_id,
+            # The ids the history read gives this turn's person row and reply row (absent when not stored), so
+            # Eternia swaps its live rows for the stored ones by id (RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES).
+            **self.stored_row_ids,
             # A checkpointed turn is a SUCCESS with a truncated scope, not a
             # failure: a real reply was produced and committed. `ok` stays true
             # so relay callers do not treat it as an error; the typed
@@ -654,6 +660,7 @@ class _SettlePhases:
             output_tokens=data.get("output_tokens"),
             total_tokens=data.get("total_tokens"),
             reasoning=dict(getattr(self.chat_result, "reasoning_window", None) or {}),
+            row_ids=self.stored_row_ids,
         )
         self.turn_phases.mark("projected")
         # What the turn left behind (agent_runtime.turn_outcome), on the terminal
