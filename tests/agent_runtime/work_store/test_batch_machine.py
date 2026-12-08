@@ -28,7 +28,8 @@ from dataclasses import replace
 import pytest
 
 from agent_runtime.batch.machine import (
-    AUTOMATABLE, BATCH_MOVES, Automation, BatchAction, BatchEvent, BatchState, LaneState, automation_allows, move,
+    AUTOMATABLE, BATCH_MOVES, LIVE, Automation, BatchAction, BatchEvent, BatchState, LaneState, automation_allows,
+    move,
 )
 from agent_runtime.batch.planner import Budget, Member
 from agent_runtime.work_store.executor import Outcome, RowEnding, RunStatus, Verdict
@@ -343,3 +344,43 @@ def test_a_settle_of_another_run_is_ignored():
         "run-x", "other:req", None, "root", "cmid", "now", RunStatus.QUEUED)
     executor.settle("other:req", Outcome(Verdict.DONE))
     assert d.load(WS, batch.id).lanes[0].state is LaneState.RUNNING
+
+
+def test_the_status_names_each_claimed_rows_execution():
+    """RT-FU-THE-BOARD-READ-SAYS-WHETHER-EACH-CLAIMED-TASK-IS-WAITING-RUNNING-OR-SETTLING: hermes folds a
+    held row's waiting / running / settling (and the batch's LIVE-ness) on ``status``, so Eternia keeps no
+    copy of the fold or of ``LIVE``. Killing mutation: answer every row ``running`` -> red."""
+    source = FakeSource(rows("Fork-owned", "Seams"))
+    d, batch = started(source)
+    first, second = batch.lanes
+    facts = lambda: d.status(WS, batch.id)["batches"][0]["row_executions"]
+    key = lambda lane: f"hermes/{lane.rows[0].id}"
+
+    d.executor.statuses[first.run_id] = RunStatus.QUEUED
+    d.executor.statuses[second.run_id] = RunStatus.RUNNING
+    now = facts()
+    assert {k: v["execution"] for k, v in now.items()} == {key(first): "waiting", key(second): "running"}
+    assert now[key(first)] == {"execution": "waiting", "batch_id": batch.id, "lane_id": "L1",
+                               "lane_state": "RUNNING", "batch_state": "STARTED", "live": True}
+
+    d.executor.settle(f"{batch.id}:L1", Outcome(Verdict.BLOCKED, {first.rows[0]: RowEnding(Verdict.BLOCKED, question="?")}))
+    d.executor.statuses[second.run_id] = RunStatus.SETTLED
+    assert {k: v["execution"] for k, v in facts().items()} == {key(first): "settling", key(second): "settling"}
+
+    d.executor.settle(f"{batch.id}:L2", Outcome(Verdict.DONE, {second.rows[0]: RowEnding(Verdict.DONE)}))
+    ended = d.load(WS, batch.id)
+    after = facts()
+    assert all(fact["batch_state"] == ended.state.value for fact in after.values())
+    assert all(fact["live"] is (ended.state in LIVE) for fact in after.values())
+
+
+def test_a_lane_not_yet_running_waits_and_an_aborted_batch_holds_nothing_live():
+    source = FakeSource(rows("A-one", "B-two"))
+    d, batch = started(source, budget=Budget(max_lanes=1))
+    queued = batch.lanes[1]
+    assert queued.state is LaneState.CLAIMED
+    fact = d.status(WS, batch.id)["batches"][0]["row_executions"][f"hermes/{queued.rows[0].id}"]
+    assert (fact["execution"], fact["lane_state"], fact["live"]) == ("waiting", "CLAIMED", True)
+    assert d.stop(WS, batch.id).state is BatchState.ABORTED
+    after = d.status(WS, batch.id)["batches"][0]["row_executions"]
+    assert all((f["execution"], f["live"], f["batch_state"]) == ("none", False, "ABORTED") for f in after.values())

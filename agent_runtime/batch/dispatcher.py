@@ -57,7 +57,7 @@ from .gate import is_green, require_green, slot_gate
 from .lane_git import slots_of
 from .machine import (
     BATCH_MOVES, LANE_MOVES, Automation, Batch, BatchAction, BatchEvent, BatchState, LaneEvent, LaneRecord,
-    LaneState, automation_allows, move, nothing_to_land, ready_to_land, startable,
+    LIVE, LaneState, automation_allows, move, nothing_to_land, ready_to_land, startable,
 )
 from .manifest import (
     BATCH_SUBJECT, LANE_PREFIX, STOP_REQUESTED, ManifestStore, automation_of, brief_path, entry_line, find_batch,
@@ -75,6 +75,43 @@ logger = logging.getLogger(__name__)
 
 _REPORTED = frozenset({Verdict.DONE, Verdict.BLOCKED})
 _SETTLED = frozenset({LaneState.REPORTED, LaneState.STOPPED})
+
+#: Executor run status -> the execution word a claimed row shows (``status``'s ``row_executions``).
+_RUN_EXECUTION = {RunStatus.QUEUED: "waiting", RunStatus.RUNNING: "running", RunStatus.SETTLED: "settling"}
+
+
+def _held_rows(lane: Any, *, claimed: Callable[[RowRef], bool]) -> tuple[RowRef, ...]:
+    """The rows a lane holds for the board: the plan's before it claims (a row only once claimed), its own
+    after; a STOPPED lane already wrote its rows' disposition and released them, so it holds only a row
+    still claimed."""
+    if lane.state is LaneState.PLANNED:
+        return tuple(ref for ref in lane.lane.rows if claimed(ref))
+    if lane.state is LaneState.STOPPED:
+        return tuple(ref for ref in lane.rows if claimed(ref))
+    return tuple(lane.rows)
+
+
+def row_execution(batch: Any, lane: Any, execution: str | None) -> dict[str, Any]:
+    """One held row's execution fact, folded here so no client keeps a copy of the fold or of ``LIVE``.
+
+    ``{execution, batch_id, lane_id, lane_state, batch_state, live}``: ``execution`` is ``settling`` once
+    the lane REPORTED or STOPPED, else the lane's run as this machine's executor reports it (queued
+    ``waiting``, running ``running``, settled ``settling``), else ``waiting`` for a lane not yet running,
+    else ``unknown`` (a running lane whose executor is on another machine); a batch outside ``LIVE``
+    answers ``none``."""
+    live = batch.state in LIVE
+    if not live:
+        word = "none"
+    elif lane.state in _SETTLED:
+        word = "settling"
+    elif execution in _RUN_EXECUTION:
+        word = _RUN_EXECUTION[execution]
+    elif lane.state in (LaneState.PLANNED, LaneState.CLAIMED):
+        word = "waiting"
+    else:
+        word = "unknown"
+    return {"execution": word, "batch_id": batch.id, "lane_id": lane.id, "lane_state": lane.state.value,
+            "batch_state": batch.state.value, "live": live}
 #: The ``ABORTED`` line's reason when every lane settled with nothing to land (RT-BATCH-SETTLE-WHEN-EVERY-LANE-STOPPED).
 NOTHING_TO_LAND_REASON = "nothing to land"
 _HOLDING_LANDING = frozenset({BatchState.LANDING, BatchState.AWAITING_APPROVAL})
@@ -271,8 +308,13 @@ class BatchDispatcher:
                         root, separator, message = lane.run_id.partition("/")
                         if root and separator and message:
                             lane_wire["session_id"] = root
+            executions = {ref: row_execution(b, lane, lane_wire["execution"])
+                          for lane, lane_wire in zip(b.lanes, wire["lanes"], strict=True)
+                          for ref in _held_rows(lane, claimed=lambda r: r in rows and rows[r].taken is not None)}
             return {**wire, "marks": {f"{r.slot}/{r.id}": marks(r) for lane in b.lanes
-                                      for r in (lane.rows or lane.lane.rows)}}
+                                      for r in (lane.rows or lane.lane.rows)},
+                    # MUTATION: answer every row "running" and test_the_status_names_each_claimed_rows_execution reddens.
+                    "row_executions": {f"{r.slot}/{r.id}": fact for r, fact in executions.items()}}
 
         return {"automation": self.automation(workspace_id).value, "machine": self._machine(),
                 "batches": [batch_wire(b) for b in batches]}
