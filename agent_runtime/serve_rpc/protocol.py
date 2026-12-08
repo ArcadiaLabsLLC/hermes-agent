@@ -150,6 +150,7 @@ __all__ = [
     "PEER_REQUESTED_BY_PREFIX",
     "READ_LANE",
     "RPC_CONTRACT_VERSION",
+    "RPC_REVISION",
     "RUNTIME_STOPPING",
     "RpcContext",
     "defer_or_inline",
@@ -170,6 +171,20 @@ logger = logging.getLogger(__name__)
 # The method-surface contract. Bump ONLY when an existing method's request or
 # result shape changes incompatibly; adding a method does not move it.
 RPC_CONTRACT_VERSION = 1
+
+
+# How new this runtime's answers are. It rises by one whenever an answer gains
+# something a client is built to rely on, or an answer changes shape in place
+# (owner rule: no compatibility path), and never falls. A client keeps one
+# floor — the lowest revision whose answers it reads — and tells its user to
+# update the harness below it, instead of misreading an older shape as an
+# empty or refused answer. ``RPC_CONTRACT_VERSION`` still says whether the
+# client understands the lane at all; this says whether the runtime is new
+# enough for it. Ledger:
+#   1 — runtime.persona.instance.detail carries the agent's ``persona_instance``
+#       row; the persona, instance, workspace and realm lists are lean and
+#       scoped (4a20036f1a, 2026-12-03).
+RPC_REVISION = 1
 
 
 JSONRPC_VERSION = "2.0"

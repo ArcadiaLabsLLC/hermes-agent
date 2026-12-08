@@ -1166,6 +1166,7 @@
       "instructions"
     ]
   },
+  "revision": 1,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",

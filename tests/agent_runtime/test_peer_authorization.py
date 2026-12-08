@@ -411,6 +411,10 @@ def test_the_method_joined_the_manifest_without_moving_the_contract_integer():
     assert manifest["tiers"]["peer.ping"] == TIER_READ
     assert manifest["contract"] == 1
     assert serve_rpc.RPC_CONTRACT_VERSION == 1
+    # The revision a client floors on (Eternia's "update the harness"): the
+    # manifest carries the one number, and it has risen past the answers
+    # from before it.
+    assert manifest["revision"] == serve_rpc.RPC_REVISION >= 1
     # R-C8 joined params to the shape, additively: a client that ignores
     # the key keeps working, which is the same rule the set and the map already
     # ride under.
