@@ -75,6 +75,38 @@ def test_a_create_with_no_realm_lands_in_the_default_realm_on_both_doors_and_con
     assert conversations_workspace().realm_id is None
 
 
+def test_implicit_workspace_create_persists_the_default_returned_by_the_realm_list():
+    """Picking the first live realm on list fails unselected. Bypassing resolution on create fails active."""
+    from agent_runtime import paths
+
+    realms, workspaces = RealmStore(), WorkspaceStore()
+
+    def check_destination(case: str, expected_id: str | None):
+        listed = _rpc("runtime.realm.list")["result"]["default_realm_id"]
+        created = _rpc("runtime.workspace.create", name=case, idempotency_key=case)["result"]
+        assert listed == expected_id, case
+        assert created["realm_id"] == listed, case
+        assert workspaces.get(created["id"]).realm_id == listed, case
+
+    check_destination("empty", None)
+    active = realms.create(name="Only live realm")
+    check_destination("unselected", None)
+    realms.set_active(active.id)
+    check_destination("active", active.id)
+    reserved = realms.create(name="Reserved", realm_id=DEFAULT_REALM_ID)
+    check_destination("reserved before active", reserved.id)
+    chosen = realms.create(name="Chosen")
+    _rpc("runtime.realm.set_default", realm_id=chosen.id)
+    check_destination("declared before reserved", chosen.id)
+    realms.archive(chosen.id)
+    check_destination("archived declaration", reserved.id)
+    paths.realm_path(chosen.id).unlink()
+    realms.archive(reserved.id)
+    check_destination("missing declaration", active.id)
+    realms.archive(active.id)
+    check_destination("all archived", None)
+
+
 def test_the_argv_verb_and_the_method_answer_one_row(monkeypatch):
     """Mutation: point the argv verb at a different realm row -> the two rows differ, red."""
     from hermes_cli.harness_parts import realm_commands
