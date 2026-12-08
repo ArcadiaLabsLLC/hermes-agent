@@ -819,6 +819,11 @@ class _ChatProtocolV2Emitter:
         todo_state = payload.get("todo_state")
         if isinstance(todo_state, list):
             tool["todo_state"] = todo_state
+        # Hermes' own count of that checklist, sink-bounded (RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT):
+        # the turn store saves it from this element, so the live frame and a reopened chat show one count.
+        plan_progress = payload.get("plan_progress")
+        if isinstance(plan_progress, dict):
+            tool["plan_progress"] = plan_progress
         # Generic input/result record (scrubbed/bounded at the progress sink;
         # block-preserving). Input carries through from the started element when
         # the finished payload omits it, mirroring the command carry-through.
@@ -870,6 +875,7 @@ class _ChatProtocolV2Emitter:
                 "tool_input": tool.get("tool_input"),
                 "tool_result": tool.get("tool_result"),
                 **({"todo_state": tool["todo_state"]} if "todo_state" in tool else {}),
+                **({"plan_progress": tool["plan_progress"]} if "plan_progress" in tool else {}),
                 # Absent-when-absent, like todo_state: a non-patch tool never
                 # carries these keys at all, so the launcher's "no affordance"
                 # branch is reached by absence rather than by a null sentinel.

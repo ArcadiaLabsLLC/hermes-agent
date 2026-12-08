@@ -635,6 +635,12 @@ def _tool_fields(raw: dict[str, Any]) -> dict[str, Any]:
     todo_state = _safe_todo_state(raw.get("todo_state"))
     if todo_state is not None:
         fields["todo_state"] = todo_state
+    # RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT: the count the producer made
+    # (``tool_payloads._todo_plan_progress``) is saved beside the list, so a reopened
+    # chat's plan arrives with Hermes' own count and Eternia never sums the steps.
+    plan_progress = safe_plan_progress(raw.get("plan_progress"))
+    if plan_progress is not None:
+        fields["plan_progress"] = plan_progress
     # Patch observability: the diff artifact's path and its +/− counts,
     # re-bounded here (defence in depth over the producer cap) so a
     # reloaded turn offers the same viewer affordance the live one did.
@@ -710,6 +716,27 @@ def _safe_todo_state(value: Any) -> list[dict[str, str]] | None:
         if parent and parent != item["id"] and parent in ids:
             item["parent"] = parent
     return items
+
+
+def _plan_count(value: Any) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
+def safe_plan_progress(value: Any) -> dict[str, Any] | None:
+    """The plan count ``tool_payloads._todo_plan_progress`` makes, re-bounded for persistence:
+    ``{done, total, current, current_index}`` with ``0 <= done <= total``, ``current`` capped like a step's
+    text and ``current_index`` within the plan; ``None`` for any other shape (nothing saved)."""
+
+    if not isinstance(value, dict):
+        return None
+    done, total = _plan_count(value.get("done")), _plan_count(value.get("total"))
+    if done is None or not total or done > total:
+        return None
+    current = safe_assignment_text(value.get("current"), limit=_TODO_STATE_MAX_CONTENT) or None
+    index = _plan_count(value.get("current_index"))
+    if current is None or not index or index > total:
+        current, index = None, None
+    return {"done": done, "total": total, "current": current, "current_index": index}
 
 
 def _safe_exit_code(value: Any) -> int | None:

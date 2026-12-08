@@ -10,7 +10,7 @@ from .errors import EventPayloadTooLarge
 from .events import EventLog
 from .models import Event
 from .redaction import REDACTED_SECRET_LINE, has_secret_value, safe_file_labels, scrub_display_text, scrub_secret_values
-from .mission_chat_turns import _safe_todo_state
+from .mission_chat_turns import _safe_todo_state, safe_plan_progress
 from .redaction_mode import redaction_observe_enabled
 from .stream_gap_receipt import REASONING_USAGE_STEP
 
@@ -74,6 +74,10 @@ _SAFE_PROGRESS_KEYS = {
     # status words, parent only when it names a kept item) — never a free-form
     # value — so the live element and the saved turn see the same shape.
     "todo_state",
+    # Hermes' own count of that checklist (RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT):
+    # ``tool_payloads._todo_plan_progress``, admitted only through the saved-turn bound
+    # ``mission_chat_turns.safe_plan_progress``, its step text scrubbed like the list's.
+    "plan_progress",
 }
 
 # Bounds for the operator-detail fields (event payload cap is 4096 bytes).
@@ -657,8 +661,19 @@ def _safe_plan(value: Any) -> list[dict[str, str]] | None:
 
 #: Keys whose value is a STRUCTURE, admitted only as the shape its bound rebuilds
 #: (``None`` = not that shape: dropped, or marked in observe mode). Routing is data.
+def _safe_plan_count(value: Any) -> dict[str, Any] | None:
+    """The plan count the sink admits: the saved-turn shape, the current step's text value-scrubbed as the
+    checklist's is, so the count names the step the scrubbed list shows."""
+
+    count = safe_plan_progress(value)
+    if count is None or count["current"] is None:
+        return count
+    return safe_plan_progress({**count, "current": scrub_secret_values(count["current"])})
+
+
 _BOUNDED_SHAPE_FIELDS: dict[str, Callable[[Any], Any]] = {
     "todo_state": _safe_plan,
+    "plan_progress": _safe_plan_count,
 }
 
 

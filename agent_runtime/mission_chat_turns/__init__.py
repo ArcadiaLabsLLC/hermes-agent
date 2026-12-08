@@ -81,6 +81,7 @@ from agent_runtime.mission_chat_turns.states import (
 from agent_runtime.mission_chat_turns.records import (
     TURN_PROFILE_TIMING_KEY,
     _safe_todo_state,
+    safe_plan_progress,
     safe_provider_refusal,
     safe_turn_profile_timing,
 )
@@ -139,6 +140,7 @@ __all__ = [
     "next_turn_state",
     "persist_mission_chat_turn",
     "resolve_mission_chat_turn",
+    "safe_plan_progress",
     "safe_provider_refusal",
     "safe_turn_profile_timing",
     "stop_mission_chat_turn",

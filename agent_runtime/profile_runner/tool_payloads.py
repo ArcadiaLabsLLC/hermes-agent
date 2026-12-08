@@ -152,6 +152,10 @@ def _tool_finished_payload(
     todo_state = _todo_state_payload(tool_name, result, invocation)
     if todo_state is not None:
         payload["todo_state"] = todo_state
+        # RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT: the plan's count rides beside its list.
+        plan_progress = _todo_plan_progress(todo_state)
+        if plan_progress is not None:
+            payload["plan_progress"] = plan_progress
     # agent_chat_send input is already first-class (dispatch_target/dispatch_order
     # on the started event) — re-attaching the order as tool_input would spend
     # the same bytes twice against the event cap. Its RESULT still attaches.
