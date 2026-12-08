@@ -36,6 +36,7 @@ __all__ = [
     "_provider_visibility_environment",
     "_record_visibility_block",
     "build_provider_visibility",
+    "provider_readiness",
     "refused_tokens",
 ]
 
@@ -207,6 +208,47 @@ def _folded_health(entry, refused: dict[str, dict]) -> dict:
         return health
     refusal = refused.get(_token_digest(getattr(entry, "access_token", None)) or "")
     return _login_expired(health, refusal) if refusal else health
+
+
+#: A provider's readiness words (row RT-FU-ETERNIA-READS-EACH-PROVIDERS-READINESS-FROM-THE-PROVIDER-LIST):
+#: Hermes' one answer to "can a turn run on this provider now", which Eternia shows on every page.
+READINESS_READY = "ready"
+READINESS_SIGNED_IN_UNVERIFIED = "signed_in_unverified"
+READINESS_NO_MODELS = "no_models"
+READINESS_QUOTA_EXHAUSTED = "quota_exhausted"
+READINESS_AUTH_FAILED = "auth_failed"
+READINESS_NOT_CONNECTED = "not_connected"
+
+#: A credential's health state -> the readiness it gives its provider when it is the one turns spend.
+_HEALTH_READINESS = {
+    "exhausted": READINESS_QUOTA_EXHAUSTED,
+    "rate_limited": READINESS_QUOTA_EXHAUSTED,
+    "auth_failed": READINESS_AUTH_FAILED,
+    "dead": READINESS_AUTH_FAILED,  # a dead grant, and a login some profile refused (``_login_expired``)
+}
+
+
+def provider_readiness(credentials: list[dict], model_picker: Optional[dict]) -> str:
+    """One provider's readiness, from its credentials' folded health and its model-picker catalog.
+
+    The credential turns spend (the selected one, else the first) decides first: spent or rate
+    limited is ``quota_exhausted``, refused or expired is ``auth_failed``; a provider with no
+    credential is ``not_connected``. A healthy one is then judged by its catalog: a ``verified`` catalog with
+    models is ``ready``, with none (or an ``unavailable`` one) ``no_models``, and a ``reference`` or
+    unknown catalog ``signed_in_unverified`` (listed models this account is not verified to reach)."""
+
+    if not credentials:
+        return READINESS_NOT_CONNECTED
+    in_use = next((c for c in credentials if c.get("selected")), credentials[0])
+    verdict = _HEALTH_READINESS.get(in_use["health"]["state"])
+    if verdict is not None:
+        return verdict
+    mode = (model_picker or {}).get("catalog_mode")
+    if mode == "verified":
+        return READINESS_READY if model_picker.get("model_ids") else READINESS_NO_MODELS
+    if mode == "unavailable":
+        return READINESS_NO_MODELS
+    return READINESS_SIGNED_IN_UNVERIFIED
 
 
 def _record_visibility_block(payload: dict, name: str, builder) -> None:
@@ -390,6 +432,12 @@ def build_provider_visibility() -> dict:
     # one the plan names as preferred when a consumer pins the string — is
     # taken. `catalog` present ⇒ this hermes can name connectable providers.
     _record_visibility_block(payload, "catalog", _provider_visibility_catalog)
+    # Each provider's readiness reads the catalog row's model picker built just above (one live
+    # Codex catalog read, not two); a dropped catalog block reads as an unknown catalog.
+    pickers = {row["id"]: row.get("model_picker") for row in payload.get("catalog") or ()}
+    for row in providers_out:
+        # MUTATION: judge every provider ``ready`` and test_each_provider_reads_back_its_readiness reddens.
+        row["readiness"] = provider_readiness(row["credentials"], pickers.get(row["id"]))
     # The `dependencies` block (owner ruling 2026-10-15): which providers this
     # interpreter cannot run for lack of their SDK, and the one extra that fixes
     # each — a Connections row's warning and its install action. Additive and
