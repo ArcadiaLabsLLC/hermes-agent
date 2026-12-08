@@ -461,6 +461,9 @@ class SubscriptionLanes:
         )
 
         _peer_dir_subs.release(key)
+        from agent_runtime.serve_workspace_subscriptions import release_all as _release_workspace_feeds
+
+        _release_workspace_feeds(key)
         if connection is not None:
             connection.subscribed = False
             with self.connection_sinks_lock:

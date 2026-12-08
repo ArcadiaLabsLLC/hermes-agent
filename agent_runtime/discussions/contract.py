@@ -33,6 +33,8 @@ METHODS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "preset.delete": ("console", ("workspace_id", "preset_id", "expect_revision"), ()),
     "run.list": ("read", ("workspace_id",), ("limit", "after")),
     "run.active": ("read", ("workspace_id",), ()),
+    # Watch the workspace's discussions: ``runtime.discussion.changed`` per change (serve_workspace_subscriptions).
+    "subscribe": ("read", ("workspace_id",), ()),
     "run.get": ("read", ("workspace_id", "run_id"), ("since_seq", "limit")),
     "run.member_models": ("console", ("workspace_id", "run_id", "member_id"), ()),
     "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "model_id"), ("save_default",)),

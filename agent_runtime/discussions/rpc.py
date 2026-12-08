@@ -56,6 +56,31 @@ def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: s
                        conversation_actor_id=conversation_actor_id)
 
 
+def _subscribe(service: DiscussionService, raw: Any, context, account_access: bool,
+               actor_id: str) -> dict[str, Any] | None:
+    """Watch one workspace's discussions on this connection; ``None`` when it cannot be pushed to.
+
+    Answers the runs live now in the shape each later ``runtime.discussion.changed`` carries, so
+    "what is there" and "tell me what moves" are one call with no window between them. A run held
+    to an account scope reaches only the subscribers ``run.active`` would show it to."""
+    from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
+
+    params = validate_params("subscribe", raw)
+    workspace_id, client_scope = params["workspace_id"], params.get("client_scope")
+    if is_group_scope(workspace_id) and (not client_scope or workspace_id != group_scope(actor_id, client_scope)):
+        raise DiscussionError("conversation_owner_changed")
+    service.validate_scope(workspace_id)
+
+    def accepts(facts) -> bool:
+        scope = facts.get("client_scope")
+        return (client_scope is None or scope == client_scope) and (account_access or scope is None)
+
+    if not DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, workspace_id, accepts):
+        return None
+    return {"subscribed": True, "workspace_id": workspace_id,
+            "runs": service.changes(workspace_id, client_scope=client_scope, include_owned=account_access)}
+
+
 def register(method, ok, err) -> None:
     for operation, (tier, _required, _optional) in METHODS.items():
         def handler(rid, params, context, operation=operation):
@@ -63,10 +88,16 @@ def register(method, ok, err) -> None:
                 # A device's stable credential identity survives reconnect. Never
                 # accept a self-declared actor/user ID from request parameters.
                 actor_id = "console-" + digest({"kind": context.caller.kind, "device": context.caller.device_id})[:24]
+                account_access = authorize_call(TIER_CONSOLE, context.caller, method=PREFIX + operation).ok
+                if operation == "subscribe":
+                    result = _subscribe(get_service(), params, context, account_access, actor_id)
+                    if result is None:
+                        return err(rid, -32000, "runtime.discussion.subscribe needs a connection that can be pushed "
+                                   "to; read runtime.discussion.run.active instead.", {"reason": "no_push_channel"})
+                    return ok(rid, {"contract_version": CONTRACT_VERSION, **result})
                 with requesting_launcher(context.launcher_request):
                     result = execute(get_service(), operation, params, actor_id=actor_id,
-                        conversation_actor_id=caller_actor(context.caller),
-                        account_access=authorize_call(TIER_CONSOLE, context.caller, method=PREFIX + operation).ok)
+                        conversation_actor_id=caller_actor(context.caller), account_access=account_access)
                 return ok(rid, {"contract_version": CONTRACT_VERSION, **result})
             except DefinitionError as exc:
                 code = 4090 if exc.reason in {"stale_revision", "stale_preset_revision", "definition_deleted", "table_busy"} else -32602

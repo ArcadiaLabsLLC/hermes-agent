@@ -11,7 +11,7 @@ import threading
 import time
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Mapping
+from typing import Any, Iterable, Iterator, Mapping
 
 from gateway import hosted_room_discussion as policy
 from gateway import hosted_room_driver as driver
@@ -74,6 +74,8 @@ class DiscussionService:
             self.attempts, self.executions, self.checkpoints)
         self._lock = threading.RLock()
         self._started, self._closed, self._draining = False, False, False
+        #: run id -> the (revision, phase, latest_seq) last announced to watching clients
+        self._announced: dict[str, tuple] = {}
         self.runtime = HostedRoomRuntime(
             store=self.store, placement=PLACEMENT, rooms=self.bindings, turn_lock=self._turn_lock,
             transport_resolver=self.transport, prepare_room=self.prepare,
@@ -194,6 +196,7 @@ class DiscussionService:
             # Durable admission ACK; initialization runs on the existing worker.
             self.context.launcher.bind(run["run_id"], client_scope=client_scope)
             self.runtime.wakeup()
+            self.announce((run["run_id"],))
             return self.runs.get(run["run_id"])
 
     def begin_room(self, workspace_id: str, spec: RoomSpec, *, key: str,
@@ -206,6 +209,7 @@ class DiscussionService:
                 actor_id=actor_id, resolve=self.context.resolve_room, client_scope=client_scope)
             self.context.launcher.bind(run["run_id"], client_scope=client_scope)
             self.runtime.wakeup()
+            self.announce((run["run_id"],))
             return self.runs.get(run["run_id"])
 
     def validate_scope(self, scope: str) -> None:
@@ -217,7 +221,8 @@ class DiscussionService:
             if self._closed:
                 return []
             result = []
-            for run in self.runs.owned():
+            owned = self.runs.owned()
+            for run in owned:
                 try:
                     if self._bring_to_hosted(run):
                         result.append(HostedRoomBinding(run["run_id"], self.context.install_id, 1))
@@ -225,6 +230,7 @@ class DiscussionService:
                     reason = getattr(exc, "reason", "initialization_failed")
                     self.runs.report_error(run["run_id"], reason)
                     logger.warning("Discussion initialization held: %s (%s)", run["run_id"], reason)
+            self.announce(run["run_id"] for run in owned)
             return result
 
     def _bring_to_hosted(self, run) -> bool:
@@ -259,32 +265,39 @@ class DiscussionService:
         with self._lock:
             if self._closed:
                 return
-            run = self.runs.get(binding.room_id)
-            if run["phase"] in {"initializing", "ended", "failed"}:
-                return
-            room = self.state.room(run)
-            self.state.publish(run, room)
-            self.commands.process(run)
-            run = self.runs.get(binding.room_id)
-            if run["phase"] != "open":
-                return
-            room = self.state.room(run)
-            if self.state.unresolved(run["run_id"]):
-                return
-            decision = self._plan(run, room)
-            if decision.status == "task" and decision.task is not None:
-                for task in decision.ready_tasks or (decision.task,):
-                    driver.admit_task(self.store, task.identity, placement=PLACEMENT, payload=task.payload,
-                                      clock=time.time)
-            elif decision.status in {"settled", "bounded"}:
-                rooms.append_event(self.store, placement=PLACEMENT, room_id=run["run_id"],
-                    event_id=f"dactivity:{decision.discussion_event_id}:{decision.reason}", kind="room.activity",
-                    actor={"kind": "gateway", "id": self.context.install_id},
-                    payload={"status": decision.status, "reason_code": decision.reason,
-                        "thread_id": decision.thread_id, "discussion_event_id": decision.discussion_event_id},
-                    authority_gateway_id=self.context.install_id, authority_epoch=1)
-            self.checkpoints.compact_completed(room_id=run["run_id"])
-            driver.prune_published_terminal_tasks(self.store, placement=PLACEMENT, room_id=run["run_id"], clock=time.time)
+            try:
+                self._prepare(binding)
+            finally:
+                self.announce((binding.room_id,))
+
+    def _prepare(self, binding: HostedRoomBinding) -> None:
+        """``prepare``'s body; the caller holds ``_lock`` and announces what it changed."""
+        run = self.runs.get(binding.room_id)
+        if run["phase"] in {"initializing", "ended", "failed"}:
+            return
+        room = self.state.room(run)
+        self.state.publish(run, room)
+        self.commands.process(run)
+        run = self.runs.get(binding.room_id)
+        if run["phase"] != "open":
+            return
+        room = self.state.room(run)
+        if self.state.unresolved(run["run_id"]):
+            return
+        decision = self._plan(run, room)
+        if decision.status == "task" and decision.task is not None:
+            for task in decision.ready_tasks or (decision.task,):
+                driver.admit_task(self.store, task.identity, placement=PLACEMENT, payload=task.payload,
+                                  clock=time.time)
+        elif decision.status in {"settled", "bounded"}:
+            rooms.append_event(self.store, placement=PLACEMENT, room_id=run["run_id"],
+                event_id=f"dactivity:{decision.discussion_event_id}:{decision.reason}", kind="room.activity",
+                actor={"kind": "gateway", "id": self.context.install_id},
+                payload={"status": decision.status, "reason_code": decision.reason,
+                    "thread_id": decision.thread_id, "discussion_event_id": decision.discussion_event_id},
+                authority_gateway_id=self.context.install_id, authority_epoch=1)
+        self.checkpoints.compact_completed(room_id=run["run_id"])
+        driver.prune_published_terminal_tasks(self.store, placement=PLACEMENT, room_id=run["run_id"], clock=time.time)
 
     def published(self, binding: HostedRoomBinding, _task: Mapping[str, Any]) -> None:
         self.prepare(binding)
@@ -310,7 +323,54 @@ class DiscussionService:
                     client_scope=room_client_scope(run))
             self.commands.process(run)
             self.runtime.wakeup()
+            self.announce((run_id,))
             return self.state.view(workspace_id, run_id)
+
+    def announce(self, run_ids: Iterable[str]) -> None:
+        """Tell the clients watching each run's workspace that it moved, once per change.
+
+        ``runtime.discussion.changed {workspace_id, run_id, revision, phase, latest_seq}``: a run's
+        revision and phase move on its own writes, ``latest_seq`` on each room event (a message,
+        an activity, a command's outcome). Called at the end of every service step that can write
+        a run or its room, so a burst of writes inside one step is one notification, and a step
+        that wrote nothing sends none. No text rides it; a client reads ``run.get`` for that."""
+        from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS as feed
+
+        if not feed.has_subscribers():
+            return
+        for run_id in run_ids:
+            try:
+                run = self.runs.get(run_id)
+            except DiscussionError:
+                continue
+            if not feed.watching(run["workspace_id"]):
+                continue
+            change = self._change(run)
+            mark = (change["revision"], change["phase"], change["latest_seq"])
+            with self._lock:
+                if self._announced.get(run_id) == mark:
+                    continue
+                if run["phase"] in {"ended", "failed"}:
+                    self._announced.pop(run_id, None)
+                else:
+                    self._announced[run_id] = mark
+            feed.publish(run["workspace_id"], change, {"client_scope": room_client_scope(run)})
+
+    def _change(self, run: Mapping[str, Any]) -> dict[str, Any]:
+        """One run as ``runtime.discussion.changed`` names it: ids, counters and phase, no text."""
+        try:
+            latest = rooms.room_state(self.store, placement=PLACEMENT, room_id=run["run_id"],
+                                      include_disbanded=True)["latest_seq"]
+        except rooms.HostedRoomError:  # no room yet (initializing) or gone: the run's own fields still say what moved
+            latest = None
+        return {"workspace_id": run["workspace_id"], "run_id": run["run_id"], "revision": run["revision"],
+                "phase": run["phase"], "latest_seq": latest}
+
+    def changes(self, workspace_id: str, *, client_scope: str | None = None,
+                include_owned: bool = True) -> list[dict[str, Any]]:
+        """Every live run a subscriber of ``workspace_id`` would hear about, as the notification names it."""
+        return [self._change(room["run"]) for room in
+                self.active(workspace_id, client_scope=client_scope, include_owned=include_owned)]
 
     def _refuse_work_on_a_retired_group(self, workspace_id: str, run_id: str, operation: str) -> None:
         """A legacy profile group runs nothing any more: it can be stopped or ended, never sent to."""

@@ -354,6 +354,15 @@
           "client_scope"
         ]
       },
+      "runtime.discussion.subscribe": {
+        "tier": "read",
+        "required": [
+          "workspace_id"
+        ],
+        "optional": [
+          "client_scope"
+        ]
+      },
       "runtime.discussion.table.custom": {
         "tier": "console",
         "required": [
