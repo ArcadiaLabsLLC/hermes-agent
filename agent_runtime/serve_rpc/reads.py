@@ -20,7 +20,13 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
 (``workspace_id?``)              persona_instance_id, persona_id,             read_persona_instance_list``
                                  display_name, state,
                                  effective_model, character_assignment,
-                                 workspace_id, updated_at, address}]}`` —
+                                 workspace_id, updated_at, address,
+                                 working}]}`` — ``working`` is Hermes'
+                                 busy verdict (active lane or a chat turn
+                                 in flight); ``.subscribe``
+                                 (``workspace_id``) answers the same plus
+                                 ``subscribed`` and pushes
+                                 ``runtime.persona.instance.changed``;
                                  one row per agent, by canonical id; the
                                  workspace's agents in the frame's order;
                                  unscoped, the 5 most recently updated; the
@@ -125,6 +131,7 @@ __all__ = [
     "_runtime_persona_instance_list",
     "_runtime_persona_instance_resolve",
     "_runtime_persona_instance_steering",
+    "_runtime_persona_instance_subscribe",
     "_runtime_persona_list",
     "_runtime_realm_get",
     "_runtime_realm_list",
@@ -174,6 +181,39 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
         from agent_runtime.persona_assignments.roster import read_persona_instance_list
 
         return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
+
+    return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.persona.instance.subscribe", tier=TIER_READ)
+def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Watch one workspace's agents: its list now, then ``runtime.persona.instance.changed`` per move.
+
+    The answer is ``runtime.persona.instance.list``'s for the workspace plus ``subscribed``; each later
+    notification is ``{workspace_id, persona_instance_id, state, working}`` (``persona_instance_push``),
+    sent when an agent's turn starts or ends or a write moves its state. A caller with no push channel
+    is refused (``no_push_channel``): the list call is its read."""
+
+    method_name = "runtime.persona.instance.subscribe"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, workspace_id = _id_param(params, "workspace_id", required=True)
+    if not good:
+        return _bad_param(rid, "workspace_id")
+    import agent_runtime.persona_instance_push  # registers the push on the store's listener list
+    from agent_runtime.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
+
+    if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,
+                                                                      workspace_id):
+        return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
+                   "runtime.persona.instance.list instead.", {"reason": "no_push_channel"})
+
+    def read() -> dict:
+        from agent_runtime.persona_assignments.roster import read_persona_instance_list
+
+        return {"subscribed": True, "workspace_id": workspace_id,
+                "persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -274,6 +314,7 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
 READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.instance.list": ("workspace_id",),
     "runtime.persona.instance.steering": ("workspace_id",),
+    "runtime.persona.instance.subscribe": ("workspace_id",),
     "runtime.persona.get": ("persona_id",),
     "runtime.workspace.get": ("workspace_id",),
     "runtime.realm.get": ("realm_id",),

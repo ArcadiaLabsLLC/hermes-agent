@@ -93,6 +93,15 @@ EVENT_TURN_MODEL_ROUTE_CHANGED = "persona_chat.turn_model_route_changed"
 STATE_ABSENT = "absent"
 
 
+def _instance_may_have_changed(persona_instance_id: str) -> None:
+    """A turn's start or end may move its agent's working state (``persona_instance_changes``)."""
+
+    if persona_instance_id:
+        from .persona_instance_changes import instance_may_have_changed
+
+        instance_may_have_changed(persona_instance_id)
+
+
 class ChatTurnPresence:
     """One turn's two stream publishes. Built per turn, used from two places.
 
@@ -148,6 +157,7 @@ class ChatTurnPresence:
             return False
         self._journal_context = copy_context()
         self._started = True
+        _instance_may_have_changed(identity["persona_instance_id"])
         return True
 
     def publish_model_route(self, route: ModelRoute) -> bool:
@@ -187,10 +197,12 @@ class ChatTurnPresence:
             for key, value in self._identity.items()
             if key != "persona_id"
         }
-        return self._append(
+        landed = self._append(
             EVENT_TURN_ENDED,
             dict(identity, state=self._journal_state()),
         )
+        _instance_may_have_changed(identity["persona_instance_id"])
+        return landed
 
     # -- internals ---------------------------------------------------------
 

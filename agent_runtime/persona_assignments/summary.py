@@ -39,10 +39,12 @@ __all__ = [
     "_persona_instance_is_active_lane",
     "_profile_visibility_persona",
     "active_persona_instance_agent_summaries",
+    "instances_in_turn",
     "persona_instance_list_row",
     "persona_instance_summary",
     "persona_instance_tool_detail",
     "persona_instance_visibility_ref",
+    "persona_instance_working",
 ]
 
 
@@ -410,6 +412,22 @@ def _persona_instance_is_active_lane(instance: PersonaInstance) -> bool:
         bool(getattr(instance, attr, None))
         for attr in ("current_task_id", "goal_id", "current_assignment_id", "active_run_id")
     )
+
+
+def instances_in_turn() -> frozenset[str]:
+    """The agents with a chat turn in flight now: one turn-journal walk, whatever the number of agents."""
+
+    from agent_runtime.mission_chat_turns.reads import inflight_turn_rows
+
+    return frozenset(str(row.get("persona_instance_id") or "") for row in inflight_turn_rows()) - {""}
+
+
+def persona_instance_working(instance: PersonaInstance, in_turn: frozenset[str], *,
+                             instance_id: str | None = None) -> bool:
+    """Hermes' one verdict on whether an agent is working: an active lane (its state, or a task, goal,
+    assignment or run it holds) or a chat turn of its in flight (*in_turn*, :func:`instances_in_turn`)."""
+
+    return _persona_instance_is_active_lane(instance) or bool({instance.id, instance_id or instance.id} & in_turn)
 
 
 def _profile_visibility_persona(

@@ -19,6 +19,7 @@ from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.errors import PersonaInstancesUnreadable
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event, PersonaInstance
+from agent_runtime.persona_instance_changes import instance_may_have_changed
 from agent_runtime.persona_assignments import (
     chat_binding as chat_binding_lane,
     profile_writes as profile_writes_lane,
@@ -86,6 +87,15 @@ def _decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
             instance.current_task_id = None
         instance.mode = "configured"
     return instance
+
+
+#: What decides whether an agent is working (``summary._persona_instance_is_active_lane``): a write
+#: that moves one of these may move the agent's working state.
+_WORKING_FIELDS = ("state", "current_task_id", "goal_id", "current_assignment_id", "active_run_id")
+
+
+def _working_fields(row: dict) -> tuple:
+    return tuple(row.get(name) if name == "state" else bool(row.get(name)) for name in _WORKING_FIELDS)
 
 
 class PersonaInstanceStore:
@@ -577,7 +587,11 @@ class PersonaInstanceStore:
                         0, "inherit", None, "initial-persona-inheritance",
                     ).apply(None)
             preserve_character_assignment(instance, stored, character_change)
-            atomic_json_write(path, to_jsonable(instance), indent=2, sort_keys=True)
+            written = to_jsonable(instance)
+            atomic_json_write(path, written, indent=2, sort_keys=True)
+        if _working_fields(stored) != _working_fields(written):
+            # MUTATION: drop this and test_a_state_write_pushes_the_agents_change reddens.
+            instance_may_have_changed(instance.id)
         return instance
 
     def set_character_assignment(self, instance_id: str, change: CharacterAssignmentChange) -> PersonaInstance:

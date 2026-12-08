@@ -31,8 +31,13 @@ def _result(method: str, params: dict | None = None) -> dict:
     return reply["result"]
 
 
+#: Lean-row fields that are live reads the frame does not hold (``working``: Hermes' busy verdict,
+#: read at call time; ``test_persona_instance_working_push`` pins it).
+LIVE_FIELDS = {"working"}
+
+
 def _lean_of(frame_row: dict, lean: dict) -> dict:
-    return {key: frame_row.get(key) for key in lean}
+    return {key: lean[key] if key in LIVE_FIELDS else frame_row.get(key) for key in lean}
 
 
 @pytest.fixture
@@ -82,7 +87,7 @@ def _frame() -> dict:
 
 
 INSTANCE_LIST_FIELDS = {"persona_instance_id", "persona_id", "display_name", "state", "effective_model",
-                        "character_assignment", "workspace_id", "updated_at", "address"}
+                        "character_assignment", "workspace_id", "updated_at", "address", "working"}
 
 
 def test_one_workspaces_instance_list_is_its_own_agents(seeded):

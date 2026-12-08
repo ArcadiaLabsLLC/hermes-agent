@@ -23,8 +23,10 @@ from agent_runtime.persona_assignments.identity_lookup import (
 )
 from agent_runtime.persona_assignments.summary import (
     PersonaRoster,
+    instances_in_turn,
     persona_instance_list_row,
     persona_instance_summary,
+    persona_instance_working,
 )
 from agent_runtime.persona_lifecycle import is_runtime_persona
 from agent_runtime.roster_reach import offered
@@ -106,9 +108,12 @@ def read_persona_instance_list(*, workspace_id: str | None = None) -> list[dict[
             agents, key=lambda agent: (to_jsonable(agent[1].updated_at) or "", agent[0]), reverse=True,
         )[:UNSCOPED_RECENT_INSTANCES]
     personas_by_id = runtime_personas_by_id()
+    in_turn = instances_in_turn() if agents else frozenset()
+    # MUTATION: drop ``working`` and test_the_list_says_which_agent_is_mid_turn reddens.
     return [
-        persona_instance_list_row(instance, _persona_for(instance, personas_by_id), roster=ensure_persisted_personas,
-                                  instance_id=agent_id)
+        {**persona_instance_list_row(instance, _persona_for(instance, personas_by_id),
+                                     roster=ensure_persisted_personas, instance_id=agent_id),
+         "working": persona_instance_working(instance, in_turn, instance_id=agent_id)}
         for agent_id, instance in agents
     ]
 
