@@ -14,6 +14,14 @@
         "application/pdf"
       ]
     },
+    "images": {
+      "max_count": 4,
+      "max_image_bytes": 5242880,
+      "media_types": [
+        "image/png",
+        "image/jpeg"
+      ]
+    },
     "operator_text": {
       "max_length": 64000,
       "unit": "unicode_code_point"
@@ -1172,7 +1180,13 @@
       "instructions"
     ]
   },
-  "revision": 1,
+  "permission_modes": [
+    "profile_default",
+    "bounded",
+    "read_only",
+    "unbounded"
+  ],
+  "revision": 2,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",

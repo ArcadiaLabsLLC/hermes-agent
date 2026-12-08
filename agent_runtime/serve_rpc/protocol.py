@@ -184,7 +184,9 @@ RPC_CONTRACT_VERSION = 1
 #   1 — runtime.persona.instance.detail carries the agent's ``persona_instance``
 #       row; the persona, instance, workspace and realm lists are lean and
 #       scoped (4a20036f1a, 2026-12-03).
-RPC_REVISION = 1
+#   2 — the manifest publishes ``limits.images`` and ``permission_modes``
+#       (2026-12-08).
+RPC_REVISION = 2
 
 
 JSONRPC_VERSION = "2.0"

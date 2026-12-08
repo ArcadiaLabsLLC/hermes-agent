@@ -10,10 +10,9 @@ import re
 
 __layer__ = "lanes"
 
-#: Reviewed-file limits. The aggregate is the launcher composer's own bound
-#: (``EterniaLauncher/packages/agents/eternia_agent_client/lib/src/conversation/
-#: agent_attachment.dart`` ``AgentAttachmentLimits``: count 8, 256 KiB per file,
-#: 512 KiB total), so server and UI agree (owner ruling D2.01, 2026-10-10).
+#: Reviewed-file limits. Hermes owns these numbers; the serve manifest publishes
+#: them as ``limits.files`` and Eternia's composer reads them from there, so
+#: server and UI agree (owner ruling D2.01, 2026-10-10).
 MAX_FILE_COUNT = 8
 MAX_FILE_BYTES = 256 * 1024
 MAX_FILES_TOTAL_BYTES = 512 * 1024

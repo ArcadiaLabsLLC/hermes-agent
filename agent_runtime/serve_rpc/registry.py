@@ -233,6 +233,12 @@ def manifest() -> dict[str, Any]:
     ``files`` is ``operator_files.files_limits()`` — the native conversation lane's
     ``files_capability()``, one owner of the number (D2.01) — the bound on
     ``runtime.chat.message``'s ``files`` (RT-MISSION-CHAT-MESSAGE-TAKES).
+    ``images`` is ``operator_images.images_limits()``: the count, decoded bytes per
+    picture and media types ``runtime.chat.message``'s ``images`` is refused on.
+
+    ``permission_modes`` is ``permission_modes.PERMISSION_MODES``: the modes a person
+    may pick for a session (``runtime.persona.permission.set``), in the order a
+    chooser lists them. A constant, so it rides the manifest rather than a call.
 
     ``revision`` is :data:`~agent_runtime.serve_rpc.protocol.RPC_REVISION`: how
     new the answers are, rising with each answer a client is built to rely on.
@@ -246,6 +252,8 @@ def manifest() -> dict[str, Any]:
     from ..chat_turn import CHAT_TURN_METHOD_PARAMS
     from ..instance_history import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS
     from ..operator_files import files_limits
+    from ..operator_images import images_limits
+    from ..permission_modes import PERMISSION_MODES
     from ..operator_message import operator_text_admission
     from ..persona_open_chat import (OPEN_CHAT_METHOD, OPEN_CHAT_METHOD_PARAMS,
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
@@ -296,5 +304,6 @@ def manifest() -> dict[str, Any]:
                 "runtime.persona.instance.recall.set": ("persona_instance_id", "enabled", "issued_at"),
             }.items())
         },
-        "limits": {"operator_text": operator_text_admission(), "files": files_limits()},
+        "limits": {"operator_text": operator_text_admission(), "files": files_limits(), "images": images_limits()},
+        "permission_modes": list(PERMISSION_MODES),
     }

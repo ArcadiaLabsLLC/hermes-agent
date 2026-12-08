@@ -78,6 +78,13 @@ class OperatorImage:
         return f"sha256:{self.sha256}{ACCEPTED_TYPES[self.media_type][1]}"
 
 
+def images_limits() -> dict:
+    """The ``limits.images`` the serve manifest publishes: the numbers :func:`normalize_images` refuses on.
+
+    No aggregate cap exists on this door, so none is published."""
+    return {"max_count": MAX_IMAGES, "max_image_bytes": MAX_IMAGE_BYTES, "media_types": list(ACCEPTED_TYPES)}
+
+
 def normalize_images(raw: Any) -> list[OperatorImage]:
     """The ``images`` param -> validated parts. Absent / empty -> ``[]``. Refusals typed."""
     if raw is None:
