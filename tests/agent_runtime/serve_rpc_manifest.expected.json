@@ -141,6 +141,8 @@
     "runtime.files.diff",
     "runtime.files.status",
     "runtime.flow.apply",
+    "runtime.flow.get",
+    "runtime.flow.list",
     "runtime.gateway.access.set",
     "runtime.gateway.call.calls",
     "runtime.gateway.call.dial",
@@ -328,6 +330,7 @@
     "runtime.persona.instance.set_model",
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
+    "runtime.persona.instance.steering",
     "runtime.persona.instance.update_profile",
     "runtime.persona.list",
     "runtime.persona.permission.preview",
@@ -991,6 +994,9 @@
     "runtime.persona.instance.resolve": [
       "persona_instance_ids"
     ],
+    "runtime.persona.instance.steering": [
+      "workspace_id"
+    ],
     "runtime.persona.toolset.approve": [
       "mode",
       "persona_id",
@@ -1289,6 +1295,8 @@
     "runtime.files.diff": "console",
     "runtime.files.status": "console",
     "runtime.flow.apply": "console",
+    "runtime.flow.get": "console",
+    "runtime.flow.list": "console",
     "runtime.gateway.access.set": "console",
     "runtime.gateway.call.calls": "read",
     "runtime.gateway.call.dial": "console",
@@ -1476,6 +1484,7 @@
     "runtime.persona.instance.set_model": "console",
     "runtime.persona.instance.slots.set": "console",
     "runtime.persona.instance.slots.show": "console",
+    "runtime.persona.instance.steering": "read",
     "runtime.persona.instance.update_profile": "console",
     "runtime.persona.list": "read",
     "runtime.persona.permission.preview": "console",

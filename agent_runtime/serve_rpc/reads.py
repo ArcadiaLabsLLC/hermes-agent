@@ -77,6 +77,12 @@ runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an 
                                  (no agent asked: ``status`` ``available``)
 ================================ ============================================ ==========================================
 
+``runtime.persona.instance.steering`` (``workspace_id``) answers ``{workspace_id, steering:
+[{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`` from
+``persona_assignments.roster.read_persona_instance_steering``: the workspace's agents, each one's
+``steered_by`` in fan-in order (the ``spawned_by`` fallback is Hermes'), the saved flow chart that set each
+edge (null: none) and the agents it steers in that workspace.
+
 An unknown ``board_id`` / ``channel_id`` / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
@@ -118,6 +124,7 @@ __all__ = [
     "_runtime_persona_get",
     "_runtime_persona_instance_list",
     "_runtime_persona_instance_resolve",
+    "_runtime_persona_instance_steering",
     "_runtime_persona_list",
     "_runtime_realm_get",
     "_runtime_realm_list",
@@ -167,6 +174,26 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
         from agent_runtime.persona_assignments.roster import read_persona_instance_list
 
         return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
+
+    return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.persona.instance.steering", tier=TIER_READ)
+def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Who steers whom among one workspace's agents, as Hermes resolves it (and which saved chart set each edge)."""
+
+    method_name = "runtime.persona.instance.steering"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, workspace_id = _id_param(params, "workspace_id", required=True)
+    if not good:
+        return _bad_param(rid, "workspace_id")
+
+    def read() -> dict:
+        from agent_runtime.persona_assignments.roster import read_persona_instance_steering
+
+        return {"workspace_id": workspace_id, "steering": read_persona_instance_steering(workspace_id)}
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -246,6 +273,7 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
 #: The honoured ``params`` of the lean list and detail calls, published in the manifest's ``params`` block.
 READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.instance.list": ("workspace_id",),
+    "runtime.persona.instance.steering": ("workspace_id",),
     "runtime.persona.get": ("persona_id",),
     "runtime.workspace.get": ("workspace_id",),
     "runtime.realm.get": ("realm_id",),

@@ -1,0 +1,91 @@
+"""The saved flow charts as Eternia reads them back: one chart, the charts holding an agent, and
+which chart set each steering edge.
+
+``flow_graph.FlowGraphStore`` keeps each owner agent's chart verbatim; ``runtime.flow.apply`` writes
+it. These are its reads (rows ``RT-PKG-ETERNIA-READS-A-SAVED-FLOW-CHART-BACK-WITH-ONE-CALL`` and
+``RT-PKG-ETERNIA-READS-WHICH-AGENT-STEERS-WHICH-WITH-ONE-CALL``), so Eternia opens a chart as Hermes
+saved it instead of from a copy kept on one device.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from agent_runtime.flow_graph import (
+    FlowGraphDocError,
+    FlowGraphStore,
+    bound_agent_ids_of_stored,
+    owner_instance_id_of,
+    owner_scoped_children,
+    parse_flow_graph_doc,
+)
+
+__layer__ = "stores"
+
+__all__ = [
+    "UNSCOPED_RECENT_FLOW_CHARTS",
+    "flow_chart_edge_origins",
+    "read_flow_chart",
+    "read_flow_chart_list",
+]
+
+#: How many charts an unscoped ``runtime.flow.list`` answers (a list call is lean and scoped).
+UNSCOPED_RECENT_FLOW_CHARTS = 5
+
+
+def _stored_charts(store: FlowGraphStore) -> list[dict[str, Any]]:
+    return [stored for graph_id in store.list_ids() if (stored := store.get(graph_id)) is not None]
+
+
+def read_flow_chart(graph_id: str) -> dict[str, Any]:
+    """One saved chart: ``{found: true, graph_id, owner_instance_id, doc, updated_at}``, the document as it
+    was applied; ``{found: false, graph_id}`` when none is stored under *graph_id*."""
+
+    try:
+        stored = FlowGraphStore().get(graph_id)
+    except FlowGraphDocError:
+        stored = None
+    if stored is None:
+        return {"found": False, "graph_id": graph_id}
+    stored_id = str(stored.get("graph_id") or graph_id)
+    return {
+        "found": True,
+        "graph_id": stored_id,
+        "owner_instance_id": owner_instance_id_of(stored_id),
+        "doc": stored.get("doc"),
+        "updated_at": stored.get("updated_at"),
+    }
+
+
+def read_flow_chart_list(*, instance_id: str | None = None) -> list[dict[str, Any]]:
+    """Lean chart rows ``{graph_id, owner_instance_id, updated_at}``, newest first. With *instance_id*: every
+    chart that binds that agent to a node or is that agent's own; without: the
+    :data:`UNSCOPED_RECENT_FLOW_CHARTS` most recently saved."""
+
+    rows = []
+    for stored in _stored_charts(FlowGraphStore()):
+        graph_id = str(stored.get("graph_id") or "")
+        owner = owner_instance_id_of(graph_id)
+        # MUTATION: drop this filter and test_a_scoped_chart_list_names_only_charts_holding_the_agent reddens.
+        if instance_id is not None and instance_id != owner and instance_id not in bound_agent_ids_of_stored(stored):
+            continue
+        rows.append({"graph_id": graph_id, "owner_instance_id": owner, "updated_at": stored.get("updated_at")})
+    rows.sort(key=lambda row: (str(row["updated_at"] or ""), row["graph_id"]), reverse=True)
+    return rows if instance_id is not None else rows[:UNSCOPED_RECENT_FLOW_CHARTS]
+
+
+def flow_chart_edge_origins() -> dict[tuple[str, str], str]:
+    """``(parent, child) -> graph_id`` for every steering edge a saved chart draws: a chart asserts only its
+    owner's edges (``flow_graph.owner_scoped_children``), so the edge ``owner -> child`` is that chart's."""
+
+    origins: dict[tuple[str, str], str] = {}
+    for stored in _stored_charts(FlowGraphStore()):
+        try:
+            doc = parse_flow_graph_doc(stored.get("doc"))
+        except FlowGraphDocError:
+            continue
+        owner = owner_instance_id_of(doc.graph_id)
+        for child, owner_steers in owner_scoped_children(doc, owner).items():
+            if owner_steers:
+                origins[(owner, child)] = doc.graph_id
+    return origins

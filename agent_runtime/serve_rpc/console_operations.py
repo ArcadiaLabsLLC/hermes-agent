@@ -331,3 +331,32 @@ def flow_apply(rid, params, context=None):
     invalid document stores nothing and answers 4090 ``invalid_flow_graph``. Local console only: no remote
     surface authors a flow map."""
     return _operation(rid, params, context, "runtime.flow.apply", _flow_apply)
+
+
+def _flow_get(params):
+    from agent_runtime.flow_graph_reads import read_flow_chart
+
+    _exact(params, frozenset({"graph_id"}))
+    return read_flow_chart(_console_text(params, "graph_id", required=True))
+
+
+@method("runtime.flow.get", tier=TIER_CONSOLE)
+def flow_get(rid, params, context=None):
+    """``harness flow show``'s twin: ``{graph_id}`` -> ``{found: true, graph_id, owner_instance_id, doc,
+    updated_at}``, the chart as ``runtime.flow.apply`` stored it; a miss is ``{found: false, graph_id}``."""
+    return _operation(rid, params, context, "runtime.flow.get", _flow_get)
+
+
+def _flow_list(params):
+    from agent_runtime.flow_graph_reads import read_flow_chart_list
+
+    _exact(params, frozenset({"instance_id"}))
+    return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False))}
+
+
+@method("runtime.flow.list", tier=TIER_CONSOLE)
+def flow_list(rid, params, context=None):
+    """``harness flow list``'s twin, lean and scoped: ``{instance_id?}`` -> ``{flow_charts: [{graph_id,
+    owner_instance_id, updated_at}]}`` newest first: the charts binding that agent (or its own); unscoped,
+    the 5 most recently saved."""
+    return _operation(rid, params, context, "runtime.flow.list", _flow_list)

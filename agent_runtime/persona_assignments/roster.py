@@ -15,8 +15,12 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from agent_runtime.config.roster import ensure_persisted_personas
-from agent_runtime.models import AgentPersona, PersonaInstance
-from agent_runtime.persona_assignments.identity_lookup import instance_for_id, instances_by_identity
+from agent_runtime.models import AgentPersona, PersonaInstance, looks_like_persona_instance_id
+from agent_runtime.persona_assignments.identity_lookup import (
+    instance_for_id,
+    instances_by_identity,
+    resolve_persona_instance_ids,
+)
 from agent_runtime.persona_assignments.summary import (
     PersonaRoster,
     persona_instance_list_row,
@@ -35,6 +39,7 @@ __all__ = [
     "persona_instance_rows",
     "read_persona_instance",
     "read_persona_instance_list",
+    "read_persona_instance_steering",
     "runtime_personas_by_id",
 ]
 
@@ -118,3 +123,40 @@ def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
     agent_id, instance = found
     return persona_instance_summary(instance, _persona_for(instance, runtime_personas_by_id()),
                                     roster=ensure_persisted_personas, instance_id=agent_id)
+
+
+def read_persona_instance_steering(workspace_id: str) -> list[dict[str, Any]]:
+    """Who steers whom among one workspace's agents, as Hermes holds it: one row per agent (canonical id, the
+    workspace's agents in the frame's order) ``{persona_instance_id, parents: [{persona_instance_id,
+    flow_graph_id}], steers: [persona_instance_id]}``.
+
+    ``parents`` is the agent's ``steered_by`` in fan-in order (first drawn first), each by its canonical id,
+    non-instance tokens dropped; a record that only named ``spawned_by`` already reads it here
+    (``PersonaInstance.__post_init__``), so the fallback is Hermes'. ``flow_graph_id`` is the saved chart that
+    draws the edge (the parent's own: a chart asserts only its owner's edges), null when no chart does.
+    ``steers`` is the inverse over this workspace's agents."""
+
+    from agent_runtime.flow_graph_reads import flow_chart_edge_origins
+
+    offered_instances = offered_persona_instances()
+    # MUTATION: drop the workspace filter and test_steering_answers_only_the_asked_workspace reddens.
+    agents = [(agent_id, instance) for agent_id, instance in instances_by_identity(offered_instances)
+              if instance.workspace_id == workspace_id]
+    refs = sorted({ref for _, instance in agents for ref in instance.steered_by if looks_like_persona_instance_id(ref)})
+    canonical = resolve_persona_instance_ids(refs, instances=offered_instances) if refs else {}
+    origins = flow_chart_edge_origins()
+    rows: list[dict[str, Any]] = []
+    steers: dict[str, list[str]] = {}
+    for agent_id, instance in agents:
+        parents = []
+        for ref in instance.steered_by:
+            if not looks_like_persona_instance_id(ref):
+                continue
+            parent = canonical.get(ref, ref)
+            graph_id = origins.get((parent, agent_id)) or origins.get((ref, instance.id))
+            parents.append({"persona_instance_id": parent, "flow_graph_id": graph_id})
+            steers.setdefault(parent, []).append(agent_id)
+        rows.append({"persona_instance_id": agent_id, "parents": parents})
+    for row in rows:
+        row["steers"] = steers.get(row["persona_instance_id"], [])
+    return rows
