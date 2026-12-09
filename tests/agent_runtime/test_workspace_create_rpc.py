@@ -56,10 +56,11 @@ def test_archived_creation_is_not_presented_as_an_available_workspace():
 
 # ── the argv verb's contract (row: widen runtime.workspace.create) ─────────
 
+import json
 from types import SimpleNamespace
 
 from agent_runtime import workspace_create as wc
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
+from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.store import RealmStore
 
 
@@ -111,6 +112,42 @@ def test_an_unknown_realm_is_refused_by_name():
     refused = _rpc({"name": "Nowhere", "idempotency_key": "realm-x", "realm_id": "realm_missing"})
     assert refused["error"]["data"]["reason"] == "realm_not_found"
     assert WorkspaceStore().list_all() == []
+
+
+def test_archived_destination_refuses_without_spending_the_creation_key():
+    realms = RealmStore()
+    destination = realms.create(name="Drafts")
+    realms.archive(destination.id)
+    params = {"name": "Plan", "idempotency_key": "after-archive", "realm_id": destination.id}
+
+    refused = _rpc(params)["error"]
+    assert refused["code"] == ERR_CONFLICT
+    assert refused["data"]["reason"] == "realm_archived"
+    assert "Choose a live realm" in refused["message"]
+    assert WorkspaceStore().list_all(include_archived=True) == []
+    assert realms.get(destination.id).workspace_ids == []
+
+    realms.unarchive(destination.id)
+    workspace_id = _rpc(params)["result"]["id"]
+    assert _rpc(params)["result"]["id"] == workspace_id
+    assert WorkspaceStore().get(workspace_id).realm_id == destination.id
+    assert realms.get(destination.id).workspace_ids == [workspace_id]
+
+
+def test_argv_previews_an_archived_destination_but_refuses_to_write_it(capsys):
+    from hermes_cli.harness_parts.workspace_commands import _cmd_workspace_create
+
+    realm = RealmStore().create(name="Closed")
+    RealmStore().archive(realm.id)
+    args = SimpleNamespace(name="Plan", realm=realm.id, agent=[], blueprint=None, isolation=None,
+                           max_lanes=None, from_workspace=None, copy=None, dry_run=True)
+    assert _cmd_workspace_create(args) == 0
+    assert json.loads(capsys.readouterr().out)["realm_id"] == realm.id
+    args.dry_run = False
+    assert _cmd_workspace_create(args) != 0
+    assert json.loads(capsys.readouterr().out)["error"]["code"] == "realm_archived"
+    assert not WorkspaceStore().list_all(include_archived=True)
+    assert not RealmStore().get(realm.id).workspace_ids
 
 
 @pytest.mark.parametrize("params", [

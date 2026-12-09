@@ -44,7 +44,7 @@ def runtime_workspace_create(rid, params, context=None):
         )
     except WorkspaceCreationRefused as exc:
         code = ERR_INVALID_PARAMS if exc.reason == WorkspaceCreationReason.INVALID else ERR_CONFLICT
-        return err(rid, code, "Workspace creation needs review.", {"reason": exc.reason.value})
+        return err(rid, code, exc.message, {"reason": exc.reason.value})
     return ok(rid, {**row, "warnings": warnings})
 
 

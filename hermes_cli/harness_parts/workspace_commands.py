@@ -76,6 +76,8 @@ def _cmd_workspace_create(args) -> int:
     # activation. All that is left here is the dry run and the envelope.
     from agent_runtime.workspace_create import (
         TemplateWorkspaceNotFound,
+        WorkspaceCreationReason,
+        WorkspaceCreationRefused,
         apply_workspace_create,
         plan_workspace_create,
     )
@@ -91,7 +93,6 @@ def _cmd_workspace_create(args) -> int:
             blueprint=args.blueprint,
             isolation=args.isolation,
             max_lanes=args.max_lanes,
-            check_realm=not dry_run,
             land_in_default=True,
         )
     except TemplateWorkspaceNotFound as exc:
@@ -105,7 +106,12 @@ def _cmd_workspace_create(args) -> int:
             row["copy_scopes"] = list(plan.scopes)
         _print_stage42(_object_envelope("workspace", row), args=args, default_output="json")
         return 0
-    _item, row, warnings = apply_workspace_create(plan)
+    try:
+        _item, row, warnings = apply_workspace_create(plan)
+    except WorkspaceCreationRefused as exc:
+        if exc.reason == WorkspaceCreationReason.REALM_NOT_FOUND:
+            return emit_harness_error(exc.__cause__ or exc, args=args, code="not_found")
+        return emit_harness_error(exc, args=args, code=exc.reason.value, message=exc.message)
     _print_stage42(_object_envelope("workspace", row, warnings=warnings), args=args, default_output="json")
     return 0
 

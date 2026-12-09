@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -24,6 +25,7 @@ from typing import Any
 from . import paths
 from .errors import NotFound
 from .locks import workspace_create_lock, workspace_realm_assign_lock
+from .models import Realm
 from .office_store import OfficeStore
 from .scope_activation import workspace_row
 from .serde import read_json, write_json_atomic
@@ -39,6 +41,7 @@ class WorkspaceCreationReason(StrEnum):
     UNRESOLVED = "workspace_creation_unresolved"
     ARCHIVED = "workspace_archived"
     REALM_NOT_FOUND = "realm_not_found"
+    REALM_ARCHIVED = "realm_archived"
     TEMPLATE_NOT_FOUND = "template_workspace_not_found"
 
 
@@ -46,6 +49,12 @@ class WorkspaceCreationRefused(ValueError):
     def __init__(self, reason: WorkspaceCreationReason):
         self.reason = reason
         super().__init__(reason.value)
+
+    @property
+    def message(self) -> str:
+        if self.reason == WorkspaceCreationReason.REALM_ARCHIVED:
+            return "The selected realm was archived. Choose a live realm and try again."
+        return "Workspace creation needs review."
 
 
 class WorkspaceRealmReason(StrEnum):
@@ -91,11 +100,10 @@ def plan_workspace_create(
     blueprint: str | None = None,
     isolation: str | None = None,
     max_lanes: int | None = None,
-    check_realm: bool = True,
     land_in_default: bool = False,
 ) -> WorkspaceCreatePlan:
-    """Resolve a create request without writing. Raises ``NotFound`` for an
-    unknown realm and :class:`TemplateWorkspaceNotFound` for an unknown template;
+    """Resolve a create request without writing. The write validates the destination.
+    Raises :class:`TemplateWorkspaceNotFound` for an unknown template;
     copy scopes without a template are a ``ValueError``.
 
     ``land_in_default`` (both create doors pass it; RT-ACCOUNT-DEFAULT-REALM): a request naming no
@@ -115,8 +123,6 @@ def plan_workspace_create(
         scopes = normalize_copy_scopes(list(copy_scopes) if copy_scopes else None)
     elif copy_scopes:
         raise ValueError("--copy requires --from-workspace")
-    if realm_id and check_realm:
-        RealmStore().get(realm_id)
     # Template settings/roster feed the create itself; explicit values always
     # win over the template so the operator can override any copied field.
     agents = list(agent_ids)
@@ -130,19 +136,37 @@ def plan_workspace_create(
     return WorkspaceCreatePlan(name, realm_id, template, scopes, tuple(agents), blueprint, isolation, max_lanes)
 
 
-def apply_workspace_create(plan: WorkspaceCreatePlan, *, workspace_id: str | None = None):
-    """Perform a resolved plan. Returns ``(workspace, row, warnings)``."""
+def _creation_realm(realm_id: str | None) -> Realm | None:
+    if not realm_id:
+        return None
+    try:
+        realm = RealmStore().get(realm_id)
+    except NotFound as exc:
+        raise WorkspaceCreationRefused(WorkspaceCreationReason.REALM_NOT_FOUND) from exc
+    if realm.archived:
+        raise WorkspaceCreationRefused(WorkspaceCreationReason.REALM_ARCHIVED)
+    return realm
+
+
+def apply_workspace_create(
+    plan: WorkspaceCreatePlan, *, workspace_id: str | None = None, write_receipt: Callable[[], None] | None = None,
+):
+    """Admit creation against the same membership state as archive, then finish the template and activation."""
     store = WorkspaceStore()
-    item = store.create(
-        name=plan.name,
-        agent_ids=list(plan.agent_ids),
-        default_blueprint_id=plan.blueprint,
-        isolation=plan.isolation or "soft",
-        max_concurrent_lanes=plan.max_lanes,
-        realm_id=plan.realm_id,
-        workspace_id=workspace_id,
-    )
-    _join_realm(item)
+    with workspace_realm_assign_lock():
+        _creation_realm(plan.realm_id)
+        if write_receipt is not None:
+            write_receipt()
+        item = store.create(
+            name=plan.name,
+            agent_ids=list(plan.agent_ids),
+            default_blueprint_id=plan.blueprint,
+            isolation=plan.isolation or "soft",
+            max_concurrent_lanes=plan.max_lanes,
+            realm_id=plan.realm_id,
+            workspace_id=workspace_id,
+        )
+        _join_realm(item)
     # Office/board content copies AFTER the workspace exists, through the
     # store chokepoints, so every copied artifact rides its contract event.
     warnings: list[dict] = []
@@ -167,9 +191,10 @@ def _join_realm(item) -> None:
     The id is minted from the idempotency key, so a fixed-key caller (the QA seed) re-creates an id the
     realm deleted; without the lift the realm lists it shared AND removed and its publish ships neither
     (RT-REALM-OWNER-RECORD-LISTS-A-WORKSPACE-IT-DELETED). A create is the owner's intent, as a restore is."""
-    if not item.realm_id:
+    # Workspace creation emits events. Preserve unrelated realm edits made since admission.
+    realm = _creation_realm(item.realm_id)
+    if realm is None:
         return
-    realm = RealmStore().get(item.realm_id)
     # MUTATION: drop the lift and test_a_create_whose_id_the_realm_deleted_lifts_it_off_the_ledger reds.
     changed = lift_deleted_workspace(realm, item.id)
     if item.id not in realm.workspace_ids:
@@ -242,20 +267,22 @@ def create_workspace(
     receipt_path = paths.store_root() / "workspace_creates" / f"{digest}.json"
     store = WorkspaceStore()
     with workspace_create_lock(digest):
+        expected_receipt = {"workspace_id": identity, "fingerprint": fingerprint}
         if receipt_path.exists():
             receipt = read_json(receipt_path)
-            if receipt != {"workspace_id": identity, "fingerprint": fingerprint}:
+            if receipt != expected_receipt:
                 raise WorkspaceCreationRefused(WorkspaceCreationReason.CONFLICT)
-            try:
-                existing = store.get(identity)
-            except NotFound:
-                # A crash before create or a later deletion is not permission to recreate.
-                raise WorkspaceCreationRefused(WorkspaceCreationReason.UNRESOLVED) from None
-            if existing.archived:
-                raise WorkspaceCreationRefused(WorkspaceCreationReason.ARCHIVED)
-            # A replay heals a realm join a crash interrupted; it never re-copies
-            # template content and never re-activates (that was the first call's).
-            _join_realm(existing)
+            with workspace_realm_assign_lock():
+                try:
+                    existing = store.get(identity)
+                except NotFound:
+                    # A crash before create or a later deletion is not permission to recreate.
+                    raise WorkspaceCreationRefused(WorkspaceCreationReason.UNRESOLVED) from None
+                if existing.archived:
+                    raise WorkspaceCreationRefused(WorkspaceCreationReason.ARCHIVED)
+                # A replay heals a realm join a crash interrupted; it never re-copies
+                # template content and never re-activates (that was the first call's).
+                _join_realm(existing)
             OfficeStore().ensure_surface(identity)
             row = workspace_row(existing)
             if template_workspace_id is not None:
@@ -268,10 +295,10 @@ def create_workspace(
                 land_in_default=land_in_default)
         except TemplateWorkspaceNotFound:
             raise WorkspaceCreationRefused(WorkspaceCreationReason.TEMPLATE_NOT_FOUND) from None
-        except NotFound:
-            raise WorkspaceCreationRefused(WorkspaceCreationReason.REALM_NOT_FOUND) from None
-        write_json_atomic(receipt_path, {"workspace_id": identity, "fingerprint": fingerprint})
-        created, row, warnings = apply_workspace_create(plan, workspace_id=identity)
+        created, row, warnings = apply_workspace_create(
+            plan, workspace_id=identity,
+            write_receipt=lambda: write_json_atomic(receipt_path, expected_receipt),
+        )
         OfficeStore().ensure_surface(identity)
         return created, row, warnings
 
