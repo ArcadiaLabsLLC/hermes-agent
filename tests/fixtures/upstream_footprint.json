@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-03",
+  "measured_at": "2026-12-09",
   "base": "a6d60eda2a",
-  "files": 238,
-  "deleted_lines": 986,
+  "files": 239,
+  "deleted_lines": 987,
   "heavy": 2,
   "reasons": [
     {
@@ -1690,6 +1690,21 @@
       },
       "reason": "The NORMAL-sync line moved with the hosted-room tables into persistence/sqlite/gateway/_hosted_store.py (was gateway/hosted_rooms_common.py, whose row left at the merge); the reattach-refusal stub accepts the keyword the fork's caller now passes.",
       "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
+    },
+    {
+      "change": "RT-FU-AN-AGENTS-SESSION-SEARCH-READS-THE-WORKSPACE-SHARED-CHATS",
+      "before": {
+        "files": 238,
+        "deleted_lines": 986,
+        "heavy": 2
+      },
+      "after": {
+        "files": 239,
+        "deleted_lines": 987,
+        "heavy": 2
+      },
+      "reason": "Route the inline session search to the fork's workspace recall door after Hermes resolves the agent's local store and authorizes the call. Retire when upstream inline session search dispatches through the registered handler with persistence and lineage intact.",
+      "owner_ruling": "2026-12-09 \u00b7 RT-FU-AN-AGENTS-SESSION-SEARCH-READS-THE-WORKSPACE-SHARED-CHATS, reviewed 2026-12-04 and authorized for this wave"
     }
   ]
 }

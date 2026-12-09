@@ -19,7 +19,8 @@ publishes the field under that name since RT-WS-RECALL-RENAME-S3-PUBLISH.)
   own store, the same call against the enabled shared store (no current session there), the merge,
   and an ``@workspace:<id>/<session>`` link resolved (read or scroll) against that store read-only —
   refused when the store is not enabled for this agent.
-* :func:`route_registered_handler` is the agent's door: the append-only seam at the end of
+* The agent's inline executor calls :func:`recall_session_search` after resolving its own store.
+  :func:`route_registered_handler` serves registry callers: the append-only seam at the end of
   ``tools/session_search_tool.py`` (owner ruling 2026-10-29, row RT-PROJECT-CHAT-RECALL-ACROSS-STORES)
   wraps the registered handler, so the tool call recalls across the enabled store while every
   direct caller of upstream's ``session_search`` keeps upstream's single-store behaviour.
@@ -128,7 +129,7 @@ def _labelled(entry: dict[str, Any], store: SharedStore) -> dict[str, Any]:
 def merge_discover(own_payload: str, stores: list[SharedStore], *, discover, limit: int) -> str:
     """The own discover payload with every shared store's hits merged in by per-store rank (own first).
 
-    ``discover(db)`` answers the same query against one shared store, with no current-lineage exclusion.
+    ``discover(store)`` answers the same query against one shared store, with no current-lineage exclusion.
     """
 
     own = json.loads(own_payload)
@@ -136,7 +137,7 @@ def merge_discover(own_payload: str, stores: list[SharedStore], *, discover, lim
         return own_payload
     ranked: list[list[dict[str, Any]]] = [list(own.get("results") or [])]
     for store in stores:
-        payload = json.loads(discover(store.search_db))
+        payload = json.loads(discover(store))
         ranked.append([_labelled(entry, store) for entry in payload.get("results") or []])
     merged: list[dict[str, Any]] = []
     for rank in range(max(len(r) for r in ranked)):
@@ -180,6 +181,11 @@ def _recall(search, *, profile: Any, session_id: Any, limit: Any,
 
     if str(profile or "").strip():
         return search()
+
+    def search_shared(store: SharedStore, **overrides: Any) -> str:
+        # The inline tool searches the injected persistence handle first; registry callers use the file.
+        return search(db=store.search_db, persistence=store.db, current_session_id=None, **overrides)
+
     stores = shared_stores_for_current_turn() if shared_stores is None else shared_stores
     try:
         link = shared_link(session_id)
@@ -188,12 +194,12 @@ def _recall(search, *, profile: Any, session_id: Any, limit: Any,
             if store is None:
                 return tool_error(f"@workspace:{link[0]} is not a shared chat store this agent recalls from",
                                   success=False)
-            return search(db=store.search_db, current_session_id=None, session_id=link[1])
+            return search_shared(store, session_id=link[1])
         result = search()
         if stores and not (isinstance(session_id, str) and session_id.strip()):
             limit = max(1, min(10, int(limit or 3)))
-            result = merge_discover(result, stores, limit=limit, discover=lambda db: search(
-                db=db, limit=limit, current_session_id=None, exclude_session_ids=None))
+            result = merge_discover(result, stores, limit=limit, discover=lambda store: search_shared(
+                store, limit=limit, exclude_session_ids=None))
         return result
     finally:
         if shared_stores is None:
@@ -227,7 +233,8 @@ def routed_handler(handler: Any) -> Any:
         args = dict(args or {})
 
         def search(**overrides: Any) -> str:
-            call_kw = {**kw, **{key: overrides.pop(key) for key in ("db", "current_session_id") if key in overrides}}
+            context_keys = ("db", "persistence", "current_session_id")
+            call_kw = {**kw, **{key: overrides.pop(key) for key in context_keys if key in overrides}}
             return handler({**args, **overrides}, **call_kw)
 
         return _recall(search, profile=args.get("profile"), session_id=args.get("session_id"),
