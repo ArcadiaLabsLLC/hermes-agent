@@ -7,6 +7,10 @@ tags: [queue, program/fork-hygiene]
 
 # Fork hygiene — open queue
 
+## Filed on arrival — 2026-12-09 (lane w1209p-recall)
+
+- **`FH-FU-MEMORY-PROVIDER-LOG-CHECKS-RECOGNISE-WINDOWS-PROFILE-PATHS` — A memory provider keeping its original profile passes its log checks on Windows** · group: hermes-test-isolation · from: `TASK-HERMES-TEST-ISOLATION` · seen on Windows: the two profile-rebind log assertions in `tests/agent/test_memory_provider_caller_profile.py` compare a literal Windows path with its escaped representation in the log. The lane's confirmation runner reproduced both failures on main at `9510539aab` as well as on the workspace search change · done when: the tests recognise the retained profile on Windows and still fail if the provider binds the second profile · filed 2026-12-09 by w1209p-recall (unreviewed) · READY 2026-12-09
+
 ## Filed on arrival — 2026-12-04 (lane w1127m-hmfix: the v0.23.6 merge's red fork test files; waits for a review batch)
 
 
