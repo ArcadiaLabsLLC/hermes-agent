@@ -10,6 +10,10 @@ tags: [queue, program/mission-control, runtime]
 
 
 
+## Filed on arrival — 2026-12-09 (w1209p, fork-owned turn preparation)
+
+- **`RT-FU-AN-EXISTING-MISSION-CHAT-PREPARES-ITS-NEXT-SEND-WITHIN-THE-TURN-BUDGET` — An existing Mission Control chat prepares its next send within 400 ms, including after idle** · group: runtime-followups · from: `TASK-RUNTIME-FOLLOWUPS` · seen 2026-12-09 on Windows with `4ad3aef997`, the real composer and 1,500 synthetic sessions containing 34,382 messages: warm `send_prep_total` 528/588 ms, after idle 913 ms, budget 400 ms. The largest phase was `agent_ready` at 381/389/788 ms. Accept-to-anchor passed at 18/22/26 ms. This run does not establish when the slowdown began. · done when: compare the same workload against the pre-wave revision, identify the expensive preparation subphases, and pass the existing warm and after-idle ceilings on the real chat surface · filed 2026-12-09 by w1209p (unreviewed) · READY 2026-12-09
+
 ## Filed on arrival — 2026-12-08 (Eternia Add workspace, fork-owned)
 
 
