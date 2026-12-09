@@ -1722,9 +1722,10 @@ plus `assigned` (false when that realm already owned it whole; a missing forward
 answers true). It writes the workspace's `realm_id` back-reference, then the realm's `workspace_ids`
 forward entry (lifting a delete-ledger entry for it), under one lock
 (`agent_runtime/workspace_create.py::assign_workspace_realm`). Refusals ride `error.data.reason`:
-`invalid_request` (-32602), `workspace_not_found` / `realm_not_found` (4001), `workspace_archived` and
-`workspace_owned_by_other_realm` (4090, with `owner_realm_id` — owned means the workspace's `realm_id` or
-any realm's `workspace_ids` names another realm; it is never moved).
+`invalid_request` (-32602), `workspace_not_found` / `realm_not_found` (4001), and `workspace_archived`,
+`realm_archived`, or `workspace_owned_by_other_realm` (4090). An archived destination leaves both ownership
+records unchanged. An ownership conflict carries `owner_realm_id`: the workspace’s `realm_id` or another
+realm’s `workspace_ids` already identifies its owner.
 
 `runtime.realm.set_default` (`console` tier; RT-ACCOUNT-DEFAULT-REALM; argv twin `harness realm default <id>`)
 chooses the account's default realm — where a workspace created with no realm lands. Params exactly `realm_id`;

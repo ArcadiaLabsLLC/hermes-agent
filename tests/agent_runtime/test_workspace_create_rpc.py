@@ -233,6 +233,36 @@ def test_assign_realm_homes_a_realmless_workspace_and_refuses_another_realms():
     assert _assign(workspace_id=listed.id, realm_id=other.id)["error"]["data"]["reason"] == "workspace_archived"
 
 
+def test_assignment_to_an_archived_realm_preserves_both_records_until_restore(monkeypatch):
+    realms, workspaces = RealmStore(), WorkspaceStore()
+    workspace = workspaces.create(name="Unassigned")
+    destination = realms.create(name="Destination")
+    destination.deleted_workspace_ids.append(workspace.id)
+    realms.save(destination)
+    archived = realms.archive(destination.id)
+    params = {"workspace_id": workspace.id, "realm_id": destination.id}
+
+    refusal = _assign(**params)["error"]
+    assert refusal["code"] == ERR_CONFLICT
+    assert refusal["data"] == {"reason": "realm_archived"}
+    assert workspaces.get(workspace.id) == workspace
+    assert realms.get(destination.id) == archived
+
+    realms.unarchive(destination.id)
+    assert _assign(**params)["result"]["assigned"] is True
+    assert workspaces.get(workspace.id).realm_id == destination.id
+    restored = realms.get(destination.id)
+    assert restored.workspace_ids == [workspace.id]
+    assert workspace.id not in restored.deleted_workspace_ids
+
+    def unexpected_write(*args, **kwargs):
+        pytest.fail("an already complete assignment must replay without writing")
+
+    monkeypatch.setattr(WorkspaceStore, "save", unexpected_write)
+    monkeypatch.setattr(RealmStore, "save", unexpected_write)
+    assert _assign(**params)["result"]["assigned"] is False
+
+
 def test_a_create_whose_id_the_realm_deleted_lifts_it_off_the_ledger():
     """RT-REALM-OWNER-RECORD-LISTS-A-WORKSPACE-IT-DELETED: the id is minted from the idempotency key, so a
     fixed-key caller (the QA seed) re-creates an id the realm's ledger holds. The realm then lists it shared

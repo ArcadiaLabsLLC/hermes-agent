@@ -64,6 +64,7 @@ class WorkspaceRealmReason(StrEnum):
     WORKSPACE_NOT_FOUND = "workspace_not_found"
     REALM_NOT_FOUND = "realm_not_found"
     ARCHIVED = "workspace_archived"
+    REALM_ARCHIVED = "realm_archived"
     OWNED = "workspace_owned_by_other_realm"
 
 
@@ -328,6 +329,8 @@ def assign_workspace_realm(workspace_id: Any, realm_id: Any) -> tuple[dict, bool
             raise WorkspaceRealmRefused(WorkspaceRealmReason.REALM_NOT_FOUND) from None
         if workspace.archived:
             raise WorkspaceRealmRefused(WorkspaceRealmReason.ARCHIVED)
+        if realm.archived:
+            raise WorkspaceRealmRefused(WorkspaceRealmReason.REALM_ARCHIVED)
         owners = {workspace.realm_id} if workspace.realm_id else set()
         owners |= {item.id for item in realms.list_all(include_archived=True) if workspace.id in item.workspace_ids}
         other = sorted(owners - {realm.id})
