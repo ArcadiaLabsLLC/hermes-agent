@@ -340,7 +340,7 @@ class ConnectionAdmitter:
             sock.settimeout(self._hello_deadline)
         except OSError:
             pass
-        reader = None
+        reader: _LineReader | None = None
         try:
             # TLS BEFORE the admission checks, not after, and the cost is
             # deliberate. Every one of those checks answers with a typed
@@ -422,7 +422,10 @@ class ConnectionAdmitter:
                     self._pending = max(0, self._pending - 1)
         if reader is None:
             return
-        read_loop(self, connection, reader)
+        from agent_runtime.serve_socket.chat_frames import AuthenticatedRequestReader
+
+        requests = AuthenticatedRequestReader(sock, connection=connection, initial=reader.take_buffered())
+        read_loop(self, connection, requests)
 
     # ── connection teardown ─────────────────────────────────────────────────
 
