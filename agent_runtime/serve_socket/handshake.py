@@ -50,7 +50,7 @@ def handshake(
     *,
     binding: Any = None,
     initial_bytes: bytes = b"",
-) -> AuthenticatedRequestReader | None:
+) -> _LineReader | None:
     """Challenge, verify, admit. Returns the reader, or None on rejection.
 
     The SERVER speaks first — one ``server_hello`` carrying a nonce minted
@@ -190,9 +190,7 @@ def handshake(
     except Exception:
         server._drop_connection(connection, reason="hello_write_failed")
         return None
-    from agent_runtime.serve_socket.chat_frames import AuthenticatedRequestReader
-
-    return AuthenticatedRequestReader(sock, connection=connection, initial=reader.take_buffered())
+    return reader
 
 
 def authenticate_hello(
