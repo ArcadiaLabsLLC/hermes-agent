@@ -2,6 +2,56 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
+from functools import cached_property, singledispatch
+
+
+@singledispatch
+def _reference_tree(node):
+    """Keep field paths and variable references, discarding every literal config value."""
+    return None
+
+
+@_reference_tree.register
+def _mapping_refs(node: dict):
+    return {key: refs for key, value in node.items() if (refs := _reference_tree(value))}
+
+
+@_reference_tree.register
+def _list_refs(node: list):
+    return [refs for value in node if (refs := _reference_tree(value))]
+
+
+@_reference_tree.register
+def _string_refs(node: str):
+    if "${" not in node:
+        return None
+    from hermes_cli.config import _ENV_REF_RE, _env_ref_var_name
+
+    return "".join(match.group() for match in _ENV_REF_RE.finditer(node) if _env_ref_var_name(match.group(1)))
+
+
+class _LastGoodConfig(dict):
+    """Publish effective settings and their unexpanded reference paths together."""
+
+    def __init__(self, config, references):
+        super().__init__(config)
+        self._references = references
+
+    @cached_property
+    def credential_source_refs(self):
+        # Importing the terminal policy initializes its registries. Ordinary config reads
+        # (including the standalone CLI installer) do not need the terminal or its plugins.
+        from terminal_backends.local_env_policy import _config_credential_env_refs
+
+        return frozenset(_config_credential_env_refs(self._references))
+
+
+def remember_last_good_refs(cache, path, raw):
+    """Attach provenance to the just-published private copy while the writer holds the config lock."""
+    references = _reference_tree(raw)
+    if references:
+        cache[path] = _LastGoodConfig(cache[path], references)
+
 
 _projection = ContextVar("hermes_readonly_config_projection", default=None)
 #: ``(section, fold)`` pairs, outermost first: each folds one top-level section of the read view.

@@ -2188,6 +2188,8 @@ def _load_config_impl(*, want_deepcopy: bool, ensure_home: bool = True) -> dict[
         normalized = _canonicalize_config(config)
         expanded, managed_config = _merge_managed_overlay(_expand_env_vars(normalized))
         _LAST_EXPANDED_CONFIG_BY_PATH[path_key] = copy.deepcopy(expanded)
+        from hermes_cli.config_read_scope import remember_last_good_refs
+        remember_last_good_refs(_LAST_EXPANDED_CONFIG_BY_PATH, path_key, user_config if user_sig is not None else {})
         _note_policy("note_config_policy", (expanded.get("security") or {}).get("redact_secrets"))
         if cache_sig is not None:
             # The cache stores its own deepcopy so load_config() callers can mutate freely while
@@ -2313,6 +2315,8 @@ def save_config(
         _secure_file(config_path)
         _RAW_CONFIG_CACHE.pop(str(config_path), None)
         _LAST_EXPANDED_CONFIG_BY_PATH[str(config_path)] = copy.deepcopy(current_normalized)
+        from hermes_cli.config_read_scope import remember_last_good_refs
+        remember_last_good_refs(_LAST_EXPANDED_CONFIG_BY_PATH, str(config_path), normalized)
     from hermes_cli.observability.shared_metrics_disabled import record_config_saved
     record_config_saved(_raw_for_paths, current_normalized)
 

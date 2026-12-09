@@ -297,16 +297,6 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_a_quote_in_the_hermes_path_still_proves_ownership_of_our_serve": (_LOOKALIKE,),
     "tests/hermes_cli/test_gateway_connections_ssh.py::"
     "test_spawn_command_refuses_while_an_update_marker_is_live": (_LOOKALIKE, _LIVE_GUARD_BYPASS),
-    # v0.23.6 expects a load_config_readonly() parse to leave the last-known-good backup the broken
-    # edit then falls back to; the fork's read-only loads write nothing (RT-SESSIONS-EXPORT-HOME-WRITES).
-    "tests/tools/mcp/test_mcp_tool_secret_source_env.py::"
-    "test_secret_source_withholds_last_good_credential_while_config_is_broken": (
-        _fork_replaces(
-            "hermes_cli/config.py _load_config_impl(ensure_home=False) (a read-only load writes no "
-            "last-known-good backup)",
-            "tests/hermes_cli/test_config_readonly_no_scaffold.py",
-        ),
-    ),
     # v0.23.6's explicit-empty platform toolsets expect no toolset; the fork's eternia-lens plugin
     # registers the default-on plugin toolset ``lens``, which upstream keeps on an explicit empty list.
     **{

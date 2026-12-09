@@ -213,6 +213,9 @@ def _build_safe_env(user_env: Optional[dict], *, server_name: Optional[str] = No
     # Where a credential is stored must not decide who receives it: what Hermes itself consumes
     # (under any name it reads it by) is stripped from .env too, and reaches a server only via ``env``.
     withheld = hermes_consumed_credentials(source_names) if source_names else ()
+    if source_names:
+        from agent_runtime.mcp_environment import last_good_credential_sources
+        withheld |= last_good_credential_sources(source_names)
     for key in source_names:
         if key in withheld:
             continue
