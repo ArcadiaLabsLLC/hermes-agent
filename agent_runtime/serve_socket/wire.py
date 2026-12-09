@@ -17,6 +17,8 @@ from agent_runtime.serve_socket.vocabulary import MAX_LINE_BYTES
 __layer__ = "models"
 
 __all__ = [
+    "ParsedRequestLine",
+    "parse_request_line",
     "_LineReader",
     "_LineTooLong",
     "_client_text",
@@ -30,6 +32,21 @@ __all__ = [
 # ── line framing ─────────────────────────────────────────────────────────────
 
 
+class ParsedRequestLine(str):
+    """A socket line with the JSON object already decoded during size admission."""
+
+    message: Any
+
+    def __new__(cls, data: bytearray):
+        line = super().__new__(cls, data, "utf-8", "replace")
+        line.message = json.loads(line)
+        return line
+
+
+def parse_request_line(line: str):
+    return line.message if isinstance(line, ParsedRequestLine) else json.loads(line)
+
+
 class _LineTooLong(Exception):
     pass
 
@@ -40,7 +57,8 @@ class _LineReader:
     def __init__(self, sock: Any, *, max_line_bytes: int = MAX_LINE_BYTES, initial: bytes = b"") -> None:
         self._sock = sock
         #: ``initial``: bytes a previous reader of this socket read past its last line.
-        self._buffer = bytes(initial)
+        self._buffer = bytearray(initial)
+        self._scanned = 0
         self._max = int(max_line_bytes)
 
     def read_line(self, *, deadline_seconds: float | None) -> str | None:
@@ -53,11 +71,15 @@ class _LineReader:
 
         deadline = None if deadline_seconds is None else time.monotonic() + deadline_seconds
         while True:
-            if b"\n" in self._buffer:
-                line, self._buffer = self._buffer.split(b"\n", 1)
-                return line.decode("utf-8", errors="replace")
-            if len(self._buffer) > self._max:
-                raise _LineTooLong()
+            end = self._buffer.find(b"\n", self._scanned)
+            self._check_size(end if end >= 0 else len(self._buffer))
+            if end >= 0:
+                data = self._buffer
+                self._buffer = data[end + 1:]
+                del data[end:]
+                self._scanned = 0
+                return self._decode(data)
+            self._scanned = len(self._buffer)
             if deadline is not None and time.monotonic() >= deadline:
                 return None
             try:
@@ -89,10 +111,19 @@ class _LineReader:
                 chunk = b""
             if not chunk:
                 if self._buffer:
-                    line, self._buffer = self._buffer, b""
-                    return line.decode("utf-8", errors="replace")
+                    line = self._decode(self._buffer)
+                    self._buffer.clear()
+                    self._scanned = 0
+                    return line
                 return None
-            self._buffer += chunk
+            self._buffer.extend(chunk)
+
+    def _check_size(self, size: int) -> None:
+        if size > self._max:
+            raise _LineTooLong()
+
+    def _decode(self, data: bytearray) -> str:
+        return data.decode("utf-8", errors="replace")
 
     def _wait_readable(self) -> None:
         """Block until the socket has bytes, for as long as its own timeout allows (then ``socket.timeout``)."""
@@ -108,7 +139,9 @@ class _LineReader:
     def take_buffered(self) -> bytes:
         """Hand over the bytes read past the last line, when the socket changes hands."""
 
-        buffered, self._buffer = self._buffer, b""
+        buffered = bytes(self._buffer)
+        self._buffer.clear()
+        self._scanned = 0
         return buffered
 
 

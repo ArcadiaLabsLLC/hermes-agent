@@ -62,3 +62,17 @@ def test_a_wait_with_nothing_to_read_is_the_socket_timeout_or_the_deadline(pair)
     with pytest.raises(socket.timeout):
         _LineReader(_WouldBlockOnce(left)).read_line(deadline_seconds=None)
     assert _LineReader(_WouldBlockOnce(left)).read_line(deadline_seconds=0.3) is None
+
+
+def test_each_line_in_a_recv_chunk_obeys_its_own_byte_limit(pair):
+    from agent_runtime.serve_socket.wire import _LineTooLong
+
+    left, right = pair
+    right.sendall(b"cat\ndog\n")
+    reader = _LineReader(left, max_line_bytes=3)
+    assert reader.read_line(deadline_seconds=None) == "cat"
+    assert reader.take_buffered() == b"dog\n"
+
+    right.sendall(b"four\n")
+    with pytest.raises(_LineTooLong):
+        reader.read_line(deadline_seconds=None)

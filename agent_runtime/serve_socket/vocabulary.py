@@ -256,8 +256,8 @@ HELLO_DEADLINE_SECONDS = 5.0
 IO_TIMEOUT_SECONDS = 10.0
 
 
-#: Hard bound on a single client line. The ops are small JSON objects; anything
-#: past this is a client streaming garbage at the runtime.
+#: The hello and ordinary client request bound. An authenticated picture send keeps
+#: this same budget for everything outside its bounded attachment data.
 MAX_LINE_BYTES = 1 << 20
 
 

@@ -1148,7 +1148,10 @@ the operator's own message. `steer_of` is stated the same way in every case. Pin
 **`images` on `runtime.chat.message` (RT-OPERATOR-CHAT-SEND-PERSONA, 2026-10-18).**
 `[{media_type: image/png|image/jpeg, data_b64}]`, at most 4, each at most 5 MiB
 decoded, magic bytes matching the declared type; refusals `image_invalid` /
-`image_too_large` at the door. The bytes are stored content-addressed under
+`image_too_large` at the door. The authenticated socket admits the base64 in
+those picture fields and any accompanying `files[].data` under their published
+limits. The handshake, ordinary requests, and the remainder of a picture send
+each keep the 1 MiB wire budget. The bytes are stored content-addressed under
 `<store root>/operator_images/` and the argv names each as `--image
 sha256:<hex>.png|.jpg` (never a path, never bytes), so the accept fingerprint
 covers them. The turn refuses `vision_unsupported` (admission family) when

@@ -340,7 +340,7 @@ class ConnectionAdmitter:
             sock.settimeout(self._hello_deadline)
         except OSError:
             pass
-        reader: _LineReader | None = None
+        reader = None
         try:
             # TLS BEFORE the admission checks, not after, and the cost is
             # deliberate. Every one of those checks answers with a typed
