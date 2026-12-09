@@ -1091,6 +1091,13 @@ refuses each recall-ON instance row ``unexpected_key`` until it pulls — the ro
 ``refused``, the pull goes on, its replica and baseline stay as they were; a recall-off row omits the key and is
 unaffected.
 
+An operator turn runs `session_search` through `agent.inline_tool_executors` and
+`agent_runtime.workspace_chat_recall.recall_session_search`. Local searches keep the agent's
+own persistence handle and current lineage. Discovery and links into the instance's workspace
+use that workspace's read-only handle when both the instance recall switch and chat sharing are on.
+Registry callers reach the same policy through `route_registered_handler`. The
+[operator-turn receipt](evidence/workspace-session-search-2026-12-09.md) records the results with each switch off and on.
+
 54 KEPT (Manage Workspace, 2026-11-12, RT-ACCOUNT-DEFAULT-REALM / RT-WORKSPACE-SUMMARY-ACTIVITY) — two
 additive reads for the launcher's Manage Workspace page (launcher plan
 ``MANAGE_WORKSPACE_GENUI_2026-11-11.md``). Top-level ``default_realm_id``: the account's default realm,

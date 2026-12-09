@@ -132,7 +132,7 @@ def _session_search(agent, args: dict, ctx: InlineToolContext) -> Any:
 
         return json.dumps({"success": False, "error": format_session_db_unavailable()})
     return _call_tool(
-        "tools.session_search_tool", "session_search", args,
+        "agent_runtime.workspace_chat_recall", "recall_session_search", args,
         (
             ("query", "query", ""), ("role_filter", "role_filter"), ("limit", "limit"),
             ("session_id", "session_id"), ("around_message_id", "around_message_id"),

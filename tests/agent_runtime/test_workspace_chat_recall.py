@@ -5,7 +5,11 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+import sys
+import textwrap
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from hermes_time import now
@@ -33,7 +37,8 @@ def _instance(instance_id, workspace_id, name):
 
 @pytest.fixture
 def world(tmp_path):
-    from hermes_state import SessionDB
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_messages, seed_session
 
     workspace = WorkspaceStore().create(name="Eternia").id
     declare(workspace, [{"name": "launcher", "repo": {"clone_url": "https://example.com/l.git"}}], issued_at=T0,
@@ -48,16 +53,13 @@ def world(tmp_path):
         "author": {"persona_instance_id": "personainst_alice", "machine_id": "nekwo-ubuntu24"}}) + "\n",
         encoding="utf-8")
     fold(workspace, tmp_path / "chats")
-    # The own store is the home's: upstream's session_search reads a ``db`` without a ``db_path`` (a
-    # ``SessionDB`` stand-in, the agent's recall store) through a reader over the current home's state.db.
-    own = SessionDB()
-    own.create_session("own_old", "harness")
-    own.append_message("own_old", "user", "my pineapple notes")
-    own.create_session("cur", "harness")
-    own.append_message("cur", "user", "pineapple in the current chat")
-    own.workspace_id = workspace
-    yield own
-    own.close()
+    with open_persistence(profile_scope()) as own:
+        seed_session(own, "own_old", "harness")
+        seed_messages(own, "own_old", {"role": "user", "content": "my pineapple notes"})
+        seed_session(own, "cur", "harness")
+        seed_messages(own, "cur", {"role": "user", "content": "pineapple in the current chat"})
+    # A worker recall DB with no db_path falls back to the home's store.
+    return SimpleNamespace(workspace_id=workspace)
 
 
 def _search(own, **kwargs):
@@ -108,6 +110,67 @@ def test_a_workspace_whose_chats_stop_sharing_drops_out_of_recall(world):
     set_category(world.workspace_id, "chats", slot="launcher", subpath=None, shared=False,
                  issued_at="2026-10-29T11:00:00+00:00")
     assert [r["session_id"] for r in _search(world, query="pineapple")["results"]] == ["own_old"]
+
+
+@pytest.mark.parametrize(("recall_enabled", "sharing"), [(True, True), (False, True), (True, False)])
+def test_operator_turn_recalls_only_the_instances_enabled_workspace(world, tmp_path, recall_enabled, sharing):
+    """Read the tool results the next model request actually receives on an operator turn."""
+    from hermes_constants import get_hermes_home
+    from tests.e2e.core.history._helpers import NO_BACKGROUND_REVIEW, OFFLINE_CONFIG
+    from tests.fakes.fake_llm_provider import FakeLLMServer, Text, ToolCall, write_hermes_home
+
+    other = WorkspaceStore().create(name="Other team").id
+    declare(other, [{"name": "other", "repo": {"clone_url": "https://example.com/other.git"}}],
+            issued_at=T0, machine="m")
+    set_category(other, "chats", slot="other", subpath=None, shared=True, issued_at=T0)
+    folder = tmp_path / "other-chats" / "other_session"
+    folder.mkdir(parents=True)
+    (folder / "other-machine.base.jsonl").write_text(json.dumps({
+        "turn_uid": "u2", "seq": 1, "role": "user", "ts": 101.0, "content": "pineapple orchard schedule",
+        "author": {"persona_instance_id": "other_teammate", "machine_id": "other-machine"},
+    }) + "\n", encoding="utf-8")
+    assert fold(other, folder.parent)["sessions"] == ["other_session"]
+    _recall(recall_enabled)
+    if not sharing:
+        set_category(world.workspace_id, "chats", slot="launcher", subpath=None, shared=False,
+                     issued_at="2026-10-29T11:00:00+00:00")
+    link = f"@workspace:{world.workspace_id}/chat_s"
+    script = [
+        ToolCall("session_search", {"query": "pineapple"}),
+        ToolCall("session_search", {"session_id": link}, parallel=[
+            ("session_search", {"session_id": f"@workspace:{other}/other_session"}),
+        ]),
+        Text("Finished searching."),
+    ]
+    with FakeLLMServer(script) as provider:
+        write_hermes_home(get_hermes_home(), provider.base_url, extra_config=OFFLINE_CONFIG + NO_BACKGROUND_REVIEW)
+        # A real operator turn starts the process-wide gateway and its worker pools.
+        # Run it in its own process, inheriting this test's isolated home and runtime root.
+        subprocess.run([sys.executable, "-c", textwrap.dedent("""\
+            from agent_runtime.models import AgentPersona
+            from agent_runtime.persona_runtime import GPTPersonaRuntime
+
+            persona = AgentPersona(id="dev", role="dev", display_name="Me", provider="custom",
+                                   model="fake-model", api_mode="chat_completions", system_prompt_path="")
+            turn = GPTPersonaRuntime().mission_chat_reply(
+                persona, "Search the older chats.", session_id="cur", turn_id="t-recall",
+                persona_instance_id="personainst_me",
+            )
+            assert turn.final_response == "Finished searching.", turn.final_response
+        """)], cwd=REPO, timeout=60, check=True)
+        replies = [json.loads(message["content"]) for message in provider.main_requests()[-1]["messages"]
+                   if message["role"] == "tool"]
+    discovered, shared, outside = replies
+    assert outside["success"] is False and other in outside["error"]
+    assert "orchard schedule" not in json.dumps(replies)
+    if not (recall_enabled and sharing):
+        assert [hit["session_id"] for hit in discovered["results"]] == ["own_old"]
+        assert shared["success"] is False and "pineapple deploy runbook" not in json.dumps(replies)
+        return
+    assert [hit["session_id"] for hit in discovered["results"]] == ["own_old", "chat_s"]
+    assert discovered["results"][1]["link"] == link
+    assert discovered["results"][1]["shared_from"]["author"] == "Alice"
+    assert shared["messages"][0]["content"] == "the pineapple deploy runbook"
 
 
 def test_no_module_but_the_fold_and_recall_opens_the_shared_stores():
