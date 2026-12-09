@@ -41,6 +41,7 @@ DOOR: dict[str, str] = {
     "offered_to_bound_link": "agent_runtime.launcher_app_functions",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.terminal_block_class",
     "classify_terminal_block": "agent_runtime.terminal_block_class",
+    "windows_timeout_result": "agent_runtime.terminal_timeout",
     "terminal_env": "terminal_backends.terminal_scope",
     # tools
     "skill_search": "agent_runtime.skill_search",

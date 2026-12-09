@@ -361,6 +361,12 @@ def terminal_block_result(**kwargs):
     return classify_terminal_block(**kwargs)
 
 
+def terminal_timeout_result(**kwargs):
+    from agent_runtime.plugin_doors.harness import windows_timeout_result
+
+    return windows_timeout_result(**kwargs)
+
+
 def generated_tree_result(**kwargs):
     """``transform_tool_result`` hook: a host miss on a generated-document path names the
     Launcher's tree verb (``agent_runtime.generated_tree_teach``); teach, never route."""
@@ -439,6 +445,7 @@ def register(ctx) -> None:
     install_stream_observers(ctx.register_hook)
     ctx.register_hook("transform_tool_result", skill_view_result)
     ctx.register_hook("transform_tool_result", terminal_block_result)
+    ctx.register_hook("transform_tool_result", terminal_timeout_result)
     ctx.register_hook("transform_tool_result", generated_tree_result)
     ctx.register_hook("pre_gateway_dispatch", answer_queue_status)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through

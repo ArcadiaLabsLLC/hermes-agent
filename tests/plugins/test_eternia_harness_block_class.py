@@ -9,6 +9,7 @@ the plugin registers. Killing mutations (recorded in the landing commit):
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 from agent_runtime.terminal_block_class import SAFETY_BLOCK_GUIDANCE
@@ -64,6 +65,27 @@ def test_a_live_checkout_block_is_final():
 def test_other_results_are_left_alone():
     assert _classified(json.dumps({"output": "ok", "exit_code": 0, "error": None})) == []
     assert _classified(_blocked_json("Blocked: gateway lifecycle", "error")) == []
+
+
+def test_a_native_windows_foreground_timeout_warns_before_a_retry():
+    from terminal_backends.terminal_scope import reset_terminal_scope, set_terminal_scope
+
+    original = {"output": "partial", "exit_code": 124, "error": None}
+    timed_out = {**original, "timed_out": True}
+    for backend in ("local", "ssh"):
+        scope = set_terminal_scope({"TERMINAL_ENV": backend})
+        try:
+            assert _classified(json.dumps(original)) == []
+            answers = _classified(json.dumps(timed_out))
+        finally:
+            reset_terminal_scope(scope)
+        if sys.platform == "win32" and backend == "local":
+            answer, = answers
+            reply = json.loads(answer)
+            assert "may still be running" in reply.pop("timeout_note")
+            assert reply == timed_out
+        else:
+            assert answers == []
 
 
 def test_the_guidance_line_renders_only_with_the_terminal_on_the_t6b_wire():
