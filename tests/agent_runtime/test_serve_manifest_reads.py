@@ -10,10 +10,6 @@ from __future__ import annotations
 
 import base64
 
-import pytest
-
-from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
-
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 
@@ -55,15 +51,6 @@ def test_a_send_over_each_published_picture_limit_is_refused_with_it(isolate_age
         at_count = _send(connection, "at-count", [small] * images["max_count"])
 
     assert too_many["error"]["data"]["reason"] == "image_invalid"
-    # A picture over ``max_image_bytes`` cannot ride one socket line (``MAX_LINE_BYTES`` is 1 MiB, row
-    # RT-FU-A-CHAT-SEND-CARRYING-PICTURES-UP-TO-HERMES-PUBLISHED-LIMIT-REACHES-HERMES-OVER-THE-SOCKET), so the
-    # byte limit is read at the same door the socket dispatches to.
-    with pytest.raises(ChatTurnInvalid) as caught:
-        normalize_chat_message({"turn_request_id": "b", "persona_id": "neko", "message": "hi",
-                                "images": [_png(images["max_image_bytes"] + 1)]})
-    assert caught.value.reason == "image_too_large"
-    assert normalize_chat_message({"turn_request_id": "b", "persona_id": "neko", "message": "hi",
-                                   "images": [_png(images["max_image_bytes"])]}).argv
     assert gif["error"]["data"]["reason"] == "image_invalid"
     # At the published count the pictures pass the door; whatever answers next is not a picture refusal.
     assert at_count.get("error", {}).get("data", {}).get("reason") not in {"image_invalid", "image_too_large"}

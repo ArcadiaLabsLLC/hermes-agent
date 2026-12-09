@@ -15,7 +15,6 @@ the file's mode and its removal on close; the admission is the same code.
 from __future__ import annotations
 
 import errno
-import json
 import os
 import select
 import socket
@@ -31,7 +30,7 @@ from agent_runtime.serve_socket.vocabulary import (
     SOCKET_HOST,
 )
 from agent_runtime.serve_socket.admit import ConnectionAdmitter, _disable_nagle
-from agent_runtime.serve_socket.wire import _is_fatal_accept_error
+from agent_runtime.serve_socket.wire import _is_fatal_accept_error, parse_request_line
 
 __layer__ = "lanes"
 
@@ -73,7 +72,7 @@ def refuse_door_line(line: str, connection: Any) -> None:
 
     request_id = None
     try:
-        message = json.loads(line)
+        message = parse_request_line(line)
         if isinstance(message, dict):
             request_id = message.get("id")
     except ValueError:

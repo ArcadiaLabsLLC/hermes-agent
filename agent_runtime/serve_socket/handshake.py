@@ -38,6 +38,7 @@ __layer__ = "lanes"
 __all__ = ["authenticate_hello", "handshake", "read_loop", "reject", "wrap_tls"]
 
 if TYPE_CHECKING:
+    from agent_runtime.serve_socket.chat_frames import AuthenticatedRequestReader
     from agent_runtime.serve_socket.admit import ConnectionAdmitter as ServeSocketServer
 
 
@@ -49,7 +50,7 @@ def handshake(
     *,
     binding: Any = None,
     initial_bytes: bytes = b"",
-) -> _LineReader | None:
+) -> AuthenticatedRequestReader | None:
     """Challenge, verify, admit. Returns the reader, or None on rejection.
 
     The SERVER speaks first — one ``server_hello`` carrying a nonce minted
@@ -189,7 +190,9 @@ def handshake(
     except Exception:
         server._drop_connection(connection, reason="hello_write_failed")
         return None
-    return reader
+    from agent_runtime.serve_socket.chat_frames import AuthenticatedRequestReader
+
+    return AuthenticatedRequestReader(sock, connection=connection, initial=reader.take_buffered())
 
 
 def authenticate_hello(
@@ -271,12 +274,17 @@ server: ServeSocketServer, sock: socket.socket) -> Any | None:
 
 
 def read_loop(
-server: ServeSocketServer, connection: SocketConnection, reader: _LineReader) -> None:
+server: ServeSocketServer, connection: SocketConnection, reader: AuthenticatedRequestReader) -> None:
+    from agent_runtime.serve_socket.chat_frames import AttachmentReadTimeout
+
     reason = "client_disconnect"
     try:
         while not server._stop.is_set() and not connection.closed:
             try:
                 line = reader.read_line(deadline_seconds=None)
+            except AttachmentReadTimeout:
+                reason = "attachment_read_timeout"
+                break
             except socket.timeout:  # noqa: UP041 - alias differs across versions
                 continue
             except OSError as exc:
@@ -284,7 +292,7 @@ server: ServeSocketServer, connection: SocketConnection, reader: _LineReader) ->
                 break
             if line is None:
                 break
-            if not line.strip():
+            if not line or line.isspace():
                 continue
             try:
                 server._dispatch_line(line, connection)
@@ -297,9 +305,13 @@ server: ServeSocketServer, connection: SocketConnection, reader: _LineReader) ->
                         "reason": type(exc).__name__,
                     }
                 )
+            finally:
+                del line  # an idle socket must not retain the previous large frame
+                reader.release_frame()
     except _LineTooLong:
         reason = "line_too_long"
     finally:
+        reader.release_frame()
         server._drop_connection(connection, reason=reason)
 
 

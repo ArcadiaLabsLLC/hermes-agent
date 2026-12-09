@@ -21,6 +21,7 @@ from functools import partial
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
+from agent_runtime.serve_socket.wire import parse_request_line
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
 from hermes_cli.harness_parts.serve.lanes import accept_chat_turn, submit_accepted
 from hermes_cli.harness_parts.serve.request_pool import StreamLaneFull
@@ -104,7 +105,7 @@ class MessageHandling:
 
     def _handle_line(self, line: str, sink: Any, *, connection: Any = None) -> str | None:
         try:
-            message = json.loads(line)
+            message = parse_request_line(line)
         except json.JSONDecodeError:
             sink.emit(
                 {
