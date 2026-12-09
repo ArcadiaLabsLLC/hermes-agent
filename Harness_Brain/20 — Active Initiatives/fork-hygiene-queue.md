@@ -7,6 +7,10 @@ tags: [queue, program/fork-hygiene]
 
 # Fork hygiene — open queue
 
+## Filed on arrival — 2026-12-09 (lane w1209p-socket)
+
+- **`FH-FU-SERVE-RESTART-CHECK-USES-THE-CURRENT-GATEWAY-LISTEN-SETTING` — The restart check exercises the configured gateway listener** · group: hermes-test-isolation · from: `TASK-HERMES-TEST-ISOLATION` · seen on Windows at `390d58f464` and `4ad3aef997`: `test_a_killed_serves_successor_takes_the_lane_and_opens_the_listener` stops before killing its first serve. Its local socket listens, but its gateway reports `disabled`. The fixture supplies the retired top-level `remote_gateway` block, which `gateway_listen_config` ignores. · done when: the fixture uses the supported `remote_gateway_listen` and `remote_gateway_port` plugin settings, the first gateway listens on loopback, and the real-process check reaches and verifies the successor takeover and listener · filed 2026-12-09 by w1209p-socket (unreviewed) · READY 2026-12-09
+
 ## Filed on arrival — 2026-12-09 (lane w1209p-recall)
 
 - **`FH-FU-MEMORY-PROVIDER-LOG-CHECKS-RECOGNISE-WINDOWS-PROFILE-PATHS` — A memory provider keeping its original profile passes its log checks on Windows** · group: hermes-test-isolation · from: `TASK-HERMES-TEST-ISOLATION` · seen on Windows: the two profile-rebind log assertions in `tests/agent/test_memory_provider_caller_profile.py` compare a literal Windows path with its escaped representation in the log. The lane's confirmation runner reproduced both failures on main at `9510539aab` as well as on the workspace search change · done when: the tests recognise the retained profile on Windows and still fail if the provider binds the second profile · filed 2026-12-09 by w1209p-recall (unreviewed) · READY 2026-12-09
