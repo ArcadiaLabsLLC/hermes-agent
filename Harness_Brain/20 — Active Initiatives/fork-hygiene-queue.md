@@ -7,6 +7,10 @@ tags: [queue, program/fork-hygiene]
 
 # Fork hygiene — open queue
 
+## Filed on arrival — 2026-12-09 (Windows terminal upstream backlog)
+
+- **`FH-UPSTREAM-PR-WINDOWS-TERMINAL-TIMEOUT-STOPS-SHIM-DESCENDANTS` — A timed-out Windows terminal command stops the processes started through its command shim** · group: upstream-footprint-ledger · from: `TASK-UPSTREAM-FOOTPRINT-LEDGER` · seen in `RT-FU-A-TIMED-OUT-TERMINAL-COMMAND-KEEPS-RUNNING-ON-WINDOWS`: a Dart worker launched through Git Bash wrote after the timeout reply. Fork commit `208d567b14` reports the uncertain outcome. · destination: a separate future PR to `NousResearch/hermes-agent` for guaranteed OS-level termination of shim descendants, with a native Windows backend proof · waits: owner-ruling · DEFERRED 2026-12-09: the owner requested an upstream PR backlog note only; resume when the owner opens an upstream PR lane
+
 ## Filed on arrival — 2026-12-09 (lane w1209p-socket)
 
 - **`FH-FU-SERVE-RESTART-CHECK-USES-THE-CURRENT-GATEWAY-LISTEN-SETTING` — The restart check exercises the configured gateway listener** · group: hermes-test-isolation · from: `TASK-HERMES-TEST-ISOLATION` · seen on Windows at `390d58f464` and `4ad3aef997`: `test_a_killed_serves_successor_takes_the_lane_and_opens_the_listener` stops before killing its first serve. Its local socket listens, but its gateway reports `disabled`. The fixture supplies the retired top-level `remote_gateway` block, which `gateway_listen_config` ignores. · done when: the fixture uses the supported `remote_gateway_listen` and `remote_gateway_port` plugin settings, the first gateway listens on loopback, and the real-process check reaches and verifies the successor takeover and listener · filed 2026-12-09 by w1209p-socket (unreviewed) · READY 2026-12-09
