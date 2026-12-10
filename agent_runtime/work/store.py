@@ -293,18 +293,21 @@ def project(row: Row, writer: Writer | None, *, context=None, detail: bool = Fal
     return value
 
 
-def board_wire(board: Board, writer: Writer | None, refusal: WorkRefused | None = None) -> dict[str, Any]:
+def board_wire(board: Board, writer: Writer | None, refusal: WorkRefused | None = None,
+               *, committed_at: Any = _READ_COMMITTED_AT) -> dict[str, Any]:
     """A board on the wire: ``checkout`` (THIS machine's path, the disclosure ``slots.show`` makes) and
     ``board_default`` (the workspace's ``boards`` category slot, listed first).
     ``refused`` is ``{reason, detail}`` when the board's sync refused (``readable`` false, no queues),
     else None (RT-WORK-LIST-ONE-BOARD-REFUSAL)."""
 
+    if committed_at is _READ_COMMITTED_AT:
+        committed_at = writer.note_committed_at(board.brain_dir) if writer and board.brain_dir else None
     return {"slot": board.slot, "label": "Work" if board.is_default else board.slot, "brain_dir": board.brain_dir,
             "board_default": board.board_default,
             "checkout": str(board.checkout) if board.checkout is not None else None,
             "bound_here": board.bound_here, "local": board.local,
             "is_default": board.is_default, "default_branch": board.default_branch,
-            "committed_at": writer.note_committed_at(board.brain_dir) if writer and board.brain_dir else None,
+            "committed_at": committed_at,
             "readable": writer is not None,
             "refused": {"reason": refusal.reason.value, "detail": refusal.detail} if refusal is not None else None}
 
@@ -356,29 +359,30 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
     keep = _row_filter(params, context, assignees)
     slot = params.get("slot")
     listed = [b for b in view.boards if slot is None or b.slot == slot]
-    return {"boards": [{**board_wire(b, view.writer_of(b), view.refused.get(b.key)),
-                        "queues": _queues(b, view.writer_of(b), keep, context)} for b in listed],
+    return {"boards": [_listed_board(b, view.writer_of(b), view.refused.get(b.key), keep, context) for b in listed],
             "cursor": None, "read_at": _now().isoformat(timespec="seconds"), "stale": view.stale}
 
 
-def _queues(board: Board, writer: Writer | None, keep, context) -> list[dict[str, Any]]:
-    """One entry per ``type: queue`` note (a domain), its rows filtered; an empty domain is still listed.
-
-    Every row of a note shares the note's commit time, so it is read ONCE per note, not once per row:
-    the per-row ``git log`` was the ~5 s of a 622-row board's list (RT-WORK-LIST-OWNER-SIZE-5S)."""
+def _listed_board(board: Board, writer: Writer | None, refusal, keep, context) -> dict[str, Any]:
+    """Project every queue, including empty domains, with one history read for the board and visible notes."""
 
     if writer is None or board.read_root is None:
-        return []
-    out = []
+        return {**board_wire(board, writer, refusal), "queues": []}
+    queues = []
     for path in boards_store.notes(board):
         note = path.relative_to(board.read_root).as_posix()
         meta = note_meta(path)
         rows = [row for row in parse_note(path.read_bytes().decode("utf-8"), slot=board.slot, note=note)
                 if keep(row)]
-        committed_at = writer.note_committed_at(note) if rows else None
-        out.append({"note": note, **meta, "rows": [project(row, writer, context=context, program=meta["program"],
-                                                           committed_at=committed_at) for row in rows]})
-    return out
+        queues.append((note, meta, rows))
+    paths = {note for note, _, rows in queues if rows}
+    if board.brain_dir:
+        paths.add(board.brain_dir)
+    times = writer.note_commit_times(paths)
+    listed = [{"note": note, **meta, "rows": [project(row, writer, context=context, program=meta["program"],
+                                                     committed_at=times[note]) for row in rows]}
+              for note, meta, rows in queues]
+    return {**board_wire(board, writer, refusal, committed_at=times.get(board.brain_dir)), "queues": listed}
 
 
 def inspect(scope, params, *, context=None):

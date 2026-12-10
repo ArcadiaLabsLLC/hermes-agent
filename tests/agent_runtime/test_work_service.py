@@ -516,13 +516,17 @@ def test_list_reads_a_notes_commit_time_once_not_once_per_row(work, monkeypatch)
 
     ids = [start(work, f"q{n}", title=f"Row {n}")["task"]["id"] for n in range(4)]
     asked = []
-    real = Writer.note_committed_at
-    monkeypatch.setattr(Writer, "note_committed_at", lambda self, note: asked.append(note) or real(self, note))
+    real = Writer.note_commit_times
+    def counted(self, notes):
+        batch = set(notes)
+        asked.append(batch)
+        return real(self, batch)
+    monkeypatch.setattr(Writer, "note_commit_times", counted)
     listed = call(work, "list")
     (board,) = listed["boards"]
     (queue,) = board["queues"]
     assert [row["id"] for row in queue["rows"]] == ids
-    assert sorted(asked) == sorted([board["brain_dir"], queue["note"]])
+    assert asked == [{board["brain_dir"], queue["note"]}]
     inspected = call(work, "inspect", slot="brain", task_id=ids[0])["task"]
     assert {row["updated_at"] for row in queue["rows"]} == {inspected["updated_at"]} != {None}
     assert queue["rows"][0]["revision"] == next(

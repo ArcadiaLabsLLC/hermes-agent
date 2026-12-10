@@ -39,9 +39,10 @@ import re
 import shutil
 import subprocess
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, tzinfo
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -53,6 +54,7 @@ from .close_step import brain_of_folder, brain_siblings, close_and_step
 from .default_brain import IDENTITY_PAIRS
 from .grammar import Op, Row, RowRef, apply as apply_line, find, is_queue, local_day, parse_note, row_defects
 from .models import OPERATOR
+from .note_history import batch_note_times
 from .queue_notes import is_note_file
 from .reasons import Reason, WorkRefused
 from .tasks import BRAIN_QUEUE_DIRS, sibling_rows, write_task_defects
@@ -82,8 +84,15 @@ _ADMITTED = threading.local()
 #: ``git log`` was ~half of a 960-row, four-board list).
 _COMMITTED_AT: dict[str, tuple[str, dict[str, int | None]]] = {}
 _COMMITTED_AT_LOCK = threading.Lock()
-#: Past this many new commits the remembered times are dropped and read again note by note.
+#: Past this many new commits the remembered times are dropped and read cold.
 ADVANCE_LIMIT = 400
+
+
+def _literal_history_path(note: str) -> bool:
+    """A Git pathspec whose changed filenames can be matched byte-for-byte."""
+
+    return (note == PurePosixPath(note).as_posix() and not note.startswith(":")
+            and not any(mark in note for mark in "*?[\\") and not os.environ.get("GIT_ICASE_PATHSPECS"))
 
 
 @dataclass(frozen=True)
@@ -826,25 +835,46 @@ class Writer:
         return {"commit": lines[0], "at": int(lines[1]), "subject": lines[2], "body": "\n".join(lines[3:]).strip()}
 
     def note_committed_at(self, note: str) -> int | None:
-        """The commit time of the last commit at the tip that changed ``note`` (a file or a folder).
+        """The last commit time at the tip for a single note or folder."""
 
-        Remembered per worktree and tip (:data:`_COMMITTED_AT`): the answer is the same ``git log -n 1``
-        a cold read runs, whichever of the three paths gave it."""
+        return self.note_commit_times([note])[note]
 
+    def note_commit_times(self, notes: Iterable[str]) -> dict[str, int | None]:
+        """Path-limited commit times, remembered per worktree and pinned tip."""
+
+        requested = set(notes)
+        if not requested:
+            return {}
         tip = self._tip_commit()
         if tip is None:
-            return self._log_committed_at(note)
+            return {note: self._log_committed_at(note) for note in requested}
         key = str(self.worktree)
         with _COMMITTED_AT_LOCK:
             seen_tip, times = _COMMITTED_AT.get(key, (tip, {}))
+            if seen_tip == tip and requested <= times.keys():
+                return {note: times[note] for note in requested}
             times = dict(times)
         if seen_tip != tip:
             times = self._advanced(seen_tip, tip, times) or {}
-        if note not in times:
+        missing = requested - times.keys()
+        directory = Path(self.board.brain_dir).as_posix() if self.board.brain_dir else None
+        # The single-path door accepts Git pathspecs. Preserve its semantics for unusual filenames
+        # containing wildcards, escape characters or leading pathspec magic.
+        batch = {note for note in missing if _literal_history_path(note) and directory and
+                 (directory == "." or note == directory or note.startswith(directory + "/"))}
+        if len(batch) > 1:
+            git = partial(self._run, repo=self.worktree, config=_REPO_CONFIG, text=False, timeout=120)
+            times.update(batch_note_times(git, tip, directory, batch) or {})
+        for note in missing - times.keys():
             times[note] = self._log_committed_at(note, tip)
         with _COMMITTED_AT_LOCK:
-            _COMMITTED_AT[key] = (tip, times)
-        return times[note]
+            current_tip, current = _COMMITTED_AT.get(key, (tip, {}))
+            if current_tip == tip:
+                current.update(times)
+                _COMMITTED_AT[key] = (tip, current)
+            elif current_tip == seen_tip:
+                _COMMITTED_AT[key] = (tip, times)
+        return {note: times[note] for note in requested}
 
     def _tip_commit(self) -> str | None:
         if self._read_tip is None:
@@ -871,8 +901,8 @@ class Writer:
                           str(ADVANCE_LIMIT + 1), f"{old}..{new}"], repo=self.worktree, config=("core.quotePath=false",))
         if done.returncode != 0:
             return None
-        out = dict(times)
-        left = set(times)
+        out = {note: stamp for note, stamp in times.items() if _literal_history_path(note)}
+        left = set(out)
         commits = 0
         ct: int | None = None
         for line in str(done.stdout or "").split("\n"):
@@ -887,7 +917,7 @@ class Writer:
                 continue
             if line.startswith('"'):
                 return None
-            for note in [n for n in left if line == n or line.startswith(n.rstrip("/") + "/")]:
+            for note in [n for n in left if n == "." or line == n or line.startswith(n.rstrip("/") + "/")]:
                 out[note] = ct
                 left.discard(note)
         return out

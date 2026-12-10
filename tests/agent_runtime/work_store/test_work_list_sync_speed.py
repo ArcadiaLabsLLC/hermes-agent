@@ -163,7 +163,7 @@ def test_a_list_at_an_unmoved_tip_asks_git_no_log_and_no_prune(tmp_path, workspa
     calls = _git_calls(monkeypatch)
     again = work_store.list_work(scope, {})
     assert again["boards"] == first["boards"]
-    assert [args for args in calls if args[0] == "log"] == []
+    assert [args for args in calls if args[0] in ("log", "diff-tree", "rev-list")] == []
     assert [args for args in calls if args[:2] == ["worktree", "prune"]] == []
     # Freshness unchanged: every board still asks origin for its tip; the tip has not moved, so none fetches.
     assert sum(1 for args in calls if args[0] == "ls-remote") == 2
@@ -243,9 +243,9 @@ def test_a_moved_tip_lists_the_same_times_a_cold_read_gives(tmp_path, workspace,
     assert merged == cold and merged["b.md"] == 1_700_001_000
 
 
-def test_a_long_run_of_new_commits_reads_each_note_again(tmp_path, workspace, monkeypatch):
+def test_a_long_run_of_new_commits_reads_one_cold_history(tmp_path, workspace, monkeypatch):
     """Past ``ADVANCE_LIMIT`` new commits the remembered times are dropped, never half-advanced.
-    Mutation: ignore the limit -> no cold ``log -n 1`` after two new commits, red."""
+    Mutation: ignore the limit -> no cold parent diffs after two new commits, red."""
     from agent_runtime.work_store import writer as writer_module
 
     alpha = _repo(tmp_path, "alpha")
@@ -262,4 +262,40 @@ def test_a_long_run_of_new_commits_reads_each_note_again(tmp_path, workspace, mo
     calls = _git_calls(monkeypatch)
     moved = _times(work_store.list_work(scope, {}), "alpha")
     assert moved == {"<board>": 1_700_000_200, "a.md": 1_700_000_200, "b.md": 1_700_000_000}
-    assert len([args for args in calls if args[0] == "log" and args[1:3] == ["-n", "1"]]) == 3
+    assert sum(args[0] == "diff-tree" for args in calls) == 1
+    assert not [args for args in calls if args[:3] == ["log", "-n", "1"]]
+
+
+def test_batch_git_failure_keeps_each_path_log_answer(tmp_path, workspace, monkeypatch):
+    alpha = _repo(tmp_path, "alpha")
+    scope = _bound(workspace, alpha=alpha)
+    real = git_cmd.run_git
+    commands = []
+
+    def fail_diffs(args, **kwargs):
+        commands.append(list(args))
+        if args[0] == "diff-tree":
+            return subprocess.CompletedProcess(args, 1, b"", b"failed to compare trees")
+        return real(args, **kwargs)
+
+    monkeypatch.setattr(git_cmd, "run_git", fail_diffs)
+    assert _times(work_store.list_work(scope, {}), "alpha") == {
+        "<board>": 1_700_000_000, "a.md": 1_700_000_000, "b.md": 1_700_000_000}
+    assert sum(args[0] == "diff-tree" for args in commands) == 1
+    assert sum(args[:3] == ["log", "-n", "1"] for args in commands) == 3
+
+
+def test_rewritten_tip_discards_cached_times_and_rows(tmp_path, workspace, monkeypatch):
+    alpha = _repo(tmp_path, "alpha")
+    scope = _bound(workspace, alpha=alpha)
+    before = work_store.list_work(scope, {})
+    git("checkout", "-q", "--orphan", "replacement", cwd=alpha.clone)
+    (alpha.clone / BRAIN / "a.md").write_text(HEAD + _row("ALPHA-NEW"), encoding="utf-8", newline="\n")
+    git("add", "-A", cwd=alpha.clone)
+    _commit(alpha.clone, "replace the history", 1_700_002_000)
+    git("push", "--force", "origin", "replacement:main", cwd=alpha.clone)
+    calls = _git_calls(monkeypatch)
+    after = work_store.list_work(scope, {})
+    assert _times(after, "alpha") == dict.fromkeys(_times(before, "alpha"), 1_700_002_000)
+    assert [row["id"] for q in after["boards"][0]["queues"] for row in q["rows"]] == ["ALPHA-NEW", "ALPHA-B1"]
+    assert sum(args[0] == "diff-tree" for args in calls) == 1
