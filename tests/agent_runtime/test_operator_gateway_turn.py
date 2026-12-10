@@ -130,8 +130,9 @@ def test_the_gateways_own_goal_continuation_runs_nothing_on_an_operator_chat(mon
             return {"final_response": "ran"}
 
     agent = Agent()
-    operator_gateway_turn._install_door(agent, "sid-1")
-    agent._operator_gateway_actor = operator_gateway_turn._SessionActor("sid-1", "s1", None, "root-1")
+    peer = operator_gateway_turn._StorePeer(None)
+    operator_gateway_turn._install_door(agent, "sid-1", peer)
+    agent._operator_gateway_actor = operator_gateway_turn._SessionActor("sid-1", "s1", peer, "root-1")
     monkeypatch.setattr(operator_gateway_turn, "_is_goal_continuation", lambda actor, a, text: True)
     delivered = []
     monkeypatch.setattr(operator_gateway_turn, "_deliver", lambda *a, **k: delivered.append(a) or {"x": 1})
@@ -153,8 +154,9 @@ def test_a_completion_the_gateway_claims_is_delivered_as_an_operator_turn(monkey
             raise AssertionError("the gateway's own text never reaches the agent directly")
 
     agent = Agent()
-    operator_gateway_turn._install_door(agent, "sid-2")
-    agent._operator_gateway_actor = operator_gateway_turn._SessionActor("sid-2", "s2", None, "root-2")
+    peer = operator_gateway_turn._StorePeer(None)
+    operator_gateway_turn._install_door(agent, "sid-2", peer)
+    agent._operator_gateway_actor = operator_gateway_turn._SessionActor("sid-2", "s2", peer, "root-2")
     monkeypatch.setattr(operator_gateway_turn, "_is_goal_continuation", lambda actor, a, text: False)
     delivered = []
 
@@ -211,7 +213,8 @@ def test_the_gateway_turn_waits_for_the_operator_settle_before_it_judges():
             return {"final_response": "ok"}
 
     agent = Agent()
-    operator_gateway_turn._install_door(agent, "sid-3")
+    peer = operator_gateway_turn._StorePeer(None)
+    operator_gateway_turn._install_door(agent, "sid-3", peer)
 
     class _Execution:
         request = type("R", (), {"root_chat_session_id": None})()
@@ -220,7 +223,7 @@ def test_the_gateway_turn_waits_for_the_operator_settle_before_it_judges():
             return ({"final_response": "ok"}, agent, {})
 
     turn = operator_gateway_turn._Turn(_Execution(), "")
-    operator_gateway_turn._pending["sid-3"] = __import__("collections").deque([turn])
+    peer.pending["sid-3"] = __import__("collections").deque([turn])
     finished = threading.Event()
     threading.Thread(target=lambda: (agent.run_conversation(""), finished.set()), daemon=True).start()
 
@@ -228,7 +231,7 @@ def test_the_gateway_turn_waits_for_the_operator_settle_before_it_judges():
     assert not finished.wait(0.3)
     turn.released.set()
     assert finished.wait(5)
-    operator_gateway_turn._settling.pop("sid-3", None)
+    peer.settling.pop("sid-3", None)
 
 
 def test_a_run_that_is_no_chat_is_refused_and_leaves_no_session_row():
@@ -308,7 +311,7 @@ def test_a_completion_for_a_chat_with_an_open_engine_session_is_left_to_the_engi
     # Other sessions in this suite have live notification pollers on the global queue.
     registry = copy(process_registry)
     registry.completion_queue = Queue()
-    actor = operator_gateway_turn._SessionActor("sid-open", SENDER_ROOT, None, SENDER_ROOT)
+    actor = operator_gateway_turn._SessionActor("sid-open", SENDER_ROOT, operator_gateway_turn._StorePeer(None), SENDER_ROOT)
     monkeypatch.setitem(operator_gateway_turn._actors, (actor.home, SENDER_ROOT), actor)
     registry.completion_queue.put(_completion())
     forge = _Forge()
@@ -534,8 +537,9 @@ def _operator_door(monkeypatch, sid, root, result_of_turn):
             raise AssertionError("a gateway turn's own text never reaches the agent directly")
 
     agent = Agent()
-    operator_gateway_turn._install_door(agent, sid)
-    agent._operator_gateway_actor = operator_gateway_turn._SessionActor(sid, agent.session_id, None, root)
+    peer = operator_gateway_turn._StorePeer(None)
+    operator_gateway_turn._install_door(agent, sid, peer)
+    agent._operator_gateway_actor = operator_gateway_turn._SessionActor(sid, agent.session_id, peer, root)
     monkeypatch.setattr(operator_gateway_turn, "_is_goal_continuation", lambda actor, a, text: False)
     from agent_runtime.dispatch_delivery import forge
 
@@ -562,7 +566,8 @@ def test_a_notice_left_over_at_a_turns_end_is_never_requeued_as_the_chats_next_p
             raise AssertionError("unused")
 
     agent = Agent()
-    operator_gateway_turn._install_door(agent, "sid-n1")
+    peer = operator_gateway_turn._StorePeer(None)
+    operator_gateway_turn._install_door(agent, "sid-n1", peer)
 
     class _Execution:
         request = type("R", (), {"root_chat_session_id": None})()
@@ -576,10 +581,10 @@ def test_a_notice_left_over_at_a_turns_end_is_never_requeued_as_the_chats_next_p
     for steer, expected in ((_notice_steer(), None), (_notice_steer("also check the build"), "also check the build"),
                             (str(_NOTICE), None)):
         turn = operator_gateway_turn._Turn(_Execution(steer), "")
-        operator_gateway_turn._pending["sid-n1"] = __import__("collections").deque([turn])
+        peer.pending["sid-n1"] = __import__("collections").deque([turn])
         turn.released.set()
         result = agent.run_conversation("")
-        operator_gateway_turn._settling.pop("sid-n1", None)
+        peer.settling.pop("sid-n1", None)
         assert result.get("pending_steer") == expected, (steer, result)
 
 

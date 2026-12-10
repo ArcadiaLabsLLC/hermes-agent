@@ -266,7 +266,7 @@ def _absent_features(wheel: str) -> dict:
     if wheel != "phone":  # the full wheel's vault is real: listing it would open an OS keyring
         return out
     actor = next(iter(operator_gateway_turn._actors.values()))
-    peer, session_id = operator_gateway_turn._peers[actor.home], actor.sid
+    peer, session_id = actor.peer.transport, actor.sid
     out["vault"] = {m: _gateway_answer(peer, m, {}) for m in ("vault.list", "vault.sources", "vault.lock")}
     out["slash"] = _gateway_answer(peer, "slash.exec", {"session_id": session_id, "command": "/help"})
     return out

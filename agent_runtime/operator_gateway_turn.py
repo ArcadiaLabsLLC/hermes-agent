@@ -38,10 +38,14 @@ import logging
 import threading
 from collections import deque
 from collections.abc import Callable
+from concurrent.futures import Future
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from agent_runtime.conversations.in_process_peer import InProcessPeer
 
 __layer__ = "lanes"
 __all__ = [
@@ -69,6 +73,7 @@ _WAIT_GRACE_SECONDS = 60.0
 @dataclass
 class _Build:
     execution: Any
+    peer: _StorePeer
     agent: Any = None
     #: What the construction raised: the gateway answers a failed build with a bare 5000.
     error: BaseException | None = None
@@ -90,8 +95,6 @@ class _Turn:
     home: Path | None = None
     #: The chat's goal as the turn found it: the judge ran on this turn when it moved.
     goal_before: tuple | None = None
-    #: Set when the door took the turn: a gateway refusal after it is the turn's own, not a refused submit.
-    started: bool = False
 
 
 _building: ContextVar[_Build | None] = ContextVar("operator_gateway_build", default=None)
@@ -99,14 +102,26 @@ _building: ContextVar[_Build | None] = ContextVar("operator_gateway_build", defa
 _inline: ContextVar[Any] = ContextVar("operator_gateway_inline_agent", default=None)
 
 _lock = threading.Lock()
-_pending: dict[str, deque[_Turn]] = {}
-#: One in-process gateway peer per store home: the operator transcript of a persona with its own
-#: profile is that profile's store, the head's otherwise (the runner's ``session_db``).
-_peers: dict[Path, Any] = {}
+
+
+@dataclass(eq=False)
+class _StorePeer:
+    """One transport generation. Its callbacks can only consume this generation's turns."""
+
+    home: Path
+    opened: Future[InProcessPeer] = field(default_factory=Future)
+    pending: dict[str, deque[_Turn]] = field(default_factory=dict)
+    settling: dict[str, _Turn] = field(default_factory=dict)
+    closed: bool = False
+
+    @property
+    def transport(self) -> InProcessPeer:
+        return self.opened.result()
+
+
+_peers: dict[Path, _StorePeer] = {}
 #: Operator attachments are owned per store and durable chat, across native tip rotations.
 _actors: dict[tuple[Path, str], _SessionActor] = {}
-#: Turns whose door returned, waiting for the gateway to settle them, by gateway session id.
-_settling: dict[str, _Turn] = {}
 #: The latest turn on each chat root: the goal loop's decision about it is read from here.
 _last_turn: dict[str, _Turn] = {}
 
@@ -153,7 +168,7 @@ def construct(sid: str) -> Any:
     except BaseException as exc:
         build.error = exc
         raise
-    _install_door(agent, sid)
+    _install_door(agent, sid, build.peer)
     build.agent = agent
     return agent
 
@@ -212,7 +227,7 @@ def pin_session(session: dict | None) -> None:
                                      "provider": getattr(agent, "provider", None)}
 
 
-def _install_door(agent: Any, sid: str) -> None:
+def _install_door(agent: Any, sid: str, peer: _StorePeer) -> None:
     original = agent.run_conversation
     agent._operator_gateway_sid = sid
 
@@ -221,24 +236,21 @@ def _install_door(agent: Any, sid: str) -> None:
         if _inline.get() is agent:  # the execution's own call into the agent
             return original(*args, **kwargs)
         message = args[0] if args else kwargs.get("user_message")
-        turn = _take(sid, message)
+        turn = _take_pending(peer, sid) if isinstance(message, str) and not message.strip() else None
         token = _inline.set(agent)
         try:
             if turn is None:
                 return _gateway_turn(agent, sid, args, kwargs)
             try:
-                turn.started = True
                 turn.outcome = turn.execution.converse(agent)
             except BaseException as exc:
                 turn.error = exc
-                with _lock:
-                    _settling[sid] = turn
+                _expect_settle(peer, sid, turn)
                 turn.done.set()
                 raise
             drop_harness_steer(turn.outcome[0], sid)
             _mark_checking(turn)
-            with _lock:
-                _settling[sid] = turn
+            _expect_settle(peer, sid, turn)
             turn.done.set()
             if not turn.released.wait(RELEASE_WAIT_SECONDS):
                 logger.warning("operator_gateway_release_late sid=%s: judging before the turn settled", sid)
@@ -420,36 +432,38 @@ def inline_turn(request: Any) -> _Inline | None:
     return inline
 
 
-def _take(sid: str, message: Any) -> _Turn | None:
-    """The oldest pending operator turn on ``sid`` when the gateway runs an operator submit, else None.
-
-    An operator turn is submitted with no text (:func:`run_turn`): the gateway then writes no user row
-    and the door supplies the message. A turn with text is one the gateway started itself.
-    """
-
-    if not isinstance(message, str) or message.strip():
-        return None
+def _expect_settle(peer: _StorePeer, sid: str, turn: _Turn) -> None:
     with _lock:
-        queue = _pending.get(sid)
+        if peer.closed:
+            turn.settled.set()
+            turn.released.set()
+        else:
+            peer.settling[sid] = turn
+
+
+def _take_pending(peer: _StorePeer, sid: str) -> _Turn | None:
+    """Claim the oldest turn for this transport and session, once, for its door or a refusal."""
+    with _lock:
+        queue = peer.pending.get(sid)
         if not queue:
             return None
         turn = queue.popleft()
         if not queue:
-            _pending.pop(sid, None)
+            peer.pending.pop(sid, None)
         return turn
 
 
 # ── the actor: a gateway session per chat root ──────────────────────────────
 
 
-def _gateway_call(home: Path, method: str, params: dict, *, timeout: float = 60) -> dict:
+def _gateway_call(peer: _StorePeer, method: str, params: dict, *, timeout: float = 60) -> dict:
     """One gateway request; a refusal is the runner's typed error, naming what the gateway said."""
 
     from agent_runtime.conversations.model import ConversationError
     from agent_runtime.profile_runner.errors import ProfileRunnerError
 
     try:
-        return _gateway_peer(home).call(method, params, timeout=timeout)
+        return peer.transport.call(method, params, timeout=timeout)
     except ConversationError as exc:
         if method == "session.resume" and exc.native_code == 4009:
             from agent_runtime.persona_chat_continuity.lease import PersonaChatBusyError
@@ -461,16 +475,31 @@ def _gateway_call(home: Path, method: str, params: dict, *, timeout: float = 60)
         raise ProfileRunnerError(detail) from exc
 
 
-def _gateway_peer(home: Path):
+def _gateway_peer(home: Path) -> _StorePeer:
+    from agent_runtime.conversations.in_process_peer import start_in_process_worker
+    from agent_runtime.conversations.model import ConversationError
+    from agent_runtime.profile_runner.errors import ProfileRunnerError
+
     with _lock:
         peer = _peers.get(home)
-        if peer is not None and peer.alive:
-            return peer
-    from agent_runtime.conversations.in_process_peer import start_in_process_worker
-
-    peer = start_in_process_worker(home, receive=_on_frame, lost=functools.partial(_on_lost, home))
-    with _lock:
-        _peers[home] = peer
+        needs_start = peer is None or (peer.opened.done() and not peer.transport.alive)
+        if needs_start:
+            peer = _peers[home] = _StorePeer(home)
+    # Publish the reservation before the handshake. Other homes can start and callbacks can run
+    # while this home's callers wait for the same native transport (or the same refusal).
+    if needs_start:
+        try:
+            worker = start_in_process_worker(home, receive=functools.partial(_on_frame, peer),
+                                             lost=functools.partial(_on_lost, peer))
+        except BaseException as exc:
+            _on_lost(peer)
+            peer.opened.set_exception(exc)
+        else:
+            peer.opened.set_result(worker)
+    try:
+        peer.opened.result()
+    except ConversationError as exc:
+        raise ProfileRunnerError(f"could not open the chat's gateway: {exc}") from exc
     return peer
 
 
@@ -487,41 +516,45 @@ def _store_home(execution: Any) -> Path:
     return Path(get_hermes_head_home()).resolve()
 
 
-def _on_frame(frame: dict) -> None:
+def _on_frame(peer: _StorePeer, frame: dict) -> None:
     params = frame.get("params") if isinstance(frame.get("params"), dict) else {}
     kind = params.get("type")
     sid = str(params.get("session_id") or "")
     if kind == "session.info":
         # The gateway's end-of-turn info: emitted after the turn's goal judge, before any follow-up.
         with _lock:
-            settled = _settling.pop(sid, None)
+            settled = peer.settling.pop(sid, None)
         if settled is not None:
             settled.settled.set()
         return
     if kind != "error":
         return
     payload = params.get("payload") if isinstance(params.get("payload"), dict) else {}
+    turn = _take_pending(peer, sid)
+    if turn is None:
+        return
+    from agent_runtime.profile_runner.errors import ProfileRunnerError
+
+    turn.error = ProfileRunnerError(str(payload.get("message") or "the gateway refused the turn"))
+    turn.settled.set()
+    turn.done.set()
+
+
+def _on_lost(peer: _StorePeer) -> None:
     with _lock:
-        queue = _pending.get(sid)
-        turn = queue[0] if queue else None
-    if turn is not None and not turn.done.is_set() and not turn.started:
-        # The gateway refused the turn before it reached the door (context injection, a build that
-        # failed): nothing ran, the caller hears why.
-        with _lock:
-            if _pending.get(sid) and _pending[sid][0] is turn:
-                _pending[sid].popleft()
-        from agent_runtime.profile_runner.errors import ProfileRunnerError
-
-        turn.error = ProfileRunnerError(str(payload.get("message") or "the gateway refused the turn"))
-        turn.settled.set()
-        turn.done.set()
-
-
-def _on_lost(home: Path) -> None:
-    with _lock:
-        _peers.pop(home, None)
-        turns = [turn for queue in _pending.values() for turn in queue]
-        _pending.clear()
+        peer.closed = True
+        if _peers.get(peer.home) is peer:
+            _peers.pop(peer.home)
+        for key, actor in list(_actors.items()):
+            if actor.peer is peer:
+                actor.closed = True
+                del _actors[key]
+        turns = [turn for queue in peer.pending.values() for turn in queue]
+        peer.pending.clear()
+        for turn in peer.settling.values():
+            turn.settled.set()
+            turn.released.set()
+        peer.settling.clear()
     from agent_runtime.profile_runner.errors import ProfileRunnerError
 
     for turn in turns:
@@ -537,8 +570,9 @@ def _actor_key(home: Path, root: str | None, tip: str) -> tuple[Path, str]:
 class _SessionActor:
     """The operator attachment owned by this actor in its store gateway."""
 
-    def __init__(self, sid: str, key: str, home: Path, root: str | None) -> None:
-        self.sid, self.key, self.home, self.root = sid, key, home, root
+    def __init__(self, sid: str, key: str, peer: _StorePeer, root: str | None) -> None:
+        self.sid, self.key, self.peer, self.root = sid, key, peer, root
+        self.home = peer.home
         self.closed = False
 
     def close(self) -> None:
@@ -550,9 +584,9 @@ class _SessionActor:
             key = _actor_key(self.home, self.root, self.key)
             if _actors.get(key) is self:
                 _actors.pop(key)
-            peer = _peers.get(self.home)
-        if peer is not None and peer.alive:
-            peer.release_session(self.sid)
+        worker = self.peer.transport
+        if worker.alive:
+            worker.release_session(self.sid)
 
 
 def open_actor(execution: Any) -> Any:
@@ -577,10 +611,11 @@ def open_actor(execution: Any) -> Any:
         # One session per key: the gateway would hand the old one back (a fresh-actor turn, or a
         # rebuild whose old actor the registry retires after its factory returns).
         previous.close()
-    build = _Build(execution)
+    peer = _gateway_peer(home)
+    build = _Build(execution, peer)
     token = _building.set(build)
     try:
-        result = _gateway_call(home, "session.resume", {"session_id": tip, "source": OPERATOR_SOURCE,
+        result = _gateway_call(peer, "session.resume", {"session_id": tip, "source": OPERATOR_SOURCE,
                                                 "eager_build": True, "omit_messages": True, "require_new": True}, timeout=600)
     except ProfileRunnerError:
         if build.error is not None:
@@ -593,8 +628,10 @@ def open_actor(execution: Any) -> Any:
     sid = str(result.get("session_id") or "")
     if agent is None or getattr(agent, "_operator_gateway_sid", None) != sid:
         raise ProfileRunnerError("the gateway opened an operator session without its requested agent")
-    actor = _SessionActor(sid, tip, home, request.root_chat_session_id)
+    actor = _SessionActor(sid, tip, peer, request.root_chat_session_id)
     with _lock:
+        if peer.closed or _peers.get(home) is not peer:
+            raise ProfileRunnerError("the chat's gateway session is gone")
         _actors[key] = actor
     agent._operator_gateway_actor = actor
     return agent
@@ -646,7 +683,7 @@ def run_turn(execution: Any, agent: Any) -> tuple[Any, Any, dict]:
     from agent_runtime.serde import positive_float
 
     actor = getattr(agent, "_operator_gateway_actor", None)
-    if actor is None or actor.closed:
+    if actor is None:
         raise ProfileRunnerError("the chat's gateway session is gone")
     # No text of its own: the gateway writes no submit row, the door supplies the composed message,
     # and the agent writes the turn's user row as the operator lane always has (one transcript).
@@ -655,7 +692,9 @@ def run_turn(execution: Any, agent: Any) -> tuple[Any, Any, dict]:
     root = execution.request.root_chat_session_id
     cmid = execution.request.client_message_id
     with _lock:
-        _pending.setdefault(actor.sid, deque()).append(turn)
+        if actor.closed or actor.peer.closed:
+            raise ProfileRunnerError("the chat's gateway session is gone")
+        actor.peer.pending.setdefault(actor.sid, deque()).append(turn)
         if root:
             _last_turn[root] = turn
         if cmid:
@@ -663,16 +702,16 @@ def run_turn(execution: Any, agent: Any) -> tuple[Any, Any, dict]:
         else:
             turn.released.set()
     try:
-        reply = _gateway_call(actor.home, "prompt.submit", {"session_id": actor.sid, "text": "", "queued": True})
+        reply = _gateway_call(actor.peer, "prompt.submit", {"session_id": actor.sid, "text": "", "queued": True})
     except BaseException:
-        _withdraw(actor.sid, turn)
+        _withdraw(actor.peer, actor.sid, turn)
         raise
     if reply.get("status") not in {"streaming", "queued"}:
-        _withdraw(actor.sid, turn)
+        _withdraw(actor.peer, actor.sid, turn)
         raise ProfileRunnerError(f"the gateway did not take the turn: {reply.get('status')}")
     wall = positive_float(execution.request.max_wall_seconds)
     if not turn.done.wait(None if wall is None else wall + _WAIT_GRACE_SECONDS):
-        _withdraw(actor.sid, turn)
+        _withdraw(actor.peer, actor.sid, turn)
         turn.settled.set()
         raise ProfileRunnerError("the gateway never ran the turn")
     if turn.error is not None:
@@ -680,13 +719,13 @@ def run_turn(execution: Any, agent: Any) -> tuple[Any, Any, dict]:
     return turn.outcome
 
 
-def _withdraw(sid: str, turn: _Turn) -> None:
+def _withdraw(peer: _StorePeer, sid: str, turn: _Turn) -> None:
     with _lock:
-        queue = _pending.get(sid)
+        queue = peer.pending.get(sid)
         if queue and turn in queue:
             queue.remove(turn)
             if not queue:
-                _pending.pop(sid, None)
+                peer.pending.pop(sid, None)
 
 
 # ── the goal loop: the gateway judges, the operator lane continues ──────────
