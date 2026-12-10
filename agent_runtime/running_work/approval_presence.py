@@ -28,9 +28,11 @@ a notice is not the approval, and a raising notify would make upstream deny it f
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 import logging
 import threading
-from typing import Any
+from typing import Any, Callable, Iterator
 
 __layer__ = "lanes"
 
@@ -40,6 +42,7 @@ __all__ = [
     "EVENT_APPROVAL_SETTLED",
     "approval_raised",
     "pending_approvals",
+    "observe_turn_approvals",
 ]
 
 logger = logging.getLogger(__name__)
@@ -55,6 +58,29 @@ _ID_LIMIT = 240
 #: :func:`approval_raised`; a root whose queue is empty leaves it at the next read.
 _roots: set[str] = set()
 _lock = threading.Lock()
+ApprovalObserver = Callable[[str, str, bool], None]
+_turn_observer: ContextVar[ApprovalObserver | None] = ContextVar("turn_approval_observer", default=None)
+
+
+@contextmanager
+def observe_turn_approvals(observer: ApprovalObserver) -> Iterator[None]:
+    """Observe approval IDs from the running turn and their exact settle callbacks."""
+    token = _turn_observer.set(observer)
+    try:
+        yield
+    finally:
+        _turn_observer.reset(token)
+
+
+def _publish_change(root: str, request_id: str, pending: bool, observer: ApprovalObserver | None) -> None:
+    from ..serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
+
+    if observer is not None:
+        try:
+            observer(root, request_id, pending)
+        except Exception:
+            logger.debug("approval_presence: turn observer failed", exc_info=True)
+    CHAT_APPROVAL_SUBSCRIPTIONS.publish(root, {"session_id": root})
 
 
 def approval_raised(session_id: str, data: dict[str, Any]) -> bool:
@@ -69,13 +95,26 @@ def approval_raised(session_id: str, data: dict[str, Any]) -> bool:
             return False
         with _lock:
             _roots.add(root)
+        observer = _turn_observer.get()
         if request_id:
             from approval.gate import observe_gateway_settle
 
-            observe_gateway_settle(root, request_id,
-                                   lambda reason: _append_approval_event(EVENT_APPROVAL_SETTLED, root, request_id, reason))
-        # MUTATION: drop this append and test_a_turns_approval_reaches_the_running_work_section reddens.
-        return _append_approval_event(EVENT_APPROVAL_RAISED, root, request_id, None)
+            # Keep the raise ahead of its settle, even when another client
+            # resolves the request as we install the queue observer.
+            order = threading.Lock()
+
+            def settled(reason: Any) -> None:
+                with order:
+                    _publish_change(root, request_id, False, observer)
+                    _append_approval_event(EVENT_APPROVAL_SETTLED, root, request_id, reason)
+
+            with order:
+                if observe_gateway_settle(root, request_id, settled):
+                    _publish_change(root, request_id, True, observer)
+                    return _append_approval_event(EVENT_APPROVAL_RAISED, root, request_id, None)
+        # The request may already have settled before it could be observed.
+        _publish_change(root, request_id, False, None)
+        return False
     except Exception:
         logger.debug("approval_presence: the raise notice failed", exc_info=True)
         return False

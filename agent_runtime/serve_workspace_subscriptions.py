@@ -27,6 +27,7 @@ from typing import Any, Callable, Mapping
 __layer__ = "lanes"
 
 __all__ = [
+    "CHAT_APPROVAL_SUBSCRIPTIONS",
     "DISCUSSION_CHANGED_METHOD",
     "DISCUSSION_SUBSCRIPTIONS",
     "PERSONA_INSTANCE_CHANGED_METHOD",
@@ -62,6 +63,18 @@ class WorkspaceSubscriptions:
             watched[workspace_id] = accepts
             self._subs[str(key)] = (emit, watched)
         return True
+
+    def unwatch(self, key: Any, workspace_id: str) -> None:
+        if key is None:
+            return
+        with self._lock:
+            entry = self._subs.get(str(key))
+            if entry is None:
+                return
+            watched = entry[1]
+            watched.pop(workspace_id, None)
+            if not watched:
+                self._subs.pop(str(key), None)
 
     def release(self, key: Any) -> None:
         if key is None:
@@ -107,7 +120,8 @@ class WorkspaceSubscriptions:
 
 DISCUSSION_SUBSCRIPTIONS = WorkspaceSubscriptions(DISCUSSION_CHANGED_METHOD)
 PERSONA_INSTANCE_SUBSCRIPTIONS = WorkspaceSubscriptions(PERSONA_INSTANCE_CHANGED_METHOD)
-_ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS)
+CHAT_APPROVAL_SUBSCRIPTIONS = WorkspaceSubscriptions("runtime.operator.conversation.approvals.changed")
+_ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS)
 
 
 def release_all(key: Any) -> None:

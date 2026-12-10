@@ -35,6 +35,9 @@ class SessionExecution:
         """Every attempt of ``run_id`` on ONE connection, keyed ``(task_id, generation)`` for ``row``."""
         return {(row["task_id"], row["generation"]): row for row in self.attempts.rows(run_id)}
 
+    def approval_question(self, row):
+        return None
+
     def unresolved(self, row):
         """``row`` comes from ``row`` (recovered from a fresh read), so its re-check does not read it again."""
         return row is not None and (self.turns.is_live(row) or self.turns.recover(row, fresh=True)["stage"] != "terminal")
@@ -50,8 +53,11 @@ class SessionExecution:
 
 
 class InstanceExecution(SessionExecution):
-    def __init__(self, context, attempts):
-        super().__init__(context, attempts, NativeTurns(context, attempts))
+    def __init__(self, context, attempts, *, approval_changed=None):
+        super().__init__(context, attempts, NativeTurns(context, attempts, approval_changed=approval_changed))
+
+    def approval_question(self, row):
+        return self.turns.approval_question(row)
 
     def initialize(self, run, members):
         for member in members:
@@ -120,8 +126,8 @@ class RetiredGroupExecution(SessionExecution):
 
 
 class Executions:
-    def __init__(self, context, attempts):
-        self.instances = InstanceExecution(context, attempts)
+    def __init__(self, context, attempts, *, approval_changed=None):
+        self.instances = InstanceExecution(context, attempts, approval_changed=approval_changed)
         self.retired_groups = RetiredGroupExecution(context, attempts)
 
     def for_run(self, run):

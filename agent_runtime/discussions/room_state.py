@@ -209,12 +209,15 @@ class RoomState:
         attempts = execution.attempt_rows(run_id)
         for task in driver.list_tasks(self.store, placement=self.placement, room_id=run_id):
             row = execution.row(run_id, task, attempts, record=False)  # a view folds, never writes
+            question = row["question"] if row else None
+            if row is not None and row["stage"] == "running":
+                question = execution.approval_question(row)
             tasks.append({"task_id": task["identity"].task_id, "member_id": task["payload"]["target_member_id"],
                 "round_index": policy.task_round_index(task["identity"], limits=limits),
                 "source_event_seq": task["payload"]["source_event_seq"],
                 "generation": task["execution_generation"], "status": task["status"],
                 "attempt_stage": row["stage"] if row else None, "native_id": row["native_id"] if row else None,
-                "question": row["question"] if row else None,
+                "question": question,
                 "error": (row["receipt"] or {}).get("error") if row else None})
         return tasks
 

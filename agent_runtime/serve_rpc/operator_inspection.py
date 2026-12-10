@@ -5,6 +5,7 @@ from agent_runtime.call_authorization import TIER_CONSOLE
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.operator_session_inspection import (
     inspect_operator_memory, inspect_operator_settings, inspect_operator_skills, inspect_operator_permissions,
+    operator_session_read,
 )
 from agent_runtime.operator_session_models import operator_model_facts, operator_selected_model_facts, select_operator_model
 from agent_runtime.operator_session_controls import (
@@ -106,6 +107,27 @@ def set_control(rid, params: dict, context: RpcContext | None = None):
 @method("runtime.operator.conversation.approvals", tier=TIER_CONSOLE)
 def approvals(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals", operator_approval_facts)
+
+
+@method("runtime.operator.conversation.approvals.subscribe", tier=TIER_CONSOLE)
+def watch_approvals(rid, params: dict, context: RpcContext | None = None):
+    """Watch changes to the exact conversation this caller can inspect."""
+    from agent_runtime.serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
+
+    def watch(request):
+        session_id, watching = request.get("session_id"), request.get("watch", True)
+        if not isinstance(session_id, str) or not session_id or type(watching) is not bool:
+            raise OperatorConversationRefused("invalid_approval_subscription")
+        if context is None or context.connection_key is None or context.emit is None:
+            raise OperatorConversationRefused("no_push_channel")
+        if watching:
+            with operator_session_read(request):
+                CHAT_APPROVAL_SUBSCRIPTIONS.register(context.connection_key, context.emit, session_id)
+        else:
+            CHAT_APPROVAL_SUBSCRIPTIONS.unwatch(context.connection_key, session_id)
+        return {"subscribed": watching, "session_id": session_id}
+
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals.subscribe", watch)
 
 
 @method("runtime.operator.conversation.approval.respond", tier=TIER_CONSOLE)

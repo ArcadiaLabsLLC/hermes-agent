@@ -68,7 +68,7 @@ class DiscussionService:
         self.checkpoints = HostedRoomPolicyCheckpoint(self.store, placement=PLACEMENT, max_active_events=256)
         self._legacy_routes_factory = legacy_routes
         self._legacy_routes = None
-        self.executions = Executions(context, self.attempts)
+        self.executions = Executions(context, self.attempts, approval_changed=self._announce_approval)
         self.turns = self.executions.instances.turns
         self.state = RoomState(self.store, context.install_id, self.runs,
             self.attempts, self.executions, self.checkpoints)
@@ -356,6 +356,19 @@ class DiscussionService:
                     self._announced[run_id] = mark
             feed.publish(run["workspace_id"], change, {"client_scope": room_client_scope(run)})
 
+    def _announce_approval(self, run_id: str) -> None:
+        """An in-flight approval changes room activity without a journal write."""
+        from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS as feed
+
+        if not feed.has_subscribers():
+            return
+        try:
+            run = self.runs.get(run_id)
+        except DiscussionError:
+            return
+        if feed.watching(run["workspace_id"]):
+            feed.publish(run["workspace_id"], self._change(run), {"client_scope": room_client_scope(run)})
+
     def _change(self, run: Mapping[str, Any]) -> dict[str, Any]:
         """One run as ``runtime.discussion.changed`` names it: ids, counters and phase, no text."""
         try:
@@ -381,13 +394,21 @@ class DiscussionService:
         return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit)
 
     def respond(self, body: Mapping[str, Any]) -> dict[str, Any]:
-        """Native request IDs own answer deduplication; never journal secret input here."""
+        """Resolve the owning live attempt's approval using Hermes' queue."""
         with self._lock:
             if self._closed or not self._started:
                 raise DiscussionError("runtime_stopping")
-            run = self.runs.get(body["run_id"], body["workspace_id"])
-            # Only a profile group's turn asked through ``run.respond``; that path is retired.
-            raise DiscussionError(RETIRED_GROUP if "group" in run["initial"] else "unsupported_answer")
+            run_id, workspace_id = body["run_id"], body["workspace_id"]
+            self._refuse_work_on_a_retired_group(workspace_id, run_id, "respond")
+            result = body["result"]
+            if set(result) != {"choice"} or not isinstance(result["choice"], str):
+                raise DiscussionError("unsupported_answer")
+            task = self.state.task(run_id, body["task_id"], body["generation"])
+            row = self.executions.instances.row(run_id, task, record=False)
+            if row is None or row["native_id"] != body["native_id"] or row["stage"] != "running":
+                raise DiscussionError("stale_attempt")
+            self.turns.respond_approval(row, body["request_id"], result["choice"])
+            return self.state.view(workspace_id, run_id)
 
     def active(self, workspace_id: str, *, client_scope: str | None = None,
                include_owned: bool = True) -> list[dict[str, Any]]:

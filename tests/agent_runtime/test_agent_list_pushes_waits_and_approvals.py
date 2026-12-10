@@ -115,11 +115,15 @@ def _manual_approvals():
 
 def test_a_turns_approval_reaches_the_running_work_section(isolate_agent_runtime_root):
     from agent_runtime.running_work import build_running_work
+    from agent_runtime.serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
     from agent_runtime.session_controls import session_approval_scope
     from approval.gate import check_all_command_guards, resolve_gateway_approval, unregister_gateway_notify
 
     _manual_approvals()
     root = "approval-push-chat"
+    changes, unrelated = [], []
+    CHAT_APPROVAL_SUBSCRIPTIONS.register("approval-push-watcher", changes.append, root)
+    CHAT_APPROVAL_SUBSCRIPTIONS.register("approval-other-watcher", unrelated.append, "other-chat")
     start = _log_end()
 
     def guarded():
@@ -139,8 +143,12 @@ def test_a_turns_approval_reaches_the_running_work_section(isolate_agent_runtime
 
             assert resolve_gateway_approval(root, "deny", request_id=pending[0]["id"]) == 1
             assert future.result(timeout=10)["approved"] is False
+            assert [frame["params"] for frame in changes] == [{"session_id": root}] * 2
+            assert unrelated == []
         finally:
             unregister_gateway_notify(root)
+            CHAT_APPROVAL_SUBSCRIPTIONS.release("approval-push-watcher")
+            CHAT_APPROVAL_SUBSCRIPTIONS.release("approval-other-watcher")
     settled = wait_until(lambda: [event for _at, event in _events_since(start) if event.type == EVENT_APPROVAL_SETTLED],
                          what="the settle notice")
     assert settled[0].payload["approval_id"] == pending[0]["id"]

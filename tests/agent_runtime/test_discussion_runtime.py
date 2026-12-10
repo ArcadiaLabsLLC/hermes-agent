@@ -319,3 +319,54 @@ def test_the_lease_ttl_reaches_the_room_driver_and_production_keeps_thirty_secon
     finally:
         tuned.close()
         default.close()
+
+
+def test_room_settles_only_its_live_native_approval(engine):
+    from approval.gate import resolve_gateway_approval
+    from approval.gateway_wait import _await_gateway_decision
+    from agent_runtime.session_controls import _notify_root
+
+    service, context = engine
+    original = context.invoke
+    answers = []
+    first = iter((True,))
+    session = []
+
+    def model(args):
+        if next(first, False):
+            session.append(args.session_id)
+            answer = _await_gateway_decision(
+                args.session_id, lambda data: _notify_root(args.session_id, data),
+                {"command": "fixture command", "description": "Confirm the fixture action"},
+            )
+            answers.append(answer["choice"])
+        return original(args)
+
+    context.invoke = model
+    run = begin(service)
+    run_id = run["run_id"]
+
+    def pending():
+        return next((task for task in service.view("ws", run_id)["tasks"] if task["question"]), None)
+
+    try:
+        task = wait_until(pending)
+        request = task["question"]["request"]
+        assert request["method"] == "approval" and request["params"]["command"] == "fixture command"
+        response = {**{key: task[key] for key in ("task_id", "generation", "native_id")},
+                    "workspace_id": "ws", "run_id": run_id, "expect_revision": run["revision"],
+                    "idempotency_key": "room-approval", "request_id": request["id"], "result": {"choice": "deny"}}
+        for patch, reason in (({"native_id": "wrong-turn"}, "stale_attempt"),
+                              ({"request_id": "wrong-request"}, "approval_expired")):
+            with pytest.raises(DiscussionError) as err:
+                execute(service, "run.respond", {**response, **patch}, actor_id="operator")
+            assert err.value.reason == reason
+            assert pending()["question"]["request"]["id"] == request["id"]
+
+        execute(service, "run.respond", response, actor_id="operator")
+        wait_until(lambda: settled(service, run))
+        assert answers == ["deny"]
+        assert pending() is None
+    finally:
+        if session:
+            resolve_gateway_approval(session[0], "deny")
