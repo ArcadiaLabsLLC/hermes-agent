@@ -41,7 +41,7 @@ from __future__ import annotations
 from ..persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .messages import persona_chat_session_messages
 from .summary import persona_chat_frame_history, persona_chat_history_summary
-from .trace import persona_chat_trace_summary
+from .trace import persona_chat_trace_summary, read_persona_chat_trace
 from .vocabulary import (
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     canonical_chat_persona_id,
@@ -76,4 +76,5 @@ __all__ = [
     "persona_chat_history_summary",
     "persona_chat_session_messages",
     "persona_chat_trace_summary",
+    "read_persona_chat_trace",
 ]

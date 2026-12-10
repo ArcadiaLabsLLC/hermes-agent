@@ -21,6 +21,7 @@ from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, _TRACE_EVENT_TYPES
 __layer__ = "stores"
 __all__ = [
     "persona_chat_trace_summary",
+    "read_persona_chat_trace",
 ]
 
 
@@ -132,6 +133,36 @@ def persona_chat_trace_summary(
             row["session_id"] = acc.session_id
         rows.append(row)
     return rows
+
+
+def read_persona_chat_trace(persona_instance_id: str, *, event_log: Any | None = None) -> dict[str, Any] | None:
+    """One agent's chat trace read on its own (``runtime.persona.chat.trace``): the frame's
+    ``persona_chat_trace`` row for that instance, or ``None`` when the roster the frame offers has no such
+    instance. An offered instance with no trace yet answers its ids and ``entries: []`` (the frame omits it).
+
+    The same builder and the same roster and tail the frame's ``persona_chat`` phase uses, so the two
+    answers cannot differ."""
+
+    from ..events import CachedEventLog
+    from ..persona_assignments.roster import offered_persona_instances
+
+    instance = next((row for row in offered_persona_instances() if row.id == persona_instance_id), None)
+    if instance is None:
+        return None
+    rows = persona_chat_trace_summary(
+        persona_instances=[instance],
+        event_log=event_log if event_log is not None else CachedEventLog(),
+        message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
+    )
+    if rows:
+        return rows[0]
+    session_id = safe_assignment_text(getattr(instance, "session_id", None), limit=200)
+    return {
+        "persona_instance_id": instance.id,
+        "persona_id": canonical_chat_persona_id(instance.persona_id),
+        "session_id": session_id or None,
+        "entries": [],
+    }
 
 
 def _supports_for_session(log: Any) -> bool:

@@ -107,6 +107,7 @@ reads                    lanes   the lean, scoped lists and their detail calls:
                                  ``runtime.realm.list`` / ``.get``,
                                  ``runtime.board.list`` / ``.get``,
                                  ``runtime.persona.chat.list``,
+                                 ``runtime.persona.chat.trace``,
                                  ``runtime.operator.channel.list`` / ``.get``,
                                  ``runtime.persona.instance.resolve`` (never ``snapshot``)
 =======================  ======  ================================================

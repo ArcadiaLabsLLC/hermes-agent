@@ -65,6 +65,11 @@ runtime.persona.chat.list        ``{chats: [{session_id, persona_instance_id, ``
                                  newest first — the agent's chats;
                                  unscoped, the 5 newest; one chat's turns
                                  are ``runtime.persona.chat.history``
+runtime.persona.chat.trace       ``{trace: {persona_instance_id, persona_id,  ``persona_chat_history.trace.
+(``persona_instance_id``)        session_id, entries}}`` — the frame's        read_persona_chat_trace``
+                                 ``persona_chat_trace`` row for that agent's
+                                 chat (its recent turns' tool and progress
+                                 entries); none yet: ``entries: []``
 runtime.operator.channel.list    ``{channels: [{channel_id,                   ``operator_channels.listing.
                                  persona_instance_id, persona_id, session_id, read_operator_channel_list``
                                  display_name, state, conversation_status}]}``
@@ -89,7 +94,7 @@ runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an 
 ``steered_by`` in fan-in order (the ``spawned_by`` fallback is Hermes'), the saved flow chart that set each
 edge (null: none) and the agents it steers in that workspace.
 
-An unknown ``board_id`` / ``channel_id`` / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
+An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
 key, or a value of the wrong type, is ``invalid_params``.
@@ -127,6 +132,7 @@ __all__ = [
     "_runtime_operator_channel_get",
     "_runtime_operator_channel_list",
     "_runtime_persona_chat_list",
+    "_runtime_persona_chat_trace",
     "_runtime_persona_get",
     "_runtime_persona_instance_list",
     "_runtime_persona_instance_resolve",
@@ -321,6 +327,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.board.list": ("workspace_id",),
     "runtime.board.get": ("board_id",),
     "runtime.persona.chat.list": ("persona_instance_id",),
+    "runtime.persona.chat.trace": ("persona_instance_id",),
     "runtime.operator.channel.get": ("channel_id",),
     "runtime.persona.instance.resolve": ("persona_instance_ids",),
     "runtime.skills.installed.get": ("skill",),
@@ -415,6 +422,27 @@ def _runtime_persona_chat_list(rid: Any, params: dict, context: RpcContext | Non
         return {"chats": read_persona_chat_list(persona_instance_id=instance_id)}
 
     return _list_read(rid, {}, context, method_name, read)
+
+
+@method("runtime.persona.chat.trace", tier=TIER_READ)
+def _runtime_persona_chat_trace(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One agent's chat trace: the frame's ``persona_chat_trace`` row for it (tool and progress entries)."""
+
+    method_name = "runtime.persona.chat.trace"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, instance_id = _id_param(params, "persona_instance_id", required=True)
+    if not good:
+        return _bad_param(rid, "persona_instance_id")
+
+    def read() -> dict | None:
+        from agent_runtime.persona_chat_history.trace import read_persona_chat_trace
+
+        # MUTATION: answer ``{"entries": []}`` here and test_a_chats_trace_is_the_frames_trace_row reddens.
+        return read_persona_chat_trace(instance_id)
+
+    return _detail_read(rid, context, method_name, "trace", "persona_instance_id", instance_id, read)
 
 
 @method("runtime.operator.channel.list", tier=TIER_READ)

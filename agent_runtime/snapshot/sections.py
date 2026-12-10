@@ -383,6 +383,7 @@ class SnapshotFrameBuild:
             # One builder with ``runtime.persona.chat.list`` (``persona_chat_history.chat_list``).
             self.data["persona_chat_history"] = chat_list_rows(self.persona_chat_history_full)
         with _timed_section(split, "trace_ms"):
+            # One builder with ``runtime.persona.chat.trace`` (``persona_chat_history.trace``).
             self.data["persona_chat_trace"] = persona_chat_trace_summary(
                 persona_instances=self.persona_instances,
                 event_log=self.event_log,

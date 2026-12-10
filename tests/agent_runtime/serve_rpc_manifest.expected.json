@@ -331,6 +331,7 @@
     "runtime.persona.chat.history.search",
     "runtime.persona.chat.list",
     "runtime.persona.chat.rename",
+    "runtime.persona.chat.trace",
     "runtime.persona.chat.unarchive",
     "runtime.persona.get",
     "runtime.persona.instance.create",
@@ -964,6 +965,9 @@
       "session_id",
       "title"
     ],
+    "runtime.persona.chat.trace": [
+      "persona_instance_id"
+    ],
     "runtime.persona.chat.unarchive": [
       "client_scope",
       "persona_id",
@@ -1499,6 +1503,7 @@
     "runtime.persona.chat.history.search": "console",
     "runtime.persona.chat.list": "read",
     "runtime.persona.chat.rename": "console",
+    "runtime.persona.chat.trace": "read",
     "runtime.persona.chat.unarchive": "console",
     "runtime.persona.get": "read",
     "runtime.persona.instance.create": "console",

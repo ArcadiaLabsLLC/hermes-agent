@@ -265,6 +265,7 @@ def test_an_id_resolves_as_the_frames_identity_map():
         "agent_runtime/board_store/patches.py",
         "agent_runtime/persona_chat_history/chat_list.py",
         "agent_runtime/operator_channels/listing.py",
+        "agent_runtime/persona_chat_history/trace.py",
         "agent_runtime/persona_assignments/identity_lookup.py",
         "agent_runtime/serve_rpc/reads.py",
     ],
