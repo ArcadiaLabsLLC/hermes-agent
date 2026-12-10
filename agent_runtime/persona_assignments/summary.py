@@ -91,6 +91,18 @@ def _state_value(instance: PersonaInstance) -> str:
     return instance.state.value if hasattr(instance.state, "value") else str(instance.state)
 
 
+def persona_instance_mission_fields(instance: PersonaInstance) -> dict[str, Any]:
+    """An instance's mission keys (``state``, ``goal_id``, ``current_chat_goal``), read from the stored
+    instance: the one builder the frame's summary row and ``runtime.agent.directory`` both spread, so
+    the two answers cannot differ."""
+
+    return {
+        "state": _state_value(instance),
+        "goal_id": instance.goal_id,
+        "current_chat_goal": instance.current_chat_goal,
+    }
+
+
 def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona | None) -> dict[str, Any]:
     """The agent's own next-turn model answer (no chat yet: a draft), through the one resolver every chat reads."""
 
@@ -166,7 +178,6 @@ def persona_instance_summary(
     discarded — credential pools and plugin discovery per profile home).
     """
     instance_id = instance_id or instance.id
-    state = _state_value(instance)
     visibility_persona = persona or _profile_visibility_persona(instance, roster)
     profile_id = instance.profile_id or getattr(visibility_persona, "hermes_profile", None)
     skills = (
@@ -222,16 +233,14 @@ def persona_instance_summary(
         if visibility_persona is not None
         else None,
         "runtime_root": instance.runtime_root,
-        "state": state,
+        **persona_instance_mission_fields(instance),
         "lifecycle_mode": instance.mode,
         "mode": instance.mode,
-        "goal_id": instance.goal_id,
         "workspace_id": instance.workspace_id,
         "realm_id": instance.realm_id,
         "spawned_by": instance.spawned_by,
         "steered_by": list(instance.steered_by),
         "returned_to": instance.returned_to,
-        "current_chat_goal": instance.current_chat_goal,
         # S70 removed the two duplicate ALIASES this row used to carry
         # (contract 54): ``current_work_assignment_id`` and ``attached_task_id``
         # projected byte-identical values to the canonical keys below them, so a

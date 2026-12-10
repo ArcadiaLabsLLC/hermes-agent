@@ -4,6 +4,9 @@ Two per-instance use facts ride each entry, each derived from its one owner, nev
 ``last_used_at`` (the newest chat turn's start, from the turn journal; ``None`` when it has none)
 and ``in_running_group_chat`` (a seat in a room that has not ended, from the discussion run store;
 ``None`` when this process holds no discussion service and cannot say).
+Each row also carries the instance's mission, ``state``, ``goal_id`` and ``current_chat_goal``, from the
+one builder the frame's summary row spreads (``persona_instance_mission_fields``), so Eternia reads every
+agent's mission account-wide by this one call.
 """
 from __future__ import annotations
 
@@ -15,6 +18,7 @@ from .config import ensure_persisted_personas, load_agent_runtime_config
 from .gateway_identity import read_install_identity
 from .mission_chat_turns import last_turn_started_by_instance
 from .persona_assignments import PersonaInstanceStore
+from .persona_assignments.summary import persona_instance_mission_fields
 from .persona_lifecycle import is_runtime_persona
 from .profile_context import active_profile_name, resolve_persona_profile
 from .profile_persona_discovery import reconcile_profile_personas
@@ -74,4 +78,6 @@ def _project(instance, persona, install_id: str) -> dict:
         "available": ready,
         "reason": None if ready else (binding.readiness if binding else "persona_not_found"),
         **directory_fields(persona, instance),
+        # MUTATION: drop this and test_a_directory_row_carries_its_instances_mission reddens.
+        **persona_instance_mission_fields(instance),
     }

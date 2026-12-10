@@ -30,6 +30,11 @@ __all__ = [
 
 @method("runtime.agent.directory", tier=TIER_CONSOLE)
 def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Every instance on this install, account-wide: ``{install_id, instance_conversations, agents: [row]}``.
+
+    A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
+    profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
+    (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
     from agent_runtime.instance_catalog import prepare_instance_catalog, InstanceCatalogUnavailable
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
 
