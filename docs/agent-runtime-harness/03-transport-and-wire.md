@@ -2545,7 +2545,7 @@ The persona tool is `schedule_manage`, in the opt-in `schedule` toolset (never `
 
 ### Messaging methods — the headless persona gateway (p10-messaging)
 
-`runtime.messaging.*` (`agent_runtime/messaging/rpc.py::OPS`, one row per op, registered lazily by
+`runtime.messaging.*` (`agent_runtime/messaging/rpc.py::register`, registered lazily by
 `serve_rpc/registry.py::_ensure_messaging_methods` only where `agent_runtime.messaging` ships — both bundle
 manifests switch it off). `status` (read) answers `{enabled, default_persona, platforms: {telegram:
 {credential: present|absent, bindings, operators, lane: {state: running|off|draining, reason}}}}`; the token
@@ -2557,8 +2557,19 @@ newest first, one row per user, a user allowed since left out; `messaging/refuse
 paired device never writes the bot token), and `platform.enable|disable` (`{platform?}` → `{platform,
 enabled, lane}`), which write `plugins.entries.eternia-harness.settings.messaging_enabled` through
 `hermes_cli.config.save_config` and wake the running serve's lane, which converges within one tick — read
-`status` for the result. Refusals: `invalid_request` / `unknown_platform` / `token_invalid` (-32602),
+`status` for the result. Saving or clearing a credential also wakes the lane. If the effective token
+changes while the bot is running, the lane replaces the listener with one using the new token.
+Refusals: `invalid_request` / `unknown_platform` / `token_invalid` (-32602),
 `unknown_instance` (4001), else `messaging_unavailable` (-32000), each with `data.reason`.
+
+`runtime.messaging.status.subscribe {}` (read) returns the `status` baseline plus `subscribed: true`.
+Later `runtime.messaging.lane.changed` JSON-RPC notifications carry `{platform, lane: {state, reason}}`
+with the same lane shape as the baseline. A later transition may reach the wire before the reply.
+`status.unsubscribe {}` (read) cuts off queued delivery to the calling connection and returns
+`{subscribed: false}`; a write already in flight can still arrive. A caller with no push channel gets
+`no_push_channel`. Re-subscribing while an older write is in flight returns `subscription_busy`.
+Each connection has a bounded queue. Disconnect, a failed write or a full queue releases the
+subscription. A new subscribe gets a fresh baseline.
 
 The bridge is a serve lane (`agent_runtime/messaging/serve_lane.py::start_messaging_bridge`, started by
 `queued_turns.start_serve_work_engine` after the scheduler, on the same executor): a platform runs while the

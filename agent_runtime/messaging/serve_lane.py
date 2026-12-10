@@ -43,6 +43,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
+from hashlib import sha256
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -50,6 +51,7 @@ from ..harness_settings import harness_setting
 from ..work_store.receipts import emit
 from . import credentials
 from .models import MessagingRefused, Platform, Reason
+from .status_feed import LaneMark, Sink, StatusFeed, lane_wire
 from .transport import Transport, Update
 from .upstream_adapter_transport import INTAKE_GATED, has_own_intake_gate
 
@@ -62,6 +64,7 @@ __all__ = [
     "LaneState",
     "MessagingLane",
     "current",
+    "lane_snapshot",
     "lane_state",
     "poke",
     "start_messaging_bridge",
@@ -180,6 +183,7 @@ TRANSPORTS: dict[Platform, Callable[[str, Callable[[], Any]], Transport]] = {Pla
 @dataclass
 class _Running:
     bridge: Any
+    token_fingerprint: bytes
     polling: bool = True
 
 
@@ -193,7 +197,7 @@ class MessagingLane:
         self._lock = threading.RLock()
         self._wake = threading.Event()
         self._running: dict[Platform, _Running] = {}
-        self._states: dict[Platform, tuple[LaneState, LaneReason | None]] = {}
+        self.status_feed = StatusFeed(self._connected)
         self.thread: threading.Thread | None = None
 
     # ── what the serve says ──
@@ -205,21 +209,28 @@ class MessagingLane:
         stop = getattr(self.session, "liveness_stop", None)
         return stop is not None and stop.is_set()
 
-    def _wanted(self, platform: Platform) -> LaneReason | None:
-        """None when the platform should run; else why not."""
+    def _connected(self, key: str, sink: Sink) -> bool:
+        # The existing serve teardown removes the same cached sink whose emit the
+        # dispatcher handed the RPC. Sweep it even during a tick with no state change.
+        sinks = getattr(self.session, "connection_sinks", None)
+        if sinks is None:
+            return True
+        with self.session.connection_sinks_lock:
+            cached = sinks.get(key)
+            return cached is not None and getattr(sink, "__self__", None) is cached
+
+    def _desired(self, platform: Platform) -> str | LaneReason:
+        """The effective token when the platform should run; else why not."""
         if self._draining():
             return LaneReason.DRAINING
         if harness_setting("messaging_enabled", False) is not True:
             return LaneReason.DISABLED
-        if credentials.bot_token(platform) is None:
-            return LaneReason.CREDENTIAL_ABSENT
-        return None
+        return credentials.bot_token(platform) or LaneReason.CREDENTIAL_ABSENT
 
     def _set(self, platform: Platform, state: LaneState, reason: LaneReason | None = None) -> None:
-        if self._states.get(platform) != (state, reason):
-            self._states[platform] = (state, reason)
-            emit("messaging.lane", platform=platform.value, state=state.value,
-                 reason=None if reason is None else reason.value)
+        mark = (state.value, None if reason is None else reason.value)
+        if self.status_feed.record(platform, mark):
+            emit("messaging.lane", platform=platform.value, **lane_wire(mark))
 
     # ── one reconcile ──
 
@@ -230,41 +241,43 @@ class MessagingLane:
                     self._reconcile(platform)
                 except Exception:
                     logger.warning("messaging lane tick failed for %s", platform.value, exc_info=True)
+        self.status_feed.flush()
 
     def _reconcile(self, platform: Platform) -> None:
         running = self._running.get(platform)
-        why_not = self._wanted(platform)
-        if why_not is LaneReason.DRAINING:
+        desired = self._desired(platform)
+        if desired is LaneReason.DRAINING:
             if running is not None and running.polling:
                 running.polling = False
                 running.bridge.transport.stop()
             self._set(platform, LaneState.DRAINING, LaneReason.DRAINING)
-        elif why_not is not None:
+        elif isinstance(desired, LaneReason):
             if running is not None:
                 self._stop(platform)
-            self._set(platform, LaneState.OFF, why_not)
-        elif running is None:
-            self._start(platform)
-        elif running.bridge.approvals is not None:
-            # A launcher ``/new`` moves an instance's chat root without a platform message; the next tick
-            # re-points the approval notifiers at the CURRENT roots.
-            running.bridge.approvals.refresh()
+            self._set(platform, LaneState.OFF, desired)
+        else:
+            fingerprint = sha256(desired.encode()).digest()
+            if running is None or running.token_fingerprint != fingerprint:
+                self._stop(platform)
+                self._start(platform, desired, fingerprint)
+            elif running.bridge.approvals is not None:
+                # A launcher /new can move a chat root without a platform message.
+                running.bridge.approvals.refresh()
 
-    def _start(self, platform: Platform) -> None:
+    def _start(self, platform: Platform, token: str, fingerprint: bytes) -> None:
         from .approvals import ApprovalCards
         from .bridge import MessagingBridge
 
         from ..work_store.engine import home_scope
 
-        token = credentials.bot_token(platform)
         executor = self.session.work_executor
         try:
             if not has_own_intake_gate(INTAKE_GATED.get(platform.value)):
                 raise RuntimeError(f"no intake gate for upstream's {platform.value} adapter")
-            transport = TRANSPORTS[platform](token or "", lambda: home_scope(self.home))
+            transport = TRANSPORTS[platform](token, lambda: home_scope(self.home))
             approvals = ApprovalCards(transport, executor, platform=platform)
             bridge = MessagingBridge(transport, executor, platform=platform, approvals=approvals)
-            running = _Running(bridge)
+            running = _Running(bridge, fingerprint)
             bridge.start(lambda update: self._inbound(running, update))
         except Exception as exc:
             logger.warning("messaging bridge for %s did not start: %s", platform.value, type(exc).__name__)
@@ -315,11 +328,10 @@ class MessagingLane:
             for platform in list(self._running):
                 self._stop(platform)
                 self._set(platform, LaneState.OFF, LaneReason.NOT_SERVING)
+        self.status_feed.flush()
 
     def state(self) -> dict[str, dict[str, str | None]]:
-        # A copy, not the lock: a drain's transport stop may hold the lock for a whole long poll.
-        return {p.value: {"state": s.value, "reason": None if r is None else r.value}
-                for p, (s, r) in dict(self._states).items()}
+        return {platform.value: lane_wire(mark) for platform, mark in self.status_feed.states().items()}
 
 
 _current: MessagingLane | None = None
@@ -346,8 +358,13 @@ def poke() -> None:
         lane.poke()
 
 
-def lane_state(platform: Platform) -> dict[str, str | None]:
-    """``{state, reason}`` of one platform on this process's serve; ``off`` / ``not_serving`` without one."""
+def lane_snapshot() -> dict[Platform, LaneMark]:
     lane = _current
-    default = {"state": LaneState.OFF.value, "reason": LaneReason.NOT_SERVING.value}
-    return default if lane is None else lane.state().get(platform.value, default)
+    return {} if lane is None else lane.status_feed.states()
+
+
+def lane_state(platform: Platform, marks: dict[Platform, LaneMark] | None = None) -> dict[str, str | None]:
+    """``{state, reason}`` of one platform on this process's serve; ``off`` / ``not_serving`` without one."""
+    if marks is None:
+        marks = lane_snapshot()
+    return lane_wire(marks.get(platform, (LaneState.OFF.value, LaneReason.NOT_SERVING.value)))

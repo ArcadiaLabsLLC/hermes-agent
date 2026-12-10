@@ -25,7 +25,9 @@ def _call(method, params=None, caller=STDIO_OWNER):
 def test_the_manifest_carries_the_ops_table_and_its_tiers():
     tiers = {name: tier for name, tier in serve_rpc.manifest()["tiers"].items() if name.startswith(rpc.METHOD_PREFIX)}
     assert tiers == rpc.TIERS
-    assert [name for name, tier in tiers.items() if tier == TIER_READ] == ["runtime.messaging.status"]
+    assert [name for name, tier in tiers.items() if tier == TIER_READ] == [
+        "runtime.messaging.status", "runtime.messaging.status.subscribe", "runtime.messaging.status.unsubscribe",
+    ]
 
 
 def test_credential_verbs_are_local_console_only():
@@ -71,6 +73,13 @@ def test_status_reports_off_by_default(monkeypatch):
     assert result == {"enabled": False, "default_persona": None,
                       "platforms": {"telegram": {"credential": "absent", "bindings": 0, "operators": 0,
                                                  "lane": {"state": "off", "reason": "not_serving"}}}}
+
+
+def test_a_socketless_caller_can_read_but_cannot_subscribe():
+    reply = _call("runtime.messaging.status.subscribe")
+    assert reply["error"]["data"] == {"reason": "no_push_channel"}
+    assert "subscribed" not in _call("runtime.messaging.status")["result"]
+    assert _call("runtime.messaging.status.unsubscribe")["result"] == {"subscribed": False}
 
 
 def test_the_settings_are_declared_off_and_no_bundle_turns_them_on():

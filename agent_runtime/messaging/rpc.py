@@ -1,13 +1,11 @@
 """``runtime.messaging.*`` — the messaging stores' verbs (p10-messaging §3 M1).
 
-``status`` is ``read``; ``refused.recent`` (the last strangers the bridge dropped, for the console's
-"Allow") is ``console`` beside ``operator.list``, since both name platform users; every write is ``console`` — ``platform.enable|disable`` (M5) write the harness
-setting ``messaging_enabled`` and wake the running serve's lane (``serve_lane.poke``), which starts or
-stops polling within one tick; ``status`` reports each platform's ``lane`` state; ``credential.set|clear`` are also in
-``call_authorization.LOCAL_CONSOLE_METHODS`` — a bot token is written only from this machine's own
-console, never by a paired device. Each verb is one row of :data:`OPS`; the bridge (M3) calls the same
-service functions through :func:`execute`, so a platform-side ``/persona`` writes the binding the
-launcher's verb writes. Answered inline: every op is one small file read or write.
+``status`` and its subscription are ``read``. A subscription takes the same baseline and adds
+``subscribed: true``; later ``runtime.messaging.lane.changed`` notifications contain only the platform
+and its ``lane`` state. ``status.unsubscribe`` releases the caller's own feed. ``refused.recent`` is
+``console`` beside ``operator.list`` since both name platform users. Writes are ``console`` and
+``credential.set|clear`` also require the local console. Credential and platform writes wake the
+running serve's lane. The bridge calls the same store operations through :func:`execute`.
 
 The token never leaves: ``credential.set`` answers ``{"credential": "present"}``, ``status`` the same
 word, the receipts carry the platform alone, and a crash answers a fixed sentence, never ``str(exc)``.
@@ -23,13 +21,14 @@ from typing import Any
 
 from ..call_authorization import TIER_CONSOLE, TIER_READ
 from ..harness_settings import PLUGIN_ID, harness_setting
-from ..serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from ..serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
 from ..work_store.receipts import emit
-from . import credentials
+from . import credentials, serve_lane
 from .bindings import Binding, BindingStore, chat_key, field_text
 from .models import MessagingRefused, Platform, Reason, platform_of
 from .operators import Operator, OperatorStore
 from .refused import RefusedSenders
+from .status_feed import LaneMark
 
 __layer__ = "lanes"
 __all__ = ["METHOD_PREFIX", "OPS", "TIERS", "execute", "register", "status"]
@@ -61,7 +60,7 @@ def _optional_platform(params: Mapping[str, Any]) -> Platform | None:
     return platform_of(params["platform"]) if params.get("platform") else None
 
 
-def status(_params: Mapping[str, Any], _by: str) -> dict[str, Any]:
+def _status_settings() -> dict[str, Any]:
     bindings, operators = BindingStore().list(), OperatorStore().list()
     return {
         "enabled": harness_setting("messaging_enabled", False) is True,
@@ -69,7 +68,6 @@ def status(_params: Mapping[str, Any], _by: str) -> dict[str, Any]:
         "platforms": {
             platform.value: {
                 "credential": credentials.credential_state(platform),
-                "lane": _lane(platform),
                 "bindings": sum(1 for b in bindings if b.platform is platform),
                 "operators": sum(1 for o in operators if o.platform is platform),
             }
@@ -78,10 +76,38 @@ def status(_params: Mapping[str, Any], _by: str) -> dict[str, Any]:
     }
 
 
-def _lane(platform: Platform) -> dict[str, Any]:
-    from .serve_lane import lane_state
+def _add_lanes(result: dict[str, Any], marks: dict[Platform, LaneMark]) -> dict[str, Any]:
+    for platform in Platform:
+        result["platforms"][platform.value]["lane"] = serve_lane.lane_state(platform, marks)
+    return result
 
-    return lane_state(platform)
+
+def status(_params: Mapping[str, Any], _by: str) -> dict[str, Any]:
+    return _add_lanes(_status_settings(), serve_lane.lane_snapshot())
+
+
+def _subscribe_status(rid: Any, _params: dict, context: RpcContext | None = None) -> dict:
+    key = None if context is None else context.connection_key
+    sink = None if context is None else context.emit
+    if key is None or sink is None:
+        return err(rid, ERR_HANDLER_FAILED, "This connection cannot receive updates. Read runtime.messaging.status.",
+                   {"reason": "no_push_channel"})
+    lane = serve_lane.current()
+    if lane is None:
+        return err(rid, ERR_HANDLER_FAILED, "The messaging lane is unavailable.", {"reason": Reason.UNAVAILABLE.value})
+    baseline = _status_settings()
+    marks = lane.status_feed.subscribe(key, sink)
+    if marks is None:
+        return err(rid, ERR_HANDLER_FAILED, "A previous messaging update is still being sent. Retry this read.",
+                   {"reason": "subscription_busy"})
+    return ok(rid, _add_lanes(baseline, marks) | {"subscribed": True})
+
+
+def _unsubscribe_status(rid: Any, _params: dict, context: RpcContext | None = None) -> dict:
+    lane = serve_lane.current()
+    if lane is not None and context is not None and context.connection_key is not None:
+        lane.status_feed.unsubscribe(context.connection_key)
+    return ok(rid, {"subscribed": False})
 
 
 def _write_enabled(enabled: bool) -> None:
@@ -103,11 +129,9 @@ def _platform_switch(enabled: bool) -> Callable[[Mapping[str, Any], str], dict[s
     def switch(params: Mapping[str, Any], by: str) -> dict[str, Any]:
         platform = platform_of(params.get("platform") or Platform.TELEGRAM.value)
         _write_enabled(enabled)
-        from .serve_lane import poke
-
-        poke()
+        serve_lane.poke()
         emit("messaging.platform.enabled" if enabled else "messaging.platform.disabled", platform=platform.value, by=by)
-        return {"platform": platform.value, "enabled": enabled, "lane": _lane(platform)}
+        return {"platform": platform.value, "enabled": enabled, "lane": serve_lane.lane_state(platform)}
     return switch
 
 
@@ -170,6 +194,7 @@ def _refused_recent(params: Mapping[str, Any], _by: str) -> dict[str, Any]:
 def _credential_set(params: Mapping[str, Any], by: str) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
     credentials.set_token(platform, params.get("token"))
+    serve_lane.poke()
     emit("messaging.credential.set", platform=platform.value, by=by)
     return {"platform": platform.value, "credential": credentials.credential_state(platform)}
 
@@ -177,6 +202,7 @@ def _credential_set(params: Mapping[str, Any], by: str) -> dict[str, Any]:
 def _credential_clear(params: Mapping[str, Any], by: str) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
     cleared = credentials.clear_token(platform)
+    serve_lane.poke()
     emit("messaging.credential.cleared", platform=platform.value, cleared=cleared, by=by)
     return {"platform": platform.value, "cleared": cleared, "credential": credentials.credential_state(platform)}
 
@@ -197,7 +223,12 @@ OPS: dict[str, tuple[str, Callable[[Mapping[str, Any], str], dict[str, Any]]]] =
     "platform.disable": (TIER_CONSOLE, _platform_switch(False)),
 }
 
-TIERS: dict[str, str] = {METHOD_PREFIX + op: tier for op, (tier, _fn) in OPS.items()}
+# These two connection operations are RPC-only; the bridge has no push channel.
+_SUBSCRIPTION_OPS = {"status.subscribe": _subscribe_status, "status.unsubscribe": _unsubscribe_status}
+TIERS: dict[str, str] = (
+    {METHOD_PREFIX + op: tier for op, (tier, _fn) in OPS.items()}
+    | {METHOD_PREFIX + op: TIER_READ for op in _SUBSCRIPTION_OPS}
+)
 
 
 def execute(op: str, params: Mapping[str, Any] | None, *, by: str) -> dict[str, Any]:
@@ -229,3 +260,5 @@ def _handler(op: str):
 def register(method) -> None:
     for op, (tier, _fn) in OPS.items():
         method(METHOD_PREFIX + op, tier=tier)(_handler(op))
+    for op, handle in _SUBSCRIPTION_OPS.items():
+        method(METHOD_PREFIX + op, tier=TIER_READ)(handle)

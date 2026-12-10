@@ -9,6 +9,7 @@ real ``serve_loop`` in service mode (the harness of ``test_serve_service_mode.py
 from __future__ import annotations
 
 import threading
+from queue import Queue
 from types import SimpleNamespace
 
 import httpx
@@ -33,6 +34,7 @@ class FakeTransport:
     def __init__(self, token: str) -> None:
         if not token:
             raise ValueError("a bot token is required")
+        self.token = token
         self.on_update = None
         self.starts = 0
         self.stops = 0
@@ -235,3 +237,86 @@ def test_the_tick_follows_a_root_the_launcher_moved(built):
         assert "persona_chat_root_before" not in approval_notifiers
     finally:
         lane.close()
+
+
+def test_credential_changes_reconcile_and_publish_without_waiting_for_the_tick(built):
+    """Killing mutations: omit either credential poke, or keep a poller on the replaced token."""
+    from agent_runtime.serve_rpc import handle_request
+    from agent_runtime.serve_rpc.protocol import RpcContext
+
+    _enable()
+    session = _session()
+    lane = start_messaging_bridge(session, tick_seconds=60.0)
+    notices = Queue()
+    try:
+        lane.poke()
+        wait_until(lambda: lane.state().get("telegram"), what="enabled lane has reconciled")
+        context = RpcContext(connection_key="console", emit=notices.put)
+
+        def call(verb, **params):
+            return handle_request({"jsonrpc": "2.0", "method": f"runtime.messaging.{verb}",
+                                   "id": verb, "params": params}, context)["result"]
+
+        initial = call("status")
+        assert call("status.subscribe") == initial | {"subscribed": True}
+        assert initial["platforms"]["telegram"]["lane"] == {"state": "off", "reason": "credential_absent"}
+        assert call("credential.set", platform="telegram", token=TOKEN)["credential"] == "present"
+        assert notices.get(timeout=5) == {"jsonrpc": "2.0", "method": "runtime.messaging.lane.changed",
+                                         "params": {"platform": "telegram", "lane": {"state": "running", "reason": None}}}
+        [first] = built
+        assert first.polling
+
+        replacement = "123456789:AAFakeReplacementTokenOnly_abcdefghijk"
+        call("credential.set", platform="telegram", token=replacement)
+        wait_until(lambda: len(built) == 2 and built[1].polling, timeout=5, what="the replacement starts")
+        assert not first.polling and built[1].token == replacement
+        call("credential.set", platform="telegram", token=replacement)
+        lane.tick()
+        assert len(built) == 2 and built[1].polling
+        assert notices.empty()
+
+        call("credential.clear", platform="telegram")
+        assert notices.get(timeout=5)["params"] == {
+            "platform": "telegram", "lane": {"state": "off", "reason": "credential_absent"},
+        }
+        assert not built[1].polling
+        assert call("status.unsubscribe") == {"subscribed": False}
+    finally:
+        session.liveness_stop.set()
+        lane.poke()
+        lane.thread.join(5)
+        assert not lane.thread.is_alive()
+
+
+def test_a_connected_socket_receives_the_lane_when_the_bot_finishes_starting(built):
+    """The messaging setup's own serve RPCs deliver the post-enable state to their actual socket."""
+    from tests.agent_runtime.test_serve_service_mode import _client, _serve
+
+    with _serve(service=True) as handle, _client(handle) as (connection, hello):
+        assert hello["event"] == "hello_ok"
+        lane = serve_lane.current()
+        assert lane is not None
+
+        def read(wanted):
+            for _ in range(30):
+                frame = connection.read_frame()
+                if frame is None:
+                    break
+                if wanted(frame):
+                    return frame
+            pytest.fail("the serve did not send the expected RPC frame")
+
+        def call(verb, **params):
+            connection.send({"jsonrpc": "2.0", "id": verb, "method": f"runtime.messaging.{verb}",
+                             "params": params})
+            return read(lambda frame: frame.get("id") == verb)["result"]
+
+        assert call("credential.set", platform="telegram", token=TOKEN)["credential"] == "present"
+        wait_until(lambda: lane.state().get("telegram"), timeout=10, what="the disabled lane's first tick")
+        assert call("status.subscribe") == call("status") | {"subscribed": True}
+        connection.send({"jsonrpc": "2.0", "id": "enable", "method": "runtime.messaging.platform.enable",
+                         "params": {"platform": "telegram"}})
+        changed = read(lambda frame: frame.get("method") == "runtime.messaging.lane.changed")
+        assert changed["params"] == {"platform": "telegram", "lane": {"state": "running", "reason": None}}
+        assert built and built[0].polling
+        assert call("status.unsubscribe") == {"subscribed": False}

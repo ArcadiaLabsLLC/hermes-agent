@@ -11,6 +11,7 @@ bindings (stores): ``Binding`` / ``BindingStore`` — a platform chat POINTS AT 
 operators (stores): ``Operator`` / ``OperatorStore`` — who may talk; fail closed;
 credentials (stores): ``bot_token`` / ``set_token`` / ``clear_token`` — the bot token behind the host-store seam;
 rpc (lanes): ``runtime.messaging.status|binding.*|operator.*|credential.*``;
+status_feed (lanes): the lane baseline plus connection-scoped notifications of settled changes;
 transport (models): ``Transport`` — the protocol the bridge and approval cards talk to, and its values;
 upstream_adapter_transport (lanes): ``TelegramUpstreamAdapterTransport`` — upstream's adapter behind ``Transport``,
 the fork's sender gate at its intake;
