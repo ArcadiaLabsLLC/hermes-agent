@@ -19,7 +19,7 @@ differs here, each rule with the incident that bought it.
 ## 1. Cut lanes thick, by domain
 
 One Opus lane per DOMAIN (a plan section, a queue heading, a set of files that move together), never
-one lane per queue row (since 2026-11-09 a task may run several lanes at once, one per set of its rows that touches different files — never one per row; `EterniaLauncher/docs/agent_context/WORK_TRACKING.md`, "A task runs several lanes at once…"). The 2026-10-16 queue sweep cut twelve thin lanes; with a peer session's lanes
+one lane per queue row (since 2026-12-09 one lane per task, with helper agents; `EterniaLauncher/docs/agent_context/ORCHESTRATION.md`, "One lane per task, with helper agents"). The 2026-10-16 queue sweep cut twelve thin lanes; with a peer session's lanes
 the box sat at 100% CPU over 16 cores and ~100 python processes, and four red-triage lanes had to be
 stopped because nothing they measured could be trusted. Thick lanes mean fewer worktrees, fewer setups,
 one owner who can tell load from a real red across a whole domain.
@@ -169,11 +169,7 @@ A RESUME line in session memory after every report (branch tips, what is merged,
 lane's report lives only in its notification — copy what matters the moment it arrives, and file its
 rows on arrival, by surface ([[TODO]]).
 
-Rows filed during a wave are reviewed in rolling batches (a lane lands and a few rows wait, or about a
-dozen gather): read each batch in one pass against the rows earlier batches passed, merge duplicates,
-order the ones that depend on each other, and dispatch the passed set as sub-wave `<wave>.<n>`; no row
-skips a batch except a defect in a lane's own just-built work (owner 2026-11-13/14; the rule is
-`EterniaLauncher/docs/agent_context/WORK_TRACKING.md`, "Rows filed during a wave…"); a brief names rows by ID and never paraphrases
+Rows filed during a wave are reviewed in batches during it, and a running task's own new rows wait for one churn review once its original rows are done (rules: `EterniaLauncher/docs/agent_context/ORCHESTRATION.md`, "Review batches"; `EterniaLauncher/docs/development/CAPABILITY_EXTRACTION_AND_PAGE_PULL_RUNBOOK.md`, "Rows found during a task wait at the bottom for one churn review"); a brief names rows by ID and never paraphrases
 one (where it, or a question to the owner, must say what a row is, paste the row's line). A task's
 follow-ups are rows under its follow-up task from the minute they arrive: before the task's last close
 read them once together, merge and cross-cite, and check none is a defect in what the task built
