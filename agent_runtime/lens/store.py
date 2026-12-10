@@ -60,6 +60,10 @@ once by every transaction that changes the store (:meth:`LensStore._db`, the sin
 :func:`revision.bump_store_revision` for a writer on its own connection; :func:`revision.bump_lens_revision`
 for the recipe shelf's documents). Each event above, ``lens.recipe.changed`` and every ``runtime.lens.*``
 answer carry it as ``store_revision``: 0 new messages, one integer on the ones already sent.
+
+Push: each event above also calls ``changes.lens_changed``, which ``lens_push`` turns into one
+``runtime.lens.changed {store_revision, kind, monitor_id}`` notice to the connections that called
+``runtime.lens.subscribe`` (RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME).
 """
 
 from __future__ import annotations
@@ -293,10 +297,14 @@ class LensStore:
         from ..events import EventLog
         from ..store_events import emit_store_event
 
+        from .changes import lens_changed
+
         if self._event_log is None:
             self._event_log = EventLog()
-        emit_store_event(self._event_log, event_type, payload | {"store_revision": self.store_revision()},
-                         domain="lens")
+        revision = self.store_revision()
+        emit_store_event(self._event_log, event_type, payload | {"store_revision": revision}, domain="lens")
+        # The push to subscribed connections (``runtime.lens.changed``): ids and the revision, no Lens data.
+        lens_changed(event_type.split(".")[1], revision, payload.get("monitor_id"))
 
     def exists(self) -> bool:
         return self.path.is_file()

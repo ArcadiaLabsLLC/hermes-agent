@@ -17,6 +17,9 @@ Two feeds ride it:
   ``discussions.service.DiscussionService``.
 * :data:`PERSONA_INSTANCE_SUBSCRIPTIONS` — ``runtime.persona.instance.changed`` (row
   RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE).
+* :data:`LENS_SUBSCRIPTIONS` — ``runtime.lens.changed`` (row
+  RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME), published by ``lens_push``. The Lens is
+  one store, so every subscription watches the one key :data:`LENS_WATCH_KEY`.
 """
 
 from __future__ import annotations
@@ -30,6 +33,9 @@ __all__ = [
     "CHAT_APPROVAL_SUBSCRIPTIONS",
     "DISCUSSION_CHANGED_METHOD",
     "DISCUSSION_SUBSCRIPTIONS",
+    "LENS_CHANGED_METHOD",
+    "LENS_SUBSCRIPTIONS",
+    "LENS_WATCH_KEY",
     "PERSONA_INSTANCE_CHANGED_METHOD",
     "PERSONA_INSTANCE_SUBSCRIPTIONS",
     "WorkspaceSubscriptions",
@@ -38,6 +44,8 @@ __all__ = [
 
 DISCUSSION_CHANGED_METHOD = "runtime.discussion.changed"
 PERSONA_INSTANCE_CHANGED_METHOD = "runtime.persona.instance.changed"
+LENS_CHANGED_METHOD = "runtime.lens.changed"
+LENS_WATCH_KEY = "lens"
 
 #: A subscription's own test of one change's facts (e.g. a run's account scope); ``None`` takes all.
 Accepts = Callable[[Mapping[str, Any]], bool]
@@ -121,7 +129,8 @@ class WorkspaceSubscriptions:
 DISCUSSION_SUBSCRIPTIONS = WorkspaceSubscriptions(DISCUSSION_CHANGED_METHOD)
 PERSONA_INSTANCE_SUBSCRIPTIONS = WorkspaceSubscriptions(PERSONA_INSTANCE_CHANGED_METHOD)
 CHAT_APPROVAL_SUBSCRIPTIONS = WorkspaceSubscriptions("runtime.operator.conversation.approvals.changed")
-_ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS)
+LENS_SUBSCRIPTIONS = WorkspaceSubscriptions(LENS_CHANGED_METHOD)
+_ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS)
 
 
 def release_all(key: Any) -> None:

@@ -60,6 +60,11 @@ episode.close          {episode_id, workspace_id?} -> {closed: [Episode]} (ONE o
                        for one already closed or resolved, ``episode_not_orphaned`` for one
                        its monitor still observes, ``episode_contended``)
 fold                   {workspace_id?} -> the Mission Control fold (``lens.snapshot_fold``)
+subscribe              {watch?: bool (default true)} -> {subscribed, store_revision}; while subscribed the
+                       connection gets ``runtime.lens.changed {store_revision, kind: monitor|episode|
+                       receipt, monitor_id}`` once per Lens transition (``lens_push``), no Lens data:
+                       re-read ``fold``. ``watch: false`` stops it; a caller with no push channel is
+                       refused ``no_push_channel``
 credential.set         {ref, scheme, secret, username?, monitor_id?, revision?: sealed|draft} ->
                        {ref, set, rotated_at, host}
                        (write-only: no verb returns a credential value. Saved for the ONE address
@@ -425,6 +430,29 @@ def _runtime_lens_fold(rid: Any, params: dict, context: RpcContext | None = None
     from agent_runtime.lens.store_scope import workspace_param
 
     return _lens_call(rid, lambda: lens_fold(workspace_id=workspace_param(params)))
+
+
+@method("runtime.lens.subscribe", tier=TIER_CONSOLE)
+def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Watch the Lens: ``runtime.lens.changed`` per transition, so Eternia re-reads ``fold`` without the frame."""
+
+    import agent_runtime.lens_push  # registers the push on the store's listener list
+    from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
+    from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, LENS_WATCH_KEY
+
+    params = params or {}
+    watching = params.get("watch", True)
+    if set(params) - {"watch"} or type(watching) is not bool:
+        return err(rid, ERR_INVALID_PARAMS, "runtime.lens.subscribe takes only watch (a boolean).",
+                   {"reason": "invalid_params"})
+    key = context.connection_key if context is not None else None
+    if not watching:
+        LENS_SUBSCRIPTIONS.unwatch(key, LENS_WATCH_KEY)
+        return _lens_call(rid, lambda: {"subscribed": False})
+    if context is None or not LENS_SUBSCRIPTIONS.register(key, context.emit, LENS_WATCH_KEY):
+        return err(rid, ERR_HANDLER_FAILED, "runtime.lens.subscribe needs a connection that can be pushed to; "
+                   "read runtime.lens.fold instead.", {"reason": "no_push_channel"})
+    return _lens_call(rid, lambda: {"subscribed": True})
 
 
 @method("runtime.lens.credential.set", tier=TIER_CONSOLE)
