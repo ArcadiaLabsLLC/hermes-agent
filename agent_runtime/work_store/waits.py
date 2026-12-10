@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 
 from agent_runtime.work_store.grammar import WAIT_EVENTS, WAITS_PREFIX, Row, Status, WaitTarget, parse_waits
+from agent_runtime.work_store.queue_notes import note_label
 from agent_runtime.work_store.wake import blockers_of
 
 __layer__ = "policy"
@@ -86,5 +87,5 @@ def listing_line(brain: str, row: Row, closed_id: str, closed_brain: str) -> str
     status = row.status.value if row.status else "live"
     keep = ("an owner deferral stays the owner's, never re-statused by a tool" if row.status is Status.DEFERRED
             else "re-status it by hand")
-    return (f"waited on it: `{row.ref.id}` ({status}, {brain} / {row.ref.note.rsplit('/', 1)[-1] or '?'}): `{closed_id}` "
+    return (f"waited on it: `{row.ref.id}` ({status}, {brain} / {note_label(row.ref.note) or '?'}): `{closed_id}` "
             f"({closed_brain}) is closed — for review; {keep}")

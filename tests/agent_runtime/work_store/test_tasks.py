@@ -152,12 +152,24 @@ def test_sibling_rows_reads_both_brains_beside_a_worktree_and_origin_main_when_i
     note = workspace / tasks.SIBLING_QUEUE_DIRS["launcher"] / "q.md"
     note.write_text(note.read_text(encoding="utf-8") + "- **`L-NEW` — New** · group: launcher · READY 2026-11-09\n",
                     encoding="utf-8")
-    _git(launcher, "commit", "-q", "-am", "two")
+    def write_subtask(relative: str, row_id: str) -> None:
+        path = note.parent / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(head + f"- **`{row_id}` — A subtask** · group: launcher · READY 2026-11-09\n", encoding="utf-8")
+
+    for path, row_id in [("alpha/task.md", "L-ALPHA"), ("beta/task.md", "L-BETA"), ("beta/month.MD", "L-UPPER"),
+                         ("alpha/deeper/no.md", "L-DEEP"), (".hidden/no.md", "L-HIDDEN")]:
+        write_subtask(path, row_id)
+    _git(launcher, "add", ".")
+    _git(launcher, "commit", "-q", "-m", "two")
     _git(launcher, "update-ref", "refs/remotes/origin/main", "HEAD")
     _git(launcher, "reset", "-q", "--hard", "HEAD~1")
+    write_subtask("alpha/local.md", "L-LOCAL")
     found = tasks.sibling_rows(lane, environ={})
     assert tasks.siblings_visible(found)
-    assert sorted(r.ref.id for r in found["launcher"]) == ["L-NEW", "LAUNCHER-T"]
+    assert {r.ref.id: r.ref.note for r in found["launcher"]} == {
+        "L-NEW": "q.md", "LAUNCHER-T": "q.md", "L-LOCAL": "alpha/local.md",
+        "L-ALPHA": "alpha/task.md", "L-BETA": "beta/task.md", "L-UPPER": "beta/month.MD"}
     assert [r.task for r in found["backend"]] == ["backend"]
     assert tasks.sibling_rows(tmp_path / "lanes" / "nowhere", environ={}) == {}
 

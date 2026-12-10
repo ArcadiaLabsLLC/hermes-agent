@@ -51,8 +51,9 @@ from .board import Board, board_rows, ids_in_brain, notes
 from .checked_out import advance
 from .close_step import brain_of_folder, brain_siblings, close_and_step
 from .default_brain import IDENTITY_PAIRS
-from .grammar import Op, Row, RowRef, apply as apply_line, find, local_day, parse_note, row_defects
+from .grammar import Op, Row, RowRef, apply as apply_line, find, is_queue, local_day, parse_note, row_defects
 from .models import OPERATOR
+from .queue_notes import is_note_file
 from .reasons import Reason, WorkRefused
 from .tasks import BRAIN_QUEUE_DIRS, sibling_rows, write_task_defects
 from .wake import OWN_BRAIN
@@ -553,9 +554,12 @@ class Writer:
 
     def _note_rows(self, ref: RowRef) -> tuple[Path, str, list[Row]]:
         path = self.worktree / ref.note
-        if not path.is_file():
+        queue = self.worktree / self.board.brain_dir
+        if not is_note_file(queue, path):
             raise WorkRefused(Reason.NOTE_MISSING, ref.note)
         text = path.read_bytes().decode("utf-8")
+        if not is_queue(text):
+            raise WorkRefused(Reason.NOTE_MISSING, ref.note)
         rows = parse_note(text, slot=ref.slot, note=ref.note)
         bad = next((row for row in rows if row.defects), None)
         if bad is not None:
@@ -594,9 +598,10 @@ class Writer:
         """``payload.row`` (one line) or ``payload.rows`` (several, one commit) under the note's end."""
 
         lines = [str(line) for line in op.payload.get("rows") or [op.payload.get("row") or ""] if line]
-        written = self._write_files(op.payload.get("files") or {}) + self._append_files(op.payload.get("appends") or {})
+        files = op.payload.get("files") or {}
+        appends = op.payload.get("appends") or {}
         if not lines:
-            return written
+            return self._write_files(files) + self._append_files(appends)
         defects = [d for line in lines for d in row_defects(line)]
         if defects or not any(f"`{op.ref.id}` — " in line for line in lines):
             raise WorkRefused(Reason.GRAMMAR_INVALID, "; ".join(defects) or "payload rows do not carry ref.id")
@@ -606,6 +611,7 @@ class Writer:
             {i for i in new_ids if new_ids.count(i) > 1})
         if clash:
             raise WorkRefused(Reason.ID_EXISTS, ",".join(sorted(clash)))
+        written = self._write_files(files) + self._append_files(appends)
         body = "".join(line + "\n" for line in lines)
         _write_atomic(path, text + ("" if text.endswith("\n") or not text else "\n") + body)
         return [op.ref.note, *written]
@@ -674,7 +680,7 @@ class Writer:
         texts = {note: note.read_bytes().decode("utf-8") for note in notes(board)}
         texts[path] = text
         found, visible, own = self._siblings()
-        done = close_and_step(self.worktree, path, texts, op.ref.id, op.who, dict(op.payload), found,
+        done = close_and_step(self.worktree / board.brain_dir, path, texts, op.ref.id, op.who, dict(op.payload), found,
                               today=local_day(self._now(), self._zone), visible=visible, own=own)
         changed: list[str] = []
         # The archives first: a failed write must never lose a row.

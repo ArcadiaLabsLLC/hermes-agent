@@ -367,6 +367,10 @@ def test_archive_note_for_names_the_month_file() -> None:
         "Harness_Brain/80 — Archive/Queues/runtime-queue-2026-11.md")
     assert grammar.archive_note_for("Work_Brain/20 — Active Initiatives/work-queue.md", "2026-12-01") == (
         "Work_Brain/80 — Archive/Queues/work-queue-2026-12.md")
+    assert grammar.archive_note_for("Work_Brain/20 — Active Initiatives/alpha/task.md", "2026-12-01") == (
+        "Work_Brain/80 — Archive/Queues/alpha/task-2026-12.md")
+    assert grammar.archive_note_for("Notes/todo/beta/task.MD", "2026-12-01", queue_dir="Notes/todo") == (
+        "Notes/80 — Archive/Queues/beta/task-2026-12.md")
 
 
 def test_a_claim_account_with_a_space_still_names_its_machine() -> None:

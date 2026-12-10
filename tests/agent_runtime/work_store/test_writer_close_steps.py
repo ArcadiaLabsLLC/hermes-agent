@@ -204,7 +204,7 @@ def _launcher_close(tmp_path: Path, rows: str, siblings: dict, visible: bool):
     note = tmp_path / LAUNCHER_NOTE
     note.parent.mkdir(parents=True)
     texts = {note: HEAD + rows}
-    return close_and_step(tmp_path, note, texts, "RT-A", "operator",
+    return close_and_step(note.parent, note, texts, "RT-A", "operator",
                           {"outcome": "CLOSED", "words": "done", "result": ""}, siblings, today="2026-11-19",
                           visible=visible, own="launcher")
 

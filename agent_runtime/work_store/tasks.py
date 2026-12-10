@@ -21,6 +21,7 @@ from pathlib import Path
 from ..host_tools import git_command
 from .grammar import (ARCHIVE_DIR, OWNER_DECISION, STARTABLE, Row, Status, asks_owner, blocked_reason, is_queue,
                       is_queue_archive, parse_note)
+from .queue_notes import is_note_name, note_paths
 
 __layer__ = "policy"
 
@@ -252,11 +253,16 @@ def _origin_texts(repo: Path, queue_dir: str) -> dict[str, str] | None:
         return None
     if _git(repo, "merge-base", "--is-ancestor", "origin/main", "HEAD").returncode == 0:
         return None  # HEAD is ahead: the working tree is the newer
-    listing = _git(repo, "ls-tree", "-z", "--name-only", "origin/main", "--", f"{queue_dir}/")
+    listing = _git(repo, "ls-tree", "-rz", "origin/main", "--", f"{queue_dir}/")
     if listing.returncode:
         return None
-    paths = [p for p in listing.stdout.split("\0") if p.endswith(".md")]
-    return {path.rsplit("/", 1)[-1]: text for path, text in _origin_blobs(repo, paths).items()}
+    prefix = f"{queue_dir}/"
+    paths = []
+    for record in listing.stdout.split("\0"):
+        meta, _, path = record.partition("\t")
+        if meta.startswith("100") and path.startswith(prefix) and is_note_name(path[len(prefix):]):
+            paths.append(path)
+    return {path[len(prefix):]: text for path, text in _origin_blobs(repo, paths).items()}
 
 
 #: A found object's ``git cat-file --batch`` header: ``<sha> <type> <size>``.
@@ -309,7 +315,8 @@ def sibling_rows(repo: Path, environ: Mapping[str, str] | None = None, *,
             if brain in found or not directory.is_dir():
                 continue
             checkout = root / relative.split("/", 1)[0]
-            working = {path.name: path.read_text(encoding="utf-8") for path in sorted(directory.glob("*.md"))}
+            working = {path.relative_to(directory).as_posix(): path.read_text(encoding="utf-8")
+                       for path in note_paths(directory)}
             rows = _queue_rows(working, brain)
             remote = _origin_texts(checkout, relative.split("/", 1)[1])
             if remote is not None:
@@ -338,8 +345,8 @@ def archived_rows(brain_queue_dir: Path) -> list[Row]:
     """Every row of the ``type: queue-archive`` notes beside ``brain_queue_dir`` (``<brain>/80 — Archive/Queues``)."""
 
     archive = brain_queue_dir.parent / ARCHIVE_DIR
-    return [row for path in sorted(archive.glob("*.md")) if is_queue_archive(text := path.read_text(encoding="utf-8"))
-            for row in parse_note(text, slot="", note=path.name, archived=True)] if archive.is_dir() else []
+    return [row for path in note_paths(archive) if is_queue_archive(text := path.read_text(encoding="utf-8"))
+            for row in parse_note(text, slot="", note=path.relative_to(archive).as_posix(), archived=True)]
 
 
 # ── the doors (RT-QUEUE-TASKS-DOORS; launcher ``tool/queue/queue_wake.dart`` at 41b1ed9d4f) ──────────

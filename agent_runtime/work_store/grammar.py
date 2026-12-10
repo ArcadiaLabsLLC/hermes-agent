@@ -13,7 +13,7 @@ outside code spans. :func:`apply` is the pure one-line edit every write-back is 
 
 Closed rows are ARCHIVED, not deleted (RT-QUEUE-ARCHIVE-GRAMMAR; launcher plan
 ``EterniaLauncher/docs/mission_control/subsystems/QUEUE_CLOSED_ROW_ARCHIVE_2026-11-02.md`` D1–D3): a
-``type: queue-archive`` note (:func:`is_queue_archive`) under ``<brain>/80 — Archive/Queues/<queue stem>-<YYYY-MM>.md``
+``type: queue-archive`` note (:func:`is_queue_archive`) under ``<brain>/80 — Archive/Queues/[<domain>/]<queue stem>-<YYYY-MM>.md``
 holds rows whose status was replaced by ONE outcome segment — ``DONE <date> <commit>``,
 ``REFUTED <date> <commit>`` (``<commit>`` 7–40 lowercase hex, or ``here``) or ``CLOSED <date>: owner — <words>``
 — with optional ``result: <line>`` (≤ 300) and ``review: <words>`` records after it. ``Op.CLOSE`` renders
@@ -29,9 +29,11 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, tzinfo
 from enum import StrEnum
+from pathlib import PurePosixPath
 from typing import Any
 
 from .models import PERSONA_PREFIX, Domain
+from .queue_notes import queue_dir_of
 from .reasons import Reason, WorkRefused
 
 __layer__ = "policy"
@@ -661,13 +663,15 @@ def is_queue_archive(text: str) -> bool:
     return _note_type(text) == "queue-archive"
 
 
-def archive_note_for(note: str, date: str) -> str:
+def archive_note_for(note: str, date: str, *, queue_dir: str | None = None) -> str:
     """The month file a row of queue ``note`` (repo-relative, posix) closed on ``date`` is archived in:
-    ``<parent of the queue dir>/80 — Archive/Queues/<note stem>-<YYYY-MM>.md`` (plan D1)."""
+    ``<parent of the queue dir>/80 — Archive/Queues/[<domain>/]<note stem>-<YYYY-MM>.md``.
+    Pass the pinned queue directory when its name differs from the conventional layout."""
 
-    parts = note.split("/")
-    stem = parts[-1].removesuffix(".md")
-    return "/".join([*parts[:-2], ARCHIVE_DIR, f"{stem}-{date[:7]}.md"])
+    source = PurePosixPath(note)
+    live = PurePosixPath(queue_dir) if queue_dir is not None else queue_dir_of(source)
+    relative = source.relative_to(live)
+    return (live.parent / ARCHIVE_DIR / relative.with_name(f"{relative.stem}-{date[:7]}.md")).as_posix()
 
 
 def archive_note_text(queue: str, program: str | None, month: str) -> str:
