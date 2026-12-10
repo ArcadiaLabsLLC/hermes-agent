@@ -30,7 +30,9 @@ in its own worktree beside the slot's clone, as one persona turn there.
 
 Multi-device (§3.5): the machine that started a batch owns it (``owner_machine``); only it runs lanes,
 lands or approves (``not_owner_machine``); any machine may read it and ``stop`` (a release is a row op
-any writer replays). Receipts: ``batch.planned | started | lane_refused | waiting_box | lane_settled |
+any writer replays). ``land``, ``approve``, the abort and a lane's ``stop`` refuse through
+``machine.batch_refusal`` / ``lane_refusal``, and ``status`` shows the same answers as each batch's and lane's
+``offers``. Receipts: ``batch.planned | started | lane_refused | waiting_box | lane_settled |
 stop_requested | ready_to_land | landing | awaiting_approval | landing_red | landed | aborted``, beside
 the writer's ``work.row_*`` and the executor's ``work.exec_*``.
 """
@@ -56,8 +58,9 @@ from ..work_store.source import Claimant, WorkSource
 from .gate import is_green, require_green, slot_gate
 from .lane_git import slots_of
 from .machine import (
-    BATCH_MOVES, LANE_MOVES, Automation, Batch, BatchAction, BatchEvent, BatchState, LaneEvent, LaneRecord,
-    LIVE, LaneState, automation_allows, move, nothing_to_land, ready_to_land, startable,
+    BATCH_MOVES, LANE_MOVES, Automation, Batch, BatchAction, BatchEvent, BatchOffer, BatchState, LaneEvent,
+    LaneRecord, LIVE, LaneState, automation_allows, batch_refusal, lane_refusal, move, nothing_to_land, offer_wire,
+    owner_refusal, ready_to_land, startable,
 )
 from .manifest import (
     BATCH_SUBJECT, LANE_PREFIX, STOP_REQUESTED, ManifestStore, automation_of, brief_path, entry_line, find_batch,
@@ -292,6 +295,7 @@ class BatchDispatcher:
             wire = b.wire()
             for lane_wire, lane in zip((*wire["lanes"], wire["landing"]), (*b.lanes, b.landing), strict=True):
                 lane_wire["usage"] = lane_usage(lane.run_id, index, self._price)
+                lane_wire["offers"] = {"stop": offer_wire(lane_refusal(lane))}
                 # Manifest RUNNING means submitted, not executing. Only this
                 # machine's executor can confirm the exact native attempt.
                 lane_wire["execution"] = None
@@ -311,7 +315,8 @@ class BatchDispatcher:
             executions = {ref: row_execution(b, lane, lane_wire["execution"])
                           for lane, lane_wire in zip(b.lanes, wire["lanes"], strict=True)
                           for ref in _held_rows(lane, claimed=lambda r: r in rows and rows[r].taken is not None)}
-            return {**wire, "marks": {f"{r.slot}/{r.id}": marks(r) for lane in b.lanes
+            return {**wire, "offers": {offer.value: offer_wire(self._refusal(b, offer)) for offer in BatchOffer},
+                    "marks": {f"{r.slot}/{r.id}": marks(r) for lane in b.lanes
                                       for r in (lane.rows or lane.lane.rows)},
                     # MUTATION: answer every row "running" and test_the_status_names_each_claimed_rows_execution reddens.
                     "row_executions": {f"{r.slot}/{r.id}": fact for r, fact in executions.items()}}
@@ -331,7 +336,8 @@ class BatchDispatcher:
         if plan_id not in self.manifests.texts(workspace_id):
             self._open(workspace_id, plan_id, personas or {}, rows)
         batch = self.load(workspace_id, plan_id)
-        self._own(batch)
+        if (refused := owner_refusal(batch, self._machine())) is not None:
+            raise refused
         for record in batch.lanes:
             if record.state is LaneState.PLANNED:
                 self._claim(workspace_id, batch, record)
@@ -497,8 +503,14 @@ class BatchDispatcher:
 
         batch = self.load(workspace_id, batch_id)
         if lane_id is not None:
-            self._stop_lane(workspace_id, batch, batch.lane(lane_id))
+            record = batch.lane(lane_id)
+            # MUTATION: drop this check and test_each_verb_refuses_exactly_what_status_does_not_offer reddens
+            # (a second stop of a lane whose stop is asked runs again).
+            if (refused := lane_refusal(record)) is not None:
+                raise refused
+            self._stop_lane(workspace_id, batch, record)
             return self.advance(workspace_id, batch_id)  # the last lane's stop settles the batch
+        self._offered(batch, BatchOffer.ABORT)
         state = move(BATCH_MOVES, batch.state, BatchEvent.ABORT)
         for record in (*batch.lanes, batch.landing):
             if record.state not in _SETTLED and not (record.lane.kind is LaneKind.LANDING
@@ -540,10 +552,7 @@ class BatchDispatcher:
 
     def _land(self, workspace_id: str, batch_id: str, persona: str | None) -> Batch:
         batch = self.load(workspace_id, batch_id)
-        self._own(batch)
-        busy = self._landing_elsewhere(batch_id)
-        if busy is not None:
-            raise WorkRefused(Reason.LANDING_IN_PROGRESS, busy)
+        self._offered(batch, BatchOffer.LAND)
         state = move(BATCH_MOVES, batch.state, BatchEvent.LAND)
         who = persona or batch.landing.persona
         if not who:
@@ -557,9 +566,8 @@ class BatchDispatcher:
 
     def approve(self, workspace_id: str, batch_id: str) -> Batch:
         batch = self.load(workspace_id, batch_id)
-        self._own(batch)
+        self._offered(batch, BatchOffer.APPROVE)
         state = move(BATCH_MOVES, batch.state, BatchEvent.APPROVE)
-        require_green(batch.gate_receipts, slots_of(batch))
         with _one_landing(batch_id):
             try:
                 sha = self._lander.push(batch)
@@ -608,9 +616,27 @@ class BatchDispatcher:
                     return key
         return None
 
-    def _own(self, batch: Batch) -> None:
-        if batch.owner_machine != self._machine():
-            raise WorkRefused(Reason.NOT_OWNER_MACHINE, f"{batch.id} is owned by {batch.owner_machine}")
+    def _refusal(self, batch: Batch, offer: BatchOffer) -> WorkRefused | None:
+        """``machine.batch_refusal`` with this dispatcher's machine, landing slot and gate: what the verb
+        answers and what ``status`` shows as ``offers``."""
+
+        def landing_elsewhere() -> WorkRefused | None:
+            busy = self._landing_elsewhere(batch.id)
+            return None if busy is None else WorkRefused(Reason.LANDING_IN_PROGRESS, busy)
+
+        def gate() -> WorkRefused | None:
+            try:
+                require_green(batch.gate_receipts, slots_of(batch))
+            except WorkRefused as refused:
+                return refused
+            return None
+
+        return batch_refusal(batch, offer, machine=self._machine(), landing_elsewhere=landing_elsewhere, gate=gate)
+
+    def _offered(self, batch: Batch, offer: BatchOffer) -> None:
+        # MUTATION: return early here and test_each_verb_refuses_exactly_what_status_does_not_offer reddens.
+        if (refused := self._refusal(batch, offer)) is not None:
+            raise refused
 
     def _at(self) -> str:
         return _stamp(self._now())

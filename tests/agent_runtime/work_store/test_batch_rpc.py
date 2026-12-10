@@ -193,3 +193,34 @@ def test_status_prices_each_lane_run():
     unpriced = lane_usage("r/c", usage_index([{"root_chat_session_id": "r", "client_message_id": "c",
                                                "provider_usage": {"model": "nobody", "input_tokens": 3}}]), priced)
     assert unpriced["priced"] is False and unpriced["cost_usd"] is None and unpriced["input_tokens"] == 3
+
+
+def test_status_over_the_serve_names_what_each_batch_and_lane_offers(scope):
+    """RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW: ``runtime.batch.status``, sent as
+    the serve receives it, answers each batch's ``offers`` (land / approve / abort) and each lane's (stop) as
+    ``{offered, reason, detail}``; the verb then refuses with the very reason shown."""
+    from agent_runtime.batch.planner import Member
+
+    from batch_support import dispatcher, qrow
+    from contract_fakes import FakeSource
+
+    d = dispatcher(FakeSource([qrow("RT-A", assignee="inst-a")]), roster=[Member("inst-a", "alice", "engineer")])
+    batch = d.start(scope.ws, d.plan(scope.ws).id)
+    replies = []
+    context = RpcContext(caller=STDIO_OWNER, batch_dispatcher=lambda: d, spawn_reply=lambda job: replies.append(job) or True)
+
+    def call(operation, **params):
+        request = {"jsonrpc": "2.0", "id": operation, "method": "runtime.batch." + operation,
+                   "params": {**scope.params, **params}}
+        assert handle_request(request, context) is DEFERRED
+        return replies.pop()()
+
+    wire = call("status", batch_id=batch.id)["result"]["batches"][0]
+    assert wire["offers"] == {
+        "land": {"offered": False, "reason": "state_transition_invalid", "detail": "STARTED --land-->"},
+        "approve": {"offered": False, "reason": "state_transition_invalid", "detail": "STARTED --approve-->"},
+        "abort": {"offered": True, "reason": None, "detail": None}}
+    assert wire["lanes"][0]["offers"] == {"stop": {"offered": True, "reason": None, "detail": None}}
+    assert wire["landing"]["offers"]["stop"]["offered"] is True
+    refused = call("land", batch_id=batch.id)["error"]["data"]
+    assert refused == {"reason": wire["offers"]["land"]["reason"], "detail": wire["offers"]["land"]["detail"]}

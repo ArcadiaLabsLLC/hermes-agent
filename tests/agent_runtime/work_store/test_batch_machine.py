@@ -16,6 +16,10 @@ RT-BATCH-SETTLE-WHEN-EVERY-LANE-STOPPED, red recorded in its commit body:
 * ``stop`` of one lane returning ``load`` instead of ``advance`` →
   ``test_a_wave_whose_every_lane_stopped_ends_by_itself`` red (the last lane's stop settles nothing).
 
+RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW, red recorded in its commit body:
+* ``BatchDispatcher._offered`` returning early, or ``stop`` without its ``lane_refusal`` check →
+  ``test_each_verb_refuses_exactly_what_status_does_not_offer`` red.
+
 COMP-WORK-RUN-AGAIN-REUSES-ABORTED-WAVE, red recorded in its commit body:
 * ``BatchDispatcher.plan`` without ``ended=`` → ``test_a_stopped_task_run_again_starts_a_new_wave`` red (the
   re-plan gets the aborted id back and start replays the ended wave).
@@ -384,3 +388,113 @@ def test_a_lane_not_yet_running_waits_and_an_aborted_batch_holds_nothing_live():
     assert d.stop(WS, batch.id).state is BatchState.ABORTED
     after = d.status(WS, batch.id)["batches"][0]["row_executions"]
     assert all((f["execution"], f["live"], f["batch_state"]) == ("none", False, "ABORTED") for f in after.values())
+
+
+# ── offers: status names what each verb allows now ────────────────────────
+
+
+def _scenario(name: str):
+    """A fresh dispatcher holding one batch in the named spot, and the batch id status reads."""
+
+    source, manifests = FakeSource(rows("Fork-owned", "Seams")), FakeManifests()
+    one_slot = Budget(max_lanes=1) if name in {"started", "stopping"} else None
+    d, batch = started(source, manifests=manifests, lander=FakeLander(), budget=one_slot)
+    run = lambda lane: d.executor.statuses.__setitem__(lane.run_id, RunStatus.RUNNING)
+    if name == "started":  # L1 runs a turn, L2 waits CLAIMED for the one slot, the landing lane is PLANNED
+        run(batch.lanes[0])
+    elif name == "stopping":  # L1's stop is asked and waits on the turn
+        run(batch.lanes[0])
+        d.stop(WS, batch.id, "L1")
+    elif name in {"ready", "other_machine", "landing_elsewhere", "landing", "awaiting", "awaiting_red",
+                  "landed"}:
+        settle_all(d, batch)
+        if name == "other_machine":
+            d = dispatcher(source, manifests=manifests, machine="m-2", roster=ROSTER, lander=FakeLander())
+        elif name == "landing_elsewhere":
+            source.by_ref.update({r.ref: r for r in rows("Upstream")})
+            other = d.start(WS, d.plan(WS).id)
+            settle_all(d, other)
+            d.land(WS, other.id)
+        elif name in {"landing", "awaiting", "awaiting_red", "landed"}:
+            d.land(WS, batch.id)
+            d.executor.statuses[d.load(WS, batch.id).landing.run_id] = RunStatus.RUNNING
+            if name != "landing":
+                gates = () if name == "awaiting_red" else (gate(),)
+                d.executor.settle(f"{batch.id}:LAND:1", Outcome(Verdict.DONE, gates=gates))
+            if name == "awaiting_red":  # a manifest that reached AWAITING_APPROVAL with no green receipt
+                manifests.append(WS, batch.id, [d._batch_line(BatchState.AWAITING_APPROVAL, {"gate": "said green"})],
+                                 "no-receipt")
+            if name == "landed":
+                d.approve(WS, batch.id)
+    elif name == "aborted":
+        d.stop(WS, batch.id)
+    return d, batch.id
+
+
+SCENARIOS = ("started", "stopping", "ready", "other_machine", "landing_elsewhere", "landing", "awaiting",
+             "awaiting_red", "landed", "aborted")
+
+#: What status offers, per scenario: batch offer -> None (offered) or the refusal's reason word.
+EXPECTED_BATCH = {
+    "started": {"land": "state_transition_invalid", "approve": "state_transition_invalid", "abort": None},
+    "stopping": {"land": "state_transition_invalid", "approve": "state_transition_invalid", "abort": None},
+    "ready": {"land": None, "approve": "state_transition_invalid", "abort": None},
+    "other_machine": {"land": "not_owner_machine", "approve": "not_owner_machine", "abort": None},
+    "landing_elsewhere": {"land": "landing_in_progress", "approve": "state_transition_invalid", "abort": None},
+    "landing": {"land": "state_transition_invalid", "approve": "state_transition_invalid", "abort": None},
+    "awaiting": {"land": "state_transition_invalid", "approve": None, "abort": None},
+    "awaiting_red": {"land": "state_transition_invalid", "approve": "gate_not_green", "abort": None},
+    "landed": {"land": "state_transition_invalid", "approve": "state_transition_invalid",
+               "abort": "state_transition_invalid"},
+    "aborted": {"land": "state_transition_invalid", "approve": "state_transition_invalid",
+                "abort": "state_transition_invalid"},
+}
+
+
+def _status(d, batch_id):
+    return d.status(WS, batch_id)["batches"][0]
+
+
+def _verb(d, batch_id, offer: str, lane: str | None = None):
+    calls = {"land": lambda: d.land(WS, batch_id), "approve": lambda: d.approve(WS, batch_id),
+             "abort": lambda: d.stop(WS, batch_id), "stop": lambda: d.stop(WS, batch_id, lane)}
+    try:
+        calls[offer]()
+    except WorkRefused as refused:
+        return refused.reason.value
+    return None
+
+
+def test_status_names_what_each_batch_and_lane_offers_at_every_state():
+    """Every batch state the wire shows (and the machine, slot and gate checks) reads its ``offers``; each lane,
+    the landing too, offers ``stop`` while it has a stop edge and no stop already asked."""
+
+    seen_lanes = set()
+    for name in SCENARIOS:
+        d, batch_id = _scenario(name)
+        wire = _status(d, batch_id)
+        got = {offer: None if entry["offered"] else entry["reason"] for offer, entry in wire["offers"].items()}
+        assert got == EXPECTED_BATCH[name], name
+        assert all(entry["offered"] is (entry["reason"] is None) for entry in wire["offers"].values())
+        for lane in (*wire["lanes"], wire["landing"]):
+            stop = lane["offers"]["stop"]
+            settled = lane["state"] in {"REPORTED", "STOPPED"}
+            assert stop["offered"] is (not settled and not lane["stop_requested"]), (name, lane["id"], lane["state"])
+            seen_lanes.add((lane["state"], lane["stop_requested"]))
+    assert {state for state, _ in seen_lanes} == {state.value for state in LaneState}
+    assert ("RUNNING", True) in seen_lanes
+
+
+def test_each_verb_refuses_exactly_what_status_does_not_offer():
+    """Each verb, run on a fresh copy of every scenario, answers what status said: runs when offered, refuses
+    with the same reason when not (RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW)."""
+
+    for name in SCENARIOS:
+        wire = _status(*_scenario(name))
+        for offer, entry in wire["offers"].items():
+            said = None if entry["offered"] else entry["reason"]
+            assert _verb(*_scenario(name), offer) == said, (name, offer)
+        for lane in (*wire["lanes"], wire["landing"]):
+            stop = lane["offers"]["stop"]
+            said = None if stop["offered"] else stop["reason"]
+            assert _verb(*_scenario(name), "stop", lane["id"]) == said, (name, lane["id"])

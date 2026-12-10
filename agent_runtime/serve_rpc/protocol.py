@@ -186,7 +186,11 @@ RPC_CONTRACT_VERSION = 1
 #       scoped (4a20036f1a, 2026-12-03).
 #   2 — the manifest publishes ``limits.images`` and ``permission_modes``
 #       (2026-12-08).
-RPC_REVISION = 2
+#   3 — ``runtime.batch.status`` names each batch's ``offers`` (land, approve,
+#       abort) and each lane's (stop), ``{offered, reason, detail}``, and a stop
+#       of a lane whose stop is already asked refuses (2026-12-10,
+#       RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW).
+RPC_REVISION = 3
 
 
 JSONRPC_VERSION = "2.0"

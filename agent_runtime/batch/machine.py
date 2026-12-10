@@ -10,11 +10,16 @@ that does not report green moves the batch back to ``READY_TO_LAND`` (``LANDING_
 operator can land again — the plan's table names no red edge. A started batch whose every lane settled
 with nothing to land (every lane stopped, or reported no commit and no done row) ends ``ABORTED`` by
 itself (``NOTHING_TO_LAND``, RT-BATCH-SETTLE-WHEN-EVERY-LANE-STOPPED) instead of staying ``STARTED``.
+
+``batch_refusal`` / ``lane_refusal`` are the operator verbs' one check: ``land``, ``approve``, ``abort`` and a
+lane's ``stop`` refuse with what they return, and ``runtime.batch.status`` shows the same answer as ``offers``,
+so a client offers exactly what the verbs allow and keeps no copy of these tables
+(RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW).
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any, TypeVar
@@ -34,13 +39,18 @@ __all__ = [
     "Batch",
     "BatchAction",
     "BatchEvent",
+    "BatchOffer",
     "BatchState",
     "LaneEvent",
     "LaneRecord",
     "LaneState",
     "automation_allows",
+    "batch_refusal",
+    "lane_refusal",
     "move",
     "nothing_to_land",
+    "offer_wire",
+    "owner_refusal",
     "ready_to_land",
     "startable",
 ]
@@ -122,6 +132,14 @@ def move(table: Mapping[tuple[S, Any], S], state: S, event: StrEnum) -> S:
     if nxt is None:
         raise WorkRefused(Reason.STATE_TRANSITION_INVALID, f"{state.value} --{event.value}-->")
     return nxt
+
+
+def _refused_edge(table: Mapping[tuple[S, Any], S], state: S, event: StrEnum) -> WorkRefused | None:
+    try:
+        move(table, state, event)
+    except WorkRefused as refused:
+        return refused
+    return None
 
 
 # ── automation (plan §3.3) ─────────────────────────────────────────────────
@@ -294,3 +312,70 @@ def nothing_to_land(lanes: Sequence[LaneRecord]) -> bool:
     """Every lane settled and none carries work: the batch can never land, so it ends (``NOTHING_TO_LAND``)."""
 
     return bool(lanes) and all(lane.state in _SETTLED for lane in lanes) and not any(map(_has_work, lanes))
+
+
+# ── what the operator's verbs offer now ────────────────────────────────────
+
+
+class BatchOffer(StrEnum):
+    """The operator's batch verbs a client draws: ``abort`` is ``stop`` with no lane."""
+
+    LAND = "land"
+    APPROVE = "approve"
+    ABORT = "abort"
+
+
+_OFFER_EVENTS = {BatchOffer.LAND: BatchEvent.LAND, BatchOffer.APPROVE: BatchEvent.APPROVE,
+                 BatchOffer.ABORT: BatchEvent.ABORT}
+
+_Check = Callable[[], WorkRefused | None]
+
+
+def batch_refusal(batch: Batch, offer: BatchOffer, *, machine: str, landing_elsewhere: _Check,
+                  gate: _Check) -> WorkRefused | None:
+    """Why ``offer`` is refused on ``batch`` now, or ``None`` when the verb would run.
+
+    Checked in the verb's order, first refusal wins: ``land`` and ``approve`` need this machine to own the
+    batch (``not_owner_machine``), then the ``BATCH_MOVES`` edge (``state_transition_invalid``), then ``land``
+    no other landing on this machine (``landing_elsewhere``: ``landing_in_progress``) and ``approve`` a green
+    receipt per slot (``gate``: ``gate_not_green``); ``abort`` needs only its edge, from any machine. The two
+    callables are the dispatcher's own checks, run only when the earlier ones passed.
+    """
+
+    def owned() -> WorkRefused | None:
+        return owner_refusal(batch, machine)
+
+    def edge() -> WorkRefused | None:
+        return _refused_edge(BATCH_MOVES, batch.state, _OFFER_EVENTS[offer])
+
+    chains: dict[BatchOffer, tuple[_Check, ...]] = {
+        BatchOffer.LAND: (owned, edge, landing_elsewhere),
+        BatchOffer.APPROVE: (owned, edge, gate),
+        BatchOffer.ABORT: (edge,),
+    }
+    return next((refused for check in chains[offer] if (refused := check()) is not None), None)
+
+
+def owner_refusal(batch: Batch, machine: str) -> WorkRefused | None:
+    """``not_owner_machine`` unless ``machine`` started ``batch``: only it runs lanes, lands or approves (§3.5)."""
+
+    if batch.owner_machine == machine:
+        return None
+    return WorkRefused(Reason.NOT_OWNER_MACHINE, f"{batch.id} is owned by {batch.owner_machine}")
+
+
+def lane_refusal(record: LaneRecord) -> WorkRefused | None:
+    """Why a ``stop`` of this lane is refused now: no ``LANE_MOVES`` stop edge, or a stop already asked (the
+    running turn's settle will end it; a second ask would change nothing)."""
+
+    if record.stop_requested:
+        return WorkRefused(Reason.STATE_TRANSITION_INVALID, f"{record.id}: a stop is already asked")
+    return _refused_edge(LANE_MOVES, record.state, LaneEvent.STOP)
+
+
+def offer_wire(refused: WorkRefused | None) -> dict[str, Any]:
+    """``{offered, reason, detail}``: the verb runs now, or the typed refusal it would answer."""
+
+    if refused is None:
+        return {"offered": True, "reason": None, "detail": None}
+    return {"offered": False, "reason": refused.reason.value, "detail": refused.detail or None}
