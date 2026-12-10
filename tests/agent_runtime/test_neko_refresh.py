@@ -77,7 +77,7 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
                     actor.close()
             for store, peer in list(operator_gateway_turn._peers.items()):
                 if store not in prior_homes:
-                    peer.close()
+                    peer.transport.close()
 
         model = HeldModel()
         cleanup.callback(model.close)
@@ -125,7 +125,7 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
             # and persists the real child in the persona's database.
             monkeypatch.setattr(agent, "compression_in_place", False)
             monkeypatch.setattr(agent.context_compressor, "compress", lambda messages, *a, **kw: messages[-2:])
-            peer = operator_gateway_turn._peers[actor.home]
+            peer = actor.peer.transport
             peer.call("session.compress", {"session_id": actor.sid})
             tip = agent.session_id
             assert tip != root and session_store(agent._session_db).lineage.resolve_resume_target(root) == tip
