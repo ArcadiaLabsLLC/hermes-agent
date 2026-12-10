@@ -11,7 +11,7 @@ from agent_runtime.gateway_identity import ensure_install_identity
 from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.states import WorkerSessionState
 from tests.agent_runtime.test_agent_directory_use_facts import directory
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401 (fixtures)
+from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
 MISSION = ("state", "goal_id", "current_chat_goal")
 
