@@ -26,6 +26,7 @@ from typing import Any
 from .. import paths
 from ..workspace_slots import bound_path
 from .grammar import ARCHIVE_DIR, Row, Status, is_queue, is_queue_archive, parse_note
+from .queue_notes import note_paths
 from .tasks import parked_task
 
 #: The personal board's reserved Work id (RT-GENERAL-TODO-G1, plan ``general-todo-2026-10-25.md`` §2.2):
@@ -208,9 +209,7 @@ def notes(board: Board) -> list[Path]:
     if board.read_root is None or board.brain_dir is None:
         return []
     directory = board.read_root / board.brain_dir
-    if not directory.is_dir():
-        return []
-    return [path for path in sorted(directory.glob("*.md")) if is_queue(path.read_text(encoding="utf-8"))]
+    return [path for path in note_paths(directory) if is_queue(path.read_text(encoding="utf-8"))]
 
 
 def board_rows(board: Board) -> list[Row]:
@@ -229,7 +228,7 @@ def archive_notes(board: Board) -> list[Path]:
     if board.read_root is None or board.brain_dir is None:
         return []
     directory = (board.read_root / board.brain_dir).parent / ARCHIVE_DIR
-    return [path for path in sorted(directory.glob("*.md"), reverse=True)
+    return [path for path in reversed(note_paths(directory))
             if is_queue_archive(path.read_text(encoding="utf-8"))]
 
 

@@ -435,8 +435,11 @@ def _first_note(board: Board, params: Mapping[str, Any]) -> str:
     notes = boards_store.notes(board)
     if not notes or board.read_root is None:
         raise WorkRefused(Reason.NOTE_MISSING, board.slot)
-    named = [path for path in notes if board.is_default and path.name == QUEUE_NOTE]
-    return (named or notes)[0].relative_to(board.read_root).as_posix()
+    directory = board.read_root / board.brain_dir
+    root_notes = [path for path in notes if path.parent == directory]
+    default = directory / QUEUE_NOTE
+    chosen = default if board.is_default and default in root_notes else (root_notes or notes)[0]
+    return chosen.relative_to(board.read_root).as_posix()
 
 
 def _start_row(row_id: str, title: str, brief: str | None, token: str | None, date: str,

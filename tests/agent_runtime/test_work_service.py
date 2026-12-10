@@ -656,3 +656,68 @@ def test_an_instance_in_no_workspace_sees_only_the_personal_board(work):
     start(work, "l1", title="On the desk", assignee=f"persona:{loose.id}")
     view = service.execute("list", {**work.scope, "kind": "agent", "assignee": f"persona:{loose.id}"}, STDIO_OWNER)
     assert [owner["kind"] for owner in view["owners"]] == ["personal"]
+
+
+def test_domain_notes_claim_and_close_on_one_board(work):
+    """The board lists, claims and archives by full note name, including its parent task's last close."""
+    from subprocess import run
+
+    from agent_runtime.work_store.board import DEFAULT_BRAIN_QUEUE_DIR
+    from agent_runtime.work_store.default_brain import QUEUE_NOTE
+
+    checkout = paths.default_brain_dir(work.ws)
+    live = checkout / DEFAULT_BRAIN_QUEUE_DIR
+    visible = {
+        QUEUE_NOTE: ("TASK-SLICES", "task: slices"),
+        "alpha/slices.md": ("ALPHA-SLICE", "group: slices"),
+        "beta/slices.md": ("BETA-SLICE", "group: slices"),
+    }
+    excluded = {
+        "alpha/deeper/too-deep.md": ("DEEP-SLICE", "group: slices"),
+        ".hidden/invisible.md": ("HIDDEN-SLICE", "group: slices"),
+        "alpha/.hidden.md": ("HIDDEN-NOTE", "group: slices"),
+    }
+    for name, (row_id, task) in (visible | excluded).items():
+        note = live / name
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(f"---\ntype: queue\n---\n\n- **`{row_id}` — A slice** · {task} · READY 2026-12-09\n",
+                        encoding="utf-8")
+    def git(*args):
+        return run(["git", "-c", "user.name=test", "-c", "user.email=test@invalid", *args], cwd=checkout, check=True,
+                   capture_output=True, text=True, encoding="utf-8").stdout.strip()
+    git("add", ".")
+    git("commit", "-qm", "Seed task notes")
+    first = git("rev-parse", "HEAD")
+
+    def listed():
+        return {r["id"]: r for r in rows_of(call(work, "list", slot="brain"))}
+    with pytest.raises(WorkRefused) as refused:
+        start(work, "hidden", note=f"{DEFAULT_BRAIN_QUEUE_DIR}/.hidden/invisible.md")
+    assert refused.value.reason is Reason.NOTE_MISSING
+    rows = listed()
+    assert {key: row["note"] for key, row in rows.items()} == {
+        row_id: f"{DEFAULT_BRAIN_QUEUE_DIR}/{name}" for name, (row_id, _) in visible.items()}
+    who = "persona:" + mint_free_floating("reviewer").id
+    for index, domain in enumerate(("alpha", "beta")):
+        key = domain.upper() + "-SLICE"
+        where = {"slot": "brain", "task_id": key}
+        claimed = call(work, "claim", request_id=f"claim-{domain}", who=who, **where)
+        assert claimed["task"]["status"] == "TAKEN" and claimed["task"]["taken"]["who"] == who
+        if index == 0:
+            assert listed()["BETA-SLICE"]["status"] == "READY"
+        done = call(work, "close", request_id=f"close-{domain}", line=claimed["task"]["raw"], words=domain, **where)
+        ending = call(work, "inspect", **where)["ending"]
+        assert done["ending"] == ending and (ending["words"], ending["outcome"]) == (domain, "CLOSED")
+        month = ending["date"][:7]
+        assert ending["archive_note"] == f"Work_Brain/80 — Archive/Queues/{domain}/slices-{month}.md"
+        archived = git("show", "HEAD:" + ending["archive_note"])
+        assert f"queue: {domain}/slices.md" in archived and f"`{key}`" in archived
+        if index == 0:
+            assert set(listed()) == {"TASK-SLICES", "BETA-SLICE"}
+    assert listed() == {}
+    parent = call(work, "inspect", slot="brain", task_id="TASK-SLICES")["ending"]
+    assert parent["words"] == "all 2 subtasks closed"
+    assert parent["archive_note"].endswith(f"/{QUEUE_NOTE[:-3]}-{month}.md")
+    assert git("rev-list", "--count", first + "..HEAD") == "4"
+    for name in excluded:
+        assert git("diff", first, "HEAD", "--", f"{DEFAULT_BRAIN_QUEUE_DIR}/{name}") == ""

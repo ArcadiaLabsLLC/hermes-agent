@@ -111,6 +111,7 @@ from agent_runtime.work_store.close_step import brains as _brains, close_and_ste
 from agent_runtime.work_store.grammar import (
     ROW, SEPARATOR, Op, OutcomeKind, Row, apply, claim_mark, find, is_queue, parse_note, row_defects, split_segments,
 )
+from agent_runtime.work_store.queue_notes import is_note_file, note_label, note_paths, queue_dir_of
 from agent_runtime.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work_store.tasks import (
     SIBLING_QUEUE_DIRS, SIBLING_REPOS, owning_task, parked_task, sibling_checkout, sibling_has_commit, sibling_rows,
@@ -122,7 +123,7 @@ COMMANDS = {"claim": Op.CLAIM, "release": Op.RELEASE, "set-status": Op.SET_STATU
             "append": Op.APPEND, "close": Op.CLOSE}
 #: The one command that is not a Work-writer op: a record segment added to a row.
 HANDOFF = "handoff"
-BRAIN_GLOBS = ("*_Brain/20 — Active Initiatives/*.md", "*_brain/20 — Active Initiatives/*.md")
+BRAIN_GLOBS = ("*_Brain/20 — Active Initiatives", "*_brain/20 — Active Initiatives")
 #: What a push that lost the race for the branch says. ``cannot lock ref`` is the remote's own wording when two
 #: pushes arrive together (``! [remote rejected] … is at <sha> but expected <sha>``, lived 2026-11-12).
 NON_FAST_FORWARD = ("! [rejected]", "fetch first", "non-fast-forward", "cannot lock ref")
@@ -263,10 +264,12 @@ def queue_notes(repo: Path, note: str | None) -> list[Path]:
         # (or a traceback), so a lane read its row as closed. Only an existing queue note is a ``--note``.
         # MUTATION: drop this refusal and test_a_note_that_is_not_a_queue_note_refuses_naming_the_flag reddens.
         path = repo / note
-        if not (path.is_file() and is_queue(path.read_text(encoding="utf-8-sig"))):
+        if not (path.is_relative_to(repo) and is_note_file(Path(queue_dir_of(path)), path)
+                and is_queue(path.read_text(encoding="utf-8-sig"))):
             raise WorkRefused(Reason.NOTE_MISSING, f"--note takes the path of a queue note; `{note}` is not one")
         return [path]
-    found = [path for pattern in BRAIN_GLOBS for path in sorted(repo.glob(pattern))]
+    directories = sorted({path for pattern in BRAIN_GLOBS for path in repo.glob(pattern)})
+    found = [path for directory in directories for path in note_paths(directory)]
     return [path for path in found if is_queue(path.read_text(encoding="utf-8-sig"))]
 
 
@@ -311,7 +314,7 @@ def _note_with_heading(notes: list[Path], under: str, home: Path | None) -> Path
         return having[0]
     if not having:
         raise WorkRefused(Reason.INVALID, f"--under: no heading of any queue note starts with `{under}`")
-    names = ", ".join(path.name for path in having)
+    names = ", ".join(note_label(path.as_posix()) for path in having)
     raise WorkRefused(Reason.INVALID, f"--under: a heading starting with `{under}` is in {len(having)} queue notes "
                                       f"({names}); pass --note")
 
@@ -511,7 +514,7 @@ def _apply_close(repo: Path, note: Path, text: str, args, archives: dict[Path, s
     if payload["outcome"] == OutcomeKind.DONE:
         refuse_parked_task(closed, _brains(texts, siblings))
     before = {**texts, note: text}
-    done = close_and_step(repo, note, before, args.row_id, args.who, payload, siblings, today=date.today().isoformat(),
+    done = close_and_step(Path(queue_dir_of(note)), note, before, args.row_id, args.who, payload, siblings, today=date.today().isoformat(),
                           wake=not args.no_wake)
     texts, woken, held, stranded, said = done.texts, done.woken, done.held, done.stranded, done.said
     archives.update(done.archives)
