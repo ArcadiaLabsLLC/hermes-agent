@@ -34,6 +34,7 @@ _EVENT_CALLS = {"append", "emit_store_event", "emit_persona_updated"}
 EXEMPT: dict[str, str] = {
     # The JSON-write primitive itself; every store writer funnels through it.
     "<module>._write_model": "write primitive — coupling is enforced on its callers",
+    "<module>.write_sync_baseline": "a realm family's never-synced, never-published baseline sidecar; no read model watches it",
     # Bare field refresh on a run row. S17 removed the evented RunStore writers
     # that had no production callers left (open_run/heartbeat/
     # approve_continuation), and S33 retired the caller-free
