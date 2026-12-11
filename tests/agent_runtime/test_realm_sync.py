@@ -186,21 +186,11 @@ def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path
 
 def test_sync_destination_gives_skills_no_destination(isolate_agent_runtime_root, tmp_path):
     from agent_runtime.realm_sync import _destination_for_sync_path
-    from agent_runtime.skills import classify_promotion
 
     # Skills never pull through the generic overwrite loop: the realm's skills folder in the clone is their
     # home, so every skills/* path has no destination and the merge updates the folder in place.
     assert _destination_for_sync_path("skills/foo/references/guide.md") is None
     assert _destination_for_sync_path("skills/foo/SKILL.md") is None
-
-    # The guarded promotion door refuses hostile slugs outright — never promoted,
-    # so never written to the canonical root.
-    source = tmp_path / "subtree" / "skills" / "legit"
-    source.mkdir(parents=True)
-    (source / "SKILL.md").write_text("---\nname: legit\n---\n# L\n", encoding="utf-8")
-    for hostile in ("../x", "a/../../x", "/abs/x", "C:evil", "skills/../x"):
-        plan = classify_promotion(hostile, source)
-        assert plan.action == "refuse_invalid", hostile
 
 
 def test_realm_sync_status_cli_uses_stage42_envelope(isolate_agent_runtime_root, tmp_path):
@@ -1228,6 +1218,27 @@ def test_a_skill_edited_in_the_realm_folder_is_committed_by_the_next_publish(iso
     assert deleted["changed"] is True and deleted["changed_paths"] == ["skills/team-kit/SKILL.md"]
     assert _git_in(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"realms/{realm.id}/skills").stdout == ""
     assert _git_in(repo, "status", "--porcelain").stdout == ""
+
+
+def test_junk_in_a_realm_skills_folder_is_never_published_nor_drift(isolate_agent_runtime_root, tmp_path):
+    """A realm skill folder's dot-prefixed and excluded names (``__pycache__``, ``node_modules``, ``.DS_Store`` …)
+    stay out of the publish's commit and out of git's status. KILLING MUTATION: skip
+    ``_ensure_skill_folder_excludes`` in ``_ensure_sync_repo`` -> the junk is committed and the drift lists it, red."""
+    from agent_runtime.realm_sync.drift import _skill_store_drift_items
+
+    realm, repo = _realm_with_remote(tmp_path)
+    WorkspaceStore().create(name="WS", realm_id=realm.id)
+    kit = repo / "realms" / realm.id / "skills" / "team-kit"
+    for rel in ("SKILL.md", "__pycache__/x.pyc", "node_modules/m/index.js", ".DS_Store", "scripts/.cache/c"):
+        (kit / rel).parent.mkdir(parents=True, exist_ok=True)
+        (kit / rel).write_text("---\nname: team-kit\n---\n# v1\n" if rel == "SKILL.md" else "junk\n", encoding="utf-8")
+
+    published = publish_realm_sync(realm.id)["changed_paths"]
+    assert [path for path in published if path.startswith("skills/")] == ["skills/team-kit/SKILL.md"]
+    committed = _git_in(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"realms/{realm.id}/skills").stdout
+    assert committed.split() == [f"realms/{realm.id}/skills/team-kit/SKILL.md"]
+    assert _git_in(repo, "status", "--porcelain").stdout == ""
+    assert _skill_store_drift_items(realm.id) == []
 
 
 def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pull(isolate_agent_runtime_root, tmp_path):

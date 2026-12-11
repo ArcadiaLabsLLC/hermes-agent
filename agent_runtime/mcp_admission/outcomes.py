@@ -421,7 +421,7 @@ def render_stale_manual_clause(stale: Iterable[Any]) -> str:
         f" Operating manual {item.skill} is stale ({MCP_OPERATING_SKILL_STALE}): your copy is "
         f"version {item.live_version or 'unversioned'}, the shipped source ({item.source}) is "
         f"version {item.shipped_version}. Where the manual and the surface disagree, trust the "
-        "surface, and say in your reply that the manual was stale; only an operator can promote "
-        "the new copy (`hermes harness skills promote`)."
+        "surface, and say in your reply that the manual was stale; only an operator can install "
+        "the new copy (`hermes harness install-harness-skills`)."
         for item in stale
     )

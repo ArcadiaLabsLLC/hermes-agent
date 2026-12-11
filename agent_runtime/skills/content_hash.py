@@ -1,5 +1,5 @@
-"""The one content hash of a skill package (install receipts, realm sync and promotion compare it), and the
-files it covers."""
+"""The content hash of a skill package (install receipts and the resolver compare its bytes; a realm version
+restore compares its content, line endings aside), and the files it covers."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 from agent_runtime.skills.scan import entry_stat, listing
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.vocabulary import canonicalize_text_bytes, register_process_state
 
 __layer__ = "stores"
 # Import skill_utils only inside functions: upstream's skill_utils reaches this feature's door.
@@ -123,4 +123,26 @@ def skill_package_content_hash(skill_dir: Path | None, skill_md: Path) -> str:
     return value
 
 
-__all__ = ["clear_content_hash_cache", "package_files", "skill_package_content_hash"]
+def skill_package_sync_hash(package_dir: Path) -> str:
+    """EOL-agnostic content hash of a skill package: the same files, order and digest shape as
+    :func:`skill_package_content_hash`, each file's bytes canonicalized to LF first
+    (:func:`agent_runtime.vocabulary.canonicalize_text_bytes`), so a CRLF working copy and an LF published copy of
+    one package hash equal. The byte hash answers "are these the same bytes on disk"; this one answers "is this
+    the same content", the question a realm version restore asks of the realm's skills folder against a version's.
+
+    Not memoized: the byte hash's cache is keyed on the same files' stamps, and a second namespace over that key
+    space is how two caches come to disagree.
+    """
+    digest = hashlib.sha256()
+    for relative, source, _mtime, _size in _package_file_stamps(Path(package_dir)):
+        digest.update(relative.encode("utf-8", errors="replace"))
+        digest.update(b"\x00")
+        try:
+            digest.update(canonicalize_text_bytes(source.read_bytes()))
+        except OSError:
+            digest.update(b"<unreadable>")
+        digest.update(b"\x00")
+    return digest.hexdigest()
+
+
+__all__ = ["clear_content_hash_cache", "package_files", "skill_package_content_hash", "skill_package_sync_hash"]

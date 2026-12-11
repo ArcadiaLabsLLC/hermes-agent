@@ -19,7 +19,6 @@ map_commands = lazy_module("hermes_cli.harness_parts.map")
 office_commands = lazy_module("hermes_cli.harness_parts.office")
 prompt_context_commands = lazy_module("hermes_cli.harness_parts.prompt_context_commands")
 skills_commands = lazy_module("hermes_cli.harness_parts.skills_commands")
-skills_promotion_commands = lazy_module("hermes_cli.harness_parts.skills_promotion_commands")
 skills_pending_commands = lazy_module("hermes_cli.harness_parts.skills_pending_commands")
 
 __layer__ = "wiring"
@@ -130,28 +129,13 @@ def add_skills(subs) -> None:
     _add_stage42_global_args(skills_publishable_cmd)
     skills_publishable_cmd.set_defaults(func=skills_commands._cmd_skills_publishable)
 
-    skills_promote_cmd = skills_subs.add_parser(
-        "promote",
-        help="Promote a held / authored / profile-local skill package into the canonical shared root (hash-guarded, never-delete)",
-    )
-    skills_promote_cmd.add_argument("skill", help="Canonical skill slug (bare name or <category>/<name>)")
-    skills_promote_cmd.add_argument("--from-realm", dest="from_realm", default=None, help="Promote from this realm's skills folder")
-    skills_promote_cmd.add_argument("--from-profile", dest="from_profile", default=None, help="Promote from a profile's skills/ (implies --move-source)")
-    skills_promote_cmd.add_argument("--from-path", dest="from_path", default=None, help="Promote from an explicit package directory")
-    skills_promote_cmd.add_argument("--adopt-divergent", dest="adopt_divergent", action="store_true", help="Adopt over a divergent canonical (archives the previous copy)")
-    skills_promote_cmd.add_argument("--move-source", dest="move_source", action="store_true", help="Archive the source package after a successful promotion (retire the duplicate)")
-    _add_stage42_global_args(
-        skills_promote_cmd, controls=frozenset({"dry_run"})
-    )
-    skills_promote_cmd.set_defaults(func=skills_promotion_commands._cmd_skills_promote)
-
     skills_delete_cmd = skills_subs.add_parser(
         "delete",
         help="Delete a skill from this machine's shared skills folder (archives its package); a realm skill is deleted by deleting its folder in the realm's skills folder and publishing",
     )
     skills_delete_cmd.add_argument("skill", help="Canonical skill slug (bare name or <category>/<name>)")
     _add_stage42_global_args(skills_delete_cmd, controls=frozenset({"dry_run"}))
-    skills_delete_cmd.set_defaults(func=skills_promotion_commands._cmd_skills_delete)
+    skills_delete_cmd.set_defaults(func=skills_commands._cmd_skills_delete)
 
     # RT-REVIEW-STAGED-SKILL-DOOR: argv twin of runtime.skills.pending.*.
     skills_pending_cmd = skills_subs.add_parser(

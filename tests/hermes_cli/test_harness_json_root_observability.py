@@ -109,7 +109,7 @@ LEDGER: dict[str, str] = {
         "_cmd_roots_list", "_cmd_roots_set", "_cmd_roots_unset",
         "_cmd_persona_instance_detail",
         "_cmd_skills_catalog", "_cmd_skills_publishable",
-        "_cmd_skills_promote", "_cmd_skills_inventory",
+        "_cmd_skills_inventory",
         "_cmd_prompt_context_show",
         "_cmd_workspace_list", "_cmd_workspace_show", "_cmd_workspace_create",
         "_cmd_workspace_delete", "_cmd_workspace_use",

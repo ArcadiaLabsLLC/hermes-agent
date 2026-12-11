@@ -120,7 +120,7 @@ LEAK_PRONE_VARS: dict[str, tuple[str, str]] = {
     "HERMES_SHARED_SKILLS": (
         "agent_runtime/install_roots/profile_home.py",
         ":183 overrides the shared-skill root — and test files already pop "
-        "it by hand (test_skill_promotion.py:35, "
+        "it by hand (test_skill_publishability.py:38, "
         "tests/agent/test_external_skills.py:88), which is the argument for "
         "blanking it centrally instead",
     ),

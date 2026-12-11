@@ -808,8 +808,14 @@ a pull's merge updates it in place; a skill's drift row is git's uncommitted cha
 revert writes the folder back from the clone's `HEAD` (or a version). The realm skill inbox, the skill
 baselines, held skills (`skills_drift`, `skill::` resolve), skill tombstones and `skills restore` are gone:
 deleting a realm skill is deleting its folder and publishing. The three-way skill model and the
-skill-delete ledger described below are history. The shared canonical root and promotion remain
-until the row's last slice retires them; they are not extended.
+skill-delete ledger described below are history.
+
+Landed (slice 3d): the promotion copy is gone — `harness skills promote`, its provenance sidecars and
+`agent_runtime/skills/promotion.py`. A realm skill is reached in its realm's folder by a `realm/<realm>/<skill>`
+pointer; `skills.pointers.resolve_skill_pointer` answers `refused` for a realm package the realm-sync admission
+scan (`sync_admission.refuse_package`) refuses, memoized by its content hash. The clone's `.git/info/exclude`
+(`realm_sync.git._ensure_skill_folder_excludes`) keeps dot-prefixed and `EXCLUDED_SKILL_DIRS` names in a realm's
+skills folder out of every publish and out of the skill drift.
 
 `docs/agent-runtime-harness/harness-skills/` is **installed source and stays
 live in place**. It is the repo-side origin
@@ -901,18 +907,15 @@ pinned. **One command per clone arms the hook** — `git config core.hooksPath
 .githooks`, which git shares across every worktree of that clone — and it does
 not cover `git pull --rebase`, which fires no post-merge; serve boot does.
 
-Three adjacent lanes are live. `skill_promotion.py` is the one guarded door
-through which downloaded or authored packages become canonical: downloads land
-in a per-realm inbox the resolver never sees, displaced packages are archived
-not deleted, promotion is an atomic `os.replace`, and provenance lives outside
-skill dirs so it cannot change a package's content hash.
+Three adjacent lanes were here. The first, `skill_promotion.py`, the guarded promotion door, retired with
+RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3d. The second is live:
 `external_skill_links.py` links the shared root into other harnesses on the
 machine (Claude Code, Codex), idempotently and non-destructively.
 
 **The third lane (2026-08-28) made removal travel — retired** by RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES
 slice 3c: `skills delete <slug>` now only archives the package in this machine's shared folder, and a realm
 skill is deleted by deleting its folder in the realm's skills folder and publishing. What follows is history. `hermes harness skills
-delete <slug> [--realm …] [--dry-run]` (`hermes_cli/harness_parts/skills_promotion_commands.py::_cmd_skills_delete`) archives
+delete <slug> [--realm …] [--dry-run]` (`hermes_cli/harness_parts/skills_commands.py::_cmd_skills_delete`) archives
 the local package — never deletes, `.archive/<timestamp>/` beside the shared
 root — writes a `{slug, deleted_at, deleted_hash}` tombstone into every realm
 that currently publishes the name (the R-E default: a realm qualifies through a
@@ -1205,8 +1208,8 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   — built and merged; `agent_runtime/agents/characters/charsheet/` is live, and the sheet contract itself
   is owned by the Launcher spec.
 - [SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md](archive/2026-08-22-pre-consolidation/SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md)
-  — implemented as `agent_runtime/skills/promotion.py`, which names it as its
-  design authority.
+  — implemented as `agent_runtime/skills/promotion.py`, retired by
+  RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3d.
 - [16-mission-lane-removal.md](archive/2026-08-22-pre-consolidation/16-mission-lane-removal.md)
   — superseded only for the *summary* above. It remains the authority for the
   S0–S12 record and the operator rulings; linked, never reproduced.

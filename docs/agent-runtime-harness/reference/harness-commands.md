@@ -92,7 +92,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness skills link-external](#hermes-harness-skills-link-external)
 - [hermes harness skills catalog](#hermes-harness-skills-catalog)
 - [hermes harness skills publishable](#hermes-harness-skills-publishable)
-- [hermes harness skills promote](#hermes-harness-skills-promote)
 - [hermes harness skills delete](#hermes-harness-skills-delete)
 - [hermes harness skills pending](#hermes-harness-skills-pending)
 - [hermes harness skills pending list](#hermes-harness-skills-pending-list)
@@ -1769,11 +1768,10 @@ options:
 ## hermes harness skills
 
 ```text
-usage: hermes harness skills [-h]
-                             {inventory,link-external,catalog,publishable,promote,delete,pending} ...
+usage: hermes harness skills [-h] {inventory,link-external,catalog,publishable,delete,pending} ...
 
 positional arguments:
-  {inventory,link-external,catalog,publishable,promote,delete,pending}
+  {inventory,link-external,catalog,publishable,delete,pending}
     inventory           Typed snapshot of the shared skill catalog, per-persona grants, and per-
                         realm publish/drift state
     link-external       Link the shared skills root into external harnesses (~/.claude, ~/.codex)
@@ -1781,8 +1779,6 @@ positional arguments:
                         ships only *_ref hashes; bodies are fetched once and cached forever)
     publishable         List every resolvable skill with whether it can reach a realm, and if not,
                         the typed reason (read-only)
-    promote             Promote a held / authored / profile-local skill package into the canonical
-                        shared root (hash-guarded, never-delete)
     delete              Delete a skill from this machine's shared skills folder (archives its
                         package); a realm skill is deleted by deleting its folder in the realm's
                         skills folder and publishing
@@ -1842,37 +1838,6 @@ options:
   -q, --quiet
   --no-color
   --fields FIELDS
-```
-
-## hermes harness skills promote
-
-```text
-usage: hermes harness skills promote [-h] [--from-realm FROM_REALM] [--from-profile FROM_PROFILE]
-                                     [--from-path FROM_PATH] [--adopt-divergent] [--move-source]
-                                     [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                     [--fields FIELDS] [--dry-run]
-                                     skill
-
-positional arguments:
-  skill                 Canonical skill slug (bare name or <category>/<name>)
-
-options:
-  -h, --help            show this help message and exit
-  --from-realm FROM_REALM
-                        Promote from this realm's skills folder
-  --from-profile FROM_PROFILE
-                        Promote from a profile's skills/ (implies --move-source)
-  --from-path FROM_PATH
-                        Promote from an explicit package directory
-  --adopt-divergent     Adopt over a divergent canonical (archives the previous copy)
-  --move-source         Archive the source package after a successful promotion (retire the
-                        duplicate)
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --dry-run
 ```
 
 ## hermes harness skills delete

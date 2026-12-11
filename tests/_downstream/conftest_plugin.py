@@ -325,8 +325,7 @@ _DOWNSTREAM_BEHAVIORAL_VARS = frozenset({
     # day, not a property of the code: HERMES_HEAD_HOME was also unset until the
     # Launcher's serve started exporting it, and it took a live incident to
     # notice. Test files already hand-roll a private defence against exactly
-    # these names leaking in — ``test_skill_promotion.py:35`` pops HERMES_SHARED_SKILLS with the comment
-    # "a stray ... from the ambient env would break isolation",
+    # these names leaking in — ``test_skill_publishability.py:38`` pops HERMES_SHARED_SKILLS,
     # ``tests/agent/test_external_skills.py:88`` pops the same one, and
     # ``tests/agent/test_copilot_acp_client.py:200`` names an "ambient
     # HERMES_REAL_HOME". Four independent workarounds for one missing central

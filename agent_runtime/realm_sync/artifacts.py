@@ -19,6 +19,7 @@ from agent_runtime.vocabulary import Realm, Workspace
 from ..store import RealmStore, WorkspaceStore
 from .models import RealmSyncArtifact
 from .families import SyncFamily, _is_hard_excluded_path
+from .git import is_skill_folder_junk
 from .ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
 from .publish_scans import (
     _board_publish_scan,
@@ -470,7 +471,8 @@ def skill_folder_artifacts(subtree: Path) -> list[RealmSyncArtifact]:
     """Every file in the realm's skills folder (``<subtree>/skills``, :func:`.git.realm_skills_dir`), as
     artifacts for the secret scan both verbs run (``pull._assert_no_secret_artifacts``) and the package
     count. Never written by a publish: the folder is where the realm's skills live, committed in place
-    (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES), so its ``destination`` is the file itself."""
+    (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES), so its ``destination`` is the file itself. Junk the
+    publish never commits (:func:`.git.is_skill_folder_junk`) is left out."""
 
     root = subtree / "skills"
     if not root.is_dir():
@@ -479,6 +481,7 @@ def skill_folder_artifacts(subtree: Path) -> list[RealmSyncArtifact]:
         RealmSyncArtifact(kind=SyncFamily.SKILL, source=source, relative_path=source.relative_to(subtree).as_posix(),
                           destination=source)
         for source in sorted(path for path in root.rglob("*") if path.is_file())
+        if not is_skill_folder_junk(source.relative_to(root).parts)
     ]
 
 

@@ -1,21 +1,18 @@
 """Is the live copy of a skill older than the source that ships it? (RT-SKILL-FRESHNESS-CHECK)
 
-A launcher-authored skill (``launcher-mcp-operations``) is authored in the launcher
-repository and reaches an agent only after a hash-guarded promotion into the shared
-skills root. That door refuses to overwrite a diverged live copy
-(``hold_divergent``), which is right — and until now silent: an agent ran a stale manual
-and nobody told it. This module answers the one question, from the package's own
+An agent running a stale manual should be told so. This module answers the one question, from the package's own
 ``version:`` frontmatter (flutter_scene's ``skills --check`` rule):
 
-* the live copy is the canonical package under the shared skills root;
-* the SHIPPED copy is the directory the live one was last promoted ``--from-path``
-  (``skill_promotion.promotion_source_path`` — the launcher checkout). A realm's skills
-  are not shipped copies: they live in the realm's own folder and a pull updates them.
+* the live copy is the package under the shared skills folder;
+* the SHIPPED copy is this install's own source of a built-in harness skill
+  (:func:`agent_runtime.skills.install.harness_skill_source_package`). Nothing else is a shipped copy: a realm's
+  skills live in the realm's own folder and a pull updates them, and a skill copied into the shared folder by hand
+  names no source.
 
 A shipped copy whose version is HIGHER than the live one makes the live copy stale. An
 unparseable or missing version on a shipped copy says nothing (no claim from no
 evidence); a live copy with no version and a shipped one with a version is stale.
-Read-only: nothing here promotes, and nothing here may fail a turn.
+Read-only: nothing here installs, and nothing here may fail a turn.
 """
 
 from __future__ import annotations
@@ -70,10 +67,12 @@ def _version_key(version: str | None) -> tuple[int, ...] | None:
 
 
 def _shipped_copies(skill: str, live_slug: str) -> Iterable[tuple[str, Path]]:
-    from agent_runtime.skills.promotion import promotion_source_path
+    from agent_runtime.skills.install import HARNESS_SKILLS, harness_skill_source_package
 
-    source = promotion_source_path(live_slug)
-    if source is not None and (source / "SKILL.md").is_file():
+    if live_slug not in HARNESS_SKILLS:
+        return
+    source = harness_skill_source_package(live_slug)
+    if (source / "SKILL.md").is_file():
         yield f"path:{source}", source
 
 
@@ -85,7 +84,7 @@ def stale_skill(skill: str) -> StaleSkill | None:
     """
 
     from agent_runtime.install_roots import get_shared_skills_dir
-    from agent_runtime.skills.promotion import iter_skill_packages
+    from agent_runtime.skills.scan import iter_skill_packages
 
     live = next(((slug, package_dir) for slug, package_dir in iter_skill_packages(get_shared_skills_dir())
                  if slug == skill or slug.rsplit("/", 1)[-1] == skill), None)

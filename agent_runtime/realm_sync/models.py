@@ -193,9 +193,9 @@ class RealmMembershipProvider:
 #: (``EterniaLauncher/docs/archive/mission_control/held-skill-publish-direction.md``
 #: §4.1). This name stays as the alias every call site in this module — and
 #: ``realm_sync.families.content_hash`` — already spells, so the lift changed
-#: no behaviour anywhere. It moved because the SKILL lane needs the same rule for
-#: its package hash and ``skill_promotion`` may not import this module (the pull
-#: pipeline imports the promotion door; the dependency is one-directional).
+#: no behaviour anywhere. It moved because the skills feature needs the same rule for
+#: its EOL-agnostic package hash (``skills.content_hash.skill_package_sync_hash``)
+#: without importing this module.
 _canonicalize_text_bytes = canonicalize_text_bytes
 
 

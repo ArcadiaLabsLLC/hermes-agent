@@ -5,7 +5,8 @@ The door of the fork feature ``skills``: upstream code, the serve's RPC methods 
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
 
 Installed skills
-- ``install``: installs the shipped harness skills into the shared skills folder and checks the copy.
+- ``install``: installs the shipped harness skills into the shared skills folder and checks the copy; archives a
+  package instead of deleting it.
 - ``inventory``: the typed snapshot of the shared skills substrate the Skills console reads.
 - ``inspection``: read-only skill facts; the tool owner supplies discovery and resolution.
 - ``search``: compact skill search over installed skills and the hub.
@@ -14,13 +15,15 @@ Installed skills
 
 Resolution and freshness
 - ``resolution``: which file backs a skill name (a duplicate is a collision, never a winner), and the preloads.
-- ``pointers``: which folder a skill pointer (``local/<skill>``, ``realm/<realm>/<skill>``) names, and its skill there.
+- ``pointers``: which folder a skill pointer (``local/<skill>``, ``realm/<realm>/<skill>``) names, and its skill there
+  (a realm package the admission scan refuses does not resolve).
 - ``root_registry``: one skill root's manifests and aliases, kept per root and rebuilt when its markdown changes.
 - ``policy``: a root's provenance and whether a skill may load on this turn's surface and mode.
-- ``content_hash``: the one content hash of a skill package, and the files it covers.
+- ``content_hash``: a skill package's content hash (its bytes, or its content line endings aside), and the files
+  it covers.
 - ``frontmatter``: a manifest's parsed frontmatter, memoized by mtime and kept across processes, and a request's
   one coherent read per manifest.
-- ``scan``: one directory listing with its stats, and a path's resolved form.
+- ``scan``: one directory listing with its stats, a path's resolved form, and the skill packages under a root.
 - ``root_freshness``: a warm chat turn reads its skill roots from the process registry and re-walks them.
 - ``freshness``: whether a skill's live copy is older than the source that ships it.
 - ``activity``: evidence of skill loads, never a claim about the model's reasoning.
@@ -29,8 +32,7 @@ Resolution and freshness
 Realms and workspaces
 - ``workspace``: a workspace's own skills.
 - ``refusals``: the refusal a workspace-skill write raises and its reasons.
-- ``promotion``: hash-guarded promotion into the shared skills folder.
-- ``publishability``: whether a resolvable skill can reach a realm and may be promoted.
+- ``publishability``: whether a resolvable skill can reach a realm.
 
 Background review
 - ``review_prompts``: the harness agents' background skill-review prompts.
@@ -40,7 +42,7 @@ Background review
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
 ``tools.skills_tool`` import this door while the modules here import upstream code, so eager submodule
-imports would close an import cycle, and most importers need one module of the twenty-five.
+imports would close an import cycle, and most importers need one module of the twenty-four.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -53,16 +55,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "activity": "agent_runtime.skills.activity",
     "add_workspace_skill": "agent_runtime.skills.workspace",
     "approve_staged": "agent_runtime.skills.review_pending",
-    "archive_package": "agent_runtime.skills.promotion",
+    "archive_package": "agent_runtime.skills.install",
     "arm_review_prompts": "agent_runtime.skills.review_prompts",
     "build_publishability_rows": "agent_runtime.skills.publishability",
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
     "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",
-    "classify_promotion": "agent_runtime.skills.promotion",
     "consume_skills_for_next_turn": "agent_runtime.skills.queued",
     "current_skill_runtime_context": "agent_runtime.skills.policy",
-    "execute_promotion": "agent_runtime.skills.promotion",
     "external_links": "agent_runtime.skills.external_links",
     "fold_review_timing": "agent_runtime.skills.review_prompts:on_post_tool_call",
     "format_report": "agent_runtime.skills.external_links",
@@ -85,18 +85,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "install_harness_skills_for_personas": "agent_runtime.skills.install",
     "installed_harness_skill_hash": "agent_runtime.skills.install",
     "inventory": "agent_runtime.skills.inventory",
-    "is_shipped_harness_skill_copy": "agent_runtime.skills.install",
-    "iter_skill_packages": "agent_runtime.skills.promotion",
+    "iter_skill_packages": "agent_runtime.skills.scan",
     "link_shared_skills_into_external_harnesses": "agent_runtime.skills.external_links",
     "LinkReport": "agent_runtime.skills.external_links",
     "list_changes": "agent_runtime.skills.review_changes",
     "list_staged": "agent_runtime.skills.review_pending",
     "MAX_DOCUMENT_BYTES": "agent_runtime.skills.inspection",
     "pending_skills_for_next_turn": "agent_runtime.skills.queued",
-    "promotion_refusal": "agent_runtime.skills.publishability",
-    "PromotionPlan": "agent_runtime.skills.promotion",
-    "PromotionResult": "agent_runtime.skills.promotion",
-    "provenance_root": "agent_runtime.skills.promotion",
     "publishability": "agent_runtime.skills.publishability",
     "queue_after_request_sent": "agent_runtime.skills.root_freshness",
     "queue_skills_for_next_turn": "agent_runtime.skills.queued",
@@ -131,7 +126,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_load_history": "agent_runtime.skills.activity",
     "skill_manifest_compatibility": "agent_runtime.skills.policy",
     "skill_package_content_hash": "agent_runtime.skills.content_hash",
-    "skill_package_sync_hash": "agent_runtime.skills.promotion",
+    "skill_package_sync_hash": "agent_runtime.skills.content_hash",
     "skill_pointer_folder": "agent_runtime.skills.pointers",
     "skill_root_manifests": "agent_runtime.skills.root_registry",
     "skill_root_registry_scope": "agent_runtime.skills.root_registry",
