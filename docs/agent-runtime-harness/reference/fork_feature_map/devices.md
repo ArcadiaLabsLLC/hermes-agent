@@ -10,7 +10,7 @@ Lets your other devices pair with this install, see and call it, run agents on e
 - **peers** (Paired installs): What a paired install may see here, telling it what changed, and calls between them.
 - **media** (Media across devices): Chat media as handles, fetched and cached from a paired install.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 4,285; good 35 / 8,313; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 4,217; good 35 / 8,313; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.announce`: no Eternia caller
@@ -95,4 +95,4 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 | `agent_runtime/devices/serve_gateway_auth/records.py` | pairing | 274 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/serve_gateway_auth/store.py` | pairing | 174 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
 | `agent_runtime/devices/serve_gateway_credentials.py` | pairing | 363 | needs rewrite | rewrite | Gateway modules and gateway_peers import each other upward with eight or nine references, so peer logic and its transport form a cycle. | other |  |
-| `agent_runtime/devices/serve_gateway_peers_rpc.py` | peers | 314 | needs rewrite | rewrite | Gateway modules and gateway_peers import each other upward with eight or nine references, so peer logic and its transport form a cycle. | other |  |
+| `agent_runtime/devices/serve_gateway_peers_rpc.py` | peers | 246 | needs rewrite | rewrite | Gateway modules and gateway_peers import each other upward with eight or nine references, so peer logic and its transport form a cycle. | other |  |

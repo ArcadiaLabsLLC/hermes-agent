@@ -2335,12 +2335,6 @@ sorts:
     why: Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/devices/serve_gateway_peers_rpc.py
-    kind: needs rewrite
-    why: PeerDirectorySubscriptions copies serve_workspace_subscriptions.WorkspaceSubscriptions without the key, as
-      its docstring says; it becomes one WorkspaceSubscriptions with a fixed key (fork-same-jobs.yaml subscription-fanout).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/work_store/tasks.py
       - agent_runtime/turn_outcome.py
       - agent_runtime/workspace_slot_recipe_store.py

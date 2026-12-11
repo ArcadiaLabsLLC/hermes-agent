@@ -108,14 +108,6 @@ groups:
       - 'agent_runtime/events.py: _safe_token'
       - 'agent_runtime/mission_chat_steer.py: _safe_token'
     rec: Give safe_path_token a fallback argument; the three private copies go, and serde.safe_id is folded or its difference named.
-  - id: subscription-fanout
-    side: fork
-    sort: overlap
-    job: Keep a set of subscribers and push a change to each, dropping dead ones.
-    keeps: agent_runtime/serve_workspace_subscriptions.py (WorkspaceSubscriptions)
-    goes:
-      - 'agent_runtime/devices/serve_gateway_peers_rpc.py: PeerDirectorySubscriptions'
-    rec: The peer directory becomes a WorkspaceSubscriptions with one fixed key, as the Lens push already does.
   - id: raw-git
     side: fork
     sort: overlap

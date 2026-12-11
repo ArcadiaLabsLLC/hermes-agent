@@ -95,13 +95,13 @@ def _runtime_gateway_peers_subscribe(
     from agent_runtime.devices import peer_store_root
     from agent_runtime.devices import (
         PEER_DIRECTORY_CONTRACT,
-        PEER_DIRECTORY_SUBSCRIPTIONS,
         peer_directory_rows,
+        subscribe_peer_directory,
     )
 
     key = None if context is None else context.connection_key
     emit = None if context is None else context.emit
-    if not PEER_DIRECTORY_SUBSCRIPTIONS.register(key, emit):
+    if not subscribe_peer_directory(key, emit):
         return err(
             rid,
             ERR_HANDLER_FAILED,
