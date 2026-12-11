@@ -19,7 +19,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.auxiliary_chat import is_auxiliary_chat
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import resolve_mission_chat_turn_seconds
-from agent_runtime.context_build_receipt import ContextBuildLaps
+from agent_runtime.observability import ContextBuildLaps
 from agent_runtime.mission_chat_phases import (
     TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY,
     mark_from_trace_payload as _mark_turn_phase_from_trace_payload,
@@ -55,7 +55,7 @@ from agent_runtime.prompt_observability import (
 from agent_runtime.skill_root_freshness import TurnRootRegistries
 from agent_runtime.tool_turn_history import persist_tool_turn_actual
 from hermes_cli.fork_install import list_flag_or_empty
-from agent_runtime.transport_dispatch_evidence import begin_turn_attempts
+from agent_runtime.observability import begin_turn_attempts
 from agent_runtime.turn_attendance import attended_for_requester, is_work_requester
 from ..chat_admission import (
     _prewarm_constructions_overlapped,
@@ -101,10 +101,7 @@ def _steer_hot_window(window, payload) -> None:
     if window is None or not isinstance(payload, dict) or payload.get("phase") != "timing":
         return
     step = payload.get("step")
-    from agent_runtime.conversation_observability import (
-        CONVERSATION_PROVIDER_RETURNED_STEP,
-        CONVERSATION_REQUEST_ASSEMBLED_STEP,
-    )
+    from agent_runtime.observability import CONVERSATION_PROVIDER_RETURNED_STEP, CONVERSATION_REQUEST_ASSEMBLED_STEP
 
     if step == CONVERSATION_REQUEST_ASSEMBLED_STEP:
         window.open()
@@ -403,7 +400,7 @@ class _RunPhases:
     def _stream_progress(self, payload: dict[str, object] | None) -> None:
         if payload:
             self.trace_payloads.append(payload)
-            from agent_runtime.conversation_observability import TRANSPORT_REQUEST_SENT_STEP
+            from agent_runtime.observability import TRANSPORT_REQUEST_SENT_STEP
 
             if phase_timing_marker_step(payload) == TRANSPORT_REQUEST_SENT_STEP:
                 self.provider_request_dispatched = True

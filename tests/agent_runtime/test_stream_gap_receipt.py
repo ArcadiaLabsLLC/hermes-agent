@@ -29,7 +29,7 @@ import pytest
 from openai import OpenAI
 
 from agent.codex_runtime import run_codex_stream
-from agent_runtime.stream_gap_receipt import STREAM_GAP_RECEIPT
+from agent_runtime.observability import STREAM_GAP_RECEIPT
 
 _SERVER = r'''
 import json, sys, time
@@ -115,7 +115,7 @@ def _agent() -> SimpleNamespace:
 
 def _run(base_url: str, caplog, agent: SimpleNamespace | None = None) -> dict[str, str]:
     client = OpenAI(api_key="fixture-not-a-key", base_url=base_url, max_retries=0)
-    with caplog.at_level(logging.INFO, logger="agent_runtime.stream_gap_receipt"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.observability.stream_gap_receipt"):
         result = run_codex_stream(agent or _agent(), {"model": "gap-fixture", "input": "hi"}, client=client)
     assert result.output_text == "Hi"
     lines = [m for m in caplog.messages if m.startswith(STREAM_GAP_RECEIPT + " ")]

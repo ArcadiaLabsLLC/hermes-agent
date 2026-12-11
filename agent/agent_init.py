@@ -9,7 +9,7 @@ Symbols that tests patch on ``run_agent.*`` (``OpenAI``, ``get_tool_definitions`
 
 from __future__ import annotations
 
-from agent_runtime.init_observability import (
+from agent_runtime.observability import (
     _tool_defs_cache_misses, _emit_tool_defs_receipt, init_timing_callback,
 )
 from agent_runtime.providers import allows_main_context

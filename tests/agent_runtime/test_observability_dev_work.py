@@ -1,4 +1,4 @@
-from agent_runtime.observability import _safe_event_payload
+from agent_runtime.observability.health import _safe_event_payload
 
 
 def test_observability_preserves_dev_work_payload_for_mission_control():

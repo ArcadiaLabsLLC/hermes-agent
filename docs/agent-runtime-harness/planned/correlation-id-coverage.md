@@ -31,7 +31,7 @@ fold receipt (or a demote receipt naming the id among contributors).
   transport receipts (`office_write_sent`, `fold_applied`) and the serve's
   `office_write op=… corr=…` line and exits 0 only when send, serve and fold appear in
   that order (1 missing, 2 out of order); the hop rules are
-  `agent_runtime/correlation_acceptance.py`, pinned by
+  `agent_runtime/observability/correlation_acceptance.py`, pinned by
   `tests/agent_runtime/test_correlation_acceptance.py`. The run against the operator's own
   build (one delete, one drag) is the live half and is still owed.
 - **Run 2026-11-12 (lane w1112b-ctt-hm, Linux QA copy of Eternia 3373a961b2 served from hermes

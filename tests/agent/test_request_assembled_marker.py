@@ -20,9 +20,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from agent_runtime.conversation_observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
+from agent_runtime.observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
 from agent_runtime.persona_turn_binding import bind_persona_turn_agent
-from agent_runtime.receipt_sink import ReceiptSink
+from agent_runtime.observability import ReceiptSink
 
 
 @pytest.fixture()

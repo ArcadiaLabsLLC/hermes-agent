@@ -4,7 +4,7 @@ Subprocess probes, because the property is what a FRESH interpreter imports; thi
 session has the deferred modules in ``sys.modules`` many times over.
 
 * ``httpx`` (~120 ms with its CLI extras: click, rich, pygments) was imported at module
-  scope by ``agent_runtime/stream_gap_receipt.py`` to subclass ``httpx.SyncByteStream``.
+  scope by ``agent_runtime/observability/stream_gap_receipt.py`` to subclass ``httpx.SyncByteStream``.
   ``progress`` and ``persona_chat_history.trace_rows`` import that module only for
   ``REASONING_USAGE_STEP``, so ``hermes harness status`` and the serve's import-to-ready
   paid it. The subclass is now built on the first response
@@ -44,17 +44,17 @@ def _imported(modules: list[str], probe: list[str], tmp_path: Path) -> dict[str,
 
 def test_receipt_readers_do_not_import_httpx(tmp_path):
     seen = _imported(
-        ["agent_runtime.stream_gap_receipt", "agent_runtime.progress", "agent_runtime.persona_chat_history"],
-        ["httpx", "agent_runtime.stream_gap_receipt"],
+        ["agent_runtime.observability.stream_gap_receipt", "agent_runtime.progress", "agent_runtime.persona_chat_history"],
+        ["httpx", "agent_runtime.observability.stream_gap_receipt"],
         tmp_path,
     )
-    assert seen == {"httpx": False, "agent_runtime.stream_gap_receipt": True}
+    assert seen == {"httpx": False, "agent_runtime.observability.stream_gap_receipt": True}
 
 
 def test_timed_byte_stream_is_still_an_httpx_sync_stream():
     import httpx
 
-    from agent_runtime.stream_gap_receipt import _timed_byte_stream_class
+    from agent_runtime.observability.stream_gap_receipt import _timed_byte_stream_class
 
     timed = _timed_byte_stream_class()
     assert issubclass(timed, httpx.SyncByteStream)

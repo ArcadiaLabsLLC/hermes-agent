@@ -438,7 +438,6 @@ features:
           - agent_runtime/chat_root_send_*.py
           - agent_runtime/chat_observation_policy.py
           - agent_runtime/qa_turn_overrides.py
-          - agent_runtime/receipt_sink.py
           - agent_runtime/persona_turn_binding.py
           - agent_runtime/tool_call_outcome.py
           - agent_runtime/title_upgrade_defer.py
@@ -1050,22 +1049,9 @@ features:
     home: agent_runtime/observability/
     door: agent_runtime/observability/__init__.py
     truth: hermes
+    extraction: RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
-      - agent_runtime/observability.py
-      - agent_runtime/conversation_observability.py
-      - agent_runtime/init_observability.py
-      - agent_runtime/codex_observability.py
-      - agent_runtime/turn_timing_census.py
-      - agent_runtime/turn_latency_check.py
-      - agent_runtime/turn_latency_budgets.json
-      - agent_runtime/turn_context_timing.py
-      - agent_runtime/context_build_receipt.py
-      - agent_runtime/send_prep_receipt.py
-      - agent_runtime/send_window_receipt.py
-      - agent_runtime/stream_gap_receipt.py
-      - agent_runtime/transport_*.py
-      - agent_runtime/correlation_acceptance.py
-      - agent_runtime/incidents.py
+      - agent_runtime/observability/
     rows: []
 
   - id: snapshot

@@ -164,7 +164,7 @@ def test_a_failing_receipt_door_never_fails_the_turn():
     def boom(_payload):
         raise RuntimeError("sink down")
 
-    from agent_runtime.receipt_sink import ReceiptSink
+    from agent_runtime.observability import ReceiptSink
 
     agent = SimpleNamespace(status_callback=ReceiptSink(boom))
     emit_provider_retry_wait(agent, None, {}, wait_seconds=5, attempt=1, max_attempts=3)

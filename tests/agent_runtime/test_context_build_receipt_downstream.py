@@ -17,7 +17,7 @@ import re
 import time
 import types
 
-from agent_runtime.context_build_receipt import CONTEXT_BUILD_PARTS, ContextBuildLaps
+from agent_runtime.observability import CONTEXT_BUILD_PARTS, ContextBuildLaps
 from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import ChatTurnRecord
 from tests.agent_runtime.test_native_revision_of_read import (  # lineage_home is a fixture
     HISTORY,
@@ -59,7 +59,7 @@ def _receipt(caplog) -> dict[str, str]:
 
 
 def test_every_part_of_the_span_is_stamped_and_the_builder_owns_its_time(monkeypatch, caplog, lineage_home):
-    caplog.set_level(logging.INFO, logger="agent_runtime.context_build_receipt")
+    caplog.set_level(logging.INFO, logger="agent_runtime.observability.context_build_receipt")
     _run_build_context(monkeypatch, builder_sleep_s=0.03, home=lineage_home)
     fields = _receipt(caplog)
     assert fields["turn"] == "turn-ctx-1" and fields["source"] == "read"
@@ -71,7 +71,7 @@ def test_every_part_of_the_span_is_stamped_and_the_builder_owns_its_time(monkeyp
 
 
 def test_a_part_never_reached_is_absent_not_zero(caplog):
-    caplog.set_level(logging.INFO, logger="agent_runtime.context_build_receipt")
+    caplog.set_level(logging.INFO, logger="agent_runtime.observability.context_build_receipt")
     laps = ContextBuildLaps()
     laps.lap("registry")
     laps.lap("registry")

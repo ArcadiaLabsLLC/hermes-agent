@@ -6,7 +6,7 @@ from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_co
 from agent_runtime.vocabulary.event_contracts import CONTRACT_SCHEMA_VERSION, contract_hash
 from .dirty_state import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
-from .observability import build_observability
+from agent_runtime.observability import build_observability
 from .operator_channels import operator_channel_summary
 from .projection_accountant import ProjectionAccountant
 from .persona_assignments import (

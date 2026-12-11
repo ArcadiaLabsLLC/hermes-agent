@@ -35,10 +35,10 @@ from agent.runtime_cwd import resolve_agent_cwd
 from agent.surface_switch import (
     identity_line_value, note_inert_pinned_tools, runtime_host_value, stage_surface_switch_note,
 )
-from agent_runtime.conversation_observability import _emit_conversation_timing, _emit_phase_marker
+from agent_runtime.observability import _emit_conversation_timing, _emit_phase_marker
 from agent_runtime.prewarmed_system_prompt import take_prewarmed_system_prompt  # fork seam: h-turn1 A3
 from agent_runtime.prewarmed_system_prompt import defer_prewarmed_turn_persist  # fork seam: h-turn1-conn
-from agent_runtime.conversation_observability import (
+from agent_runtime.observability import (
     CONVERSATION_PREFLIGHT_DONE_STEP, CONVERSATION_REQUEST_BUILT_STEP, CONVERSATION_STARTED_STEP,
     CONVERSATION_TURN_CONTEXT_BUILT_STEP,
 )

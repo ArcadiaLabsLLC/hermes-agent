@@ -538,7 +538,7 @@
       "grandfathered": true,
       "files": "203 -> 202",
       "deleted_lines": "998 -> 997",
-      "reason": "the request_assembled mark and provider_dispatch span move onto upstream's llm_execution middleware (agent_runtime.conversation_observability.time_provider_dispatch, registered by the eternia-harness plugin; sink = a ContextVar profile_runner binds around run_conversation). agent/turn_api_call.py at f24a1d7f92 bytes"
+      "reason": "the request_assembled mark and provider_dispatch span move onto upstream's llm_execution middleware (agent_runtime.observability.conversation.time_provider_dispatch, registered by the eternia-harness plugin; sink = a ContextVar profile_runner binds around run_conversation). agent/turn_api_call.py at f24a1d7f92 bytes"
     },
     {
       "change": "lane DOORS-A lazy installs (seam/doors-a-2026-09-24)",

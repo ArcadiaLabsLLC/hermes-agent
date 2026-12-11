@@ -9,7 +9,7 @@ from typing import Any
 
 from hermes_cli.profiles import get_profile_dir, normalize_profile_name, profile_exists
 from agent_runtime.install_roots import PersonaProfileBinding
-from agent_runtime.receipt_sink import ReceiptSink
+from agent_runtime.observability import ReceiptSink
 
 from agent_runtime.profile_runner.models import AgentRunRequest
 
@@ -56,7 +56,7 @@ class StatusEmitter:
 
     The agent holds :meth:`sink`: upstream's ``(kind, text)`` calls reach
     :meth:`status`, the fork's dict receipts reach :meth:`receipt`
-    (``agent_runtime/receipt_sink.py``) — one shape per door.
+    (``agent_runtime/observability/receipt_sink.py``) — one shape per door.
     """
 
     def __init__(self, request: AgentRunRequest, timing: dict[str, Any]) -> None:
@@ -69,7 +69,7 @@ class StatusEmitter:
     def status(self, kind: str, text: Any = None) -> None:
         """Upstream's two-argument ``status_callback(kind, text)``. Only the
         compaction lifecycle crosses; every other kind stays a CLI line."""
-        from agent_runtime.conversation_observability import compaction_progress_payload
+        from agent_runtime.observability import compaction_progress_payload
 
         payload = compaction_progress_payload(kind, text)
         if payload is not None:

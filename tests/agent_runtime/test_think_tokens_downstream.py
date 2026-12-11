@@ -25,12 +25,7 @@ from agent_runtime.operator_channels import operator_channel_summary
 from agent_runtime.persona_chat_history import persona_chat_trace_summary
 from agent_runtime.profile_runner import AgentRunResult
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.stream_gap_receipt import (
-    StreamGapReceipt,
-    TurnReasoning,
-    bind_turn_reasoning,
-    observe_stream_event,
-)
+from agent_runtime.observability import StreamGapReceipt, TurnReasoning, bind_turn_reasoning, observe_stream_event
 from tests.agent_runtime.persona_samples import sample_personas
 
 SESSION = "persona_chat_personainst_dev_think_tokens"

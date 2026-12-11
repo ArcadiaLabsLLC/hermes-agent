@@ -33,7 +33,7 @@ def _body(*messages: dict) -> dict:
 
 
 def _client(responder) -> httpx.Client:
-    from agent_runtime.transport_phase_trace import install_transport_phase_trace
+    from agent_runtime.observability import install_transport_phase_trace
 
     http = httpx.Client(transport=httpx.MockTransport(responder))
     agent = SimpleNamespace(provider="custom", api_mode="chat_completions")

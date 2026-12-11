@@ -934,7 +934,7 @@ def test_a_create_logs_its_office_write_naming_the_token(caplog, monkeypatch):
 
     # The acceptance script's serve hop reads this line.
     from datetime import timedelta
-    from agent_runtime.correlation_acceptance import read_hops
+    from agent_runtime.observability import read_hops
 
     stamped = [f"2026-11-12 10:00:0{i},000 INFO agent_runtime.serve_rpc: {line}"
                for i, line in enumerate(_office_write_lines(caplog))]

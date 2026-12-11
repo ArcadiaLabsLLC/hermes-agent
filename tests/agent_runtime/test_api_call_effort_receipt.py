@@ -11,7 +11,7 @@ import logging
 
 import pytest
 
-from agent_runtime.conversation_observability import time_provider_dispatch
+from agent_runtime.observability import time_provider_dispatch
 from agent_runtime.providers.effort import request_effort
 
 
@@ -31,7 +31,7 @@ def test_the_request_names_its_effort(request_payload, effort):
 
 
 def test_a_dispatch_logs_the_effort_its_request_carried(caplog):
-    caplog.set_level(logging.INFO, logger="agent_runtime.conversation_observability")
+    caplog.set_level(logging.INFO, logger="agent_runtime.observability.conversation")
 
     result = time_provider_dispatch(
         {"model": "gpt-5", "reasoning": {"effort": "low"}}, lambda: "reply",

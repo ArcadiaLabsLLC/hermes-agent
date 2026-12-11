@@ -917,21 +917,21 @@
   "test_set_parents_replaces_and_mirrors_primary": [["agent_runtime.persona_assignments","PersonaInstanceStore"]]
  },
  "tests/agent_runtime/test_observability.py": {
-  "test_active_run_summary_includes_current_tool_command_label": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
-  "test_active_runs_include_queued_starting_running_and_waiting_states": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
-  "test_delivery_evidence_incidents_project_structured_operator_actions": [["agent_runtime.vocabulary","Incident"],["agent_runtime.observability","build_observability"]],
-  "test_health_is_healthy_with_no_interventions_and_names_its_execution_mode": [["agent_runtime.observability","build_observability"]],
-  "test_legacy_proof_event_uses_generic_display_but_keeps_safe_quality_fields": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
-  "test_observability_flags_stalled_run_and_open_incident_without_leaking_details": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.vocabulary","Event"],["agent_runtime.vocabulary","Incident"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
-  "test_recent_events_drop_path_and_credential_like_summaries": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
-  "test_recent_events_drop_unsafe_values_from_new_dev_work_fields": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
-  "test_recent_events_include_redaction_safe_progress_summary": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
-  "test_recent_events_project_self_test_display_metadata": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
+  "test_active_run_summary_includes_current_tool_command_label": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability.health","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
+  "test_active_runs_include_queued_starting_running_and_waiting_states": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability.health","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
+  "test_delivery_evidence_incidents_project_structured_operator_actions": [["agent_runtime.vocabulary","Incident"],["agent_runtime.observability.health","build_observability"]],
+  "test_health_is_healthy_with_no_interventions_and_names_its_execution_mode": [["agent_runtime.observability.health","build_observability"]],
+  "test_legacy_proof_event_uses_generic_display_but_keeps_safe_quality_fields": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability.health","build_observability"]],
+  "test_observability_flags_stalled_run_and_open_incident_without_leaking_details": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.vocabulary","Event"],["agent_runtime.vocabulary","Incident"],["agent_runtime.observability.health","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_recent_events_drop_path_and_credential_like_summaries": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability.health","build_observability"]],
+  "test_recent_events_drop_unsafe_values_from_new_dev_work_fields": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability.health","build_observability"]],
+  "test_recent_events_include_redaction_safe_progress_summary": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability.health","build_observability"]],
+  "test_recent_events_project_self_test_display_metadata": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability.health","build_observability"]],
   "test_snapshot_embeds_observability_envelope": [["agent_runtime.snapshot","build_snapshot"],["agent_runtime.vocabulary.states","TaskState"]]
  },
  "tests/agent_runtime/test_observability_dev_work.py": {
-  "test_observability_preserves_dev_work_payload_for_mission_control": [["agent_runtime.observability","_safe_event_payload"]],
-  "test_observability_preserves_safe_agent_thinking_summary_only": [["agent_runtime.observability","_safe_event_payload"]]
+  "test_observability_preserves_dev_work_payload_for_mission_control": [["agent_runtime.observability.health","_safe_event_payload"]],
+  "test_observability_preserves_safe_agent_thinking_summary_only": [["agent_runtime.observability.health","_safe_event_payload"]]
  },
  "tests/agent_runtime/test_office_store.py": {
   "test_actor_key_canonicalizes_drifted_instance_id": [["agent_runtime","paths"],["agent_runtime.office_store","OfficeStore"]],
@@ -2212,16 +2212,16 @@
   "test_the_chain_still_works_end_to_end": [["agent_runtime","runtime_hud"],["agent_runtime","snapshot"]]
  },
  "tests/agent_runtime/test_s28_status_observe_shrink.py": {
-  "test_build_observability_no_longer_accepts_the_literal_fed_parameters": [["agent_runtime.observability","build_observability"]],
-  "test_passing_a_removed_parameter_is_a_hard_error": [["agent_runtime.observability","build_observability"]],
+  "test_build_observability_no_longer_accepts_the_literal_fed_parameters": [["agent_runtime.observability.health","build_observability"]],
+  "test_passing_a_removed_parameter_is_a_hard_error": [["agent_runtime.observability.health","build_observability"]],
   "test_status_drops_the_two_fields_s21_could_not_reach": [["agent_runtime.status","build_status"]],
   "test_status_keeps_the_run_counters_a_reader_can_still_learn_from": [["agent_runtime.status","build_status"]],
   "test_status_still_embeds_a_working_observability_envelope": [["agent_runtime.status","build_status"]],
-  "test_the_envelope_drops_every_row_those_parameters_fed": [["agent_runtime.observability","build_observability"]],
-  "test_the_live_run_signals_are_untouched": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
-  "test_the_run_sourced_self_heal_counters_still_count": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
-  "test_the_self_heal_signal_keeps_only_its_run_sourced_counters": [["agent_runtime.observability","build_observability"]],
-  "test_the_surviving_interventions_still_fire": [["agent_runtime.vocabulary","Incident"],["agent_runtime.observability","build_observability"]]
+  "test_the_envelope_drops_every_row_those_parameters_fed": [["agent_runtime.observability.health","build_observability"]],
+  "test_the_live_run_signals_are_untouched": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability.health","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_the_run_sourced_self_heal_counters_still_count": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability.health","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_the_self_heal_signal_keeps_only_its_run_sourced_counters": [["agent_runtime.observability.health","build_observability"]],
+  "test_the_surviving_interventions_still_fire": [["agent_runtime.vocabulary","Incident"],["agent_runtime.observability.health","build_observability"]]
  },
  "tests/agent_runtime/test_s29_agent_context_shape_retirement.py": {
   "test_the_agent_run_model_is_not_collateral": [["agent_runtime.vocabulary","AgentRun"]],

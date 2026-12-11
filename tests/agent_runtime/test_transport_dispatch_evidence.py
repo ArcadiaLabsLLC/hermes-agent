@@ -21,13 +21,8 @@ from agent_runtime.mission_chat_outcome import (
     PROVIDER_UNAVAILABLE_REASON,
     classify_turn_failure,
 )
-from agent_runtime.transport_dispatch_evidence import (
-    AttemptFact,
-    TransportAttempts,
-    begin_turn_attempts,
-    open_attempt,
-)
-from agent_runtime.transport_phase_trace import install_transport_phase_trace
+from agent_runtime.observability import AttemptFact, TransportAttempts, begin_turn_attempts, open_attempt
+from agent_runtime.observability import install_transport_phase_trace
 
 
 class _Ok(BaseHTTPRequestHandler):

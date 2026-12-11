@@ -4,7 +4,7 @@ from hermes_cli.harness_parts.observe_commands import _cmd_observe_snapshot_buil
 
 
 def test_build_census_uses_live_serve_home_and_respects_explicit_log(tmp_path, monkeypatch, capsys):
-    import agent_runtime.turn_timing_census as timing
+    import agent_runtime.observability.turn_timing_census as timing
     from hermes_cli.logs import LOG_FILES
     base = tmp_path / "base"
     (base / "logs").mkdir(parents=True)

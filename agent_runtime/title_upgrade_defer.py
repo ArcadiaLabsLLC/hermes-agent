@@ -9,7 +9,7 @@ Upstream already holds the thread unstarted when the title call would share a se
 endpoint with the turn (``title_upgrade_must_wait_for_turn``, #117296) and starts it at
 ``finalize_turn`` (``agent.turn_context.start_deferred_title_upgrade``). The fork holds it the
 same way on the one path whose ``request_sent`` it observes -- the Responses stream, where
-``agent_runtime.transport_phase_trace`` announces the body leaving the process -- and starts it
+``agent_runtime.observability.transport_phase_trace`` announces the body leaving the process -- and starts it
 there. Upstream's own fallback still starts it at ``finalize_turn`` if no request was sent, so the
 title lands within the same turn either way. ONE state: upstream's ``_deferred_title_upgrade``
 attribute, a thread this module tags; an untagged hold (upstream's self-hosted one) is left for

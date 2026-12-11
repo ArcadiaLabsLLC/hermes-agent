@@ -39,7 +39,7 @@ from agent.model_metadata import (
 from agent.image_token_cost import bind_image_token_cost
 from agent.usage_anchor import anchored_context_tokens, restore_usage_anchor
 from agent.turn_author import parse_turn_author
-from agent_runtime.turn_context_timing import note_turn_context_part, trace_turn_context  # fork seam: prep attribution
+from agent_runtime.observability import note_turn_context_part, trace_turn_context  # fork seam: prep attribution
 
 logger = logging.getLogger(__name__)
 

@@ -11,13 +11,13 @@ request splits it.
 ``request`` hook (``request start``: the client has the request in hand).
 
 * *httpcore's own lifecycle* -- the trace callable
-  (:func:`agent_runtime.transport_phase_trace.phase_trace_for`) forwards every
+  (:func:`agent_runtime.observability.transport_phase_trace.phase_trace_for`) forwards every
   event: ``connect_tcp`` and ``start_tls`` happen only on a NEW connection, so
   their absence is the pooled-connection receipt (``conn=reused``);
   ``send_request_headers.started`` -> ``send_request_body.complete`` is the
   upload; ``receive_response_headers.complete`` closes the provider's wait.
 * *First byte* -- the response's byte stream is stamped at each read
-  (:class:`agent_runtime.stream_gap_receipt._TimedByteStream`).
+  (:class:`agent_runtime.observability.stream_gap_receipt._TimedByteStream`).
 * *First event* -- the Codex consume loop's parsed-event seam.
 * *Stall probe* -- the same sampler thread as the stream-gap receipt, running
   from request start to the first event: its wake-up lateness says whether
@@ -171,7 +171,7 @@ class SendWindow:
         }
 
     def line(self, *, request_id: Any = None, model: Any = None) -> str:
-        from agent_runtime.stream_gap_receipt import receipt_value as fmt
+        from agent_runtime.observability.stream_gap_receipt import receipt_value as fmt
 
 
         parts = [SEND_WINDOW_RECEIPT, f"request={request_id or 'na'}", f"model={model or 'na'}"]

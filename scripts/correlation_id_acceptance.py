@@ -6,7 +6,7 @@
 
 Perform ONE office gesture (a delete or a drag) on your own build, copy its token from the
 receipt, then run this. Reads the two logs and writes NOTHING. The hop rules live in
-:mod:`agent_runtime.correlation_acceptance`; this file is argv, IO and an exit code.
+:mod:`agent_runtime.observability.correlation_acceptance`; this file is argv, IO and an exit code.
 
 Exit codes: ``0`` joined in order; ``1`` a hop is missing (or a log could not be read) — never a
 pass; ``2`` every hop is present but out of order (a clock or a zone, or a real defect).
@@ -34,7 +34,7 @@ def _local_offset() -> timedelta:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from agent_runtime.correlation_acceptance import VERDICT_JOINED, VERDICT_MISSING, join_token
+    from agent_runtime.observability import VERDICT_JOINED, VERDICT_MISSING, join_token
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--token", required=True, help="the gesture's minted correlation id")

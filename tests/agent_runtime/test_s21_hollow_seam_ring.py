@@ -31,7 +31,7 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime import observability
+import agent_runtime.observability.health as observability
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import ALLOWED_EVENT_TYPES, OPERATOR_SUMMARY_EVENT_TYPES, operator_event_summary

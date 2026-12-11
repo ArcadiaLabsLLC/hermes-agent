@@ -482,7 +482,7 @@ class ClientLifecycleMixin:
                 request_kwargs["default_headers"] = {**(request_kwargs.get("default_headers") or {}), **image_headers}
         cached, stale = self._checkout_request_slot(_OPENAI_SLOT, request_kwargs)
         if cached is not None:
-            from agent_runtime.transport_phase_trace import install_request_client_trace  # fork seam: turn stamps
+            from agent_runtime.observability import install_request_client_trace  # fork seam: turn stamps
             install_request_client_trace(self, cached, reason=reason)
             return cached
         if stale is not None:
@@ -491,7 +491,7 @@ class ClientLifecycleMixin:
         # Snapshot nested dicts (default_headers) so an aliased inner object can't mutate the cache key.
         snapshot = {k: dict(v) if isinstance(v, dict) else v for k, v in request_kwargs.items()}
         self._store_request_slot(_OPENAI_SLOT, client, snapshot)
-        from agent_runtime.transport_phase_trace import install_request_client_trace  # fork seam: turn stamps
+        from agent_runtime.observability import install_request_client_trace  # fork seam: turn stamps
         install_request_client_trace(self, client, reason=reason)
         return client
 
@@ -555,7 +555,7 @@ class ClientLifecycleMixin:
         key = self._request_anthropic_client_key()
         cached, stale = self._checkout_request_slot(_ANTHROPIC_SLOT, key)
         if cached is not None:
-            from agent_runtime.transport_phase_trace import install_transport_phase_trace  # fork seam: turn stamps
+            from agent_runtime.observability import install_transport_phase_trace  # fork seam: turn stamps
             install_transport_phase_trace(self, cached)
             return cached
         if stale is not None:
@@ -565,7 +565,7 @@ class ClientLifecycleMixin:
         adopt_keepalive_http_client(client, key)  # fork seam: RT-ANTHROPIC-CONN-PER-TURN
         logger.debug("Anthropic request client created (%s, shared=False) %s", reason, self._anthropic_log_context())
         self._store_request_slot(_ANTHROPIC_SLOT, client, key)
-        from agent_runtime.transport_phase_trace import install_transport_phase_trace  # fork seam: turn stamps
+        from agent_runtime.observability import install_transport_phase_trace  # fork seam: turn stamps
         install_transport_phase_trace(self, client)
         return client
 

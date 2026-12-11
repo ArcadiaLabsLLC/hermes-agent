@@ -130,7 +130,7 @@ def check_api_response(
         resp_model = getattr(response, 'model', 'N/A') if response else 'N/A'
         logging.debug(f"API Response received - Model: {resp_model}, Usage: {response.usage if hasattr(response, 'usage') else 'N/A'}")
 
-    from agent_runtime.conversation_observability import _emit_conversation_timing
+    from agent_runtime.observability import _emit_conversation_timing
     validation_started = time.perf_counter()
     response_invalid, error_details = validate_response_shape(agent, response)
     _emit_conversation_timing(agent, "response_validate", validation_started,

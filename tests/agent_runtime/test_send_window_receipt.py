@@ -36,8 +36,8 @@ from openai import OpenAI
 
 from agent.codex_runtime import run_codex_stream
 from agent.process_bootstrap import build_keepalive_http_client
-from agent_runtime.send_window_receipt import SEND_WINDOW_RECEIPT
-from agent_runtime.stream_gap_receipt import STREAM_GAP_RECEIPT
+from agent_runtime.observability import SEND_WINDOW_RECEIPT
+from agent_runtime.observability import STREAM_GAP_RECEIPT
 
 _SERVER = r'''
 import json, sys, time
@@ -203,8 +203,8 @@ def test_a_stream_not_typed_event_stream_still_has_its_bytes_stamped(fake_sse, c
 
 
 def test_slow_chained_callback_is_visible_without_sampler_lateness():
-    from agent_runtime.send_window_receipt import SendWindow
-    from agent_runtime.transport_phase_trace import phase_trace_for
+    from agent_runtime.observability import SendWindow
+    from agent_runtime.observability import phase_trace_for
     now = [1.0]
     window = SendWindow(clock=lambda: now[0]); window.started_at = 1.0
     def slow(event, info):

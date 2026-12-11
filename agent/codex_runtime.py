@@ -808,7 +808,7 @@ def run_codex_app_server_turn(agent, *, user_message: str, original_user_message
     try:
         _start_codex_thread(agent)
         wire_model = _codex_wire_model(agent, getattr(agent, "_codex_session_model_provider", None))
-        from agent_runtime.transport_dispatch_evidence import record_dispatched_route, record_reply_route
+        from agent_runtime.observability import record_dispatched_route, record_reply_route
 
         turn = agent._codex_session.run_turn(
             user_input=user_message,
@@ -1295,7 +1295,7 @@ def run_codex_stream(agent, api_kwargs: dict, client: Any = None, on_first_delta
 
     def _on_event(event: Any) -> None:  # TTFB/activity touch — once per SSE event.
         now = time.time()
-        from agent_runtime.stream_gap_receipt import observe_stream_event  # fork seam: h-stream-gap receipt
+        from agent_runtime.observability import observe_stream_event  # fork seam: h-stream-gap receipt
         observe_stream_event(agent, event)
         # Lifecycle frames can precede text, so the first accepted parsed event is the Responses
         # equivalent of Chat Completions' first chunk. Preserve the per-attempt reset; the ``_fenced``
@@ -1340,7 +1340,7 @@ def run_codex_stream(agent, api_kwargs: dict, client: Any = None, on_first_delta
             )
         stream_kwargs = _sanitize_consumer_codex_request(agent, next_api_kwargs)
         stream_kwargs["stream"] = True
-        from agent_runtime.transport_phase_trace import install_transport_phase_trace  # fork seam: turn stamps
+        from agent_runtime.observability import install_transport_phase_trace  # fork seam: turn stamps
         install_transport_phase_trace(agent, active_client)
         return active_client.responses.create(**bypass_sdk_request_transform(stream_kwargs))
 

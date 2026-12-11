@@ -29,20 +29,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.conversation_observability import _emit_request_assembled_marker
-from agent_runtime.conversation_observability import (
-    CONVERSATION_PREFLIGHT_DONE_STEP,
-    CONVERSATION_REQUEST_BUILT_STEP,
-    CONVERSATION_STARTED_STEP,
-    CONVERSATION_TURN_CONTEXT_BUILT_STEP,
-    TRANSPORT_CLIENT_BUILT_STEP,
-    TRANSPORT_REQUEST_SENT_STEP,
-    TRANSPORT_RESPONSE_HEADERS_STEP,
-    TRANSPORT_TLS_DONE_STEP,
-    CONVERSATION_PROVIDER_RETURNED_STEP,
-    _emit_phase_marker,
-)
-from agent_runtime.receipt_sink import ReceiptSink
+from agent_runtime.observability.conversation import _emit_request_assembled_marker
+from agent_runtime.observability.conversation import CONVERSATION_PREFLIGHT_DONE_STEP, CONVERSATION_REQUEST_BUILT_STEP, CONVERSATION_STARTED_STEP, CONVERSATION_TURN_CONTEXT_BUILT_STEP, TRANSPORT_CLIENT_BUILT_STEP, TRANSPORT_REQUEST_SENT_STEP, TRANSPORT_RESPONSE_HEADERS_STEP, TRANSPORT_TLS_DONE_STEP, CONVERSATION_PROVIDER_RETURNED_STEP, _emit_phase_marker
+from agent_runtime.observability import ReceiptSink
 
 _LOOP_STAMP_STEPS = (
     CONVERSATION_STARTED_STEP,
@@ -68,7 +57,7 @@ from agent_runtime.mission_chat_phases import (
 from agent_runtime.mission_chat_turns import TURN_PROFILE_TIMING_KEY
 from agent_runtime.persona_runtime import _chat_trace_sink
 from agent_runtime.profile_runner import AgentRunRequest, _profile_status_callback
-from agent_runtime.conversation_observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
+from agent_runtime.observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _SESSION_ID,
@@ -504,7 +493,7 @@ def test_the_loop_marker_and_the_mapper_agree_on_the_step():
     because a misspelling fails silently as an absent (never-wrong) mark.
     """
 
-    from agent_runtime.conversation_observability import _emit_request_assembled_marker
+    from agent_runtime.observability.conversation import _emit_request_assembled_marker
 
     captured: list[dict] = []
     agent = SimpleNamespace(status_callback=ReceiptSink(captured.append))

@@ -12,7 +12,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import mask_secret_lines
 from agent_runtime.vocabulary import strict_int
 from ..tool_call_outcome import carried_tool_outcome
-from ..stream_gap_receipt import REASONING_USAGE_STEP
+from agent_runtime.observability import REASONING_USAGE_STEP
 from ..transcript_order import TURN_SEQ_CONTENT
 from .vocabulary import (
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,

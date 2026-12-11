@@ -219,7 +219,7 @@ def format_report(report: dict[str, Any]) -> str:
 
 
 def default_baseline_path() -> Path:
-    return Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "turn_timing_baseline.json"
+    return Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "turn_timing_baseline.json"
 
 
 def default_launcher_log() -> Path | None:

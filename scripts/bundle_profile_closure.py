@@ -135,6 +135,7 @@ FACADE_TABLES = {
     "agent_runtime.upstream_doors": "_LAZY_EXPORTS",
     "agent_runtime.vocabulary": "_LAZY_EXPORTS",
     "agent_runtime.store": "_LAZY_EXPORTS",
+    "agent_runtime.observability": "_LAZY_EXPORTS",
 }
 
 #: Facades the walk does not read, and why.

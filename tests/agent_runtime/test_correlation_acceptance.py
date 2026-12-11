@@ -11,12 +11,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from agent_runtime.correlation_acceptance import (
-    VERDICT_JOINED,
-    VERDICT_MISSING,
-    VERDICT_OUT_OF_ORDER,
-    join_token,
-)
+from agent_runtime.observability import VERDICT_JOINED, VERDICT_MISSING, VERDICT_OUT_OF_ORDER, join_token
 
 TOKEN = "g-office-1a2b3c"
 UTC0 = timedelta(0)

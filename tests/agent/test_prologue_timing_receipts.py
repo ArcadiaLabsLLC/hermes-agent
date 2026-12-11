@@ -38,7 +38,7 @@ from agent.conversation_loop import (
 )
 from agent_runtime.mission_chat_turns import safe_turn_profile_timing
 from agent_runtime.profile_runner import _profile_status_callback
-from agent_runtime.receipt_sink import ReceiptSink
+from agent_runtime.observability import ReceiptSink
 
 _RESTORE_KEY = "conversation_system_prompt_restore_ms"
 _BUILD_KEY = "conversation_system_prompt_build_ms"
