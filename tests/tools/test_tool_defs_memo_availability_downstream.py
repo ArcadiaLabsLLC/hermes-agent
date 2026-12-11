@@ -2,7 +2,7 @@
 
 Upstream's ``BRIDGE`` set counts ``tool_describe`` as a Tool Search bridge tool that a session
 without deferrable tools lacks. The fork's standalone ``tool_describe`` rides every non-empty
-tool list (``tools.tool_defs_observability.with_tool_describe``), so it is never absent and
+tool list (``agent_runtime.chat_tools.tool_defs_observability.with_tool_describe``), so it is never absent and
 upstream's ``not BRIDGE & tools`` reads false. The behaviour under test is the SEARCH bridge
 (``tool_search`` / ``tool_call``): these run upstream's own test bodies with that bridge, and
 pin that ``tool_describe`` is present throughout.

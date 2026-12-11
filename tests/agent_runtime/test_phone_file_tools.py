@@ -174,7 +174,7 @@ def test_a_miss_reads_as_upstreams_so_the_generated_tree_teach_applies(project):
     """A ``/doc`` path is a generated document's, never a project file's: the phone's miss carries
     upstream's wording, which ``generated_tree_teach`` keys on to name the app-function verb."""
 
-    from agent_runtime.generated_tree_teach import _READ_MISS, _SEARCH_MISS
+    from agent_runtime.chat_tools.generated_tree_teach import _READ_MISS, _SEARCH_MISS
 
     assert _call(tools.read_file, path="/doc/intro.md")["error"].startswith(_READ_MISS)
     assert _call(tools.search_files, pattern="x", path="/doc")["error"].startswith(_SEARCH_MISS)

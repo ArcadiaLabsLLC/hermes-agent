@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import bundled_toolsets as bt
+from agent_runtime.chat_tools import bundled_toolsets as bt
 from agent_runtime.serve_rpc import console_operations as rpc
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.serve_rpc.registry import method_tier

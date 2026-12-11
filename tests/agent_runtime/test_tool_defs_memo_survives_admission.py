@@ -76,7 +76,7 @@ def _admitting_turn():
 
 def test_the_second_admitting_turn_hits_the_tool_definitions_memo(warm_probe):
     import model_tools
-    from tools.tool_defs_observability import (
+    from agent_runtime.chat_tools.tool_defs_observability import (
         tool_defs_cache_hits_this_thread,
         tool_defs_cache_misses_this_thread,
     )

@@ -36,7 +36,7 @@ def _prewarm_the_bundle(monkeypatch) -> None:
     lane bundle on its own thread, before the operator's first message."""
 
     import model_tools  # registers the builtins, as the serve's boot does
-    from agent_runtime.chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
     from agent_runtime.tool_visibility import _ensure_plugin_tools_registered
 
     _seed(monkeypatch, _streaming_provider())

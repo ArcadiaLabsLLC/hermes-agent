@@ -60,7 +60,7 @@ never route — the Launcher stays the one authority, and an `edit` is the perso
 
 ## 3. Where it lives
 
-Fork-owned, no upstream edit: a pure `agent_runtime/generated_tree_teach.py` (the shape test, the verb map,
+Fork-owned, no upstream edit: a pure `agent_runtime/chat_tools/generated_tree_teach.py` (the shape test, the verb map,
 the two message builders; host probe and offered-verb check injected), read by a branch of the plugin's
 existing `refuse_tool_call` (`pre_tool_call` is one callback by design) and by a third
 `transform_tool_result` callback beside `skill_view_result` / `terminal_block_result` (first string wins,

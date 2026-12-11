@@ -24,7 +24,7 @@ venv, with a throwaway spike (nothing of it committed); the phone closure walk
   Callers PARSE git's text: `_git_state` splits `rev-list --left-right --count`, `history.py` splits a custom
   `log --format`, `publish.py` and `_retire_shared_clone` test `status --porcelain` output, `_push_was_rejected`
   greps stderr for `[rejected]`.
-- On a phone `agent_runtime.git_cmd` is not packaged; `agent_runtime/loop_tool_lifecycles.py` places a loud
+- On a phone `agent_runtime.git_cmd` is not packaged; `agent_runtime/chat_tools/loop_tool_lifecycles.py` places a loud
   stand-in (`GIT_COMMAND: _loud(GIT_COMMAND, "run_git")`), so every realm verb raises `LifecycleNotShipped`.
   The phone profile records the gap (`bundled-phone.yaml` § `unswitched`: "Realm sync").
 - The realm modules ship in the phone bundle (closure walk, 2026-11-16): `agent_runtime.realm_sync.*`,

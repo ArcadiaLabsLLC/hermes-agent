@@ -44,7 +44,7 @@ reader check the gate below asks for: no `lib/` decoder names either key (the on
 
 ## 2. Docstrings naming deleted execution lanes
 
-`agent_runtime/chat_lane_toolsets.py:26-30` tells the reader that "Worker / dev
+`agent_runtime/chat_tools/chat_lane_toolsets.py:26-30` tells the reader that "Worker / dev
 task lanes never go through here — they resolve toolsets via
 `effective_toolsets(persona)` directly (`persona_runtime.run_persona`,
 `root_node_engine`, `node_tools`)". All three names are gone:

@@ -238,7 +238,7 @@ def settle_turn_tools(session_id=None, **_context):
     turn 2 shipped the bridge the re-prune re-assembled: two prompt-cache keys, turn 2 cold
     (lane h-cache-hit). This hook runs after the refresh and before the request is assembled,
     so every turn's wire is the same re-assembly of the same catalog. The form has one owner
-    (``agent_runtime.chat_lane_tool_form.settle_turn_tool_form``): derived once from a
+    (``agent_runtime.chat_tools.chat_lane_tool_form.settle_turn_tool_form``): derived once from a
     content-keyed memo, published and pinned only when its bytes moved.
     """
     from agent_runtime.plugin_doors.harness import blocked_tools_for, current_persona_turn_agent, reprune_turn_agent, settle_turn_tool_form
@@ -274,7 +274,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     profile's config (``agent_runtime.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), a background review's write to a SHARED skill
     (staged for the owner, ``agent_runtime.review_skill_gate``), a host write to a generated-document
-    path (``agent_runtime.generated_tree_teach``), then a ``flutter build`` that collides with the live
+    path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
     Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
     (``agent_runtime.subagents.spawning``) right after the block. One callback for all seven.
     """
@@ -369,7 +369,7 @@ def terminal_timeout_result(**kwargs):
 
 def generated_tree_result(**kwargs):
     """``transform_tool_result`` hook: a host miss on a generated-document path names the
-    Launcher's tree verb (``agent_runtime.generated_tree_teach``); teach, never route."""
+    Launcher's tree verb (``agent_runtime.chat_tools.generated_tree_teach``); teach, never route."""
     from agent_runtime.plugin_doors.harness import generated_tree_read_result, offered_to_bound_link
 
     return generated_tree_read_result(**kwargs, offered=offered_to_bound_link)

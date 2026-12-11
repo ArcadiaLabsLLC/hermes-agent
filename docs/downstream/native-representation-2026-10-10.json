@@ -216,10 +216,10 @@
     "tests/tooling/test_no_silent_package_patches.py": [
       "tests/tooling/test_no_silent_package_patches.py::test_no_new_silent_package_patch"
     ],
-    "tests/tools/test_toolset_manifest.py": [
-      "tests/tools/test_toolset_manifest.py::test_the_committed_manifest_matches_a_fresh_scan",
-      "tests/tools/test_toolset_manifest.py::test_the_generator_check_mode_agrees_byte_for_byte",
-      "tests/tools/test_toolset_manifest.py::test_the_manifest_agrees_with_the_live_registry"
+    "tests/agent_runtime/chat_tools/test_toolset_manifest.py": [
+      "tests/agent_runtime/chat_tools/test_toolset_manifest.py::test_the_committed_manifest_matches_a_fresh_scan",
+      "tests/agent_runtime/chat_tools/test_toolset_manifest.py::test_the_generator_check_mode_agrees_byte_for_byte",
+      "tests/agent_runtime/chat_tools/test_toolset_manifest.py::test_the_manifest_agrees_with_the_live_registry"
     ],
     "tests/tui_gateway/test_contract_catalog.py": [
       "tests/tui_gateway/test_contract_catalog.py::test_an_answer_the_shape_refuses_pydantic_refuses_too",

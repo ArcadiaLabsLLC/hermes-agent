@@ -1235,18 +1235,18 @@ sorts:
   - paths:
       - agent_runtime/chat_tools/approval_surface_policy.py
       - agent_runtime/chat_tools/bash_resolution_memo.py
-      - agent_runtime/bundled_toolsets.py
-      - agent_runtime/chat_lane_bundle.py
-      - agent_runtime/chat_lane_defer.py
-      - agent_runtime/chat_lane_scope.py
-      - agent_runtime/chat_lane_skill_index.py
-      - agent_runtime/chat_lane_tool_form.py
-      - agent_runtime/chat_lane_toolsets.py
+      - agent_runtime/chat_tools/bundled_toolsets.py
+      - agent_runtime/chat_tools/chat_lane_bundle.py
+      - agent_runtime/chat_tools/chat_lane_defer.py
+      - agent_runtime/chat_tools/chat_lane_scope.py
+      - agent_runtime/chat_tools/chat_lane_skill_index.py
+      - agent_runtime/chat_tools/chat_lane_tool_form.py
+      - agent_runtime/chat_tools/chat_lane_toolsets.py
       - agent_runtime/chat_tools/coordinator_permissions.py
       - agent_runtime/chat_tools/flutter_build_guard.py
-      - agent_runtime/generated_tree_teach.py
-      - agent_runtime/harness_toolset.py
-      - agent_runtime/loop_tool_lifecycles.py
+      - agent_runtime/chat_tools/generated_tree_teach.py
+      - agent_runtime/chat_tools/harness_toolset.py
+      - agent_runtime/chat_tools/loop_tool_lifecycles.py
       - agent_runtime/chat_tools/terminal_block_class.py
       - agent_runtime/chat_tools/terminal_envelope/__init__.py
       - agent_runtime/chat_tools/terminal_envelope/classes.py
@@ -1258,24 +1258,24 @@ sorts:
       - agent_runtime/chat_tools/terminal_pinned_hermes.py
       - agent_runtime/chat_tools/terminal_timeout.py
       - agent_runtime/chat_tools/tool_permissions.py
-      - agent_runtime/tool_surface.py
-      - agent_runtime/toolset_census.py
-      - agent_runtime/toolset_names.py
+      - agent_runtime/chat_tools/tool_surface.py
+      - agent_runtime/chat_tools/toolset_census.py
+      - agent_runtime/chat_tools/toolset_names.py
       - agent_runtime/chat_tools/foreground_watch.py
       - agent_runtime/chat_tools/approval_read_only_code.py
-      - tools/downstream_schema.py
+      - agent_runtime/chat_tools/downstream_schema.py
       - agent_runtime/chat_tools/file_version_clocks.py
       - agent_runtime/chat_tools/fork_completion_events.py
       - agent_runtime/chat_tools/long_tool_calls.py
       - agent_runtime/chat_tools/path_identity.py
-      - tools/registry_probe_accounting.py
+      - agent_runtime/chat_tools/registry_probe_accounting.py
       - agent_runtime/chat_tools/self_repo_guard_vars.py
-      - tools/tool_defs_observability.py
-      - tools/toolset_manifest.json
-      - tools/toolset_manifest.py
-      - tools/toolset_scan.py
+      - agent_runtime/chat_tools/tool_defs_observability.py
+      - agent_runtime/chat_tools/toolset_manifest.json
+      - agent_runtime/chat_tools/toolset_manifest.py
+      - agent_runtime/chat_tools/toolset_scan.py
     kind: good
-    why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and tools/toolset_manifest.py, so they stay)."
+    why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)
   # skills
   - paths:

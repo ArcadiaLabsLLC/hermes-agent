@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Callable
 
 from . import paths
-from .chat_lane_bundle import ChatLaneBundle, chat_lane_bundle
+from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as chat_lane_bundle
 from agent_runtime.providers import persona_cache_scope_id
-from .chat_lane_skill_index import chat_lane_index_skills
+from agent_runtime.chat_tools import chat_lane_index_skills
 from .skills import agent_skill_grant
 from .mcp_admission import LANE_MISSION_CHAT
 from agent_runtime.providers import turn_api_mode
@@ -218,7 +218,7 @@ class GPTPersonaRuntime:
         # admission object threaded to the runner below is the SAME object the
         # toolset scope was resolved against, which is the property the old
         # inline resolve existed to guarantee. See
-        # :mod:`agent_runtime.chat_lane_bundle`.
+        # :mod:`agent_runtime.chat_tools.chat_lane_bundle`.
         lane_bundle = chat_lane_bundle(persona, session_id=perm_session_id)
         admission = lane_bundle.admission
         # Repo grounding for this turn (G6), handed to the EXISTING

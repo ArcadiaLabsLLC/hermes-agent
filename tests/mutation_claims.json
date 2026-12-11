@@ -95,8 +95,8 @@
       "path": "agent_runtime/tool_visibility.py",
       "symbol": "module scope/model_tools",
       "operator": "restore-eager-import",
-      "find": "from tools.registry import registry\n\nfrom .chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
-      "replace": "from model_tools import get_toolset_for_tool as _eager_lookup\nfrom tools.registry import registry\n\nfrom .chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
+      "find": "from tools.registry import registry\n\nfrom agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
+      "replace": "from model_tools import get_toolset_for_tool as _eager_lookup\nfrom tools.registry import registry\n\nfrom agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
       "test": [
         "{python}",
         "-m",
@@ -2838,7 +2838,7 @@
       "symbol": "_clear_tool_defs_cache",
       "operator": "reset-cumulative-receipt",
       "find": "        _tool_defs_cache.clear()\n        _tool_defs_expiry.clear()",
-      "replace": "        _tool_defs_cache.clear()\n        _tool_defs_expiry.clear()\n        from tools.tool_defs_observability import _tool_defs_counters\n        _tool_defs_counters.hits = 0\n        _tool_defs_counters.misses = 0",
+      "replace": "        _tool_defs_cache.clear()\n        _tool_defs_expiry.clear()\n        from agent_runtime.chat_tools.tool_defs_observability import _tool_defs_counters\n        _tool_defs_counters.hits = 0\n        _tool_defs_counters.misses = 0",
       "test": [
         "{python}",
         "-m",
@@ -3255,7 +3255,7 @@
     },
     {
       "id": "uaf-degraded-component-collapses-to-a-bare-flag",
-      "path": "agent_runtime/chat_lane_bundle.py",
+      "path": "agent_runtime/chat_tools/chat_lane_bundle.py",
       "symbol": "_build_bundle",
       "operator": "collapse-degradation-reason",
       "find": "        degraded.append(f\"capability_account:{type(exc).__name__}\")",
@@ -3265,7 +3265,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_chat_lane_bundle.py::test_a_degraded_bundle_is_served_to_this_turn_and_then_thrown_away"
+        "tests/agent_runtime/chat_tools/test_chat_lane_bundle.py::test_a_degraded_bundle_is_served_to_this_turn_and_then_thrown_away"
       ]
     },
     {

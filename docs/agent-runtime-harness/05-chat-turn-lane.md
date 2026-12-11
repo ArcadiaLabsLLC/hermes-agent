@@ -664,7 +664,7 @@ frozen every session that ever held a lapsed grant into the old bounded tier. An
 mode clamps to `bounded`, not to the wide default (`:91-103`).
 
 Every consumer reads one answer, from `permission_options_for_chat` (`:285-301`). What unbounded
-does on the lane (`agent_runtime/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
+does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
 
 - `_blocked_tool_names_for_chat` returns `[]` outright (`:583-586`), so the pre-ruling
   `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
@@ -678,13 +678,13 @@ does on the lane (`agent_runtime/chat_lane_bundle.py`, where the chat-lane scope
   restores what the cost policy cut via
   `agent_runtime.personas.<id>.chat_lane_restore_toolsets`.
 - The per-persona DEFER (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config,
-  `agent_runtime/chat_lane_defer.py`) is posture-independent: the listed tools leave the eager array
+  `agent_runtime/chat_tools/chat_lane_defer.py`) is posture-independent: the listed tools leave the eager array
   for the `tool_search` listing on every posture, `unbounded` included, and stay callable through
   `tool_call` (the turn binds the list for the bridge's config reads,
   `tools/tool_search_downstream.py::scoped_turn_defer`). Deferring is never a grant. Each turn's
   model-input record carries `tool_schema.per_tool_chars` and `prompt_surface` (chars of the wire
   form, by part), and a first turn logs one `prompt_surface …` line.
-- The turn's tool form has ONE owner, `agent_runtime/chat_lane_tool_form.py::settle_turn_tool_form`
+- The turn's tool form has ONE owner, `agent_runtime/chat_tools/chat_lane_tool_form.py::settle_turn_tool_form`
   (plan `archive/tool-form-one-owner-2026-10-08.md`): at construction (`apply_chat_lane_defer`,
   from the runner's factory, no pin) and in the eternia-harness `pre_llm_call` hook before the
   turn's first request, it assembles the lane's raw definitions plus the constructor's post-build
@@ -741,7 +741,7 @@ Launcher also owns the WHEN: an entry may carry a one-line `guidance`, and the
 session's list (`agent_runtime.launcher_app_functions.app_function_guidance_lines`), so the tool
 brief, the prompt line and any skill derive from one host-owned text (lane host-guidance,
 2026-10-08). Launcher owns the brief in each promoted entry's first sentence. The existing provider middleware
-(`tools/downstream_schema.py`) sends that brief and the input schema; `tool_describe` retains the
+(`agent_runtime/chat_tools/downstream_schema.py`) sends that brief and the input schema; `tool_describe` retains the
 full description, and `launcher.generated.list` returns the full component catalog and examples.
 Only `launcher.generated.list` and `launcher.generated.create` currently request this exposure.
 New component kinds belong in that catalog rather than growing the always-loaded tool schema.
@@ -776,12 +776,12 @@ The harness lane admits by the persona's BOUND PROFILE `toolsets:` key, read by
 `agent_runtime/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
 `toolset_declaration.source: lane_default`; any other list is honored verbatim as `profile_config`;
 an unresolvable profile home resolves the same default as `profile_unresolved`. A YAML fault
-resolves narrow, never wide. `harness_core` (`agent_runtime/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
+resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
 upstream's `TOOLSETS` by `ensure_harness_core`) is a composite of 16 member
 toolsets — `agent_chat`, `board`, `clarify`, `delegation`, `terminal`, `file`, `web`, `browser`,
 `browser-cdp`, `skills`, `memory`, `todo`, `session_search`, `vision`, `code_execution`, `course` (the
 course persona tools, `agent_runtime/course_tool.py`, since 2026-10-26) — expanded
-to those NAMES by `agent_runtime/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
+to those NAMES by `agent_runtime/chat_tools/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
 sees them. Measured 2026-09-03 on all four mission personas: **43 callable tools, 0 withheld**
 (was 79 / 17). `model_tool_tokens` read 1149 then, a names-only envelope (~12 tokens a tool); since
 lane h-prompt-tools (2026-10-05) it is measured from each registered schema as the wire carries it,
@@ -790,7 +790,7 @@ h-prompt-brief collapsed every wire description to one line (parameters whole, t
 LEGACY DISPLAY: it is reported as `persona_toolsets` / `toolset_declaration.persona_list` with
 `persona_toolsets_in_force: false` and admits nothing.
 
-### 4a. One visibility resolve per turn (`agent_runtime/chat_lane_bundle.py`, 2026-08-23)
+### 4a. One visibility resolve per turn (`agent_runtime/chat_tools/chat_lane_bundle.py`, 2026-08-23)
 
 Those resolvers were being walked **four times per turn** — `capability_block` and `admission_line`
 from `build_mission_chat_turn_context`, `tool_contract` and `permission_state` from inside its

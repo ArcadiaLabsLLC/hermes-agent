@@ -92,7 +92,7 @@ def chat_lane_defer_tools(persona_id: str, cfg: AgentRuntimeConfig | None = None
     toolset cost policy it is posture-independent — ``unbounded`` does not bypass it —
     because deferring removes nothing: a deferred tool is still listed by name in
     ``tool_search``'s description and called through ``tool_call``
-    (``agent_runtime.chat_lane_defer``). It is never a grant either: a name the lane's
+    (``agent_runtime.chat_tools.chat_lane_defer``). It is never a grant either: a name the lane's
     toolsets did not produce defers nothing. Absent / malformed → ``[]``."""
 
     persona_id = str(persona_id or "").strip()

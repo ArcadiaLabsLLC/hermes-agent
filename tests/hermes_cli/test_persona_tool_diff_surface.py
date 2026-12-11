@@ -52,8 +52,8 @@ def test_tool_diff_computes_the_surface_once(bound_profile_home, capsys, monkeyp
     longer computes a preview surface (the HUD reads the settled receipt), so a fresh bundle
     build plus ``_preview_tool_surface`` is ONE ``compute_tool_surface``, not two."""
 
-    from agent_runtime import tool_surface
-    from agent_runtime.chat_lane_bundle import invalidate_chat_lane_bundles
+    from agent_runtime.chat_tools import tool_surface
+    from agent_runtime.chat_tools.chat_lane_bundle import invalidate_chat_lane_bundles
 
     _seed_persona()
     calls = []

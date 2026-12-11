@@ -171,7 +171,7 @@ def test_the_chat_lane_entry_points_still_resolve():
     """Negative gate: this module is LIVE — the mission-chat lane runs through
     it. A residue cut must not disturb the entry points its importers bind."""
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
 
     assert hasattr(persona_runtime, "GPTPersonaRuntime")
     for name in (

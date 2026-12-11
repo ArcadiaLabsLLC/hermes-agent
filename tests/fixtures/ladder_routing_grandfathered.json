@@ -159,7 +159,7 @@
   },
   {
    "arms": 5,
-   "site": "tools/toolset_scan.py|registration_rows.value|isinstance|node"
+   "site": "agent_runtime/chat_tools/toolset_scan.py|registration_rows.value|isinstance|node"
   }
  ]
 }

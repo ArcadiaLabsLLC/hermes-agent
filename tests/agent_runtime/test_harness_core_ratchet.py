@@ -301,7 +301,7 @@ def test_the_bounded_cost_policy_still_cuts_the_declared_set(bounded_chat_sessio
     ``["harness_core"]`` unexpanded would slip past a policy that drops
     ``browser`` by name, and the bounded tier would silently widen."""
 
-    from agent_runtime import chat_lane_bundle as CLB
+    from agent_runtime.chat_tools import chat_lane_bundle as CLB
 
     neko = _persona("neko_supervisor")
     enabled = CLB._enabled_toolsets_for_chat(neko, session_id=bounded_chat_session(neko.id))
@@ -320,7 +320,7 @@ def test_the_chokepoint_and_the_preview_agree_on_the_final_tool_list():
     which is exactly why ``browser-cdp`` is a named member of ``harness_core``.
     """
 
-    from agent_runtime.chat_lane_bundle import apply_chat_lane_tool_scope
+    from agent_runtime.chat_tools.chat_lane_bundle import apply_chat_lane_tool_scope
 
     persona = _persona("dev")
     options = ToolVisibilityOptions(permission_mode="unbounded", permission_source="test")

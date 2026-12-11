@@ -92,7 +92,7 @@ class Absent:
             raise ModuleNotFoundError(f"switched off: {name}", name=name)
 
 sys.meta_path.insert(0, Absent())
-from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders
+from agent_runtime.chat_tools.loop_tool_lifecycles import ensure_lifecycle_placeholders
 out = {"placed": sorted(m for m in ensure_lifecycle_placeholders() if m in OFF)}
 from agent_runtime import host_tools, realm_rekey_git
 out["git_runs"] = host_tools.git_runs()
