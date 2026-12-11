@@ -54,6 +54,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterator
 
 from agent_runtime.observability.receipt_sink import agent_receipt_callback
+from agent_runtime.vocabulary.process_state import register_process_state
 
 __layer__ = "stores"
 
@@ -258,11 +259,16 @@ def stream_observers_armed() -> Iterator[None]:
 
 
 def reset_for_tests() -> None:
+    """Every global back the way a fresh import leaves it (no agents, streams, closed keys, plugin
+    ``register_hook`` or armed turns); leases still held are disposed."""
     with _LOCK:
         _AGENTS.clear()
         _STREAMS.clear()
         _CLOSED.clear()
     with _ARM_LOCK:
-        leases, _ARM["leases"], _ARM["turns"] = _ARM["leases"], [], 0
+        leases, _ARM["leases"], _ARM["turns"], _ARM["register_hook"] = _ARM["leases"], [], 0, None
     for lease in leases:
         getattr(lease, "dispose", lambda: None)()
+
+
+register_process_state(__name__, reset_for_tests, holds=("_AGENTS", "_STREAMS", "_CLOSED", "_ARM"))

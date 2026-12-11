@@ -5162,6 +5162,74 @@
         "no:cacheprovider",
         "tests/agent_runtime/test_instance_create_client_scope.py::test_the_argv_verb_refuses_a_malformed_scope_before_any_write"
       ]
+    },
+    {
+      "id": "obs-door-the-door-imports-health-eagerly",
+      "path": "agent_runtime/observability/__init__.py",
+      "symbol": "module",
+      "operator": "import-a-module-eagerly",
+      "find": "__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)\n",
+      "replace": "__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)\nimport agent_runtime.observability.health  # noqa: E402\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_observability_door.py::test_the_door_loads_a_module_only_when_its_name_is_read"
+      ]
+    },
+    {
+      "id": "obs-door-request-sent-runs-no-listener",
+      "path": "agent_runtime/observability/transport_phase_trace.py",
+      "symbol": "phase_trace_for",
+      "operator": "drop-the-listener-run",
+      "find": "                _run_request_sent(agent, window)\n",
+      "replace": "                pass\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_observability_door.py::test_request_sent_runs_the_turns_held_persist_then_its_held_title_upgrade"
+      ]
+    },
+    {
+      "id": "obs-door-a-tool-event-is-not-a-tool-call",
+      "path": "agent_runtime/observability/health.py",
+      "symbol": "module",
+      "operator": "drop-a-kind-rule",
+      "find": "    (lambda event_type, payload: event_type.startswith(\"run.tool.\"), \"tool_call\"),\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_observability_door.py::test_the_health_envelope_labels_a_tool_call_and_a_delivery"
+      ]
+    },
+    {
+      "id": "obs-door-the-plugin-never-arms-the-summary-usage-hook",
+      "path": "plugins/eternia-harness/__init__.py",
+      "symbol": "register",
+      "operator": "drop-the-arming",
+      "find": "    from agent_runtime.plugin_doors.harness import arm_summary_usage\n\n    arm_summary_usage()  # RT-ITERATION-SUMMARY-CALL-UNCOUNTED: the summary call's usage, read where a turn's client is traced\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_observability_door.py::test_a_summary_calls_usage_reaches_the_ledger_once_the_plugin_is_loaded"
+      ]
     }
   ]
 }

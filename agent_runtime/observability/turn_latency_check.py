@@ -22,27 +22,24 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timedelta, timezone, UTC
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Iterable
+
+from agent_runtime.observability.turn_timing_census import (
+    chat_prefix, log_stamp, parse_accept_line, parse_launcher_line, parse_local_stamp, receipt_fields,
+)
 
 __layer__ = "wiring"
 
 GROUPS: tuple[str, ...] = ("warm", "after-idle", "cold")
 
-_STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?:,(\d{3}))?")
-_LAUNCHER_STAMP = re.compile(r"^\[(\d{4}-\d{2}-\d{2}T[^\]]+)\]")
-_PAIR = re.compile(r"([a-z_]+)=(\S+)")
-_CHAT_PREFIX = re.compile(r"\[(persona_chat_[^\]\s]+)\]")
+#: The receipts only this check reads (the accept receipt is the census's ``parse_accept_line``).
 _MARKERS = {
-    "chat_turn_accept_to_anchor ": "accept",
     "send_prep_receipt ": "prep",
     "send_window_receipt ": "window",
     "stream_gap_receipt ": "gap",
 }
-_LAUNCHER_MARKER = "[MissionChatTiming] "
-
-
 def default_budgets_path() -> Path:
     return Path(__file__).resolve().parent / "turn_latency_budgets.json"
 
@@ -58,46 +55,21 @@ def _num(value: Any) -> float | None:
         return None
 
 
-def _parse_local_stamp(text: str) -> datetime | None:
-    try:
-        stamp = datetime.fromisoformat(str(text))
-    except ValueError:
-        return None
-    return stamp if stamp.tzinfo else stamp.astimezone()
-
-
-def _log_stamp(line: str) -> datetime | None:
-    match = _STAMP.match(line)
-    if not match:
-        return None
-    local = datetime.strptime(match.group(1), "%Y-%m-%d %H:%M:%S") + timedelta(
-        milliseconds=int(match.group(2) or 0))
-    return local.astimezone(UTC)
-
-
 def parse_receipt(line: str) -> dict[str, Any] | None:
-    """One hermes receipt line as ``{kind, at, fields, chat}``, or ``None``."""
+    """One hermes receipt line as ``{kind, at, ...}``, or ``None``: the accept receipt through the census's
+    ``parse_accept_line``; send_prep / send_window / stream_gap as ``{kind, at, fields, chat}``."""
 
+    accept = parse_accept_line(line)
+    if accept is not None:
+        return {"kind": "accept", **accept}
     for marker, kind in _MARKERS.items():
         if marker in line:
-            at = _log_stamp(line)
+            at = log_stamp(line)
             if at is None:
                 return None
-            chat = _CHAT_PREFIX.search(line.split(marker, 1)[0])
-            return {"kind": kind, "at": at, "fields": dict(_PAIR.findall(line.split(marker, 1)[1])),
-                    "chat": chat.group(1) if chat else None}
+            head, tail = line.split(marker, 1)
+            return {"kind": kind, "at": at, "fields": receipt_fields(tail), "chat": chat_prefix(head)}
     return None
-
-
-def parse_launcher(line: str) -> dict[str, Any] | None:
-    if _LAUNCHER_MARKER not in line:
-        return None
-    fields = dict(_PAIR.findall(line.split(_LAUNCHER_MARKER, 1)[1]))
-    if not fields.get("turn_id"):
-        return None
-    stamp = _LAUNCHER_STAMP.match(line)
-    return {"turn": fields["turn_id"], "send": fields.get("send"),
-            "at": _parse_local_stamp(stamp.group(1)) if stamp else None}
 
 
 def _turn(state: dict[str, Any], turn_id: str) -> dict[str, Any]:
@@ -106,14 +78,13 @@ def _turn(state: dict[str, Any], turn_id: str) -> dict[str, Any]:
 
 
 def _on_accept(state: dict[str, Any], row: dict[str, Any]) -> None:
-    fields = row["fields"]
-    if not fields.get("turn"):
+    if not row["turn"]:
         return
-    entry = _turn(state, fields["turn"])
+    entry = _turn(state, row["turn"])
     entry["anchor"] = row["at"]
     entry["chat"] = entry["chat"] or row["chat"]
-    if _num(fields.get("total_ms")) is not None:
-        entry["spans"]["accept_to_anchor"] = _num(fields["total_ms"])
+    if _num(row["accept_to_anchor"]) is not None:
+        entry["spans"]["accept_to_anchor"] = _num(row["accept_to_anchor"])
 
 
 def _on_prep(state: dict[str, Any], row: dict[str, Any]) -> None:
@@ -122,7 +93,7 @@ def _on_prep(state: dict[str, Any], row: dict[str, Any]) -> None:
         return
     entry = state["open_prep"] = _turn(state, fields["turn"])
     if entry["anchor"] is None:
-        entry["anchor"] = _parse_local_stamp(fields.get("anchored_at", "")) or row["at"]
+        entry["anchor"] = parse_local_stamp(fields.get("anchored_at", "")) or row["at"]
     if _num(fields.get("total_ms")) is not None:
         entry["spans"]["send_prep_total"] = _num(fields["total_ms"])
 
@@ -167,7 +138,7 @@ def collect_turns(log_sources: Iterable[Iterable[str]], launcher_lines: Iterable
         state = {"turns": turns, "open_prep": None, "requests": {}}
         for row in filter(None, map(parse_receipt, lines)):
             _RECEIPT_HANDLERS[row["kind"]](state, row)
-    for row in filter(None, map(parse_launcher, launcher_lines)):
+    for row in filter(None, map(parse_launcher_line, launcher_lines)):
         if row["turn"] in turns:
             entry = turns[row["turn"]]
             entry["launcher_send"] = row["send"]
@@ -300,7 +271,7 @@ def serve_boots(store_root: Path) -> list[datetime]:
         if path.name.endswith(".ended.json"):
             continue
         try:
-            stamp = _parse_local_stamp(json.loads(path.read_text(encoding="utf-8")).get("started_at", ""))
+            stamp = parse_local_stamp(json.loads(path.read_text(encoding="utf-8")).get("started_at", ""))
         except (OSError, ValueError, AttributeError):
             stamp = None
         if stamp:
@@ -312,8 +283,8 @@ def serve_boots(store_root: Path) -> list[datetime]:
         except OSError:
             continue
         match = re.search(r"started=(\S+)", head)
-        if match and _parse_local_stamp(match.group(1)):
-            boots.append(_parse_local_stamp(match.group(1)))
+        if match and parse_local_stamp(match.group(1)):
+            boots.append(parse_local_stamp(match.group(1)))
     return sorted(set(boots))
 
 
