@@ -12,13 +12,13 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 6,444; good 55 / 16,991; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 13 / 7,329; good 53 / 16,106; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/board_sync.py` | sync | 388 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. | places, snapshot |  |
 | `agent_runtime/default_realm.py` | membership | 75 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve, store, workspaces |  |
-| `agent_runtime/flow_graph_sync.py` | sync | 675 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/flow_graph_sync.py` | sync | 675 | needs rewrite | rewrite | Each carries a private copy of the realm baseline read and write (into realm_sync/document_family.py) and of the conflict sidecar writer (into store_conflicts.park_conflict_sidecar), and board_sync keeps old-path aliases to sync_merge (fork-same-jobs.yaml realm-baselines, conflict-sidecars, old-import-paths). |  |  |
 | `agent_runtime/level_sync.py` | sync | 322 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve |  |
 | `agent_runtime/map_sync.py` | sync | 393 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve |  |
 | `agent_runtime/office_sync.py` | sync | 678 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. | snapshot |  |
@@ -27,7 +27,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 6,444; good 55
 | `agent_runtime/persona_instance_sync/contract.py` | sync | 378 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents, harness-cli, install-roots |  |
 | `agent_runtime/persona_instance_sync/projection.py` | sync | 441 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/persona_instance_sync/pull.py` | sync | 597 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/persona_instance_sync/sidecars.py` | sync | 210 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/persona_instance_sync/sidecars.py` | sync | 210 | needs rewrite | rewrite | Each carries a private copy of the realm baseline read and write that realm_sync/document_family.py already owns (fork-same-jobs.yaml realm-baselines). |  |  |
 | `agent_runtime/profile_artifact_sync.py` | sync | 654 | needs rewrite | rewrite | Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by branching instead of a typed result. | harness-cli, serve |  |
 | `agent_runtime/realm_held.py` | membership | 87 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | places |  |
 | `agent_runtime/realm_leave.py` | membership | 158 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

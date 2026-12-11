@@ -2331,3 +2331,125 @@ sorts:
     kind: good
     why: "Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/serve_stream_hub.py
+      - agent_runtime/stream_resume.py
+      - agent_runtime/turn_section_reuse.py
+    kind: dead
+    dead: legacy
+    into: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    why: The one producer that fans the whole snapshot frame to subscribers, its watermark resume and its turn-section
+      memo only feed the frame, so they go with it once RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL
+      closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/board_sync.py
+      - agent_runtime/office_sync.py
+      - agent_runtime/flow_graph_sync.py
+    kind: needs rewrite
+    why: Each carries a private copy of the realm baseline read and write (into realm_sync/document_family.py) and of
+      the conflict sidecar writer (into store_conflicts.park_conflict_sidecar), and board_sync keeps old-path aliases
+      to sync_merge (fork-same-jobs.yaml realm-baselines, conflict-sidecars, old-import-paths).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/persona_config_sync.py
+      - agent_runtime/skill_sync.py
+      - agent_runtime/profile_artifact_sync.py
+      - agent_runtime/persona_instance_sync/sidecars.py
+    kind: needs rewrite
+    why: Each carries a private copy of the realm baseline read and write that realm_sync/document_family.py already
+      owns (fork-same-jobs.yaml realm-baselines).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/profile_runner/model_input_observability.py
+      - agent_runtime/prompt_observability/safe_views.py
+    kind: needs rewrite
+    why: Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in
+      agent_runtime/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/turn_latency_check.py
+    kind: needs rewrite
+    why: Its receipt and Eternia timing-line parsers repeat turn_timing_census.py's parse_accept_line and
+      parse_launcher_line (fork-same-jobs.yaml turn-log-parsers).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/realm_rekey_triggers.py
+      - agent_runtime/namespace_admin.py
+      - agent_runtime/turn_timing_census.py
+      - hermes_cli/harness_parts/persona/chat_send_queue.py
+      - agent_runtime/serve_socket/target.py
+    kind: needs rewrite
+    why: Each filters the serve registry inline to ask whether another serve is live on this store, with a different
+      answer on a read fault; one serve_registry helper serves all (fork-same-jobs.yaml live-serve-check).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/running_work/ownership.py
+      - agent_runtime/dispatch_store/delivery.py
+      - agent_runtime/discussions/native.py
+      - agent_runtime/dispatch_store/db.py
+    kind: needs rewrite
+    why: Each spells its own pid-alive and start-time check; one process_identity beside process_start.py and
+      serve_registry.pid_alive serves all (fork-same-jobs.yaml process-identity).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/chat_session_scope.py
+      - agent_runtime/root_anchor.py
+      - agent_runtime/mission_chat_steer.py
+      - agent_runtime/persona_chat_continuity/mint_receipts.py
+      - agent_runtime/work_store/writer.py
+    kind: needs rewrite
+    why: Each carries a private atomic file write that serde.write_json_atomic already owns, and mission_chat_steer
+      also a private safe-token copy of paths.safe_path_token (fork-same-jobs.yaml atomic-json-write, safe-id-token).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/tool_turn_history.py
+      - agent_runtime/events.py
+    kind: needs rewrite
+    why: Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/serve_gateway_peers_rpc.py
+    kind: needs rewrite
+    why: PeerDirectorySubscriptions copies serve_workspace_subscriptions.WorkspaceSubscriptions without the key, as
+      its docstring says; it becomes one WorkspaceSubscriptions with a fixed key (fork-same-jobs.yaml subscription-fanout).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/reverse_lane/dialer.py
+    kind: needs rewrite
+    why: Its redial thread, stop convention and doubling backoff repeat pair_call/dialer.py's CallDialer, which
+      already takes one dial round as an argument (fork-same-jobs.yaml dial-retry).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/work_store/tasks.py
+      - agent_runtime/turn_outcome.py
+      - agent_runtime/workspace_slot_recipe_store.py
+      - agent_runtime/dirty_state.py
+    kind: needs rewrite
+    why: Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/git_cmd.py
+    kind: needs rewrite
+    why: Builds git's -c pairs and -C folder itself where upstream's utils/git.py already runs one git command; it
+      keeps its typed failures on top of utils/git.py (fork-same-jobs.yaml git-on-upstream).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/mcp_server_templates.py
+    kind: needs rewrite
+    why: Keeps its own list of MCP server templates beside upstream's hermes_cli/mcp_catalog.py; it reads the catalog
+      and keeps only the drift check (fork-same-jobs.yaml mcp-templates).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/work/model.py
+      - agent_runtime/media_handles.py
+    kind: needs rewrite
+    why: Each keeps an old import path answering (the Reason and WorkRefused re-export; the __getattr__ forwarder to
+      media_cache), a re-export shim the no-legacy rule drops (fork-same-jobs.yaml old-import-paths).
+    by: same-job sweep (w1127m-hmdedupe1)
+  - paths:
+      - agent_runtime/operator_channels/trace_messages.py
+    kind: needs rewrite
+    why: Sends display titles and sentences for each turn step that Eternia should word; it sends a typed step kind
+      and status instead (fork-same-jobs.yaml chat-trace-wording).
+    by: same-job sweep (w1127m-hmdedupe1)

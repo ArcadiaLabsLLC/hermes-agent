@@ -43,6 +43,7 @@ REFERENCE = "docs/agent-runtime-harness/reference"
 SOURCE = f"{REFERENCE}/fork-features.yaml"
 SORT = f"{REFERENCE}/fork-feature-sort.yaml"
 AREAS = f"{REFERENCE}/upstream-areas.yaml"
+SAME_JOBS = f"{REFERENCE}/fork-same-jobs.yaml"
 LEDGER = "docs/agent-runtime-harness/planned/upstream-footprint-ledger.md"
 INDEX = f"{REFERENCE}/fork-feature-map.md"
 TABLES = f"{REFERENCE}/fork_feature_map"
@@ -62,6 +63,9 @@ LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
 FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts"}
 PART_KEYS = {"id", "name", "does", "paths", "calls", "rows"}
 AREA_KEYS = {"id", "name", "does", "door", "paths"}
+GROUP_KEYS = {"id", "side", "sort", "job", "keeps", "goes", "rec", "waits"}
+GROUP_SIDES = ("fork", "upstream", "eternia")
+GROUP_SORTS = ("twice", "overlap", "legacy", "read-alike")
 #: Production Python outside these is a node of the import graph.
 NOT_PRODUCTION = ("tests/", "scripts/", "website/", "docs/", "evals/", "skills/", "optional-skills/",
                   "Harness_Brain/", "apps/", "ui-tui/", "web/", "nix/", "docker/")
@@ -159,6 +163,27 @@ def load_areas(text: str) -> tuple[list[Area], list[str]]:
         seen.add(area.owner.id)
         areas.append(area)
     return areas, problems
+
+
+def load_same_jobs(text: str, files: Iterable[str]) -> tuple[list[dict], list[str]]:
+    """The same-job groups and their problems: a bad side or sort, or a hermes path in ``goes`` that names no
+    tracked file or folder (an Eternia path, ``EterniaLauncher/...``, is not checked here)."""
+    data = yaml_io.load(text) or {}
+    tracked = set(files)
+    groups, problems = list(data.get("groups") or []), []
+    for g in groups:
+        problems += _shape(g, GROUP_KEYS, ("id", "side", "sort", "job", "keeps", "rec"))
+        if g.get("side") not in GROUP_SIDES:
+            problems.append(f"same job {g.get('id')}: side {g.get('side')!r} is not one of {', '.join(GROUP_SIDES)}")
+        if g.get("sort") not in GROUP_SORTS:
+            problems.append(f"same job {g.get('id')}: sort {g.get('sort')!r} is not one of {', '.join(GROUP_SORTS)}")
+        for goes in g.get("goes") or []:
+            path = str(goes).split(":")[0].strip()
+            if path.startswith("EterniaLauncher/"):
+                continue
+            if path not in tracked and not (path.endswith("/") and any(f.startswith(path) for f in tracked)):
+                problems.append(f"same job {g.get('id')}: {path!r} names no tracked file")
+    return groups, problems
 
 
 def assign_areas(upstream: list[str], areas: list[Area]) -> tuple[dict[str, Owner], list[str]]:
@@ -452,6 +477,7 @@ class Map:
     problems: list[str]
     areas: list[Area] = field(default_factory=list)
     area_of: dict[str, Owner] = field(default_factory=dict)  # upstream file -> its area
+    same_jobs: list[dict] = field(default_factory=list)
 
     def kind(self, path: str) -> str:
         return self.verdict[path].kind if path in self.verdict else NOT_SORTED
@@ -496,7 +522,11 @@ def draw(root: Path = ROOT) -> Map:
                     and not any(p.startswith(c) for c in carried)]
         area_of, area_problems = assign_areas(upstream, areas)
         problems += area_problems
-    return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of)
+    same_jobs = []
+    if (root / SAME_JOBS).is_file():
+        same_jobs, group_problems = load_same_jobs((root / SAME_JOBS).read_text(encoding="utf-8"), tree.files)
+        problems += group_problems
+    return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs)
 
 
 def _feature_of(m: Map, path: str) -> str | None:
@@ -661,6 +691,19 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
             "| area | does | door | calls fork features (links) | called by fork features (links) | fork edits "
             "(files, +/-) | our copies (files) |",
             "|---|---|---|---|---|---|---|"]
+    out += ["", "## Same job twice", "",
+            "Jobs the fork does twice (fork), does again beside upstream (upstream) or that Hermes and Eternia both do "
+            "(eternia), from the hand-written [`fork-same-jobs.yaml`](fork-same-jobs.yaml): *twice* is the same job "
+            "with both sides live, *overlap* one side could be built on the other, *legacy* an old way kept beside a "
+            "newer one, *read-alike* different jobs whose words read alike (their `does` lines are fixed). *Goes* is "
+            "the losing side; whole losing files are also marked in the sort, and Eternia's losers are listed for "
+            "Eternia's own lanes.", "",
+            "| group | side | sort | job | keeps | goes | recommendation |", "|---|---|---|---|---|---|---|"]
+    for g in m.same_jobs:
+        goes = "<br>".join(_cell(str(x)) for x in g.get("goes") or [])
+        rec = " ".join(str(g.get("rec", "")).split()) + (f" Waits: {' '.join(str(g['waits']).split())}." if g.get("waits") else "")
+        out.append(f"| `{g.get('id')}` | {g.get('side')} | {g.get('sort')} | {_cell(' '.join(str(g.get('job', '')).split()))} | "
+                   f"{_cell(' '.join(str(g.get('keeps', '')).split()))} | {goes} | {_cell(rec)} |")
     rows = area_rows(m)
     for area in m.areas:
         row = rows[area.owner.id]

@@ -64,3 +64,16 @@ def test_every_upstream_file_has_one_area():
     assert {p: o.id for p, o in area_of.items()} == {"agent/loop.py": "agent", "run_agent.py": "agent",
                                                       "tools/x.py": "tools"}
     assert problems == ["tools: path 'toolsets.py' owns no upstream file", "cli.py: an upstream file no area owns"]
+
+
+def test_a_same_job_group_names_only_real_hermes_losers():
+    groups, problems = fmap.load_same_jobs(
+        "groups:\n"
+        "  - id: g\n    side: fork\n    sort: twice\n    job: j\n    keeps: pkg/a.py\n    rec: r\n"
+        "    goes: ['pkg/b.py: f', 'pkg/gone.py: f', pkg/dir/, 'EterniaLauncher/lib/x.dart']\n"
+        "  - {id: h, side: elsewhere, sort: twice, job: j, keeps: k, rec: r}\n",
+        ["pkg/a.py", "pkg/b.py", "pkg/dir/c.py"])
+
+    assert [g["id"] for g in groups] == ["g", "h"]
+    assert problems == ["same job g: 'pkg/gone.py' names no tracked file",
+                        "same job h: side 'elsewhere' is not one of fork, upstream, eternia"]
