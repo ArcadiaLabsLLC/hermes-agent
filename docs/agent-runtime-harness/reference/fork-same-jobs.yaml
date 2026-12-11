@@ -80,7 +80,7 @@ groups:
     goes:
       - 'agent_runtime/realm_rekey_triggers.py: _another_serve_is_live'
       - 'agent_runtime/install_roots/namespace_admin.py: the busy_rows filter'
-      - 'agent_runtime/observability/turn_timing_census.py: live_serve_home''s filter'
+      - 'hermes_cli/harness_parts/observe_commands.py: live_serve_home''s filter'
       - 'hermes_cli/harness_parts/persona/chat_send_queue.py: _live_serve_on_this_store'
       - 'agent_runtime/serve_socket/target.py: its live-candidate filter'
     rec: One registry helper whose read-fault answer is explicit; the five inline filters call it.

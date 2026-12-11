@@ -31,7 +31,6 @@
   "messaging|install-and-update": 3,
   "messaging|serve": 7,
   "observability|chat-turn": 4,
-  "observability|serve": 2,
   "places|snapshot": 16,
   "providers|install-and-update": 13,
   "realms|serve": 3,

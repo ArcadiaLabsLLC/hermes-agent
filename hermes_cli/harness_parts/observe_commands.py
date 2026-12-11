@@ -15,6 +15,19 @@ __layer__ = "wiring"
 __all__ = ["_cmd_observe_snapshot_builds", "_cmd_observe_turn_check", "_cmd_observe_turn_timing", "qa_namespace_paths"]
 
 
+def live_serve_home(store_root: Path) -> tuple[Path | None, int | None]:
+    """The home the LIVE serve registered (``serve_instances/<pid>.json``), newest first."""
+
+    from agent_runtime.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
+
+    live = [row for row in list_serve_instances(store_root)
+            if row.get("classification") == CLASSIFICATION_LIVE and row.get("hermes_home")]
+    if not live:
+        return None, None
+    row = max(live, key=lambda item: str(item.get("started_at") or ""))
+    return Path(row["hermes_home"]), row.get("pid")
+
+
 def qa_namespace_paths(raw: str | None) -> tuple[Path, Path] | None:
     """``(agent.log, store root)`` of the QA lane namespace folder *raw*, or ``None`` when not given.
 
@@ -51,7 +64,6 @@ def _cmd_observe_snapshot_builds(args) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     from agent_runtime.install_roots import paths
-    from agent_runtime.observability import live_serve_home
     from hermes_cli.logs import LOG_FILES
 
     try:
@@ -93,7 +105,7 @@ def _cmd_observe_turn_timing(args) -> int:
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import emit_json
     from agent_runtime.observability import agent_log_path, parse_duration
-    from agent_runtime.observability import census_turn_timing, default_baseline_path, default_launcher_log, format_report, live_serve_home
+    from agent_runtime.observability import census_turn_timing, default_baseline_path, default_launcher_log, format_report
     from hermes_cli.logs import LOG_FILES
 
     try:
@@ -142,7 +154,7 @@ def _cmd_observe_turn_check(args) -> int:
     from agent_runtime.vocabulary import emit_json
     from agent_runtime.observability import agent_log_path, read_lines
     from agent_runtime.observability import agent_logs, check, format_check, load_budgets, parse_local, serve_boots
-    from agent_runtime.observability import default_launcher_log, live_serve_home
+    from agent_runtime.observability import default_launcher_log
 
     try:
         budgets = load_budgets(Path(args.budgets) if getattr(args, "budgets", None) else None)

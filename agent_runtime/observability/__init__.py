@@ -84,7 +84,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "install_transport_phase_trace": "agent_runtime.observability.transport_phase_trace",
     "join_token": "agent_runtime.observability.correlation_acceptance",
     "join_turns": "agent_runtime.observability.turn_timing_census",
-    "live_serve_home": "agent_runtime.observability.turn_timing_census",
     "load_budgets": "agent_runtime.observability.turn_latency_check",
     "log_files": "agent_runtime.observability.snapshot_build_census",
     "note_turn_context_part": "agent_runtime.observability.turn_context_timing",
