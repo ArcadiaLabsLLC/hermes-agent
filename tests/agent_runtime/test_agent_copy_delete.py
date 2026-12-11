@@ -18,7 +18,7 @@ from agent_runtime import paths, serve_rpc
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
-from agent_runtime.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.models import AgentPersona
 from agent_runtime.store import AgentStore, RealmStore
 from hermes_cli.profiles import get_profile_dir

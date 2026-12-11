@@ -2,16 +2,16 @@
 
 These fork-specific instructions supplement AGENTS.md and its area guides. Historical measurements describe the original fork baseline; they are not proof of the upstream integration candidate.
 
-**Path references in tool schemas**: If the schema description mentions file paths (e.g. default output directories), use `display_hermes_home()` to make them profile-aware. The schema is generated at import time, which in a hermes CLI process is after `_apply_profile_override()` sets `HERMES_HOME` — a schema string is a LABEL, which is the one thing safe to freeze at import (see rule 3 under "Rules for profile-safe code" for why anything that then READS the filesystem is not).
+**Path references in tool schemas**: If the schema description mentions file paths (e.g. default output directories), use `display_hermes_home()` to make them profile-aware. The schema is generated at import time, which in a hermes CLI process is after `_apply_profile_override()` sets `HERMES_HOME` — a schema string is a LABEL, which is the one thing safe to freeze at import (see the call-time rule just below, "Resolve `get_hermes_home()` at CALL time", for why anything that then READS the filesystem is not).
 
 
-**State files**: If a tool stores persistent state (caches, logs, checkpoints), use `get_hermes_home()` for the base directory — never `Path.home() / ".hermes"`, and resolve it at call time rather than into a module constant (rule 3 again). This ensures each profile gets its own state.
+**State files**: If a tool stores persistent state (caches, logs, checkpoints), use `get_hermes_home()` for the base directory — never `Path.home() / ".hermes"`, and resolve it at call time rather than into a module constant (the call-time rule just below). This ensures each profile gets its own state.
 
 
 3. **Resolve `get_hermes_home()` at CALL time, not at module scope.** A
    module-level `X = get_hermes_home() / "..."` is safe only in a process that
    is a hermes CLI entrypoint, where `_apply_profile_override()` has run before
-   the import. It is NOT safe under pytest: `_profile_bootstrap.is_hermes_cli_entrypoint`
+   the import. It is NOT safe under pytest: `hermes_cli/fork_install/profile_bootstrap.py::is_hermes_cli_entrypoint`
    deliberately gates the override off there (an import must not re-parse
    pytest's argv or point the whole session at the operator's live profile), the
    module is imported at COLLECTION, and the autouse hermetic-home fixture
@@ -60,9 +60,9 @@ instance of the one-index-per-clone hazard behind the commit-by-pathspec habit,
 and it is new in kind because nothing was being COMMITTED — a read-shaped setup
 step moved a ref. Corollary for whoever is landing: primary-checkout git writes
 are not safe to interleave with a landing, so do the merge and the push in one
-breath and do not start a setup step in that window. The launcher carries the
-same rule in its `CLAUDE.md` git-discipline section; there is no hook enforcing
-it in either repo (see "There is no push gate" under Testing), so it is a rule
+breath and do not start a setup step in that window. Eternia carries the
+same rule in `EterniaLauncher/docs/agent_context/GIT_DISCIPLINE.md`; there is no hook enforcing
+it in either repo (see "There is no push gate"), so it is a rule
 agents follow, not a gate.
 
 
@@ -83,7 +83,7 @@ was DELETED on 2026-09-03 (`504953f6ad`) by operator ruling, in both this repo
 and the launcher: a landing blocker that costs a suite run is not how these
 checks get value, and pushes are instant now. Everything below is a check
 someone runs — by hand, or from the unattended report in the next section —
-never something that stops a push.
+never something that stops a push. Every push to `main` still runs `bash scripts/prepush.sh <tests>` by hand (`docs/agent_context/GIT_DISCIPLINE.md`).
 
 **Why the checks exist anyway.** hermes `main` sat red and unreported from
 `6979bad59` — `test_every_json_verb_states_its_root_or_is_classified`, a whole-
@@ -111,7 +111,7 @@ number to move with the box's core count.
 That four-directory scope is **the 4 directories R3 was proven on**,
 deliberately not a whole-tree run (nothing runs the whole tree, ADR 0016): a whole-tree run on a green
 `main` reads ~142 failed, every one triaged environmental or pre-existing (see
-[`archive/hermes-suite-perf.md`](docs/agent-runtime-harness/archive/hermes-suite-perf.md)
+[`archive/hermes-suite-perf.md`](agent-runtime-harness/archive/hermes-suite-perf.md)
 §Follow-ups). Two things sit OUTSIDE it and are named nowhere in it:
 `tests/test_coverage_claims_resolve.py` and all of `tests/scripts/`. They are
 section 3 of the unattended report below — the only lane that runs them

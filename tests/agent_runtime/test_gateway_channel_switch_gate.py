@@ -10,7 +10,7 @@ isolation assertion refuses), so the switch reads a crafted env through the real
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices.hello_address import hello_fields
 
 import json
 from pathlib import Path
@@ -25,7 +25,7 @@ from agent_runtime.call_authorization import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
     lookup_device,
@@ -132,7 +132,7 @@ def test_a_channel_code_redeemed_while_the_switch_is_off_leaves_no_live_row(gate
         finally:
             connection.close()
     assert reply["event"] == "hello_rejected" and reply["reason"] == "external_access_off", reply
-    from agent_runtime.serve_gateway_auth import list_devices
+    from agent_runtime.devices.serve_gateway_auth import list_devices
 
     [record] = list_devices(_store_root())
     assert record.revoked and record.kind == DEVICE_KIND_CHANNEL

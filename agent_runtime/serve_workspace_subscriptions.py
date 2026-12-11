@@ -1,7 +1,7 @@
 """Per-workspace push to this serve's own connected clients: subscribe, then ``changed``.
 
 The shape is ``runtime.gateway.peers.subscribe`` / ``.changed``'s
-(:mod:`agent_runtime.serve_gateway_peers_rpc`): a connection registers its frame sink, a
+(:mod:`agent_runtime.devices.serve_gateway_peers_rpc`): a connection registers its frame sink, a
 store change fans one JSON-RPC notification out to every registered sink, a failed sink is
 dropped, and the serve's connection teardown releases the connection (``release_all``). What
 this adds is the WORKSPACE: a subscription names the workspace it watches, and a change is

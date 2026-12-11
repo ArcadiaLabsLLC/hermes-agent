@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from agent_runtime.call_authorization import STDIO_OWNER, UNKNOWN_CALLER
-from agent_runtime.media_handles import handle_for_bytes
+from agent_runtime.devices.media_handles import handle_for_bytes
 from agent_runtime.serve_rpc import handle_request, manifest
 from agent_runtime.serve_rpc.protocol import RpcContext
 

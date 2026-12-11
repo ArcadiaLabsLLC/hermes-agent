@@ -15,11 +15,11 @@ For any change under `hermes_cli/harness.py` or `hermes_cli/harness_parts/`. Rea
 
 1. [[Downstream Refactor]] → plan §0.4 and §2 Wave 1 (H1) in `docs/agent-runtime-harness/archive/downstream-god-file-refactor.md`.
 2. [`docs/agent-runtime-harness/01-system-architecture.md`](../../docs/agent-runtime-harness/01-system-architecture.md) — the command surface and how parts are wired (`build_parser` → `set_defaults(func=…)`).
-3. `hermes_cli/_downstream_cli.py::build_downstream_parsers` — the seam into upstream's parser.
+3. `plugins/eternia-harness/` — the seam into upstream's CLI; the parser itself is `hermes_cli/harness_parts/parser/` (`build_parser`).
 
 ## Hard rules
 
-- `serve.py` is a real module (it owns the stdout swap and tests import it by path) — the pattern the others follow.
+- `harness_parts/serve/` is a real package (it owns the stdout swap and tests import it by path) — the pattern the others follow.
 - A part never imports `hermes_cli.harness` (cycle); shared helpers live in `hermes_cli/harness_support.py` (a leaf).
 - Any argparse change: `python scripts/dump_cli_contract.py --check`, and READ the diff before `--write`. A removed command or flag is a launcher button that exits 2; re-vendor the launcher's `tool/hermes_cli_contract/` in the same wave.
 - New write verbs are RPC methods, not argv ([[0003 — RPC route first]]).
@@ -28,6 +28,6 @@ For any change under `hermes_cli/harness.py` or `hermes_cli/harness_parts/`. Rea
 
 ## Surface map
 
-- Families in `build_parser` (1,712 lines today): roots, gateway, skills, workspace, realm, persona, chat, characters, doctor, serve, office/board/level/flow/checkpoint.
-- Handlers: `_cmd_<family>_<verb>`; chat turn = `persona/chat_turn_message.py::_cmd_mission_chat_message` → `persona/chat_turn_commit::_mission_chat_commit_turn`; serve = `harness_parts/serve.py::_cmd_serve` → `serve_loop`.
+- Families in `build_parser` (`harness_parts/parser/`): roots, gateway, skills, workspace, realm, persona, chat, characters, doctor, serve, office/board/level/flow/checkpoint.
+- Handlers: `_cmd_<family>_<verb>`; chat turn = `persona/chat_turn_message.py::_cmd_mission_chat_message` → `persona/chat_turn_commit::_mission_chat_commit_turn`; serve = `harness_parts/serve/commands.py::_cmd_serve` → `serve/session.py::serve_loop`.
 - Tests: `tests/hermes_cli/test_harness_*.py`, `tests/agent_runtime/` (patch the part module that reads the name).

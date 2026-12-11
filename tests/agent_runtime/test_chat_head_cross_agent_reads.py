@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime import chat_session_scope, paths
 from agent_runtime.chat_session_scope import SessionDbAccess, resolve_process_chat_scope
-from agent_runtime.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.instance_history import list_instance_conversations
 from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from agent_runtime.persona_assignments import PersonaInstanceStore

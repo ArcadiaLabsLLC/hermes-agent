@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any, Final
 
-from agent_runtime.gateway_endpoints import (
+from agent_runtime.devices import (
     SOURCE_CONFIG,
     SOURCE_LIVE,
     SOURCE_NOT_LISTENING,

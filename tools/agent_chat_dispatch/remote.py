@@ -166,9 +166,9 @@ def request_remote_cancel(row: dict[str, Any], *, reason: str) -> dict[str, Any]
 
     from agent_runtime import dispatch_store
     from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD
-    from agent_runtime.gateway_peers import dial_peer
-    from agent_runtime.gateway_targets import peer_store_root
-    from agent_runtime.peer_chat_cancel import PEER_CANCEL_OUTCOMES
+    from agent_runtime.devices import dial_peer
+    from agent_runtime.devices import peer_store_root
+    from agent_runtime.devices import PEER_CANCEL_OUTCOMES
 
     dispatch_id = str(row.get("dispatch_id") or "")
     install_id = str(row.get("remote_install_id") or "")
@@ -259,7 +259,7 @@ class RemoteDispatch:
 
     @classmethod
     def for_spec(cls, dispatch_id: str, spec: dict[str, Any]) -> RemoteDispatch:
-        from agent_runtime.gateway_targets import peer_store_root
+        from agent_runtime.devices import peer_store_root
 
         install_id = str(spec["remote_install_id"])
         return cls(
@@ -276,7 +276,7 @@ class RemoteDispatch:
         """Attempt until one settles the row, or the cap does."""
 
         from agent_runtime import dispatch_store
-        from agent_runtime.gateway_peers import dial_peer
+        from agent_runtime.devices import dial_peer
 
         while self.attempts < dispatch_store.MAX_DELIVERY_ATTEMPTS:
             if self._settle_if_cancelled():

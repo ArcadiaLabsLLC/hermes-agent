@@ -6,7 +6,7 @@ tags: [handoff, program/agent-runtime-harness]
 
 # Touching serve and boot
 
-For any change to `hermes harness serve`: `harness_parts/serve.py` (`serve_loop`, the drain, the socket lane, the gateway listener), `agent_runtime/serve_socket/`, `serve_registry.py`, the prewarms, the boot timeline. Reach for this before touching anything the launcher's restart path exercises.
+For any change to `hermes harness serve`: `harness_parts/serve/` (`serve_loop` in `serve/session.py`, `_cmd_serve` in `serve/commands.py`, `_handle_message` in `serve/handle_message.py`, `_finish_drain` in `serve/drain.py`, the socket lane, the gateway listener), `agent_runtime/serve_socket/`, `serve_registry.py`, the prewarms, the boot timeline. Reach for this before touching anything the launcher's restart path exercises.
 
 > [!important] This is the restart-fence code, and its proofs are field proofs
 > The runtime died at EVERY launcher restart in the post-rebuild field run (5/5) before RB-1..RB-9 and RS-1..7 landed; the killers were the boot sweep run blind on the loading-fallback identity and a build-behind restart spawning a second runtime mid-drain that lost the socket lock. Unit gates: RB-7 (reproduces the field byte for byte, red-first), RO-9 (both arms). The proof that closes a row is an OPERATOR BOOT reading the receipts, not a green suite.
@@ -20,7 +20,7 @@ For any change to `hermes harness serve`: `harness_parts/serve.py` (`serve_loop`
 
 ## Hard rules
 
-- `serve_loop` is ONE 3,760-line function with 39 closures; `_handle_message` reads 21 enclosing locals + 4 `nonlocal`s. Until the refactor's H4 lane lands `ServeSession`, a change here is a change inside a closure — check what it captures.
+- Serve is a package whose state lives on `ServeSession` (`serve/session.py`); `serve_loop` builds one, so a change here reads and writes session attributes — check what else reads the one you touch.
 - The boot timeline line (`harness serve boot timeline: k=v …`) and the `ready` frame are byte-compared fixtures on the launcher side; the launcher's `ready.json` recapture moves whenever `agent_runtime` source changes (code_tree hash).
 - The serve's `HERMES_HOME` is `<store>/profiles/base`; the register row is `serve_instances/<pid>.json`; the socket owner lock is `SocketOwnerLock`. A second runtime on the same store is the defect, never a fallback.
 - Windows: the runtime lives in the venv redirector's kill-on-close Job; intermediaries spawn through the base interpreter `-c` with `CREATE_NO_WINDOW` (the WMI arm dropped the caller env — RL-17, struck).

@@ -291,6 +291,7 @@ five habits cost about 390 minutes a day.
   directory, never `/` or a drive root. Bounding is the fix, not a periodic kill. A fork script that
   follows a log carries the same bound in code (checked 2026-10-21: none under `scripts/` follows
   one — `unattended_suite_run.ps1` reads `-Tail 40` once after its child exits).
+- **Every test run, prepush included, runs under a memory cap**: `timeout 1200 systemd-run --user --scope -q -p MemoryMax=12G …`. An uncapped prepush OOM-killed the session and ten lanes on 2026-12-04.
 - **One heavy run at a time on this box.** Two contend for the same cores; a second landing racing
   the first costs both a re-merge and a second gate run.
 - **The bundled runner claims the launcher's machine-wide heavy-run slot** (owner ruling 2026-10-21,
@@ -351,7 +352,7 @@ five habits cost about 390 minutes a day.
 
 ## prepush: budgets, deadlines, the whole-run cap and the overrun ledger
 
-`bash scripts/prepush.sh <tests>` (every push to `main`, CLAUDE.md § Git discipline) runs its steps under
+`bash scripts/prepush.sh <tests>` (every push to `main`, `docs/agent_context/GIT_DISCIPLINE.md`) runs its steps under
 budgets and deadlines set from this box's measurements (FH-PREPUSH-CAP-TIGHT, w1108c-hm-prepush,
 nekwo-ubuntu24, 52 cores, 12 live lanes across the three repos, load 22–31). Each deadline is about
 twice the step's measured wall under that load; one whole-run cap bounds the run.

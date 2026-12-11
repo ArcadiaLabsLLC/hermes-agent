@@ -892,15 +892,15 @@ features:
         calls:
           - runtime.gateway.*
         paths:
-          - agent_runtime/serve_gateway_auth/
-          - agent_runtime/serve_gateway_credentials.py
-          - agent_runtime/gateway_pairing_codes.py
-          - agent_runtime/gateway_identity.py
-          - agent_runtime/gateway_tls.py
-          - agent_runtime/gateway_access.py
-          - agent_runtime/gateway_listen_setting.py
-          - agent_runtime/gateway_endpoints/
-          - agent_runtime/hello_address.py
+          - agent_runtime/devices/serve_gateway_auth/
+          - agent_runtime/devices/serve_gateway_credentials.py
+          - agent_runtime/devices/gateway_pairing_codes.py
+          - agent_runtime/devices/gateway_identity.py
+          - agent_runtime/devices/gateway_tls.py
+          - agent_runtime/devices/gateway_access.py
+          - agent_runtime/devices/gateway_listen_setting.py
+          - agent_runtime/devices/gateway_endpoints/
+          - agent_runtime/devices/hello_address.py
       - id: devices.peers
         name: Paired installs
         does: What a paired install may see here, telling it what changed, and calls between them.
@@ -910,22 +910,22 @@ features:
           - runtime.gateway.call.*
           - runtime.gateway.reverse.*
         paths:
-          - agent_runtime/gateway_peers/
-          - agent_runtime/serve_gateway_peers_rpc.py
-          - agent_runtime/peer_directory.py
-          - agent_runtime/peer_chat_cancel.py
-          - agent_runtime/gateway_announce.py
-          - agent_runtime/gateway_targets.py
-          - agent_runtime/gateway_capabilities.py
-          - agent_runtime/pair_call/
-          - agent_runtime/reverse_lane/
+          - agent_runtime/devices/gateway_peers/
+          - agent_runtime/devices/serve_gateway_peers_rpc.py
+          - agent_runtime/devices/peer_directory.py
+          - agent_runtime/devices/peer_chat_cancel.py
+          - agent_runtime/devices/gateway_announce.py
+          - agent_runtime/devices/gateway_targets.py
+          - agent_runtime/devices/gateway_capabilities.py
+          - agent_runtime/devices/pair_call/
+          - agent_runtime/devices/reverse_lane/
       - id: devices.media
         name: Media across devices
         does: Chat media as handles, fetched and cached from a paired install.
         calls:
           - runtime.media.*
         paths:
-          - agent_runtime/media_*.py
+          - agent_runtime/devices/media_*.py
 
   - id: phone
     name: Hermes on a phone

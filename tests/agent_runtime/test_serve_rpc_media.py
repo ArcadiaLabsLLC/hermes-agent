@@ -15,7 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import chat_live_log, media_handles, serve_rpc
+from agent_runtime import chat_live_log, serve_rpc
+
+from agent_runtime.devices import media_handles
 from agent_runtime.call_authorization import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
@@ -473,7 +475,7 @@ def test_a_console_client_fetching_a_remote_handle_is_answered_by_the_proxy(
     client cannot tell a proxied artifact from a local one and has nothing it
     would do differently if it could."""
 
-    from agent_runtime import media_proxy
+    from agent_runtime.devices import media_proxy
 
     bytes_on_b = b"\x89PNG\r\n\x1a\n" + b"over-there" * 7
     far = "sha256:" + hashlib.sha256(bytes_on_b).hexdigest()
@@ -500,7 +502,7 @@ def test_a_console_client_fetching_a_remote_handle_is_answered_by_the_proxy(
 def test_a_proxy_refusal_reaches_the_client_as_the_lanes_own_typed_frame(
     seeded, monkeypatch
 ):
-    from agent_runtime import media_proxy
+    from agent_runtime.devices import media_proxy
 
     far = "sha256:" + "d" * 64
     _far_completions(monkeypatch, far, 64)
@@ -590,7 +592,7 @@ def test_a_peer_that_never_answers_no_longer_delays_the_next_request(
 
     import threading
 
-    from agent_runtime import media_proxy
+    from agent_runtime.devices import media_proxy
     from tests.agent_runtime.test_serve_socket_lane import (
         WAIT,
         client,

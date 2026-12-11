@@ -71,7 +71,8 @@ GUESSED_HANDLE = "sha256:" + "9" * 64
 _SEED_ON_B = f"""
 import json, sys
 from pathlib import Path
-from agent_runtime import chat_live_log, media_handles
+from agent_runtime import chat_live_log
+from agent_runtime.devices import media_handles
 
 root = chat_live_log.capture_chat_live_log_root()
 if root is None:
@@ -103,7 +104,8 @@ print(json.dumps({{"root": str(root), "shot": str(shot), "artifacts": rows}}))
 #: minted — so A's media scope gains a REMOTE row for a file it cannot read.
 _RECORD_ON_A = """
 import json, sys
-from agent_runtime import dispatch_store, media_handles
+from agent_runtime import dispatch_store
+from agent_runtime.devices import media_handles
 
 peer_install_id, reference, handle, size = sys.argv[1:5]
 dispatch_store.record_dispatch(
@@ -140,7 +142,7 @@ print(json.dumps({
 _DEVICE_ON_A = """
 import base64, hashlib, json, sys
 from agent_runtime import paths
-from agent_runtime.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 from agent_runtime.serve_socket import ServeSocketClient
 
 port, fingerprint = int(sys.argv[1]), sys.argv[2]
@@ -148,7 +150,7 @@ handles = sys.argv[3:]
 
 root = paths.store_root()
 code = mint_pairing_code(root, name="the phone")
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices.hello_address import hello_fields
 credential = redeem_pairing_code(root, code.code, **hello_fields())
 
 connection = ServeSocketClient(

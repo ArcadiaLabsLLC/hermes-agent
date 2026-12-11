@@ -123,7 +123,7 @@ def pinned_blocks(blocks: list[Block], target: str, doc: dict | None = None) -> 
 
 #: The ONE phone-only exception to "a pinned wheel pins ``uv.lock``'s version": ``cryptography`` 48.0.0, the
 #: newest Flet builds for Android and iOS (``pypi.flet.dev``), on phones only, for the phone listener's
-#: certificate (``agent_runtime/gateway_tls.py``). Owner RULED 2026-11-24 on hermes row
+#: certificate (``agent_runtime/devices/gateway_tls.py``). Owner RULED 2026-11-24 on hermes row
 #: ``RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT``: "for now use 48 but
 #: before release we need to update it file it as a deffered release row". The release row is
 #: ``RT-FU-BEFORE-RELEASE-PHONES-SHIP-A-CRYPTOGRAPHY-AT-OR-ABOVE-THE-SECURITY-FLOOR``: it removes this entry once
