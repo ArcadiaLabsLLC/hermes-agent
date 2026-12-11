@@ -396,7 +396,7 @@ def test_the_gesture_token_rides_the_office_removal_event_and_its_patch_row(
     whichever lane the client actually took joining by timestamp.
     """
 
-    from agent_runtime.state_patches import CORRELATION_ID_KEY, PATCH_OP_REMOVE
+    from agent_runtime.store import CORRELATION_ID_KEY, PATCH_OP_REMOVE
 
     placed = _place()
     actor_key = placed["actor_key"]
@@ -438,7 +438,7 @@ def test_a_retire_with_no_token_leaves_the_wire_exactly_as_it_was(
     arm reds on the ``not in`` and the payload arm on the ``[None]``.
     """
 
-    from agent_runtime.state_patches import CORRELATION_ID_KEY
+    from agent_runtime.store import CORRELATION_ID_KEY
 
     placed = _place()
 
@@ -497,7 +497,7 @@ def test_an_illegal_token_is_dropped_rather_than_stamped(qa_persona, seeded_work
     — so no illegal token reaches an event payload by ANY route into this verb.
     """
 
-    from agent_runtime.state_patches import CORRELATION_ID_KEY
+    from agent_runtime.store import CORRELATION_ID_KEY
 
     placed = _place()
 
@@ -728,7 +728,7 @@ def test_the_replay_sweeps_under_the_callers_gesture_token(
     over.
     """
 
-    from agent_runtime.state_patches import CORRELATION_ID_KEY
+    from agent_runtime.store import CORRELATION_ID_KEY
 
     placed = _place(placement_id="qa_replay_corr_agent_2")
     perform_agent_retire({"persona_instance_id": placed["persona_instance_id"]})

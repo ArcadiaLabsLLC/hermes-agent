@@ -41,14 +41,13 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_summary
-from agent_runtime.state_patches import (
+from agent_runtime.state_patches import delta_patches_enabled, emit_state_patch
+from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,
     STATE_PATCHED_EVENT_TYPE,
     build_state_patch,
-    delta_patches_enabled,
-    emit_state_patch,
 )
 from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import AgentStore
@@ -170,10 +169,10 @@ def test_the_shrink_ladder_measures_utf8_bytes_exactly_as_the_append_does():
     from agent_runtime.vocabulary import payload_bytes
 
     value = "é" * 1000
-    patch = sp.build_state_patch(
-        sp.PERSONA_INSTANCE_ENTITY, "pi_utf8", sp.PATCH_OP_UPSERT, {"display_name": value}
+    patch = build_state_patch(
+        sp.PERSONA_INSTANCE_ENTITY, "pi_utf8", PATCH_OP_UPSERT, {"display_name": value}
     )
-    assert patch["op"] == sp.PATCH_OP_UPSERT
+    assert patch["op"] == PATCH_OP_UPSERT
     assert patch["changed"]["display_name"] == value
     assert payload_bytes(patch) <= EVENT_PAYLOAD_LIMIT_BYTES
 
@@ -647,7 +646,7 @@ def test_a_create_row_that_cannot_fit_losslessly_degrades_to_refresh(
     """
 
     set_delta_patches(True)
-    monkeypatch.setattr("agent_runtime.state_patches.payload.PATCH_VALUE_BUDGET_BYTES", 8)
+    monkeypatch.setattr("agent_runtime.store.state_patch_words.PATCH_VALUE_BUDGET_BYTES", 8)
     store = PersonaInstanceStore()
     before = _log_end()
     instance = store.open_chat(

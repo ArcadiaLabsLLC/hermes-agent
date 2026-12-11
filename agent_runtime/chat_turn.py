@@ -345,10 +345,7 @@ def _correlation_id(params: dict) -> str | None:
     this stage's contract is that the local lane does not move.
     """
 
-    from agent_runtime.state_patches import (
-        CORRELATION_ID_MAX_LEN,
-        normalize_correlation_id,
-    )
+    from agent_runtime.store import CORRELATION_ID_MAX_LEN, normalize_correlation_id
 
     raw = params.get("correlation_id")
     if raw is None:

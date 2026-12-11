@@ -5,9 +5,8 @@ Entry points (what calls in) and the modules to open, at most three:
 * ``emit_office_*`` / ``emit_persona_instance_*`` — every store chokepoint →
   ``office`` or ``persona_instance`` → ``emit`` → ``payload`` (``models`` is the
   table they read).
-* ``emit_scope_patch`` (``store.set_active``) → ``emit`` → ``payload``.
-* ``normalize_correlation_id`` (``serve_rpc.params``) and ``office_patch_scope``
-  (``serve_office_subscriptions``) → ``payload``.
+* ``emit_scope_patch`` (``store.set_active``) → ``emit``.
+* ``office_patch_scope`` (``serve_office_subscriptions``) → ``payload``.
 * ``delta_patches_enabled`` (``stream``, ``patch_coverage``) → ``emit``.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
@@ -15,11 +14,10 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 ================  ======  ======================================================
 module            layer   owns
 ================  ======  ======================================================
-models            models  ops, entities, the size budget, the store→wire field
-                          table, the correlation-id grammar (vocabulary)
-payload           policy  ``build_state_patch`` (the 4 KB shrink ladder),
-                          ``normalize_correlation_id``, the office id scheme and
-                          its inverse ``office_patch_scope``
+models            models  the entity words and the store→wire field table
+                          (vocabulary)
+payload           policy  the office and board id schemes and their inverse
+                          ``office_patch_scope``
 emit              stores  the flag (``delta_patches_enabled`` + the ROOT-config
                           fault probe), ``emit_state_patch`` — the ONE
                           ``EventLog.append`` — and ``emit_scope_patch``
@@ -28,6 +26,11 @@ persona_instance  stores  the persona-instance projections + patch / create /
 office            stores  the office projections + the six actor / conflict /
                           surface emitters
 ================  ======  ======================================================
+
+The row's words — the ops, the scope row's entity and id, the size budget, the
+correlation-id fence and ``build_state_patch`` — are the store's
+(``agent_runtime.store.state_patch_words``); every module here imports them
+from the store door.
 
 ``store`` lazily imports ``emit.emit_scope_patch`` while ``persona_instance`` and
 ``office`` lazily import ``store`` back; both stay lazy, and this map imports
@@ -188,35 +191,17 @@ from __future__ import annotations
 
 from agent_runtime.state_patches.models import (  # the package's export floor
     BOARD_CARD_ENTITY,
-    CORRELATION_ID_KEY,
-    CORRELATION_ID_MAX_LEN,
-    FOLDABLE_PATCH_OPS,
     OFFICE_ACTOR_ENTITY,
     OFFICE_CONFLICT_ENTITY,
     OFFICE_SURFACE_ENTITY,
     OFFICE_SURFACE_PATCH_FIELDS,
-    PATCH_ENVELOPE_HEADROOM_BYTES,
-    PATCH_OP_REFRESH,
-    PATCH_OP_REMOVE,
-    PATCH_OP_UPSERT,
-    PATCH_VALUE_BUDGET_BYTES,
     PERSONA_ENTITY,
     PERSONA_INSTANCE_ENTITY,
-    SCOPE_ENTITY,
     SCOPE_PATCH_FIELDS,
-    SCOPE_PATCH_ID,
-    STATE_PATCHED_EVENT_TYPE,
-    _CORRELATION_ID_RE,
     _PERSONA_INSTANCE_STORE_TO_WIRE,
-    _UNRESOLVED,
 )
 from agent_runtime.state_patches.payload import (  # the package's export floor
-    _assemble,
-    _is_oversize_marker,
-    _oversize_marker,
     board_card_patch_id,
-    build_state_patch,
-    normalize_correlation_id,
     office_actor_patch_id,
     office_patch_scope,
 )

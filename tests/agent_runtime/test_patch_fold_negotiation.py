@@ -40,7 +40,7 @@ from agent_runtime.patch_coverage import (
     parse_fold_entities_option,
 )
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.state_patches import (
+from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,

@@ -34,7 +34,7 @@ from agent_runtime.patch_coverage import (
 )
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.state_patches import (
+from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,
@@ -534,7 +534,7 @@ def test_coverage_manifest_agrees_with_classifier():
     agree with hermes's live op/coverage classifier — the lockstep guard."""
 
     from agent_runtime.patch_coverage import COVERED_DOMAIN_EVENT_TYPES
-    from agent_runtime.state_patches import FOLDABLE_PATCH_OPS
+    from agent_runtime.store import FOLDABLE_PATCH_OPS
 
     name = "patch_coverage_manifest.json"
     entries = dict(

@@ -50,10 +50,12 @@ from agent_runtime.serve_stream_hub import StreamHub
 from agent_runtime.state_patches import (
     OFFICE_ACTOR_ENTITY,
     OFFICE_SURFACE_ENTITY,
+    PERSONA_INSTANCE_ENTITY,
+)
+from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,
-    PERSONA_INSTANCE_ENTITY,
     STATE_PATCHED_EVENT_TYPE,
 )
 from agent_runtime.stream import (

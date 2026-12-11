@@ -316,8 +316,7 @@ def parse_correlation(args) -> str | None:
     raw = getattr(args, "correlation", None)
     if raw is None or not str(raw).strip():
         return None
-    from agent_runtime.state_patches.models import CORRELATION_ID_MAX_LEN
-    from agent_runtime.state_patches.payload import normalize_correlation_id
+    from agent_runtime.store import CORRELATION_ID_MAX_LEN, normalize_correlation_id
 
     correlation = normalize_correlation_id(raw)
     if correlation is None:

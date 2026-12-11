@@ -326,7 +326,8 @@ def _office_events(mark: int) -> list:
 
 
 def _actor_patches(mark: int, workspace_id: str) -> list:
-    from agent_runtime.state_patches import STATE_PATCHED_EVENT_TYPE, office_patch_scope
+    from agent_runtime.state_patches import office_patch_scope
+    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
     return [
         evt

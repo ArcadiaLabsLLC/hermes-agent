@@ -30,12 +30,9 @@ from agent_runtime.state_patches.models import (
     OFFICE_ACTOR_ENTITY,
     OFFICE_CONFLICT_ENTITY,
     OFFICE_SURFACE_ENTITY,
-    PATCH_OP_REFRESH,
-    PATCH_OP_REMOVE,
-    PATCH_OP_UPSERT,
     PERSONA_ENTITY,
-    SCOPE_ENTITY,
 )
+from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_REMOVE, PATCH_OP_UPSERT, SCOPE_ENTITY
 
 __layer__ = "lanes"
 

@@ -25,13 +25,12 @@ from agent_runtime.patch_coverage import (
     batch_is_patch_coverable,
     batch_required_fold_tokens,
 )
-from agent_runtime.state_patches import (
-    BOARD_CARD_ENTITY,
+from agent_runtime.state_patches import BOARD_CARD_ENTITY, board_card_patch_id
+from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,
     STATE_PATCHED_EVENT_TYPE,
-    board_card_patch_id,
 )
 from agent_runtime.store import WorkspaceStore
 

@@ -19,7 +19,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, RUNNING_WORK_SECTION_CAPABILITY
 from agent_runtime.running_work import process_presence
-from agent_runtime.state_patches import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
+from agent_runtime.store import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from agent_runtime.stream import stream_frames
 from agent_runtime.stream.build import _batch_frames_with_liveness
 from agent_runtime.stream.frames import (

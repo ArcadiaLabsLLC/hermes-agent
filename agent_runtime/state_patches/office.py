@@ -10,14 +10,8 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import to_jsonable
 from .emit import delta_patches_enabled, emit_state_patch
-from .models import (
-    OFFICE_ACTOR_ENTITY,
-    OFFICE_CONFLICT_ENTITY,
-    OFFICE_SURFACE_ENTITY,
-    PATCH_OP_REFRESH,
-    PATCH_OP_REMOVE,
-    PATCH_OP_UPSERT,
-)
+from .models import OFFICE_ACTOR_ENTITY, OFFICE_CONFLICT_ENTITY, OFFICE_SURFACE_ENTITY
+from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_REMOVE, PATCH_OP_UPSERT
 from .payload import office_actor_patch_id
 
 __layer__ = "stores"

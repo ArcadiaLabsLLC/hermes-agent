@@ -363,7 +363,7 @@ def test_the_persona_instance_door_carries_the_token_too(
     an ack-only assertion with nothing on the wire to grep.
     """
 
-    from agent_runtime.state_patches import CORRELATION_ID_KEY
+    from agent_runtime.store import CORRELATION_ID_KEY
 
     token = "g-office-1755400000999998-b2c3"
     placed = _place(capsys, placement_id="qa_verb_retire_corr_other_door_agent_2")

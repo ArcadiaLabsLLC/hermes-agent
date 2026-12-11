@@ -1,5 +1,6 @@
-"""The patch lane's vocabulary: ops, entities, the size budget, the store→wire
-field table and the correlation-id grammar (a vocabulary/table module — floor-exempt).
+"""The patch lane's entity words and the store→wire field table (a vocabulary/table
+module — floor-exempt). The ops, the scope row's words, the size budget and the
+correlation-id grammar are the store's (``agent_runtime.store.state_patch_words``).
 
 The entity words are plain module constants and are never enum-ized: they are
 spelled fork-wide (``patch_coverage``, ``serve_office_subscriptions``) and by the
@@ -8,29 +9,8 @@ launcher's ``_entitySection`` table.
 
 from __future__ import annotations
 
-import re
-
-from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
-
 __layer__ = "models"
 
-
-#: Sentinel for "this config object carried no ``delta_patches`` at all", which
-#: must not collapse into the same answer as an operator's explicit ``False``.
-_UNRESOLVED = object()
-
-STATE_PATCHED_EVENT_TYPE = "state.patched"
-
-#: Wire ops (plan §S7-A). ``upsert`` carries projected wire fields to merge;
-#: ``remove`` deletes the keyed row; ``refresh`` is the accounted oversize/too-big
-#: degrade → the launcher re-fetches that actor from a checkpoint.
-PATCH_OP_UPSERT = "upsert"
-PATCH_OP_REMOVE = "remove"
-PATCH_OP_REFRESH = "refresh"
-
-#: Ops the launcher can fold in place (a covered batch may contain only these).
-#: ``refresh`` is NOT foldable — it forces a full core / checkpoint refetch.
-FOLDABLE_PATCH_OPS: frozenset[str] = frozenset({PATCH_OP_UPSERT, PATCH_OP_REMOVE})
 
 #: The persona-instance entity class, hoisted beside :data:`OFFICE_ACTOR_ENTITY`
 #: so the emitters, the coverage gate and the launcher's ``_entitySection`` table
@@ -39,28 +19,6 @@ FOLDABLE_PATCH_OPS: frozenset[str] = frozenset({PATCH_OP_UPSERT, PATCH_OP_REMOVE
 #: point at which a literal starts drifting silently.
 PERSONA_INSTANCE_ENTITY = "persona_instance"
 
-#: The ACTIVE-SCOPE entity (WS1, instant-workspace-switching plan §1.1) — the
-#: runtime's two pointers, ``active_workspace_id`` and ``active_realm_id``, as a
-#: foldable row.
-#:
-#: It is the only entity here that is not a keyed table row: the core carries the
-#: pointers as two TOP-LEVEL scalars (``snapshot.py``'s ``active_workspace_id`` /
-#: ``active_realm_id``), and every per-row ``active`` flag the launcher renders is
-#: DERIVED from them at parse time, not sent. So the fold's job is to write the
-#: two scalars and let the client re-run its own derivation — one derivation, two
-#: callers, which is why a patch and a core cannot disagree about what ``active``
-#: means.
-#:
-#: The row therefore has exactly one instance, and :data:`SCOPE_PATCH_ID` names
-#: it. A singleton id is not decoration: the wire shape is
-#: ``{entity, id, op, changed}`` and a fold keyed on ``id`` needs a stable one, or
-#: two switches in one batch would look like two different rows.
-SCOPE_ENTITY = "scope"
-
-#: The singleton id of the :data:`SCOPE_ENTITY` row. ``runtime`` rather than a
-#: workspace id: the row IS the runtime's pointer pair, and keying it by the value
-#: it carries would make every switch look like a create of a new row.
-SCOPE_PATCH_ID = "runtime"
 
 #: Exactly the keys a ``scope`` patch carries — both pointers, ALWAYS, even when
 #: only one of them moved.
@@ -72,12 +30,6 @@ SCOPE_PATCH_ID = "runtime"
 #: the pair is ONE fact.
 SCOPE_PATCH_FIELDS: tuple[str, ...] = ("active_workspace_id", "active_realm_id")
 
-# Headroom reserved for the ``{entity, id, op, changed:{...}}`` scaffold plus the
-# field keys, so a patch assembled from within-budget values still clears the
-# hard 4096-byte payload cap. A single field value that serializes larger than
-# this per-value budget is replaced by an accounted oversize marker.
-PATCH_ENVELOPE_HEADROOM_BYTES = 512
-PATCH_VALUE_BUDGET_BYTES = EVENT_PAYLOAD_LIMIT_BYTES - PATCH_ENVELOPE_HEADROOM_BYTES
 
 #: Per persona-instance STORE field → the WIRE fields it projects to. A steer or
 #: profile mutation names the store attributes it wrote; this maps each to the
@@ -155,25 +107,6 @@ PERSONA_INSTANCE_FOLDED_STORE_FIELDS: frozenset[str] = frozenset(
     name for name, wire in _PERSONA_INSTANCE_STORE_TO_WIRE.items() if wire
 )
 
-
-#: The end-to-end correlation key (Plan D / EG-2.3). ONE name, reused from the
-#: slot ``stream._delta_entity`` already surfaces — so a producer that places it
-#: into an event payload rides BOTH frame kinds with zero wire changes: the delta
-#: lane lifts it to ``entity.correlation_id`` (``stream.py:319``) and the patch
-#: lane spreads the whole payload into the row (``stream.py:436``).
-CORRELATION_ID_KEY = "correlation_id"
-
-#: Boundary cap, mirroring the idempotency-key cap discipline
-#: (``persona_chat_mints``). A correlation id is a GENERATED token, never
-#: operator text, so 64 characters is generous rather than tight.
-CORRELATION_ID_MAX_LEN = 64
-
-#: The token charset. Deliberately narrow — the id is minted by a client
-#: (`g-<lane>-<micros>-<rand4>`), so anything outside this is either a bug or an
-#: attempt to smuggle free text through a diagnostic field. Refused at the RPC
-#: boundary and dropped here; never sanitized into a different token, because a
-#: repaired id would print a value neither side used.
-_CORRELATION_ID_RE = re.compile(r"^[A-Za-z0-9_.:\-]+$")
 
 
 OFFICE_ACTOR_ENTITY = "office_actor"

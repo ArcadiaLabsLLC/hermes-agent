@@ -25,7 +25,7 @@ from agent_runtime.running_work.process_presence import (
     EVENT_PROCESS_STARTED,
 )
 from agent_runtime.running_work.vocabulary import KIND_TERMINAL
-from agent_runtime.state_patches import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
+from agent_runtime.store import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from terminal_backends.process_registry import ProcessRegistry
 
 

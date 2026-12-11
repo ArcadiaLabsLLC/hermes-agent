@@ -130,11 +130,8 @@ from typing import Any, Callable
 
 from .patch_coverage import HISTORICAL_FOLD_ENTITIES
 from .serve_rpc import notification
-from .state_patches import (
-    OFFICE_ACTOR_ENTITY,
-    STATE_PATCHED_EVENT_TYPE,
-    office_patch_scope,
-)
+from .state_patches import OFFICE_ACTOR_ENTITY, office_patch_scope
+from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
 __layer__ = "lanes"
 

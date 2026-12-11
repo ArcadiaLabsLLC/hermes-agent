@@ -43,12 +43,8 @@ from agent_runtime.patch_coverage import (
     batch_is_patch_coverable,
 )
 from agent_runtime.snapshot import _offices_summary, _office_parity_warnings
-from agent_runtime.state_patches import (
-    OFFICE_ACTOR_ENTITY,
-    OFFICE_SURFACE_ENTITY,
-    PATCH_OP_REFRESH,
-    STATE_PATCHED_EVENT_TYPE,
-)
+from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY, OFFICE_SURFACE_ENTITY
+from agent_runtime.store import PATCH_OP_REFRESH, STATE_PATCHED_EVENT_TYPE
 from agent_runtime.office_models import (
     ORPHANED_OFFICE_REASON_UNKNOWN,
     ORPHANED_OFFICE_WORKSPACE_DELETED,

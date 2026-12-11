@@ -727,7 +727,7 @@ def _build_agent_create_frames() -> tuple[dict, dict]:
     from agent_runtime.parity import events_position
     from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES
     from agent_runtime.persona_assignments import persona_instance_id_for_placement
-    from agent_runtime.state_patches import STATE_PATCHED_EVENT_TYPE
+    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
     assert FIXTURE_NARROW_FOLD_ENTITIES == HISTORICAL_FOLD_ENTITIES, (
         "the narrow arm is supposed to BE the historical default set; it has "

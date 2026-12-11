@@ -24,12 +24,8 @@ from agent_runtime.patch_coverage import (
     event_required_fold_tokens,
 )
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.state_patches import (
-    PATCH_OP_REFRESH,
-    PATCH_OP_UPSERT,
-    PERSONA_ENTITY,
-    STATE_PATCHED_EVENT_TYPE,
-)
+from agent_runtime.state_patches import PERSONA_ENTITY
+from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from agent_runtime.store import AgentStore
 
 _DIGEST = "0123456789abcdef01234567"

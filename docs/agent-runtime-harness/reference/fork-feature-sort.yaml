@@ -742,6 +742,11 @@ sorts:
     by: lane w1127m-hmdoors-install-roots
   # store
   - paths:
+      - agent_runtime/store/state_patch_words.py
+    kind: good
+    why: "moved down from snapshot's state_patches by w1127m-hmdoors-store: the words of the patch row every store appends with (ops, scope row, size budget, correlation-id fence, build_state_patch)."
+    by: lane w1127m-hmdoors-store
+  - paths:
       - agent_runtime/store/config/report.py
       - agent_runtime/store/counts.py
     kind: good

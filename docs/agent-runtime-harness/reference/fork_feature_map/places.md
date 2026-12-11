@@ -10,7 +10,7 @@ The places agents are shown and organised: the Mission Board, the office floor a
 - **office** (The office floor): Where each agent sits on the office floor, and its surfaces.
 - **flow** (Flow charts): The agent flow charts you draw, read back whole.
 
-Kinds (files / lines): dead 2 / 417; copy 0 / 0; needs rewrite 5 / 1,267; good 24 / 5,992; not sorted yet 0 / 0.
+Kinds (files / lines): dead 2 / 417; copy 0 / 0; needs rewrite 5 / 1,266; good 24 / 5,992; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.board.card.add`: no Eternia caller
@@ -49,13 +49,13 @@ Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md
 
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (95), realms (23), store (22), snapshot (18, up), install-roots (13), agents (8).
+- Uses (links): vocabulary (95), store (24), realms (23), snapshot (16, up), install-roots (13), agents (8).
 - Used by (links): realms (41), serve (34), agents (23), harness-cli (20), snapshot (15), workspaces (6), chat-turn (4), install-roots (4, up), console (3), work (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **snapshot** (L3, 18): `agent_runtime/board_store/patches.py` 55, 83, 119, 149, 175; `agent_runtime/office_store/patches.py` 114, 174, 207, 252, 280; `agent_runtime/office_store/store.py` 91, 92
+- to **snapshot** (L3, 16): `agent_runtime/board_store/patches.py` 55, 83, 119, 149, 175; `agent_runtime/office_store/patches.py` 114, 174, 207, 252, 280
 
 ## Files
 
@@ -88,7 +88,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/office_store/noop.py` | office | 57 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office_store/normalize.py` | office | 182 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office_store/patches.py` | office | 288 | needs rewrite | rewrite | Domain store code imports the upward state_patches layer to emit wire patches from inside the store, a grandfathered layer violation. |  |  |
-| `agent_runtime/office_store/store.py` | office | 236 | needs rewrite | rewrite | Domain store code imports the upward state_patches layer to emit wire patches from inside the store, a grandfathered layer violation. | agents, work |  |
+| `agent_runtime/office_store/store.py` | office | 235 | needs rewrite | rewrite | Domain store code imports the upward state_patches layer to emit wire patches from inside the store, a grandfathered layer violation. | agents, work |  |
 | `agent_runtime/office_store/surface_writes.py` | office | 240 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/prefab_store.py` | office | 272 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | realms, serve |  |
 | `tools/board_tool.py` | board | 188 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | mcp |  |

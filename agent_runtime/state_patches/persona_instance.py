@@ -12,14 +12,14 @@ from ..character_assignment import resolve_character_assignment
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
 from .emit import delta_patches_enabled, emit_state_patch
-from .models import (
-    _PERSONA_INSTANCE_STORE_TO_WIRE,
+from .models import _PERSONA_INSTANCE_STORE_TO_WIRE, PERSONA_INSTANCE_ENTITY
+from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,
-    PERSONA_INSTANCE_ENTITY,
+    _is_oversize_marker,
+    build_state_patch,
 )
-from .payload import _is_oversize_marker, build_state_patch
 
 __layer__ = "stores"
 

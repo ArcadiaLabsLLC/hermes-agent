@@ -16,7 +16,7 @@ for every covered op — the launcher merges/deletes the keyed row verbatim, no
 per-field allowlist, no re-derivation. So coverage is defined at the OP level:
 
 * a ``state.patched`` is *foldable* iff its op is ``upsert`` or ``remove``
-  (:data:`state_patches.FOLDABLE_PATCH_OPS`). An op ``refresh`` is NOT foldable —
+  (:data:`store.FOLDABLE_PATCH_OPS`). An op ``refresh`` is NOT foldable —
   it is the accounted "this actor is too big to fold, re-fetch it", so a batch
   carrying one falls back to a full core (which IS that refetch). Task
   transitions ride ``refresh`` (a ~80 KB goal row can't fold), so their batch —
@@ -92,14 +92,16 @@ from typing import Any, Iterable
 
 from .state_patches import (
     BOARD_CARD_ENTITY,
-    FOLDABLE_PATCH_OPS,
     OFFICE_ACTOR_ENTITY,
     OFFICE_CONFLICT_ENTITY,
     OFFICE_SURFACE_ENTITY,
-    PATCH_OP_REMOVE,
-    PATCH_OP_UPSERT,
     PERSONA_ENTITY,
     PERSONA_INSTANCE_ENTITY,
+)
+from agent_runtime.store import (
+    FOLDABLE_PATCH_OPS,
+    PATCH_OP_REMOVE,
+    PATCH_OP_UPSERT,
     SCOPE_ENTITY,
     STATE_PATCHED_EVENT_TYPE,
 )
@@ -705,7 +707,7 @@ def state_patch_is_foldable(payload: Any) -> bool:
     """Whether a ``state.patched`` payload is one the launcher folds verbatim.
 
     Foldable iff its op is ``upsert`` or ``remove`` (see
-    :data:`state_patches.FOLDABLE_PATCH_OPS`). An ``upsert`` additionally must
+    :data:`store.FOLDABLE_PATCH_OPS`). An ``upsert`` additionally must
     carry a non-empty ``changed`` (an empty upsert is malformed → not foldable);
     a ``remove`` carries none by contract. ``refresh`` is never foldable."""
 

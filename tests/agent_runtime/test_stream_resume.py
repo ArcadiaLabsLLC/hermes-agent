@@ -29,12 +29,8 @@ import pytest
 from agent_runtime.store import event_rotation
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.state_patches import (
-    OFFICE_ACTOR_ENTITY,
-    PATCH_OP_REFRESH,
-    PATCH_OP_UPSERT,
-    STATE_PATCHED_EVENT_TYPE,
-)
+from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY
+from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from agent_runtime.stream_resume import (
     STREAM_RESUME_MAX_EVENTS,
     resolve_stream_resume,

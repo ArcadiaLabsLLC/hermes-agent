@@ -45,7 +45,7 @@ import re
 
 from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import Event
-from agent_runtime.state_patches import (
+from agent_runtime.store import (
     CORRELATION_ID_KEY,
     CORRELATION_ID_MAX_LEN,
     PATCH_OP_REFRESH,
@@ -500,7 +500,7 @@ def test_a_refresh_degrade_keeps_the_token_because_that_is_what_names_the_cause(
     *Mutation:* pass ``None`` on the loop's exhausted-inline degrade → reds.
     """
 
-    from agent_runtime.state_patches import PATCH_VALUE_BUDGET_BYTES
+    from agent_runtime.store import PATCH_VALUE_BUDGET_BYTES
 
     actor_id = f"{WORKSPACE}/{QA_INSTANCE}"
 

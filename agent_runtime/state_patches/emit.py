@@ -16,14 +16,15 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES
 from agent_runtime.vocabulary import safe_id
-from .models import (
-    _UNRESOLVED,
+from agent_runtime.store import (
     PATCH_OP_UPSERT,
     SCOPE_ENTITY,
     SCOPE_PATCH_ID,
     STATE_PATCHED_EVENT_TYPE,
+    _UNRESOLVED,
+    build_state_patch,
+    normalize_correlation_id,
 )
-from .payload import build_state_patch, normalize_correlation_id
 
 __layer__ = "stores"
 

@@ -283,7 +283,7 @@ def test_a_correlation_token_is_echoed_and_an_install_qualified_one_fits_the_fen
     never identity, and an install-qualified prefix has to fit inside the
     64-character fence the RPC boundary already enforces."""
 
-    from agent_runtime.state_patches import CORRELATION_ID_MAX_LEN
+    from agent_runtime.store import CORRELATION_ID_MAX_LEN
 
     token = "g-peer-" + "0" * 32 + "-abcdef123456"
     assert len(token) <= CORRELATION_ID_MAX_LEN

@@ -64,11 +64,9 @@ from agent_runtime.state_patches import (
     OFFICE_ACTOR_ENTITY,
     OFFICE_SURFACE_ENTITY,
     OFFICE_SURFACE_PATCH_FIELDS,
-    PATCH_OP_REFRESH,
-    PATCH_OP_UPSERT,
-    STATE_PATCHED_EVENT_TYPE,
     office_actor_patch_id,
 )
+from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_UPSERT, SCOPE_ENTITY, STATE_PATCHED_EVENT_TYPE
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_office_patch_test"
@@ -1769,7 +1767,7 @@ def test_office_patch_scope_answers_every_entity_arm_in_one_place():
     assert sp.office_patch_scope({"entity": sp.OFFICE_SURFACE_ENTITY, "id": WORKSPACE}) == WORKSPACE
     assert sp.office_patch_scope({"entity": sp.PERSONA_INSTANCE_ENTITY, "id": actor_id}) is None
     assert sp.office_patch_scope({"entity": sp.PERSONA_INSTANCE_ENTITY, "id": WORKSPACE}) is None
-    assert sp.office_patch_scope({"entity": sp.SCOPE_ENTITY, "id": WORKSPACE}) is None
+    assert sp.office_patch_scope({"entity": SCOPE_ENTITY, "id": WORKSPACE}) is None
 
 
 def test_the_conflict_entity_is_not_folded_by_a_client_that_declares_the_actor_one(

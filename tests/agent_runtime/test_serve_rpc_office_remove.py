@@ -539,10 +539,8 @@ def test_the_rpc_archive_reaches_the_same_chokepoint_the_cli_does(monkeypatch):
         OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
         batch_is_patch_coverable,
     )
-    from agent_runtime.state_patches import (
-        OFFICE_ACTOR_ENTITY,
-        STATE_PATCHED_EVENT_TYPE,
-    )
+    from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY
+    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
     def _loader(*args, **kwargs):
         cfg = load_agent_runtime_config(*args, **kwargs)

@@ -1085,7 +1085,7 @@ def test_a_malformed_correlation_id_is_refused_before_the_store_is_touched(monke
     """
 
     from agent_runtime import office_store as office_store_module
-    from agent_runtime.state_patches import CORRELATION_ID_MAX_LEN
+    from agent_runtime.store import CORRELATION_ID_MAX_LEN
 
     _seed()
     _seed_conflict()
@@ -1177,7 +1177,7 @@ def test_the_tombstone_arm_carries_the_token_and_the_store_shows_the_archive():
 
 def _patch_rows(before: int):
     from agent_runtime.store import EventLog
-    from agent_runtime.state_patches import STATE_PATCHED_EVENT_TYPE
+    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
     return [
         event.payload
@@ -1219,10 +1219,9 @@ def test_the_adopt_arm_emits_the_actor_patch_its_archive_sibling_always_did(monk
     from agent_runtime.state_patches import (
         OFFICE_ACTOR_ENTITY,
         OFFICE_CONFLICT_ENTITY,
-        PATCH_OP_REMOVE,
-        PATCH_OP_UPSERT,
         office_actor_patch_id,
     )
+    from agent_runtime.store import PATCH_OP_REMOVE, PATCH_OP_UPSERT
 
     _with_delta_patches(monkeypatch)
     _seed()
@@ -1274,11 +1273,8 @@ def test_take_local_writes_no_actor_but_still_moves_the_conflict_ledger(monkeypa
     """
 
     from agent_runtime.store import EventLog
-    from agent_runtime.state_patches import (
-        OFFICE_CONFLICT_ENTITY,
-        PATCH_OP_REMOVE,
-        office_actor_patch_id,
-    )
+    from agent_runtime.state_patches import OFFICE_CONFLICT_ENTITY, office_actor_patch_id
+    from agent_runtime.store import PATCH_OP_REMOVE
 
     _with_delta_patches(monkeypatch)
     _seed()
@@ -1342,11 +1338,8 @@ def test_a_resolve_batch_demotes_for_todays_client_and_promotes_for_a_declaring_
         OFFICE_SURFACE_FOLD_CAPABILITY,
         batch_is_patch_coverable,
     )
-    from agent_runtime.state_patches import (
-        OFFICE_ACTOR_ENTITY,
-        OFFICE_CONFLICT_ENTITY,
-        STATE_PATCHED_EVENT_TYPE,
-    )
+    from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY, OFFICE_CONFLICT_ENTITY
+    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
     def _loader(*args, **kwargs):
         cfg = load_agent_runtime_config(*args, **kwargs)

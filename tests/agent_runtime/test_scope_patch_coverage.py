@@ -50,10 +50,10 @@ from agent_runtime.patch_coverage import (
     normalize_fold_entities,
 )
 from agent_runtime.serve_stream_hub import StreamHub
-from agent_runtime.state_patches import (
+from agent_runtime.state_patches import SCOPE_PATCH_FIELDS
+from agent_runtime.store import (
     PATCH_OP_UPSERT,
     SCOPE_ENTITY,
-    SCOPE_PATCH_FIELDS,
     SCOPE_PATCH_ID,
     STATE_PATCHED_EVENT_TYPE,
     build_state_patch,

@@ -551,8 +551,7 @@ def _commit_chat_opened(
     correlation_id: str | None = None,
 ) -> PersonaInstance:
     """Write the bound row, emit its ``state.patched`` pair, append ``chat_opened``."""
-    from ..state_patches.models import CORRELATION_ID_KEY
-    from ..state_patches.payload import normalize_correlation_id
+    from agent_runtime.store import CORRELATION_ID_KEY, normalize_correlation_id
 
     token = normalize_correlation_id(correlation_id)
     event_payload: dict[str, Any] = {"session_id": session_id}

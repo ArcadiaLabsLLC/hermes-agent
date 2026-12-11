@@ -19,7 +19,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import Event
 from ..operator_channels.instances import core_thread_relationships
-from ..state_patches.models import STATE_PATCHED_EVENT_TYPE
+from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 from .holder import _fold, _frame_offset, _stamped, resident_core_enabled, root_held
 
 __layer__ = "lanes"

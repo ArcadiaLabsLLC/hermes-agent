@@ -128,7 +128,7 @@ def _correlation_id_param(params: dict) -> str | None:
     whole change additive.
 
     A PRESENT-but-illegal token is REFUSED rather than dropped, and that asymmetry
-    against :func:`state_patches.normalize_correlation_id`'s silent drop is
+    against :func:`store.normalize_correlation_id`'s silent drop is
     deliberate: this lane has a reply channel, so a client that sent free text
     where a generated token belongs gets told so instead of quietly diagnosing
     with an id the server discarded. Nothing is sanitized — a repaired id would
@@ -138,8 +138,7 @@ def _correlation_id_param(params: dict) -> str | None:
     every caller answers its ``frame``.
     """
 
-    from agent_runtime.state_patches.models import CORRELATION_ID_MAX_LEN
-    from agent_runtime.state_patches.payload import normalize_correlation_id
+    from agent_runtime.store import CORRELATION_ID_MAX_LEN, normalize_correlation_id
 
     raw = params.get("correlation_id")
     if raw is None:

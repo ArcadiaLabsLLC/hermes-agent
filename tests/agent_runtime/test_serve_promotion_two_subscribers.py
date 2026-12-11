@@ -32,11 +32,8 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.state_patches import (
-    OFFICE_ACTOR_ENTITY,
-    PATCH_OP_UPSERT,
-    STATE_PATCHED_EVENT_TYPE,
-)
+from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY
+from agent_runtime.store import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from agent_runtime.stream import FOLD_VARIANTS_FRAME_TYPE
 from tests.agent_runtime.test_serve_socket_lane import (
     WAIT,
