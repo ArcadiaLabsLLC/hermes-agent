@@ -196,13 +196,6 @@ sorts:
       production caller.
     by: full sort
   - paths:
-      - hermes_cli/harness_parts/_upstream_doors.py
-    kind: copy
-    into: agent_runtime/_upstream_doors.py
-    why: Same job as agent_runtime/_upstream_doors.py (one adapter file over upstream private names) as a 
-      second door file; both reach agent.account_usage._fetch_anthropic_account_usage.
-    by: full sort
-  - paths:
       - agent/steering.py
       - plugins/memory/_module_publish.py
       - agent_runtime/docs/upstream_sync_workflow.md

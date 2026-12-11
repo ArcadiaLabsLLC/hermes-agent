@@ -1,7 +1,7 @@
 """The SessionDB lineage stamp moves on every message write and on nothing else (plan S1)."""
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_db_execute_write, session_db_read_ctx, session_store
+from agent_runtime._upstream_doors import session_db_execute_write, session_db_read_all, session_store
 from hermes_state import SessionDB
 
 from agent_runtime.session_lineage_stamp import TRIGGER_NAMES, lineage_stamp
@@ -84,8 +84,7 @@ def test_a_dropped_trigger_reinstalls_under_a_new_epoch(tmp_path):
     session_store(db).messages.set_user_message_content("tip", _user_row(db, "tip"), "edited while unwatched")
     after = lineage_stamp(db, "root")
     assert after.epoch != before.epoch
-    with session_db_read_ctx(db) as conn:
-        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")}
+    names = {r[0] for r in session_db_read_all(db, "SELECT name FROM sqlite_master WHERE type = 'trigger'")}
     assert set(TRIGGER_NAMES) <= names
     db.close()
 
@@ -108,8 +107,7 @@ def test_every_messages_column_is_classified(tmp_path):
     from agent_runtime.session_lineage_stamp import DERIVED_COLUMNS, PAYLOAD_COLUMNS
 
     db = SessionDB(tmp_path / "state.db")
-    with session_db_read_ctx(db) as conn:
-        columns = {row[1] for row in conn.execute("PRAGMA table_info(messages)")}
+    columns = {row[1] for row in session_db_read_all(db, "PRAGMA table_info(messages)")}
     db.close()
     assert columns == set(PAYLOAD_COLUMNS) | set(DERIVED_COLUMNS)
     assert not set(PAYLOAD_COLUMNS) & set(DERIVED_COLUMNS)

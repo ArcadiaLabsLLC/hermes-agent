@@ -90,7 +90,7 @@ def _pooled_providers(profile_home: Path) -> list[str]:
     """Providers with at least one pooled credential this profile can select."""
 
     from agent_runtime.providers import provider_credential_file
-    from hermes_cli.harness_parts._upstream_doors import load_auth_store
+    from agent_runtime._upstream_doors import load_auth_store
     from hermes_constants import get_default_hermes_root
 
     names: set[str] = set()

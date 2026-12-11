@@ -40,6 +40,7 @@ __all__ = [
     "auth_store_paths",
     "classify_exhausted_status",
     "codex_account_claims",
+    "codex_account_usage",
     "codex_bounded_prompt_cache_key",
     "codex_browser_login",
     "codex_cache_scope_from_session_id",
@@ -61,6 +62,7 @@ __all__ = [
     "display_source",
     "doctor_section",
     "effective_provider_label",
+    "ensure_terminal_env_bridged",
     "exhausted_until",
     "file_tool_path_for_task",
     "first_env_value",
@@ -69,6 +71,8 @@ __all__ = [
     "gguf_file_header",
     "is_session_store",
     "iter_named_profile_dirs",
+    "load_auth_store",
+    "load_openai_cls",
     "looks_like_help_or_version_command",
     "main_model_and_provider",
     "mcp_key_name",
@@ -81,9 +85,8 @@ __all__ = [
     "non_continuation_child_filter",
     "nous_device_code_login",
     "nous_sync_pool_from_auth_store",
+    "openrouter_account_usage",
     "pid_exists",
-    "piper_engine_importable",
-    "piper_voice_for_config",
     "plugin_config_write_lock",
     "pool_source_is_manual",
     "profiles_root",
@@ -104,7 +107,6 @@ __all__ = [
     "session_db_execute_write",
     "session_db_list_row",
     "session_db_read_all",
-    "session_db_read_ctx",
     "session_db_resume_lineage_ids",
     "session_dedupe_display_generations",
     "session_fetch_conversation_rows",
@@ -624,12 +626,6 @@ def session_db_execute_write(session_db: object, fn, **kwargs: object):
     return session_store_holder(session_db)._execute_write(fn, **kwargs)
 
 
-def session_db_read_ctx(session_db: object):
-    """``StoreHolder._read_ctx`` — upstream's pooled read connection as a context manager, for a fork
-    read of several statements on one snapshot."""
-    return session_store_holder(session_db)._read_ctx()
-
-
 def session_db_active_clause(include_inactive: bool, include_compacted: bool) -> str:
     """``persistence.sqlite.conversation._store.messages._active_clause`` — the ``AND active ...``
     predicate the store's transcript reads use for a view; read by ``session_lineage_stamp``."""
@@ -756,26 +752,6 @@ def whisper_confident_text(segments, local_cfg: dict) -> str:
     from speech.transcription.local import _join_confident_segments
 
     return _join_confident_segments(segments, local_cfg)
-
-
-def piper_voice_for_config(tts_config: dict):
-    """``speech.synthesis.local._load_piper_voice_for_config`` — upstream's Piper resolve + load
-    into the shared LRU slot the ``speak`` tool also reads. Read by ``speech_service`` with an
-    explicit ``.onnx`` path. Returns ``(voice, piper_config)``."""
-    from speech.synthesis.local import _load_piper_voice_for_config
-
-    return _load_piper_voice_for_config(tts_config)
-
-
-def piper_engine_importable() -> bool:
-    """``tools.tts_tool._import_piper`` answers — the same probe upstream's provider table uses."""
-    from tools.tts_tool import _import_piper
-
-    try:
-        _import_piper()
-    except ImportError:
-        return False
-    return True
 
 
 def gguf_file_header(path: Path):
@@ -954,13 +930,51 @@ def anthropic_oauth_file() -> Path:
     return _get_hermes_oauth_file()
 
 
-def anthropic_account_usage(api_key: str):
-    """The Account's ``/api/oauth/usage`` read with *api_key* (``_fetch_anthropic_account_usage``),
-    without ``fetch_account_usage``'s cache write: the plan half of an API-key lane must not
-    become the picker's Anthropic gauge."""
+def anthropic_account_usage(api_key: Optional[str] = None):
+    """The Account's ``/api/oauth/usage`` read (``_fetch_anthropic_account_usage``), with *api_key* or the
+    resolved credential, called DIRECTLY: ``fetch_account_usage`` writes the picker's cache (the plan half
+    of an API-key lane must not become the picker's Anthropic gauge) and its blanket ``except`` erases the
+    failure class the usage lanes report (``harness_parts/usage/lanes._fetch_usage_lane``)."""
     from agent.account_usage import _fetch_anthropic_account_usage
 
     return _fetch_anthropic_account_usage(api_key=api_key)
+
+
+def codex_account_usage():
+    """``agent.account_usage._fetch_codex_account_usage``, called directly (as :func:`anthropic_account_usage`)."""
+    from agent.account_usage import _fetch_codex_account_usage
+
+    return _fetch_codex_account_usage()
+
+
+def openrouter_account_usage(base_url: Optional[str], api_key: Optional[str]):
+    """``agent.account_usage._fetch_openrouter_account_usage``, called directly (as :func:`anthropic_account_usage`)."""
+    from agent.account_usage import _fetch_openrouter_account_usage
+
+    return _fetch_openrouter_account_usage(base_url, api_key)
+
+
+def load_openai_cls() -> type:
+    """``agent.process_bootstrap._load_openai_cls``: import and cache ``openai.OpenAI`` (the serve's prewarm)."""
+    from agent.process_bootstrap import _load_openai_cls
+
+    return _load_openai_cls()
+
+
+def load_auth_store(auth_file: Any) -> dict:
+    """``hermes_cli.auth._load_auth_store``: the parsed ``auth.json`` at ``auth_file`` (``{}`` when absent), read by
+    ``persona_seed_defaults`` for the credential pool a new persona may seed from."""
+    from hermes_cli.auth import _load_auth_store
+
+    return _load_auth_store(auth_file)
+
+
+def ensure_terminal_env_bridged() -> None:
+    """``tools.terminal_tool._ensure_terminal_env_bridged``: copy the terminal config into ``TERMINAL_*`` env once,
+    called by ``profile_runner.workdir`` (only where the terminal tool runs) before it snapshots that scope."""
+    from tools.terminal_tool import _ensure_terminal_env_bridged
+
+    _ensure_terminal_env_bridged()
 
 
 def pool_source_is_manual(source: str) -> bool:

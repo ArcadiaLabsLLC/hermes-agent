@@ -32,7 +32,7 @@ from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
 from hermes_constants import get_hermes_home
 from hermes_time import now
-from .._upstream_doors import is_session_store
+from agent_runtime._upstream_doors import is_session_store
 from .chat_request import _emit_persona_verb_payload
 from agent_runtime.persona_chat_session import _persona_chat_bound_owner, _persona_chat_session_owner
 

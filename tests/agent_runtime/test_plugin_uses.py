@@ -280,7 +280,7 @@ def test_the_serves_warm_up_loads_only_home_agents_plugins(monkeypatch):
     asked: list = []
     monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **kw: asked.append(kw))
     monkeypatch.setattr(boot, "_home_agent_toolsets", lambda: ["skills", "file"])
-    monkeypatch.setattr("hermes_cli.harness_parts._upstream_doors.load_openai_cls", lambda: None)
+    monkeypatch.setattr("agent_runtime._upstream_doors.load_openai_cls", lambda: None)
     monkeypatch.setattr("agent_runtime.first_turn_warmup.warm_process_once_costs", dict)
     boot._provider_warm_steps()
     assert asked == [{"enabled_toolsets": ["skills", "file"], "quiet_mode": True}]
