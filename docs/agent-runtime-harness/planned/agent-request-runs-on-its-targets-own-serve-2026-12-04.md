@@ -1,7 +1,7 @@
 # Planned — an agent request runs on its target's own serve, found by the address its instance carries — 2026-12-04
 
 **Owner domain:** agent chat (`tools/agent_chat/`, `tools/agent_chat_dispatch/`), the gateway peer tier
-(`agent_runtime/gateway_targets.py`, `agent_runtime/gateway_peers/`, `agent_runtime/peer_directory.py`), the typed
+(`agent_runtime/devices/gateway_targets.py`, `agent_runtime/devices/gateway_peers/`, `agent_runtime/devices/peer_directory.py`), the typed
 address (`agent_runtime/address.py`), the roster reads (`agent_runtime/persona_assignments/roster.py`,
 `summary.py`), running work (`agent_runtime/running_work/lanes_chat.py`). Parent plan for the address:
 [naming-and-address-map-2026-10-25.md](naming-and-address-map-2026-10-25.md) § The address.
@@ -45,7 +45,7 @@ request"). Never "helper" or "worker" for either.
   on its own chat-turn worker lane (`agent_runtime/chat_turn.py::normalize_peer_chat_execute`, the reserve → record
   → spawn path), so a remote target already runs on its own serve. `Send.remote` refuses a cross-install
   `wait=true` (`remote_requires_detached`) and any clarify token (`clarify_token_not_portable`).
-- **How a target is named.** `agent_runtime/gateway_targets.py::parse_install_target` reads `@install/target` out
+- **How a target is named.** `agent_runtime/devices/gateway_targets.py::parse_install_target` reads `@install/target` out
   of the `persona_id` string the model typed; `None` means local. `resolve_install_target` /
   `resolve_install_ref` match the install ref against `gateway_peers.cache.usable_peers` (id, then display name).
   The same text parse opens `agent_chat_threads(persona_id="@x/…")`, `agent_chat_open` and
@@ -54,12 +54,12 @@ request"). Never "helper" or "worker" for either.
   (`machine:<id>/namespace:<id>/persona-instance:<id>/chat:<id>/turn:<id>`); `here()` gives this process's
   `machine:/namespace:` prefix; every turn record prints `turn_address`. The machine id is per PC
   (`agent_runtime/machine_identity.py`); the namespace is the data root (`hermes_cli/_namespace_bootstrap.py`);
-  the gateway `install_id` is an attribute of a namespace (`agent_runtime/gateway_identity.py`, naming map §
+  the gateway `install_id` is an attribute of a namespace (`agent_runtime/devices/gateway_identity.py`, naming map §
   "The qualified names"), and it is re-minted by a reseed.
 - **A peer edge already knows its far machine and namespace.** `PeerRecord.machine_id`
-  (`agent_runtime/gateway_peers/models.py`) is bound at the account-checked pairing, and every hello is checked in
+  (`agent_runtime/devices/gateway_peers/models.py`) is bound at the account-checked pairing, and every hello is checked in
   address order, machine then namespace, the namespace against the dialer's own
-  (`agent_runtime/hello_address.py`). So a usable peer is exactly "that machine, this same namespace".
+  (`agent_runtime/devices/hello_address.py`). So a usable peer is exactly "that machine, this same namespace".
 - **Lookup.** `agent_chat_threads` lists this install's addressable instances; `agent_chat_installs` lists usable
   peers and, given one, dials `peer.roster.list` and caches the far roster (`gateway_peers.cache_peer_roster`);
   far rows are spelled `@<ref>/<handle>`. Eternia's agent reads are `runtime.persona.instance.list` (lean rows,

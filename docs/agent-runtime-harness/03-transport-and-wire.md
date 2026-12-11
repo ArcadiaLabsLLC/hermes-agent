@@ -408,7 +408,7 @@ token is refused on the gateway lane, a pairing code is refused on loopback.
 `RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-STAYS-REACHABLE-BUT-LETS-NONE-OF-YOUR-DEVICES-USE-IT`).
 One flag, `plugins.entries.eternia-harness.settings.remote_gateway_access` (absent = allowed; `false`
 or any other value = off), written only by the local-console verb `runtime.gateway.access.set`
-(`allow`: bool → `{access, changed, closed}`) and read on every call (`agent_runtime/gateway_access.py`),
+(`allow`: bool → `{access, changed, closed}`) and read on every call (`agent_runtime/devices/gateway_access.py`),
 so it needs no respawn. While off, `authorize_call` refuses a `device` (either kind) or `peer` caller
 `access_off` for every verb outside `ACCESS_OFF_ANSWERS` (`runtime.gateway.reverse.offer` / `.withdraw`,
 `peer.ping`, `peer.announce`), and the `stream` subscribe op refuses it `access_off`; console kinds and a
@@ -586,7 +586,7 @@ Eternia's QA lane; hermes never sees an account, so it cannot be the account gat
 A phone runs no listener (D3 2026-09-30; superseded 2026-11-23, see the note below), so a computer reaches a phone's engine over a
 connection the phone opens (Eternia row `MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-SO-A-COMPUTER-CAN-REACH-ITS-ENGINE`,
 plan `EterniaLauncher/docs/embedded_hermes/planned/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-21.md`, review
-w1118a.79). `agent_runtime/reverse_lane/`:
+w1118a.79). `agent_runtime/devices/reverse_lane/`:
 
 **2026-11-24 note (review w1122d.28).** The owner superseded "a phone runs no listener" on 2026-11-23: "when i heard the phone never listens is that right? why? shouldn't they both try to call". A phone now listens too whenever its OS lets it. Any two of your devices keep one call between them, and that call carries both directions. The reverse lane above becomes one lane of that call. Rows `RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST` and `RT-ACCOUNT-ONLY-A-CONNECTION-FROM-ANOTHER-MACHINE-THAN-THE-ONE-YOUR-DEVICE-PAIRED-WITH-IS-DROPPED-FIRST`. The ruling is in `EterniaLauncher/docs/embedded_hermes/subsystems/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-21.md` §18. The decision recorded as D3 2026-09-30, the phone's secrets vault (`docs/downstream/phone-gate-to-zero-plan-2026-09-30.md`), is unchanged. The no-listener rule was that plan's M5 premise.
 
@@ -649,7 +649,7 @@ computer's real listeners) and `tests/agent_runtime/test_reverse_grant.py`.
 Row `RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST` (owner 2026-11-23:
 "whatever can open it should open it" / "both devices should try" / "in regards to using ones connection i meant
 the call" / "they should both be able to confirm that requests are applied"; 2026-11-24: "1 yes not confirmed").
-`agent_runtime/pair_call/`:
+`agent_runtime/devices/pair_call/`:
 
 - **Dial.** `runtime.gateway.call.dial` (local console only) hands the engine the far device's install id,
   endpoint, pin, machine id and this device's credential on it (held in memory only). A `CallDialer` per far
@@ -675,7 +675,7 @@ the call" / "they should both be able to confirm that requests are applied"; 202
 - **Confirmations.** An answer settles only the request that went out on its lane, by id. On a drop every
   waiting request fails `{"ok": false, "reason": "link_closed", "dispatched": true, "confirmed": false}`: not
   confirmed, never reported done; nothing is re-sent here.
-- **A phone listens too** (`agent_runtime/pair_call/listener.py`,
+- **A phone listens too** (`agent_runtime/devices/pair_call/listener.py`,
   `RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT`): while its Eternia is in
   front and signed in it calls `runtime.gateway.call.listen` (`host`, `port`, both optional; answered `host`, `port`,
   `cert_fingerprint`), and `runtime.gateway.call.unlisten` when it leaves the front, on sign-out and on an account
@@ -1040,7 +1040,7 @@ supervises the work; for a cross-install dispatch that is the install running
 the turn. The sender (`tools/agent_chat_dispatch/remote.request_remote_cancel`,
 reached from `running_work.cancel_work("dispatch:…")` in any process) writes the
 row's durable `cancel_requested`, dials ONCE at the dial timeout and sends
-`{dispatch_id, reason}`. The owner (`agent_runtime/peer_chat_cancel.cancel_peer_turn`)
+`{dispatch_id, reason}`. The owner (`agent_runtime/devices/peer_chat_cancel.cancel_peer_turn`)
 re-derives the execute's `turn_request_id` (`dispatch_store.models.dispatch_turn_request_id`,
 `agent-dispatch-<id>` — a wire literal between builds), refuses to see a receipt
 whose replay scope names another install, and answers `stopping` (the receipt's
@@ -1257,7 +1257,7 @@ not as a failure. The advertisement exists because a probe cannot distinguish
 
 **A third block rides the same three frames, and it is not a manifest.**
 `"install"` — `{install_id, display_name, state}`, resolved once per boot from
-`agent_runtime/gateway_identity.py` and echoed on `ready`, `hello_ok` and every
+`agent_runtime/devices/gateway_identity.py` and echoed on `ready`, `hello_ok` and every
 `version` re-ask — answers *which runtime you reached*, where `rpc`/`ops` answer
 *what it can do*. It rides the greeting for the same reason they do: a client
 that must ask a second question has a window in which it does not know, and from
@@ -1326,7 +1326,7 @@ before the process constructs a `Path`, so there is no traversal surface — the
 is no step that turns caller input into a path. A handle resolves only by
 LOOKUP in a set the server enumerated itself.
 
-**The scope is DERIVED, never registered** (`agent_runtime/media_handles.py`).
+**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles.py`).
 It is rebuilt per call from the chat live-log mirror
 (`<head-home>/chat_live_logs/*.jsonl`), through that module's own
 `capture_chat_live_log_root` rather than a second resolution ladder. There is no

@@ -1,6 +1,6 @@
 """Verify the installation before opening an explicitly selected instance."""
 from . import paths
-from .gateway_identity import read_install_identity
+from agent_runtime.devices.gateway_identity import read_install_identity
 from .persona_assignments import PersonaInstanceStore
 from .workspace_scope import effective_workspace_id
 

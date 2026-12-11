@@ -12,14 +12,14 @@ given? The answers are no, and each no has its own word.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 
 import json
 
 import pytest
 
-from agent_runtime import gateway_peers
-from agent_runtime.peer_directory import (
+from agent_runtime.devices import gateway_peers
+from agent_runtime.devices.peer_directory import (
     PEER_ROSTER_CONTRACT,
     ROSTER_ROW_CAP,
     installs_hud_block,
@@ -68,7 +68,7 @@ def test_the_roster_is_capped_and_says_truncated(monkeypatch):
     rather than the list silently ending — a consumer that could not tell the
     difference would render "6 agents" for a machine that has 200."""
 
-    from agent_runtime import peer_directory
+    from agent_runtime.devices import peer_directory
 
     class _Instance:
         def __init__(self, index: int) -> None:
@@ -116,7 +116,7 @@ def test_the_scope_for_a_resident_handle_is_that_instances_own_workspace(monkeyp
     matters is the one the instance is placed in — not whichever the far
     operator happens to be looking at."""
 
-    from agent_runtime import peer_directory
+    from agent_runtime.devices import peer_directory
 
     class _Instance:
         id = "personainst_dev_agent_2"
@@ -148,7 +148,7 @@ def test_thread_read_refuses_an_unknown_target_with_unsupported_persona(monkeypa
     than changed there — so the local tool's bytes are unchanged and the peer
     door gets a dict with the same word in it."""
 
-    from agent_runtime import peer_directory
+    from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
         "tools.agent_chat.threads.resolve_chat_lane_target",
@@ -180,7 +180,7 @@ def test_thread_read_applies_the_same_lane_guard_as_agent_chat_open(monkeypatch)
 
     from types import SimpleNamespace
 
-    from agent_runtime import peer_directory
+    from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
         "tools.agent_chat.threads.resolve_chat_lane_target",
@@ -210,7 +210,7 @@ def test_thread_read_clamps_limit_to_forty(monkeypatch):
 
     from types import SimpleNamespace
 
-    from agent_runtime import peer_directory
+    from agent_runtime.devices import peer_directory
 
     seen: list[int] = []
     monkeypatch.setattr(
@@ -251,7 +251,7 @@ def test_thread_read_surfaces_a_scope_refusal_and_never_sets_the_env(monkeypatch
     import os
     from types import SimpleNamespace
 
-    from agent_runtime import peer_directory
+    from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
         "tools.agent_chat.threads.resolve_chat_lane_target",
@@ -287,7 +287,7 @@ def test_thread_read_surfaces_a_scope_refusal_and_never_sets_the_env(monkeypatch
 def test_a_teammate_with_no_thread_answers_honestly_and_mints_nothing(monkeypatch):
     from types import SimpleNamespace
 
-    from agent_runtime import peer_directory
+    from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
         "tools.agent_chat.threads.resolve_chat_lane_target",
@@ -367,7 +367,8 @@ def test_thread_read_requires_both_the_target_and_the_session():
 def test_a_far_read_that_fails_is_thread_unreadable_and_carries_the_readers_word(
     monkeypatch,
 ):
-    from agent_runtime import peer_directory, serve_rpc
+    from agent_runtime import serve_rpc
+    from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
         peer_directory,
@@ -403,7 +404,7 @@ def test_installs_hud_block_reads_two_files_and_dials_nothing(tmp_path, monkeypa
     would make every turn's opening as slow as the slowest peer."""
 
     from agent_runtime import serve_socket
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         apply_peer_announce,
         cache_peer_roster,
         record_peer,
@@ -447,7 +448,7 @@ def test_installs_hud_block_reads_two_files_and_dials_nothing(tmp_path, monkeypa
 
 
 def test_the_block_is_empty_when_no_peer_is_usable(tmp_path):
-    from agent_runtime.gateway_peers import record_peer, revoke_peer
+    from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
 
     assert installs_hud_block(tmp_path) == []
 

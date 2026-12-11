@@ -10,7 +10,7 @@ token becomes a directory — so an unsafe token is ``invalid_profile`` and neve
 ``assets/avatar.{png,jpg,jpeg,webp}`` that exists is read inside the launcher's own size window
 (empty or more than 8 MiB is ``unavailable``), and a file whose real path leaves the home is
 ``unavailable`` too. The bytes ride the reply for the reason ``runtime.pets.thumb``'s do: the media
-scope is DERIVED from chat logs and admits no registration (``agent_runtime/media_handles.py``). The
+scope is DERIVED from chat logs and admits no registration (``agent_runtime/devices/media_handles.py``). The
 handle is ``media_handles.handle_for_bytes`` of exactly those bytes and the media type is read off
 the extension (``media_handles.MEDIA_TYPES``), so the launcher never guesses a decoder. Result::
 
@@ -64,7 +64,7 @@ def _param_refused(key: str, sentence: str) -> ParamRefused:
 def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     """Params: ``profile`` (required) — the profile token, e.g. ``base`` or ``alice``."""
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import media_handles
     from agent_runtime.profile_context import _profile_home_for_token
 
     params = params if isinstance(params, dict) else {}

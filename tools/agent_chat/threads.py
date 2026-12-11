@@ -242,7 +242,7 @@ def agent_chat_open(*, persona_id, session_id=None, limit=20, requested_by_sessi
             "Tell the operator instead of retrying."
         )
 
-    from agent_runtime.peer_directory import read_chat_lane_tail
+    from agent_runtime.devices.peer_directory import read_chat_lane_tail
 
     # The one route, before anything looks at the target: an address on a paired machine reads there, a
     # malformed or foreign one refuses, and only a here address or a bare name reads this machine's lane.

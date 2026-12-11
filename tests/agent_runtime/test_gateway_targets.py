@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import gateway_targets as gt
-from agent_runtime.gateway_peers import record_peer, revoke_peer
-from agent_runtime.gateway_peers.models import REASON_PEER_REVOKED
+from agent_runtime.devices import gateway_targets as gt
+from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
+from agent_runtime.devices.gateway_peers.models import REASON_PEER_REVOKED
 
 
 # ── resolution against peers.json ────────────────────────────────────────────
@@ -102,13 +102,13 @@ def test_an_expired_row_refuses_with_peer_expired_and_a_revoked_you_row_with_its
     will fix. Before the announce edge existed, the third was indistinguishable
     from the far install being down."""
 
-    from agent_runtime.gateway_peers import apply_peer_announce, record_peer, revoke_peer
-    from agent_runtime.gateway_peers.models import (
+    from agent_runtime.devices.gateway_peers import apply_peer_announce, record_peer, revoke_peer
+    from agent_runtime.devices.gateway_peers.models import (
         REASON_PEER_EXPIRED,
         REASON_PEER_REVOKED,
         REASON_PEER_REVOKED_YOU,
     )
-    from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
+    from agent_runtime.devices.gateway_targets import TargetRefusal, resolve_install_ref
 
     record_peer(tmp_path, peer_install_id="inst_gone", secret="a" * 64, display_name="gone", machine_id="mach_far0001")
     record_peer(
@@ -137,8 +137,8 @@ def test_the_hint_lists_usable_refs_only(tmp_path):
     a revoked name — or an ambiguous one — would hand an operator a spelling
     that fails for a second reason after they retype it."""
 
-    from agent_runtime.gateway_peers import record_peer, revoke_peer
-    from agent_runtime.gateway_targets import resolve_install_ref
+    from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
+    from agent_runtime.devices.gateway_targets import resolve_install_ref
 
     record_peer(tmp_path, peer_install_id="inst_live", secret="a" * 64, display_name="mac", machine_id="mach_far0001")
     record_peer(tmp_path, peer_install_id="inst_dead", secret="b" * 64, display_name="old", machine_id="mach_far0001")
@@ -168,14 +168,14 @@ def test_the_predicate_is_byte_identical_between_the_resolver_and_the_directory(
     is NOT usable refuses.
     """
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         apply_peer_announce,
         list_peers,
         record_peer,
         revoke_peer,
         usable_peers,
     )
-    from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
+    from agent_runtime.devices.gateway_targets import TargetRefusal, resolve_install_ref
 
     record_peer(tmp_path, peer_install_id="inst_live", secret="a" * 64, display_name="mac", machine_id="mach_far0001")
     record_peer(tmp_path, peer_install_id="inst_dead", secret="b" * 64, display_name="old", machine_id="mach_far0001")

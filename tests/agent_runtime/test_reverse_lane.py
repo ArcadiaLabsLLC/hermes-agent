@@ -37,18 +37,18 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import call_authorization as ca
-from agent_runtime.gateway_tls import ensure_certificate, server_ssl_context
-from agent_runtime.hello_address import hello_fields, install_address
-from agent_runtime.reverse_lane import grants
-from agent_runtime.reverse_lane.lanes import ReverseLanes, handoff
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
+from agent_runtime.devices.hello_address import hello_fields, install_address
+from agent_runtime.devices.reverse_lane import grants
+from agent_runtime.devices.reverse_lane.lanes import ReverseLanes, handoff
+from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
     mint_pairing_code,
     redeem_pairing_code,
     revoke_device,
 )
-from agent_runtime.serve_gateway_auth.proof import reverse_lane_proof
+from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.server import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener, serve_loop
@@ -306,7 +306,9 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
 
     import base64
 
-    from agent_runtime import chat_live_log, media_handles
+    from agent_runtime import chat_live_log
+
+    from agent_runtime.devices import media_handles
 
     chat_live_log.reset_chat_live_log_state()
     media_handles.reset_digest_memo()
@@ -514,7 +516,7 @@ def test_only_a_paired_device_parks_and_only_the_owner_attaches(computer):
     client.connect()
     try:
         nonce = client._challenge_nonce(3)
-        from agent_runtime.serve_gateway_auth import device_proof
+        from agent_runtime.devices.serve_gateway_auth import device_proof
 
         client.send({"op": "hello", "client": "x", "device_id": device.device_id,
                      "proof": device_proof(device.token, nonce, port=computer.gateway_port, device_id=device.device_id),

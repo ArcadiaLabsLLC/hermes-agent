@@ -26,7 +26,7 @@ def cmd_gateway_peers_list(args) -> int:
     """
 
     from agent_runtime import paths
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         list_peers,
         read_peer_cache,
         unusable_reason,
@@ -94,8 +94,8 @@ def cmd_gateway_peers_revoke(args) -> int:
     """
 
     from agent_runtime import paths
-    from agent_runtime.gateway_peers import lookup_peer, peer_store_path, revoke_peer
-    from agent_runtime.serve_gateway_auth import StoreRefusal
+    from agent_runtime.devices.gateway_peers import lookup_peer, peer_store_path, revoke_peer
+    from agent_runtime.devices.serve_gateway_auth import StoreRefusal
 
     peer_install_id = str(getattr(args, "peer_install_id", "") or "").strip()
     if bool(getattr(args, "dry_run", False)):
@@ -132,7 +132,7 @@ def cmd_gateway_peers_revoke(args) -> int:
     # before this edge existed. The ack says which of the two happened.
     announced = False
     if not bool(getattr(args, "no_announce", False)):
-        from agent_runtime.gateway_announce import announce_to_peers
+        from agent_runtime.devices.gateway_announce import announce_to_peers
 
         receipts = announce_to_peers(
             paths.store_root(),

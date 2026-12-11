@@ -8,7 +8,7 @@ machine's runtime root rather than about anything in the store.
 
 They hold no rule of their own. What a code may be, how long it lives, how many
 may be outstanding, what a lockout is, and when a device is refused are all
-decided in :mod:`agent_runtime.serve_gateway_auth`, because the serve process
+decided in :mod:`agent_runtime.devices.serve_gateway_auth`, because the serve process
 enforces the same rules over the wire and two answers to "is this code still
 good" is the whole failure this lane exists to prevent.
 
@@ -72,7 +72,7 @@ The package map (program rule 16; layout sheet ``gateway_commands.md`` §1)
 
 The file was two things and the split is the sheet: the seven operator verbs
 stay here, and the address & dial POLICY moved DOWN to
-``agent_runtime.gateway_endpoints`` — which is what deletes the runtime's
+``agent_runtime.devices.gateway_endpoints`` — which is what deletes the runtime's
 upward import (``gateway_peers.dial`` reached up into this module for the
 candidate list and the R-D20 classifier).
 
@@ -95,19 +95,19 @@ gateway_endpoints; ``peers pair`` / ``introduce`` — introduce, refusals,
 gateway_endpoints; ``peers join`` — join, join_payload, refusals;
 ``peers list`` / ``peers revoke`` — peers, refusals.
 
-Stores written: none directly — every write is ``agent_runtime.gateway_peers``'
+Stores written: none directly — every write is ``agent_runtime.devices.gateway_peers``'
 or ``serve_gateway_auth``'s, through their public doors.
 
 Re-exported below: the eight ``cmd_*`` (the parser's ``func=`` targets), the
 ``__all__`` names (the R-D20 words and ``classify_dial_error``, which live in
-``agent_runtime.gateway_endpoints``), and the refusal vocabulary the tests pin.
-The address policy is imported from ``agent_runtime.gateway_endpoints``, never
+``agent_runtime.devices.gateway_endpoints``), and the refusal vocabulary the tests pin.
+The address policy is imported from ``agent_runtime.devices.gateway_endpoints``, never
 from here.
 """
 
 from __future__ import annotations
 
-from agent_runtime.gateway_endpoints import (
+from agent_runtime.devices.gateway_endpoints import (
     DIAL_LOCAL_POLICY,
     DIAL_UNREACHABLE,
     classify_dial_error,

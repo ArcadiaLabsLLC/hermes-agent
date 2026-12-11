@@ -8,7 +8,7 @@ from agent_runtime.discussions.native_context import NativeContext
 from agent_runtime.discussions.rpc import execute
 from agent_runtime.discussions.run_values import DiscussionError
 from agent_runtime.discussions.service import DiscussionService
-from agent_runtime.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db

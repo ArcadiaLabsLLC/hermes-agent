@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime import media_handles as mh
+from agent_runtime.devices import media_handles as mh
 
 
 # ── the fixtures ────────────────────────────────────────────────────────────

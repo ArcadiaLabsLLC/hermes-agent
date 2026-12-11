@@ -42,16 +42,16 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.gateway_identity import ensure_install_identity
-from agent_runtime.gateway_tls import ensure_certificate, server_ssl_context
-from agent_runtime.hello_address import hello_fields, install_address
-from agent_runtime.pair_call import dialer as dialer_module
-from agent_runtime.pair_call.call import PairCall
-from agent_runtime.pair_call.calls import CallWay, call_lane_authenticator, lane_device_hello
-from agent_runtime.pair_call.envelope import MISMATCH_INSTALL, MISMATCH_MACHINE, MISMATCH_NAMESPACE, wrap
-from agent_runtime.reverse_lane.lanes import ReverseLanes, handoff
-from agent_runtime.serve_gateway_auth import DeviceCredential, PairingCode, mint_pairing_code, redeem_pairing_code
-from agent_runtime.reverse_lane import grants
+from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
+from agent_runtime.devices.hello_address import hello_fields, install_address
+from agent_runtime.devices.pair_call import dialer as dialer_module
+from agent_runtime.devices.pair_call.call import PairCall
+from agent_runtime.devices.pair_call.calls import CallWay, call_lane_authenticator, lane_device_hello
+from agent_runtime.devices.pair_call.envelope import MISMATCH_INSTALL, MISMATCH_MACHINE, MISMATCH_NAMESPACE, wrap
+from agent_runtime.devices.reverse_lane.lanes import ReverseLanes, handoff
+from agent_runtime.devices.serve_gateway_auth import DeviceCredential, PairingCode, mint_pairing_code, redeem_pairing_code
+from agent_runtime.devices.reverse_lane import grants
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.admit import ConnectionAdmitter
 from agent_runtime.serve_socket.server import ServeSocketServer
@@ -325,7 +325,7 @@ def _lane_ids(call: PairCall) -> set[str]:
 
 
 def _access_change_on(engine: _Engine) -> int:
-    from agent_runtime.gateway_access import drop_session_remote_callers
+    from agent_runtime.devices.gateway_access import drop_session_remote_callers
 
     return drop_session_remote_callers(_ServeSession(engine), "access_changed")
 
@@ -375,7 +375,7 @@ def test_an_access_change_before_any_lane_builds_no_admitter(pair):
 
 
 def test_a_computers_eternia_uses_the_phones_engine_on_a_lane_of_the_call_the_phone_opened(phone, tmp_path):
-    from agent_runtime.gateway_identity import ensure_install_identity as identity
+    from agent_runtime.devices.gateway_identity import ensure_install_identity as identity
 
     computer = _Engine(tmp_path / "computer-root", "computer")
     try:
@@ -517,7 +517,7 @@ def test_the_phones_eternia_reaches_its_computer_through_the_call_door_on_the_ca
             # Every byte from here is the computer's: its lane admitter's challenge, over the call.
             challenge = eternia.read_frame()
             assert challenge is not None and challenge["event"] == "server_hello", challenge
-            from agent_runtime.serve_gateway_auth.proof import call_lane_proof
+            from agent_runtime.devices.serve_gateway_auth.proof import call_lane_proof
 
             eternia.send({"op": "hello", "client": "eternia-phone", "device_id": device.device_id,
                           **hello_fields(),

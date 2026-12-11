@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime import paths
-from agent_runtime.gateway_identity import read_install_identity
+from agent_runtime.devices.gateway_identity import read_install_identity
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore, resolve_default_chat_session_id_for_instance,
 )

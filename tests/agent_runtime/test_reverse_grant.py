@@ -38,11 +38,11 @@ import pytest
 
 from agent_runtime import call_authorization as ca
 from agent_runtime.call_authorization import caller_for_connection
-from agent_runtime.gateway_tls import ensure_certificate, server_ssl_context
-from agent_runtime.hello_address import hello_fields, install_address
-from agent_runtime.reverse_lane import accepts, grants
-from agent_runtime.reverse_lane.lanes import ReverseLanes, handoff
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
+from agent_runtime.devices.hello_address import hello_fields, install_address
+from agent_runtime.devices.reverse_lane import accepts, grants
+from agent_runtime.devices.reverse_lane.lanes import ReverseLanes, handoff
+from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
     mint_pairing_code,
@@ -154,7 +154,7 @@ def test_the_phone_grants_the_computer_accepts_and_the_phone_lists_the_record(ph
     assert listed == [{"computer_install_id": INSTALL, "computer_id": computer_id, "level": "account",
                        "pairing_device_id": device.device_id}]
     # The token the computer holds is the one the phone verifies (and the phone stores no token).
-    from agent_runtime.serve_gateway_auth.proof import reverse_lane_proof
+    from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 
     proof = reverse_lane_proof(token, "n" * 32, lane_id="a" * 32, device_id=computer_id)
     assert grants.verify_lane_proof(_phone_root(), computer_id, proof, "n" * 32, lane_id="a" * 32)
@@ -349,7 +349,7 @@ def test_a_regrant_replaces_the_grant_and_offers_afresh(phone, computer):
     """One level, so nothing changes in place: the phone's switch on again mints a new credential (the old
     one stops verifying at once) and offers it, and the computer's Eternia takes the new offer."""
 
-    from agent_runtime.serve_gateway_auth.proof import reverse_lane_proof
+    from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 
     device, first = _grant(phone, computer)
     old_id = first["result"]["computer_id"]
@@ -422,7 +422,7 @@ def test_only_the_paired_device_itself_withdraws_and_only_its_own_accept(phone, 
     forgets the phone's accept. The device id is the transport's: another paired device that withdraws
     removes nothing of this phone's."""
 
-    from agent_runtime.reverse_lane.offer import withdraw_accept
+    from agent_runtime.devices.reverse_lane.offer import withdraw_accept
 
     device = _accepted(phone, computer)
     accepted_id = accepts.list_accepts(computer.root)[0].computer_id
@@ -457,14 +457,14 @@ def test_the_withdraw_is_a_device_verb_never_a_local_console_or_computer_one():
 
 
 def _ask_held(computer: _Computer, device: DeviceCredential) -> dict:
-    from agent_runtime.reverse_lane.offer import ask_held
+    from agent_runtime.devices.reverse_lane.offer import ask_held
 
     return ask_held(host="127.0.0.1", port=computer.gateway_port, cert_fingerprint=computer.fingerprint,
                     device_id=device.device_id, token=device.token, machine_id=install_address()["machine_id"])
 
 
 def _withdraw(computer: _Computer, device: DeviceCredential, computer_ids: list[str]) -> dict:
-    from agent_runtime.reverse_lane.offer import withdraw_accept
+    from agent_runtime.devices.reverse_lane.offer import withdraw_accept
 
     return withdraw_accept(host="127.0.0.1", port=computer.gateway_port, cert_fingerprint=computer.fingerprint,
                            device_id=device.device_id, token=device.token,

@@ -54,7 +54,7 @@ __all__ = [
 # story of this family: what comes back is a string the caller already rendered
 # from a message it was already allowed to read, so it discloses nothing new;
 # what goes in is `sha256:<64 hex>` and is refused by a regex before this
-# process constructs a ``Path``. See ``agent_runtime/media_handles.py``.
+# process constructs a ``Path``. See ``agent_runtime/devices/media_handles.py``.
 
 
 def _caller_may_write_context_files(context: RpcContext | None) -> bool:
@@ -73,7 +73,9 @@ def _caller_may_write_context_files(context: RpcContext | None) -> bool:
 def _index_row(artifact: Any, may_write: bool) -> dict[str, Any]:
     """One index row with ``writable`` STATED (false on images, diffs, the skills snapshot, remote rows)."""
 
-    from agent_runtime import agent_file_handles, media_handles
+    from agent_runtime import agent_file_handles
+
+    from agent_runtime.devices import media_handles
 
     row = artifact.describe()
     row["writable"] = (may_write and isinstance(artifact, media_handles.MediaArtifact)
@@ -138,7 +140,7 @@ def _runtime_media_index(
     ``media_handles`` with the rotation size they are derived from.
     """
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import media_handles
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -182,7 +184,7 @@ def _proxied_media_get(rid: Any, resolved: Any, correlation_id: Any, context: Rp
     # the reply's shape changes, which is the point: a device cannot tell a
     # proxied artifact from a local one and has nothing to do differently
     # if it could.
-    from agent_runtime import media_proxy
+    from agent_runtime.devices import media_proxy
 
     def _proxied() -> dict:
         return _media_get_frame(
@@ -254,9 +256,9 @@ def _runtime_media_get(
     the peer edge.
 
     **The proxy arm (Stage P4, ruling R-P3).** A handle that resolves to a
-    :class:`~agent_runtime.media_handles.RemoteMediaArtifact` — an artifact a
+    :class:`~agent_runtime.devices.media_handles.RemoteMediaArtifact` — an artifact a
     paired install minted for a cross-install reply forged into this install's
-    chat — is fetched through ``agent_runtime.media_proxy``: one dial, the bytes
+    chat — is fetched through ``agent_runtime.devices.media_proxy``: one dial, the bytes
     verified against the handle, cached by content address, served in a reply
     shaped exactly like a local one. The client cannot tell, and has nothing it
     would do differently if it could.
@@ -279,7 +281,7 @@ def _runtime_media_get(
     clients (``media_proxy._ask``) already do.
     """
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import media_handles
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -363,7 +365,9 @@ def _runtime_media_context_file_write(
     writes, not a person's save at console tier.
     """
 
-    from agent_runtime import agent_file_handles, media_handles
+    from agent_runtime import agent_file_handles
+
+    from agent_runtime.devices import media_handles
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -436,7 +440,7 @@ def _media_get_frame(
     artifact from a local one" would quietly stop being true.
     """
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import media_handles
 
     if isinstance(data, media_handles.MediaRefusal):
         return err(

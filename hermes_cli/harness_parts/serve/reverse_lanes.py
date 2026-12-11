@@ -1,6 +1,6 @@
 """The serve's reverse lanes: opened beside the pool, closed with the socket lanes.
 
-Both roles of ``agent_runtime.reverse_lane`` run in one object per serve. As a COMPUTER,
+Both roles of ``agent_runtime.devices.reverse_lane`` run in one object per serve. As a COMPUTER,
 its hello hook (``reverse_lane.lanes.handoff``, installed on the loopback and gateway
 listeners) parks a paired phone's lane and splices the owner's attach onto it. As a PHONE,
 its admitter — a ``ConnectionAdmitter`` with no listener — serves the computer over the
@@ -30,7 +30,7 @@ def open_reverse_lanes(session: Any) -> Any:
     store_root = getattr(session, "store_root_path", None)
     if store_root is None:
         return None
-    from agent_runtime.reverse_lane.lanes import ReverseLanes, lane_authenticator
+    from agent_runtime.devices.reverse_lane.lanes import ReverseLanes, lane_authenticator
 
     def admitter() -> Any:
         from agent_runtime.serve_socket.admit import ConnectionAdmitter
@@ -50,10 +50,10 @@ def open_reverse_lanes(session: Any) -> Any:
         )
 
     def call_admitter() -> Any:
-        from agent_runtime.pair_call.calls import call_lane_authenticator
+        from agent_runtime.devices.pair_call.calls import call_lane_authenticator
         from agent_runtime.serve_socket.admit import ConnectionAdmitter
 
-        # A lane of a call (``agent_runtime.pair_call``): its caller proves its own credential, bound to
+        # A lane of a call (``agent_runtime.devices.pair_call``): its caller proves its own credential, bound to
         # the call and lane ids; served like the gateway lane, every remote-door refusal included.
         return ConnectionAdmitter(
             store_root,
@@ -81,7 +81,7 @@ def reverse_handoff(session: Any) -> Any:
     """The listeners' hello hook, bound to *session*'s lanes as they are when a hello arrives."""
 
     def hook(admitter: Any, connection: Any, reader: Any, message: dict[str, Any]) -> bool:
-        from agent_runtime.reverse_lane.lanes import handoff
+        from agent_runtime.devices.reverse_lane.lanes import handoff
 
         return handoff(getattr(session, "reverse_lanes", None), admitter, connection, reader, message)
 

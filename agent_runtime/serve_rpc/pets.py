@@ -7,7 +7,7 @@ no argv lane to it, so its Agent Console showed initials for every remote compan
 
 The bytes ride the reply rather than a ``runtime.media.get`` handle because the media
 scope is DERIVED from chat logs and admits no registration
-(``agent_runtime/media_handles.py``); a thumbnail is a few KB. The handle is
+(``agent_runtime/devices/media_handles.py``); a thumbnail is a few KB. The handle is
 ``media_handles.handle_for_bytes`` of exactly those bytes, so the launcher files them in
 its content-addressed media cache under the same contract as the media lane.
 
@@ -62,7 +62,7 @@ def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
     """Params: ``slug`` (required); ``url`` (optional, a petdex-hosted spritesheet URL)."""
 
     from agent.pet import store
-    from agent_runtime import media_handles
+    from agent_runtime.devices import media_handles
 
     params = params if isinstance(params, dict) else {}
     try:

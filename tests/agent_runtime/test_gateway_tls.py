@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.gateway_tls import (
+from agent_runtime.devices.gateway_tls import (
     VALIDITY_DAYS,
     certificate_fingerprint,
     certificate_path,
@@ -264,7 +264,7 @@ def test_concurrent_first_mints_produce_one_identity(tmp_path, monkeypatch):
     import threading
     import time
 
-    from agent_runtime import gateway_tls
+    from agent_runtime.devices import gateway_tls
 
     real_mint = gateway_tls._mint
 

@@ -17,7 +17,7 @@ import os
 import uuid
 from pathlib import Path
 
-from agent_runtime.gateway_identity import (
+from agent_runtime.devices.gateway_identity import (
     DISPLAY_NAME_MAX_CHARS,
     ensure_install_identity,
     read_install_identity,

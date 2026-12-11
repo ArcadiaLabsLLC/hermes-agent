@@ -22,21 +22,21 @@ peer against one install and answer for another.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields, install_address
+from agent_runtime.devices.hello_address import hello_fields, install_address
 
 import json
 import time
 
 import pytest
 
-from agent_runtime.gateway_pairing_codes import (
+from agent_runtime.devices.gateway_pairing_codes import (
     CODE_LENGTH,
     KIND_DEVICE,
     KIND_PEER,
     MAX_FAILED_REDEEMS,
     MAX_PENDING_CODES,
 )
-from agent_runtime.gateway_peers import (
+from agent_runtime.devices.gateway_peers import (
     MAX_ENDPOINTS,
     PEER_AUTH_BAD_PROOF,
     PEER_AUTH_EXPIRED,
@@ -61,7 +61,7 @@ from agent_runtime.gateway_peers import (
     revoke_peer,
     verify_peer_proof,
 )
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.serve_gateway_auth import (
     CREDENTIAL_TTL_SECONDS_INTRODUCED,
     DeviceCredential,
     StoreRefusal,
@@ -553,7 +553,7 @@ def test_note_peer_seen_stamps_the_cache_and_never_raises(tmp_path):
     the first one is interesting if the second is not checked.
     """
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         REACHABILITY_REACHABLE,
         peer_cache_path,
         read_peer_cache,
@@ -602,7 +602,7 @@ def test_one_event_is_stamped_from_one_clock_read():
     import ast
     import pathlib
 
-    import agent_runtime.gateway_peers as module
+    import agent_runtime.devices.gateway_peers as module
 
     tree = ast.parse(pathlib.Path(module.__file__).read_text(encoding="utf-8"))
     offenders: list[str] = []
@@ -720,8 +720,8 @@ def test_a_peer_code_scoped_to_an_install_refuses_any_other_install_and_charges_
     instead of having to re-run the ceremony because somebody guessed at it.
     """
 
-    from agent_runtime.gateway_pairing_codes import pending_codes
-    from agent_runtime.serve_gateway_auth import read_pairing
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     minted = mint_peer_code(tmp_path, for_install_id=PEER_B)
     assert isinstance(minted, PeerPairingCode)
@@ -775,8 +775,8 @@ def test_a_requester_supersedes_its_own_earlier_peer_code_so_a_retry_is_free(
     what the cap was always counting.
     """
 
-    from agent_runtime.gateway_pairing_codes import pending_codes
-    from agent_runtime.serve_gateway_auth import read_pairing
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     first = mint_peer_code(tmp_path, for_install_id=PEER_B)
     second = mint_peer_code(tmp_path, for_install_id=PEER_B)
@@ -806,8 +806,8 @@ def test_superseding_is_scoped_to_the_requester_and_never_touches_a_strangers_co
     minted with no requester at all (the manual ceremony) is nobody's to
     supersede."""
 
-    from agent_runtime.gateway_pairing_codes import pending_codes
-    from agent_runtime.serve_gateway_auth import read_pairing
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     unscoped = mint_peer_code(tmp_path)
     other = mint_peer_code(tmp_path, for_install_id=PEER_A)
@@ -960,7 +960,9 @@ def test_dial_peer_refuses_an_expired_row_before_it_opens_a_socket(tmp_path, mon
     it is constructed, so the assertion reads the ORDERING rather than trusting a
     comment."""
 
-    from agent_runtime import gateway_peers, serve_socket
+    from agent_runtime import serve_socket
+
+    from agent_runtime.devices import gateway_peers
 
     record_peer(
         tmp_path,
@@ -993,7 +995,7 @@ def test_the_cache_row_shape_is_exactly_the_cache_fields(tmp_path):
     point, because the alternative is a new key nobody ever decides the
     authority for."""
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         PEER_CACHE_CONTRACT,
         PEER_CACHE_ROW_FIELDS,
         peer_cache_path,
@@ -1047,7 +1049,7 @@ def test_no_cache_writer_can_change_a_trust_field(tmp_path):
     boundary only while the two writer sets are disjoint.
     """
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         apply_peer_announce,
         cache_peer_hello,
         cache_peer_roster,
@@ -1096,8 +1098,10 @@ def test_dial_order_is_cache_endpoints_then_trust_and_the_pin_is_always_trust(
     certificate it is checked against.
     """
 
-    from agent_runtime import gateway_peers, serve_socket
-    from agent_runtime.gateway_identity import set_display_name
+    from agent_runtime import serve_socket
+
+    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.gateway_identity import set_display_name
 
     set_display_name(tmp_path, "this install")
     record_peer(
@@ -1162,8 +1166,10 @@ def test_the_chat_dial_names_a_local_network_permission_rather_than_an_oserror(
     subscriber can branch on it without parsing an address list.
     """
 
-    from agent_runtime import gateway_peers, serve_socket
-    from agent_runtime.gateway_identity import set_display_name
+    from agent_runtime import serve_socket
+
+    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.gateway_identity import set_display_name
 
     set_display_name(tmp_path, "this install")
     record_peer(
@@ -1175,7 +1181,7 @@ def test_the_chat_dial_names_a_local_network_permission_rather_than_an_oserror(
         cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"]
     )
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses", lambda: ["192.168.1.39"]
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: ["192.168.1.39"]
     )
 
     class _Client:
@@ -1208,8 +1214,10 @@ def test_a_chat_dial_that_is_merely_refused_keeps_the_word_it_had(
     with a reset has proved packets leave this machine, so nothing about a local
     network permission is involved."""
 
-    from agent_runtime import gateway_peers, serve_socket
-    from agent_runtime.gateway_identity import set_display_name
+    from agent_runtime import serve_socket
+
+    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.gateway_identity import set_display_name
 
     set_display_name(tmp_path, "this install")
     record_peer(
@@ -1221,7 +1229,7 @@ def test_a_chat_dial_that_is_merely_refused_keeps_the_word_it_had(
         cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"]
     )
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses", lambda: ["192.168.1.39"]
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: ["192.168.1.39"]
     )
 
     class _Client:
@@ -1248,7 +1256,7 @@ def test_usable_peers_excludes_revoked_expired_and_revoked_you(tmp_path):
     to be dead — this operator's decision, a clock, and the far operator's
     decision — so all three are excluded and each has its own reason."""
 
-    from agent_runtime.gateway_peers import apply_peer_announce, usable_peers
+    from agent_runtime.devices.gateway_peers import apply_peer_announce, usable_peers
 
     record_peer(tmp_path, peer_install_id="inst_live", secret="a" * 64, display_name="live", machine_id=install_address()["machine_id"])
     record_peer(
@@ -1287,7 +1295,7 @@ def test_a_repair_clears_revoked_you_without_contending_with_its_own_lock(tmp_pa
     contends spends the lock's entire budget, never a fraction of a second.
     """
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         apply_peer_announce,
         read_peer_cache,
         usable_peers,
@@ -1317,7 +1325,7 @@ def test_ref_is_the_name_when_unique_else_the_id(tmp_path):
     out a display name the resolver then refuses as ambiguous — a spelling the
     system printed and will not accept."""
 
-    from agent_runtime.gateway_peers import usable_peers
+    from agent_runtime.devices.gateway_peers import usable_peers
 
     record_peer(tmp_path, peer_install_id="inst_one", secret="a" * 64, display_name="mac", machine_id=install_address()["machine_id"])
     record_peer(tmp_path, peer_install_id="inst_two", secret="b" * 64, display_name="mac", machine_id=install_address()["machine_id"])
@@ -1344,7 +1352,7 @@ def test_every_store_door_emits_its_event_with_ids_and_never_a_secret(
     roster body would be both a leak and a size risk. What a row HOLDS is in the
     row; what HAPPENED to it is here."""
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
     from agent_runtime.decision_contract_registry import event_catalog
 
     seen: list = []
@@ -1396,7 +1404,7 @@ def test_a_process_that_reads_a_revision_it_neither_wrote_nor_seeded_emits_exter
 
     import time
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
 
     _pair(tmp_path)
     seen: list = []
@@ -1431,7 +1439,7 @@ def test_a_fresh_process_seeds_on_first_read_and_emits_nothing(tmp_path, monkeyp
     that runs once and exits never emits an external-write event, and the
     long-lived serve is the process that notices."""
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
 
     _pair(tmp_path)
     note_peer_seen(tmp_path, PEER_B)
@@ -1452,7 +1460,7 @@ def test_a_write_this_process_made_is_never_reported_as_external(tmp_path, monke
     """Every writer adopts the revision it wrote, so the memo reports only what
     somebody ELSE did."""
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
 
     _pair(tmp_path)
     gateway_peers.note_peer_store_read(tmp_path)
@@ -1481,7 +1489,7 @@ def test_a_write_the_disk_refuses_comes_back_as_a_typed_reason(tmp_path, monkeyp
     "Unreachable".
     """
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
 
     def _denied(*_args, **_kwargs):
         raise PermissionError(

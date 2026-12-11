@@ -13,7 +13,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from agent_runtime.locks import HarnessLockUnavailable, _file_lock
-from agent_runtime.media_handles import handle_for_bytes
+from agent_runtime.devices.media_handles import handle_for_bytes
 from agent_runtime.profile_context import _profile_home_for_token
 
 __layer__ = "stores"

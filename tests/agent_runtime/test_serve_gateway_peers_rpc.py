@@ -23,7 +23,7 @@ Three claims are load-bearing here:
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 
 import json
 
@@ -38,12 +38,12 @@ from agent_runtime.call_authorization import (
     RpcCaller,
     authorize_call,
 )
-from agent_runtime.gateway_peers import (
+from agent_runtime.devices.gateway_peers import (
     apply_peer_announce,
     record_peer,
     revoke_peer,
 )
-from agent_runtime.serve_gateway_peers_rpc import (
+from agent_runtime.devices.serve_gateway_peers_rpc import (
     PEER_DIRECTORY_CHANGED_METHOD,
     PEER_DIRECTORY_CONTRACT,
     PEER_DIRECTORY_SUBSCRIPTIONS,
@@ -74,7 +74,7 @@ def store(tmp_path, monkeypatch):
         cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"]
     )
     monkeypatch.setattr(
-        "agent_runtime.gateway_targets.peer_store_root", lambda: tmp_path
+        "agent_runtime.devices.gateway_targets.peer_store_root", lambda: tmp_path
     )
     return tmp_path
 
@@ -126,7 +126,7 @@ def test_the_row_is_the_cli_verbs_row_and_carries_no_credential(store):
     a push lane whose rows differed would make every consumer branch on which
     door a row came through."""
 
-    from agent_runtime.gateway_peers import peer_store_path
+    from agent_runtime.devices.gateway_peers import peer_store_path
 
     rows = peer_directory_rows(store)
 
@@ -317,7 +317,7 @@ def test_the_notification_describes_the_store_that_was_WRITTEN(store, monkeypatc
     # itself (it has no write in hand). What must not re-derive is the fan-out
     # behind a write that already named one.
     monkeypatch.setattr(
-        "agent_runtime.gateway_targets.peer_store_root",
+        "agent_runtime.devices.gateway_targets.peer_store_root",
         lambda: (_ for _ in ()).throw(
             AssertionError("the notification re-derived its own root")
         ),
@@ -332,7 +332,7 @@ def test_a_runtime_with_no_subscriber_pays_nothing(store, monkeypatch):
     """Checked before any store read, so a serve with no launcher attached does
     not open two files on every peer write."""
 
-    from agent_runtime import gateway_peers, serve_gateway_peers_rpc
+    from agent_runtime.devices import gateway_peers, serve_gateway_peers_rpc
 
     reads: list = []
     patch_where_bound(
@@ -362,7 +362,7 @@ def test_roster_fetches_through_as_a_peer_and_caches_what_came_back(store, monke
     IS a peer of that install — and the answer lands in the cache, where the
     next ``changed`` frame carries it. One directory, two readers."""
 
-    from agent_runtime.gateway_peers import read_peer_cache
+    from agent_runtime.devices.gateway_peers import read_peer_cache
 
     calls = []
 

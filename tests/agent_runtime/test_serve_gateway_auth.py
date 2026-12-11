@@ -12,7 +12,7 @@ isolation — they hand it a ``tmp_path`` and read what landed on disk.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices.hello_address import hello_fields
 
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.call_authorization import TIER_CONSOLE
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.serve_gateway_auth import (
     AUTH_BAD_PROOF,
     AUTH_MALFORMED,
     AUTH_OK,
@@ -135,8 +135,8 @@ def test_a_named_device_supersedes_its_own_pending_code_and_a_stranger_still_cap
     PARTIES: a different device id finds the map exactly as full as it was.
     """
 
-    from agent_runtime.gateway_pairing_codes import pending_codes
-    from agent_runtime.serve_gateway_auth import read_pairing
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     for _ in range(3):
         assert isinstance(
@@ -173,8 +173,8 @@ def test_an_unscoped_pair_supersedes_nothing_because_no_requester_asked_for_it(
     anyway would be the cap working backwards: an operator minting a second code
     would silently invalidate the first one they are still holding."""
 
-    from agent_runtime.gateway_pairing_codes import pending_codes
-    from agent_runtime.serve_gateway_auth import read_pairing
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     first = mint_pairing_code(tmp_path, now=1000.0)
     second = mint_pairing_code(tmp_path, now=1000.0)
@@ -340,7 +340,7 @@ def test_every_code_pairs_a_device_at_full_control_whatever_its_pending_entry_sa
     Killing mutation (red seen 2026-11-23): in ``pairing.redeem_pairing_code`` read the tier back off the
     pending entry (``matched.get("tier")``), and the edited entry redeems ``read``."""
 
-    from agent_runtime.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
 
     code = mint_pairing_code(tmp_path, now=1000.0)
     assert isinstance(code, PairingCode) and code.tier == TIER_CONSOLE
@@ -559,7 +559,7 @@ def test_a_pairing_code_minted_with_a_ttl_redeems_into_a_row_that_expires(tmp_pa
 
     from datetime import datetime, timezone
 
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         CREDENTIAL_TTL_SECONDS_INTRODUCED,
         DeviceCredential,
         PairingCode,
@@ -596,7 +596,7 @@ def test_a_pairing_code_minted_without_a_ttl_redeems_into_a_row_that_never_expir
     standing at the console is the provenance, and expiring that on a clock
     would lock people out of their own workshop."""
 
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         DeviceCredential,
         lookup_device,
         mint_pairing_code,
@@ -618,7 +618,7 @@ def test_an_expired_device_is_refused_with_its_own_reason_after_the_proof(tmp_pa
     GOOD proof learns the row has lapsed — so an unauthenticated peer cannot
     sweep device ids for expiries and read live ones off the difference."""
 
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         AUTH_BAD_PROOF,
         AUTH_EXPIRED,
         device_proof,
@@ -648,7 +648,7 @@ def test_the_account_device_id_label_lands_on_the_row_and_is_not_a_check(tmp_pat
     against it. The device code stays a plain bearer for its 600 seconds, which
     the docstrings say out loud."""
 
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         lookup_device,
         mint_pairing_code,
         redeem_pairing_code,
@@ -781,7 +781,7 @@ def test_the_boot_prune_deletes_only_revoked_rows_older_than_thirty_days(
     "why did my Mac stop connecting" and then goes. A LIVE row is never a
     candidate however old it is — age is not a revocation."""
 
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         REVOKED_ROW_RETENTION_SECONDS,
         prune_revoked_devices,
     )
@@ -820,7 +820,7 @@ def test_the_prune_never_touches_a_live_row_or_an_unreadable_stamp(tmp_path: Pat
 
     import json
 
-    from agent_runtime.serve_gateway_auth import prune_revoked_devices
+    from agent_runtime.devices.serve_gateway_auth import prune_revoked_devices
 
     live = redeem_for(tmp_path, "ffff0001", now=1000.0)
     broken = redeem_for(tmp_path, "ffff0002", now=1000.0)

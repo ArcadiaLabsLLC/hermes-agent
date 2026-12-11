@@ -9,7 +9,7 @@ a copy rather than a mutation.
 
 from __future__ import annotations
 
-from agent_runtime.gateway_capabilities import (
+from agent_runtime.devices.gateway_capabilities import (
     GATEWAY_CAPABILITIES,
     GATEWAY_CAPABILITY_CONTRACT,
     with_capabilities,

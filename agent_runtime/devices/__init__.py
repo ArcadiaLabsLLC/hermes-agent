@@ -1,0 +1,165 @@
+"""Your devices together: pairing them with this install, the installs they pair with, and their media.
+
+The door of the fork feature ``devices``: upstream code, the serve's RPC methods and every other fork feature
+import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
+
+Pairing and access
+- ``gateway_pairing_codes``: the pairing-code discipline both gateway ceremonies share.
+- ``serve_gateway_auth/``: per-device credentials for the gateway listener (pair, verify, revoke).
+- ``serve_gateway_credentials``: the gateway hello's credential kinds, as a table.
+- ``gateway_identity``: this root's install identity, minted at boot and presented.
+- ``gateway_tls``: the self-signed per-install certificate the listener wraps itself in.
+- ``gateway_access``: the "Allow access" fact, read at call time.
+- ``gateway_listen_setting``: the narrow writes of the listen pair and the "Allow access" flag.
+- ``gateway_endpoints/``: where another install should dial this one (addresses, candidates, routes).
+- ``hello_address``: which machine and namespace a hello comes from and a ``hello_ok`` answers from.
+
+Paired installs
+- ``gateway_peers/``: per-peer credentials and their cache and dial (pair, join, verify, revoke).
+- ``gateway_targets``: which paired install a ref names.
+- ``gateway_announce``: telling paired installs what changed here.
+- ``gateway_capabilities``: what this build can do on the peer lane.
+- ``peer_directory``: what a paired install may look at here (the roster, one thread's tail).
+- ``peer_chat_cancel``: stopping a turn a paired install asked this one to run.
+- ``serve_gateway_peers_rpc``: the serve's peer-directory door for its own Eternia.
+- ``pair_call/``: the one call two of your devices keep between their engines.
+- ``reverse_lane/``: a computer driving a phone's engine over a lane the phone dials.
+
+Media across devices
+- ``media_handles``: chat media as content handles.
+- ``media_proxy``: fetching one artifact's bytes from a paired install, verified.
+- ``media_cache``: the proxy cache for cross-install media.
+
+The surface is exported lazily (PEP 562): the serve, its socket and upstream-facing modules import this door while
+device modules import them, so eager submodule imports here would close an import cycle.
+"""
+
+import importlib
+
+# name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
+# last segment exports the module itself.
+_LAZY_EXPORTS: dict[str, str] = {
+    "CREDENTIAL_TTL_SECONDS_INTRODUCED": "agent_runtime.devices.serve_gateway_auth",
+    "CallWay": "agent_runtime.devices.pair_call.calls",
+    "DIAL_LOCAL_POLICY": "agent_runtime.devices.gateway_endpoints",
+    "DIAL_UNREACHABLE": "agent_runtime.devices.gateway_endpoints",
+    "FILE_DECLARATION_PREFIX": "agent_runtime.devices.media_handles",
+    "GATEWAY_CAPABILITIES": "agent_runtime.devices.gateway_capabilities",
+    "GRANT_LEVELS": "agent_runtime.devices.reverse_lane.grants",
+    "GatewayListenRefused": "agent_runtime.devices.gateway_listen_setting",
+    "LOCAL_POLICY_SENTENCE": "agent_runtime.devices.gateway_endpoints",
+    "MAX_CANDIDATE_ENDPOINTS": "agent_runtime.devices.gateway_endpoints.addresses",
+    "MAX_FETCH_BYTES": "agent_runtime.devices.media_handles",
+    "OPERATOR_FILES_DIRNAME": "agent_runtime.devices.media_handles",
+    "OPERATOR_FILE_EXTENSIONS": "agent_runtime.devices.media_handles",
+    "PEER_CANCEL_OUTCOMES": "agent_runtime.devices.peer_chat_cancel",
+    "PEER_DIRECTORY_CONTRACT": "agent_runtime.devices.serve_gateway_peers_rpc",
+    "PEER_DIRECTORY_SUBSCRIPTIONS": "agent_runtime.devices.serve_gateway_peers_rpc",
+    "PEER_THREAD_CONTRACT": "agent_runtime.devices.peer_directory",
+    "REASON_ACCESS_OFF": "agent_runtime.devices.gateway_access",
+    "REASON_MACHINE_NOT_PAIRED": "agent_runtime.devices.gateway_targets",
+    "REASON_UNKNOWN_INSTALL": "agent_runtime.devices.gateway_targets",
+    "ReverseLanes": "agent_runtime.devices.reverse_lane.lanes",
+    "SOURCE_CONFIG": "agent_runtime.devices.gateway_endpoints",
+    "SOURCE_LIVE": "agent_runtime.devices.gateway_endpoints",
+    "SOURCE_NOT_LISTENING": "agent_runtime.devices.gateway_endpoints",
+    "SOURCE_UNKNOWN": "agent_runtime.devices.gateway_endpoints",
+    "StoreRefusal": "agent_runtime.devices.serve_gateway_auth",
+    "TargetRefusal": "agent_runtime.devices.gateway_targets",
+    "announce_in_background": "agent_runtime.devices.gateway_announce",
+    "announce_roster_changed": "agent_runtime.devices.gateway_announce",
+    "announce_to_peers": "agent_runtime.devices.gateway_announce",
+    "answer_address_refusal": "agent_runtime.devices.hello_address",
+    "apply_peer_announce": "agent_runtime.devices.gateway_peers",
+    "authenticate_hello": "agent_runtime.devices.serve_gateway_credentials",
+    "cache_peer_roster": "agent_runtime.devices.gateway_peers",
+    "call_lane_authenticator": "agent_runtime.devices.pair_call.calls",
+    "cancel_peer_turn": "agent_runtime.devices.peer_chat_cancel",
+    "candidate_endpoints": "agent_runtime.devices.gateway_endpoints",
+    "classify_dial_error": "agent_runtime.devices.gateway_endpoints",
+    "clean_display_name": "agent_runtime.devices.gateway_identity",
+    "clean_machine_id": "agent_runtime.devices.hello_address",
+    "decode_device": "agent_runtime.devices.serve_gateway_auth.store",
+    "device_proof": "agent_runtime.devices.serve_gateway_auth",
+    "device_store_path": "agent_runtime.devices.serve_gateway_auth",
+    "dial_host": "agent_runtime.devices.gateway_endpoints",
+    "dial_peer": "agent_runtime.devices.gateway_peers",
+    "drop_session_remote_callers": "agent_runtime.devices.gateway_access",
+    "ensure_certificate": "agent_runtime.devices.gateway_tls",
+    "ensure_install_identity": "agent_runtime.devices.gateway_identity",
+    "forget_accept": "agent_runtime.devices.reverse_lane.accepts",
+    "gateway_access_allowed": "agent_runtime.devices.gateway_access",
+    "gateway_listen_config": "agent_runtime.devices.gateway_endpoints.candidates",
+    "gateway_targets": "agent_runtime.devices.gateway_targets",
+    "grant_and_offer": "agent_runtime.devices.reverse_lane.offer",
+    "grant_dial_proof": "agent_runtime.devices.serve_gateway_auth.proof",
+    "handle_for_bytes": "agent_runtime.devices.media_handles",
+    "handoff": "agent_runtime.devices.reverse_lane.lanes",
+    "hello_fields": "agent_runtime.devices.hello_address",
+    "install_address": "agent_runtime.devices.hello_address",
+    "installs_hud_block": "agent_runtime.devices.peer_directory",
+    "is_remote_user": "agent_runtime.devices.gateway_access",
+    "lane_authenticator": "agent_runtime.devices.reverse_lane.lanes",
+    "list_accepts": "agent_runtime.devices.reverse_lane.accepts",
+    "list_devices": "agent_runtime.devices.serve_gateway_auth",
+    "list_peers": "agent_runtime.devices.gateway_peers",
+    "listener_endpoint": "agent_runtime.devices.gateway_endpoints",
+    "lookup_device": "agent_runtime.devices.serve_gateway_auth",
+    "lookup_peer": "agent_runtime.devices.gateway_peers",
+    "media_handles": "agent_runtime.devices.media_handles",
+    "media_proxy": "agent_runtime.devices.media_proxy",
+    "mint_pairing_code": "agent_runtime.devices.serve_gateway_auth",
+    "mint_peer_code": "agent_runtime.devices.gateway_peers",
+    "mint_reply_media": "agent_runtime.devices.media_handles",
+    "note_dial_result": "agent_runtime.devices.gateway_peers",
+    "note_peer_store_read": "agent_runtime.devices.gateway_peers",
+    "own_namespace": "agent_runtime.devices.hello_address",
+    "pairing_store_path": "agent_runtime.devices.serve_gateway_auth",
+    "parse_media_declaration": "agent_runtime.devices.media_handles",
+    "peer_directory_rows": "agent_runtime.devices.serve_gateway_peers_rpc",
+    "peer_proof": "agent_runtime.devices.gateway_peers",
+    "peer_roster_projection": "agent_runtime.devices.peer_directory",
+    "peer_store_path": "agent_runtime.devices.gateway_peers",
+    "peer_store_revision": "agent_runtime.devices.gateway_peers",
+    "peer_store_root": "agent_runtime.devices.gateway_targets",
+    "prune_revoked_devices": "agent_runtime.devices.serve_gateway_auth",
+    "read_chat_lane_tail": "agent_runtime.devices.peer_directory",
+    "read_devices": "agent_runtime.devices.serve_gateway_auth.store",
+    "read_install_identity": "agent_runtime.devices.gateway_identity",
+    "read_peer_cache": "agent_runtime.devices.gateway_peers",
+    "record_accept": "agent_runtime.devices.reverse_lane.accepts",
+    "record_peer": "agent_runtime.devices.gateway_peers",
+    "reoffer": "agent_runtime.devices.reverse_lane.offer",
+    "resolve_far_target_scope": "agent_runtime.devices.peer_directory",
+    "resolve_install_ref": "agent_runtime.devices.gateway_targets",
+    "reverse_lane_proof": "agent_runtime.devices.serve_gateway_auth.proof",
+    "revoke_device": "agent_runtime.devices.serve_gateway_auth",
+    "revoke_install_grants": "agent_runtime.devices.reverse_lane.grants",
+    "revoke_peer": "agent_runtime.devices.gateway_peers",
+    "server_ssl_context": "agent_runtime.devices.gateway_tls",
+    "set_display_name": "agent_runtime.devices.gateway_identity",
+    "set_gateway_access": "agent_runtime.devices.gateway_listen_setting",
+    "set_gateway_listen": "agent_runtime.devices.gateway_listen_setting",
+    "stdlib_ssl_context": "agent_runtime.devices.gateway_tls",
+    "unusable_reason": "agent_runtime.devices.gateway_peers",
+    "usable_peers": "agent_runtime.devices.gateway_peers",
+    "with_capabilities": "agent_runtime.devices.gateway_capabilities",
+    "withdraw_accept": "agent_runtime.devices.reverse_lane.offer",
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+
+
+def __getattr__(name: str):
+    """Resolve a public name from its module on every read (PEP 562).
+
+    Not cached here, so a test that replaces a name on its own module is what every caller of the door gets."""
+    module_name = _LAZY_EXPORTS.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module = importlib.import_module(module_name)
+    return module if module_name == f"{__name__}.{name}" else getattr(module, name)
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))

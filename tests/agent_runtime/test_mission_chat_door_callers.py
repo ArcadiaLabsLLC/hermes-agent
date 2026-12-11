@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CALLERS = (
     "agent_runtime/discussions/native.py",
     "agent_runtime/discussions/native_context.py",
-    "agent_runtime/peer_directory.py",
+    "agent_runtime/devices/peer_directory.py",
     "agent_runtime/persona_open_chat.py",
     "agent_runtime/mission_chat_persona.py",
 )

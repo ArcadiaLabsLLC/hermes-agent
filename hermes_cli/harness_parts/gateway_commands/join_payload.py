@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.gateway_endpoints.addresses import (
+from agent_runtime.devices.gateway_endpoints.addresses import (
     MAX_CANDIDATE_ENDPOINTS,
     _WILDCARD_HOSTS,
 )

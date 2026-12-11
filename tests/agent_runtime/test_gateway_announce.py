@@ -15,21 +15,23 @@ revoked would be refused at our own door on the way back.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 
 import argparse
 import json
 
 import pytest
 
-from agent_runtime import gateway_peers, paths
-from agent_runtime.gateway_announce import (
+from agent_runtime import paths
+
+from agent_runtime.devices import gateway_peers
+from agent_runtime.devices.gateway_announce import (
     ANNOUNCE_ATTEMPTS,
     ANNOUNCE_METHOD,
     AnnounceReceipt,
     announce_to_peers,
 )
-from agent_runtime.gateway_peers import (
+from agent_runtime.devices.gateway_peers import (
     apply_peer_announce,
     read_peer_cache,
     record_peer,
@@ -179,7 +181,7 @@ def test_a_slow_peer_never_delays_the_caller(tmp_path, monkeypatch):
 
     import time
 
-    from agent_runtime.gateway_announce import announce_in_background
+    from agent_runtime.devices.gateway_announce import announce_in_background
 
     _pair(tmp_path, PEER_A)
     monkeypatch.setattr(
@@ -248,7 +250,7 @@ def test_revoke_announces_revoked_you_before_the_local_trust_write(
     feature that does not work.
     """
 
-    from agent_runtime.gateway_peers import lookup_peer
+    from agent_runtime.devices.gateway_peers import lookup_peer
 
     root = paths.store_root()
     _pair(root, PEER_A)
@@ -335,6 +337,6 @@ def test_a_dry_run_announces_nothing(capsys, monkeypatch):
     assert code == 0, out
     assert rec.calls == []
     assert payload["announced"] is False
-    from agent_runtime.gateway_peers import lookup_peer
+    from agent_runtime.devices.gateway_peers import lookup_peer
 
     assert lookup_peer(root, PEER_A).revoked is False
