@@ -74,7 +74,7 @@ def _registry_in(root_registries: dict[str, Any], root: Path, root_key: str) -> 
     return registry
 
 
-def _resolve(
+def _resolve_names(
     lookups: dict[str, tuple[str, ...]], roots: list[Path] | None, root_registries: dict[str, Any],
 ) -> dict[str, SkillResolution]:
     """Resolve each name in ``lookups``: its path forms (``<root>/<lookup>/SKILL.md`` and ``<root>/<lookup>.md``
@@ -108,7 +108,7 @@ def _resolve(
               for name, candidates in found.items()}
     if needs_fresh_walk(root_registries, result):
         walk_served_roots(root_registries)
-        return _resolve(lookups, roots, root_registries)
+        return _resolve_names(lookups, roots, root_registries)
     return result
 
 
@@ -130,7 +130,7 @@ def resolve_skill(
     name = str(identifier or "").strip()
     categorized = str(categorized_identifier or "").strip()
     forms = (name, categorized) if categorized and categorized != name else (name,)
-    return _resolve({name: forms}, roots, registries_for_call(_root_registries))[name]
+    return _resolve_names({name: forms}, roots, registries_for_call(_root_registries))[name]
 
 
 def resolve_skills(
@@ -141,7 +141,7 @@ def resolve_skills(
 ) -> dict[str, SkillResolution]:
     """Resolve many bare/path identifiers with one registry walk."""
     names = [name for name in dict.fromkeys(str(item or "").strip() for item in identifiers) if name]
-    return _resolve({name: (name,) for name in names}, roots, registries_for_call(_root_registries))
+    return _resolve_names({name: (name,) for name in names}, roots, registries_for_call(_root_registries))
 
 
 def _skill_resolution_status(
