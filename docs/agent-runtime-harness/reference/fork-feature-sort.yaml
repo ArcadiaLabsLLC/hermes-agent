@@ -1240,8 +1240,8 @@ sorts:
   - paths:
       - agent_runtime/chat_tools/tool_search_downstream.py
     kind: needs rewrite
-    why: "Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned)."
-    by: design sweep (w1127m-hmsort1)
+    why: "Its BM25 copy is gone (the tie path scores through _upstream_doors, FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER); still one file of several jobs (the never-defer set, the turn's defer, the bridge rebinds, the tool_describe schema) plus a baselined global (_unmatched_warned)."
+    by: rebuild in part (w1127m-hmdoors-chat-tools-3)
   - paths:
       - agent_runtime/chat_tools/approval_surface_policy.py
       - agent_runtime/chat_tools/bash_resolution_memo.py
