@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Callable
 
 from hermes_time import now
 
@@ -330,42 +330,54 @@ def _event_display_projection(event: Event) -> dict[str, Any]:
     return result
 
 
+#: Event types whose display kind is the type itself. S21: the ``qa.verdict_recorded`` arm and
+#: ``task.blocked`` were dropped — S15 de-registered both, so ``EventLog.append`` refuses them and
+#: no event reaching this classifier can carry either type. ``incident.opened`` is the surviving
+#: producer of the ``blocker`` kind.
+_EXACT_EVENT_KINDS: dict[str, str] = {
+    "self_test.recorded": "self_test",
+    "run.closed": "run_closed",
+    "incident.opened": "blocker",
+}
+_THINKING_STEPS = frozenset({"reasoning_summary", "decision_summary"})
+#: The kinds no exact type names, in precedence order: (predicate over (event_type, payload), kind).
+_RULED_EVENT_KINDS: tuple[tuple[Callable[[str, dict[str, Any]], bool], str], ...] = (
+    (lambda event_type, payload: event_type == "packet.recorded" and str(payload.get("packet_type") or "") == "delivery",
+     "delivery"),
+    (lambda event_type, payload: event_type == "packet.recorded", "handoff"),
+    (lambda event_type, payload: event_type.startswith("run.tool."), "tool_call"),
+    (lambda event_type, payload: event_type == "run.progress" and str(payload.get("step") or "") in _THINKING_STEPS,
+     "thinking_summary"),
+)
+
+
 def _event_display_kind(event_type: str, payload: dict[str, Any]) -> str:
-    # S21: the ``qa.verdict_recorded`` arm and ``task.blocked`` were dropped —
-    # S15 de-registered both, so ``EventLog.append`` refuses them and no event
-    # reaching this classifier can carry either type. ``incident.opened`` is the
-    # surviving producer of the ``blocker`` kind.
-    if event_type == "self_test.recorded":
-        return "self_test"
-    if event_type == "run.closed":
-        return "run_closed"
-    if event_type == "packet.recorded":
-        return "delivery" if str(payload.get("packet_type") or "") == "delivery" else "handoff"
-    if event_type == "incident.opened":
-        return "blocker"
-    if event_type.startswith("run.tool."):
-        return "tool_call"
-    if event_type == "run.progress" and str(payload.get("step") or "") in {"reasoning_summary", "decision_summary"}:
-        return "thinking_summary"
+    exact = _EXACT_EVENT_KINDS.get(event_type)
+    if exact is not None:
+        return exact
+    for matches, kind in _RULED_EVENT_KINDS:
+        if matches(event_type, payload):
+            return kind
     return "event"
 
 
+#: kind -> its title from (payload, event_type); a kind absent here is titled by its event type.
+#: ``kind`` only ever comes from ``_event_display_kind``. S21 dropped the ``proof`` title (that
+#: classifier never returned ``"proof"``) and the ``qa_verdict`` title (its producer went with
+#: ``qa.verdict_recorded``).
+_EVENT_TITLES: dict[str, Callable[[dict[str, Any], str], str]] = {
+    "self_test": lambda payload, event_type: f"Self-test {payload.get('status') or 'recorded'}",
+    "run_closed": lambda payload, event_type: (
+        f"Run closed as {payload.get('state') or payload.get('status') or 'recorded'}"),
+    "delivery": lambda payload, event_type: "Delivery packet",
+    "blocker": lambda payload, event_type: "Blocker",
+    "tool_call": lambda payload, event_type: f"Tool {payload.get('tool_name') or payload.get('tool') or event_type}",
+}
+
+
 def _event_display_title(event_type: str, payload: dict[str, Any], kind: str) -> str:
-    # ``kind`` only ever comes from ``_event_display_kind``. S21 dropped the
-    # ``proof`` arm (that classifier has never returned ``"proof"`` — it was
-    # unreachable before the mission lane was touched) and the ``qa_verdict``
-    # arm (its producer went with ``qa.verdict_recorded``).
-    if kind == "self_test":
-        return f"Self-test {payload.get('status') or 'recorded'}"
-    if kind == "run_closed":
-        return f"Run closed as {payload.get('state') or payload.get('status') or 'recorded'}"
-    if kind == "delivery":
-        return "Delivery packet"
-    if kind == "blocker":
-        return "Blocker"
-    if kind == "tool_call":
-        return f"Tool {payload.get('tool_name') or payload.get('tool') or event_type}"
-    return event_type
+    title = _EVENT_TITLES.get(kind)
+    return title(payload, event_type) if title is not None else event_type
 
 
 def _safe_display_text(value: Any) -> str:
