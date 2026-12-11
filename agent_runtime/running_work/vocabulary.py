@@ -37,7 +37,7 @@ KIND_DISPATCH = "dispatch"
 #: by the ``tool_call`` source.
 KIND_TOOL_CALL = "tool_call"
 #: A job an MCP server runs in the background on an agent's behalf (a QA build), from the moment
-#: a tool result names it until its finish wake is settled. Written by ``tools/mcp_job_wake.py``
+#: a tool result names it until its finish wake is settled. Written by ``agent_runtime/chat_tools/mcp_job_wake.py``
 #: to :data:`_MCP_JOBS_FILENAME`; read durably, like the terminal checkpoint.
 KIND_MCP_JOB = "mcp_job"
 #: A build — agent-started (a terminal row the Flutter recognizer reclassifies), announced

@@ -22,7 +22,7 @@ uses.
 
 The ``progress_*`` fields are an MCP call's server-reported progress
 (``notifications/progress`` for the ``_meta.progressToken`` hermes sends on
-``tools/call``; :mod:`tools.mcp_progress_relay`), joined the same way:
+``tools/call``; :mod:`agent_runtime.chat_tools.mcp_progress_relay`), joined the same way:
 
 - ``progress_state``: ``"reported"`` once the server has sent at least one
   notification for this call; ``"none_reported"`` for an MCP call whose server
