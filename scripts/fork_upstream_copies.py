@@ -219,7 +219,7 @@ def _hits(blobs: dict[str, list[tuple[str, str]]], wanted: set[int]):
     return {h: v for h, v in hits.items() if len(v) <= COMMON_PATHS}
 
 
-def _ranges(norm: list[tuple[int, str]], starts: list[int]) -> tuple[list[list[int]], int]:
+def _line_ranges(norm: list[tuple[int, str]], starts: list[int]) -> tuple[list[list[int]], int]:
     covered = sorted({i + k for i in starts for k in range(WINDOW)})
     ranges: list[list[int]] = []
     for i in covered:
@@ -244,7 +244,7 @@ def _match(path: str, norm, wins, hits, labels: list[str]) -> Copy:
         return Copy(path, lines, len(wins), 0, 0.0, 0, [], "", [])
     best = max(per_path, key=lambda p: (len(set(per_path[p])), p == path, p))
     starts = sorted(set(per_path[best]))
-    ranges, covered = _ranges(norm, starts)
+    ranges, covered = _line_ranges(norm, starts)
     share = round(len(starts) / max(1, len(wins)), 3)
     copy = Copy(path, lines, len(wins), len(starts), share, covered, ranges, best,
                 sorted(revs[best], key=labels.index))
