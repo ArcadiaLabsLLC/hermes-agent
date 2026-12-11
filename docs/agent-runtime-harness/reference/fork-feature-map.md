@@ -8,12 +8,12 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1502 | 353,555 |
-| ... owned by a feature | 1497 | 352,819 |
+| Mapped fork files | 1502 | 353,551 |
+| ... owned by a feature | 1497 | 352,815 |
 | ... unowned | 5 | 736 |
 | dead | 134 | 24,078 |
 | copy | 5 | 1,734 |
-| needs rewrite | 191 | 90,406 |
+| needs rewrite | 191 | 90,402 |
 | good | 1165 | 236,444 |
 | not sorted yet | 2 | 157 |
 
@@ -26,7 +26,7 @@ Counts are files / lines.
 | feature | layer | does | home and door | truth | files / lines | dead | copy | needs rewrite | good | not sorted yet | legacy | calls | rows |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|
 | <a id="vocabulary"></a>[Shared words and plumbing](fork_feature_map/vocabulary.md) `vocabulary` | L0 | The words and small helpers every other part uses: typed addresses and ids, errors, serialization, the event log, clocks, locks and running git or a child process. | `agent_runtime/vocabulary/`, door `agent_runtime/vocabulary/__init__.py` (to make) | none | 32 / 6,800 | 0 / 0 | 1 / 359 | 8 / 3,547 | 23 / 2,894 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="install-roots"></a>[Where this install lives](fork_feature_map/install-roots.md) `install-roots` | L1 | Knows where this Hermes install keeps its files on this machine: the runtime root, each profile's home, the machine id, namespaces and the path tokens configs carry. | `agent_runtime/install_roots/`, door `agent_runtime/install_roots/__init__.py` (exists) | machine | 47 / 10,191 | 1 / 487 | 0 / 0 | 4 / 2,814 | 42 / 6,890 | 0 / 0 | part | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="install-roots"></a>[Where this install lives](fork_feature_map/install-roots.md) `install-roots` | L1 | Knows where this Hermes install keeps its files on this machine: the runtime root, each profile's home, the machine id, namespaces and the path tokens configs carry. | `agent_runtime/install_roots/`, door `agent_runtime/install_roots/__init__.py` (exists) | machine | 47 / 10,187 | 1 / 487 | 0 / 0 | 4 / 2,810 | 42 / 6,890 | 0 / 0 | part | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="store"></a>[The runtime's stores](fork_feature_map/store.md) `store` | L1 | Reads and writes the runtime's own files on disk: personas, workspaces, realms and runs, with conflict sidecars, typed outcomes and a read-only open for a store it cannot write. | `agent_runtime/store/`, door `agent_runtime/store/__init__.py` (exists) | hermes | 30 / 6,137 | 0 / 0 | 0 / 0 | 6 / 1,476 | 24 / 4,661 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile, its look and the agents it starts. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (to make) | hermes | 127 / 30,641 | 1 / 559 | 0 / 0 | 19 / 9,483 | 107 / 20,599 | 0 / 0 | part | 56 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME` |
 | <a id="chats"></a>[Saved chats](fork_feature_map/chats.md) `chats` | L2 | Keeps every agent's chats: which session a chat is, its history and search, undo, redo and checkpoints, moving a chat, and the chats shared into a workspace. | `agent_runtime/chats/`, door `agent_runtime/chats/__init__.py` (to make) | upstream | 107 / 24,308 | 0 / 0 | 0 / 0 | 17 / 6,939 | 90 / 17,369 | 0 / 0 | no | 73 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
