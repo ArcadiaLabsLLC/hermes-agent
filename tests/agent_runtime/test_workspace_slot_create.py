@@ -24,7 +24,7 @@ import pytest
 
 from agent_runtime import serve_rpc, workspace_slot_setup
 from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.project_files.agent_tree import _admissible
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slot_clone_home import repos_root

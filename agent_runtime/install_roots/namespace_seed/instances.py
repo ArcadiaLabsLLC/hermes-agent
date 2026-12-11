@@ -36,12 +36,12 @@ from typing import Any
 from hermes_cli._namespace_bootstrap import STORE_DIRNAME, Layout, NamespaceRefused, Reason
 from utils import atomic_json_write
 
-from ..models import PersonaInstance, looks_like_persona_instance_id
-from ..office_store.files import read_actor_dir
+from agent_runtime.models import PersonaInstance, looks_like_persona_instance_id
+from agent_runtime.office_store.files import read_actor_dir
 from ..paths import safe_path_token
-from ..persona_instance_identity import actor_bound_instance_id
-from ..serde import from_jsonable, to_jsonable
-from ..states import WorkerSessionState
+from agent_runtime.persona_instance_identity import actor_bound_instance_id
+from agent_runtime.serde import from_jsonable, to_jsonable
+from agent_runtime.states import WorkerSessionState
 
 __layer__ = "lanes"
 

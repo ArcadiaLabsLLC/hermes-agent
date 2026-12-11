@@ -22,7 +22,8 @@ import json
 
 import pytest
 
-from agent_runtime import gateway_peers, paths
+from agent_runtime import gateway_peers
+from agent_runtime.install_roots import paths
 from agent_runtime.gateway_announce import (
     ANNOUNCE_ATTEMPTS,
     ANNOUNCE_METHOD,

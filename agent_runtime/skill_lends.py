@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 __all__ = ["CHILD_PREFIX", "LendRecord", "child_target", "lend", "lent_to", "revoke", "sweep"]

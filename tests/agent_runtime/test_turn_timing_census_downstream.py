@@ -102,7 +102,8 @@ def test_the_admitted_turn_receipt_carries_the_client_message_id(caplog):
 
 
 def test_the_command_reads_the_live_serves_home_not_the_cli_profile(tmp_path, monkeypatch, capsys):
-    from agent_runtime import paths, serve_registry
+    from agent_runtime import serve_registry
+    from agent_runtime.install_roots import paths
     from hermes_cli.harness_parts.observe_commands import _cmd_observe_turn_timing
 
     store = tmp_path / "store"

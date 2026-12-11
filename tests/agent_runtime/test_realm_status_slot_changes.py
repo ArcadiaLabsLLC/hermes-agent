@@ -16,7 +16,8 @@ import subprocess
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slots import live_slots, load_document

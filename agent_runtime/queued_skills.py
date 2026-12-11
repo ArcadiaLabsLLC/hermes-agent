@@ -8,7 +8,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .persona_assignments import safe_assignment_token
 
 __layer__ = "stores"

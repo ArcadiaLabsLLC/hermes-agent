@@ -12,7 +12,8 @@ import pytest
 
 from hermes_time import now
 
-from agent_runtime import event_rotation, paths
+from agent_runtime import event_rotation
+from agent_runtime.install_roots import paths
 from agent_runtime.config import _event_log_config
 from agent_runtime.events import (
     CachedEventLog,

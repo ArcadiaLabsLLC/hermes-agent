@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.batch.board_source import BoardSource
 from agent_runtime.batch.dispatcher import BatchDispatcher
 from agent_runtime.batch.machine import BatchState, LaneState
@@ -27,7 +27,7 @@ from agent_runtime.batch.manifest import (
 from agent_runtime.batch.planner import Member
 from agent_runtime.call_authorization import STDIO_OWNER
 from agent_runtime.gateway_identity import ensure_install_identity
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work.store import synced

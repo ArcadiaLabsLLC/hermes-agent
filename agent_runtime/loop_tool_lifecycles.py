@@ -52,7 +52,7 @@ import sys
 import types
 from typing import Any
 
-from .module_presence import is_lifecycle_placeholder, shipped
+from agent_runtime.install_roots import is_lifecycle_placeholder, shipped
 
 __layer__ = "lanes"
 __all__ = ["BROWSER_CLOUD", "BROWSER_LIFECYCLE", "COMPUTER_USE_TOOL", "DELEGATE_TOOL", "EARLY", "FILE_TOOLS", "TERMINAL_LIFECYCLE", "LifecycleNotShipped",

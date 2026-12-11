@@ -6,7 +6,7 @@ from typing import Any
 from hermes_constants import get_hermes_home
 from hermes_cli.fork_install import required_packages_for, runtime_environment_status
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .models import AgentPersona
 from .profile_context import active_profile_name
 from .provider_dependency_error import ProviderDependencyError

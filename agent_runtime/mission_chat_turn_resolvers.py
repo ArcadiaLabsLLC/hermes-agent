@@ -153,7 +153,7 @@ def _default_permission_state(persona: Any, *, session_id: str | None) -> dict[s
 
 
 def _default_store_root() -> str:
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     return str(paths.store_root())
 

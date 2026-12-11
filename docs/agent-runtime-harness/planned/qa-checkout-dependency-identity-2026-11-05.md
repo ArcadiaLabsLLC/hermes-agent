@@ -31,7 +31,7 @@ own path still decides `sys.path` (its code runs). Alternatives weighed:
   `<root.parent>/hermes-agent`): refused — a root holds one state per checkout it ever ran (this box's base root
   holds five), and a layout guess is a second, silent authority on which environment a QA run measured.
 - *Grow `HERMES_DEPENDENCY_ROOT`'s value* (`<root>#<checkout>`): refused — every reader of the variable
-  (`_namespace_bootstrap`, `agent_runtime.namespace`'s cache key, the launcher's facts reader) would have to learn
+  (`_namespace_bootstrap`, `agent_runtime.install_roots.namespace`'s cache key, the launcher's facts reader) would have to learn
   the grammar.
 - The rubric's "no new `HERMES_*` env var for non-secret config" does not bite: this is a process-launch
   contract the launcher hands a child, like `HERMES_DEPENDENCY_ROOT`, not a behaviour a user configures. Veto

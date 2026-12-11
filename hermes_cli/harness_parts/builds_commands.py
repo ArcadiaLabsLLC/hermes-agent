@@ -16,7 +16,7 @@ __all__ = ["_cmd_builds_registry_path"]
 
 
 def _cmd_builds_registry_path(args) -> int:
-    from agent_runtime.root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
     from agent_runtime.builds.registry import registry_dir
     from agent_runtime.builds.vocabulary import REGISTRY_DIR_ENV, REGISTRY_SCHEMA_VERSION
 

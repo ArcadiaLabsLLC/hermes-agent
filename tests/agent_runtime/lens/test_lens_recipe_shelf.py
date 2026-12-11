@@ -47,7 +47,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.events import EventLog
 from agent_runtime.lens import recipe_shelf
 from agent_runtime.lens.credentials import LensCredential, CredentialScheme

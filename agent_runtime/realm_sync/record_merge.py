@@ -38,7 +38,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..sync_merge import PullAction, classify_three_way_pull
 from ..sync_take import SyncTake
 from .families import SyncFamily

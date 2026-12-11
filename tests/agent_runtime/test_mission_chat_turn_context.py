@@ -1515,7 +1515,7 @@ BOTH = ["CLAUDE.md", "AGENTS.md"]
 
 
 def _slot_workspace(tmp_path, files_by_slot, *, context_files=None):
-    from agent_runtime.machine_roots import machine_roots_cache_clear, write_machine_roots
+    from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspace_slots import declare
 

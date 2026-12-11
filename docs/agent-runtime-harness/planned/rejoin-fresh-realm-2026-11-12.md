@@ -34,7 +34,7 @@ workspace id or an agent id.
 ## 3. Three kinds of place — the one table
 
 Every place that holds a realm id, a workspace id or an agent id is in exactly one class. The table is code
-(`agent_runtime/realm_rekey/places.py`), total over `agent_runtime/paths.py` (a path function that takes a
+(`agent_runtime/realm_rekey/places.py`), total over `agent_runtime/install_roots/paths.py` (a path function that takes a
 `workspace_id`, `realm_id`, `board_id` or `persona_instance_id` and is in no class reds the census test).
 
 | class | what happens at the re-key | places |

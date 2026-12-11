@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths as runtime_paths
+from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import realm_rekey, serve_rpc, turn_activity
 from agent_runtime.agent_create import perform_agent_place
 from agent_runtime.board_models import default_board_id
@@ -475,7 +475,7 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     copy hands ``workspaces/ws_shared.json`` back, red. Leave ``cards`` out of ``RekeyMap.forms`` -> the team's
     card id is still the local copy's, red."""
     from agent_runtime.lens.store import LensStore
-    from agent_runtime.machine_roots import load_machine_roots, write_machine_roots
+    from agent_runtime.install_roots import load_machine_roots, write_machine_roots
     from agent_runtime.skill_promotion import provenance_root, realm_inbox_dir
     from agent_runtime.workspace_slot_env import slot_env_path
     from agent_runtime.workspace_slot_runs import runs_path

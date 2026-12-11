@@ -74,7 +74,7 @@ answers from, in order:
 2. ``HERMES_HOME``.
 3. ``agent_runtime.head_home`` in this machine's runtime config — the machine
    root anchor ``harness serve`` publishes at boot
-   (``agent_runtime/root_anchor.py``) and
+   (``agent_runtime/install_roots/root_anchor.py``) and
    ``chat_session_scope.declared_chat_head_home`` owns the reading of. A
    DECLARATION is not a guess: it is the one durable record of "this
    operator's runtime root is elsewhere", written by the process that provably
@@ -192,7 +192,7 @@ def _describe_target(path: str) -> str:
 
 
 def _canonical_ids() -> list[str]:
-    from agent_runtime.profile_home import CANONICAL_SHARED_SKILL_IDS
+    from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
     return sorted(CANONICAL_SHARED_SKILL_IDS)
 

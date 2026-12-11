@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slot_recipe import readiness
 from agent_runtime.workspace_slot_repo_recipe import read_recipe

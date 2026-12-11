@@ -17,7 +17,7 @@ from agent_runtime.default_scope import (
 )
 from agent_runtime.cli_format import emit_json
 from agent_runtime.errors import NotFound
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime import realm_verbs
 from agent_runtime.realm_sync import RealmSyncError
 from agent_runtime.scope_activation import (

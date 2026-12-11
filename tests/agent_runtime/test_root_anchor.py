@@ -1,4 +1,4 @@
-"""Machine root anchor (``agent_runtime/root_anchor.py``).
+"""Machine root anchor (``agent_runtime/install_roots/root_anchor.py``).
 
 The property under test end-to-end: after ``harness serve`` publishes the
 anchor, a process with NO hermes environment at all resolves the operator's
@@ -21,11 +21,7 @@ import json
 import pytest
 
 from agent_runtime.resolution import PROBE_ISOLATION_ENV, resolve_runtime
-from agent_runtime.root_anchor import (
-    RootAnchorOutcome,
-    RootAnchorReport,
-    publish_store_root_anchor,
-)
+from agent_runtime.install_roots import RootAnchorOutcome, RootAnchorReport, publish_store_root_anchor
 
 
 @pytest.fixture
@@ -226,7 +222,7 @@ def test_scalar_agent_runtime_key_declines_the_merge(anchor_env):
 
 def test_publish_never_raises(anchor_env, monkeypatch):
     env, _, _ = anchor_env
-    import agent_runtime.root_anchor as module
+    from agent_runtime.install_roots import root_anchor as module
 
     def boom(*args, **kwargs):
         raise RuntimeError("io exploded")
@@ -435,7 +431,7 @@ def test_crlf_config_survives_both_declarations(head_env):
 
 def test_the_head_lane_never_raises(head_env, monkeypatch):
     env, head_home, _ = head_env
-    import agent_runtime.root_anchor as module
+    from agent_runtime.install_roots import root_anchor as module
 
     def boom(*args, **kwargs):
         raise RuntimeError("io exploded")
@@ -553,7 +549,7 @@ def test_the_two_key_names_match_the_readers(head_env):
     rename on either side must fail here rather than in production silence."""
 
     from agent_runtime.chat_session_scope import DECLARED_HEAD_HOME_KEY
-    from agent_runtime.root_anchor import HEAD_HOME_KEY, STORE_ROOT_KEY
+    from agent_runtime.install_roots import HEAD_HOME_KEY, STORE_ROOT_KEY
 
     assert HEAD_HOME_KEY == DECLARED_HEAD_HOME_KEY
     env, head_home, config_path = head_env
@@ -576,7 +572,7 @@ def test_both_keys_land_in_a_single_write(head_env, monkeypatch):
     the renames rather than describe them.
     """
 
-    import agent_runtime.root_anchor as module
+    from agent_runtime.install_roots import root_anchor as module
 
     env, head_home, _ = head_env
     writes: list[str] = []
@@ -606,7 +602,7 @@ def test_a_concurrent_publisher_that_wins_is_reported_not_claimed(
     has.
     """
 
-    import agent_runtime.root_anchor as module
+    from agent_runtime.install_roots import root_anchor as module
 
     env, head_home, _ = head_env
     real_write = module._atomic_write_text
@@ -635,7 +631,7 @@ def test_a_concurrent_publisher_that_wins_is_reported_not_claimed(
 
 
 def test_a_write_we_cannot_read_back_is_not_a_publish(head_env, monkeypatch):
-    import agent_runtime.root_anchor as module
+    from agent_runtime.install_roots import root_anchor as module
 
     env, head_home, _ = head_env
     monkeypatch.setattr(module, "_recorded_values", lambda *args, **kwargs: {})
@@ -650,7 +646,7 @@ def test_a_write_we_cannot_read_back_is_not_a_publish(head_env, monkeypatch):
 def test_the_write_lock_is_released_even_when_the_merge_refuses(head_env):
     """A lock left behind would wedge every later boot for its stale window."""
 
-    import agent_runtime.root_anchor as module
+    from agent_runtime.install_roots import root_anchor as module
 
     env, head_home, config_path = head_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -664,7 +660,7 @@ def test_the_write_lock_is_released_even_when_the_merge_refuses(head_env):
 
 
 def test_a_stale_lock_is_broken_rather_than_obeyed(head_env, monkeypatch):
-    import agent_runtime.root_anchor as module
+    from agent_runtime.install_roots import root_anchor as module
 
     env, head_home, config_path = head_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -738,7 +734,7 @@ def test_the_serve_frame_carries_the_head_declaration_additively():
     consumer that predates this block is unaffected.
     """
 
-    from agent_runtime.root_anchor import HeadAnchorReport
+    from agent_runtime.install_roots import HeadAnchorReport
 
     report = RootAnchorReport(
         outcome=RootAnchorOutcome.ALREADY_RECORDED,

@@ -103,11 +103,11 @@ pillow has no pure alternative (that is why architecture §6 admits it).
 Each stage names its test and the killing mutation; the mutation is planted, the red recorded in the commit
 body, then reverted.
 
-**S1 — `PoolScope` on the manifest** (`agent_runtime/bundle_profiles/manifest.py`). `class PoolScope(Enum):
+**S1 — `PoolScope` on the manifest** (`agent_runtime/install_roots/bundle_profiles/manifest.py`). `class PoolScope(Enum):
 EXPORT = "export"; CLOSURE = "closure"`; `ProfileManifest.packaging_pool: PoolScope = PoolScope.EXPORT`;
 `parse_manifest` reads `packaging.pool` (absent → EXPORT); `validate_manifest` refuses a value outside the Enum
 with `ProfileManifestError("packaging.pool must be one of export, closure: got …")`.
-`agent_runtime/bundle_profiles/bundled-phone.yaml` gains `pool: closure` under `packaging:` with a two-line
+`agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml` gains `pool: closure` under `packaging:` with a two-line
 comment pointing at this plan. Test (`tests/agent_runtime/test_bundle_profiles.py`): the phone profile loads with
 `packaging_pool is PoolScope.CLOSURE`, the desktop with `EXPORT`, and a manifest with `pool: everything` is
 refused naming the value. Killing mutation: read `packaging.pool` as a bare string → the `is PoolScope.CLOSURE`
@@ -188,7 +188,7 @@ landed" note on the launcher's `DIST-MOBILE-CORE-WHEEL-LOCK` as the preceding pl
 2026-10-22 and is now replaced: the fork builds no Pillow. Android takes Flet's prebuilt wheels
 (`https://pypi.flet.dev/`) — Pillow 13.0.0 build 2 and the four image libraries it requires by exact
 version (`flet-libjpeg` 3.2.1, `flet-libtiff` 4.7.2, `flet-libfreetype` 2.15.0, `flet-libwebp` 1.6.0) —
-pinned by index link and sha256 in `agent_runtime/bundle_profiles/phone_wheels.lock.json`, not in
+pinned by index link and sha256 in `agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json`, not in
 `pyproject.toml`/`uv.lock`: uv 0.12 (CI's pin) does not know the `android_24_*` tags and refuses the
 `py3-none` library wheels under `[tool.uv] environments` (uv 0.13.9 locks them). The pool installs a pin in
 place of the lock's block (`scripts/bundles/phone_wheels.py`), the plan ships the libraries wherever Pillow

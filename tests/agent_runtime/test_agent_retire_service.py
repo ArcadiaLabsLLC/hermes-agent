@@ -100,7 +100,7 @@ def test_retiring_a_placed_agent_archives_the_row_and_names_every_actor(
     verb exists to abolish.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     placed = _place()
     actor_key = placed["actor_key"]
@@ -310,7 +310,7 @@ def test_an_old_hidden_copy_retires_like_any_instance(qa_persona):
     (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): nothing mints a hidden copy, so
     an old one retires like any instance, and the archive keeps it retired."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     canonical = mint_hidden_copy(store=PersonaInstanceStore(), persona=qa_persona)

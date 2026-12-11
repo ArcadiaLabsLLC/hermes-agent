@@ -30,7 +30,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .models import AgentPersona
 from .permission_modes import (
     FALLBACK_DEFAULT_PERMISSION_MODE,

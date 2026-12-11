@@ -72,11 +72,11 @@ def test_namespace_admin_imports_and_deletes_without_the_switched_off_modules(tm
     root = _make(app, B)
     for name in [m for m in sys.modules if m.startswith(SWITCHED_OFF)] + list(SWITCHED_OFF):
         monkeypatch.setitem(sys.modules, name, None)  # `import x` of a None entry raises ImportError
-    monkeypatch.setattr(agent_runtime, "namespace_admin", agent_runtime.namespace_admin)
-    monkeypatch.delitem(sys.modules, "agent_runtime.namespace_admin")
+    monkeypatch.setattr(agent_runtime, "namespace_admin", agent_runtime.install_roots.namespace_admin)
+    monkeypatch.delitem(sys.modules, "agent_runtime.install_roots.namespace_admin")
     with pytest.raises(ImportError):  # positive control: the modules really are blocked
         importlib.import_module("agent_runtime.serve_socket.owner_lock")
-    fresh = importlib.import_module("agent_runtime.namespace_admin")
+    fresh = importlib.import_module("agent_runtime.install_roots.namespace_admin")
     env = {"HERMES_HOME": str(app / "hermes"), ns.DEPENDENCY_ENV: str(app / "hermes"), ns.LAUNCHER_ENV: "1"}
     assert fresh.list_namespaces(env)["namespaces"][0]["busy"] is None
     assert fresh.delete(B, env)["ok"] is True

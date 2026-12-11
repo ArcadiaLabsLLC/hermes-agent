@@ -167,7 +167,7 @@ class Resolution:
                     ),
                     fix_hint=(
                         f"Add an mcp_servers.{name} block to the persona profile's config.yaml "
-                        "(portable form: agent_runtime/docs/machine_roots_path_portability.md)."
+                        "(portable form: agent_runtime/install_roots/docs/machine_roots_path_portability.md)."
                     ),
                 )
             )
@@ -176,7 +176,7 @@ class Resolution:
     def resolve_roots(self, resolvable: dict[str, Any]) -> dict[str, Any]:
         if not resolvable:
             return {}
-        from ..machine_roots import resolve_mcp_servers
+        from agent_runtime.install_roots import resolve_mcp_servers
 
         issues: list[tuple[str, Any]] = []
         resolved = resolve_mcp_servers(

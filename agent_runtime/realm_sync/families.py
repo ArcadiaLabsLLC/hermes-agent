@@ -21,7 +21,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from .models import HARD_EXCLUDED_PATH_PARTS, SECRET_PATH_MARKERS
 
 __layer__ = "policy"

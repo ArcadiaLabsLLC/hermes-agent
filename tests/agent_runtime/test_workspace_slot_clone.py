@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import serve_rpc, workspace_slot_setup
-from agent_runtime.machine_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slot_recipe import text_carries_credential
 from agent_runtime.workspace_slot_runs import all_runs, runs_path

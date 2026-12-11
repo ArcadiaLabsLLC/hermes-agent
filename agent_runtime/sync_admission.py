@@ -171,7 +171,7 @@ def path_refusal(rel: str) -> tuple[str, str] | None:
     """
 
     from .realm_sync.families import _is_hard_excluded_path, is_secretish_path
-    from .paths import is_windows_reserved_component
+    from agent_runtime.install_roots import is_windows_reserved_component
 
     text = str(rel or "").replace("\\", "/")
     if not text.strip():

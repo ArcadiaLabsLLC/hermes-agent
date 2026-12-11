@@ -12,7 +12,7 @@ from agent_runtime.host_store import binding as host_binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from agent_runtime.messaging import credentials, rpc
 from agent_runtime.messaging.models import MessagingRefused, Platform, Reason
-from agent_runtime.profile_home import get_hermes_head_home
+from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.call_authorization import STDIO_OWNER
 from agent_runtime.serve_rpc import handle_request
 from agent_runtime.serve_rpc.protocol import RpcContext

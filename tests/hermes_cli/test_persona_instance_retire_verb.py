@@ -21,7 +21,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from tests.agent_runtime.office_seed import seed_workspace_record
 from hermes_cli.harness_parts.persona import lifecycle_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

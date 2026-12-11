@@ -25,7 +25,7 @@ from collections import Counter
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import load_profile
+from agent_runtime.install_roots import load_profile
 
 PROFILE = "bundled-phone"
 

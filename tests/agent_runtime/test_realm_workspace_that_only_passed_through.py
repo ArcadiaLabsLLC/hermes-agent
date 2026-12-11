@@ -17,7 +17,8 @@ import json
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _shared_workspace, _Team

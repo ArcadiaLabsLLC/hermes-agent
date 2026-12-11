@@ -843,7 +843,7 @@ def closure(profile: str, *, boot: bool = True, extra_extras=(), target: str | N
     The full report. The packager reads :meth:`GraphFacts.plan` instead: the same walk and the
     same selection, without the excludable walk, the boot probe and the size facts.
     """
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     env = TARGETS[target] if target is not None else TARGET_ENV
     manifest = load_profile(profile, validate=False)

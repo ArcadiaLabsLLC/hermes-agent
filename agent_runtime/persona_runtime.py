@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .chat_lane_bundle import ChatLaneBundle, chat_lane_bundle
 from .cache_routing import persona_cache_scope_id
 from .chat_lane_skill_index import chat_lane_index_skills

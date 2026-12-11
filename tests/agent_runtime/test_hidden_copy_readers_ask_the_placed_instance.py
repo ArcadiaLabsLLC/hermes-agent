@@ -23,7 +23,7 @@ from types import SimpleNamespace
 
 from hermes_time import now
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.harness_query import core
 from agent_runtime.lens import trigger
 from agent_runtime.models import PersonaInstance

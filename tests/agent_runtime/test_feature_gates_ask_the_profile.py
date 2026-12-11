@@ -28,7 +28,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import installed_profile, module_presence
+from agent_runtime.install_roots import installed_profile, module_presence
 
 ROOT = Path(__file__).resolve().parents[2]
 #: The trees a runtime feature gate can live in (fork-owned and upstream-owned alike: an upstream file's
@@ -105,14 +105,14 @@ def test_no_feature_gate_probes_a_switched_off_module():
     found = _scan()
     new = sorted(found - set(IMPORT_GUARDS))
     assert not new, ("a feature gate asks module presence of a module a bundle profile switches off; ask "
-                     "agent_runtime.module_presence.runs_here (or list an import guard here, with why):\n"
+                     "agent_runtime.install_roots.module_presence.runs_here (or list an import guard here, with why):\n"
                      + "\n".join(new))
     stale = sorted(set(IMPORT_GUARDS) - found)
     assert not stale, f"these import guards are gone; drop their rows: {stale}"
 
 
 def test_the_models_reader_and_the_manifest_read_one_switched_off_list():
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     for name in (installed_profile.PHONE_PROFILE, installed_profile.DESKTOP_PROFILE):
         assert installed_profile.switched_off_modules(name) == load_profile(name, validate=False).switched_off_modules

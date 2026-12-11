@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 from agent_runtime.cli_format import emit_json
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _load_request_json,

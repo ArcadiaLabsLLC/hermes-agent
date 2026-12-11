@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.bundled_agents import catalog
 from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
 from agent_runtime.models import AgentPersona

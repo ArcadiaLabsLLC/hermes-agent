@@ -111,7 +111,7 @@ def test_the_listener_mints_and_reads_with_what_the_phone_leaves_out_of_cffi_abs
     import subprocess
     import sys
 
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     pytest.importorskip("cryptography")
     manifest = load_profile("bundled-phone")

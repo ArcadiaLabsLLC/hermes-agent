@@ -336,7 +336,7 @@ def client(handle: _RunningServe, *, token: str | None = None, name: str = "test
 
 
 def _store_root():
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return paths.store_root()
 
@@ -823,7 +823,7 @@ def test_the_connections_row_carries_the_same_reached_address():
 
 
 def test_a_client_on_the_same_build_is_not_flagged_and_one_on_another_build_is():
-    from agent_runtime.build_stamp import build_stamp
+    from agent_runtime.install_roots import build_stamp
 
     commit = build_stamp().commit
     if not commit:

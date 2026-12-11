@@ -2,7 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
-from . import paths
+from agent_runtime.install_roots import paths
 from utils import atomic_json_write
 
 __layer__ = "stores"

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.git import _sync_repo_path
 from agent_runtime.realm_sync.models import RealmMembershipProvider

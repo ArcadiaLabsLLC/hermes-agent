@@ -250,7 +250,7 @@ class Absent:
 sys.meta_path.insert(0, Absent())
 out = {}
 if sys.argv[1] == "control":
-    for module in ("agent_runtime.build_stamp", "agent_runtime.repo_context"):
+    for module in ("agent_runtime.install_roots.build_stamp", "agent_runtime.repo_context"):
         try:
             __import__(module)
             out[module] = "imported"
@@ -259,10 +259,10 @@ if sys.argv[1] == "control":
     print(json.dumps(out)); raise SystemExit
 from agent_runtime.loop_tool_lifecycles import LifecycleNotShipped, ensure_lifecycle_placeholders
 out["placed"] = sorted(m for m in ensure_lifecycle_placeholders() if m in OFF)
-import agent_runtime.build_stamp, agent_runtime.repo_context  # noqa: F401,E401
-from agent_runtime.build_identity import code_tree_for
+import agent_runtime.install_roots.build_stamp, agent_runtime.repo_context  # noqa: F401,E401
+from agent_runtime.install_roots.build_identity import code_tree_for
 out["code_tree"] = code_tree_for(sys.argv[2]).reason
-for name, call in (("run_git", lambda: agent_runtime.build_stamp.run_git(["status"])),
+for name, call in (("run_git", lambda: agent_runtime.install_roots.build_stamp.run_git(["status"])),
                    ("repo_context", lambda: agent_runtime.repo_context._run_git_quiet(sys.argv[2], ["git", "status"]))):
     try:
         call()
@@ -281,7 +281,7 @@ def test_the_fork_git_chokepoint_loads_on_its_stand_in(tmp_path):
     Positive control: without the stand-in the same child cannot import the build stamp or repo context.
     Killing mutation (recorded in the commit): drop ``GIT_COMMAND`` from ``_LOOP_NAMES`` -> red."""
     control = _run_seams_child("control", tmp_path)
-    assert control == {"agent_runtime.build_stamp": "agent_runtime.git_cmd",
+    assert control == {"agent_runtime.install_roots.build_stamp": "agent_runtime.git_cmd",
                        "agent_runtime.repo_context": "agent_runtime.git_cmd"}
 
     out = _run_seams_child("seam", tmp_path)

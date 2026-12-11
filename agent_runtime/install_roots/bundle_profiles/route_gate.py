@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from typing import Any, Awaitable, Callable
 
-from agent_runtime.bundle_profiles.manifest import ProfileManifest
+from .manifest import ProfileManifest
 
 __layer__ = "policy"
 

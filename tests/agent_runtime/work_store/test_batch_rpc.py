@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.batch import rpc as batch_rpc
 from agent_runtime.call_authorization import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.gateway_identity import ensure_install_identity

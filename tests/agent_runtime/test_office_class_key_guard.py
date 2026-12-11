@@ -73,7 +73,7 @@ def _instance_file(persona_instance_id: str = INSTANCE, *, persona_id: str = "ba
     guard's subject (class-keyed placement refusal) is untouched.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.models import PersonaInstance
     from agent_runtime.serde import to_jsonable
     from agent_runtime.states import WorkerSessionState
@@ -432,7 +432,7 @@ def test_guard_normalizes_a_stored_persona_id_it_did_not_write():
     the tests wrote had been normalized on the way in.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.office_class_key_guard import class_key_collision
 
     workspace = _workspace("Synced Office")
@@ -635,7 +635,7 @@ def test_resolve_conflict_take_remote_refuses_the_archived_class_key():
     the peer's copy carries the same item ids the instance-keyed actor holds.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.office_class_key_guard import ClassKeyedPlacementRefused
 
     workspace, item_ids = _migrated_workspace()
@@ -667,7 +667,7 @@ def test_resolve_conflict_take_local_still_resolves_the_migrated_conflict():
     """The documented safe exit, now the one the refusal points at. It must
     actually work, or the fence is a dead end rather than a fence."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     workspace, item_ids = _migrated_workspace()
     _seed_remote_conflict(workspace, "backend_dev", persona_id="backend_dev", item_ids=item_ids)
@@ -889,7 +889,7 @@ def test_resolve_conflict_take_remote_fences_the_key_that_gets_WRITTEN_not_the_s
     doctrine says the record wins.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.office_class_key_guard import ClassKeyedPlacementRefused
 
     workspace, item_ids = _migrated_workspace("Split Key Office")

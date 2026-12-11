@@ -1,8 +1,8 @@
 """Canonical MCP server templates, and the readiness scope that validates configured blocks.
 
-Moved out of :mod:`agent_runtime.machine_roots` (row RT-MACHINE-ROOTS-SIZE-CEILING) so that module
+Moved out of :mod:`agent_runtime.install_roots.machine_roots` (row RT-MACHINE-ROOTS-SIZE-CEILING) so that module
 keeps the registry and the path-token chokepoint. The binding half of an MCP server's readiness —
-token expansion and the platform gate — stays there (:func:`~agent_runtime.machine_roots.resolve_mcp_servers`);
+token expansion and the platform gate — stays there (:func:`~agent_runtime.install_roots.machine_roots.resolve_mcp_servers`);
 this module owns what a correct block looks like and joins the two into :func:`mcp_server_issues`.
 """
 
@@ -14,7 +14,7 @@ from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 from typing import Any
 
-from .machine_roots import ISSUE_MCP_TEMPLATE_DRIFT, MachineRoots, PathTokenIssue, resolve_mcp_servers
+from agent_runtime.install_roots import ISSUE_MCP_TEMPLATE_DRIFT, MachineRoots, PathTokenIssue, resolve_mcp_servers
 
 __layer__ = "models"
 

@@ -61,9 +61,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .builds.unknowns import UnknownsIndex
-from .machine_roots import ROOT_NAME_RE
+from agent_runtime.install_roots import ROOT_NAME_RE
 from .workspace_slots import (
     REASON_INVALID_DECLARATION,
     REASON_INVALID_SLOT_NAME,

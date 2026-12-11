@@ -9,7 +9,7 @@ from typing import Any
 
 from agent_runtime.hello_address import install_address
 from agent_runtime.gateway_endpoints import SOURCE_CONFIG, SOURCE_LIVE, SOURCE_UNKNOWN, listener_endpoint
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import (
     _object_envelope,
     _print_stage42,
@@ -43,7 +43,7 @@ def cmd_gateway_peers_pair(args) -> int:
     rather than half-parsed into the wrong ceremony.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.gateway_peers import mint_peer_code
     from agent_runtime.serve_gateway_auth import StoreRefusal, pairing_store_path
 
@@ -186,7 +186,7 @@ class Introduce:
     """
 
     def __init__(self, args, *, for_install_id: str, for_device_id: str, for_machine_id: str, note: Any) -> None:
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
 
         self.args = args
         self.root = paths.store_root()

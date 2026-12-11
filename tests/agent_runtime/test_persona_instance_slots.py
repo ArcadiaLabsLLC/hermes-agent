@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.states import WorkerSessionState

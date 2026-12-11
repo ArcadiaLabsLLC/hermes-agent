@@ -99,12 +99,12 @@ class EmbeddedShell:
             raise ValueError(f"an embedded serve has no process to own: {', '.join(asked)} refused")
 
     def build_block(self) -> dict[str, Any]:
-        from agent_runtime.build_stamp import baked_build_stamp
+        from agent_runtime.install_roots import baked_build_stamp
 
         return baked_build_stamp().frame_payload()
 
     def version_build(self) -> dict[str, Any]:
-        from agent_runtime.build_stamp import baked_build_stamp
+        from agent_runtime.install_roots import baked_build_stamp
 
         return baked_build_stamp().payload()
 

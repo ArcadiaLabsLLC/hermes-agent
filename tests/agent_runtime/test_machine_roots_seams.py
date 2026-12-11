@@ -12,8 +12,8 @@ import json
 
 import pytest
 
-from agent_runtime import machine_roots
-from agent_runtime.machine_roots import MACHINE_ROOTS_FILENAME, machine_roots_cache_clear
+from agent_runtime.install_roots import machine_roots
+from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME, machine_roots_cache_clear
 from agent_runtime.models import AgentPersona
 from agent_runtime.profile_readiness import profile_readiness_for_persona
 
@@ -274,7 +274,7 @@ def test_runtime_mcp_loader_is_a_no_op_for_tokenless_configs(tmp_path, monkeypat
 
 def test_cli_probe_path_refuses_to_spawn_an_unresolved_token(tmp_path, monkeypatch):
     from hermes_cli import mcp_config
-    from agent_runtime.machine_roots import MachineRootError
+    from agent_runtime.install_roots import MachineRootError
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     machine_roots_cache_clear()

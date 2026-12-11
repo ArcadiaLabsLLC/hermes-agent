@@ -6,9 +6,9 @@ import json
 import subprocess
 from pathlib import Path
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.call_authorization import STDIO_OWNER
-from agent_runtime.machine_roots import load_machine_roots, write_machine_roots
+from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service, store
 from agent_runtime.work_store import board
@@ -95,7 +95,7 @@ def test_new_slot_less_rows_go_to_the_repo_brain(work, tmp_path):
 def test_a_workspace_bound_to_a_repo_brain_first_still_gets_its_own(tmp_path):
     """Mutation: restore ``ensure_default_brain``'s early return of the repo board -> no workspace brain, red."""
     from agent_runtime.gateway_identity import ensure_install_identity
-    from agent_runtime.machine_roots import machine_roots_cache_clear
+    from agent_runtime.install_roots import machine_roots_cache_clear
 
     machine_roots_cache_clear()
     ws = WorkspaceStore().create(name="Repo first").id

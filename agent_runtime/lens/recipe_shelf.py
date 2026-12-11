@@ -50,7 +50,7 @@ import json
 from enum import Enum
 from typing import Any, NamedTuple
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..realm_sync.document_family import (
     REFUSAL_MISSING_VERSION,
     REFUSAL_NOT_AN_OBJECT,

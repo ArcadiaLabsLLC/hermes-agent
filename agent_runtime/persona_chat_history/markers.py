@@ -11,7 +11,7 @@ from typing import Any
 from ..api_key_check import API_KEY_CONTROL_CHARACTER
 from ..clock import iso_timestamp
 from ..mission_chat_outcome import LOCAL_MODEL_NOT_READY_REASON, refusal_never_left_hermes
-from ..module_presence import runs_here
+from agent_runtime.install_roots import runs_here
 from ..provider_login_expiry import CHOSEN_CREDENTIAL_UNUSABLE
 from ..mission_chat_turns.reads import mission_chat_turn_records
 from ..serde import safe_assignment_text, safe_assignment_token

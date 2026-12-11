@@ -41,7 +41,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.recipe_shelf import (
     LENS_RECIPE_FAMILY,

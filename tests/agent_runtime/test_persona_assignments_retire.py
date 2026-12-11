@@ -53,7 +53,7 @@ def _placement_instance(persona_id: str = "dev", placement_id: str = "scene_chil
 
 
 def test_retire_archives_placement_row_and_emits_event(isolate_agent_runtime_root):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     store = PersonaInstanceStore()
     instance = _placement_instance()
@@ -165,7 +165,7 @@ def test_retire_last_parent_preserves_child_mission_context(
 def test_retired_placement_cannot_be_resurrected_from_its_saved_chat(
     isolate_agent_runtime_root,
 ):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
@@ -237,7 +237,7 @@ def test_a_live_row_outranks_a_stale_retire_tombstone_for_the_same_id(
     put back on disk, the tombstone deliberately left where it is.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     store = PersonaInstanceStore()
     retired = _placement_instance(placement_id="dev_agent_2")
@@ -264,7 +264,7 @@ def test_assert_bindable_answers_the_binds_refusals_without_writing(
     with a titled session row already on disk. Same refusals, same typed
     error, same canonical target id — asserted without touching the store."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
@@ -372,7 +372,7 @@ def test_open_chat_cli_still_rejects_a_genuinely_unknown_root(
 def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root):
     """The canonical guard left with the mint (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): an old
     hidden copy retires like any instance, and the archive refuses a later bind onto its id."""
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
@@ -384,7 +384,7 @@ def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root
 
 
 def test_retire_refuses_active_run_binding(isolate_agent_runtime_root):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import PersonaInstanceRetireError
 
     store = PersonaInstanceStore()
@@ -432,7 +432,7 @@ def test_retire_excludes_instance_from_snapshot_projection(monkeypatch, isolate_
 def test_retire_cli_happy_path_archives_row(monkeypatch, isolate_agent_runtime_root):
     from argparse import Namespace
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     cfg = _assignment_config()
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", lambda: cfg)

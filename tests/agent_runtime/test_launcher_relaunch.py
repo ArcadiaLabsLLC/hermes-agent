@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.launcher_supervision import LauncherBeat, LauncherState, LauncherWatchdog, policy, relaunch
 from agent_runtime.launcher_supervision.policy import RelaunchReason, Record, SupervisionState
 

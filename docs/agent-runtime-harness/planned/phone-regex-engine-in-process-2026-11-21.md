@@ -195,7 +195,7 @@ void     pfm_free(void *matcher);
 
 **What happens today (read).** The packager builds nothing from source:
 - Flet's Android Pillow and its four library wheels are pinned by URL and sha256 in
-  `agent_runtime/bundle_profiles/phone_wheels.lock.json`.
+  `agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json`.
 - `scripts/bundles/phone_wheels.py` swaps those pins into the pool. `pinned_blocks` also appends every
   pinned name the export lacks.
 - The gate (`scripts/bundle_profile_gate.py`, `distribution_findings`) judges a pinned distribution by

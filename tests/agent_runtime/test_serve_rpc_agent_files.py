@@ -27,7 +27,8 @@ import json
 
 import pytest
 
-from agent_runtime import chat_live_log, media_handles, paths, serve_rpc
+from agent_runtime import chat_live_log, media_handles, serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.call_authorization import (
     CALLER_DEVICE,
     CALLER_PEER,

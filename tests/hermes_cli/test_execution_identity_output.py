@@ -2,7 +2,7 @@
 import json
 from types import SimpleNamespace
 
-from agent_runtime.execution_identity import execution_identity
+from agent_runtime.install_roots import execution_identity
 from hermes_cli.harness_parts.parser.execution_identity import print_execution_identity
 
 

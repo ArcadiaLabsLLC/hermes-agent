@@ -14,10 +14,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import build_identity
-from agent_runtime import build_stamp as build_stamp_module
-from agent_runtime.build_identity import code_tree_for, code_tree_from_index, parse_ls_files_stage_z
-from agent_runtime.build_stamp import (
+from agent_runtime.install_roots import build_identity
+from agent_runtime.install_roots import build_stamp as build_stamp_module
+from agent_runtime.install_roots import code_tree_for, code_tree_from_index, parse_ls_files_stage_z
+from agent_runtime.install_roots.build_stamp import (
     _index_is_head,
     build_stamp,
     prefetch_build_stamp,

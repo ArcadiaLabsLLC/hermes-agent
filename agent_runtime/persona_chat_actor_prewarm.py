@@ -543,7 +543,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
 
     from pathlib import Path
 
-    from . import paths
+    from agent_runtime.install_roots import paths
     from .chat_lane_bundle import chat_lane_bundle
     from .config import load_agent_runtime_config
     from .mission_chat_turn_context import (

@@ -266,7 +266,7 @@ def test_a_qa_namespace_never_pushes_to_a_network_remote(repo, monkeypatch):
     """RT-WORK-QA-NAMESPACE-PUSH-FENCE: a ``stagec-*`` namespace writes through a local origin only.
     Control: the same namespace's write through the fixture's local origin lands. The runner STUBS
     ``push`` (FH-QA-FENCE-TEST-REAL-PUSH): a regressed fence reds here without a network push."""
-    from agent_runtime import namespace
+    from agent_runtime.install_roots import namespace
 
     assert namespace.qa_namespace({"HERMES_NAMESPACE": "stagec-smoke"})
     assert not namespace.qa_namespace({"HERMES_NAMESPACE": "acct-0123456789abcdef"})

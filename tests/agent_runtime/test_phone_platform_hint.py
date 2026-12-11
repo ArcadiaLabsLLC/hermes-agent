@@ -6,14 +6,14 @@ from __future__ import annotations
 
 import dataclasses
 
-from agent_runtime.bundle_profiles.manifest import known_toolset_names, load_profile
-from agent_runtime.bundle_profiles.phone_hint import CAPABILITIES, phone_platform_hint
+from agent_runtime.install_roots import known_toolset_names, load_profile
+from agent_runtime.install_roots import CAPABILITIES, phone_platform_hint
 
 
 def test_the_phone_hint_upstream_serves_is_the_one_derived_from_the_phone_profile(monkeypatch):
     from agent.prompt_builder import PLATFORM_HINTS
     from agent.system_prompt import _default_platform_hint
-    from agent_runtime.bundle_profiles.phone_hint import install_phone_platform_hint
+    from agent_runtime.install_roots import install_phone_platform_hint
 
     monkeypatch.delitem(PLATFORM_HINTS, "phone", raising=False)
     derived = phone_platform_hint(load_profile("bundled-phone"))

@@ -59,7 +59,7 @@ def _refused(rid, exc) -> dict:
 
 
 def _workspace(params: dict) -> str:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.workspace_slots import REASON_WORKSPACE_NOT_FOUND, SlotRefused
 
     workspace_id = params.get("workspace_id")

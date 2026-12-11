@@ -8,7 +8,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.config import AgentRuntimeConfig
 from agent_runtime.models import AgentPersona, AgentRun
 from agent_runtime.serde import to_jsonable

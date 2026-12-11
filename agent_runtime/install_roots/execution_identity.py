@@ -11,5 +11,5 @@ __layer__ = "stores"
 def execution_identity() -> dict[str, str | int]:
     # Two forks may share one store. Versions may change in place; neither fact
     # authorizes dispatch to a different checkout.
-    root = os.path.normcase(str(Path(__file__).resolve().parents[1]))
+    root = os.path.normcase(str(Path(__file__).resolve().parents[2]))
     return {"version": 1, "execution_id": hashlib.sha256(root.encode("utf-8")).hexdigest()}

@@ -511,7 +511,7 @@ def _store_home(execution: Any) -> Path:
     path = session_store_path(getattr(execution.runner, "_session_db", None))
     if path:
         return Path(path).parent.resolve()
-    from agent_runtime.profile_home import get_hermes_head_home
+    from agent_runtime.install_roots import get_hermes_head_home
 
     return Path(get_hermes_head_home()).resolve()
 

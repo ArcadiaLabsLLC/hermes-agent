@@ -30,7 +30,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import chat_goal, paths, serve_rpc
+from agent_runtime import chat_goal, serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime.gateway_identity import ensure_install_identity
 from agent_runtime.live_turns import live_turn

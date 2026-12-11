@@ -434,7 +434,7 @@ def _unplaced_hidden_copy_persona(instance_id: str, persona_id: str) -> str | No
     2026-11-26: "persona instance not found: personainst_profile_base"). A profile the roster does not
     hold (a synthesised one) is not placeable and stays not found."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     named = {persona_id}
     if instance_id.startswith("personainst_"):

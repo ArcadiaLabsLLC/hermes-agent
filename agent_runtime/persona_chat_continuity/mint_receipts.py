@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..conversation_owner import ConversationOwnerError, require_session_owner
 from ..dispatch_session_policy import superseded_session_id
 from ..persona_assignments import PersonaInstanceStore, persona_chat_session_id_for

@@ -92,7 +92,7 @@ def apply_run_context_child_env(env: MutableMapping[str, str]) -> None:
     root = bound_runtime_root()
     if root:
         env[RUNTIME_ROOT_ENV] = root
-    from agent_runtime.profile_home import get_hermes_auth_home_override
+    from agent_runtime.install_roots import get_hermes_auth_home_override
 
     auth_home = get_hermes_auth_home_override()
     if auth_home:

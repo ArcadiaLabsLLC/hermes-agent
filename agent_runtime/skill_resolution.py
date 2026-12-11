@@ -10,7 +10,7 @@ from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 from hermes_constants import get_skills_dir
 from agent_runtime import idle_turn_keeper
 from agent_runtime.parse_cache import DiskTier
-from agent_runtime.profile_home import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
+from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
 from agent_runtime.skill_root_freshness import (
     TurnRootRegistries,
     needs_fresh_walk,

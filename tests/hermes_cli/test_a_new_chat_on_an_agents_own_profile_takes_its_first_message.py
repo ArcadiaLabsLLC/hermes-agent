@@ -103,7 +103,7 @@ def _send(capsys, instance_id: str, root: str) -> dict:
 
 
 def _model_read(instance, root: str) -> dict:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.gateway_identity import ensure_install_identity
     from agent_runtime.operator_session_inspection import inspect_operator_settings
 

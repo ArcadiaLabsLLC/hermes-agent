@@ -127,7 +127,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 

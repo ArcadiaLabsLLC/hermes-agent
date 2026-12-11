@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.build_identity import code_tree_unchanged
+from agent_runtime.install_roots import code_tree_unchanged
 from hermes_cli import _bytecode_sweep as sweep
 from hermes_cli import boot_bootstrap
 from hermes_cli import main as hermes_main
@@ -114,7 +114,7 @@ def test_home_maintenance_keys_on_the_code_tree(repo, tmp_path, monkeypatch, hea
 
     # The boot paths' order (hermes_cli/main.py, gateway/run.py): the fork carry,
     # then upstream's own maintenance call.
-    from agent_runtime.boot_code_identity import carry_install_identity
+    from agent_runtime.install_roots import carry_install_identity
 
     carry_install_identity(root)
     boot_bootstrap.run_boot_bootstrap(root)

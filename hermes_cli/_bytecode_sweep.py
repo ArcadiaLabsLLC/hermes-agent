@@ -190,13 +190,13 @@ def _log_bytecode_sweep_outcome(
 
 def _code_tree_unchanged(recorded: str, fingerprint: str) -> bool:
     """Whether the two ``git:<ref>:<sha>`` fingerprints name commits with one
-    code tree (``agent_runtime.build_identity.code_tree_unchanged``). Asked only
+    code tree (``agent_runtime.install_roots.build_identity.code_tree_unchanged``). Asked only
     after the fingerprint moved; any unanswerable side answers False, which is
     the old sweep."""
 
     try:
         from hermes_cli.main import PROJECT_ROOT
-        from agent_runtime.build_identity import code_tree_unchanged
+        from agent_runtime.install_roots import code_tree_unchanged
 
         previous = recorded.rsplit(":", 1)[-1] if recorded.startswith("git:") else ""
         current = fingerprint.rsplit(":", 1)[-1] if fingerprint.startswith("git:") else ""

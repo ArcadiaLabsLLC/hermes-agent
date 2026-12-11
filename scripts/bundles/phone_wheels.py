@@ -1,6 +1,6 @@
 """The phone wheels ``uv.lock`` cannot hold: pins by URL or repo path and sha256, per target, and their companions.
 
-Fork-owned (row RT-PHONE-PILLOW-ANDROID, owner RULED 2026-11-17). ``agent_runtime/bundle_profiles/
+Fork-owned (row RT-PHONE-PILLOW-ANDROID, owner RULED 2026-11-17). ``agent_runtime/install_roots/bundle_profiles/
 phone_wheels.lock.json`` pins Flet's Android Pillow and the four image-library wheels it links; its
 comment says why they are not in ``uv.lock``. It also pins ripgrep's matcher library,
 ``eternia-project-files-match`` (row RT-PHONE-REGEX-SEARCH-SHIPS-ON-ANDROID): a wheel built here by
@@ -33,7 +33,7 @@ from pathlib import Path
 from scripts.bundle_profile_closure import ROOT, _norm
 from scripts.bundles.requirement_blocks import Block
 
-PHONE_WHEELS = ROOT / "agent_runtime" / "bundle_profiles" / "phone_wheels.lock.json"
+PHONE_WHEELS = ROOT / "agent_runtime" / "install_roots" / "bundle_profiles" / "phone_wheels.lock.json"
 
 
 def load(path: Path = PHONE_WHEELS) -> dict:

@@ -41,7 +41,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import core_cache, paths
+from agent_runtime import core_cache
+from agent_runtime.install_roots import paths
 from tests._downstream import _seams
 from utils import atomic_json_write
 

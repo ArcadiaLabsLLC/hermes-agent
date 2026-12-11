@@ -748,7 +748,7 @@ def test_an_unresolved_sync_conflict_is_a_different_reason_from_a_stale_revision
     forever, which is why it gets its own ``data.reason``.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from utils import atomic_json_write
 
     _seed()
@@ -805,7 +805,7 @@ def test_a_re_add_over_an_unreadable_archive_refuses_typed_and_acks_no_revision_
     live wedge D1 exists to prevent.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     store = _seed()
     for step in range(6):  # each write differs: an equal one is a no-op (RT-OFFICE-NOOP-ACTOR-WRITE)
@@ -837,7 +837,7 @@ def test_an_unknown_workspace_is_refused_and_no_office_is_authored_for_the_typo(
     ``ensure_surface`` and would lazily author a whole office for the typo,
     which no later poll repaints. The existence check runs BEFORE the store."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed()
     reply = _upsert("typo", {"workspace_id": "ws_nope", "actor": _actor_payload(1.0, 1.0)})

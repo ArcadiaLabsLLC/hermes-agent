@@ -4,7 +4,7 @@ first-party module outside the phone bundle's plan refuses to import and every p
 Not a test module (no ``test_`` prefix): the parent runs it as ``python <this file> <plan.json> <out.json>``
 in a fresh interpreter, so no module the test process already imported can stand in for one the phone
 lacks. ``plan.json`` holds ``modules`` (the packager's phone plan) and ``tops`` (the first-party top-level
-names). The install is made the phone's: ``agent_runtime.installed_profile.PHONE_PLATFORMS`` names this
+names). The install is made the phone's: ``agent_runtime.install_roots.installed_profile.PHONE_PLATFORMS`` names this
 platform, so the installed profile is ``bundled-phone`` (its switches, its switched-off modules).
 ``out.json`` gets, per case, its answer or its error, plus every refused spawn and every warning logged.
 """
@@ -63,12 +63,13 @@ class Collect(logging.Handler):
 logging.getLogger().addHandler(Collect())
 logging.getLogger().setLevel(logging.WARNING)
 
-from agent_runtime import bundled_toolsets, installed_profile
+from agent_runtime import bundled_toolsets
+from agent_runtime.install_roots import installed_profile
 
 installed_profile.PHONE_PLATFORMS = frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform})
 
 # The phone ships a switched-off module of a listed package in the sibling tree (``phone_forced/``,
-# agent_runtime/bundle_profiles/forced_tree.py), where tool discovery never looks: here, in one checkout,
+# agent_runtime/install_roots/bundle_profiles/forced_tree.py), where tool discovery never looks: here, in one checkout,
 # discovery imports only what the phone's app/ holds: shipped and not switched off. (Since v0.23.6
 # upstream's discovery imports the fixed ``tools.registry._TOOL_MODULES`` list instead of scanning.)
 from tools import registry as _registry

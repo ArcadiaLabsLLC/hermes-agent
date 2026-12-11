@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.models import PersonaInstance
 from agent_runtime.office_store import OfficeStore

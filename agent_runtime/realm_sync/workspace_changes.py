@@ -27,7 +27,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..models import Realm, Workspace
 from ..serde import read_json
 from ..store import RealmStore, WorkspaceStore

@@ -9,7 +9,7 @@ from typing import Optional
 
 from agent_runtime.cli_format import emit_json
 from agent_runtime.clock import parse_iso
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 
 from .detect import (
     DEFAULT_USAGE_TIMEOUT,

@@ -94,7 +94,7 @@ def test_05_mint_different_keys_create_different_roots(isolate_agent_runtime_roo
 def _mint_receipt_path(key):
     import hashlib
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return paths.persona_chat_mint_receipt_path(hashlib.sha256(key.encode("utf-8")).hexdigest())
 
@@ -567,7 +567,7 @@ def test_the_clarify_token_never_appears_in_a_filename(isolate_agent_runtime_roo
 
     import hashlib
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     store = PersonaChatClarifyTicketStore()
     token = _clarify_ticket(store)
@@ -1216,7 +1216,7 @@ def test_mint_refuses_a_retired_target_before_its_first_durable_write(
     titled thread in Mission Control for a dispatch that could never be served.
     The refusal is decidable from the store before any of it, so it is."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import RetiredPersonaInstanceError
     from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
 

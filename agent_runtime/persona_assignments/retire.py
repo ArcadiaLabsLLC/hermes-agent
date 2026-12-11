@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Iterator
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_instance_changes import instance_listing_changed
 from agent_runtime.persona_assignments.errors import PersonaInstanceRetireError

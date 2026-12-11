@@ -44,7 +44,8 @@ from __future__ import annotations
 import hashlib
 import json
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.map_sync import MapStore
 from tests.agent_runtime.test_serve_rpc_office import (
     SHUTDOWN,

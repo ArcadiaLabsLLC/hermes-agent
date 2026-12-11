@@ -19,7 +19,7 @@ def _managed_local_netloc() -> str:
     ts, cached = _managed_local_cache
     if now - ts < _MANAGED_LOCAL_STATE_TTL_S:
         return cached
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
     if not runs_here("hermes_cli.local_runtime"):
         return ""

@@ -10,7 +10,7 @@
 #   config             -> existing keys of hermes_cli.config_defaults.DEFAULT_CONFIG
 #   environment        -> variables an existing dependency already honours
 #   refused_routes     -> upstream dashboard routes, refused caller-side by
-#                         agent_runtime.bundle_profiles.route_gate
+#                         agent_runtime.install_roots.bundle_profiles.route_gate
 # "Present but off" (shell family) means the code ships and the bundled serve's
 # chat request subtracts `toolsets.disabled` whatever the shared config.yaml says
 # (agent_runtime/bundled_toolsets.py); a single agent opts back in only through the
@@ -55,7 +55,7 @@ config:
   # Piper: never fetch a voice by name; the Launcher downloads voice files.
   tts.piper.download_voices: false
   # The Launcher is the one model downloader: the dashboard's model download routes refuse and the
-  # serve loop sets HF_HUB_OFFLINE (agent_runtime/bundle_profiles/model_downloads.py).
+  # serve loop sets HF_HUB_OFFLINE (agent_runtime/install_roots/bundle_profiles/model_downloads.py).
   local_models.downloads: false
   # Execution backends: only `local` may be created (Docker, SSH, Modal,
   # Daytona, Singularity, Vercel and plugin backends are refused).
@@ -131,8 +131,8 @@ packaging:
     # resolver and the CLI are roots, not only whatever hermes_cli.main happens to import today.
     - hermes_cli._namespace_bootstrap
     - hermes_cli.namespace_cmd
-    - agent_runtime.namespace
-    - agent_runtime.namespace_admin
+    - agent_runtime.install_roots.namespace
+    - agent_runtime.install_roots.namespace_admin
     # The store epoch (RT-STORE-EPOCH): the bootstrap and `probe` load its FILE without importing the
     # agent_runtime package, so no import edge from them reaches it — it is a root by name.
     - agent_runtime.store_epoch
@@ -212,7 +212,7 @@ packaging:
     - agent_runtime.doctor_extensions
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
-    - agent_runtime.namespace_seed
+    - agent_runtime.install_roots.namespace_seed
     # Realm sync's pure-Python git (dulwich) is the phone's backend only: this profile sets no
     # realm_sync.git_backend, so it runs the git program (agent_runtime/realm_sync/git.py::sync_git_backend,
     # the one owner of "which backend"); dulwich (extra realm-sync-pure) never ships on desktop.

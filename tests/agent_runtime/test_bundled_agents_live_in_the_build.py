@@ -13,7 +13,8 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.bundled_agents import catalog, sync_shipped_agents
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona

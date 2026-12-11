@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from collections.abc import Iterator
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .config import ensure_persisted_personas, load_agent_runtime_config
 from .models import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from .config.schema import AgentRuntimeConfig

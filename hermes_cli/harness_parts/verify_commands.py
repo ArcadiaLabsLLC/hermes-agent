@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone, UTC
 from pathlib import Path
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.cli_format import emit_json
 from agent_runtime.host_tools import git_command
 from agent_runtime.config import load_agent_runtime_config

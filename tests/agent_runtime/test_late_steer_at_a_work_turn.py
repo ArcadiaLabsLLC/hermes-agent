@@ -36,7 +36,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_root_send_runner, paths
+from agent_runtime import chat_root_send_runner
+from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY, normalize_chat_message
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.mission_chat_workdir import RUN_WORKDIR_ARG

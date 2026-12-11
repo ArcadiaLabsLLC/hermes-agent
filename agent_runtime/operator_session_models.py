@@ -5,7 +5,8 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from . import chat_session_scope, paths
+from . import chat_session_scope
+from agent_runtime.install_roots import paths
 from .chat_turn_reservations import unsettled_chat_receipts
 from .config import load_agent_runtime_config
 from .conversation_owner import require_session_owner

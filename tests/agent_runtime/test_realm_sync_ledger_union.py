@@ -29,7 +29,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.skill_resolution import _content_hash_cache_clear
-from agent_runtime import paths as runtime_paths
+from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import store as store_module
 from agent_runtime.realm_sync import (
     merge_deleted_workspace_ledgers,
@@ -45,7 +45,7 @@ from agent_runtime.store import (
     skill_tombstoned,
 )
 from tests._downstream._seams import active_workspace_lifts
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 
 T0 = datetime(2026, 8, 31, 12, 0, 0, tzinfo=UTC)
 

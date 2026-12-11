@@ -15,7 +15,7 @@ from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.errors import NotFound, WorkspaceDeleteBlocked
 from agent_runtime.realm_sync import sync_artifacts_for_workspace_agent
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.scope_activation import activate_workspace, workspace_row as _scope_workspace_row
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (

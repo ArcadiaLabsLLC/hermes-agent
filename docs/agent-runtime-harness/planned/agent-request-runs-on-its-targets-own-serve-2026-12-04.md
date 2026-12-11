@@ -53,7 +53,7 @@ request"). Never "helper" or "worker" for either.
 - **The address already exists.** `agent_runtime/address.py` is the one typed address
   (`machine:<id>/namespace:<id>/persona-instance:<id>/chat:<id>/turn:<id>`); `here()` gives this process's
   `machine:/namespace:` prefix; every turn record prints `turn_address`. The machine id is per PC
-  (`agent_runtime/machine_identity.py`); the namespace is the data root (`hermes_cli/_namespace_bootstrap.py`);
+  (`agent_runtime/install_roots/machine_identity.py`); the namespace is the data root (`hermes_cli/_namespace_bootstrap.py`);
   the gateway `install_id` is an attribute of a namespace (`agent_runtime/gateway_identity.py`, naming map §
   "The qualified names"), and it is re-minted by a reseed.
 - **A peer edge already knows its far machine and namespace.** `PeerRecord.machine_id`

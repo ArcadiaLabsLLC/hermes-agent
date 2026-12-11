@@ -69,7 +69,7 @@ def phone_app(tmp_path, monkeypatch):
 
 
 def _phone_home(app: Path, monkeypatch) -> Path:
-    from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+    from agent_runtime.install_roots import apply_to_config, load_profile
     from hermes_cli import inventory
     from hermes_yaml import safe_dump
 

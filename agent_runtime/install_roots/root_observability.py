@@ -60,7 +60,7 @@ def attach_root_observability(
         return payload
     if "resolution" not in payload:
         try:
-            from .resolution import resolution_payload
+            from agent_runtime.resolution import resolution_payload
 
             payload["resolution"] = resolution_payload(resolution)
         except Exception as exc:  # accounted, never raised
@@ -70,7 +70,7 @@ def attach_root_observability(
             }
     if chat_scope and "chat_scope" not in payload:
         try:
-            from .chat_session_scope import resolve_process_chat_scope
+            from agent_runtime.chat_session_scope import resolve_process_chat_scope
 
             # The PROCESS frame of reference. A per-conversation stamp
             # would be a different fact, and lanes that own one (e.g.
@@ -112,7 +112,7 @@ def attach_characters_home(payload: dict[str, Any]) -> dict[str, Any]:
     """Additively stamp ``home``: the Hermes home and the character library a charsheet verb read.
 
     The charsheet family answers from the install-wide library under the HERMES home
-    (``agent_runtime.profile_home.get_shared_characters_dir``), not from the store root, so
+    (``agent_runtime.install_roots.profile_home.get_shared_characters_dir``), not from the store root, so
     ``resolution`` would name the wrong root for it; an empty ``characters`` list from a wrong
     home is the same well-formed empty answer this module exists to expose. Same rules as
     :func:`attach_root_observability`: never overwrites, never raises, never creates the

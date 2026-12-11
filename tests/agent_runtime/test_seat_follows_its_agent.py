@@ -19,7 +19,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.chat_session_scope import resolve_process_chat_scope
 from agent_runtime.gateway_identity import ensure_install_identity
 from agent_runtime.instance_history import list_instance_conversations

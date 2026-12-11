@@ -18,7 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import instance_catalog, paths, profile_home, yaml_io
+from agent_runtime import instance_catalog, yaml_io
+from agent_runtime.install_roots import paths, profile_home
 from agent_runtime.bundled_agents import reference_record, shipped_agent
 from agent_runtime.bundled_agents.realm import REFERENCE_BODY
 from agent_runtime.config import ensure_persisted_personas

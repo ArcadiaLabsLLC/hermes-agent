@@ -183,7 +183,7 @@ def _runtime_state_fingerprint() -> tuple | None:
     Returns None when the runtime root cannot be resolved — callers must
     treat None as "never cache"."""
     try:
-        from agent_runtime import paths as _paths
+        from agent_runtime.install_roots import paths as _paths
 
         root = _paths.store_root()
     except Exception:
@@ -538,7 +538,7 @@ def install_harness_skills_at_boot() -> str:
     """
 
     from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
     from agent_runtime.skill_install import (
         HARNESS_SKILLS,
         install_harness_skills,

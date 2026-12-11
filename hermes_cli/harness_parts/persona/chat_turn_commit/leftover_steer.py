@@ -145,7 +145,7 @@ def _steer_sender(session_id: str, ids: list[str]) -> dict | None:
     ``None`` when no record names one: a steer accepted before 2026-11-12, or one sent with no serve request.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.mission_chat_steer import accepted_steer_origin
 
     for steer_id in ids[:1]:
@@ -255,7 +255,8 @@ def _requeue_from_ledger(
 ) -> list[str]:
     """Take the root's ledger and queue what is owed, each as ``send_args`` with the steer's text."""
 
-    from agent_runtime import chat_root_send_queue, paths
+    from agent_runtime import chat_root_send_queue
+    from agent_runtime.install_roots import paths
     from agent_runtime.mission_chat_steer import take_accepted_steers
 
     from ..chat_history_writes import _persona_chat_existing_turn
@@ -295,7 +296,7 @@ def requeue_dead_turn_steers() -> list[str]:
     opened keeps its ledger for the next settle. Fail-open per root, like the orphan sweep.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.chat_heads import resolve_conversation_chat_scope
     from agent_runtime.mission_chat_steer import roots_owing_steers
     from agent_runtime.persona_chat_continuity import persona_chat_root_lease

@@ -35,11 +35,11 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/machine_roots.py|_walk|isinstance|value"
+   "site": "agent_runtime/install_roots/machine_roots.py|_walk|isinstance|value"
   },
   {
    "arms": 3,
-   "site": "agent_runtime/machine_roots.py|contains_path_tokens|isinstance|value"
+   "site": "agent_runtime/install_roots/machine_roots.py|contains_path_tokens|isinstance|value"
   },
   {
    "arms": 3,

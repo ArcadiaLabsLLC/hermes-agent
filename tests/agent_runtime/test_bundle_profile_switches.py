@@ -31,7 +31,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+from agent_runtime.install_roots import apply_to_config, load_profile
 
 PROFILE = "bundled-desktop"
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -160,7 +160,8 @@ def test_piper_never_downloads_a_voice_by_name(monkeypatch, tmp_path):
 
 
 def test_checkout_bound_features_never_consult_git(monkeypatch):
-    from agent_runtime import build_stamp, dirty_state
+    from agent_runtime import dirty_state
+    from agent_runtime.install_roots import build_stamp
 
     git_calls: list = []
 

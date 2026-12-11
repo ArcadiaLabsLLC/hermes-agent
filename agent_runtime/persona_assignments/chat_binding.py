@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.agent_create_phases import timed_create_subphase
 from agent_runtime.models import PersonaInstance
 from agent_runtime.config.roster import ensure_persisted_personas

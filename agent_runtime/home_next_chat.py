@@ -63,7 +63,7 @@ def _scope(params: dict) -> str:
 
 
 def _record_path(scope: str) -> Path:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return Path(paths.store_root()) / READY_DIR / f"{scope}.json"
 

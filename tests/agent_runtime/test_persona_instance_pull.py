@@ -22,7 +22,7 @@ import json
 import pytest
 from agent_runtime import yaml_io
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.character_assignment import (
     CharacterAssignmentChange,
     CharacterAssignmentReason,
@@ -905,7 +905,7 @@ def test_the_projection_publishes_the_workspace_key_and_an_s1_reader_hashes_it_u
     import hashlib
     import json
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_instance_sync import project_persona_instances
     from agent_runtime.persona_instance_sync.contract import PERSONA_INSTANCE_ALLOWED_KEYS
 

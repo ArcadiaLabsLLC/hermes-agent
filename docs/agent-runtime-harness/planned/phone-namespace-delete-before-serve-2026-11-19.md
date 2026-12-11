@@ -1,8 +1,8 @@
 # Planned — a phone's account data, in namespaces like the desktop's, deleted before the embedded serve starts — 2026-11-19
 
 **Owner domain:** the embedded entry (`hermes_cli/harness_parts/serve/in_memory.py`), the namespace verbs
-(`agent_runtime/namespace_admin.py`) and their bootstrap (`hermes_cli/_namespace_bootstrap.py`), the bundled phone
-profile (`agent_runtime/bundle_profiles/bundled-phone.yaml`). Parent plan: Eternia
+(`agent_runtime/install_roots/namespace_admin.py`) and their bootstrap (`hermes_cli/_namespace_bootstrap.py`), the bundled phone
+profile (`agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml`). Parent plan: Eternia
 `EterniaLauncher/docs/embedded_hermes/subsystems/IN_PROCESS_WIRE_2026-11-15.md` §4.1 (removal) and §4.7 question 2
 (RULED 2026-11-16: A, "yes namespaces like the desktop").
 **Row:** `RT-PHONE-NAMESPACE-DELETE-BEFORE-SERVE` (group `phone-harness`, Eternia's `TASK-PHONE-HARNESS`). Its close
@@ -73,7 +73,7 @@ The host's order at start: `delete_namespace` for every recorded removal → `co
 
 ### S4 — packaging
 
-The phone bundle must hold `agent_runtime.namespace_admin` (and `hermes_cli._namespace_bootstrap`, `store_epoch`,
+The phone bundle must hold `agent_runtime.install_roots.namespace_admin` (and `hermes_cli._namespace_bootstrap`, `store_epoch`,
 `file_locks`). `in_memory.py` importing `delete_namespace`'s module lazily keeps it in the closure walk; a test reads
 the phone profile's closure (`scripts/bundle_profile_closure.py::profile_walk`) and asserts `namespace_admin` is kept
 and neither switched-off module is reached unguarded.

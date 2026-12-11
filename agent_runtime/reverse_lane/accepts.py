@@ -34,7 +34,7 @@ from typing import Any
 
 from ..clock import now_iso
 from ..hello_address import clean_machine_id
-from ..paths import gateway_dir
+from agent_runtime.install_roots import gateway_dir
 from ..store_file_io import read_json_object as _read_json
 from ..store_file_io import store_lock as _file_lock
 from ..store_file_io import write_secure_json as _write_secure

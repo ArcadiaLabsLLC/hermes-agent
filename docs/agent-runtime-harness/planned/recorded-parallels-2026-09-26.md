@@ -19,7 +19,7 @@ call. **CARRY**: cannot be adopted; the reason and the retiring event are named.
 
 | # | upstream symbol (`upstream/main`) | fork parallel | what it changes | del | verb |
 |---|---|---|---|---|---|
-| 1 | `hermes_cli/auth.py:482` `_auth_file_path` | same file, +18/-1, reads `agent_runtime.profile_home.get_hermes_auth_home` | auth store resolves to the HEAD's home while `HERMES_HOME` is the persona profile | 1 | PR-A |
+| 1 | `hermes_cli/auth.py:482` `_auth_file_path` | same file, +18/-1, reads `agent_runtime.install_roots.profile_home.get_hermes_auth_home` | auth store resolves to the HEAD's home while `HERMES_HOME` is the persona profile | 1 | PR-A |
 | 2 | `tools/async_delegation.py:97` `_db_path` | same file, +15/-1, reads `profile_home.get_hermes_background_work_home` | delegation `state.db` resolves to the operator-visible home | 1 | PR-A |
 | 3 | `agent/skill_utils.py:418` `get_all_skills_dirs`, `:22` `EXCLUDED_SKILL_DIRS`, `:603` `normalize_skill_lookup_name` | same file, +9/-4, `profile_home.get_shared_skills_dir` | one writable shared root after the home dir; two excluded dir names; lookup walks all dirs, posix-spelled | 4 | PR-C |
 | 4 | `agent/session_persistence.py:190` `_db_flush_row` | same file +5/-2; `agent_runtime/native_persistence.py` (24 lines) | persona chat-root rows projected before flush (`msg_idx` added to the signature) | 2 | PR-B |

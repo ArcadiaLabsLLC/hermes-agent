@@ -13,7 +13,7 @@ and either
 
 * its project directory sits in the operator's PRIMARY Launcher checkout — the
   checkout bound to the ``eternia_launcher`` machine root
-  (``agent_runtime.machine_roots``; never a hardcoded path; an unbound root leaves
+  (``agent_runtime.install_roots.machine_roots``; never a hardcoded path; an unbound root leaves
   only the second test), or
 * the build's mode output directory (``build/windows/<arch>/runner/<Mode>``,
   ``build/linux/<arch>/<mode>/bundle``, ``build/macos/Build/Products/<Mode>``) holds
@@ -56,7 +56,7 @@ def primary_launcher_root() -> Path | None:
     """The operator's primary Launcher checkout, from the machine-root registry."""
 
     try:
-        from agent_runtime.machine_roots import load_machine_roots
+        from agent_runtime.install_roots import load_machine_roots
 
         return load_machine_roots().get(LAUNCHER_ROOT_NAME)
     except Exception:

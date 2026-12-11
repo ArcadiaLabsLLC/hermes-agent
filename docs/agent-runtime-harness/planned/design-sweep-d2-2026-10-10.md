@@ -541,7 +541,7 @@ One exposure, shared with the operator lane: a profile `config.yaml` with `plugi
 [eternia-harness]` removes both doors. Decision 5 turns that into a refusal.
 
 **2. The worker does NOT reliably see the serve's store root — so the worker never reads the
-permission store.** `agent_runtime/paths.py::store_root` → `resolution.py::resolve_runtime`:
+permission store.** `agent_runtime/install_roots/paths.py::store_root` → `resolution.py::resolve_runtime`:
 `HERMES_AGENT_RUNTIME_ROOT` env wins, else `<HERMES_HOME>/config.yaml agent_runtime.store_root`,
 else `<platform default home>/agent-runtime`. The worker's env is `tools/environments/local.py::
 served_profile_child_env(target_home=<profile home>)`: `os.environ.copy()` (so an env pin IS
@@ -964,7 +964,7 @@ merged, baseline-keyed, sidecar on hold, no revert arm".
 - new `agent_runtime/realm_sync/document_family.py`; `agent_runtime/level_sync.py`,
   `agent_runtime/map_sync.py` shrunk to descriptors + re-exports (MOVE).
 - `agent_runtime/realm_sync/families.py`, `publish_scans.py`, `pull.py`, `status.py`,
-  `publish.py` — the prefab seam entries (CHANGE); `agent_runtime/paths.py` two path helpers.
+  `publish.py` — the prefab seam entries (CHANGE); `agent_runtime/install_roots/paths.py` two path helpers.
 - `agent_runtime/prefab_store.py` — `prefab_document_hash` if the canonical hash differs from
   `stored_prefab_sha256` (maps distinguish the two; keep the distinction).
 - Launcher: binds `UserPrefabStore` to `runtime.prefab.*` (prerequisite row); then reads

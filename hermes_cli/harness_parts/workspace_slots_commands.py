@@ -42,7 +42,7 @@ def _pairs(values, name: str) -> dict[str, str]:
 def _emit_workspace_slot_verb(args, kind: str, action) -> int:
     """Run one slot verb; its success envelope states which runtime root answered, because a
     slot document read from a wrong root is an empty document, not a refusal (D3.17)."""
-    from agent_runtime.root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
     from agent_runtime.workspace_slot_env import SlotEnvRefused
     from agent_runtime.workspace_slots import SlotRefused
 

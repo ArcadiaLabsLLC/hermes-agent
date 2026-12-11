@@ -5,7 +5,8 @@ import os
 import subprocess
 import sys
 
-from agent_runtime import paths, skill_lends
+from agent_runtime import skill_lends
+from agent_runtime.install_roots import paths
 
 
 def test_lend_union_revoke_difference_and_sweep_of_dead_children():

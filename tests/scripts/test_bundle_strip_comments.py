@@ -41,7 +41,7 @@ def test_a_file_the_tokenizer_cannot_read_ships_unchanged():
 
 
 def test_the_phone_profile_strips_and_the_desktop_profile_does_not(tmp_path: Path):
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_package import _comment_free_copy
 
     assert load_profile("bundled-phone").packaging_strip_comments is True
@@ -111,7 +111,7 @@ def test_function_docstrings_empty_line_for_line_and_module_and_class_docstrings
 
 def test_the_phone_profile_empties_function_docstrings_and_the_desktop_profile_does_not(tmp_path: Path):
     """Killing mutation: the packager's copy ignores ``function_docstrings`` -> red."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_package import _comment_free_copy
 
     assert load_profile("bundled-phone").packaging_strip_function_docstrings is True
@@ -145,7 +145,7 @@ def test_class_and_module_docstrings_empty_line_for_line_when_asked():
 
 def test_the_phone_profile_empties_class_and_module_docstrings_and_the_desktop_profile_does_not(tmp_path: Path):
     """Killing mutation: the packager's copy ignores ``class_and_module_docstrings`` -> red."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_package import _comment_free_copy
 
     assert load_profile("bundled-phone").packaging_strip_class_and_module_docstrings is True

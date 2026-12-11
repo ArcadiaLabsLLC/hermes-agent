@@ -454,7 +454,7 @@ def _reconcile_session_cwd_from_terminal(session: dict | None) -> bool:
         return False
     if not _session_is_local_backend(session):
         return False
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
     if not runs_here("tools.terminal_tool"):
         return False
     try:
@@ -512,7 +512,7 @@ def _register_session_cwd(session: dict | None) -> None:
     hints = getattr(agent, "_subdirectory_hints", None) if session.get("cwd") else None
     if hints is not None and hasattr(hints, "rebind_working_dir"):
         hints.rebind_working_dir(str(session.get("cwd")))
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
     if not runs_here("tools.terminal_tool"):
         return

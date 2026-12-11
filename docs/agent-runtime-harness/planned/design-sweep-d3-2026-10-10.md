@@ -823,8 +823,8 @@ and `test_update_lock_windows_live.py` (12 each), `test_update_lock.py`,
 `test_update_flat_install_state_gitignore.py`, `tests/pm/test_no_lazy_deps.py` and six more
 with one or two calls. Most of those build a scratch repo; "most" is what the zero-byte lock
 argues with. `GIT_OPTIONAL_LOCKS=0` makes git skip the opportunistic refresh — the fork
-already sets it for its own git children (`agent_runtime/build_identity.py`,
-`agent_runtime/build_stamp.py`, `hermes_cli/source_check.py`); nothing sets it for the test
+already sets it for its own git children (`agent_runtime/install_roots/build_identity.py`,
+`agent_runtime/install_roots/build_stamp.py`, `hermes_cli/source_check.py`); nothing sets it for the test
 process tree. A whole-tree run to NAME the one test is not needed to remove the mechanism;
 the name is still worth having, so stage 3 records it from the gate that already runs.
 

@@ -1,4 +1,4 @@
-"""``agent_runtime.build_stamp`` — the runtime's answer to "which code am I?".
+"""``agent_runtime.install_roots.build_stamp`` — the runtime's answer to "which code am I?".
 
 The property under test throughout: an UNRESOLVABLE stamp must be typed and
 empty, never fabricated. A ``dirty: false`` invented because git was missing
@@ -14,9 +14,9 @@ import time
 
 import pytest
 
-from agent_runtime import build_stamp as build_stamp_module
-from agent_runtime.build_identity import CodeTree, code_tree_for, code_tree_rule
-from agent_runtime.build_stamp import (
+from agent_runtime.install_roots import build_stamp as build_stamp_module
+from agent_runtime.install_roots import CodeTree, code_tree_for, code_tree_rule
+from agent_runtime.install_roots import (
     SOURCE_BUILD_SHA_FILE,
     SOURCE_GIT,
     SOURCE_UNKNOWN,
@@ -454,7 +454,7 @@ def test_a_bundle_reports_its_baked_commit_and_nulls_what_it_does_not_stamp(
 
     import hashlib
 
-    from agent_runtime.build_stamp import baked_build_stamp
+    from agent_runtime.install_roots import baked_build_stamp
 
     (tmp_path / ".hermes_build_sha").write_bytes(b"b" * 40 + b"\n")
     monkeypatch.setattr(build_stamp_module, "_fallback_repo_root", lambda: tmp_path)
@@ -476,7 +476,7 @@ def test_a_bundle_reports_its_baked_commit_and_nulls_what_it_does_not_stamp(
 
 
 def test_an_unreadable_lock_is_typed_and_never_raises(tmp_path, monkeypatch):
-    from agent_runtime.build_identity import uv_lock_digest_for
+    from agent_runtime.install_roots import uv_lock_digest_for
 
     assert uv_lock_digest_for(None).sha256 is None
     assert uv_lock_digest_for(None).reason == "no_root"

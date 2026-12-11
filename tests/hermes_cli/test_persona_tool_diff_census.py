@@ -19,7 +19,7 @@ LENS_TOOL = "eternia_lens_tool_diff_probe"
 
 @pytest.fixture(autouse=True)
 def hermetic_runtime_root(tmp_path, monkeypatch):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))

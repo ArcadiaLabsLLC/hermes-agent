@@ -63,7 +63,7 @@ def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
     if not target.named:
         yield None
         return
-    from . import paths
+    from agent_runtime.install_roots import paths
     from .profile_context import active_profile_name, persona_profile_context, resolve_persona_profile
 
     persona = _persona_for(target)

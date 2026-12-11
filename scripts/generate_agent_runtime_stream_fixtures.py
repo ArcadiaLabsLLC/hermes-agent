@@ -345,7 +345,7 @@ def _fixture_persona_instance():
     be perturbing something the running-work golden never carried.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.models import PersonaInstance, WorkerSessionState
 
     return PersonaInstance(
@@ -546,7 +546,7 @@ def _seed_running_work_owner() -> None:
     # carrying it is the point: owner attribution is independent of whether the
     # runtime could prove the process is alive.
     from agent_runtime._upstream_doors import session_db_execute_write
-    from agent_runtime.profile_home import get_hermes_background_work_home
+    from agent_runtime.install_roots import get_hermes_background_work_home
     from persistence_assembly import open_persistence, profile_scope
 
     # The delegation ledger's store (``agent.subagents.background``'s ledger scope), opened by public name.
@@ -609,7 +609,7 @@ def _seed_fixture_qa_channel() -> None:
     bytes do not move for a reason unrelated to it.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.models import PersonaInstance, WorkerSessionState
     from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
     from agent_runtime.store import AgentStore
@@ -704,7 +704,7 @@ def _build_agent_create_frames() -> tuple[dict, dict]:
     3. **``HERMES_HEAD_HOME`` is asserted present, not assumed.**
        ``open_chat`` puts ``chat_head_home`` on the ``persona_instance.chat_opened``
        payload only when the head home is AUTHORITATIVE, and
-       ``agent_runtime.profile_home.hermes_head_home_is_authoritative`` reads that off an
+       ``agent_runtime.install_roots.profile_home.hermes_head_home_is_authoritative`` reads that off an
        explicit ``HERMES_HEAD_HOME`` env value or a context-recorded outermost
        home — an ambient resolution is deliberately NOT authoritative. So the
        emitted frame's KEY SET depends on the caller's environment: ``main``
@@ -720,7 +720,8 @@ def _build_agent_create_frames() -> tuple[dict, dict]:
     pins their offsets and stamps.
     """
 
-    from agent_runtime import paths, persona_assignments
+    from agent_runtime import persona_assignments
+    from agent_runtime.install_roots import paths
     from agent_runtime.agent_create import perform_agent_create
     from agent_runtime.events import EventLog
     from agent_runtime.parity import events_position

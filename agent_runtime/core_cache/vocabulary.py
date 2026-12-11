@@ -13,7 +13,7 @@ from types import MappingProxyType
 from typing import Mapping
 
 from agent_runtime.dispatch_delivery.vocabulary import DRAIN_STATE_FILENAME
-from agent_runtime.paths import (
+from agent_runtime.install_roots import (
     CHAT_TURN_RESERVATIONS_DIRNAME,
     CHAT_TURN_SETTLES_DIRNAME,
     COURSES_DIRNAME,
@@ -329,7 +329,7 @@ MAX_SKILL_ENTRIES_PER_ROOT = 20_000
 #: RESIDUAL, stated rather than discovered later. FIVE names below are still
 #: literals because no writer module owns them as a constant: ``locks`` and
 #: ``snapshot.json`` are spelled inline inside their own path helpers in
-#: ``agent_runtime.paths``, and the ``read_model.db`` trio was a CONFIGURABLE
+#: ``agent_runtime.install_roots.paths``, and the ``read_model.db`` trio was a CONFIGURABLE
 #: default (``runtime_config``'s ``read_model.db_filename``) — an install that
 #: renamed it re-opened exactly the hole this comment block is about, one config
 #: key away. Both are the same class as the drain defect and neither is fixed
@@ -351,7 +351,7 @@ MAX_SKILL_ENTRIES_PER_ROOT = 20_000
 #: miscounts invites the reader to conclude a name has already been dealt with.)
 #:
 #: MC-8's ``deleted_archive`` addition did NOT extend that residual: it was the
-#: same class — a name spelled inline in ``agent_runtime.paths`` — and was
+#: same class — a name spelled inline in ``agent_runtime.install_roots.paths`` — and was
 #: promoted to ``paths.DELETED_ARCHIVE_DIRNAME`` and imported, rather than
 #: re-typed here. That is the precedent for the two that remain; they were left
 #: deliberately (out of MC-8's ruled scope), not overlooked.

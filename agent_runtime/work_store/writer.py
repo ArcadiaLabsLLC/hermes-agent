@@ -46,7 +46,7 @@ from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from . import receipts
 from .board import Board, board_rows, ids_in_brain, notes
 from .checked_out import advance
@@ -406,7 +406,7 @@ class Writer:
         self._must(["sparse-checkout", "set", "--no-cone", f"/{self.brain_root}/"], Reason.WORKTREE_FAILED,
                    repo=self.worktree)
         if self.board.local and self.board.is_default:
-            from ..brain_paths import changed
+            from agent_runtime.install_roots import changed
 
             changed("local_work_brain_created")
 
@@ -454,7 +454,7 @@ class Writer:
         Checked before any commit, against the push URL git would use (``pushurl`` included); the
         Launcher binds a QA namespace to a scratch clone whose ``origin`` is a local path.
         """
-        from ..namespace import qa_blocked_push_url
+        from agent_runtime.install_roots import qa_blocked_push_url
 
         if self.board.local:
             return

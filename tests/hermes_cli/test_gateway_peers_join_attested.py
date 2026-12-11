@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone, UTC
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
 
 

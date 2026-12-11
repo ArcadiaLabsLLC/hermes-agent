@@ -139,7 +139,7 @@ def test_markers_are_evaluated_for_the_profiles_target(tmp_path):
 
 
 def test_the_phone_profile_names_only_known_targets():
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import TARGETS
 
     targets = load_profile("bundled-phone").packaging_targets
@@ -246,7 +246,7 @@ def test_a_spawn_in_a_function_the_phone_entry_rebinds_is_answered_at_run_time(t
     bound for it. Answered: a rebound function, a static method, the outer def of a nested spawner.
     Not answered: a plain function. A row naming a missing function fails the probe (never a skip);
     a profile that ships a provider SDK (desktop) has nothing answered."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_gate import spawn_seams
 
     path = tmp_path / "spawny.py"
@@ -284,7 +284,7 @@ def test_a_kept_module_the_phone_cannot_import_is_a_finding_and_the_probe_goes_o
     """FH-PHONE-GATE-UNIMPORTABLE-KEPT-MODULE-IS-A-FINDING: a kept module that imports a switched-off
     module at module level is refused (``closure``, naming the module and the error) instead of
     crashing the probe, and every other module's sites are still judged."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_gate import spawn_seams
 
     for name, text in (("spawny", _SPAWNY), ("brokeny", _BROKENY), ("spawny_table", _SPAWNY_TABLE)):
@@ -333,7 +333,7 @@ def test_the_phones_kept_pty_and_psutil_import_sites_are_guarded_or_answered():
     Positive control: the same gate refuses an unguarded pty import (the test above)."""
     from pathlib import Path
 
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import _imports, stand_in_answered
 
     root = Path(__file__).resolve().parents[2]

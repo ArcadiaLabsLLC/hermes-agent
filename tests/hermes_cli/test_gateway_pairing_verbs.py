@@ -22,7 +22,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
 
 
@@ -197,7 +197,7 @@ def test_pair_mints_the_identity_and_the_certificate_it_has_to_name(capsys):
     fingerprint would print a payload with a hole where the trust decision
     goes."""
 
-    from agent_runtime.paths import install_record_path
+    from agent_runtime.install_roots import install_record_path
     from agent_runtime.gateway_tls import certificate_path, read_certificate
 
     assert not certificate_path(paths.store_root()).exists()

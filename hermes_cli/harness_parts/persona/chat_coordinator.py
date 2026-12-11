@@ -9,7 +9,7 @@ from __future__ import annotations
 from agent_runtime.operator_message import normalize_operator_message
 
 from dataclasses import asdict
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.cli_format import emit_json
 from agent_runtime.coordinator_permissions import CoordinatorPermissionScope, review_coordinator_budget
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer

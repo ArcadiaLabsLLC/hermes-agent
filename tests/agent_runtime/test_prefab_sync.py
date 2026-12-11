@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.prefab_store import (
     PrefabStore,
     apply_prefab_pull,

@@ -31,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..serde import write_json_atomic
 from .executor import Assignment, Brief, GoalMode
 from .grammar import RowRef

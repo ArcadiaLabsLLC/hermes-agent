@@ -18,7 +18,7 @@ from agent_runtime.persona_assignments import (
     safe_assignment_text,
     safe_assignment_token,
 )
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.store import AgentStore
 from hermes_cli.fork_install import list_flag_or_absent
 from .chat_coordinator import (

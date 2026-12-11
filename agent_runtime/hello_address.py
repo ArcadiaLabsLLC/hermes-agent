@@ -20,7 +20,7 @@ the machine id first, then the namespace, and only then the install and the proo
 
 No legacy (owner 2026-11-23: "don't develop for legacy stuff"): a row minted before this has no machine id
 and is refused; the device re-pairs through the account. The machine id's one owner stays
-``agent_runtime.machine_identity``; this module only reads it and checks shapes.
+``agent_runtime.install_roots.machine_identity``; this module only reads it and checks shapes.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ _ID_LIMIT = 128
 def clean_machine_id(value: Any) -> str | None:
     """*value* when it has hermes' own mint shape (``machine_identity.MACHINE_ID_PREFIX``), else ``None``."""
 
-    from .machine_identity import MACHINE_ID_PREFIX
+    from agent_runtime.install_roots import MACHINE_ID_PREFIX
 
     text = value.strip() if isinstance(value, str) else ""
     if not text.startswith(MACHINE_ID_PREFIX) or len(text) <= len(MACHINE_ID_PREFIX) or len(text) > _ID_LIMIT:
@@ -75,7 +75,7 @@ def own_namespace() -> str:
 
 
 def _own_machine_id() -> str | None:
-    from .machine_identity import MachineIdentityUnavailable, ensure_machine_id
+    from agent_runtime.install_roots import MachineIdentityUnavailable, ensure_machine_id
 
     try:
         return clean_machine_id(ensure_machine_id())

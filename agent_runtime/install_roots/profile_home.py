@@ -34,7 +34,7 @@ def configured_head_home() -> str:
     """The ``ENV_HEAD_HOME`` rung, raw: the operator-supplied ``HERMES_HEAD_HOME``
     stripped, or ``""`` when the Launcher named none.
 
-    The ONE reader of that variable. ``agent_runtime.profile_home``'s head
+    The ONE reader of that variable. ``agent_runtime.install_roots.profile_home``'s head
     resolvers take the value from here rather than asking the environment
     themselves, so the ladder and the primitive under it cannot disagree about
     what the environment said.
@@ -299,7 +299,7 @@ def available_profile_template_summaries() -> list[ProfileTemplateInfo]:
     from hermes_cli.profiles import read_profile_meta
     from hermes_constants import PROFILE_ID_RE
 
-    from ._upstream_doors import iter_named_profile_dirs
+    from agent_runtime._upstream_doors import iter_named_profile_dirs
 
     profiles: list[ProfileTemplateInfo] = []
     try:

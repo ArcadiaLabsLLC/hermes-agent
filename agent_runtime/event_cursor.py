@@ -25,7 +25,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from agent_runtime import event_rotation, paths
+from agent_runtime import event_rotation
+from agent_runtime.install_roots import paths
 from agent_runtime.events import EventLog
 from agent_runtime.locks import events_lock
 from agent_runtime.models import Event

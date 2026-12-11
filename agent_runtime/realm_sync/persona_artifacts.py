@@ -14,7 +14,7 @@ from agent_runtime import yaml_io
 
 from hermes_constants import get_config_path, get_hermes_home
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..models import AgentPersona, Workspace
 from ..profile_context import active_profile_name, resolve_persona_profile
 from .models import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError

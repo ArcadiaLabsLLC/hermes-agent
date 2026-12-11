@@ -1327,7 +1327,7 @@ id must be identical under BOTH `serde.safe_id` and the store's own
 `safe_assignment_token` before any root is walked — that is what makes "never
 path-joined from input" true and what makes the ack's `assigned` the list the
 store HOLDS rather than one it quietly re-spelled. Then every canonical id
-(`agent_runtime.profile_home.CANONICAL_SHARED_SKILL_IDS`) goes through
+(`agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS`) goes through
 `skill_install.install_and_verify_harness_skill`, which refuses unless the
 destination exists, the install receipt is `ok`, AND an independent
 `harness_skill_hash_mismatches` re-read is empty — three conditions because the

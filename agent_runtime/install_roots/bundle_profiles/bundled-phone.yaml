@@ -56,7 +56,7 @@ config:
   mcp.client: false
   tts.piper.download_voices: false
   # The Launcher is the one model downloader: the dashboard's model download routes refuse and the
-  # serve loop sets HF_HUB_OFFLINE (agent_runtime/bundle_profiles/model_downloads.py).
+  # serve loop sets HF_HUB_OFFLINE (agent_runtime/install_roots/bundle_profiles/model_downloads.py).
   local_models.downloads: false
   terminal.external_backends: false
   gateway.platform_adapters: false
@@ -216,7 +216,7 @@ packaging:
   # The forced set (switched-off code kept code imports unguarded) ships under `phone_forced/`
   # beside `app/`, never under the scanned `tools/` / `plugins/`: upstream's directory scans
   # (tools/registry.py discover_builtin_tools, the plugin loader) would import it. The embedded
-  # entry mounts it on `tools.__path__` / `plugins.__path__` (agent_runtime/bundle_profiles/
+  # entry mounts it on `tools.__path__` / `plugins.__path__` (agent_runtime/install_roots/bundle_profiles/
   # forced_tree.py; owner ruling 2026-09-30, option (1)).
   forced_sibling_tree: true
   # Switched-off modules a forced module imports lazily and unguarded on a path a phone runs, so each
@@ -701,7 +701,7 @@ packaging:
     - agent_runtime.doctor_extensions
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
-    - agent_runtime.namespace_seed
+    - agent_runtime.install_roots.namespace_seed
     - tests
     - scripts
     - evals

@@ -393,7 +393,7 @@ def spawn_seams(manifest, findings: list[dict], index: dict[str, Path], *,
     that function encloses it. ``table`` (``module:NAME``) replaces the table, for the gate's tests."""
     import subprocess
 
-    from agent_runtime.bundle_profiles.manifest import apply_to_config
+    from agent_runtime.install_roots import apply_to_config
 
     sites = []
     for row in findings:
@@ -446,7 +446,7 @@ def dropped_method_seams(manifest, findings: list[dict], index: dict[str, Path],
     (``agent_runtime.spawn_stand_ins.PHONE_DROPPED_METHODS``, dropped by ``drop_phone_methods`` on the
     phone's ``agent.provider_sdks: false``), and module -> the answered ``line: method``. A profile that
     keeps its provider SDKs (desktop) drops nothing, so nothing is answered for it."""
-    from agent_runtime.bundle_profiles.manifest import apply_to_config
+    from agent_runtime.install_roots import apply_to_config
 
     if apply_to_config(manifest, {}).get("agent", {}).get("provider_sdks", True) is not False:
         return findings, {}
@@ -511,7 +511,7 @@ def judged_distributions(shipped: set[str], kept, target: str | None) -> set[str
 
 def gate(profile: str) -> dict:
     """Judge ``profile``: the kept modules once, the shipped distributions per target."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     manifest = load_profile(profile)
     unknown = sorted(set(manifest.packaging_targets) - set(TARGETS))
@@ -609,7 +609,7 @@ def render_markdown(result: dict) -> str:
     if in_tree:
         lines += ["", "Switched-off modules kept code imports at module level that the packager's plan ships in the "
                   "sibling tree (`phone_forced/`, mounted by the embedded entry; "
-                  "`agent_runtime/bundle_profiles/forced_tree.py`) — present, out of the directory scans' reach, "
+                  "`agent_runtime/install_roots/bundle_profiles/forced_tree.py`) — present, out of the directory scans' reach, "
                   "not pinned: " + ", ".join(f"`{m}`" for m in in_tree) + "."]
     lazy = first.get("unguarded_switched_off_imports", [])
     lines += ["", f"Lazy, unguarded imports into switched-off modules (an ImportError if the line runs "
@@ -621,7 +621,7 @@ def render_markdown(result: dict) -> str:
 #: The CPython the bundle ships (PM's pin, copied for the installer). The gate's count depends on the
 #: interpreter it runs under — the AST it parses with, the stdlib it resolves, the child probes it
 #: spawns — so one run is comparable with another only under the same one: this one's major.minor.
-INTERPRETER_LOCK = ROOT / "agent_runtime" / "bundle_profiles" / "interpreters.lock.json"
+INTERPRETER_LOCK = ROOT / "agent_runtime" / "install_roots" / "bundle_profiles" / "interpreters.lock.json"
 
 
 def pinned_interpreter() -> tuple[str, tuple[int, int]]:

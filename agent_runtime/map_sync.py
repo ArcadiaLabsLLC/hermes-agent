@@ -52,7 +52,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .realm_sync.families import SyncFamily
 from .realm_sync.document_family import (
     REFUSAL_MISSING_VERSION,

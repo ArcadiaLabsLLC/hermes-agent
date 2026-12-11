@@ -15,7 +15,7 @@ import tempfile
 import warnings
 from pathlib import Path
 
-from agent_runtime.bundle_profiles.forced_tree import FORCED_TREE_DIR
+from agent_runtime.install_roots import FORCED_TREE_DIR
 from scripts.bundle_profile_closure import _imports, _owner
 
 

@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+from agent_runtime.install_roots import apply_to_config, load_profile
 from hermes_cli import config_switches
 from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
 
@@ -141,7 +141,7 @@ def test_a_bundled_desktop_reads_the_shipped_off_over_a_root_config_that_says_on
 
 def test_the_build_stamp_is_what_makes_a_desktop_bundled(homes, monkeypatch):
     """The real gate, not a patched profile: the build stamp's ``bundled`` installs the desktop profile."""
-    from agent_runtime import installed_profile
+    from agent_runtime.install_roots import installed_profile
 
     root, _second = homes
     _write(root, ALL_ON)
