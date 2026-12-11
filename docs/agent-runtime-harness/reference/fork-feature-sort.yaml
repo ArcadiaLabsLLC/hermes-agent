@@ -1204,9 +1204,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_tools/terminal_policy.py
-    kind: needs rewrite
-    why: "Keeps the git/rm/credential block-pattern table that terminal_envelope/classes.py mirrors, so one fact lives twice, under a logger named for the upstream tools.terminal_tool."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: the terminal tool's gate reads its refusals from terminal_envelope/classes.py's one pattern table (ungoverned_block_reason) and logs under its own name."
+    by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - tools/tool_full_descriptions.py
     kind: needs rewrite

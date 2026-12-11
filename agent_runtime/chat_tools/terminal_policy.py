@@ -1,37 +1,26 @@
-"""Downstream terminal envelope and interactive-command policy."""
+"""The terminal tool's gate: the envelope decision, the interactive-CLI refusal and the chat's container scope.
+
+Upstream ``tools/terminal_tool.py`` calls :func:`gated_terminal_call` and :func:`chat_container_scope` through the
+chat-tools door. Which commands are refused lives in ``terminal_envelope``, in one pattern table.
+"""
+
+from __future__ import annotations
+
 import json
 import logging
-import os
 import re
-from typing import Optional, Dict, Any, Tuple
-from agent_runtime.chat_tools.terminal_envelope.classes import NETWORK_ALLOWLIST
+from typing import Any, Optional
+
 from agent_runtime._upstream_doors import (
     looks_like_help_or_version_command as _looks_like_help_or_version_command,
     strip_quotes as _strip_quotes,
 )
+from agent_runtime.chat_tools.terminal_envelope.classes import ungoverned_block_reason
 
 __layer__ = "wiring"
 
-logger = logging.getLogger("tools.terminal_tool")
+logger = logging.getLogger(__name__)
 
-
-_HARNESS_BLOCK_PATTERNS = (
-    (re.compile(r"\bgit\s+push\b", re.IGNORECASE), "git_push_requires_operator_approval"),
-    (re.compile(r"\bgit\s+reset\s+--hard\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+reset\s+--(?:merge|keep)\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+clean\b[^\n;&|]*(?:-[^\s]*[xdf]|/[xdf])", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+checkout\b[^\n;&|]*\s(?:--force|-f)\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+checkout\b[^\n;&|]*(?:\s--(?:\s|$)|\s--(?:pathspec-from-file|pathspec-file-nul)\b)", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+checkout\b[^\n;&|]*\s(?:\.|:/|:\\)(?:\s|$)", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+switch\b[^\n;&|]*\s(?:--force|-f)\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+restore\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bgit\s+stash\s+(?:drop|clear)\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\brm\s+-[^\n;&|]*r[^\n;&|]*f\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\bRemove-Item\b[^\n;&|]*(?:-Recurse|-r)\b", re.IGNORECASE), "tree_wipe_blocked"),
-    (re.compile(r"\b(?:cat|type|Get-Content)\b[^\n;&|]*(?:\.env|credentials|\.netrc|\.pgpass|\.npmrc|\.pypirc)", re.IGNORECASE), "credential_read_blocked"),
-    (re.compile(r"\b(?:kubectl|helm)\s+(?:apply|delete|rollout|scale|patch)\b", re.IGNORECASE), "prod_operation_requires_operator_approval"),
-    (re.compile(r"\bterraform\s+(?:apply|destroy)\b", re.IGNORECASE), "prod_operation_requires_operator_approval"),
-)
 
 _HERMES_INTERACTIVE_SUBCOMMAND_RE = re.compile(
     r"(?:^|[;&|]\s*|&&\s*|\|\|\s*)"
@@ -43,36 +32,13 @@ _HERMES_INTERACTIVE_SUBCOMMAND_RE = re.compile(
 
 
 def _harness_safety_block(command: str) -> str | None:
+    """The ungoverned lanes' refusal reason for ``command``, or ``None``; inert outside a harness run."""
+
     from agent_runtime.run_context import runtime_root_signal
 
     if not runtime_root_signal():  # the run's bound root, else the process env (run-serialization S3)
         return None
-    normalized = " ".join(str(command or "").strip().split())
-    if not normalized:
-        return None
-    for pattern, reason in _HARNESS_BLOCK_PATTERNS:
-        if pattern.search(normalized):
-            return reason
-    network_reason = _harness_network_block_reason(normalized)
-    if network_reason:
-        return network_reason
-    return None
-
-
-def _harness_network_block_reason(command: str) -> str | None:
-    lowered = command.lower()
-    if not re.search(r"\b(curl|wget|iwr|Invoke-WebRequest|Invoke-RestMethod)\b", command, re.IGNORECASE):
-        return None
-    urls = re.findall(r"https?://([^/\s'\"`]+)", command, flags=re.IGNORECASE)
-    if not urls:
-        return "network_command_requires_allowlist"
-    for host in urls:
-        clean_host = host.split(":", 1)[0].strip("[]").lower()
-        if clean_host not in NETWORK_ALLOWLIST:
-            return "network_command_requires_allowlist"
-    if re.search(r"(secret|token|password|credential|api[_-]?key|authorization|bearer)", lowered):
-        return "credential_exfil_blocked"
-    return None
+    return ungoverned_block_reason(command)
 
 
 def _harness_envelope_gate(
@@ -80,8 +46,7 @@ def _harness_envelope_gate(
 ) -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]]]:
     """The single envelope decision for this command, as ``(block, provenance)``.
 
-    ``block`` is the refusal payload, or ``None`` to proceed — the historical
-    contract, preserved verbatim under :func:`_harness_envelope_block`.
+    ``block`` is the refusal payload, or ``None`` to proceed.
 
     ``provenance`` is the second half, added 2026-08-09. It is non-``None`` only
     when the command was GRANTED (a formerly-refused gated class that ran
@@ -158,16 +123,6 @@ def _harness_envelope_gate(
         "blocked_by": "harness_execution_safety",
         "block_reason": reason,
     }, None
-
-
-def _harness_envelope_block(command: str) -> Optional[dict[str, Any]]:
-    """The refusal half of :func:`_harness_envelope_gate`, unchanged.
-
-    Kept as the narrow "may this run?" question for callers that do not compose
-    a tool result — the decision and its receipt are identical either way.
-    """
-
-    return _harness_envelope_gate(command)[0]
 
 
 def _with_envelope_provenance(
