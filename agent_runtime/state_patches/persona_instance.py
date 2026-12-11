@@ -7,7 +7,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Iterable
 
-from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas
+from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import resolve_character_assignment
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
@@ -125,7 +126,7 @@ def _resolve_persona_for(instance: Any) -> Any:
     values). Best-effort: any resolution failure falls back to None."""
 
     try:
-        from ..store import AgentStore
+        from agent_runtime.agents import AgentStore
 
         persona_id = str(getattr(instance, "persona_id", "") or "")
         personas = AgentStore().list_all()

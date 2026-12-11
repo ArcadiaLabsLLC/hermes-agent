@@ -145,7 +145,7 @@ the rest on first message". The verb is now the readiness DEMAND
 (``readiness_demand.mark_readied``): Eternia sends it for the agent a person
 selects or opens, never for every agent of a frame, and a chat turn's first
 accepted message sends it for its agent. The first ask also publishes the
-agent's readied row (``state_patches.persona.emit_persona_readied``) once the
+agent's readied row (``agents.identity.persona_patch.emit_persona_readied``) once the
 warm is done. Row RT-FU-PERSONA-PREWARM-PAYS-SECONDS-FOR-EVERY-AGENT-TYPE.
 
 The worker is a daemon: a serve process shutting down must not wait on a cache
@@ -406,7 +406,7 @@ def _drain() -> None:
 
 
 def _publish_readied(persona: Any) -> None:
-    """Send the agent's first readied row to every subscriber (``state_patches.persona``).
+    """Send the agent's first readied row to every subscriber (``agents.identity.persona_patch``).
 
     Best effort, like the warm: a row that did not go out leaves the agent "not
     checked yet" until the next full core, which walks it (it is in the readied
@@ -415,7 +415,7 @@ def _publish_readied(persona: Any) -> None:
 
     try:
         from agent_runtime.store import EventLog
-        from .state_patches.persona import emit_persona_readied
+        from agent_runtime.agents import emit_persona_readied
 
         emit_persona_readied(EventLog(), persona)
     except Exception:

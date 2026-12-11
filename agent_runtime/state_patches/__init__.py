@@ -189,7 +189,6 @@ from agent_runtime.state_patches.models import (  # the package's export floor
     OFFICE_CONFLICT_ENTITY,
     OFFICE_SURFACE_ENTITY,
     OFFICE_SURFACE_PATCH_FIELDS,
-    PERSONA_ENTITY,
     PERSONA_INSTANCE_ENTITY,
     SCOPE_PATCH_FIELDS,
     _PERSONA_INSTANCE_STORE_TO_WIRE,

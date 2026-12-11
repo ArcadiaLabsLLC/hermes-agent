@@ -13,7 +13,7 @@ from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.session_control_store import SessionControlStore
 from agent_runtime.session_controls import apply_session_speed, resolved_session_controls, speed_options
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from agent_runtime.vocabulary import UNKNOWN_CALLER

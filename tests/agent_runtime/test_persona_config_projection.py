@@ -40,7 +40,8 @@ from agent_runtime.realm_sync import (
     resolve_realm_sync_artifacts,
 )
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from hermes_constants import get_config_path
 
 

@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,098; good 90 / 17,337; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,098; good 90 / 17,338; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -95,7 +95,7 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: chat-turn, console, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: agents, chat-tools, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot.
-- Uses (links): vocabulary (240), chat-turn (117), upstream-doors (58), install-roots (38), work (33), store (24), workspaces (20), providers (14), serve (13, up), skills (8), console (2), snapshot (2, up), harness-cli (1, up), observability (1).
+- Uses (links): vocabulary (243), chat-turn (117), upstream-doors (58), install-roots (38), work (33), store (21), workspaces (20), providers (14), serve (13, up), skills (8), console (2), snapshot (2, up), harness-cli (1, up), observability (1).
 - Used by (links): harness-cli (113), serve (87), chat-turn (73), agents (42), snapshot (23), work (15), discussions (13), devices (8), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
@@ -170,7 +170,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/operator_history_recovery.py` | history | 61 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |
 | `agent_runtime/operator_redo.py` | history | 158 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |
 | `agent_runtime/operator_session_controls.py` | console | 86 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | messaging, serve |  |
-| `agent_runtime/operator_session_inspection.py` | console | 190 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, serve |  |
+| `agent_runtime/operator_session_inspection.py` | console | 191 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, serve |  |
 | `agent_runtime/operator_session_models.py` | console | 379 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. | discussions, serve |  |
 | `agent_runtime/operator_turn_changes.py` | history | 120 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |
 | `agent_runtime/operator_undo.py` | history | 272 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |

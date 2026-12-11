@@ -22,7 +22,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.agents import agent_duplicate
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_cli.profile_channels import channel_platforms_configured
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import mark_named_profile_deleted, named_profile_is_deleted

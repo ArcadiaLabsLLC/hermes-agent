@@ -9,8 +9,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``create/``: makes, copies and retires agents, and the agents that ship with Eternia: the one create sequence, the
   bundled agents read from the build, the duplicate, copy-delete and retire verbs, the fresh-install seed, the persona
   seed defaults for a bound profile and the seed SOULs.
-- ``identity/``: who each agent is: the templates, the instances and their aliases, which agent is working, and who
-  asked for a change.
+- ``identity/``: who each agent is: the templates, the instances and their aliases, which agent is working, who
+  asked for a change, the agent record's store, the persona roster read and the persona patch.
 - ``profiles/``: each agent's Hermes profile and what it allows: the persona binding, profile resolution and
   context, artwork, readiness, discovery, the safe settings summary and the file handles named to a driving device.
 - ``subagents/``: the child agents a running agent starts and the skills lent to them: the wire model, the native
@@ -95,6 +95,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AgentRetireOutcome": "agent_runtime.agents.create.agent_retire",
     "AgentRetireRefusal": "agent_runtime.agents.create.agent_retire",
     "AgentRole": "agent_runtime.agents.identity.personas",
+    "AgentStore": "agent_runtime.agents.identity.agent_store",
     "all_registered_toolsets": "agent_runtime.agents.identity.personas",
     "answer": "agent_runtime.agents.identity.harness_query.core",
     "answer_routed": "agent_runtime.agents.identity.harness_query",
@@ -189,6 +190,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "EffectiveBinding": "agent_runtime.agents.profiles.persona_profile_binding",
     "EIGHT_WAY": "agent_runtime.agents.characters.charsheet.spec",
     "emit_child_returned": "agent_runtime.agents.subagents.child_events",
+    "emit_persona_readied": "agent_runtime.agents.identity.persona_patch",
+    "emit_persona_updated": "agent_runtime.agents.identity.persona_patch",
+    "ensure_persisted_personas": "agent_runtime.agents.identity.roster",
     "ERR_CONFLICT": "agent_runtime.agents.create.agent_create.outcome",
     "ERR_HANDLER_FAILED": "agent_runtime.agents.create.agent_create.outcome",
     "ERR_INVALID_PARAMS": "agent_runtime.agents.create.agent_create.outcome",
@@ -273,18 +277,21 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERSONA_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",
     "PERSONA_CHAT_SCRATCH_SOURCE": "agent_runtime.agents.identity.persona_runtime",
     "persona_chat_session_id_for": "agent_runtime.agents.identity.persona_assignments.identity",
+    "PERSONA_ENTITY": "agent_runtime.agents.identity.persona_patch",
     "persona_id_from_instance_id": "agent_runtime.agents.identity.persona_assignments.lookups",
     "persona_instance_adoption": "agent_runtime.agents.identity.persona_instance_adoption",
     "persona_instance_detail_for_id": "agent_runtime.agents.identity.persona_assignments.detail",
     "persona_instance_display_name": "agent_runtime.agents.identity.persona_assignments.lookups",
     "persona_instance_id_for": "agent_runtime.agents.identity.persona_assignments.identity",
     "persona_instance_id_for_placement": "agent_runtime.agents.identity.persona_assignments.identity",
+    "persona_instance_push": "agent_runtime.agents.identity.persona_instance_push",
     "persona_instance_rows": "agent_runtime.agents.identity.persona_assignments.roster",
     "persona_instance_summary": "agent_runtime.agents.identity.persona_assignments.summary",
     "persona_instance_tool_detail": "agent_runtime.agents.identity.persona_assignments.summary",
     "persona_lifecycle": "agent_runtime.agents.identity.persona_lifecycle",
     "persona_not_found_message": "agent_runtime.agents.create.agent_create.request",
     "PERSONA_NOT_FOUND_REASON": "agent_runtime.agents.create.agent_create.outcome",
+    "persona_patch": "agent_runtime.agents.identity.persona_patch",
     "persona_profile_binding": "agent_runtime.agents.profiles.persona_profile_binding",
     "persona_profile_context": "agent_runtime.agents.profiles.profile_context",
     "persona_readiness": "agent_runtime.agents.identity.persona_templates.listing",
@@ -294,6 +301,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERSONA_ROSTER_UNAVAILABLE_REASON": "agent_runtime.agents.create.agent_create.outcome",
     "PERSONA_ROWS_UNREADABLE": "agent_runtime.agents.identity.persona_assignments.vocabulary",
     "persona_runtime": "agent_runtime.agents.identity.persona_runtime",
+    "persona_skill_sources": "agent_runtime.agents.identity.roster",
     "PERSONA_SKILL_SURFACE": "agent_runtime.agents.create.persona_seed_defaults",
     "persona_template_rows": "agent_runtime.agents.identity.persona_templates.listing",
     "PersonaInstanceRetireError": "agent_runtime.agents.identity.persona_assignments.errors",
@@ -326,6 +334,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "profile_secret_fallback": "agent_runtime.agents.profiles.profile_context",
     "ProfileAvatarRefused": "agent_runtime.agents.profiles.profile_avatar",
     "progress": "agent_runtime.agents.identity.progress",
+    "project_persona_wire_row": "agent_runtime.agents.identity.persona_patch",
     "promote_profile_to_persona": "agent_runtime.agents.profiles.persona_profiles",
     "prompts": "agent_runtime.agents.characters.charsheet.prompts",
     "ProviderTimeout": "agent_runtime.agents.characters.charsheet.errors",
@@ -343,6 +352,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_settings": "agent_runtime.agents.subagents.settings",
     "READINESS_AUTH_ATTENTION": "agent_runtime.agents.profiles.profile_readiness",
     "READINESS_MCP_ATTENTION": "agent_runtime.agents.profiles.profile_readiness",
+    "readiness_walk_scope": "agent_runtime.agents.profiles.profile_readiness",
     "REBIND_EVENT_TYPE": "agent_runtime.agents.profiles.persona_profile_binding",
     "rebind_persona_profile": "agent_runtime.agents.profiles.persona_profile_binding",
     "reconcile_persona_instances": "agent_runtime.agents.identity.persona_instance_identity",
@@ -377,6 +387,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "revisions": "agent_runtime.agents.characters.charsheet.revisions",
     "role_from_persona": "agent_runtime.agents.identity.personas",
     "role_or_attr": "agent_runtime.agents.identity.personas",
+    "roster": "agent_runtime.agents.identity.roster",
     "roster_reach": "agent_runtime.agents.identity.roster_reach",
     "row_item": "agent_runtime.agents.characters.charsheet.draft.layout",
     "row_key": "agent_runtime.agents.characters.charsheet.spec",
@@ -428,6 +439,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "STATE_ROLLED_BACK": "agent_runtime.agents.create.agent_create_reservations",
     "StateSpec": "agent_runtime.agents.characters.charsheet.spec",
     "STATUS_PARTIALLY_APPLIED": "agent_runtime.agents.profiles.persona_profile_binding",
+    "steer_child": "agent_runtime.agents.subagents.native",
     "store": "agent_runtime.agents.identity.persona_assignments.store",
     "stray_seats": "agent_runtime.agents.identity.seat_follow",
     "strip_image": "agent_runtime.agents.characters.charsheet.fake_draftsman",

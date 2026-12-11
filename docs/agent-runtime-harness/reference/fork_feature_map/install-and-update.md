@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 697; good 43 / 
 Extraction: in progress (`RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
-- Waited on by: devices, harness-cli.
+- Waited on by: agents, devices, harness-cli.
 - Uses (links): install-roots (5), store (5), upstream-doors (3), vocabulary (2), chat-tools (1).
-- Used by (links): install-roots (44, up), harness-cli (35), providers (13, up), agents (5, up), messaging (3, up), snapshot (3, up), devices (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
+- Used by (links): install-roots (44, up), harness-cli (35), providers (13, up), agents (5, up), messaging (3, up), devices (2, up), snapshot (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
 
 ### Upward edges it owns
 

@@ -101,7 +101,8 @@ def test_an_invented_profile_handle_is_refused_now_not_in_the_background(handled
 def test_a_stored_profile_backed_instance_whose_profile_is_gone_is_refused(handled, monkeypatch):
     """The roster's own rule (``roster_reach.profile_missing``), asked at admission."""
     from agent_runtime.agents import roster_reach
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.agents import PersonaInstanceStore
 
     _ensure_hidden_copies(PersonaInstanceStore(), list(ensure_persisted_personas(load_agent_runtime_config())))

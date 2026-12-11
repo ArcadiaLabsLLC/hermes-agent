@@ -23,9 +23,9 @@ from agent_runtime.patch_coverage import (
     event_required_fold_tokens,
 )
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.state_patches import PERSONA_ENTITY
+from agent_runtime.agents import PERSONA_ENTITY
 from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 
 _DIGEST = "0123456789abcdef01234567"
 _COPY_ID = f"agent_{_DIGEST}"
@@ -138,7 +138,7 @@ def test_every_persona_updated_rides_beside_its_persona_patch():
 
     root = Path(__file__).resolve().parents[2]
     allowed = {
-        "agent_runtime/state_patches/persona.py",  # the paired emitter
+        "agent_runtime/agents/identity/persona_patch.py",  # the paired emitter
         "agent_runtime/vocabulary/event_contracts.py",  # the contract
         "agent_runtime/patch_coverage.py",  # the coverage tables
     }
@@ -170,7 +170,7 @@ def test_an_agent_create_projects_its_row_before_its_record_lands(
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.state_patches import persona as persona_lane
+    from agent_runtime.agents import persona_patch as persona_lane
     from agent_runtime.stream.fingerprint import FAMILY_SCOPE, scope_reading
 
     before = scope_reading(with_sessions=False).families[FAMILY_SCOPE]

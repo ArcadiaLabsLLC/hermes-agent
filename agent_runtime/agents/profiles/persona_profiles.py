@@ -317,7 +317,7 @@ def promote_profile_to_persona(
     top-level import would close a cycle.
     """
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     store = agent_store if agent_store is not None else AgentStore()
     known = dict(personas or {})
@@ -331,7 +331,8 @@ def promote_profile_to_persona(
                 known[persona.id] = persona
         except Exception:
             pass
-        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.agents.identity.roster import ensure_persisted_personas
 
         cfg = load_agent_runtime_config()
         for persona in ensure_persisted_personas(cfg):

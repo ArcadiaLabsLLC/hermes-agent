@@ -44,7 +44,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
 from agent_runtime.store import emit_store_event
 from agent_runtime.store import delta_patches_enabled, emit_state_patch
-from .models import PERSONA_ENTITY
 from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_UPSERT,
@@ -53,6 +52,20 @@ from agent_runtime.store import (
 )
 
 __layer__ = "stores"
+
+#: One row of the core's ``agents`` list: the persona-catalog row
+#: ``persona_templates.rows._agent_summary`` builds, keyed by ``persona_id``
+#: (row RT-FU-ADDING-AN-AGENT-SENDS-EVERY-OPEN-ETERNIA-A-FULL-REFRESH, 2026-11-20).
+#:
+#: Since 03a63a0010 every authored agent gets a persona of its own, so an agent
+#: create writes a persona record and ``AgentStore.save`` appends
+#: ``persona.updated``. That event was uncovered, so every add demoted its
+#: batch to a full core for every subscriber — the cost O-H3 removed. Eternia
+#: READS that row (the library's Local list and the roster's readiness join key
+#: on it), so the event cannot ride bare: it pairs with this entity's patch
+#: (``persona_patch.emit_persona_updated``) and, like ``scope`` and
+#: ``board_card``, the brand-new entity's name is its own token.
+PERSONA_ENTITY = "persona"
 
 logger = logging.getLogger(__name__)
 
@@ -64,16 +77,14 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
 
     ``snapshot.sections`` builds the row as
     ``_agent_summary(agent, include_tool_details=True, readiness=...)`` with the
-    readiness walk run inside ``runtime_environment_status_scope``; this is that
+    readiness walk run inside ``readiness_walk_scope``; this is that
     call, so a field added to the summary reaches the patch in the same commit.
     """
 
-    from hermes_cli.fork_install import runtime_environment_status_scope
+    from agent_runtime.agents.identity.persona_templates.rows import _agent_summary
+    from agent_runtime.agents.profiles.profile_readiness import profile_readiness_for_persona, readiness_walk_scope
 
-    from agent_runtime.agents import profile_readiness_for_persona
-    from agent_runtime.agents import _agent_summary
-
-    with runtime_environment_status_scope():
+    with readiness_walk_scope():
         readiness = profile_readiness_for_persona(persona)
     return _agent_summary(
         persona, include_tool_details=True, readiness=readiness, home_agent=_is_home_agent(persona)
@@ -83,9 +94,9 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
 def _is_home_agent(persona: Any) -> bool:
     """Whether ``persona`` is Home's agent, by the one ordering the core's build uses."""
 
-    from agent_runtime.agents import is_runtime_persona
-    from ..readiness_demand import home_agent_persona_id
-    from ..store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
+    from agent_runtime.readiness_demand import home_agent_persona_id
 
     persona_id = str(getattr(persona, "id", "") or "")
     agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
@@ -124,7 +135,7 @@ def persona_create_is_foldable(persona: Any) -> bool:
     (``is_runtime_persona``) — a row the core does not carry must not be inserted.
     """
 
-    from agent_runtime.agents import is_agent_copy, is_runtime_persona
+    from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy, is_runtime_persona
 
     return is_agent_copy(persona) and is_runtime_persona(persona)
 
@@ -132,7 +143,7 @@ def persona_create_is_foldable(persona: Any) -> bool:
 def _create_row(persona: Any) -> dict[str, Any] | None:
     """The create's lossless ``upsert`` row, or ``None`` when it must degrade to a refresh."""
 
-    from ..readiness_demand import mark_readied
+    from agent_runtime.readiness_demand import mark_readied
 
     # Making an agent is opening it: every later core walks it too, so the
     # walked row this patch carries is the row the next core lists.

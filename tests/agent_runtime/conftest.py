@@ -78,7 +78,7 @@ def live_foreign_pid():
 @pytest.fixture
 def persisted_persona_samples():
     """Install explicit persona DATA for tests that exercise deployed chat surfaces."""
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from tests.agent_runtime.persona_samples import sample_personas
 
     store = AgentStore()

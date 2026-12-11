@@ -9,9 +9,8 @@ Entry points (what calls in):
 * A per-turn knob such as ``mission_chat_default_max_seconds``
   (``chat_request``, ``profile_runner``) → ``knobs`` → ``loader`` →
   ``sections``.
-* ``ensure_persisted_personas`` (``agent create``, ``snapshot``, the CLI)
-  → ``roster`` (the store read) → ``persona_records`` (the pure merge) →
-  ``loader``.
+* ``merge_persisted_personas`` (the persona roster read, ``agents/identity/roster``)
+  → ``persona_records`` (the pure merge) → ``loader``.
 * ``harness doctor``'s two config sections
   (``describe_runtime_default_authority``, ``scan_misplaced_root_only_keys``) →
   ``loader``.
@@ -31,15 +30,12 @@ knobs            policy  the per-turn ROOT-config readers and the two
                          ``resolve_*`` precedence chokepoints
 persona_records  policy  persona records from config, the ``${roots.…}``
                          expansion, the merge with a roster passed IN
-roster           stores  ``ensure_persisted_personas`` /
-                         ``persona_skill_sources``: the persona-store read
 report           stores  ``effective_config_summary`` (the redaction-safe
                          effective config) and ``validate_runtime_config``;
                          not re-exported here (the store door serves both)
 ===============  ======  ======================================================
 
-The package door sits at ``stores`` because it re-exports ``roster``. So a
-``policy`` module takes its config from the submodule (``config.loader``,
+A ``policy`` module takes its config from the submodule (``config.loader``,
 ``config.knobs``, ``config.persona_records``), never from the package, and a
 ``policy`` module that needs the persona roster takes it as an ARGUMENT from
 its ``stores`` caller (``persona_assignments.summary``'s ``roster=``; the two
@@ -84,7 +80,6 @@ from agent_runtime.store.config.persona_records import (
     persona_records_from_config,
     skill_sources_for,
 )
-from agent_runtime.store.config.roster import ensure_persisted_personas, persona_skill_sources
 from agent_runtime.store.config.knobs import (
     chat_lane_defer_tools,
     chat_lane_restore_toolsets,

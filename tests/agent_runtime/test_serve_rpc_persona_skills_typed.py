@@ -65,7 +65,7 @@ def test_update_profile_of_an_unknown_instance_is_the_argv_refusal():
 def test_set_skills_writes_the_template_and_refuses_nothing_to_write(qa_persona):
     """Mutation: drop ``skills=params.get("skills")`` in ``set_skills_operation_result`` -> refused
     ``nothing_to_write`` instead of applied, red."""
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     reply = _rpc("runtime.persona.set_skills", persona_id="qa", skills=["harness-qa-verdict"])
     assert reply["result"]["status"] == "applied" and reply["result"]["skills"] == ["harness-qa-verdict"]

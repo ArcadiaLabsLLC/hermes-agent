@@ -191,7 +191,7 @@ def placed_agent(isolate_agent_runtime_root, head_home):
     from agent_runtime import serve_rpc
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.office import OfficeStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from tests.agent_runtime.office_seed import seed_workspace_record
 
     AgentStore().save(

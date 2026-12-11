@@ -15,14 +15,15 @@ from hermes_constants import get_hermes_home
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths
 from agent_runtime.agents.create.agent_profile_create import OWNER_FILE, create_agent_profile
-from agent_runtime.store import ensure_persisted_personas
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
 from agent_runtime.prompt_sources import resolve_persona_system_prompt_path
 from agent_runtime.vocabulary import is_secret_field_name
-from agent_runtime.store import AgentStore, WorkspaceStore
+from agent_runtime.store import WorkspaceStore
+from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.sync_admission import content_refusal, payload_refusal
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.agents.identity.persona_assignments.identity import persona_chat_session_id_for, persona_instance_id_for_placement
@@ -250,7 +251,7 @@ def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, prof
         os.replace(home, archive / "profile")
     if retired_persona:
         from agent_runtime.store import EventLog
-        from agent_runtime.state_patches.persona import emit_persona_updated
+        from agent_runtime.agents.identity.persona_patch import emit_persona_updated
 
         # The failed create's record is gone: a client that folded its create
         # patch re-reads the catalog from the full core this refresh demotes to.

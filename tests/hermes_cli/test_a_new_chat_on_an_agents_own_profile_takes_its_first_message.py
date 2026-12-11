@@ -38,7 +38,7 @@ def heads(tmp_path, monkeypatch):
     from agent_runtime.agents import profile_context
     from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     root = tmp_path / ".hermes"
     base, neko = root / "profiles" / "base", root / "profiles" / "neko"
@@ -77,7 +77,7 @@ def _sessions(home: Path, root: str) -> int:
 
 
 def _neko():
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
 
     return next(p for p in ensure_persisted_personas() if p.id == "neko")
 

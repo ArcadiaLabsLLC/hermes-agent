@@ -38,7 +38,7 @@ from agent_runtime.office import OfficeStore
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import classify_orphan_persona_instances
 from agent_runtime.install_roots import suspect_default_root
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.snapshot import (  # every family, in the original definition order
     context,
     receipts,

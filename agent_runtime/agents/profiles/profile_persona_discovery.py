@@ -19,7 +19,7 @@ __layer__ = "stores"
 
 if TYPE_CHECKING:
     from agent_runtime.store import AgentRuntimeConfig
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
 _LOG = logging.getLogger(__name__)
 _DISCOVERY_LOCK = threading.Lock()
@@ -41,7 +41,7 @@ def reconcile_profile_personas(
     from hermes_constants import named_profile_has_servable_identity
     from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
     from agent_runtime.agents.identity.persona_lifecycle import independent_profile_persona_id
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     with _DISCOVERY_LOCK:
         store = store or AgentStore()

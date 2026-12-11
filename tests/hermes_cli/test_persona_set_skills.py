@@ -67,7 +67,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 def _seed_persona(persona_id: str = "qa", *, skills: list[str] | None = None):
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id=persona_id,
@@ -240,7 +240,7 @@ def test_profile_id_targets_the_single_backing_store_row(capsys):
 def test_an_ambiguous_profile_is_refused_and_names_the_candidates(capsys):
     _seed_persona("qa", skills=["seeded-skill"])
     _seed_persona("qa_twin", skills=["seeded-skill"])
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     twin = AgentStore().get("qa_twin")
     twin.hermes_profile = "qa"
@@ -449,7 +449,7 @@ def _resolved_skills(instance_id: str, persona_id: str = "qa") -> list[str]:
 
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentStore().get(persona_id)
     instance = PersonaInstanceStore().get(instance_id)
@@ -550,9 +550,9 @@ def test_the_placement_lane_and_the_roster_row_both_see_the_write(capsys):
     visible to the next placement and the next frame without touching either.
     """
 
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.agents import _agent_summary
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     _seed_persona(skills=["seeded-skill"])
     assert _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta")) == 0

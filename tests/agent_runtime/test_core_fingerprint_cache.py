@@ -198,9 +198,9 @@ class _CountingStores:
         from agent_runtime.store import events as events_mod
         import agent_runtime.office as office_mod
         from agent_runtime import snapshot as snapshot_mod
-        from agent_runtime import store as store_mod
+        from agent_runtime.agents import AgentStore
 
-        real_list_all = store_mod.AgentStore.list_all
+        real_list_all = AgentStore.list_all
         real_scan = office_mod.OfficeStore.scan_actors
         real_tail = events_mod.CachedEventLog.tail
 
@@ -216,12 +216,12 @@ class _CountingStores:
             self.calls.append("event_log.tail")
             return real_tail(inner_self, *args, **kwargs)
 
-        monkeypatch.setattr(store_mod.AgentStore, "list_all", counted_list_all)
+        monkeypatch.setattr(AgentStore, "list_all", counted_list_all)
         monkeypatch.setattr(office_mod.OfficeStore, "scan_actors", counted_scan)
         monkeypatch.setattr(events_mod.CachedEventLog, "tail", counted_tail)
         # The snapshot module holds its own bindings for two of the three.
-        monkeypatch.setattr(snapshot_mod.details, "AgentStore", store_mod.AgentStore)
-        monkeypatch.setattr(snapshot_mod.sections, "AgentStore", store_mod.AgentStore)
+        monkeypatch.setattr(snapshot_mod.details, "AgentStore", AgentStore)
+        monkeypatch.setattr(snapshot_mod.sections, "AgentStore", AgentStore)
         monkeypatch.setattr(snapshot_mod.sections, "OfficeStore", office_mod.OfficeStore)
 
 

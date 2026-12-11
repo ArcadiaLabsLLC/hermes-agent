@@ -17,7 +17,8 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.skills import realm_inbox_dir
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.skills import agent_skill_grant
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 
 

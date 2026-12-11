@@ -31,7 +31,7 @@ def _place(params: dict, rid: str = "p1") -> dict:
 def _identities() -> tuple[set[str], set[str]]:
     from hermes_cli.profiles import list_profiles
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return {p.id for p in AgentStore().list_all()}, {p.name for p in list_profiles()}
 

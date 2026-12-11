@@ -195,7 +195,7 @@ def _discovered_profile_agent(name: str) -> str:
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona_id = f"profile_{name}"
     AgentStore().save(AgentPersona(

@@ -108,7 +108,7 @@ def test_the_same_persona_without_the_key_loads():
 
 
 def _legacy_row(store_root, persona_id: str = "neko_supervisor") -> object:
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     AgentStore().save(
         AgentPersona(
@@ -133,7 +133,7 @@ def test_a_store_row_still_carrying_the_list_loads_without_it(isolate_agent_runt
     key and the persona loads without it, so the list admits nothing."""
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     path = _legacy_row(paths.store_root())
 

@@ -9,7 +9,7 @@ Module map:
   (``origin``, ``agent_name``, ``locally_changed``, ``based_on``) and feeds a turn
   its SOUL.
 
-Callers: ``store.AgentStore`` (load / save), ``mission_chat_prompts`` (SOUL),
+Callers: ``agents.identity.agent_store.AgentStore`` (load / save), ``mission_chat_prompts`` (SOUL),
 ``instance_catalog`` and ``persona_assignments.summary`` (directory fields),
 ``fresh_install_seed`` and ``hermes harness init`` (references on a fresh root,
 update sync).

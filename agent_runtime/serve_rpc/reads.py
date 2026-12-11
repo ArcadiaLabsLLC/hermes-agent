@@ -240,7 +240,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, workspace_id = _id_param(params, "workspace_id", required=True)
     if not good:
         return _bad_param(rid, "workspace_id")
-    import agent_runtime.agents.identity.persona_instance_push  # registers the push on the store's listener list
+    from agent_runtime.agents import persona_instance_push  # noqa: F401 — registers the push on the store's listener list
     from agent_runtime.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,

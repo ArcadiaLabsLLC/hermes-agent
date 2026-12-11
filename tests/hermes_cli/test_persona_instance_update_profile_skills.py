@@ -52,7 +52,7 @@ def instance_with_two_overrides():
 
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     AgentStore().save(
         AgentPersona(
@@ -238,7 +238,7 @@ def test_inherit_skills_hands_the_agent_back_to_its_persona_default(
 
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     code = _dispatch(
         [
@@ -272,7 +272,7 @@ def test_inherit_is_not_the_same_write_as_clear(
 
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     assert _dispatch(
         [

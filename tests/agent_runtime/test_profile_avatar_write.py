@@ -119,7 +119,7 @@ def test_portrait_write_preserves_real_persona_and_instance_records(home, isolat
     from agent_runtime.vocabulary import AgentPersona, PersonaInstance
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     personas, instances = AgentStore(), PersonaInstanceStore()
     persona = AgentPersona(id="portrait_persona", display_name="Original", role="dev", model=None, provider=None, api_mode=None)

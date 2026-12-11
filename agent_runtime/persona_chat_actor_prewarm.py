@@ -980,7 +980,7 @@ def _home_agent_id() -> str | None:
 
     from agent_runtime.agents import is_runtime_persona
     from .readiness_demand import home_agent_persona_id
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return home_agent_persona_id([agent for agent in AgentStore().list_all() if is_runtime_persona(agent)])
 

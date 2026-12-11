@@ -1080,7 +1080,7 @@ def test_the_verb_writes_the_INSTANCE_tier_and_never_the_persona_template(
     calls ``PersonaInstanceStore.update_profile`` and nothing else.
     """
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     before = list(AgentStore().get("qa").skills or [])
     outcome = _create_with_skills(

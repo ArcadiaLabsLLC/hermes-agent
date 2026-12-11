@@ -17,7 +17,8 @@ if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
-from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas

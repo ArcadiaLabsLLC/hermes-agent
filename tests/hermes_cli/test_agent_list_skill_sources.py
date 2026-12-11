@@ -37,7 +37,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 def _seed_store_persona(persona_id: str, skills: list[str]):
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id=persona_id,
@@ -79,7 +79,7 @@ def test_a_store_backed_persona_reports_the_store_and_the_config_only_skills(mon
     row carries one, the placement gets the store's — and the row now says so
     instead of leaving an operator to diff two files."""
 
-    from agent_runtime.store import config as config_module
+    from agent_runtime import agents as config_module
 
     _seed_store_persona("dev", ["harness-dev-delivery"])
     cfg = _config_with_skills(
@@ -100,7 +100,7 @@ def test_a_config_only_persona_reports_the_catalog_and_no_difference():
     and effective lists agree reports an EMPTY difference rather than repeating
     its own skills."""
 
-    from agent_runtime.store import config as config_module
+    from agent_runtime import agents as config_module
 
     cfg = _config_with_skills("planner", ["harness-runtime-model"])
 
@@ -114,8 +114,8 @@ def test_the_accounting_writes_nothing(monkeypatch):
     """It is accounting. If it ever grows a write, the store's supersede clock
     has a second writer and this is where that shows up."""
 
-    from agent_runtime.store import config as config_module
-    from agent_runtime.store import AgentStore
+    from agent_runtime import agents as config_module
+    from agent_runtime.agents import AgentStore
 
     _seed_store_persona("dev", ["harness-dev-delivery"])
     monkeypatch.setattr(

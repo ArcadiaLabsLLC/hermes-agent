@@ -409,7 +409,8 @@ def resolved_persona_records(config_path: Path | None = None) -> dict[str, Any]:
     """The resolved persona records — ``config.ensure_persisted_personas``, the
     same roster the publish projects — keyed by id."""
 
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
 
     return {
         persona.id: persona
@@ -472,7 +473,7 @@ def adopt_persona_def(
 
     from utils import atomic_roundtrip_yaml_update
 
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     if is_shipped_id(persona_id):
         # The build owns a shipped agent's definition; no realm body is written over it.
@@ -647,7 +648,7 @@ def project_persona_definitions(
 def stored_persona_ids() -> set[str]:
     """The persona ids with a store row on this machine (the rest are config-declared)."""
 
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return {persona.id for persona in AgentStore().list_all()}
 

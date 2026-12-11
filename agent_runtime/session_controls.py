@@ -222,7 +222,7 @@ def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     from agent_runtime.agents import resolve_persona_profile
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.install_roots import get_hermes_head_home
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
     from hermes_cli.config import load_config_readonly
 
     try:

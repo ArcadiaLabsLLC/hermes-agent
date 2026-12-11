@@ -132,7 +132,7 @@ def _seed(monkeypatch, provider):
 
     from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from hermes_cli import harness
 
     AgentStore().save(

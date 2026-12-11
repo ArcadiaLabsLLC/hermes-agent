@@ -46,7 +46,7 @@ from agent_runtime.agents.create.bundled_agents import shipped_reference
 from agent_runtime.agents.create.bundled_agents.realm import is_shipped_id, shipped_profile_tokens
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import persona_records_from_config
-from agent_runtime.store import ensure_persisted_personas
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -253,7 +253,7 @@ def delete_agent_copy(
             receipt["correlation_id"] = correlation_id
         atomic_json_write(batch / _RECEIPT, receipt)
     from agent_runtime.store import EventLog
-    from agent_runtime.state_patches.persona import emit_persona_updated
+    from agent_runtime.agents.identity.persona_patch import emit_persona_updated
 
     # The persona authority moved: the same cue ``AgentStore.save`` gives, so every
     # roster-fed section re-reads and finds the copy gone. Its pair is a refresh:

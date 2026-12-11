@@ -177,7 +177,7 @@ def skills_catalog(rid, params, context=None):
 
 def _toolset_persona(params):
     """The persona ``params["persona_id"]`` names, or ``None`` when the store has none."""
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     try:
         return AgentStore().get(params["persona_id"])
     except (FileNotFoundError, KeyError):

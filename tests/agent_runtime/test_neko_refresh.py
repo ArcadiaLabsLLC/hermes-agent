@@ -19,7 +19,7 @@ from agent_runtime.persona_chat_continuity.runtime_registry import (
     initialize_persona_chat_runtime_registry,
     reset_persona_chat_runtime_registry,
 )
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.held_model_turn import HeldModel, OWNER, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import WORKSPACE, _call, placed_agent, qa_persona

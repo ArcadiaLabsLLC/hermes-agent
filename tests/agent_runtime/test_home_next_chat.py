@@ -63,7 +63,7 @@ def prewarms(monkeypatch):
 @pytest.fixture
 def second_persona(placed_agent):
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     from tests.agent_runtime.test_serve_rpc_open_chat import WORKSPACE
 

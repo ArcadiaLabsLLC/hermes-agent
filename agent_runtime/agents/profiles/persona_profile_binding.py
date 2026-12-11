@@ -211,7 +211,7 @@ def binding_index(cfg=None) -> dict[str, EffectiveBinding]:
     """
 
     from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     cfg = cfg or load_agent_runtime_config()
     config_rows = {persona.id: persona for persona in persona_records_from_config(cfg)}
@@ -523,7 +523,7 @@ def rebind_persona_profile(
 
     from hermes_cli.profiles import normalize_profile_name, profile_exists
     from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     persona_id = str(persona_id or "").strip()
     log = event_log or EventLog()

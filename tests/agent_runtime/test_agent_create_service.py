@@ -78,7 +78,7 @@ def qa_persona():
     """A persona whose configured display name differs from its title-cased id."""
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -1924,7 +1924,7 @@ def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
     from hermes_cli.profiles import get_profile_dir
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     _seed_workspace()
     source = get_profile_dir("source-agent")

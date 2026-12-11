@@ -232,7 +232,7 @@ def prepare_save(persona: AgentPersona, stored_version: str | None) -> AgentPers
 def sync_shipped_agents() -> list[str]:
     """Persist the update's reset on every reference written under an older build."""
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     store = AgentStore()
     synced: list[str] = []

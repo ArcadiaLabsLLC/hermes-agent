@@ -185,7 +185,7 @@ def backed_persona_identity(
     profile_set: set[str] = set()
     if agents is None:
         try:
-            from agent_runtime.store import AgentStore
+            from agent_runtime.agents.identity.agent_store import AgentStore
 
             agents = AgentStore().list_all()
         except Exception:

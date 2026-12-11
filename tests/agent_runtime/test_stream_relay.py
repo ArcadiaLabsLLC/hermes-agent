@@ -188,7 +188,7 @@ def seeded_store(isolate_agent_runtime_root):
     from pathlib import Path
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     home = Path(os.environ["HERMES_HOME"])
     names = []

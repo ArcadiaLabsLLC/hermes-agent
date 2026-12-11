@@ -612,7 +612,7 @@ def _seed_fixture_qa_channel() -> None:
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
     from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from hermes_time import now
 
     persona = AgentStore().get(FIXTURE_CREATE_PERSONA_ID)
@@ -629,7 +629,8 @@ def _seed_agent_create_fixture() -> None:
 
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.office import OfficeStore
-    from agent_runtime.store import AgentStore, WorkspaceStore
+    from agent_runtime.store import WorkspaceStore
+    from agent_runtime.agents import AgentStore
 
     AgentStore().save(
         AgentPersona(

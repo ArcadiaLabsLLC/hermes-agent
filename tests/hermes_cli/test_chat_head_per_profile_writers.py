@@ -32,7 +32,7 @@ def heads(tmp_path, monkeypatch):
 
     from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     root = tmp_path / ".hermes"
     base, alice = root / "profiles" / "base", root / "profiles" / "alice"

@@ -28,7 +28,7 @@ def write_agent_appearance(params: dict) -> dict:
         data = _portrait_png(draft.get("data_base64"))
         profile = record.profile_id
         if not profile:
-            from agent_runtime.store import ensure_persisted_personas
+            from agent_runtime.agents.identity.roster import ensure_persisted_personas
             from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
             from agent_runtime.install_roots import active_profile_name
             persona = next((p for p in ensure_persisted_personas() if p.id == record.persona_id), None)
