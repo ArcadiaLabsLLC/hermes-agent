@@ -9,21 +9,14 @@ tags: [moc]
 Child brain of the **Hermes Agent fork** (`ArcadiaLabsLLC/hermes-agent`, fork of `NousResearch/hermes-agent`) for **Arcadia Labs / Eternia**. Thin navigation, decisions, and handoff layer on top of [`docs/agent-runtime-harness/00-index.md`](../docs/agent-runtime-harness/00-index.md) (the runtime canon) and [`docs/downstream-development.md`](../docs/downstream-development.md) (the fork's working contract).
 
 > [!tip] Read me first on hermes work
-> Then jump out to the canon for architecture, wire, boot, chat-turn and observability truth — this brain never duplicates it. Upstream's own guide is [`AGENTS.md`](../AGENTS.md); the fork's session rules are [`CLAUDE.md`](../CLAUDE.md).
+> Then jump out to the canon for architecture, wire, boot, chat-turn and observability truth — this brain never duplicates it. Upstream's own guide is [`AGENTS.md`](../AGENTS.md); the fork's session rules are [`CLAUDE.md`](../CLAUDE.md) and `docs/agent_context/`.
 
 ## Brain network
 
-```text
-X:/
-├── Unreal Engine/Engine/
-│   ├── ArcadiaLabs_Brain/                    parent: product + cross-project
-│   ├── EterniaBackend/eternia-backend/
-│   │   └── EterniaBackend_Brain/             sibling: Django/API
-│   └── Launcher/EterniaLauncher/
-│       └── Launcher_Brain/                   sibling: the Mission Control SURFACE + its queue
-└── Eternia/hermes-agent/
-    └── Harness_Brain/                        ← you are here: the runtime + the fork
-```
+- `ArcadiaLabs_Brain/` — parent: product + cross-project (present only on boxes that have the vault)
+- `eternia-backend/EterniaBackend_brain/` — sibling: Django/API
+- `EterniaLauncher/Launcher_Brain/` — sibling: the Mission Control SURFACE + its queue
+- `hermes-agent/Harness_Brain/` — this repo: the runtime + the fork (you are here)
 
 - Sibling (launcher): [[Launcher Brain Pointer]] — the launcher half of Mission Control's queue lives THERE; the hermes half is [[runtime-queue]] here.
 - Parent: [[Parent Brain Pointer]]
@@ -55,10 +48,10 @@ X:/
 
 - `docs/agent-runtime-harness/` owns runtime architecture, data shapes, wire, boot, chat turn, office/board, observability, performance ledger, multi-device. Nine domain docs; `planned/` = designed, not shipped; `archive/` = history, not truth. Always cite there, never restate.
 - `docs/downstream-development.md` owns the fork's working contract: profile-safe code, the test runner and its validated scope, the contract dumps, the unattended report, worktree discipline.
-- `AGENTS.md` is upstream's development guide (the fork appends one pointer line to `docs/downstream-development.md` and `CLAUDE.md`). `CLAUDE.md` is fork-owned and carries session rules (subagent briefs, repo facts).
+- `AGENTS.md` is upstream's development guide (the fork appends one pointer line to `docs/downstream-development.md` and `CLAUDE.md`). `CLAUDE.md` is fork-owned and carries session rules (subagent briefs, repo facts), with the rest in `docs/agent_context/`.
 - **This brain** owns: navigation, the fork boundary as a MAP, decision rationale (ADRs), cross-brain coordination, in-flight snapshots, handoff primers, operational gotchas.
 - **The entry point for "what is left?" is [[TODO]]** — pointers only. Mission Control's queue is split by repository: the hermes half is [[runtime-queue]], the launcher half is the launcher's `mission-control-queue.md` (rule: [[0012 — The hermes half of Mission Control is queued here, split by ownership]], amending [[0011 — One brain per repo, one Mission Control queue in the launcher]]).
-- Session memory (`~/.claude/projects/X--Eternia-hermes-agent/memory/`) is per-machine, per-operator scratch. Anything durable graduates from there into this brain or the canon.
+- Session memory (the session's own memory folder) is per-machine, per-operator scratch. Anything durable graduates from there into this brain or the canon.
 
 ## Maintenance
 
