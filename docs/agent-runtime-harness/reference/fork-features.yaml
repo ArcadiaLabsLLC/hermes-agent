@@ -63,6 +63,7 @@ features:
     home: agent_runtime/vocabulary/
     door: agent_runtime/vocabulary/__init__.py
     truth: none
+    extraction: RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: vocabulary.words

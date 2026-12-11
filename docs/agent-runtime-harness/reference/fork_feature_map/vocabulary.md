@@ -14,7 +14,7 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,547; good 2
 
 ## Dependencies
 
-Extraction: not started; wave 2 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: in progress (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 2 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: upstream-doors.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
