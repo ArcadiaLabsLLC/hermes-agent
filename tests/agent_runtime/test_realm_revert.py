@@ -18,12 +18,12 @@ import pytest
 
 from utils import atomic_json_write
 
-from agent_runtime import office_models
+from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
 from agent_runtime.board_sync import read_board_baseline, update_board_baseline_after_sync
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.office_sync import read_office_baseline, update_office_baseline_after_sync
 from agent_runtime.realm_revert import (
     FAMILIES,

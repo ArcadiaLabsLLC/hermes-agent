@@ -12,18 +12,18 @@ from typing import TYPE_CHECKING
 
 from hermes_time import now
 
-from agent_runtime import office_models
+import agent_runtime.office.defaults as office_models
 from agent_runtime.vocabulary import WorkspaceUnresolved
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeSurface
-from agent_runtime.office_store.files import _write_surface
-from agent_runtime.office_store.noop import WriteOutcome, unchanged
-from agent_runtime.office_store.normalize import _normalize_folders, _safe_actor_ref
+from agent_runtime.office.files import _write_surface
+from agent_runtime.office.noop import WriteOutcome, unchanged
+from agent_runtime.office.normalize import _normalize_folders, _safe_actor_ref
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.store import check_revision
 
 if TYPE_CHECKING:
-    from agent_runtime.office_store.store import OfficeStore
+    from agent_runtime.office.store import OfficeStore
 
 __layer__ = "stores"
 

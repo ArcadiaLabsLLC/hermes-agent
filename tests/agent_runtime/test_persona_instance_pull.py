@@ -413,7 +413,7 @@ def test_the_mint_writes_no_office_row(tmp_path):
     """The desk arrives through its own lane. Writing it again here would be a
     second authority over one row."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     realm_id, ws = _realm_workspace()
     _write_remote(tmp_path, _body(workspace_id=ws))

@@ -346,7 +346,7 @@ def office_actors_dir(workspace_id: str) -> Path:
 
 
 def office_actor_path(workspace_id: str, actor_key: str) -> Path:
-    from agent_runtime.office_models import actor_file_token  # filename authority (plan §4.3)
+    from agent_runtime.office import actor_file_token  # filename authority (plan §4.3)
 
     return office_actors_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
 
@@ -357,7 +357,7 @@ def office_archive_dir(workspace_id: str) -> Path:
 
 
 def office_archived_actor_path(workspace_id: str, actor_key: str) -> Path:
-    from agent_runtime.office_models import actor_file_token
+    from agent_runtime.office import actor_file_token
 
     return office_archive_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
 
@@ -368,7 +368,7 @@ def office_conflicts_dir(workspace_id: str) -> Path:
 
 
 def office_conflict_path(workspace_id: str, actor_key: str) -> Path:
-    from agent_runtime.office_models import actor_file_token
+    from agent_runtime.office import actor_file_token
 
     return office_conflicts_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
 

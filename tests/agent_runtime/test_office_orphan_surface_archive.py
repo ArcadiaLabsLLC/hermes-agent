@@ -35,7 +35,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.patch_coverage import (
     HISTORICAL_FOLD_ENTITIES,
     OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
@@ -45,12 +45,7 @@ from agent_runtime.patch_coverage import (
 from agent_runtime.snapshot import _offices_summary, _office_parity_warnings
 from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY, OFFICE_SURFACE_ENTITY
 from agent_runtime.store import PATCH_OP_REFRESH, STATE_PATCHED_EVENT_TYPE
-from agent_runtime.office_models import (
-    ORPHANED_OFFICE_REASON_UNKNOWN,
-    ORPHANED_OFFICE_WORKSPACE_DELETED,
-    ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED,
-    classify_orphaned_office_workspace,
-)
+from agent_runtime.office import ORPHANED_OFFICE_REASON_UNKNOWN, ORPHANED_OFFICE_WORKSPACE_DELETED, ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED, classify_orphaned_office_workspace
 from agent_runtime.store import DELETED_WORKSPACE_LEDGER_CAP, RealmStore, WorkspaceStore
 from tests.agent_runtime.office_seed import (
     seed_workspace_record,

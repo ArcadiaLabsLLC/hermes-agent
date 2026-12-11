@@ -27,7 +27,7 @@ from pathlib import Path
 from agent_runtime.install_roots import paths
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.flow_graph_sync import update_flow_graph_baseline_after_publish
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import (
     _flow_graph_status_row,
     _resolve_artifacts_with_projection,

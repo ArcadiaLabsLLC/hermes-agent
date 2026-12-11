@@ -25,7 +25,7 @@ from agent_runtime.flow_graph_sync import (
     read_flow_graph_baseline,
     update_flow_graph_baseline_after_publish,
 )
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import (
     _destination_for_sync_path,
     _flow_graph_row,

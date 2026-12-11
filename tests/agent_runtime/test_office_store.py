@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import office_models, sync_merge
+from agent_runtime import sync_merge
+from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import (
     ActorsUnreadable,
@@ -20,10 +21,7 @@ from agent_runtime.vocabulary import (
     WorkspaceUnresolved,
 )
 from agent_runtime.store import EventLog
-from agent_runtime.office_store import (
-    ARCHIVED_LEDGER_CAP,
-    OfficeStore,
-)
+from agent_runtime.office import ARCHIVED_LEDGER_CAP, OfficeStore
 from agent_runtime.snapshot import SNAPSHOT_CONTRACT_VERSION, build_snapshot
 from agent_runtime.store import WorkspaceStore
 
@@ -533,7 +531,7 @@ def test_furniture_carrying_an_agent_item_is_refused_and_authors_nothing():
     write lands -> red.
     """
 
-    from agent_runtime.office_store.models import ActorKindMismatch
+    from agent_runtime.office import ActorKindMismatch
 
     ws = _make_workspace()
     store = OfficeStore()
@@ -1548,7 +1546,7 @@ def test_the_written_folder_is_the_one_the_layout_policy_would_have_inferred():
     ``folder_for_kind`` itself rather than against the literals.
     """
 
-    from agent_runtime.office_layout_policy import folder_for_kind, item_folder
+    from agent_runtime.office import folder_for_kind, item_folder
 
     ws = _make_workspace()
     store = OfficeStore()
@@ -1753,7 +1751,7 @@ def test_a_fence_refusal_authors_no_office_either(monkeypatch):
     it is the earliest one this ordering has to survive.
     """
 
-    from agent_runtime.office_store import OfficeStore as _Store
+    from agent_runtime.office import OfficeStore as _Store
 
     ws = _make_workspace()
     store = OfficeStore()
@@ -1806,7 +1804,7 @@ def test_the_scan_names_the_files_it_could_not_read_and_bounds_the_list():
     not ``len(names)``, which is why the elision has to be visible.
     """
 
-    from agent_runtime.office_store import MAX_UNREADABLE_ACTOR_FILE_NAMES
+    from agent_runtime.office import MAX_UNREADABLE_ACTOR_FILE_NAMES
 
     ws = _make_workspace()
     store = OfficeStore()
@@ -1869,7 +1867,7 @@ def test_the_office_archive_keeps_the_newest_twenty_and_the_ledger_still_fences(
     import os
 
     from agent_runtime.vocabulary import ActorArchived
-    from agent_runtime.office_store.models import ARCHIVED_ACTOR_FILES_RETAIN
+    from agent_runtime.office import ARCHIVED_ACTOR_FILES_RETAIN
 
     ws = _make_workspace()
     store = OfficeStore()

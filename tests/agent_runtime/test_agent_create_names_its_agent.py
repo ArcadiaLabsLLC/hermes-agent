@@ -23,7 +23,7 @@ WORKSPACE = "ws_agent_create_names"
 
 
 def _setup() -> None:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_fresh_install_persona(load_agent_runtime_config())
     seed_workspace_record(WORKSPACE)

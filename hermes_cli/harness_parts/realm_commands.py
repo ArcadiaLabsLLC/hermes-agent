@@ -376,7 +376,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
     """
 
     from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY
     from agent_runtime.realm_sync import DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_FAMILY_PERSONA_INSTANCE
     from hermes_cli.harness_parts.persona.chat_coordinator import _coordinator_removal_refusal

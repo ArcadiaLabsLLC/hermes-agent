@@ -23,7 +23,7 @@ _LOG = "agent_runtime.serve_rpc.protocol"
 
 
 def _store():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore()
 

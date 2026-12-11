@@ -26,7 +26,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import workspace_create_lock, workspace_realm_assign_lock
 from agent_runtime.vocabulary import Realm
-from .office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from .scope_activation import workspace_row
 from agent_runtime.vocabulary import read_json, write_json_atomic
 from .store import RealmStore, WorkspaceStore, lift_deleted_workspace

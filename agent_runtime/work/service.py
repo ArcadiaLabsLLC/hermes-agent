@@ -74,7 +74,7 @@ def _require_git():
 
 def workspace_ids():
     from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
-    from agent_runtime.office_store.store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return sorted({*OfficeStore().list_workspaces(), DEFAULT_WORKSPACE_ID})
 

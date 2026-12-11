@@ -63,13 +63,13 @@ The echoed folder list was identical across all three opens. Per open with N
 re-sent actors: **N+1 file rewrites, N+1 revision bumps, 2(N+1) events, N+1
 patches to every subscriber** — for a write that changed nothing. The writers:
 
-- `agent_runtime/office_store/actor_writes.py::upsert_actor` → `_next_actor`
+- `agent_runtime/office/actor_writes.py::upsert_actor` → `_next_actor`
   always builds `revision = base_revision + 1` and `_write_actor` always
   writes; `_emit_actor_patch` and `office.actor.upserted` always append.
-- `agent_runtime/office_store/surface_writes.py::update_surface` →
+- `agent_runtime/office/surface_writes.py::update_surface` →
   `surface.revision += 1`, `_write_surface`, `_emit_surface_patch`,
   `office.surface.updated`, unconditionally once `check_revision` passes.
-- `agent_runtime/office_store/store.py` (module docstring) says "upserts are
+- `agent_runtime/office/store.py` (module docstring) says "upserts are
   naturally idempotent (identical content re-writes converge on the same
   file)". The revision and `updated_at` move on every write, so the file does
   not converge; the table above is that sentence's refutation.
@@ -183,7 +183,7 @@ a LIVE equal row is a no-op: a payload equal to an ARCHIVED copy is the
 deliberate re-add and writes as today. `dry_run` is unchanged (it already
 writes nothing).
 
-- **Where:** a new pure module `agent_runtime/office_store/noop.py` —
+- **Where:** a new pure module `agent_runtime/office/noop.py` —
   `unchanged(existing, candidate) -> bool` over `to_jsonable` minus the four
   volatile fields, and a frozen `WriteOutcome(row, written: bool)`. The store's
   existing public doors (`upsert_actor`, `update_surface`) keep returning the
@@ -205,8 +205,8 @@ writes nothing).
 
 | slice | row | files | done when |
 |---|---|---|---|
-| **S1a** actor no-op | `RT-OFFICE-NOOP-ACTOR-WRITE` | `agent_runtime/office_store/noop.py` (new), `agent_runtime/office_store/actor_writes.py`, `tests/agent_runtime/test_office_noop_actor_write.py` (new) | T1–T4 green; T1 recorded red first |
-| **S1b** surface no-op | `RT-OFFICE-NOOP-SURFACE-WRITE` | `agent_runtime/office_store/surface_writes.py`, `tests/agent_runtime/test_office_noop_surface_write.py` (new); imports `noop.py` from S1a | T5–T6 green; T5 recorded red first |
+| **S1a** actor no-op | `RT-OFFICE-NOOP-ACTOR-WRITE` | `agent_runtime/office/noop.py` (new), `agent_runtime/office/actor_writes.py`, `tests/agent_runtime/test_office_noop_actor_write.py` (new) | T1–T4 green; T1 recorded red first |
+| **S1b** surface no-op | `RT-OFFICE-NOOP-SURFACE-WRITE` | `agent_runtime/office/surface_writes.py`, `tests/agent_runtime/test_office_noop_surface_write.py` (new); imports `noop.py` from S1a | T5–T6 green; T5 recorded red first |
 | **S2** handler receipt + replay gate | `RT-OFFICE-NOOP-RECEIPT` | `agent_runtime/serve_rpc/office_actor_writes.py`, `agent_runtime/serve_rpc/office_surface_writes.py`, `agent_runtime/serve_rpc/office_read.py::log_office_write`, `tests/agent_runtime/test_serve_rpc_office_page_open_replay.py` (new), `06-office-and-board.md` (a "No-op writes" paragraph) and this file's fold-in | T7–T9 green; the replay gate's three-open table reads 0/0/0 |
 
 S1a and S1b are file-disjoint and may run in parallel once `noop.py` exists

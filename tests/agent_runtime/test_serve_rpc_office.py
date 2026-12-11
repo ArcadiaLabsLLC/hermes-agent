@@ -46,7 +46,7 @@ def _seed_office(workspace_id: str = WORKSPACE):
     empty proves nothing.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = OfficeStore()
     seed_workspace_record(workspace_id)
@@ -381,7 +381,7 @@ def test_the_binding_on_the_wire_is_the_canonical_id_and_equals_the_actor_key():
     ``persona_personainst_*`` actor-token drift alias precisely so a raw echo of
     the caller's token would differ from the canonical one."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = _seed_office()
     store.upsert_actor(
@@ -499,7 +499,7 @@ def test_the_snapshot_office_item_row_is_pinned_byte_for_byte_and_its_gap_to_the
     observable. The assertion below is what holds that.
     """
 
-    from agent_runtime.office_models import office_item_wire_row
+    from agent_runtime.office import office_item_wire_row
     from agent_runtime.snapshot import office_actor_summary_row
 
     store = _seed_office()

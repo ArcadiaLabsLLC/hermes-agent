@@ -22,7 +22,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_local_eviction"

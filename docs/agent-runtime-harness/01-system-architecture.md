@@ -138,7 +138,7 @@ states either number as current.)
 
 **And it chooses WHERE, when the caller did not.** `position` is optional on
 both doors (plan S2): absent, the slot comes from
-`agent_runtime/office_layout_policy.py` — the same deterministic lattice the
+`agent_runtime/office/layout_policy.py` — the same deterministic lattice the
 launcher predicts with, pinned across the two repos by a byte-identical case
 fixture; present, it is written verbatim. The ack returns `position` (what was
 written) and `actor` (the row as stored, in `runtime.office.get`'s own item

@@ -245,7 +245,7 @@ def _work_assignee_tokens() -> frozenset[str] | None:
     assignee resolves ``assignee_unknown``, so a row is archived only when the boards were read."""
 
     from .default_scope import DEFAULT_WORKSPACE_ID
-    from .office_store.store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from .work.store import observed
     from .work_store.board import PERSONAL_BOARD_ID, board_rows
 

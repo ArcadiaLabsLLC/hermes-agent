@@ -414,7 +414,7 @@ def test_the_skills_clock_is_independent_of_the_model_clock(capsys):
 def placement_surface():
     """A workspace + office surface so the create service can place."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.store import WorkspaceStore
 
     WorkspaceStore().create(name="Probe", workspace_id="ws_pts")

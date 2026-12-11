@@ -45,17 +45,15 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
-from agent_runtime.office_store import (
-    actor_writes as actor_writes_lane,
-    adoption as adoption_lane,
-    archive as archive_lane,
-    conflicts as conflicts_lane,
-    guards as guards_lane,
-    patches as patches_lane,
-    surface_writes as surface_writes_lane,
-)
-from agent_runtime.office_store.files import read_actor_dir
-from agent_runtime.office_store.models import ActorScan
+import agent_runtime.office.actor_writes as actor_writes_lane
+import agent_runtime.office.adoption as adoption_lane
+import agent_runtime.office.archive as archive_lane
+import agent_runtime.office.conflicts as conflicts_lane
+import agent_runtime.office.guards as guards_lane
+import agent_runtime.office.patches as patches_lane
+import agent_runtime.office.surface_writes as surface_writes_lane
+from agent_runtime.office.files import read_actor_dir
+from agent_runtime.office.models import ActorScan
 from agent_runtime.vocabulary import from_jsonable, read_json
 from agent_runtime.store import emit_store_event
 

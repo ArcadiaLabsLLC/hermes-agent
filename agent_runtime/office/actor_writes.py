@@ -13,32 +13,20 @@ from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
 
-from agent_runtime import office_models
+import agent_runtime.office.defaults as office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import ArchiveUnreadable, NotFound
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor, OfficeItem, OfficeSurface
-from agent_runtime.office_store.files import _write_actor, _write_surface
-from agent_runtime.office_store.models import (
-    MAX_ITEMS_PER_ACTOR,
-    ActorKind,
-    ActorKindMismatch,
-    ActorScan,
-    OfficePositionPolicy,
-)
-from agent_runtime.office_store.noop import WriteOutcome, unchanged
-from agent_runtime.office_store.normalize import (
-    _canonical_actor_key,
-    _normalize_actor_persona_ref,
-    _normalize_item,
-    _safe_actor_ref,
-    normalize_actor_kind,
-)
+from agent_runtime.office.files import _write_actor, _write_surface
+from agent_runtime.office.models import MAX_ITEMS_PER_ACTOR, ActorKind, ActorKindMismatch, ActorScan, OfficePositionPolicy
+from agent_runtime.office.noop import WriteOutcome, unchanged
+from agent_runtime.office.normalize import _canonical_actor_key, _normalize_actor_persona_ref, _normalize_item, _safe_actor_ref, normalize_actor_kind
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store import check_revision
 
 if TYPE_CHECKING:
-    from agent_runtime.office_store.store import OfficeStore
+    from agent_runtime.office.store import OfficeStore
 
 __layer__ = "stores"
 

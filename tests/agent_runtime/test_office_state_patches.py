@@ -49,7 +49,7 @@ from agent_runtime import state_patches as sp
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.patch_coverage import (
     HISTORICAL_FOLD_ENTITIES,
     LIVE_COVERED_DOMAIN_EVENT_TYPES,
@@ -372,7 +372,7 @@ def test_unpublished_derivation_reads_the_real_baseline(seeded_office, isolate_a
     always returned ``None`` would stay green.
     """
 
-    from agent_runtime.office_models import office_content_hash
+    from agent_runtime.office import office_content_hash
     from agent_runtime.office_sync import write_office_baseline
     from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -538,7 +538,7 @@ def test_a_live_actor_still_in_the_ledger_is_a_plain_upsert_not_a_created_one(
     assert seeded_office.actor_exists(WORKSPACE, actor_key), "the actor must stay LIVE"
     surface.archived_actor_keys = [*surface.archived_actor_keys, actor_key]
 
-    from agent_runtime.office_store import _write_surface
+    from agent_runtime.office.files import _write_surface
 
     _write_surface(surface)
 
@@ -780,7 +780,7 @@ def test_a_workspace_over_the_projection_cap_keeps_the_honest_refresh(
         )
         # The cap's owner since lane R3; the store's patch lane reads it here.
         capped.setattr(
-            "agent_runtime.office_models.MAX_OFFICE_ACTORS_PROJECTED", 1, raising=True
+            "agent_runtime.office.defaults.MAX_OFFICE_ACTORS_PROJECTED", 1, raising=True
         )
 
         before = _log_end()

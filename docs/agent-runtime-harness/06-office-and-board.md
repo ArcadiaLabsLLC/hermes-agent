@@ -389,7 +389,7 @@ deletion 2026-10-02). Since plan S2 its `position` is **optional**, and its ack
 returns what was written.
 
 **Absent means "I did not aim", and hermes answers it.** With no `position`, the
-service resolves the slot through `agent_runtime/office_layout_policy.py` — a
+service resolves the slot through `agent_runtime/office/layout_policy.py` — a
 deterministic lattice scan over the workspace's live actors in the request's
 folder, returning the first free slot. **That scan starts at the WORLD ORIGIN
 and climbs** (operator ruling 2026-08-27, D10(iii)): the first unaimed placement

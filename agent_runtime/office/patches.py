@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 
 if TYPE_CHECKING:
-    from agent_runtime.office_store.models import ActorScan
-    from agent_runtime.office_store.store import OfficeStore
+    from agent_runtime.office.models import ActorScan
+    from agent_runtime.office.store import OfficeStore
 
 __layer__ = "stores"
 
@@ -110,8 +110,8 @@ def _emit_actor_patch(
     """
 
     try:
-        from ..office_models import MAX_OFFICE_ACTORS_PROJECTED
-        from ..state_patches.office import emit_office_actor_patch, emit_office_actor_refresh
+        from agent_runtime.office.defaults import MAX_OFFICE_ACTORS_PROJECTED
+        from agent_runtime.state_patches.office import emit_office_actor_patch, emit_office_actor_refresh
 
         if scan is None:
             scan = store.scan_actors(actor.workspace_id)
@@ -171,7 +171,7 @@ def _emit_surface_patch(
     """
 
     try:
-        from ..state_patches.office import emit_office_surface_patch
+        from agent_runtime.state_patches.office import emit_office_surface_patch
 
         emit_office_surface_patch(
             store.event_log, surface, correlation_id=correlation_id
@@ -204,7 +204,7 @@ def _emit_actor_remove_patch(
     """
 
     try:
-        from ..state_patches.office import emit_office_actor_remove
+        from agent_runtime.state_patches.office import emit_office_actor_remove
 
         emit_office_actor_remove(
             store.event_log,
@@ -249,7 +249,7 @@ def _emit_conflict_resolved_patch(
     """
 
     try:
-        from ..state_patches.office import emit_office_conflict_resolved_patch
+        from agent_runtime.state_patches.office import emit_office_conflict_resolved_patch
 
         emit_office_conflict_resolved_patch(
             store.event_log,
@@ -277,7 +277,7 @@ def _emit_surface_refresh_patch(store: OfficeStore, workspace_id: str) -> None:
     did not declare ``office_surface``."""
 
     try:
-        from ..state_patches.office import emit_office_surface_refresh
+        from agent_runtime.state_patches.office import emit_office_surface_refresh
 
         emit_office_surface_refresh(store.event_log, workspace_id)
     except Exception:

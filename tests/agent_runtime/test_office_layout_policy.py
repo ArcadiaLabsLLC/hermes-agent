@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import office_layout_policy as policy
+from agent_runtime.office import layout_policy as policy
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "office_layout"
 

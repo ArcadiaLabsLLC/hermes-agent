@@ -11,20 +11,20 @@ from typing import TYPE_CHECKING
 
 from hermes_time import now
 
-from agent_runtime import office_models
+import agent_runtime.office.defaults as office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import SyncConflict
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor
-from agent_runtime.office_store.files import _write_actor
-from agent_runtime.office_store.models import ConflictScan, ConflictTeamSide, OfficeActorOutcome
-from agent_runtime.office_store.normalize import _safe_actor_ref
+from agent_runtime.office.files import _write_actor
+from agent_runtime.office.models import ConflictScan, ConflictTeamSide, OfficeActorOutcome
+from agent_runtime.office.normalize import _safe_actor_ref
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store import archive_conflict_sidecar, guard_no_conflict
 from agent_runtime.sync_take import SyncTake
 
 if TYPE_CHECKING:
-    from agent_runtime.office_store.store import OfficeStore
+    from agent_runtime.office.store import OfficeStore
 
 __layer__ = "stores"
 

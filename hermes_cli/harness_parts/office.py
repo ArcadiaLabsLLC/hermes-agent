@@ -40,7 +40,7 @@ __all__ = [
 
 
 def _office_store():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore()
 
@@ -230,7 +230,7 @@ def _cmd_office_actor_upsert(args) -> int:
     """
 
     from agent_runtime.vocabulary import ActorArchived
-    from agent_runtime.office_store.models import ActorKindInvalid, ActorKindMismatch
+    from agent_runtime.office import ActorKindInvalid, ActorKindMismatch
     store = _office_store()
     request = _office_actor_upsert_request(args)
     if isinstance(request, int):

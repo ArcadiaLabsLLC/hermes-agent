@@ -488,7 +488,7 @@ def _create(workspace_id: str, placement_id: str):
 
 
 def _seed_office(workspace_id: str):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from tests.agent_runtime.office_seed import seed_workspace_record
 
     seed_workspace_record(workspace_id)
@@ -1016,7 +1016,7 @@ def _adopt_actor(
     """
 
     from agent_runtime.vocabulary import OfficeActor, OfficeItem
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore().adopt_remote_actor(
         OfficeActor(
@@ -1464,7 +1464,7 @@ def test_the_census_names_a_retire_that_left_its_desk_standing(
 
     from agent_runtime.install_roots import paths
     from agent_runtime.agent_retire import perform_agent_retire
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     workspace = "ws_census_retire_incomplete"
     _qa_persona_saved()

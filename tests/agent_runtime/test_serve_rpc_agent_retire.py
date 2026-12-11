@@ -58,7 +58,7 @@ def qa_persona():
 
 @pytest.fixture
 def seeded_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     store = OfficeStore()
@@ -209,7 +209,7 @@ def test_the_placement_is_gone_from_both_stores_after_one_call(
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_rpc_retire_2_agent_2")
     reply = _call({"persona_instance_id": placed["persona_instance_id"]})

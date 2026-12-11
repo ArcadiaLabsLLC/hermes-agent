@@ -28,7 +28,7 @@ import hashlib
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from .realm_sync.document_family import (
+from agent_runtime.realm_sync.document_family import (
     DocumentError,
     DocumentFamily,
     DocumentPullSummary,
@@ -38,7 +38,7 @@ from .realm_sync.document_family import (
     update_document_baseline_after_publish,
     validate_document,
 )
-from .realm_sync.families import SyncFamily
+from agent_runtime.realm_sync.families import SyncFamily
 
 __layer__ = "stores"
 

@@ -33,7 +33,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import ActorArchived
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_tombstone_fence"
@@ -128,7 +128,7 @@ def test_a_ledger_entry_alone_is_enough_to_refuse(deleted):
 
 
 def test_an_archive_copy_alone_is_enough_to_refuse(deleted):
-    from agent_runtime.office_store import _write_surface
+    from agent_runtime.office.files import _write_surface
 
     surface = deleted.get_surface(WORKSPACE)
     surface.archived_actor_keys = []
@@ -197,7 +197,7 @@ def test_a_live_row_whose_key_is_still_in_the_ledger_is_not_refused(store):
     ledger would refuse a write to an actor that is plainly present.
     """
 
-    from agent_runtime.office_store import _write_surface
+    from agent_runtime.office.files import _write_surface
 
     store.upsert_actor(WORKSPACE, _payload(1.0, 1.0))
     surface = store.get_surface(WORKSPACE)

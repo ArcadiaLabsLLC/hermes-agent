@@ -381,7 +381,7 @@ def test_status_answers_local_facts_when_the_remote_half_is_denied(
     follows is the last known LOCAL picture, said out loud.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     realm = _server_bound_remote_realm()
     _clone_on_disk(realm)
@@ -1455,7 +1455,7 @@ _OFFICE_ACTOR_PAYLOAD = {
 
 
 def test_status_office_drift_is_zero_after_publish(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     realm, _repo = _realm_with_remote(tmp_path)
     ws = WorkspaceStore().create(name="Office WS", realm_id=realm.id, agent_ids=["dev"])
@@ -1478,7 +1478,7 @@ def test_status_office_drift_is_zero_after_publish(isolate_agent_runtime_root, t
 
 
 def test_status_marks_archived_office_actor_as_unpublished_removal(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     realm, _repo = _realm_with_remote(tmp_path)
     ws = WorkspaceStore().create(name="Office WS", realm_id=realm.id, agent_ids=["dev"])
@@ -1504,7 +1504,7 @@ def test_status_marks_archived_office_actor_as_unpublished_removal(isolate_agent
 
 
 def test_status_office_drift_never_published_counts_actors_as_added(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     realm, _repo = _realm_with_repo(tmp_path)
     ws = WorkspaceStore().create(name="Office WS", realm_id=realm.id, agent_ids=["dev"])

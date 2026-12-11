@@ -387,7 +387,7 @@ def _pull_prefab(run: _PullRun) -> bool:
     # map family's whole-document 3-way shape, one descriptor. No ordering
     # argument: a prefab is addressed by (profile, prefab), and nothing else
     # reads a shelf.
-    from ..prefab_store import apply_prefab_pull
+    from agent_runtime.office import apply_prefab_pull
 
     run.prefab = apply_prefab_pull(run.realm.id, run.subtree)
     return bool(run.prefab.changed)

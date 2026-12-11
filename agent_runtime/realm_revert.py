@@ -602,7 +602,7 @@ def revert_realm_sync(
     """
 
     from agent_runtime.board import BoardStore
-    from .office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     requested = [spec for spec in (item_specs or []) if str(spec).strip()]
     _check_selection(requested, revert_all=revert_all)

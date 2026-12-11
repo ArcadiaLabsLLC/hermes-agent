@@ -14,8 +14,8 @@ import pytest
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import StaleRevision
 from agent_runtime.store import EventLog
-from agent_runtime.office_store import OfficeStore
-from agent_runtime.office_store.noop import unchanged
+from agent_runtime.office import OfficeStore
+from agent_runtime.office import unchanged
 from agent_runtime.store import WorkspaceStore
 
 

@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime import office_layout_policy, office_models
+import agent_runtime.office.layout_policy as office_layout_policy
+import agent_runtime.office.defaults as office_models
 from agent_runtime.vocabulary import (
 # Eager, not lazy: the rule now lives in stdlib-only ``agent_runtime.vocabulary.redaction``,
     OfficeItem,
@@ -17,7 +18,7 @@ from agent_runtime.vocabulary import (
 # home for a constant four other modules needed.
 from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from agent_runtime.vocabulary import safe_id
-from agent_runtime.office_store.models import MAX_FOLDERS, ActorKind, ActorKindInvalid
+from agent_runtime.office.models import MAX_FOLDERS, ActorKind, ActorKindInvalid
 
 __layer__ = "policy"
 
@@ -83,7 +84,7 @@ def _assert_display_name_publishable(name: str) -> None:
 
 def _canonical_actor_key(persona_id: str, persona_instance_id: str | None) -> str:
     if persona_instance_id:
-        from ..persona_assignments.identity import canonical_persona_instance_id  # single derivation authority
+        from agent_runtime.persona_assignments.identity import canonical_persona_instance_id  # single derivation authority
 
         canonical = canonical_persona_instance_id(persona_instance_id, persona_id=persona_id)
         if canonical:

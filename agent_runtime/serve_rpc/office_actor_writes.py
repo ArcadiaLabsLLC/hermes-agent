@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import (
     StaleRevision,
     SyncConflict,
 )
-from agent_runtime.office_store.models import ActorKindInvalid, ActorKindMismatch
+from agent_runtime.office import ActorKindInvalid, ActorKindMismatch
 
 from agent_runtime.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -91,7 +91,7 @@ def _runtime_office_upsert(
     ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.upsert` (rule 7).
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:
@@ -191,7 +191,7 @@ def _runtime_office_remove(
     ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.remove` (rule 7).
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:

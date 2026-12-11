@@ -3,7 +3,7 @@
 The map catalogue's sibling (``serve_rpc/map.py``), keyed by ``(profile,
 prefab_id)``: the launcher's ``UserPrefabStore`` keeps one shelf per signed-in
 profile, so every verb names the profile and never falls back to a default one.
-Everything writes through ``PrefabStore`` (``agent_runtime/prefab_store.py``) and
+Everything writes through ``PrefabStore`` (``agent_runtime/office/prefabs.py``) and
 answers ``prefab_document_row``, so the ``sha256`` a caller reads on ``.list`` /
 ``.get`` is the token ``.set`` / ``.clear`` compare-and-set on.
 """
@@ -63,7 +63,7 @@ def _address_or_error(rid: Any, params: dict) -> tuple[tuple[str, str] | None, d
 
 
 def _conflict(rid: Any, profile: str, prefab_id: str, stored: bytes | None) -> dict:
-    from agent_runtime.prefab_store import stored_prefab_sha256
+    from agent_runtime.office import stored_prefab_sha256
 
     return err(rid, ERR_CONFLICT, "the stored prefab is not the one this write was based on", {
         "reason": RpcRefusal.SHA256_MISMATCH, "profile": profile, "prefab_id": prefab_id,
@@ -79,7 +79,7 @@ def _runtime_prefab_list(rid: Any, params: dict, context=None) -> dict:
     reason: the rows are the operator's own authored vocabulary.
     """
 
-    from agent_runtime.prefab_store import PrefabStore, prefab_document_row
+    from agent_runtime.office import PrefabStore, prefab_document_row
 
     profile, refusal = _profile_or_error(rid, params)
     if refusal is not None:
@@ -97,7 +97,7 @@ def _runtime_prefab_get(rid: Any, params: dict, context=None) -> dict:
     shelf holds no such prefab: the document IS the shelf entry, as for a map.
     """
 
-    from agent_runtime.prefab_store import PrefabStore, prefab_document_row
+    from agent_runtime.office import PrefabStore, prefab_document_row
 
     address, refusal = _address_or_error(rid, params)
     if refusal is not None:
@@ -124,14 +124,7 @@ def _runtime_prefab_set(rid: Any, params: dict, context=None) -> dict:
     ``label_taken`` (``held_by``); ``4090`` ``sha256_mismatch``.
     """
 
-    from agent_runtime.prefab_store import (
-        REFUSAL_LABEL_TAKEN,
-        PrefabDocumentError,
-        PrefabStore,
-        prefab_document_row,
-        prefab_expectation_matches,
-        validate_prefab_document,
-    )
+    from agent_runtime.office import REFUSAL_LABEL_TAKEN, PrefabDocumentError, PrefabStore, prefab_document_row, prefab_expectation_matches, validate_prefab_document
 
     address, refusal = _address_or_error(rid, params)
     if refusal is not None:
@@ -184,7 +177,7 @@ def _runtime_prefab_clear(rid: Any, params: dict, context=None) -> dict:
     was stored, an accepted no-op so a retry converges.
     """
 
-    from agent_runtime.prefab_store import PrefabStore, prefab_expectation_matches
+    from agent_runtime.office import PrefabStore, prefab_expectation_matches
 
     address, refusal = _address_or_error(rid, params)
     if refusal is not None:

@@ -312,7 +312,7 @@ class AgentCreate:
             )
 
     def workspace_gate(self) -> None:
-        from ..office_store import OfficeStore
+        from agent_runtime.office import OfficeStore
 
         if not self.request.seated:
             # An unseated create opens no office surface and has none to find.

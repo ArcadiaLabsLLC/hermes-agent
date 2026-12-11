@@ -154,7 +154,7 @@ def test_a_workspace_with_an_unreadable_surface_is_counted_in_the_core(
     mutant from "fixing" it by dropping every office instead.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.store import WorkspaceStore
 
     workspaces = [WorkspaceStore().create(name=f"WS{i}") for i in range(3)]

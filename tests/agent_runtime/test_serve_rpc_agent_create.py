@@ -54,7 +54,7 @@ def _call(params: dict, rid: str = "c1") -> dict:
 
 
 def _seed_workspace(workspace_id: str = WORKSPACE):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = OfficeStore()
     seed_workspace_record(workspace_id)
@@ -83,7 +83,7 @@ def _instances() -> dict:
 
 
 def _actors(workspace_id: str = WORKSPACE) -> dict:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return {actor.actor_key: actor for actor in OfficeStore().scan_actors(workspace_id).actors}
 
@@ -369,7 +369,7 @@ def test_a_crash_after_the_mint_replays_into_the_placement(qa_persona):
     written.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
 
@@ -406,7 +406,7 @@ def test_a_crash_after_the_mint_replays_into_the_placement(qa_persona):
 
 
 def _refuse_placement(monkeypatch, exc: Exception):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     def _refuse(self, *args, **kwargs):
         raise exc
@@ -715,7 +715,7 @@ def test_the_emitted_events_equal_the_two_call_flow(qa_persona):
     changes rather than turning into a fixture nobody dares regenerate.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     _seed_workspace()
@@ -944,7 +944,7 @@ def test_the_chat_store_refusal_spells_it_like_its_siblings(qa_persona):
     matter how far the two arms drifted.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
 
@@ -1081,7 +1081,7 @@ def _minted_but_unplaceable(placement_id: str, idempotency_key: str) -> None:
     ``instance_minted``, so the key stays resumable and the receipt is real.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     with pytest.MonkeyPatch.context() as patch:
@@ -1503,7 +1503,7 @@ def test_each_refusal_names_the_half_it_failed_in(
 
     from agent_runtime import agent_create_reservations
     from agent_runtime.vocabulary import HarnessLockUnavailable
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     _seed_workspace()
@@ -1573,7 +1573,7 @@ def test_the_wire_accepts_an_absent_position_and_reports_the_policys_slot(
     reported a slot over a (0, 0) write would pass an ack-only assertion.
     """
 
-    from agent_runtime.office_layout_policy import slot_at
+    from agent_runtime.office import slot_at
 
     _seed_workspace()
     params = _params(placement_id="qa_wire_unaimed_agent_2")

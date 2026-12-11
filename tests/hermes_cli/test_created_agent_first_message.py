@@ -130,7 +130,7 @@ def _drag_in_an_agent(placement_id: str) -> dict:
     agent; ``runtime.agent.create`` now makes a new one)."""
 
     from agent_runtime import serve_rpc
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")

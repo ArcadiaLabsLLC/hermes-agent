@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from agent_runtime.vocabulary import ActorArchived
 
 if TYPE_CHECKING:
-    from agent_runtime.office_store.store import OfficeStore
+    from agent_runtime.office.store import OfficeStore
 
 __layer__ = "stores"
 

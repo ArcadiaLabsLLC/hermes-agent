@@ -167,7 +167,7 @@ def test_board_pull_refuses_a_secret_card_without_archiving_the_local_copy(
 
 def test_office_pull_refuses_a_machine_shaped_actor(isolate_agent_runtime_root, tmp_path):
     from agent_runtime.office_sync import apply_office_pull
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.store import WorkspaceStore
 
     workspace = WorkspaceStore().create(name="W")

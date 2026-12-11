@@ -21,7 +21,7 @@ from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.realm_rekey_agents import parked_agents_dir, restore_parked_agents

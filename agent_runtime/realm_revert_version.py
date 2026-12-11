@@ -269,7 +269,7 @@ def revert_realm_sync_to_version(
     """Restore the selected rows to version ``to``. Writes no baseline."""
 
     from agent_runtime.board import BoardStore
-    from .office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from .store import skill_tombstoned
 
     requested = [spec for spec in (item_specs or []) if str(spec).strip()]

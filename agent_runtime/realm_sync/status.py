@@ -477,7 +477,7 @@ def _prefab_status_row(realm_id: str) -> dict[str, Any]:
     """``{publishable, unpublished, held, refused}`` for the USER PREFAB family.
     A top-level key, not a ``store_drift`` family: no revert arm (D2.12)."""
 
-    from ..prefab_store import PREFAB_FAMILY
+    from agent_runtime.office import PREFAB_FAMILY
     from .document_family import document_status_row
 
     return document_status_row(PREFAB_FAMILY, realm_id, _prefab_publish_scan())
