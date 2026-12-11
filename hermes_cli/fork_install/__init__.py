@@ -32,6 +32,7 @@ Modules:
 - ``update_history`` / ``update_inventory_history`` / ``update_fleet_roster`` /
   ``version_info_cache``: the updater's fork-history guard and plan block, the receipt's roster
   reading, and the per-commit version-info cache.
+- ``base_profile_config``: the base profile settings provisioned by harness init.
 - ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
 - ``desktop_secure_store``: the bundled desktop's process-start bind of the OS secure store and the
   move of old plaintext sign-ins into it.
@@ -59,6 +60,7 @@ _EXPORTS: dict[str, str] = {
     "PROVIDER_PACKAGE_REQUIREMENTS": "runtime_environment",
     "add_postinstall_arguments": "postinstall_flags",
     "assert_named_profile_wrapper_is_pinned": "gateway_windows_launcher",
+    "assess_history": "update_history",
     "bind_desktop_host_store_or_exit": "desktop_secure_store",
     "borrowed_checkout": "dependency_borrow",
     "borrowed_dependency_root": "dependency_borrow",
@@ -69,6 +71,7 @@ _EXPORTS: dict[str, str] = {
     "cmd_postinstall": "downstream_cli",
     "declared_command_parser": "main_declared_parser",
     "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
+    "ensure_base_profile_runtime_config": "base_profile_config",
     "extend_environment": "extra_install",
     "flavor_python_downloads": "python_flavor",
     "guard_fork_history": "update_history",
@@ -91,6 +94,7 @@ _EXPORTS: dict[str, str] = {
     "memoize_run_git": "version_info_cache",
     "missing_runtime_packages_for": "runtime_environment",
     "print_inventory_history": "update_inventory_history",
+    "preserve_update_tips": "update_history",
     "project_readonly_config": "config_read_scope",
     "read_declared_cli_cache": "plugins_declared_cli_cache",
     "readonly_config_scope": "config_read_scope",

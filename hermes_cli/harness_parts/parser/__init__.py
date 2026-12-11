@@ -58,6 +58,7 @@ from .persona import add_agent, add_mission_chat, add_persona, add_persona_insta
 from .scope import add_realm, add_workspace
 from .execution_identity import add_execution_identity
 from .lazy import LazyHandlerParser
+from .update import add_update
 from .surfaces import (
     add_board,
     add_checkpoint,
@@ -77,6 +78,7 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_execution_identity,
     add_auth,
     add_init,
+    add_update,
     add_roots,
     add_gateway,
     add_workspace,

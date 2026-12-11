@@ -16,7 +16,7 @@ Personas otherwise stay data; this seed is narrow on purpose:
   its discovered ``profile_neko`` is not folded); placing goes through
   ``bundled_agents.sort_existing.place_shipped`` only once that guard passed;
 * it ships no model and no provider — the user's own sign-in decides those;
-* Base's profile is Eternia's bundled ``base`` profile: never staged or touched here.
+* The persona seed uses the ``base`` profile provisioned by ``harness init``.
 
 Eternia's console selects ``neko_supervisor`` first whenever it exists. Caller:
 ``hermes harness init`` (``hermes_cli/harness_parts/init_commands.py::_cmd_init``),

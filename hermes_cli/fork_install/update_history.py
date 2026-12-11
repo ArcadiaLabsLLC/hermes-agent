@@ -74,17 +74,35 @@ def assess_history(git_cmd, cwd: Path, target: str) -> HistoryAssessment:
     return HistoryAssessment(target, head, tip, relation, same_tree, left, right, shallow)
 
 
-def has_fork_ancestry(git_cmd, cwd: Path) -> bool:
-    """True when HEAD descends from :data:`FORK_ROOT_COMMIT`.
+def has_fork_ancestry(git_cmd, cwd: Path, ref: str = "HEAD") -> bool:
+    """True when the revision descends from :data:`FORK_ROOT_COMMIT`.
 
     ``merge-base --is-ancestor`` answers 0 (yes) / 1 (no); anything else means the
     object is unknown here, which is "no fork history" for a full clone and "cannot
     tell, keep guarding" for a shallow one.
     """
-    result = _git(git_cmd, cwd, "merge-base", "--is-ancestor", FORK_ROOT_COMMIT, "HEAD")
+    result = _git(git_cmd, cwd, "merge-base", "--is-ancestor", FORK_ROOT_COMMIT, ref)
     if result.returncode in (0, 1):
         return result.returncode == 0
     return _git(git_cmd, cwd, "rev-parse", "--is-shallow-repository").stdout.strip() == "true"
+
+
+def preserve_update_tips(git_cmd, cwd: Path, history: HistoryAssessment) -> tuple[str, ...]:
+    """Keep the reviewed local and origin revisions in one Git transaction."""
+    refs = []
+    prefix = "refs/hermes-update-backups/review-" + uuid.uuid4().hex
+    commands = ["start"]
+    for suffix, sha in (("local", history.head), ("remote", history.target_head)):
+        if sha:
+            ref = f"{prefix}/{suffix}"
+            refs.append(ref)
+            commands.append(f"create {ref} {sha}")
+    if refs:
+        commands.extend(["prepare", "commit"])
+        result = _git(git_cmd, cwd, "update-ref", "--stdin", input="\n".join(commands) + "\n")
+        if result.returncode:
+            raise OSError("Recovery refs could not be written; the checkout was not changed.")
+    return tuple(refs)
 
 
 def guard_fork_history(git_cmd, cwd: Path, target: str) -> HistoryAssessment:
@@ -100,20 +118,11 @@ def guard_fork_history(git_cmd, cwd: Path, target: str) -> HistoryAssessment:
     if not has_fork_ancestry(git_cmd, cwd):
         return history
     print("HERMES_UPDATE_HISTORY_REVIEW_REQUIRED")
-    refs = []
-    prefix = "refs/hermes-update-backups/review-" + uuid.uuid4().hex
-    commands = ["start"]
-    for suffix, sha in (("local", history.head), ("remote", history.target_head)):
-        if sha:
-            ref = f"{prefix}/{suffix}"
-            refs.append(ref)
-            commands.append(f"create {ref} {sha}")
-    if refs:
-        commands.extend(["prepare", "commit"])
-        result = _git(git_cmd, cwd, "update-ref", "--stdin", input="\n".join(commands) + "\n")
-        if result.returncode:
-            print("Update stopped: recovery refs could not be written. Checkout unchanged.")
-            raise SystemExit(HISTORY_REVIEW_EXIT)
+    try:
+        refs = preserve_update_tips(git_cmd, cwd, history)
+    except OSError as exc:
+        print(f"Update stopped: {exc}")
+        raise SystemExit(HISTORY_REVIEW_EXIT) from exc
     print(f"Update stopped: fork history is {history.relationship} against {target}.")
     if history.same_tree:
         print("The tracked trees match, but ancestry differs (possibly folded commits).")
