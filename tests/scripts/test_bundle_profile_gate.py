@@ -206,10 +206,27 @@ def test_a_relative_import_is_resolved_against_the_kept_modules_package(tmp_path
     (pkg / "b.py").write_text("import other.pinned\n", encoding="utf-8")
     index = {"tools": pkg / "__init__.py", "tools.a": pkg / "a.py", "tools.b": pkg / "b.py"}
     pinned = {"tools.lifecycle", "tools", "other.pinned"}
-    names = eager_imported_names(pinned, ["tools", "tools.a", "tools.b"], index)
+    names = eager_imported_names(pinned, ["tools", "tools.a", "tools.b"], index, {})
     assert names["tools.lifecycle"] == {"from_init", "from_a"}
     assert names["tools"] == {"lifecycle_sibling"}
     assert names["other.pinned"] is None
+
+
+def test_a_name_imported_from_a_lazy_door_counts_against_the_module_that_defines_it(tmp_path):
+    """``from door import run`` reaches ``door.impl`` through the door's table, so the placeholder
+    probe asks ``door.impl`` for ``run``; importing the door's module name itself binds the module.
+
+    *Killing mutation:* drop the facade loop in ``_record_eager_imports`` -> ``door.impl`` gets no
+    names, the probe skips it and the phone gate counts ``agent_runtime.vocabulary.git_cmd`` pinned
+    (2 -> 3) -> red here."""
+    from scripts.bundle_profile_gate import eager_imported_names
+
+    (tmp_path / "a.py").write_text("from door import run, other\n", encoding="utf-8")
+    (tmp_path / "b.py").write_text("from door import impl2\n", encoding="utf-8")
+    index = {"a": tmp_path / "a.py", "b": tmp_path / "b.py"}
+    facades = {"door": {"run": "door.impl", "other": "door.elsewhere", "impl2": "door.impl2"}}
+    names = eager_imported_names({"door.impl", "door.impl2"}, ["a", "b"], index, facades)
+    assert names == {"door.impl": {"run"}, "door.impl2": None}
 
 
 _SPAWNY = """

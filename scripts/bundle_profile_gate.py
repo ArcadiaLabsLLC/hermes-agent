@@ -221,8 +221,12 @@ def _import_from_base(node: ast.ImportFrom, package: str) -> str:
     return ".".join([*anchor, base] if base else anchor)
 
 
-def _record_eager_imports(tree: ast.Module, package: str, out: dict[str, set[str] | None]) -> None:
-    """Fold one kept module's unguarded module-level imports of pinned modules into ``out``."""
+def _record_eager_imports(tree: ast.Module, package: str, out: dict[str, set[str] | None],
+                          facades: dict[str, dict[str, str]]) -> None:
+    """Fold one kept module's unguarded module-level imports of pinned modules into ``out``; a name
+    imported from a lazy door counts against the module the door's table says defines it, as
+    :func:`scripts.bundle_profile_closure.resolve_owner` resolves it (a door name equal to its
+    module binds the module itself)."""
     guarded = _guarded_ids(tree)
     for node in tree.body:
         if id(node) in guarded:
@@ -235,9 +239,18 @@ def _record_eager_imports(tree: ast.Module, package: str, out: dict[str, set[str
             base = _import_from_base(node, package)
             if base in out and out[base] is not None:
                 out[base].update(alias.name for alias in node.names)
+            for alias in node.names if base in facades else ():
+                target = facades[base].get(alias.name)
+                if target not in out or out[target] is None:
+                    continue
+                if target == f"{base}.{alias.name}":
+                    out[target] = None
+                else:
+                    out[target].add(alias.name)
 
 
-def eager_imported_names(pinned: set[str], kept, index: dict[str, Path]) -> dict[str, set[str] | None]:
+def eager_imported_names(pinned: set[str], kept, index: dict[str, Path],
+                         facades: dict[str, dict[str, str]]) -> dict[str, set[str] | None]:
     """pinned module -> the names kept modules import from it at module level, unguarded; None
     when some kept module binds the module itself (``import m``), whose later uses no name list
     can bound."""
@@ -248,7 +261,7 @@ def eager_imported_names(pinned: set[str], kept, index: dict[str, Path]) -> dict
         if tree is None:
             continue
         package = module if path.name == "__init__.py" else module.rpartition(".")[0]
-        _record_eager_imports(tree, package, out)
+        _record_eager_imports(tree, package, out, facades)
     return out
 
 
@@ -290,7 +303,9 @@ def placeholder_seams(manifest, walk, index: dict[str, Path]) -> dict[str, list[
     table's spelling: a name the table lacks raises there, and the module stays pinned."""
     import subprocess
 
-    names = eager_imported_names(set(walk.pinned), walk.kept, index)
+    from scripts.bundle_profile_closure import facade_exports
+
+    names = eager_imported_names(set(walk.pinned), walk.kept, index, facade_exports())
     wanted = {m: sorted(n) for m, n in names.items() if n}
     if not wanted:
         return {}
