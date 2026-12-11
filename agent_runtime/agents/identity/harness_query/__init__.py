@@ -23,7 +23,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.agents.identity.harness_query.core import LIVE_RUNTIME_STATES, QA_PERSONA_ID, QUESTIONS, answer, observer, resolve_instance
-from agent_runtime.agents.identity.harness_query.serve_route import query_argv, query_via_serve
+from hermes_cli.harness_parts.query_serve_route import query_argv, query_via_serve
 
 __layer__ = "lanes"
 
