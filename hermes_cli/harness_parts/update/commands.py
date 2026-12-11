@@ -69,7 +69,7 @@ class _Checkout:
             raise _Refusal("fetch_failed", "Could not fetch the selected branch from origin. See the update log.")
 
 
-def _branch(checkout: _Checkout) -> str:
+def _source_branch(checkout: _Checkout) -> str:
     branch = checkout.run("branch", "--show-current")
     if not branch:
         raise _Refusal("detached_head", "Switch to the tracked source branch before updating.")
@@ -87,8 +87,8 @@ def _admit(root: Path) -> _Checkout:
     return checkout
 
 
-def _snapshot(checkout: _Checkout, response: dict, *, expected=None):
-    branch = _branch(checkout)
+def _inspect_origin_update(checkout: _Checkout, response: dict, *, expected=None):
+    branch = _source_branch(checkout)
     response.update(branch=branch, head=checkout.run("rev-parse", "HEAD"))
     if expected and (branch != expected.expected_branch or response["head"] != expected.expected_head):
         raise _Refusal("head_moved", "The checked-out branch or revision changed. Check again.")
@@ -102,7 +102,7 @@ def _snapshot(checkout: _Checkout, response: dict, *, expected=None):
     )
     if not is_object_id(history.head) or not is_object_id(history.target_head):
         raise _Refusal("revision_unavailable", "The current or origin revision could not be verified.")
-    if _branch(checkout) != branch or (expected and history.head != expected.expected_head):
+    if _source_branch(checkout) != branch or (expected and history.head != expected.expected_head):
         raise _Refusal("head_moved", "The checked-out branch or revision changed. Check again.")
     if expected and history.target_head != expected.expected_target:
         raise _Refusal("target_moved", "Origin changed since the update was checked. Check again.")
@@ -117,7 +117,7 @@ def _snapshot(checkout: _Checkout, response: dict, *, expected=None):
 
 
 def _verify_before_move(checkout: _Checkout, branch: str, head: str, target: str) -> None:
-    if _branch(checkout) != branch or checkout.run("rev-parse", "HEAD") != head:
+    if _source_branch(checkout) != branch or checkout.run("rev-parse", "HEAD") != head:
         raise _Refusal("head_moved", "The checked-out branch or revision changed. Check again.")
     if checkout.run("rev-parse", f"refs/remotes/origin/{branch}") != target:
         raise _Refusal("target_moved", "The origin tracking ref changed during preparation. Check again.")
@@ -142,7 +142,7 @@ def _move(checkout: _Checkout, response: dict, history, mode: str, paused) -> No
                 checkout.run("reset", "--keep", target)
             else:
                 checkout.run("merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", target)
-        if checkout.run("rev-parse", "HEAD") != target or _branch(checkout) != branch:
+        if checkout.run("rev-parse", "HEAD") != target or _source_branch(checkout) != branch:
             raise _Refusal("move_unverified", "The checkout did not reach the approved revision.")
     except KeyboardInterrupt:
         raise  # Git may still be writing. The launch recovery owns the marker.
@@ -205,7 +205,7 @@ def _progress_to_stderr():
         os.close(saved)
 
 
-def _command(args, *, applying: bool) -> int:
+def _run_source_update_command(args, *, applying: bool) -> int:
     code_root = updater._m().PROJECT_ROOT.resolve()
     owner = owning_install_root(code_root)
     root = owner or code_root
@@ -242,7 +242,7 @@ def _command(args, *, applying: bool) -> int:
             if not lock.acquire():
                 raise _Refusal("lock_held", "Another update is running, or the install's update lock is unavailable.")
             try:
-                history = _snapshot(checkout, response, expected=args if applying else None)
+                history = _inspect_origin_update(checkout, response, expected=args if applying else None)
                 if applying:
                     _apply_checked(checkout, response, args, history)
             finally:
@@ -266,8 +266,8 @@ def _command(args, *, applying: bool) -> int:
 
 
 def check(args) -> int:
-    return _command(args, applying=False)
+    return _run_source_update_command(args, applying=False)
 
 
 def apply(args) -> int:
-    return _command(args, applying=True)
+    return _run_source_update_command(args, applying=True)
