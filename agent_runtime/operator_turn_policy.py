@@ -57,7 +57,7 @@ from agent_runtime.run_budget import (
     RunBudgetLedger,
     RunBudgetTripReason,
 )
-from agent_runtime.serde import positive_float, positive_int
+from agent_runtime.vocabulary import positive_float, positive_int
 from agent_runtime.chat_tools import bound_tool_block
 from agent_runtime.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
 from agent_runtime.profile_runner.errors import PrewarmYielded, RunBudgetExceeded, _NO_WALL_BUDGET_SECONDS

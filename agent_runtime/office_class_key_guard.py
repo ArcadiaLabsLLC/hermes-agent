@@ -132,7 +132,7 @@ def class_key_collision(store: Any, workspace_id: str, payload: dict, *, scan: A
     # The store owns id normalization; re-deriving it here is exactly the drift
     # the office plan's "one derivation authority" rule exists to prevent.
     from .office_store.normalize import _normalize_actor_persona_ref
-    from .serde import safe_id
+    from agent_runtime.vocabulary import safe_id
 
     if not is_class_keyed_payload(payload):
         return None

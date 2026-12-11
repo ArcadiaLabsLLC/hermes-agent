@@ -33,7 +33,7 @@ from utils import atomic_json_write
 from agent_runtime.install_roots import paths
 from agent_runtime.store import agent_record_write_lock
 from agent_runtime.persona_assignments.identity import chat_session_owner_instance_id
-from agent_runtime.serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from agent_runtime.install_roots import paths
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from .clarify_index import CLARIFY_TICKET_OPEN, ClarifyTicketIndex, expired
 from .mint_receipts import _atomic_json

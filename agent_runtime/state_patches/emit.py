@@ -15,7 +15,7 @@ from ..config import AgentRuntimeConfig, load_root_runtime_config
 from ..events import EventLog
 from ..models import Event
 from ..runtime_config import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES
-from ..serde import safe_id
+from agent_runtime.vocabulary import safe_id
 from .models import (
     _UNRESOLVED,
     PATCH_OP_UPSERT,

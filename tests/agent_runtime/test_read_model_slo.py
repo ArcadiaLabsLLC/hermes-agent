@@ -6,7 +6,7 @@ import time
 from hermes_time import now
 
 from agent_runtime.models import Event
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot import build_snapshot
 
 SLO_FULL_BUILD_MS = 2000

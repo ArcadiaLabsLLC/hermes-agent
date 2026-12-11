@@ -242,7 +242,7 @@ def test_a_new_chats_open_rides_the_overlay_and_names_the_evicted_root(
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import ensure_persona_chat_session
     from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     db = _seed_full_history()
     new_root = _session_root(0xABC)

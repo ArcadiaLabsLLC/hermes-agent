@@ -13,7 +13,7 @@ from agent_runtime.devices import (
     classify_dial_error,
 )
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.serde import is_hex
+from agent_runtime.vocabulary import is_hex
 from hermes_cli.harness_support import (
     _object_envelope,
     _print_stage42,

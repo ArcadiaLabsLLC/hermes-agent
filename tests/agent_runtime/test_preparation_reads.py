@@ -11,7 +11,7 @@ from agent_runtime.preparation_reads import InstanceReadEpoch, SkillPreparationE
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.skill_resolution import SkillResolutionCandidate, skill_runtime_compatibility
 
 

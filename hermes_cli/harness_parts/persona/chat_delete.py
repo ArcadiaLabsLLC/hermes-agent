@@ -9,7 +9,7 @@ import json
 import uuid
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event, PersonaInstance
-from agent_runtime.serde import from_jsonable
+from agent_runtime.vocabulary import from_jsonable
 from agent_runtime.persona_assignments import (
     CHAT_BINDING_CLEARED_REASON_DELETED,
     PersonaInstanceStore,

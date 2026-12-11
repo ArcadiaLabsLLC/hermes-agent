@@ -29,7 +29,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from ..models import Realm, Workspace
-from ..serde import read_json
+from agent_runtime.vocabulary import read_json
 from ..store import RealmStore, WorkspaceStore
 from .artifacts import _workspaces_for_realm
 from .git import _realm_subtree

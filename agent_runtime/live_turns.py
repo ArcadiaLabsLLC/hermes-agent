@@ -144,7 +144,7 @@ class _StopHandle:
     args: Any
 
     def turn_id(self) -> str:
-        from agent_runtime.serde import safe_assignment_token
+        from agent_runtime.vocabulary import safe_assignment_token
 
         return safe_assignment_token(getattr(self.args, "client_message_id", None) or "")
 

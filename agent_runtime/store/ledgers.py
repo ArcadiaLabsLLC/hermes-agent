@@ -12,7 +12,7 @@ from typing import Any, TypeVar
 from hermes_time import now
 
 from ..models import Realm, SkillTombstone, WorkspaceLift
-from ..serde import safe_id
+from agent_runtime.vocabulary import safe_id
 
 __layer__ = "policy"
 

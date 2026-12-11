@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
 
-from agent_runtime.serde import SYNC_HASH_EXCLUDE, to_jsonable
+from agent_runtime.vocabulary import SYNC_HASH_EXCLUDE, to_jsonable
 
 __layer__ = "policy"
 

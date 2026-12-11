@@ -4,7 +4,7 @@ from hermes_time import now
 
 import agent_runtime.models as runtime_models
 from agent_runtime.models import AgentPersona, AgentRun, Event, Incident
-from agent_runtime.serde import from_jsonable, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, to_jsonable
 from agent_runtime.vocabulary import RunState, TaskState
 
 

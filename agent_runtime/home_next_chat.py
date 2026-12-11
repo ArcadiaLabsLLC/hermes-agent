@@ -69,14 +69,14 @@ def _record_path(scope: str) -> Path:
 
 
 def _read_record(scope: str) -> dict | None:
-    from agent_runtime.serde import read_json_dict
+    from agent_runtime.vocabulary import read_json_dict
 
     record = read_json_dict(_record_path(scope))
     return record if isinstance(record, dict) and record.get("session_id") else None
 
 
 def _write_record(scope: str, record: dict) -> None:
-    from agent_runtime.serde import write_json_atomic
+    from agent_runtime.vocabulary import write_json_atomic
 
     path = _record_path(scope)
     path.parent.mkdir(parents=True, exist_ok=True)

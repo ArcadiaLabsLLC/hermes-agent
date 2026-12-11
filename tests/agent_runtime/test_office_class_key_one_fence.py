@@ -895,7 +895,7 @@ def test_the_carve_out_is_a_live_hole_and_not_a_stale_note(tmp_path):
 
     from agent_runtime import office_models, office_sync
     from agent_runtime.models import OfficeActor, OfficeItem
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.store import RealmStore, WorkspaceStore
     from utils import atomic_json_write
 

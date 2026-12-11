@@ -27,7 +27,7 @@ from agent_runtime.realm_sync import (
     _office_wanted_persona_ids,
     resolve_realm_sync_artifacts,
 )
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

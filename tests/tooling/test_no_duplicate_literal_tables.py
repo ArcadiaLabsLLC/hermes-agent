@@ -25,9 +25,9 @@ happen to match) carries ``exempt:`` and its reason, and is shrink-only too.
 
 Killing mutation (recorded on the row): append
 ``_MUTATION = ("p0", "p1", "p2", "p3")`` -- ``board_models.CARD_PRIORITIES``, already
-copied in two other files -- to ``agent_runtime/serde.py`` and
+copied in two other files -- to ``agent_runtime/vocabulary/serde.py`` and
 ``test_no_list_of_ids_is_written_in_a_second_file`` reds: ``f20c475a gained a copy in
-agent_runtime/serde.py``.
+agent_runtime/vocabulary/serde.py``.
 """
 
 from __future__ import annotations

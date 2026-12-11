@@ -75,7 +75,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from .serde import read_versioned_receipt
+from agent_runtime.vocabulary import read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import agent_create_lock
 from .conversation_owner import client_scope as validate_client_scope

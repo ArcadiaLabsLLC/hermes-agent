@@ -33,7 +33,7 @@ from agent_runtime.patch_coverage import (
     state_patch_is_foldable,
 )
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.state_patches import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,

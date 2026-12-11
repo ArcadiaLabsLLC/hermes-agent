@@ -49,7 +49,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
-from .serde import stripped_str
+from agent_runtime.vocabulary import stripped_str
 
 __layer__ = "lanes"
 
@@ -287,7 +287,7 @@ def perform_persona_instance_open_chat(
     looked at them.
     """
 
-    from .serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from .serve_rpc import ERR_INVALID_PARAMS
     from .conversation_owner import request_client_scope, ConversationOwnerError
     from .instance_selection import verify_instance_install, opened_instance_identity, InstanceSelectionError

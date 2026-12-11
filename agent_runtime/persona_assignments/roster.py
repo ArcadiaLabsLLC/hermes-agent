@@ -30,7 +30,7 @@ from agent_runtime.persona_assignments.summary import (
 )
 from agent_runtime.persona_lifecycle import is_runtime_persona
 from agent_runtime.roster_reach import offered
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import AgentStore, WorkspaceStore
 
 __layer__ = "stores"

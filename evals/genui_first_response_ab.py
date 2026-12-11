@@ -259,7 +259,7 @@ def read_cost(
 ) -> CostReceipt | None:
     """The cost receipt of row *context_id* (live dir, then archive), or ``None``."""
 
-    from agent_runtime.serde import read_json_dict
+    from agent_runtime.vocabulary import read_json_dict
 
     with _home_scope(home, runtime_root):
         for directory in _context_dirs():
@@ -278,7 +278,7 @@ def find_context_id(
 ) -> str | None:
     """The context receipt for this exact turn and session."""
 
-    from agent_runtime.serde import read_json_dict
+    from agent_runtime.vocabulary import read_json_dict
 
     with _home_scope(home, runtime_root):
         for directory in _context_dirs():

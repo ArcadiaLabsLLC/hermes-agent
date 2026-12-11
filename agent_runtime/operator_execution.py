@@ -11,7 +11,7 @@ from agent_runtime.chat_turn_reservations import (
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record, mission_chat_turn_records
 from agent_runtime.mission_chat_phases import TURN_PHASES_KEY, turn_timing_block
-from agent_runtime.serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.turn_outcome import turn_outcome_block
 from agent_runtime.mission_chat_turns.states import (
     TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED,

@@ -212,7 +212,7 @@ def test_the_supersession_clock_travels_as_a_parseable_timestamp():
     orders, and it must come back as a datetime — a clock that arrives as an
     unparseable blob lets a stale local write silently win."""
 
-    from agent_runtime.serde import from_jsonable
+    from agent_runtime.vocabulary import from_jsonable
 
     issued = datetime(2026, 8, 31, 12, 0, 0, tzinfo=UTC)
     body = project_persona_instance(

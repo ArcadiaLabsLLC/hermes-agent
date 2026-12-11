@@ -14,7 +14,7 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary import parse_iso_utc
 from agent_runtime.models import looks_like_persona_instance_id
-from agent_runtime.serde import optional_text
+from agent_runtime.vocabulary import optional_text
 
 from agent_runtime.runtime_hud.fields import (
     CAPABILITY_HUD_KEY,

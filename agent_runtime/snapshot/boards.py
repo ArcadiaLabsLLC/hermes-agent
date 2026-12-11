@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.serde import section_rows
+from agent_runtime.vocabulary import section_rows
 
 __layer__ = "stores"
 

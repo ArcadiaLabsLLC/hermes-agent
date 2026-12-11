@@ -20,7 +20,7 @@ from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
 from agent_runtime.persona_instance_adoption import adopt_global_rows
 from agent_runtime.persona_instance_identity import reconcile_persona_instances
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore
 

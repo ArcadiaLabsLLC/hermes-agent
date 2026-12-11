@@ -324,7 +324,7 @@ def test_introduce_refuses_before_minting_when_the_running_serves_pairing_door_f
 
     import os
 
-    from agent_runtime.serde import write_json_atomic
+    from agent_runtime.vocabulary import write_json_atomic
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from agent_runtime.serve_socket import socket_owner_path
     from hermes_cli.harness_support import ERROR_EXIT_CODES

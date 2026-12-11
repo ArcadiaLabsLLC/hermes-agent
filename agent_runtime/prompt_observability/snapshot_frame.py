@@ -15,7 +15,7 @@ from ..persona_assignments import (
     safe_assignment_text,
     safe_assignment_token,
 )
-from ..serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from .context_budget import _persona_instance_id, _profile_persona_from_instance
 from .context_store import (
     _context_row_key,

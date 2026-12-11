@@ -23,7 +23,7 @@ from agent_runtime.run_budget import (
     ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY,
     safe_accounting_block as safe_run_budget_accounting,
 )
-from agent_runtime.serde import (
+from agent_runtime.vocabulary import (
     non_negative_int,
     number_or_bounded_text,
     safe_assignment_text,

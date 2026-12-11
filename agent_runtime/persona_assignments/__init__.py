@@ -5,7 +5,7 @@ persona lane reads and writes) and the identity helpers most of the tree takes â
 ``canonical_persona_instance_id``, ``persona_instance_id_for``,
 ``persona_chat_session_id_for``, ``persona_instance_display_name``,
 ``normalize_persona_id``, ``safe_assignment_token`` / ``safe_assignment_text``
-(those two now live in ``agent_runtime.serde``; re-exported here).
+(those two now live in ``agent_runtime.vocabulary.serde``; re-exported here).
 
 The store is COMPOSED: ``store`` holds the row I/O and the class, and each lane
 module holds one verb family as functions over the store, bound onto the class
@@ -51,11 +51,7 @@ from agent_runtime.models import (
     PERSONA_INSTANCE_ID_PREFIX,
 )
 
-from agent_runtime.serde import (
-    safe_assignment_text,
-    safe_assignment_token,
-    safe_optional_token,
-)
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 
 from agent_runtime.vocabulary import ACTIVE_ASSIGNMENT_STATES, TERMINAL_ASSIGNMENT_STATES
 

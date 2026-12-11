@@ -22,7 +22,7 @@ from agent_runtime.chat_turn_presence import ChatTurnPresence
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, PERSONA_CHAT_TURN_CAPABILITY
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.stream import batch_turn_roots, persona_chat_turn_frames, stream_frames
 from agent_runtime.stream.build import _batch_frames_with_liveness
 from tests._downstream.split_package_source import patch_where_bound

@@ -14,7 +14,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound, SyncConflict
 from agent_runtime.store import board_lock
 from ..models import Board, BoardCard
-from ..serde import from_jsonable, read_json, safe_id
+from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from ..store_conflicts import archive_conflict_sidecar
 from ..sync_merge import merge_archived_ledgers_by_origin
 from ..sync_take import SyncTake

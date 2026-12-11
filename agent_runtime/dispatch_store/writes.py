@@ -13,7 +13,7 @@ import time
 from typing import Any
 
 from .. import chat_root_send_queue as send_queue
-from ..serde import bounded_text
+from agent_runtime.vocabulary import bounded_text
 from .db import _DB_LOCK, _emit, _owner_identity, _transaction
 from .models import (
     _MAX_RETAINED_TERMINAL,

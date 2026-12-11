@@ -35,7 +35,7 @@ def run_cli_chat_verb(verb: str, **fields: Any) -> dict:
     """The handler's last row; a typed refusal row when the door is unbound or
     the handler exited without one (asserted, never assumed)."""
     from ..mission_chat_door import MissionChatDoorUnbound, run_chat_verb
-    from ..serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     args = SimpleNamespace(json=True, **fields)
     try:

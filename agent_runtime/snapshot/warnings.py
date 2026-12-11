@@ -16,7 +16,7 @@ from agent_runtime.persona_instance_identity import (
     classify_unplaced_persona_instances,
     duplicate_persona_instance_groups,
 )
-from agent_runtime.serde import section_rows
+from agent_runtime.vocabulary import section_rows
 
 from agent_runtime.snapshot.boards import _board_parity_warnings
 from agent_runtime.snapshot.offices import _office_parity_warnings

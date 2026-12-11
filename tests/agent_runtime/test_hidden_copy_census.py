@@ -24,7 +24,7 @@ from agent_runtime.persona_instance_adoption import (
     unstamped_hidden_copies,
 )
 from agent_runtime.persona_instance_identity import reconcile_persona_instances
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_persona_samples")

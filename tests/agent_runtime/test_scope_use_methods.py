@@ -417,7 +417,7 @@ def test_the_shim_and_the_shared_function_agree(scope):
         {"workspace_id": scope["ws_a"].id}, verb=WORKSPACE_USE_METHOD
     )
 
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     assert through_shim.refusal is None
     assert through_shim.result == to_jsonable(direct)

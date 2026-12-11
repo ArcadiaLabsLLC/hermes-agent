@@ -208,7 +208,7 @@ class SkillsPhase:
         """Gate 0 — the spelling, asked before any root is walked."""
 
         from ..persona_assignments import safe_assignment_token
-        from ..serde import safe_id
+        from agent_runtime.vocabulary import safe_id
 
         for identifier in self.ids:
             if (

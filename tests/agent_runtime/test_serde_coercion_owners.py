@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 
-from agent_runtime import serde
+from agent_runtime.vocabulary import serde
 from agent_runtime.vocabulary import clock
 
 

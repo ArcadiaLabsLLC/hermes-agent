@@ -26,9 +26,13 @@ from agent_runtime.install_roots import paths
 from .board_store import BoardStore
 from .events import EventLog
 from .models import Board, BoardCard
-from .serde import from_jsonable, read_json, to_jsonable
+from agent_runtime.vocabulary import (
 
 # The classifier was lifted VERBATIM to ``sync_merge`` on 2026-07-17 when the
+    from_jsonable,
+    read_json,
+    to_jsonable,
+)
 # Mission Office family became its second consumer. These aliases keep every
 # existing import path (and the exhaustive decision-table tests) working
 # unmodified — which is the proof the lift changed nothing.

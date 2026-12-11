@@ -35,7 +35,7 @@ import sys
 from typing import Any, Iterable, Sequence
 
 from .mcp_admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
-from .serde import unique_texts
+from agent_runtime.vocabulary import unique_texts
 
 __layer__ = "stores"
 

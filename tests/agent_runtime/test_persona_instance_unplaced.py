@@ -64,7 +64,7 @@ from agent_runtime.persona_instance_identity import (
     office_placement_evidence,
     reconcile_persona_instances,
 )
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_unplaced_test"

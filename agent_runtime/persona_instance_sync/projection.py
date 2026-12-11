@@ -130,7 +130,7 @@ def _wire_value(value: Any) -> Any:
 
 @_wire_value.register(datetime)
 def _wire_datetime(value: datetime) -> str:
-    from ..serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     return to_jsonable(value)
 

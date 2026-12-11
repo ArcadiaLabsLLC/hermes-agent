@@ -12,7 +12,7 @@ from typing import Any, Callable, TypeVar
 from agent_runtime.vocabulary import now_iso_micro
 from agent_runtime.mission_chat_phases import TURN_RECORD_SCHEMA_VERSION
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, ModelRoute
-from agent_runtime.serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.mission_chat_turns.records import _safe_elements, _safe_journal_metadata
 from agent_runtime.mission_chat_turns.states import (

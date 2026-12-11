@@ -128,7 +128,7 @@ def test_a_wildcard_bind_in_the_live_sidecar_still_yields_a_dialable_payload(
     hardware attempt took — and the payload must still name an address.
     """
 
-    from agent_runtime.serde import write_json_atomic
+    from agent_runtime.vocabulary import write_json_atomic
     from agent_runtime.serve_socket import socket_owner_path
 
     write_json_atomic(

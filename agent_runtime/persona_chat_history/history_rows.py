@@ -16,7 +16,7 @@ from ..persona_assignments import (
     safe_assignment_text,
     safe_assignment_token,
 )
-from ..serde import positive_int
+from agent_runtime.vocabulary import positive_int
 from ..conversation_owner import session_client_scope
 from ..persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt
 from .curation import _safe_curated_messages

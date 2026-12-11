@@ -31,7 +31,7 @@ from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime import chat_root_send_runner
 from agent_runtime.mission_chat_door import run_mission_chat_turn
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.work_store.goal_turns import first_cmid
 from agent_runtime.work_store.persona_turn import _turn_args
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_call, operator_params, operator_turn

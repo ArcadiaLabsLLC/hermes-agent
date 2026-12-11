@@ -897,20 +897,20 @@
   "test_turn_identity_drop_is_matched_to_its_source_entry": [["agent_runtime.operator_channels","_turn_identity_dropped"]]
  },
  "tests/agent_runtime/test_models_serde.py": {
-  "test_agent_persona_legacy_json_defaults_new_stage9_fields": [["agent_runtime.models","AgentPersona"],["agent_runtime.serde","from_jsonable"]],
-  "test_all_stage_one_models_round_trip": [["agent_runtime.models","AgentPersona"],["agent_runtime.models","AgentRun"],["agent_runtime.models","Event"],["agent_runtime.models","Incident"],["agent_runtime.serde","from_jsonable"],["agent_runtime.serde","to_jsonable"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_agent_persona_legacy_json_defaults_new_stage9_fields": [["agent_runtime.models","AgentPersona"],["agent_runtime.vocabulary.serde","from_jsonable"]],
+  "test_all_stage_one_models_round_trip": [["agent_runtime.models","AgentPersona"],["agent_runtime.models","AgentRun"],["agent_runtime.models","Event"],["agent_runtime.models","Incident"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","RunState"]],
   "test_task_legacy_prose_risk_flags_migrate_to_operator_notes": [["agent_runtime.models","__all__"]]
  },
  "tests/agent_runtime/test_multi_parent_fanin.py": {
   "test_add_parent_is_idempotent_union": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_back_compat_steer_replaces_and_detaches": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_backfill_does_not_mirror_a_non_instance_principal_into_steered_by": [["agent_runtime.models","PersonaInstance"],["agent_runtime.serde","from_jsonable"],["agent_runtime.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_backfill_does_not_mirror_a_non_instance_principal_into_steered_by": [["agent_runtime.models","PersonaInstance"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_cli_steer_verbs_and_json_shape": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_cycle_guard_rejects_but_allows_diamond": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_detach_parents_clears_all": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_get_resolves_actor_token_drift_to_the_real_row": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","canonical_persona_instance_id"]],
   "test_get_still_raises_for_a_genuinely_missing_row": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_legacy_record_backfills_steered_by_from_instance_shaped_spawned_by": [["agent_runtime.models","PersonaInstance"],["agent_runtime.serde","from_jsonable"],["agent_runtime.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_legacy_record_backfills_steered_by_from_instance_shaped_spawned_by": [["agent_runtime.models","PersonaInstance"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_remove_parent_detaches_one_then_last": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_set_parents_canonicalizes_drifted_parent_ids": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_set_parents_dedupes_a_drift_and_canonical_twin_of_one_parent": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
@@ -1707,10 +1707,10 @@
   "test_queue_skills_batch_is_deduped_and_consumed_once": [["agent_runtime","paths"],["agent_runtime.queued_skills","consume_skills_for_next_turn"],["agent_runtime.queued_skills","pending_skills_for_next_turn"],["agent_runtime.queued_skills","queue_skills_for_next_turn"]]
  },
  "tests/agent_runtime/test_read_model.py": {
-  "test_apply_full_rebuild_then_render_is_equivalent": [["agent_runtime.read_model","ReadModel"],["agent_runtime.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"]],
+  "test_apply_full_rebuild_then_render_is_equivalent": [["agent_runtime.read_model","ReadModel"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"]],
   "test_flag_off_is_inert": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.snapshot","write_snapshot"]],
-  "test_flag_on_dual_writes_read_model": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.snapshot","write_snapshot"]],
-  "test_harness_snapshot_serves_from_read_model_when_enabled": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.serde","to_jsonable"],["hermes_cli.harness","_cmd_snapshot"]],
+  "test_flag_on_dual_writes_read_model": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.snapshot","write_snapshot"]],
+  "test_harness_snapshot_serves_from_read_model_when_enabled": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.vocabulary.serde","to_jsonable"],["hermes_cli.harness","_cmd_snapshot"]],
   "test_render_budget": [["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]],
   "test_wal_crash_mid_transaction_leaves_db_consistent": [["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]]
  },
@@ -1719,7 +1719,7 @@
   "test_cmd_snapshot_reports_a_cache_miss_instead_of_printing_nothing": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.runtime_config","ReadModelConfig"],["hermes_cli.harness","_cmd_snapshot"]],
   "test_empty_read_model_never_serves_an_empty_frame": [["agent_runtime.read_model","FrameSource"],["agent_runtime.read_model","ReadModel"],["agent_runtime.read_model","resolve_snapshot_frame"]],
   "test_frame_is_stored_exactly_once": [["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]],
-  "test_populated_read_model_serves_the_cache": [["agent_runtime.read_model","FrameSource"],["agent_runtime.read_model","ReadModel"],["agent_runtime.read_model","resolve_snapshot_frame"],["agent_runtime.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"]],
+  "test_populated_read_model_serves_the_cache": [["agent_runtime.read_model","FrameSource"],["agent_runtime.read_model","ReadModel"],["agent_runtime.read_model","resolve_snapshot_frame"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"]],
   "test_prefer_cache_off_serves_the_built_frame": [["agent_runtime.read_model","FrameSource"],["agent_runtime.read_model","resolve_snapshot_frame"]],
   "test_schema_bump_clears_a_database_written_by_the_old_layout": [["agent_runtime.read_model","READ_MODEL_SCHEMA_VERSION"],["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]],
   "test_watermark_helper_is_the_only_fallback": [["agent_runtime.read_model","snapshot_watermark"],["agent_runtime.snapshot","build_snapshot"]]
@@ -2175,7 +2175,7 @@
   "test_the_rest_of_the_repo_bundle_lane_followed_at_s52": [["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","Event"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"],["agent_runtime.events","operator_event_summary"]]
  },
  "tests/agent_runtime/test_s25_run_opened_retirement.py": {
-  "test_historical_rows_still_read_back": [["agent_runtime","paths"],["agent_runtime.events","Event"],["agent_runtime.events","EventLog"],["agent_runtime.serde","to_jsonable"]],
+  "test_historical_rows_still_read_back": [["agent_runtime","paths"],["agent_runtime.events","Event"],["agent_runtime.events","EventLog"],["agent_runtime.vocabulary.serde","to_jsonable"]],
   "test_run_closed_is_not_collateral": [["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"]],
   "test_the_operator_summary_row_and_its_formatter_went_with_the_contract": [["agent_runtime.events","Event"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"],["agent_runtime.events","operator_event_summary"]]
  },
@@ -2266,7 +2266,7 @@
  },
  "tests/agent_runtime/test_s34_agent_run_llm_retirement.py": {
   "test_agent_run_no_longer_declares_the_writerless_llm_field": [["agent_runtime.models","AgentRun"]],
-  "test_historical_persisted_llm_payloads_are_ignored_by_current_serde": [["agent_runtime.models","AgentRun"],["agent_runtime.serde","from_jsonable"]],
+  "test_historical_persisted_llm_payloads_are_ignored_by_current_serde": [["agent_runtime.models","AgentRun"],["agent_runtime.vocabulary.serde","from_jsonable"]],
   "test_the_direct_and_indirect_run_readers_no_longer_consume_llm": [["agent_runtime","observability"],["agent_runtime","operator_channels"],["agent_runtime","status"],["agent_runtime","store"]]
  },
  "tests/agent_runtime/test_s35_persona_assignment_task_id_migration.py": {
@@ -2744,7 +2744,7 @@
   "test_coverage_manifest_agrees_with_classifier": [["agent_runtime.patch_coverage","COVERED_DOMAIN_EVENT_TYPES"],["agent_runtime.patch_coverage","state_patch_is_foldable"],["agent_runtime.state_patches","FOLDABLE_PATCH_OPS"]],
   "test_covered_batch_vs_uncovered_batch": [["agent_runtime.patch_coverage","batch_is_patch_coverable"],["agent_runtime.patch_coverage","event_is_patch_coverable"],["agent_runtime.state_patches","PATCH_OP_REFRESH"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","PATCH_OP_UPSERT"]],
   "test_patch_batch_frame_carries_remove_op": [["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.stream","patch_batch_frame"]],
-  "test_patch_batch_frame_shape": [["agent_runtime.events","EVENT_PAYLOAD_LIMIT_BYTES"],["agent_runtime.serde","to_jsonable"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.stream","STREAM_PATCH_SCHEMA_VERSION"],["agent_runtime.stream","patch_batch_frame"]],
+  "test_patch_batch_frame_shape": [["agent_runtime.events","EVENT_PAYLOAD_LIMIT_BYTES"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.stream","STREAM_PATCH_SCHEMA_VERSION"],["agent_runtime.stream","patch_batch_frame"]],
   "test_select_batch_frame_covered_is_patch": [["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.stream","select_batch_frame"]],
   "test_select_batch_frame_flag_off_is_full_core": [["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.stream","select_batch_frame"]],
   "test_select_batch_frame_refresh_falls_back_to_full_core": [["agent_runtime.state_patches","PATCH_OP_REFRESH"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.stream","select_batch_frame"]],

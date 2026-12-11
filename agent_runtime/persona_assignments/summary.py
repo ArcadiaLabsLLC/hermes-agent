@@ -15,7 +15,7 @@ from agent_runtime.character_assignment import resolve_character_assignment
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments.identity import _display_name_for_template
 from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets
-from agent_runtime.serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import ACTIVE_LANE_STATES
 from agent_runtime.chat_tools import (
     default_permission_mode,

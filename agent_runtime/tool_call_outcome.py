@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from .serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "models"
 __all__ = ["carried_tool_outcome"]

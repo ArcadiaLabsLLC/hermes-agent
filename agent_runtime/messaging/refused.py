@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..serde import write_json_atomic
+from agent_runtime.vocabulary import write_json_atomic
 from .models import Platform
 
 __layer__ = "stores"

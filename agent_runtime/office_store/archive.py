@@ -25,7 +25,7 @@ from agent_runtime.office_store.files import (
 from agent_runtime.office_store.models import ARCHIVED_LEDGER_CAP, OfficeActorOutcome
 from agent_runtime.office_store.normalize import _safe_actor_ref
 from agent_runtime.request_actor import request_actor
-from agent_runtime.serde import safe_id
+from agent_runtime.vocabulary import safe_id
 
 if TYPE_CHECKING:
     from agent_runtime.office_store.store import OfficeStore

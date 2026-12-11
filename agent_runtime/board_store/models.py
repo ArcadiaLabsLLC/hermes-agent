@@ -10,7 +10,7 @@ import re
 from typing import Any, NamedTuple
 
 from ..models import Board, BoardCard
-from ..serde import safe_id
+from agent_runtime.vocabulary import safe_id
 
 __layer__ = "models"
 

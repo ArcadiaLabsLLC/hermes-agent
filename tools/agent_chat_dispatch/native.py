@@ -154,7 +154,7 @@ def interrupt_dispatch_turn(client_message_id: str) -> bool:
         turn_id = str(row.get("turn_id") or "")
         if turn_id and interrupt_turn(turn_id, reason="dispatch_cancel"):
             return True
-    from agent_runtime.serde import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     fallback = safe_assignment_token(message)
     return bool(fallback) and interrupt_turn(fallback, reason="dispatch_cancel")

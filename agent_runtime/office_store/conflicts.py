@@ -19,7 +19,7 @@ from agent_runtime.models import OfficeActor
 from agent_runtime.office_store.files import _write_actor
 from agent_runtime.office_store.models import ConflictScan, ConflictTeamSide, OfficeActorOutcome
 from agent_runtime.office_store.normalize import _safe_actor_ref
-from agent_runtime.serde import from_jsonable, read_json, safe_id
+from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store_conflicts import archive_conflict_sidecar, guard_no_conflict
 from agent_runtime.sync_take import SyncTake
 

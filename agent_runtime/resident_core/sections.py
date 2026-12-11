@@ -67,7 +67,7 @@ def batch_sections(batch: Iterable[tuple[int, Event]]) -> frozenset[str] | None:
 def _rebuild_persona_chat(build: Any, working: dict[str, Any], parity: dict[str, Any]) -> None:
     """The persona-chat phase, as a full build runs it, and its completeness and drops."""
 
-    from ..serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     build.data = {}
     build.persona_chat()
@@ -84,7 +84,7 @@ def _rebuild_persona_chat(build: Any, working: dict[str, Any], parity: dict[str,
 
 
 def _rebuild_workspaces(build: Any, working: dict[str, Any], parity: dict[str, Any]) -> None:
-    from ..serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from ..store.rows import workspace_summary
 
     working["workspaces"] = to_jsonable([
@@ -112,7 +112,7 @@ def rebuild_sections(core: dict[str, Any], sections: frozenset[str], *, watermar
     from agent_runtime.providers import provider_probe_build_scope
     from agent_runtime.vocabulary import runtime_resolution_scope
     from ..running_work import build_running_work
-    from ..serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from ..snapshot.details import persona_session_db_scope
     from ..snapshot.sections import SnapshotFrameBuild
 

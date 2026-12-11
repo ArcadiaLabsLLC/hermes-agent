@@ -885,7 +885,7 @@ def test_two_spellings_disagreeing_are_refused_and_a_stored_new_spelling_loads(t
 
     from agent_runtime.persona_assignments.store import _decode_stored_instance
 
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     stored = {k: v for k, v in to_jsonable(_local()).items() if k != "recall_shared_workspaces"}
     assert _decode_stored_instance({**stored, "recall_shared_workspaces": True}).recall_shared_workspaces is True

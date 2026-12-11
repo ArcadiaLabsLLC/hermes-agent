@@ -18,7 +18,7 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from ..persona_assignments import safe_assignment_text, safe_assignment_token
-from ..serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from .context_budget import (
     _context_budget,
     _context_budget_needs_refresh,

@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from agent_runtime.models import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance
-from agent_runtime.serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"
 
@@ -235,7 +235,7 @@ def _coerce_travel_value(name: str, value: Any) -> Any:
         return None
     from typing import get_type_hints
 
-    from ..serde import _coerce
+    from agent_runtime.vocabulary import _coerce
 
     annotation = get_type_hints(PersonaInstance).get(name)
     if annotation is None:

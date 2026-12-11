@@ -273,7 +273,7 @@ def local_plugin_uses(home: Path | str) -> dict[str, dict[str, Any]]:
 
 
 def _write_local_row(home: Path | str, plugin: str, version: str, row: dict[str, set[str]]) -> None:
-    from .serde import write_json_atomic
+    from agent_runtime.vocabulary import write_json_atomic
 
     entry = {"version": version, "toolsets": tuple(sorted(row["toolsets"])),
              "registers": tuple(sorted(row["registers"]))}

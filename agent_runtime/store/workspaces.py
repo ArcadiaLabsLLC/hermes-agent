@@ -15,7 +15,7 @@ from agent_runtime.vocabulary import AlreadyExists, NotFound, WorkspaceDeleteBlo
 from ..events import EventLog
 from agent_runtime.store.locks import _file_lock
 from ..models import Realm, Workspace
-from ..serde import safe_id
+from agent_runtime.vocabulary import safe_id
 from agent_runtime.vocabulary import emit_store_event
 from .base import (
     _dedupe_ids,

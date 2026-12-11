@@ -17,7 +17,7 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from ..persona_assignments import safe_assignment_token
-from ..serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from .context_store import load_latest_prompt_observability_contexts, persist_context_row
 from .hoist import HOISTED_SKILL_LIST_FIELDS, _skills_list_content_hash
 

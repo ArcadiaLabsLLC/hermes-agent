@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from agent_runtime.serde import write_text_atomic
+from agent_runtime.vocabulary import write_text_atomic
 
 __layer__ = "stores"
 

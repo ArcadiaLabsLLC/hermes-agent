@@ -51,7 +51,7 @@ import time
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
-from .serde import stripped_str
+from agent_runtime.vocabulary import stripped_str
 
 __layer__ = "models"
 

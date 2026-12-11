@@ -486,7 +486,7 @@ def perform_scope_activation(params: dict, *, verb: str) -> ScopeActivationOutco
     """
 
     from agent_runtime.vocabulary import NotFound
-    from .serde import safe_id, to_jsonable
+    from agent_runtime.vocabulary import safe_id, to_jsonable
     from .serve_rpc import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     key, perform = _VERBS[verb]

@@ -20,7 +20,7 @@ from agent_runtime.run_budget import (
 )
 from agent_runtime.turn_budget import TurnWallBudget
 
-from agent_runtime.serde import positive_int
+from agent_runtime.vocabulary import positive_int
 from agent_runtime.profile_runner.errors import RunBudgetExceeded
 from agent_runtime.profile_runner.models import (
     AgentRunRequest,

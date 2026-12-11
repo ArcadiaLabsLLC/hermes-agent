@@ -179,7 +179,7 @@ def live_hub():
     hubs: list[StreamHub] = []
 
     def _make(fold_entities=_DERIVE) -> StreamHub:
-        from agent_runtime.serde import to_jsonable
+        from agent_runtime.vocabulary import to_jsonable
         from agent_runtime.stream import stream_frames
 
         produced: list[str] = []

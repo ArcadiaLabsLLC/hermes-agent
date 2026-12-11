@@ -16,7 +16,7 @@ from agent_runtime.office_store.models import (
     ActorScan,
     UnreadableActorFiles,
 )
-from agent_runtime.serde import from_jsonable, read_json, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
 
 __layer__ = "stores"
 

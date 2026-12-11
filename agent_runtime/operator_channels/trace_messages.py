@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import parse_iso
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..tool_call_outcome import carried_tool_outcome
 from ..transcript_order import TURN_SEQ_CONTENT
 

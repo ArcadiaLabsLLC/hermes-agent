@@ -213,7 +213,7 @@ def first_bind_chat_head(
 
 def _roster_persona(persona_id: str) -> Any:
     from agent_runtime.config.roster import ensure_persisted_personas
-    from agent_runtime.serde import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     wanted = safe_assignment_token(persona_id)
     try:

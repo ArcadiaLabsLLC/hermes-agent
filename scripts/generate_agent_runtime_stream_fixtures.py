@@ -922,7 +922,7 @@ def _write_goldens() -> int:
 
         from agent_runtime.events import EventLog
         from agent_runtime.models import Event
-        from agent_runtime.serde import to_jsonable
+        from agent_runtime.vocabulary import to_jsonable
         from agent_runtime.stream import (
             delta_batch_frame,
             delta_frame,

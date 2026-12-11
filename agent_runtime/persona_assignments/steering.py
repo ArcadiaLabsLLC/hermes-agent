@@ -19,7 +19,7 @@ from agent_runtime.models import (
     PersonaInstance,
 )
 from agent_runtime.persona_assignments.identity import canonical_persona_instance_id
-from agent_runtime.serde import dedupe_tokens, safe_optional_token
+from agent_runtime.vocabulary import dedupe_tokens, safe_optional_token
 
 if TYPE_CHECKING:
     from agent_runtime.persona_assignments.store import PersonaInstanceStore

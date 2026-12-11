@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from ..serde import bounded_text
+from agent_runtime.vocabulary import bounded_text
 from . import supervision
 from .models import (
     _SELECT,

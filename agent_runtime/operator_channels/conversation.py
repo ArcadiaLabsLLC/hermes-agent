@@ -10,7 +10,7 @@ from ..persona_chat_history.vocabulary import (
     canonical_persona_chat_turn_id,
     logical_persona_chat_client_message_id,
 )
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..transcript_order import order_transcript_rows
 
 from .history_messages import AGENT, _conversation_history_message

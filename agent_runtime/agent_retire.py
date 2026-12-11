@@ -279,7 +279,7 @@ def _already_retired_ack(
     from .models import PersonaInstance
     from .office_store import OfficeStore
     from .persona_assignments import PersonaInstanceStore
-    from .serde import from_jsonable
+    from agent_runtime.vocabulary import from_jsonable
 
     persona_id: str | None = None
     display_name: str | None = None

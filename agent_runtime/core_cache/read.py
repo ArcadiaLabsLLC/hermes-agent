@@ -356,7 +356,7 @@ def label_core(core: dict, *, source: str, stale: bool) -> dict:
             # 30-second freshness window expired before it was loaded.
             from hermes_time import now as _now
 
-            from ..serde import to_jsonable
+            from agent_runtime.vocabulary import to_jsonable
 
             freshness["generated_at"] = to_jsonable(_now())
     return core

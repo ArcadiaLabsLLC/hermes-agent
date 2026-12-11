@@ -491,7 +491,7 @@ class _RecordedAccountant:
 def running_work_for_worker() -> dict:
     """The running-work section built HERE, in the serve, for a worker build to carry."""
 
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     accountant = ProjectionAccountant("running_work")
     sink: dict[str, int] = {}

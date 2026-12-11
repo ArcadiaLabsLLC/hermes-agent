@@ -11,7 +11,7 @@ import logging
 from typing import Any
 
 from ..redaction import ENV_SECRET_ASSIGNMENT_RE, scrub_tree
-from ..serde import optional_text, to_jsonable
+from agent_runtime.vocabulary import optional_text, to_jsonable
 
 __layer__ = "models"
 

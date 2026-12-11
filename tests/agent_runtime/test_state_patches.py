@@ -499,7 +499,7 @@ def test_open_chat_create_emits_a_complete_row_upsert_stamped_created(
     # a field added to ``persona_instance_summary`` must reach the create patch
     # in the same commit or this goes red.
     from agent_runtime.persona_assignments import persona_instance_summary
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     expected = to_jsonable(persona_instance_summary(store.get(instance.id)))
     assert patch["changed"] == expected
@@ -530,7 +530,7 @@ def test_open_chat_create_row_fits_the_payload_cap_with_headroom(
     import json
 
     from agent_runtime.models import EVENT_PAYLOAD_LIMIT_BYTES
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     set_delta_patches(True)
     store = PersonaInstanceStore()
@@ -593,7 +593,7 @@ def test_open_chat_create_resolves_the_backing_persona_like_the_snapshot_does(
     assert changed["toolsets"] == effective_toolsets(persona)
     assert "persona_list" not in changed["toolset_declaration"]
     # And the whole row equals the snapshot's own construction for this instance.
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     assert changed == to_jsonable(
         persona_instance_summary(store.get(instance.id), persona)
@@ -725,7 +725,7 @@ def test_open_chat_reopen_emits_the_diffed_upsert_with_the_parity_fields(
     assert changed["session_id"] == "persona_chat_open_reopen_second"
     # Serialized by the EventLog append exactly as the snapshot row serializes
     # it, which is what byte-parity between a fold and a rebuild rests on.
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     assert changed["updated_at"] == to_jsonable(reopened.updated_at)
     # A SUBSET, not the whole row: fields the bind did not touch stay off the

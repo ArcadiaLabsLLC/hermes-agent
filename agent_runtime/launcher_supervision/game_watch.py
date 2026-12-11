@@ -34,7 +34,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..serde import safe_id, write_json_atomic
+from agent_runtime.vocabulary import safe_id, write_json_atomic
 
 __layer__ = "lanes"
 

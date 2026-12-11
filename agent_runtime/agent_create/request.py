@@ -21,7 +21,7 @@ from ..persona_assignments.identity import (
     _display_name_for_template,
     _normalize_instance_source_persona,
 )
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .outcome import (
     AgentCreateInvalid,
     DEFAULT_AGENT_FOLDER,

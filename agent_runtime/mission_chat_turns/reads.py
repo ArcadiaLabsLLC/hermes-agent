@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from agent_runtime.serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.mission_chat_turns.records import _safe_elements, _safe_record
 from agent_runtime.mission_chat_turns.states import INFLIGHT_TURN_STATES, TURN_STATE_ABANDONED, _record_state

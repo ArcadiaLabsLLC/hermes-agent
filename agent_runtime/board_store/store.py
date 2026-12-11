@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import AlreadyExists, NotFound
 from ..events import EventLog
 from agent_runtime.store import board_lock
 from ..models import Board, BoardCard, BoardColumn
-from ..serde import from_jsonable, read_json, safe_id
+from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from ..store_conflicts import check_revision
 from agent_runtime.vocabulary import emit_store_event
 from . import adopt

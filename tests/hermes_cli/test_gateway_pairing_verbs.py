@@ -328,7 +328,7 @@ def test_a_live_listener_is_preferred_over_the_config(capsys):
     port — it exists nowhere else — so it has to win."""
 
     from agent_runtime.serve_socket import socket_owner_path
-    from agent_runtime.serde import write_json_atomic
+    from agent_runtime.vocabulary import write_json_atomic
 
     write_json_atomic(
         socket_owner_path(paths.store_root()),
@@ -364,7 +364,7 @@ def _failed_bind_sidecar(pid: int) -> None:
     """The sidecar a serve whose gateway bind failed publishes (``boot_phases``)."""
 
     from agent_runtime.serve_socket import socket_owner_path
-    from agent_runtime.serde import write_json_atomic
+    from agent_runtime.vocabulary import write_json_atomic
 
     write_json_atomic(
         socket_owner_path(paths.store_root()),

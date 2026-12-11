@@ -124,7 +124,7 @@ def _names_pass(bound: chat_goal.GoalBinding, turn_id: str) -> bool:
     """``turn_id`` names a pass of ``bound``'s run — this one or an earlier one — as a client spells it:
     the send's client message id, or the turn id made of it (``serde.safe_assignment_token``)."""
 
-    from ..serde import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     named, first = safe_assignment_token(turn_id), safe_assignment_token(first_cmid(bound.request_id))
     return bool(named) and (named == first or named.startswith(f"{first}-g"))

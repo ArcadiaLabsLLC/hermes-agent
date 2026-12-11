@@ -92,7 +92,7 @@ from .realm_sync.lens_recipe_drift import (
 from .realm_sync.families import SyncFamily
 from .realm_sync.git import _reset_clone_to_team_copy
 from .realm_sync.status import store_drift_family_counts
-from .serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from .realm_revert_writes import (  # REVERT_ACTOR_REF is re-exported
     REVERT_ACTOR_REF,
     _SkillWriteRefused,

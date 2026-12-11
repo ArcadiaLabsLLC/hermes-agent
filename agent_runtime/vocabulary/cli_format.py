@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary.serde import to_jsonable
 
 __layer__ = "policy"
 

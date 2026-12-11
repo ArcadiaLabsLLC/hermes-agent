@@ -14,7 +14,7 @@ from agent_runtime.redaction import (
     scrub_secret_value_tree,
     scrub_secret_values,
 )
-from agent_runtime.serde import strict_int
+from agent_runtime.vocabulary import strict_int
 __layer__ = "policy"
 
 __all__ = [

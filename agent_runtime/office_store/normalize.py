@@ -14,7 +14,7 @@ from agent_runtime.models import OfficeItem
 # dodging ``realm_sync``'s weight — the tell that ``realm_sync`` was the wrong
 # home for a constant four other modules needed.
 from agent_runtime.redaction import SECRET_ASSIGNMENT_RE
-from agent_runtime.serde import safe_id
+from agent_runtime.vocabulary import safe_id
 from agent_runtime.office_store.models import MAX_FOLDERS, ActorKind, ActorKindInvalid
 
 __layer__ = "policy"

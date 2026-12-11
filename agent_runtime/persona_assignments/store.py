@@ -39,7 +39,7 @@ from agent_runtime.persona_assignments.identity import (
 from agent_runtime.persona_assignments.scan import (
     PersonaInstanceScan,
 )
-from agent_runtime.serde import (
+from agent_runtime.vocabulary import (
     from_jsonable,
     safe_assignment_text,
     safe_assignment_token,

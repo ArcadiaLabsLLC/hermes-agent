@@ -7,7 +7,7 @@ prove a slimming win, so the pure functions those tests call move here verbatim.
 
 Bytes are measured exactly the way the snapshot reports ``snapshot_bytes``
 (:func:`agent_runtime.snapshot._snapshot_payload_size`): normalize with
-:func:`agent_runtime.serde.to_jsonable`, then compact-encode with
+:func:`agent_runtime.vocabulary.serde.to_jsonable`, then compact-encode with
 ``json.dumps(..., ensure_ascii=False, sort_keys=True, separators=(",", ":"))`` and
 count UTF-8 bytes — so a measurement here stays comparable to the parity envelope.
 
@@ -19,9 +19,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import (
 
 # Generous ceilings inherited from the retired module. Tests ratchet these DOWN
+    to_jsonable,
+)
 # through the ``budgets`` parameter; a budget for a section absent from the
 # snapshot is skipped, because a missing section cannot regress.
 DEFAULT_SIZE_BUDGETS: dict[str, int] = {

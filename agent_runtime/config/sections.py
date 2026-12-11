@@ -16,7 +16,7 @@ from agent_runtime.vocabulary import (
     SUPPORTED_PERMISSION_MODES,
     normalize_permission_mode,
 )
-from ..serde import positive_float, positive_int
+from agent_runtime.vocabulary import positive_float, positive_int
 from ..runtime_config import CoordinatorPermissionConfig, EventLogConfig, McpAdmissionConfig, MissionChatConfig, PersonaChatConfig, ReadModelConfig, SupervisionConfig, TerminalEnvelopeConfig, ToolPermissionConfig
 from .schema import (
     MCP_ADMISSION_MAX_TOOL_CALLS_CEILING,

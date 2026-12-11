@@ -139,7 +139,7 @@ def _office_projection(workspace_id: str) -> dict | None:
     from agent_runtime.install_roots import paths  # store_root side of the read
     from agent_runtime.office_models import office_item_wire_row
     from agent_runtime.office_store import OfficeStore
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.office_models import MAX_OFFICE_ACTORS_PROJECTED
 
     store = OfficeStore()

@@ -23,7 +23,7 @@ from pathlib import Path
 
 from utils import atomic_json_write
 
-from agent_runtime.serde import read_json
+from agent_runtime.vocabulary import read_json
 
 __layer__ = "stores"
 

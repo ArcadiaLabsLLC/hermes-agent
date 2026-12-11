@@ -19,7 +19,7 @@ from agent_runtime.chat_turn_reservations import unsettled_chat_receipts
 from agent_runtime.operator_execution import execution_status, operator_execution_reservation
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from tools.agent_chat.lane import session_belongs_to_chat_lane
-from agent_runtime.serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
 
 __layer__ = "lanes"

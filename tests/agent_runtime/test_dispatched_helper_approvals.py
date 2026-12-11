@@ -22,7 +22,7 @@ import pytest
 
 from agent_runtime import live_turns, mission_chat_door
 from agent_runtime.profile_context import process_home_scope
-from agent_runtime.serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.session_control_store import SessionControlStore
 from agent_runtime.session_controls import (
     APPROVAL_CHOICES,

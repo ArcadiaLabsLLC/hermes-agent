@@ -27,7 +27,7 @@ from agent_runtime.personas import (
 )
 from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.profile_readiness import declared_mcp_server_names
-from agent_runtime.serde import unique_texts
+from agent_runtime.vocabulary import unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 from agent_runtime.tool_turn_history import load_tool_turn_history
 

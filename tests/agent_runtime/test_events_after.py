@@ -196,7 +196,7 @@ def test_a_torn_tail_ends_the_page_and_is_read_whole_on_the_next():
     event = Event(ts=now(), type="lens.episode.changed", task_id=None, run_id=None, persona_id=None,
                   payload={"monitor_id": "status", "episode_id": f"{2:064x}", "state": "active",
                            "rule_id": "cpu_hot", "ordinal": 2})
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     import json as _json
 
     line = _json.dumps(to_jsonable(event)).encode("utf-8")

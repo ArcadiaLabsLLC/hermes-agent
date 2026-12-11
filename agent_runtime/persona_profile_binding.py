@@ -268,7 +268,7 @@ def _instance_rows_for_persona(persona_id: str, *, event_log: EventLog | None = 
     """
 
     from .persona_assignments import PersonaInstanceStore
-    from .serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     store = PersonaInstanceStore(event_log=event_log)
     instances = [item for item in store.list_all() if str(getattr(item, "persona_id", "") or "") == persona_id]

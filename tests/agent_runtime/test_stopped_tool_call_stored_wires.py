@@ -11,7 +11,7 @@ those said ``status: failed`` alone.
 Reproduced whole (``held_model_turn``): an operator send whose model calls ``terminal`` with a long
 ``sleep``, the console's Stop while the command runs, then the stored chat read through the functions the
 snapshot reads it with. ``status`` stays ``failed`` for older readers; ``outcome`` is carried, never
-derived again (``agent_runtime.serde.tool_outcome_fields`` is the one carry).
+derived again (``agent_runtime.vocabulary.serde.tool_outcome_fields`` is the one carry).
 
 Killing mutations (reds recorded in the commit body):
 * ``_trace_entry`` drops its ``tool_outcome_fields`` line → the event-row and the conversation asserts red;

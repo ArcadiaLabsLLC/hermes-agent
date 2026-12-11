@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ..personas import PROFILE_ROLE_SENTINEL, DeclarationIssue, DeclarationIssueKind
-from ..serde import positive_float, positive_int
+from agent_runtime.vocabulary import positive_float, positive_int
 from .loader import load_agent_runtime_config
 from .schema import AgentRuntimeConfig
 from .sections import _string_list

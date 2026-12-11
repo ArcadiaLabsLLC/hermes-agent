@@ -37,7 +37,7 @@ from agent_runtime.events import (
     EventLog,
     operator_event_summary,
 )
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 
 RETIRED = "run.opened"
 

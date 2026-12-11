@@ -34,7 +34,7 @@ from typing import Any
 from agent_runtime.vocabulary import parse_iso
 from ..mission_chat_turns.reads import mission_chat_turn_records
 from ..mission_chat_turns.states import TERMINAL_TURN_STATES
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..tool_call_outcome import carried_tool_outcome
 from ..transcript_order import TURN_SEQ_CONTENT
 

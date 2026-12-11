@@ -587,7 +587,7 @@ def parse_snapshot_sections(raw: str) -> tuple[str, ...]:
 def _cmd_stream(args) -> int:
     from agent_runtime.patch_coverage import parse_fold_entities_option
     from agent_runtime.stream import log_stream_attach, log_stream_detach, stream_frames
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     from hermes_cli.harness_parts.serve.frames import current_serve_request_id
 

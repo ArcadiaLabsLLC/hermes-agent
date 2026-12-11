@@ -154,7 +154,7 @@ def _runtime_realm_set_default(
     """
 
     from agent_runtime.default_realm import DefaultRealmRefused, default_realm_row
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"realm_id"}:
         return err(rid, ERR_INVALID_PARAMS, "realm_id is required.", {"reason": "invalid_request"})
@@ -173,7 +173,7 @@ def _realm_manage(rid: Any, params: dict, verb: str) -> dict:
     """One ``agent_runtime.realm_manage`` verb: exactly ``realm_id``; the full realm row plus ``changed``,
     or the typed refusal on ``error.data`` (``reason`` and the refusal's details)."""
     from agent_runtime import realm_manage
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"realm_id"}:
         return err(rid, ERR_INVALID_PARAMS, "realm_id is required.", {"reason": "invalid_request"})
@@ -198,7 +198,7 @@ def _runtime_realm_create(
     """
 
     from agent_runtime.scope_activation import realm_row
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.store import RealmStore
 
     name = params.get("name") if isinstance(params, dict) else None

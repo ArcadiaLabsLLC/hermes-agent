@@ -12,7 +12,7 @@ from ..persona_chat_history.vocabulary import (
     PERSONA_TURN_INTERRUPTED_KIND,
 )
 from ..redaction import TEXT_SECRET_ASSIGNMENT_RE, has_text_secret_assignment
-from ..serde import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "policy"
 

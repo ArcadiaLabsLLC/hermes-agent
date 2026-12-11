@@ -30,7 +30,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from agent_runtime.serde import read_json_dict
+from agent_runtime.vocabulary import read_json_dict
 
 REPO = Path(__file__).resolve().parents[2]
 MEMO_NAME = "hermes-closure-import-rows.json"

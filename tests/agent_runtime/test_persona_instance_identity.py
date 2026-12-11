@@ -33,7 +33,7 @@ from agent_runtime.persona_instance_identity import (
     load_persona_instance_aliases,
     reconcile_persona_instances,
 )
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.vocabulary import WorkerSessionState
 

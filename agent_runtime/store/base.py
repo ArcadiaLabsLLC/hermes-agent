@@ -22,7 +22,7 @@ from agent_runtime.store.locks import agent_record_write_lock
 from agent_runtime.vocabulary import NotFound
 from ..events import EventLog
 from ..models import AgentPersona, AgentRun, Incident
-from ..serde import from_jsonable, read_json, safe_id, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
 from agent_runtime.vocabulary import RunState
 from agent_runtime.vocabulary import emit_store_event
 

@@ -180,7 +180,7 @@ from typing import Any, Callable
 
 from agent_runtime.install_roots import store_identity
 from agent_runtime.install_roots import SERVE_INSTANCES_DIRNAME
-from .serde import write_json_atomic
+from agent_runtime.vocabulary import write_json_atomic
 
 __layer__ = "models"
 

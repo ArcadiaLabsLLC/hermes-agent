@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 
 ROOT = Path(__file__).resolve().parents[2]

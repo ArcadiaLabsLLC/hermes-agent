@@ -190,7 +190,7 @@ def prepare_write_back(core: dict, *, fingerprint: CoreFingerprint | None = None
 def land_write_back(prepared: PreparedWriteBack) -> bool:
     """The other half: serialize, sidecar, stage and land the generation, reap."""
 
-    from ..serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     try:
         payload = to_jsonable(prepared.core)

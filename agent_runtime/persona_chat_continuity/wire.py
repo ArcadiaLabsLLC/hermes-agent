@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from ..serde import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 
 from .bounds import (
     CONTENT_BOUND_PARTS, ContentBoundNote,

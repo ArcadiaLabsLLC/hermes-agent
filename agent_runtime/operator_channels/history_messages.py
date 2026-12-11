@@ -26,7 +26,7 @@ from ..persona_chat_history.vocabulary import (
 from ..mission_chat_turns.records import STEER_OF_FIELD, safe_steer_of
 from ..relay_policy import HARNESS_DELIVERY_UNKNOWN_STATE
 from ..run_budget import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..dispatch_delivery.vocabulary import REPLY_LIMIT
 
 from .vocabulary import _TERMINAL_TURN_MARKER_PRESENTATION

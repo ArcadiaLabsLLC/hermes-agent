@@ -69,7 +69,7 @@ def compare_cores(cached: dict, rebuilt: dict) -> str | None:
     without telling them which input class to widen.
     """
 
-    from ..serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     left = to_jsonable(cached)
     right = to_jsonable(rebuilt)

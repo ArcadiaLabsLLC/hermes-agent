@@ -38,7 +38,7 @@ from agent_runtime.realm_sync import (
     _office_store_drift,
     _workspaces_for_realm,
 )
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

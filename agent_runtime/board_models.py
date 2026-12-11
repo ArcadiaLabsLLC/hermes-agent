@@ -8,7 +8,7 @@ from __future__ import annotations
 
 
 from .models import Board, BoardCard, BoardColumn
-from .serde import SYNC_HASH_EXCLUDE, sync_content_hash
+from agent_runtime.vocabulary import SYNC_HASH_EXCLUDE, sync_content_hash
 
 __layer__ = "policy"
 

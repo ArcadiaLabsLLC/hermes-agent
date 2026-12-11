@@ -38,7 +38,7 @@ from typing import Any, Protocol
 
 from .. import parent_watch
 from agent_runtime.install_roots import paths
-from ..serde import write_json_atomic
+from agent_runtime.vocabulary import write_json_atomic
 from .contract import LauncherBeat, LauncherState
 from .game_watch import GameRecord, GameWatcher
 from .policy import (TICK_SECONDS, Decision, RelaunchReason, SupervisionState, on_beat, on_connection_dropped,

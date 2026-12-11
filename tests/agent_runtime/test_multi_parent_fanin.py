@@ -12,7 +12,7 @@ import pytest
 from agent_runtime.config import AgentRuntimeConfig
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.serde import from_jsonable, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona import (
     chat_open,

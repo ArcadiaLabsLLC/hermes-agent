@@ -177,7 +177,7 @@ def _list_read(rid: Any, params: dict, context: RpcContext | None, method_name: 
 
     def answer() -> dict:
         from agent_runtime.vocabulary import runtime_resolution_scope
-        from agent_runtime.serde import to_jsonable
+        from agent_runtime.vocabulary import to_jsonable
 
         try:
             with runtime_resolution_scope():
@@ -421,7 +421,7 @@ def _scoped_list_read(rid: Any, context: RpcContext | None, method_name: str, ke
 
     def answer() -> dict:
         from agent_runtime.vocabulary import runtime_resolution_scope
-        from agent_runtime.serde import to_jsonable
+        from agent_runtime.vocabulary import to_jsonable
 
         try:
             with runtime_resolution_scope():
@@ -712,7 +712,7 @@ def _detail_read(rid: Any, context: RpcContext | None, method_name: str, field: 
 
     def answer() -> dict:
         from agent_runtime.vocabulary import runtime_resolution_scope
-        from agent_runtime.serde import to_jsonable
+        from agent_runtime.vocabulary import to_jsonable
 
         try:
             with runtime_resolution_scope():

@@ -41,7 +41,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.core_cache.write_queue import drain_write_backs
 from tests._downstream import _seams
 from agent_runtime.models import OfficeActor, OfficeItem, OfficeSurface
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot import BUILD_ROLE_CACHE, BUILD_ROLE_LED, build_snapshot
 from agent_runtime.store import WorkspaceStore
 from hermes_time import now

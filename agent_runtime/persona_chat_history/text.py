@@ -10,7 +10,7 @@ import hashlib
 import re
 from typing import Any
 
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..redaction import has_text_secret_assignment, mask_known_key_shapes, mask_secret_lines
 from ..redaction_mode import redaction_observe_enabled
 

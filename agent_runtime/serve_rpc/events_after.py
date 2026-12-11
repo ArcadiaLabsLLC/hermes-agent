@@ -117,7 +117,7 @@ def _runtime_events_after(rid: Any, params: dict, context: RpcContext | None = N
     """Params: ``cursor?``, ``types?``, ``limit?`` (default 200, max 500). Result: see the module."""
 
     from agent_runtime.vocabulary import format_cursor, read_after
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     params = params or {}
     try:

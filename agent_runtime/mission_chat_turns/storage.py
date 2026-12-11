@@ -19,7 +19,7 @@ from typing import Any, Iterator
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
-from agent_runtime.serde import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 
 from agent_runtime.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
 

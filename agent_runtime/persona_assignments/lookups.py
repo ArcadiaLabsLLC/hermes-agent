@@ -22,7 +22,7 @@ from agent_runtime.persona_assignments.chat_moves import (
     chat_session_is_held_elsewhere,
 )
 from agent_runtime.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
 

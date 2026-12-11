@@ -20,11 +20,7 @@ from agent_runtime.persona_instance_changes import instance_listing_changed
 from agent_runtime.persona_assignments.errors import PersonaInstanceRetireError
 from agent_runtime.persona_assignments.identity import canonical_chat_instance_id
 from agent_runtime.request_actor import removal_activity, request_actor
-from agent_runtime.serde import (
-    safe_assignment_text,
-    safe_assignment_token,
-    safe_optional_token,
-)
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 from agent_runtime.state_patches.persona_instance import emit_persona_instance_remove
 
 if TYPE_CHECKING:

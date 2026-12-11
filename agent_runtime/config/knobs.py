@@ -12,7 +12,7 @@ from ..runtime_config import MissionChatConfig
 from typing import Any, Callable
 
 from ..personas import persona_id_aliases
-from ..serde import optional_str
+from agent_runtime.vocabulary import optional_str
 from .loader import harness_root_config_path, load_agent_runtime_config, load_root_runtime_config
 from .persona_records import _expand_machine_root_tokens
 from .schema import AgentRuntimeConfig

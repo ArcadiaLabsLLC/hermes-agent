@@ -27,7 +27,7 @@ from enum import StrEnum
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from .serde import write_json_atomic
+from agent_runtime.vocabulary import write_json_atomic
 from .work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"

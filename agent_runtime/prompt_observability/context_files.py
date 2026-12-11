@@ -14,7 +14,7 @@ from typing import Any, Callable, Mapping
 
 from hermes_cli.profiles import get_profile_dir
 
-from ..serde import non_negative_int
+from agent_runtime.vocabulary import non_negative_int
 from .safe_views import _safe_preview
 
 __layer__ = "stores"

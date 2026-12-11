@@ -27,7 +27,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.vocabulary import StaleRevision, SyncConflict
-from agent_runtime.serde import read_json, to_jsonable
+from agent_runtime.vocabulary import read_json, to_jsonable
 
 __layer__ = "stores"
 

@@ -23,7 +23,7 @@ from typing import Any
 from agent_runtime.default_realm import default_realm_id
 from agent_runtime.models import Realm, Workspace
 from agent_runtime.persona_assignments.roster import offered_persona_instances
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store.realms import RealmStore
 from agent_runtime.store.rows import realm_summary, workspace_summary
 from agent_runtime.store.workspaces import WorkspaceStore

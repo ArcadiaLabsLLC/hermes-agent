@@ -156,7 +156,7 @@ def incompatible_skills(profile_home: Path | str) -> frozenset[str]:
 
 
 def _read_seed_receipt(home: Path) -> dict[str, Any]:
-    from .serde import read_json
+    from agent_runtime.vocabulary import read_json
 
     path = home / SEED_RECEIPT_NAME
     if not path.is_file():

@@ -56,7 +56,7 @@ from agent_runtime.office_store import (
 )
 from agent_runtime.office_store.files import read_actor_dir
 from agent_runtime.office_store.models import ActorScan
-from agent_runtime.serde import from_jsonable, read_json
+from agent_runtime.vocabulary import from_jsonable, read_json
 from agent_runtime.vocabulary import emit_store_event
 
 __layer__ = "stores"

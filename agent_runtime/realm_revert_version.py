@@ -80,7 +80,7 @@ from .realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 from .realm_sync.families import SyncFamily
 from .realm_sync.git import sync_git
 from .realm_sync.status import store_drift_family_counts
-from .serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from .store import RealmStore
 
 __layer__ = "lanes"

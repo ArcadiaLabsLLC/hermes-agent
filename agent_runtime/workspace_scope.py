@@ -50,7 +50,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from .serde import optional_text
+from agent_runtime.vocabulary import optional_text
 
 __layer__ = "policy"
 

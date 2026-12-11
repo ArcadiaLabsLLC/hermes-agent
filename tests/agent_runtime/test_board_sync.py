@@ -29,7 +29,7 @@ from agent_runtime.realm_sync import (
     _workspaces_for_realm,
     resolve_realm_sync_artifacts,
 )
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 from utils import atomic_json_write
 

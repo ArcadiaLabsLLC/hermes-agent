@@ -29,7 +29,7 @@ from agent_runtime.install_roots import paths
 from .events import EventLog
 from .models import OfficeActor, OfficeSurface
 from .office_store import ActorScan, OfficeStore
-from .serde import from_jsonable, read_json, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
 from .sync_merge import PullAction, classify_three_way_pull
 
 __layer__ = "stores"

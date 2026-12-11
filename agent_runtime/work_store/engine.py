@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..serde import write_json_atomic
+from agent_runtime.vocabulary import write_json_atomic
 from . import receipts, until_done
 from .activity import record_view
 from ..chat_root_send_queue import SCHEDULE_ORIGIN_KEY

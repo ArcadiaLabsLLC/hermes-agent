@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TypedDict
 
 from agent_runtime.redaction import has_secret_value
-from agent_runtime.serde import safe_text
+from agent_runtime.vocabulary import safe_text
 
 __layer__ = "models"
 

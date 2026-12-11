@@ -41,7 +41,7 @@ from agent_runtime.flow_graph import (
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_instance_identity import reconcile_persona_instances
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 
 _STALE = datetime(2026, 6, 1, 0, 0, 0, tzinfo=UTC)  # ~6 weeks old

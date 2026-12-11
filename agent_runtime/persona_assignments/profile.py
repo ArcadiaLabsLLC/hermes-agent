@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone, UTC
 
-from agent_runtime.serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "policy"
 

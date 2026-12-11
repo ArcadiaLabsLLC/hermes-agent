@@ -69,7 +69,7 @@ def stop_turn(session_id: str, turn_id: str, *, reason: str, scope_checked: bool
 
     from agent_runtime.live_turns import stop_live_turn, stop_when_started
     from agent_runtime.mission_chat_turns.states import TERMINAL_TURN_STATES
-    from agent_runtime.serde import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
     from agent_runtime.work_store.goal_turns import stop_from_conversation
 
     session, named = str(session_id or ""), str(turn_id or "").strip()
@@ -104,7 +104,7 @@ def _journal(session: str, named: str) -> dict | None:
     first, the live registry by the second."""
 
     from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record, mission_chat_turn_records
-    from agent_runtime.serde import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     record = mission_chat_turn_record(session_id=session, client_message_id=named)
     if record is not None:
@@ -117,7 +117,7 @@ def _waiting(session: str, live_id: str) -> bool:
     """A reply of this conversation waits in its send queue, not yet begun (either spelling of its id)."""
 
     from agent_runtime import chat_root_send_queue as send_queue
-    from agent_runtime.serde import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     return any(entry.state != send_queue.STATE_RUNNING and safe_assignment_token(entry.client_message_id) == live_id
                for entry in send_queue.entries(session))

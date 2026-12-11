@@ -351,7 +351,7 @@ class SubscriptionLanes:
         from agent_runtime.request_control import request_cancel_scope
         from agent_runtime.resident_core import observe as observe_resident
         from agent_runtime.resident_core import resident_core_enabled
-        from agent_runtime.serde import to_jsonable
+        from agent_runtime.vocabulary import to_jsonable
         from agent_runtime.stream import stream_frames
 
         # Never-set stand-in for the no-argument call, so the body below has

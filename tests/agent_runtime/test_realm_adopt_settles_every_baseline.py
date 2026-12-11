@@ -38,7 +38,7 @@ def _desk(workspace_id: str, key: str, x: float) -> None:
 
 
 def _move_the_agents_desk(workspace_id: str) -> None:
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     body = to_jsonable(OfficeStore().get_actor(workspace_id, AGENT))
     body["items"][0]["position"] = [7.0, 7.0]

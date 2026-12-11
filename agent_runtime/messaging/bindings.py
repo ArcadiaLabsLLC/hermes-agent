@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..serde import write_json_atomic
+from agent_runtime.vocabulary import write_json_atomic
 from .models import MessagingRefused, Platform, Reason, platform_of
 
 __layer__ = "stores"

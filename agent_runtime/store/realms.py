@@ -17,7 +17,7 @@ from ..models import (
     validate_agent_publish_mode,
     validate_skill_publish_mode,
 )
-from ..serde import safe_id
+from agent_runtime.vocabulary import safe_id
 from agent_runtime.vocabulary import emit_store_event
 from .base import (
     _list_models,

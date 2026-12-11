@@ -52,7 +52,7 @@ from .persona_assignments import (
     persona_instance_id_for,
     safe_assignment_token,
 )
-from .serde import from_jsonable, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, to_jsonable
 
 __layer__ = "stores"
 

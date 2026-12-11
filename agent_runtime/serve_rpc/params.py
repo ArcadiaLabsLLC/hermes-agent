@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.serde import stripped_str
+from agent_runtime.vocabulary import stripped_str
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err
 from agent_runtime.serve_rpc.reasons import RpcRefusal
 

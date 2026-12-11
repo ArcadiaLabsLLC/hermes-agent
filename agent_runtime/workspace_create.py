@@ -28,7 +28,7 @@ from agent_runtime.store import workspace_create_lock, workspace_realm_assign_lo
 from .models import Realm
 from .office_store import OfficeStore
 from .scope_activation import workspace_row
-from .serde import read_json, write_json_atomic
+from agent_runtime.vocabulary import read_json, write_json_atomic
 from .store import RealmStore, WorkspaceStore, lift_deleted_workspace
 from .workspace_template import COPY_SCOPES, CONTENT_COPY_SCOPES, copy_workspace_content, normalize_copy_scopes
 

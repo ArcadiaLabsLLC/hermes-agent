@@ -12,7 +12,7 @@ from agent_runtime.office_models import (
     ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED,
 )
 from agent_runtime.office_models import MAX_OFFICE_ACTORS_PROJECTED
-from agent_runtime.serde import section_rows, to_jsonable
+from agent_runtime.vocabulary import section_rows, to_jsonable
 
 __layer__ = "stores"
 

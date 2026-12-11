@@ -178,7 +178,7 @@ def _plan_actor(actor: Any) -> dict[str, Any]:
 def _apply(store: Any, actor: Any, new_key: str, *, updated_by: str) -> None:
     """New key first, then archive the old — see the module docstring."""
 
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
 
     payload = {
         "persona_id": actor.persona_id,

@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime import live_turns, mission_chat_door
-from agent_runtime.serde import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 
 STOPPED_PAYLOAD = {"ok": True, "stopped": True, "execution_state": "stopped", "reply": "", "session_id": "s-dev"}
 

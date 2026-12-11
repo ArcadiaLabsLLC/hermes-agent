@@ -19,7 +19,7 @@ from agent_runtime.models import OfficeSurface
 from agent_runtime.office_store.files import _write_surface
 from agent_runtime.office_store.noop import WriteOutcome, unchanged
 from agent_runtime.office_store.normalize import _normalize_folders, _safe_actor_ref
-from agent_runtime.serde import safe_id
+from agent_runtime.vocabulary import safe_id
 from agent_runtime.store_conflicts import check_revision
 
 if TYPE_CHECKING:

@@ -393,14 +393,14 @@ def _mint(path: Path, record: dict[str, Any]) -> None:
 def _replace(path: Path, record: dict[str, Any]) -> None:
     """tmp + ``os.replace``, so a reader never sees a half-written record.
 
-    Uses ``agent_runtime.serde.write_json_atomic`` — the LF-pinned writer the
+    Uses ``agent_runtime.vocabulary.serde.write_json_atomic`` — the LF-pinned writer the
     serve registry and the socket owner lock already use — rather than upstream's
     ``utils.atomic_json_write``, which opens its temp file in text mode and so
     writes CRLF on Windows. Nothing here is secret, so the fsync/mode-preserving
     guarantees of the other writer buy nothing.
     """
 
-    from agent_runtime.serde import write_json_atomic
+    from agent_runtime.vocabulary import write_json_atomic
 
     write_json_atomic(path, record)
 

@@ -22,7 +22,7 @@ import pytest
 from agent_runtime import store as store_module
 from agent_runtime.vocabulary import SkillTombstoneRefused
 from agent_runtime.models import Realm, SkillTombstone
-from agent_runtime.serde import from_jsonable, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, to_jsonable
 from agent_runtime.store import RealmStore, active_skill_tombstones, skill_tombstoned
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 

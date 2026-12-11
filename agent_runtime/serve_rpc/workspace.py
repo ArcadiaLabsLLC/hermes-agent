@@ -81,7 +81,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
     ``RealmSyncError.code`` as the reason."""
     from agent_runtime.vocabulary import WorkspaceDeleteBlocked
     from agent_runtime.realm_sync import RealmSyncError
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.workspace_manage import WorkspaceManageRefused
 
     if not isinstance(params, dict) or not keys <= set(params) <= keys | optional:

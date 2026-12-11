@@ -12,7 +12,7 @@ import time
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .vocabulary import MCP_NOT_REGISTERED_ON_LANE
-from ..serde import positive_float
+from agent_runtime.vocabulary import positive_float
 
 from .outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome
 from . import resident

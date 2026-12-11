@@ -27,7 +27,7 @@ from agent_runtime.persona_assignments.identity import (
     persona_chat_session_id_for,
 )
 from agent_runtime.request_actor import REALM_SYNC_ACTOR, removal_activity
-from agent_runtime.serde import dedupe_tokens, safe_assignment_text, safe_optional_token
+from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text, safe_optional_token
 from agent_runtime.state_patches.persona_instance import (
     emit_persona_instance_create,
     emit_persona_instance_patch,

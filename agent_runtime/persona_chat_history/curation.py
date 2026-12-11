@@ -24,7 +24,7 @@ from ..mission_chat_turns.reads import (
 )
 from ..mission_chat_turns.records import STEER_OF_FIELD, safe_steer_of
 from ..mission_chat_turns.states import TERMINAL_TURN_STATES
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..relay_policy import parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker
 from ..dispatch_delivery.vocabulary import delivery_reader_parts
 from .operator_envelopes import strip_operator_envelopes

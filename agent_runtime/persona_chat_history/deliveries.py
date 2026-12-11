@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..relay_policy import HARNESS_DELIVERY_FINISH_REASON_PREFIX, parse_harness_delivery_marker
-from ..serde import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "stores"
 __all__ = ["CHAT_DISPATCH_DELIVERIES_KEPT", "chat_dispatch_deliveries"]

@@ -20,7 +20,7 @@ from agent_runtime.vocabulary.errors import EventPayloadTooLarge
 from agent_runtime.vocabulary.file_locks import hold_file_lock
 from .models import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes
 from .redaction import has_secret_value, mask_local_paths, scrub_display_text
-from .serde import to_jsonable
+from agent_runtime.vocabulary.serde import to_jsonable
 
 __layer__ = "stores"
 

@@ -680,7 +680,7 @@ def run_turn(execution: Any, agent: Any) -> tuple[Any, Any, dict]:
     """Submit one operator turn to ``agent``'s gateway session and wait for the door's outcome."""
 
     from agent_runtime.profile_runner.errors import ProfileRunnerError
-    from agent_runtime.serde import positive_float
+    from agent_runtime.vocabulary import positive_float
 
     actor = getattr(agent, "_operator_gateway_actor", None)
     if actor is None:

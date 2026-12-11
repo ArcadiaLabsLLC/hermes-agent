@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from tests.agent_runtime.test_frame_list_reads import ROOT, _imported_modules
 from tests.agent_runtime.test_persona_instance_identity import _seed_row
 

@@ -15,7 +15,7 @@ from agent_runtime.persona_assignments.scan import (
     PersonaScanRefusal,
 )
 from agent_runtime.persona_assignments.vocabulary import _BINDING_REPAIR_REASON
-from agent_runtime.serde import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 
 if TYPE_CHECKING:
     from agent_runtime.persona_assignments.store import PersonaInstanceStore

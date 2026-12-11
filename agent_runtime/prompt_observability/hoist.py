@@ -9,8 +9,8 @@ import hashlib
 import json
 from typing import Any
 
-from ..serde import safe_assignment_token
-from ..serde import non_negative_int, to_jsonable
+from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.vocabulary import non_negative_int, to_jsonable
 from .safe_views import (
     _SURFACE_COUNT_KEYS,
     _safe_cache_routing,

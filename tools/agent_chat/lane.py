@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 
-from agent_runtime.serde import is_hex
+from agent_runtime.vocabulary import is_hex
 
 __layer__ = "lanes"
 

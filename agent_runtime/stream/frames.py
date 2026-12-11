@@ -21,7 +21,7 @@ from ..builds.vocabulary import BUILD_RUNNING_WORK_EVENT_TYPES, EVENT_BUILD_LIVE
 from ..running_work import build_running_work
 from ..running_work.approval_presence import APPROVAL_PRESENCE_EVENT_TYPES
 from ..running_work.process_presence import PROCESS_PRESENCE_EVENT_TYPES
-from ..serde import optional_text, section_rows, to_jsonable
+from agent_runtime.vocabulary import optional_text, section_rows, to_jsonable
 from ..snapshot.build import build_snapshot
 from ..state_patches.models import STATE_PATCHED_EVENT_TYPE
 from ..turn_section_read import read_turn_sections

@@ -11,7 +11,7 @@ from typing import Any
 
 from hermes_constants import get_config_path
 from ..personas import persona_id_aliases
-from ..serde import optional_str, positive_int
+from agent_runtime.vocabulary import optional_str, positive_int
 from .schema import ROOT_ONLY_CONFIG_KEYS, AgentRuntimeConfig, normalize_redaction_mode
 from .sections import SECTION_PARSERS
 

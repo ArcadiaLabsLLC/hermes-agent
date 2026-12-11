@@ -16,7 +16,7 @@ from agent_runtime import events
 from agent_runtime.vocabulary import event_rotation
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event
-from agent_runtime.serde import from_jsonable, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, to_jsonable
 
 _CAP_ENV = "HERMES_EVENT_LOG_ROTATION_CAP_BYTES"
 

@@ -19,7 +19,7 @@ from agent_runtime.persona_assignments.identity_lookup import instance_for_id
 from agent_runtime.persona_assignments.roster import read_persona_instance
 from agent_runtime.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.persona_assignments.summary import persona_instance_tool_detail
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import AgentStore
 from agent_runtime.chat_tools import resolve_tool_visibility
 

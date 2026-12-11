@@ -17,7 +17,7 @@ from agent_runtime.chat_turn_presence import EVENT_TURN_MODEL_ROUTE_CHANGED
 from agent_runtime.events import EventLog
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, RUNNING_WORK_SECTION_CAPABILITY
 from agent_runtime.persona_turn_binding import bind_persona_turn_agent
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.stream.build import _batch_frames_with_liveness
 from agent_runtime.stream.frames import running_work_frame
 from hermes_cli import lifecycle, middleware

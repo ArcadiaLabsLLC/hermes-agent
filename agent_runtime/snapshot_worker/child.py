@@ -159,7 +159,7 @@ def handle_build(params: dict) -> dict:
     from agent_runtime.lens.snapshot_fold import recorded_watcher
     from agent_runtime.persona_chat_continuity.runtime_registry import recorded_runtime_registry
     from agent_runtime.readiness_demand import recorded_readied
-    from agent_runtime.serde import to_jsonable
+    from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.snapshot.build import _build_snapshot_uncoalesced
     from agent_runtime.snapshot.context import snapshot_build_context_scope
     from agent_runtime.snapshot.sections import precomputed_running_work

@@ -18,7 +18,7 @@ from agent_runtime.core_cache.shadow import compare_cores
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.parity import core_event_offset
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot.build import _build_snapshot_uncoalesced
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.stream import stream_frames

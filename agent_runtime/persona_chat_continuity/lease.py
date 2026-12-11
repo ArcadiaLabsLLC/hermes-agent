@@ -14,7 +14,7 @@ from typing import Any, Iterator
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import try_lock_fd, unlock_fd
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
 

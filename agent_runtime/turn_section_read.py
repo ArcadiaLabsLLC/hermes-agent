@@ -20,7 +20,7 @@ from typing import Any, Iterable, Sequence
 
 from .events import EventLog
 from .models import Event
-from .serde import optional_text, to_jsonable
+from agent_runtime.vocabulary import optional_text, to_jsonable
 
 __layer__ = "lanes"
 

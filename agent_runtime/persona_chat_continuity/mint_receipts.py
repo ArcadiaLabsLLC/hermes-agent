@@ -29,7 +29,7 @@ from ..conversation_owner import ConversationOwnerError, require_session_owner
 from ..dispatch_session_policy import superseded_session_id
 from ..persona_assignments import PersonaInstanceStore, persona_chat_session_id_for
 from ..persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
-from ..serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
 

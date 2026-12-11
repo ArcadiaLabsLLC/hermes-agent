@@ -21,7 +21,7 @@ from agent_runtime.persona_assignments.profile import (
     _safe_model_override_text,
     _safe_skill_overrides,
 )
-from agent_runtime.serde import safe_assignment_text, safe_optional_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_optional_token
 
 if TYPE_CHECKING:
     from agent_runtime.persona_assignments.store import PersonaInstanceStore

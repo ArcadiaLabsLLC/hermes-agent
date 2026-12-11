@@ -14,7 +14,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.parity import PARITY_ENVELOPE_VERSION, events_watermark
 from agent_runtime.vocabulary import resolution_payload, resolve_runtime, suspect_default_root
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 
 from agent_runtime.snapshot.context import SNAPSHOT_CONTRACT_VERSION
 from agent_runtime.snapshot.warnings import (

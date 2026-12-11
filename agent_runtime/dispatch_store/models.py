@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Mapping
 from typing import Any
 
-from ..serde import bounded_text
+from agent_runtime.vocabulary import bounded_text
 
 __layer__ = "models"
 

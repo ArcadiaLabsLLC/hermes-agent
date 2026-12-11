@@ -59,7 +59,7 @@ from agent_runtime.patch_coverage import (
     batch_is_patch_coverable,
     event_is_patch_coverable,
 )
-from agent_runtime.serde import to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.state_patches import (
     OFFICE_ACTOR_ENTITY,
     OFFICE_SURFACE_ENTITY,

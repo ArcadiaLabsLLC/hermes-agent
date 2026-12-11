@@ -23,7 +23,7 @@ from agent_runtime.vocabulary import (
     NotFound,
 )
 from ..models import BoardCard
-from ..serde import from_jsonable, read_json, to_jsonable
+from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
 from .files import _write_card, scan_active_cards
 from .models import _order_key_of, _safe_idempotency_key, _sort_cards
 
