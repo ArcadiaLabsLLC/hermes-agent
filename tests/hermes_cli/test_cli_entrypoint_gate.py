@@ -49,7 +49,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli._profile_bootstrap import (
+from hermes_cli.fork_install.profile_bootstrap import (
     HERMES_CONSOLE_SCRIPTS,
     entrypoint_name,
     is_hermes_cli_entrypoint,
@@ -57,7 +57,7 @@ from hermes_cli._profile_bootstrap import (
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BOOTSTRAP_SOURCE = PROJECT_ROOT / "hermes_cli" / "_profile_bootstrap.py"
+BOOTSTRAP_SOURCE = PROJECT_ROOT / "hermes_cli" / "fork_install" / "profile_bootstrap.py"
 MAIN_SOURCE = PROJECT_ROOT / "hermes_cli" / "main.py"
 
 
@@ -351,13 +351,13 @@ def test_the_real_hermes_entrypoint_still_applies_the_override(tmp_path):
 
 def test_the_launcher_mark_is_the_one_the_published_launcher_sets():
     from hermes_cli._launchers import PIN_DEFAULT_HOME_FLAG
-    from hermes_cli._profile_bootstrap import LAUNCHER_MARK
+    from hermes_cli.fork_install.profile_bootstrap import LAUNCHER_MARK
 
     assert LAUNCHER_MARK == PIN_DEFAULT_HOME_FLAG
 
 
 def test_a_bare_dash_c_without_the_launcher_mark_is_not_the_cli(monkeypatch):
-    from hermes_cli._profile_bootstrap import LAUNCHER_MARK
+    from hermes_cli.fork_install.profile_bootstrap import LAUNCHER_MARK
 
     monkeypatch.delattr(sys, LAUNCHER_MARK, raising=False)
     assert is_hermes_cli_entrypoint("hermes_cli.main", argv0="-c") is False

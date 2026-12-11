@@ -275,7 +275,7 @@ The direct comparison completed on identical `win25-vs2026` image
 the candidate has 48. Every one of the candidate's 154 failing/error node IDs
 also occurs among the baseline's 155. The one baseline-only assertion is
 `TestWidenedPruner.test_squash_merged_tree_is_reaped`. The update-routing gate
-has the identical violation list on both: `hermes_cli/interpreter_abi.py`
+has the identical violation list on both: `hermes_cli/fork_install/interpreter_abi.py`
 is imported by `hermes_cli/venv_sync.py` but missing from `e2e_upgrade` routing.
 
 The candidate-only failing files are timeout-shaped, with no new assertion:

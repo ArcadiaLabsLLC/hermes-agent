@@ -3,7 +3,7 @@
 Two cuts, each pinned where its guarantee lives:
 
 * ``gettext.find`` is answered once per question per process
-  (``hermes_cli.gettext_find_memo``), and ``main()`` installs it BEFORE the parser
+  (``hermes_cli.fork_install.gettext_find_memo``), and ``main()`` installs it BEFORE the parser
   tree is built — the ~620 parsers are where the probes were spent.
 * ``hermes_cli.harness`` (imported for every ``hermes harness`` verb) no longer
   imports the charsheet draft pipeline or PIL; the pet verbs import them when
@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def counting_find(monkeypatch):
     """A stand-in ``gettext.find`` that counts its calls, with the memo installed over it."""
 
-    from hermes_cli.gettext_find_memo import install_gettext_find_memo
+    from hermes_cli.fork_install.gettext_find_memo import install_gettext_find_memo
 
     calls = []
 
@@ -68,7 +68,7 @@ def test_a_changed_locale_variable_is_a_new_question(counting_find, monkeypatch)
 
 
 def test_installing_twice_wraps_once(counting_find):
-    from hermes_cli.gettext_find_memo import install_gettext_find_memo
+    from hermes_cli.fork_install.gettext_find_memo import install_gettext_find_memo
 
     assert install_gettext_find_memo() is False
     gettext.find("argparse")
@@ -94,9 +94,9 @@ def test_main_installs_the_memo_before_it_builds_the_parser(monkeypatch):
         raise _Stop
 
     monkeypatch.setattr(main_mod, "_build_cli_parser", fake_build_cli_parser)
-    # ``harness`` is a declared plugin command, whose parser main() asks for first (hermes_cli/main_declared_parser.py):
+    # ``harness`` is a declared plugin command, whose parser main() asks for first (hermes_cli/fork_install/main_declared_parser.py):
     # either builder is "the parser is being built".
-    monkeypatch.setattr("hermes_cli.main_declared_parser.declared_command_parser", lambda builtins: fake_build_cli_parser())
+    monkeypatch.setattr("hermes_cli.fork_install.main_declared_parser.declared_command_parser", lambda builtins: fake_build_cli_parser())
     monkeypatch.setattr(sys, "argv", ["hermes", "harness", "status", "--json"])
 
     with pytest.raises(_Stop):
@@ -141,7 +141,7 @@ def test_the_memo_module_is_stdlib_only():
         "heavy = ('argparse', 'yaml', 'hermes_cli.config', 'agent_runtime')\n"
         "import hermes_cli  # the package itself is not this module's cost\n"
         "before = {m for m in sys.modules if m.startswith(heavy)}\n"
-        "import hermes_cli.gettext_find_memo\n"
+        "import hermes_cli.fork_install.gettext_find_memo\n"
         "print(json.dumps(sorted({m for m in sys.modules if m.startswith(heavy)} - before)))\n"
     )
 

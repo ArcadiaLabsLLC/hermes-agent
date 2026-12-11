@@ -74,7 +74,7 @@ def isolated_interpreter_env() -> dict[str, str]:
 
 def probe_sqlite_runtime(python: str | Path, *, timeout: float = 30.0) -> SQLiteRuntimeInfo | None:
     """Probe SQLite in *python*, never the caller's linked SQLite."""
-    from hermes_cli.child_interpreter import child_python_argv
+    from hermes_cli.fork_install import child_python_argv
 
     try:
         result = subprocess.run(

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-import pm._fork_uv_retry as uv_retry_mod
+import hermes_cli.fork_install.uv_retry as uv_retry_mod
 import pm.environment as environment_mod
 from pm.environment import PythonEnvironment
 

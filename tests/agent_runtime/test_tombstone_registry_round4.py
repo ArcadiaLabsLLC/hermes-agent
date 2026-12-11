@@ -520,7 +520,7 @@ def test_the_round4_git_walk_is_also_paid_at_import():
 
 def test_deleted_test_coverage_follows_defining_module_not_plugin_pointer():
     assert not _live_production_symbol(("hermes_cli.config", "stamp_install_method"))
-    assert _live_production_symbol(("hermes_cli.install_method", "stamp_install_method"))
+    assert _live_production_symbol(("hermes_cli.fork_install.install_method", "stamp_install_method"))
 
 
 def test_bulk_history_keeps_deleted_and_moved_tests_and_ignores_new_tests(tmp_path):

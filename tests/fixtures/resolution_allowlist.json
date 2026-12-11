@@ -626,7 +626,7 @@
     "reason": "fork: llama-server is not a Hermes-managed runtime; PATH is one of the three scopes detect() reports it checked (configured, managed inventory, PATH)"
   },
   {
-    "path": "hermes_cli/path_setup.py",
+    "path": "hermes_cli/fork_install/path_setup.py",
     "symbol": "_hermes_exe_dirs",
     "kind": "bare_which",
     "reason": "fork: finding the hermes console-script on PATH is the question (the last rung, after sys.executable and argv[0]); answers are kept only when absolute"

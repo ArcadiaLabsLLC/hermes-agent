@@ -389,7 +389,7 @@ def installed_commit_sha() -> str | None:
 
 # fork seam: q-version (owner ruling 2026-10-17, route 1) — git answers fixed by HEAD's commit and
 # the tag refs are read from a per-commit cache in the git dir; HEAD and branch from the git files.
-from hermes_cli.version_info_cache import make_release_version, memoize_run_git, record_release
+from hermes_cli.fork_install import make_release_version, memoize_run_git, record_release
 
 _run_git = memoize_run_git(_run_git)
 _git_version_info = record_release(_git_version_info)

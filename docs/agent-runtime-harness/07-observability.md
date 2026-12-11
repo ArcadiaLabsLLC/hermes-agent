@@ -395,7 +395,7 @@ same rule as `persona_prewarm`: never a display name, never a resolved toolset.
 `BootTimeline.stamps()` as `key=value` pairs: `interpreter_ms` (psutil-derived,
 ABSENT when the platform will not report a creation time), the segments that
 decompose it — `interpreter_boot_ms`, `main_import_ms`, `dispatch_ms`,
-`bytecode_sweep_ms`, `harness_parser_ms` (`hermes_cli/_boot_clock.py:112-152`)
+`bytecode_sweep_ms`, `harness_parser_ms` (`hermes_cli/fork_install/boot_clock.py:112-152`)
 — then the phases in completion order
 (`chat_registry_ms`, `head_publish_ms`, `root_anchor_ms`, `store_root_ms`,
 `service_foundations_ms`, `orphaned_turn_sweep_ms`, `dispatch_restore_ms`), then

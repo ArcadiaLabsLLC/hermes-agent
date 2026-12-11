@@ -6,7 +6,7 @@ render and hook bodies, and a name's module is imported only when that name is r
 plugin still costs nothing until its own command is built or a hook runs. A name is read at CALL time,
 so a test that replaces the runtime function on its own module is what the hook calls. Published in
 ``hermes_cli/data/plugin_api_fork.json``. The fork-only modules that sit in upstream packages
-(``hermes_cli.harness_*``, ``hermes_cli._downstream_cli``, ``hermes_cli.subcommands.postinstall``,
+(``hermes_cli.harness_*``, ``hermes_cli.fork_install``'s postinstall handler and flags,
 ``tools.downstream_schema``) and the upstream names the plugin reads (
 ``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``) are reached here,
 in fork core, so no plugin file names them.
@@ -24,8 +24,8 @@ _PROMPT_GUIDANCE = "agent_runtime.prompt_guidance"
 DOOR: dict[str, str] = {
     # CLI: the harness verb and postinstall (fork-only modules in upstream packages)
     "setup_harness_parser": "hermes_cli.harness_cli_setup",
-    "add_postinstall_arguments": "hermes_cli.subcommands.postinstall",
-    "cmd_postinstall": "hermes_cli._downstream_cli",
+    "add_postinstall_arguments": "hermes_cli.fork_install",
+    "cmd_postinstall": "hermes_cli.fork_install",
     "install_harness_globals": "hermes_cli.harness_parts.start_time_setup",
     # system-prompt sections
     "WORK_SUBMIT_TOOLS": _PROMPT_GUIDANCE,

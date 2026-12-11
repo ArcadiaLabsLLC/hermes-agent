@@ -43,7 +43,7 @@ def test_the_machine_e2e_suite_owns_the_registry(monkeypatch):
 # test_a_scratch_env_child_is_asked_to_fence[kw|positional] red (the child reads False).
 
 _ASKS = ("import sys; sys.path.insert(0, sys.argv[1]); "
-         "from hermes_cli._registry_write_fence import requested; print(requested())")
+         "from hermes_cli.fork_install.registry_write_fence import requested; print(requested())")
 
 
 class _FencedPopen(subprocess.Popen):

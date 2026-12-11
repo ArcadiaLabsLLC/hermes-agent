@@ -129,9 +129,9 @@ not, with its own `engine-pack.json`, `licenses.json` and `sbom.cdx.json`. Measu
 | pack | extras | distributions | files | size | why it exists, and the code path that imports it |
 |---|---|---|---:|---:|---|
 | `speech` | `speech-tts`, `stt-onnx` | flatbuffers, numpy, onnx-asr, onnxruntime, protobuf | 894 | 73.9 MiB | local TTS and STT (`runtime.speech.*`, [runtime-speech-methods](runtime-speech-methods.md)): `agent_runtime/speech_onnx_voice.py` and `agent_runtime/speech_stt_engines.py` import onnxruntime / onnx-asr; local embeddings and image tags (`runtime.embed.texts`, `runtime.vision.tag`, [runtime-local-inference-methods](runtime-local-inference-methods.md)) run on the same onnxruntime (`agent_runtime/local_inference/runners.py`) |
-| `provider-bedrock` | `bedrock` | boto3, botocore, jmespath, s3transfer | 2,079 | 19.8 MiB | the AWS Bedrock provider: `agent/bedrock_adapter.py` imports boto3 (`_PROVIDER_PACKAGE_REQUIREMENTS["bedrock"]` in `hermes_cli/runtime_environment.py`) |
+| `provider-bedrock` | `bedrock` | boto3, botocore, jmespath, s3transfer | 2,079 | 19.8 MiB | the AWS Bedrock provider: `agent/bedrock_adapter.py` imports boto3 (`_PROVIDER_PACKAGE_REQUIREMENTS["bedrock"]` in `hermes_cli/fork_install/runtime_environment.py`) |
 | `provider-vertex` | `vertex` | google-auth, pyasn1, pyasn1-modules | 270 | 1.9 MiB | the Google Vertex AI provider: `agent/vertex_adapter.py` imports google.auth (`_PROVIDER_PACKAGE_REQUIREMENTS["vertex"]`) |
-| `provider-azure-identity` | `azure-identity` | azure-core, azure-identity, msal, msal-extensions | 224 | 1.7 MiB | Entra ID auth for azure-foundry (`model.auth_mode: entra_id`): `agent/azure_identity_adapter.py` imports azure.identity; `runtime.provider.list` offers it on the azure-foundry row with `needed_when: {auth_mode: entra_id}` (`_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `hermes_cli/runtime_environment.py`; re-measured 2026-10-16 after the closure resolved the shared `azure` namespace by its dotted import) |
+| `provider-azure-identity` | `azure-identity` | azure-core, azure-identity, msal, msal-extensions | 224 | 1.7 MiB | Entra ID auth for azure-foundry (`model.auth_mode: entra_id`): `agent/azure_identity_adapter.py` imports azure.identity; `runtime.provider.list` offers it on the azure-foundry row with `needed_when: {auth_mode: entra_id}` (`_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `hermes_cli/fork_install/runtime_environment.py`; re-measured 2026-10-16 after the closure resolved the shared `azure` namespace by its dotted import) |
 
 There is no Mistral pack: owner ruling 2026-10-16 dropped `provider-mistral` (mistralai), which no
 `runtime.provider.list` row and no Launcher surface reached.
@@ -196,7 +196,7 @@ statement, resolved through psutil and **simply absent when the platform will no
 creation time** (`agent_runtime/boot_timeline.py:108-118`). That one number used to be the
 whole story, and on the 2026-08-17 cold boot it was 20,421 ms. It is now split by
 module-global anchors written by the four places that can see the boundaries
-(`hermes_cli/_boot_clock.py:47-61`), merged on by `_annotate_import_tax`
+(`hermes_cli/fork_install/boot_clock.py:47-61`), merged on by `_annotate_import_tax`
 (`serve.py`):
 
 `interpreter_boot_ms` (process creation → `main.py`'s first statement: interpreter + `site` +
@@ -208,14 +208,14 @@ names) · `dispatch_ms`
 
 `_boot_clock` is **stdlib only, and must stay that way**: `main.py` imports it at its very top,
 so anything it reached for would be paid before the first anchor is readable — the measurement
-inside the thing measured (`_boot_clock.py:29-31`).
+inside the thing measured (`boot_clock.py:29-31`).
 
 Two segments have had work aimed at them, and both landed. **`bytecode_sweep_ms`** — two hermes
 processes booting against one checkout is a REAL concurrency, so the sweep is claimed with
 `O_EXCL` and the loser waits rather than overwriting the winner's claim
-(`hermes_cli/main.py:5079-5097`, `:5120`, stale-lock break
-`_break_stale_bytecode_sweep_lock` `:5056`;
-`tests/hermes_cli/test_bytecode_sweep_lock.py`). **`harness_parser_ms`** — the
+(`hermes_cli/fork_install/bytecode_sweep.py::single_winner_sweep`, wrapping upstream's
+`main_web_build._sweep_stale_bytecode_if_checkout_changed` in one fork line;
+`tests/hermes_cli/fork_install/test_bytecode_sweep.py`). **`harness_parser_ms`** — the
 `hermes_cli.harness` import used to drag a full plugin-discovery walk in through
 `tool_visibility` → `model_tools`; it is now function-local (`agent_runtime/tool_visibility.py::_ensure_tool_registry_populated`), guarded
 by `tests/agent_runtime/test_tool_visibility_import_deferral.py`, which drives the real chain
@@ -225,7 +225,7 @@ through subprocesses after recording that the originally specified assertion was
 process — each CLI call, each serve boot, each test child — runs
 `hermes_cli/plugins_declared_cli.py::discover_declared_cli_commands` to find the manifest that
 declares `harness`. It no longer parses every `plugin.yaml` to do so: a fingerprint cache at
-`<HERMES_HOME>/cache/declared_cli_commands.json` (`hermes_cli/plugins_declared_cli_cache.py`, the home
+`<HERMES_HOME>/cache/declared_cli_commands.json` (`hermes_cli/fork_install/plugins_declared_cli_cache.py`, the home
 resolved at call time) keys the declaring winners on an over-approximating stat enumeration of every
 manifest-named file the upstream walk could read (the bundled, user and opt-in project roots, depth two,
 no skip list) plus `HERMES_ENABLE_PROJECT_PLUGINS`. A hit re-parses only the declaring manifest(s); a miss
@@ -237,7 +237,7 @@ stat'ed). Receipt at debug: `declared_cli_scan cache=hit|miss|unwritable files=N
 pinned by the gate `tests/hermes_cli/test_declared_cli_cache_superset.py`.
 
 **The declared-command parser** (`RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS`, 2026-11-12). `hermes_cli/main.py::main`
-asks `hermes_cli/main_declared_parser.py::declared_command_parser` for the parser before it builds
+asks `hermes_cli/fork_install/main_declared_parser.py::declared_command_parser` for the parser before it builds
 upstream's whole tree: for an argv whose first positional is a top-level manifest-declared plugin command
 (`hermes harness …`) it answers the top-level flags, `chat` and that one command, and `main()` goes on
 unchanged — container routing, the parse, startup discovery, dispatch. Any other argv, a plugin that fails
@@ -246,7 +246,7 @@ is built as before. The one seam in upstream's file is the owner's ruling of 202
 call; the footprint ledger's `hermes_cli/main.py` row). Measured on the Linux dev box 2026-11-12, warm
 bytecode, 11 interleaved runs each at load 42: `hermes harness serve --help` 1.50 s → 1.24 s median, the
 parser build inside it 0.76 s → 0.49 s (76 subcommands → 2); what was left of the build was the transient
-harness plugin load, removed next. Pinned by `tests/hermes_cli/test_main_declared_parser.py`.
+harness plugin load, removed next. Pinned by `tests/hermes_cli/fork_install/test_main_declared_parser.py`.
 
 **The `harness` parser without the plugin load** (`RT-HARNESS-PARSER-PLUGIN-LOAD-TWICE`, 2026-11-12). A
 `cli_commands:` row may name its parser setup, `setup: "<module>:<function>"`
@@ -870,7 +870,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
 ## Invariants
 
 1. **Absent means "not measured", never zero** — a fabricated zero cannot be told from a
-   genuinely instant phase (`boot_timeline.py:18-21`, `_boot_clock.py:33-36`).
+   genuinely instant phase (`boot_timeline.py:18-21`, `boot_clock.py:33-36`).
 2. **A phase is recorded as it COMPLETES**, so a boot that wedges before `ready` still carries
    what it finished; a phase recorded twice ACCUMULATES (`boot_timeline.py:140-151`).
 3. **An instrument must never take the boot down.** Every emission, annotation and stamp

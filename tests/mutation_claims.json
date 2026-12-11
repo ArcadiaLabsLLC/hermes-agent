@@ -32,7 +32,7 @@
     },
     {
       "id": "bw0-import-segment-becomes-a-constant",
-      "path": "hermes_cli/_boot_clock.py",
+      "path": "hermes_cli/fork_install/boot_clock.py",
       "symbol": "import_tax_segments/main_import_ms",
       "operator": "stamp-a-plausible-constant",
       "find": "        segments[\"main_import_ms\"] = _ms(MAIN_IMPORT_COMPLETED - MAIN_IMPORT_STARTED)",
@@ -42,12 +42,12 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_boot_clock_segments.py"
+        "tests/hermes_cli/fork_install/test_boot_clock_segments.py"
       ]
     },
     {
       "id": "bw0-unmeasured-segment-fabricates-zero",
-      "path": "hermes_cli/_boot_clock.py",
+      "path": "hermes_cli/fork_install/boot_clock.py",
       "symbol": "import_tax_segments/absence",
       "operator": "absence-becomes-zero",
       "find": "    if BYTECODE_SWEEP_MS is not None:\n        segments[\"bytecode_sweep_ms\"] = int(BYTECODE_SWEEP_MS)",
@@ -57,37 +57,37 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_boot_clock_segments.py"
+        "tests/hermes_cli/fork_install/test_boot_clock_segments.py"
       ]
     },
     {
       "id": "bwh2-bytecode-sweep-loses-its-single-winner-lock",
-      "path": "hermes_cli/_bytecode_sweep.py",
-      "symbol": "_sweep_stale_bytecode_if_checkout_changed/claim",
+      "path": "hermes_cli/fork_install/bytecode_sweep.py",
+      "symbol": "_sweep_once/claim",
       "operator": "remove-mutual-exclusion",
-      "find": "        claim = _claim_bytecode_sweep_lock(lock_path)",
-      "replace": "        claim = _SWEEP_CLAIM_CLAIMED",
+      "find": "    claim = _claim_lock(lock)",
+      "replace": "    claim = _Claim.CLAIMED",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_bytecode_sweep_lock.py"
+        "tests/hermes_cli/fork_install/test_bytecode_sweep.py"
       ]
     },
     {
       "id": "bwh2-unlockable-checkout-loses-the-stale-bytecode-guard",
-      "path": "hermes_cli/_bytecode_sweep.py",
-      "symbol": "_claim_bytecode_sweep_lock/unavailable",
+      "path": "hermes_cli/fork_install/bytecode_sweep.py",
+      "symbol": "_claim_lock/unavailable",
       "operator": "collapse-unavailable-onto-contended",
-      "find": "    except OSError:\n        return _SWEEP_CLAIM_UNAVAILABLE\n    try:\n        os.write(fd, f\"{os.getpid()}\\n\".encode())",
-      "replace": "    except OSError:\n        return _SWEEP_CLAIM_CONTENDED\n    try:\n        os.write(fd, f\"{os.getpid()}\\n\".encode())",
+      "find": "        except OSError:\n            return _Claim.UNAVAILABLE",
+      "replace": "        except OSError:\n            return _Claim.CONTENDED",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_bytecode_sweep_lock.py"
+        "tests/hermes_cli/fork_install/test_bytecode_sweep.py"
       ]
     },
     {
@@ -957,7 +957,7 @@
       "path": "agent_runtime/harness_doctor/census.py",
       "symbol": "CENSUS_REMEDIATION",
       "operator": "drop-pulled-orphan-repair",
-      "find": "    \"re-creating its agent still clears it, and the retire's replay \"\n    \"sweeps live placements \u2014 or evict the desk from this install with \"\n    \"`harness office actor-remove --workspace <ws> --actor <key> \"\n    \"--local-only`; one reading instance_retired is cleared the same \"\n    \"two ways; one reading instance_unknown \u2014 a realm-pulled placement \"\n    \"this install never held, whose instance stayed on the peer \u2014 has \"\n    \"nothing to retire and is cleared with actor-remove --local-only \"\n    \"or `runtime.office.remove` alone (drop --local-only only if you \"\n    \"mean to delete the placement realm-wide, which is what the \"\n    \"launcher's own delete does); an unplaced row holding a workspace is \"",
+      "find": "    \"re-creating its agent still clears it, and the retire's replay \"\n    \"sweeps live placements — or evict the desk from this install with \"\n    \"`harness office actor-remove --workspace <ws> --actor <key> \"\n    \"--local-only`; one reading instance_retired is cleared the same \"\n    \"two ways; one reading instance_unknown — a realm-pulled placement \"\n    \"this install never held, whose instance stayed on the peer — has \"\n    \"nothing to retire and is cleared with actor-remove --local-only \"\n    \"or `runtime.office.remove` alone (drop --local-only only if you \"\n    \"mean to delete the placement realm-wide, which is what the \"\n    \"launcher's own delete does); an unplaced row holding a workspace is \"",
       "replace": "    \"re-creating its agent still clears it; an unplaced row holding a workspace is \"",
       "test": [
         "{python}",
@@ -3765,7 +3765,7 @@
     },
     {
       "id": "shim-target-resolves-from-path-before-the-venv",
-      "path": "hermes_cli/path_setup.py",
+      "path": "hermes_cli/fork_install/path_setup.py",
       "symbol": "_hermes_exe_dirs",
       "operator": "hoist-path-rung-above-the-interpreter",
       "find": "    _add(os.path.dirname(sys.executable) if sys.executable else \"\")\n\n    argv0 = sys.argv[0] if sys.argv else \"\"",
@@ -3775,12 +3775,12 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_path_setup.py::TestResolveHermesExe::test_the_venv_console_script_beats_whatever_path_answers"
+        "tests/hermes_cli/fork_install/test_path_setup.py::TestResolveHermesExe::test_the_venv_console_script_beats_whatever_path_answers"
       ]
     },
     {
       "id": "shim-target-accepts-a-relative-rung",
-      "path": "hermes_cli/path_setup.py",
+      "path": "hermes_cli/fork_install/path_setup.py",
       "symbol": "_hermes_exe_dirs/_add",
       "operator": "drop-absolute-path-guard",
       "find": "        if (\n            directory\n            and os.path.isabs(directory)\n            and directory not in dirs\n            and os.path.isdir(directory)\n        ):",
@@ -3790,12 +3790,12 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_path_setup.py::TestResolveHermesExe::test_a_relative_hit_from_the_current_directory_is_not_a_target"
+        "tests/hermes_cli/fork_install/test_path_setup.py::TestResolveHermesExe::test_a_relative_hit_from_the_current_directory_is_not_a_target"
       ]
     },
     {
       "id": "shim-is-written-even-when-it-would-exec-itself",
-      "path": "hermes_cli/path_setup.py",
+      "path": "hermes_cli/fork_install/path_setup.py",
       "symbol": "register_hermes_command",
       "operator": "drop-self-exec-refusal",
       "find": "    if _same_path(hermes_exe, shim):",
@@ -3805,12 +3805,12 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_path_setup.py::TestRefusesToWriteAShimThatExecsItself::test_the_shim_is_not_written_and_the_refusal_is_typed"
+        "tests/hermes_cli/fork_install/test_path_setup.py::TestRefusesToWriteAShimThatExecsItself::test_the_shim_is_not_written_and_the_refusal_is_typed"
       ]
     },
     {
       "id": "shim-refusal-is-untyped-prose-only",
-      "path": "hermes_cli/path_setup.py",
+      "path": "hermes_cli/fork_install/path_setup.py",
       "symbol": "register_hermes_command",
       "operator": "blank-refusal-code",
       "find": "        result.error = \"shim_target_is_shim\"",
@@ -3820,12 +3820,12 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_path_setup.py::TestRefusesToWriteAShimThatExecsItself::test_an_existing_shim_is_left_exactly_as_it_was"
+        "tests/hermes_cli/fork_install/test_path_setup.py::TestRefusesToWriteAShimThatExecsItself::test_an_existing_shim_is_left_exactly_as_it_was"
       ]
     },
     {
       "id": "shim-is-written-past-the-isolated-install-dir",
-      "path": "hermes_cli/path_setup.py",
+      "path": "hermes_cli/fork_install/path_setup.py",
       "symbol": "register_hermes_command",
       "operator": "write-beside-the-resolved-install-dir",
       "find": "    bin_dir = _shim_install_dir()",
@@ -3835,27 +3835,27 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_postinstall_noninteractive.py::test_postinstall_writes_its_shim_inside_the_sandbox_and_nowhere_else"
+        "tests/hermes_cli/fork_install/test_postinstall_noninteractive.py::test_postinstall_writes_its_shim_inside_the_sandbox_and_nowhere_else"
       ]
     },
     {
       "id": "postinstall-swallows-the-shim-refusal",
-      "path": "hermes_cli/_downstream_cli.py",
+      "path": "hermes_cli/fork_install/downstream_cli.py",
       "symbol": "cmd_postinstall",
       "operator": "silence-the-shim-report",
-      "find": "    if path_result.error:\n        print()\n        print(f\"\u26a0 PATH shim not written [{path_result.error}]: {path_result.note}\")",
-      "replace": "    if False:\n        print()\n        print(f\"\u26a0 PATH shim not written [{path_result.error}]: {path_result.note}\")",
+      "find": "    if path_result.error:\n        print()\n        print(f\"⚠ PATH shim not written [{path_result.error}]: {path_result.note}\")",
+      "replace": "    if False:\n        print()\n        print(f\"⚠ PATH shim not written [{path_result.error}]: {path_result.note}\")",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_postinstall_noninteractive.py::test_postinstall_says_out_loud_when_it_refuses_to_write_the_shim"
+        "tests/hermes_cli/fork_install/test_postinstall_noninteractive.py::test_postinstall_says_out_loud_when_it_refuses_to_write_the_shim"
       ]
     },
     {
       "id": "postinstall-summary-drops-the-refusal-code",
-      "path": "hermes_cli/_downstream_cli.py",
+      "path": "hermes_cli/fork_install/downstream_cli.py",
       "symbol": "cmd_postinstall",
       "operator": "blank-summary-error",
       "find": "            \"error\": path_result.error,",
@@ -3865,7 +3865,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_postinstall_noninteractive.py::test_postinstall_json_emits_summary_as_final_line"
+        "tests/hermes_cli/fork_install/test_postinstall_noninteractive.py::test_postinstall_json_emits_summary_as_final_line"
       ]
     },
     {
@@ -4218,7 +4218,7 @@
     },
     {
       "id": "w7-an-unset-home-is-no-shim-not-somebody-elses-home",
-      "path": "hermes_cli/path_setup.py",
+      "path": "hermes_cli/fork_install/path_setup.py",
       "symbol": "_shim_install_dir",
       "operator": "restore-the-password-database-fallback",
       "find": "    variable = \"LOCALAPPDATA\" if _IS_WINDOWS else \"HOME\"\n    root = os.environ.get(variable)\n    if not root:\n        return None\n",
@@ -4228,8 +4228,8 @@
         "-m",
         "pytest",
         "-q",
-        "tests/hermes_cli/test_path_setup.py::TestShimInstallDir::test_posix_without_home_resolves_to_nothing",
-        "tests/hermes_cli/test_path_setup.py::TestShimInstallDir::test_posix_reads_home_from_the_env_not_the_password_database"
+        "tests/hermes_cli/fork_install/test_path_setup.py::TestShimInstallDir::test_posix_without_home_resolves_to_nothing",
+        "tests/hermes_cli/fork_install/test_path_setup.py::TestShimInstallDir::test_posix_reads_home_from_the_env_not_the_password_database"
       ]
     },
     {

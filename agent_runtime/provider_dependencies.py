@@ -7,10 +7,10 @@ false`` builds raw-HTTP clients), so it reports nothing missing and refuses an i
 
 * report  -> :func:`provider_dependency_report`, the ``dependencies`` block of
              ``runtime.provider.list``. One authority on "what does a provider need":
-             ``hermes_cli.runtime_environment`` (the table the pre-turn check uses).
+             ``hermes_cli.fork_install.runtime_environment`` (the table the pre-turn check uses).
 * install -> :func:`install_provider_dependency`, ``runtime.provider.dependency.install``.
              The extra goes INTO the environment this runtime runs from (``uv pip
-             install`` of the extra's pinned requirements, ``pm._fork_extend_environment``);
+             install`` of the extra's pinned requirements, ``hermes_cli.fork_install.extra_install``);
              a new environment
              generation (``pm`` sync) is built only when the in-place install
              conflicts. A Windows sharing violation (``os error 32``: a file the serve
@@ -50,8 +50,8 @@ def _sdk_free() -> bool:
 
 def _extra_for(missing: list[str]) -> str | None:
     """The one ``pm`` extra that installs every missing distribution, or None."""
-    from hermes_cli.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
-    from hermes_cli.venv_integrity import canonical_distribution
+    from hermes_cli.fork_install import PM_EXTRA_FOR_DISTRIBUTION as _PM_EXTRA_FOR_DISTRIBUTION
+    from hermes_cli.fork_install import canonical_distribution
 
     extras = {_PM_EXTRA_FOR_DISTRIBUTION.get(canonical_distribution(item)) for item in missing}
     return extras.pop() if len(extras) == 1 and None not in extras else None
@@ -70,7 +70,7 @@ def _requirement_rows() -> list[tuple[str, str | None]]:
     """``(provider, auth_mode)`` per row the report walks: each hard requirement (mode None),
     then each mode-only one (``_PROVIDER_MODE_PACKAGE_REQUIREMENTS``: azure-foundry's
     ``entra_id`` needs azure-identity), in provider order."""
-    from hermes_cli.runtime_environment import _PROVIDER_MODE_PACKAGE_REQUIREMENTS, _PROVIDER_PACKAGE_REQUIREMENTS
+    from hermes_cli.fork_install import PROVIDER_MODE_PACKAGE_REQUIREMENTS as _PROVIDER_MODE_PACKAGE_REQUIREMENTS, PROVIDER_PACKAGE_REQUIREMENTS as _PROVIDER_PACKAGE_REQUIREMENTS
 
     rows: list[tuple[str, str | None]] = [(provider, None) for provider in _PROVIDER_PACKAGE_REQUIREMENTS]
     rows += [(provider, mode) for provider, modes in _PROVIDER_MODE_PACKAGE_REQUIREMENTS.items() for mode in modes]
@@ -78,7 +78,7 @@ def _requirement_rows() -> list[tuple[str, str | None]]:
 
 
 def _missing_for(provider: str, auth_mode: str | None) -> list[str]:
-    from hermes_cli.runtime_environment import missing_runtime_packages_for
+    from hermes_cli.fork_install import missing_runtime_packages_for
 
     if auth_mode is None:
         return missing_runtime_packages_for(provider=provider)
@@ -109,7 +109,7 @@ def provider_dependency_report() -> dict:
     if _sdk_free():
         return {"sdk_free": True, "providers": []}
     from agent_runtime.provider_packs import bundle_packs, pack_for_extra
-    from hermes_cli.runtime_environment import runtime_environment_status_scope
+    from hermes_cli.fork_install import runtime_environment_status_scope
 
     bundled = bool(bundle_packs()[1])
     rows = []
@@ -150,7 +150,7 @@ def _refused(reason: str, **data: Any) -> Exception:
 
 
 def _extend(requirements: list[str]) -> bool:
-    from pm._fork_extend_environment import extend_environment
+    from hermes_cli.fork_install import extend_environment
 
     return extend_environment(requirements, environment=Path(sys.prefix), timeout=INSTALL_TIMEOUT_SECONDS)
 

@@ -5,7 +5,7 @@
 namespace), and the launcher's Stage C QA launch (`hermes_checkout`).
 **Read (code, no live run):** hermes `origin/main` `864cf9b45c` — `pm/environments.py::install_key` /
 `install_state_dir` / `selected_venv` / `_recorded_venv` / `activate_dependencies` (the boot selection) and the fork
-block at its foot (`_fork_borrowing`); `pm/_fork_dependency_borrow.py`; `pm/install_states.py` (the
+block at its foot (`_fork_borrowing`); `hermes_cli/fork_install/dependency_borrow.py`; `pm/install_states.py` (the
 `inputs/.project-root` record); `hermes_cli/runtime_state.py::runtime_lock`; the launcher's
 `EterniaLauncher/tool/stagec_qa_mcp_server/lib/launch/launch_flow.dart` (`hermes_checkout`, `withPinnedCheckout`)
 and `EterniaLauncher/tool/stagec_qa_mcp_server/lib/launch/launch_request.dart` (`kQaHermesDependencyRootEnv`).
@@ -61,7 +61,7 @@ borrower does today, so the lender's reclaim (`pm/install_states.py`) cannot col
 
 ## 2. Where it lives
 
-Fork-owned: `pm/_fork_dependency_borrow.py` grows `borrowed_checkout()` and the input comparison; the fork
+Fork-owned: `hermes_cli/fork_install/dependency_borrow.py` grows `borrowed_checkout()` and the input comparison; the fork
 block at the foot of `pm/environments.py` wraps `install_state_dir` the way it already wraps
 `dependency_home_root` / `owning_home_root` (no module-scope import; the minted-launcher fixtures that copy the
 file alone still import). `install_key` itself is untouched — the reclaim and `owning_home_root` keep hashing the
