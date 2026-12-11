@@ -551,7 +551,7 @@ flowchart BT
 
 ## Extraction order
 
-Features in dependency order, lowest first (Eternia's runbook, "Lower layers first"): a feature's wave is one past the highest wave it waits on, so the features of one wave share no edge and can be extracted side by side. *Waits on* are the features whose doors it needs (the cut edges left out); *state* is done (its door exists and no file of it lives outside its home), in progress (its `extraction` row in `fork-features.yaml` is open) or not started. The cut-check columns: files / lines, parts, fan-in and fan-out (features), upward edges it owns (links), and its cycle.
+Features in dependency order, lowest first (Eternia's runbook, "Lower layers first"): a feature's wave is one past the highest wave it waits on, so the features of one wave share no edge and can be extracted side by side. *Waits on* are the features whose doors it needs (the cut edges left out); *state* is done (its door exists and no file of it lives outside its home), in progress (its `extraction` row in `fork-features.yaml` is open), held (that row closed with files still outside the home) or not started. The cut-check columns: files / lines, parts, fan-in and fan-out (features), upward edges it owns (links), and its cycle.
 
 | wave | feature | layer | state | waits on | waited on by | files / lines | parts | fan-in | fan-out | upward (links) | cycle |
 |---:|---|---|---|---|---|---:|---:|---:|---:|---|---|
@@ -571,7 +571,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 6 | [providers](fork_feature_map/providers.md) | L2 | in progress | install-roots, observability, store, upstream-doors, vocabulary | agents, chat-turn, chats, harness-cli, phone, serve, snapshot, speech | 63 / 11,504 | 4 | 11 | 12 | 3 (15) | 1 |
 | 6 | [workspaces](fork_feature_map/workspaces.md) | L2 | not started | install-roots, observability, store, vocabulary | chats, discussions, harness-cli, phone, prompt-observability, realms, serve, work | 41 / 8,583 | 3 | 15 | 14 | 3 (7) | 1 |
 | 7 | [agents](fork_feature_map/agents.md) | L2 | not started | chat-tools, install-roots, observability, providers, skills, store, upstream-doors, vocabulary | chat-turn, chats, discussions, harness-cli, messaging, prompt-observability, realms, serve, snapshot, work | 127 / 30,642 | 5 | 22 | 23 | 5 (30) | 1 |
-| 7 | [install-and-update](fork_feature_map/install-and-update.md) | L5 | not started | chat-tools, install-roots, vocabulary | harness-cli | 42 / 5,540 | 0 | 13 | 3 | 0 (0) | 1 |
+| 7 | [install-and-update](fork_feature_map/install-and-update.md) | L5 | held: row closed, 6 files outside its home | chat-tools, install-roots, vocabulary | harness-cli | 42 / 5,540 | 0 | 13 | 3 | 0 (0) | 1 |
 | 7 | [phone](fork_feature_map/phone.md) | L2 | not started | install-roots, providers, upstream-doors, workspaces | harness-cli, serve | 7 / 1,693 | 0 | 3 | 4 | 0 (0) | 1 |
 | 7 | [speech](fork_feature_map/speech.md) | L2 | not started | providers, upstream-doors | serve | 5 / 1,784 | 0 | 1 | 2 | 0 (0) | 1 |
 | 8 | [chat-turn](fork_feature_map/chat-turn.md) | L2 | not started | agents, console, install-roots, observability, providers, store, upstream-doors, vocabulary | chats, discussions, harness-cli, messaging, prompt-observability, serve, snapshot, work | 107 / 28,978 | 3 | 19 | 20 | 4 (14) | 1 |

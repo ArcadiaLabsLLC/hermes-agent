@@ -159,3 +159,5 @@ def test_extraction_state_reads_the_door_the_home_and_the_open_row(tmp_path):
     assert fmap.extraction_state(feature, ["pkg/__init__.py", "pkg/a.py"], set(), tmp_path) == "done"
     assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], {"ROW-F"}, tmp_path) == "in progress"
     assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path) == "not started"
+    assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path, frozenset({"ROW-F"})) == (
+        "held: row closed, 1 files outside its home")

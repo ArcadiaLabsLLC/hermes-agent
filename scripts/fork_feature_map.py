@@ -88,8 +88,6 @@ FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths",
 #: Where open queue rows live; a row found only under the archive is closed.
 QUEUES = "Harness_Brain/20 — Active Initiatives"
 ARCHIVE = "Harness_Brain/80 — Archive"
-#: A feature's extraction state.
-STATES = ("done", "in progress", "not started")
 PART_KEYS = {"id", "name", "does", "paths", "calls", "rows"}
 AREA_KEYS = {"id", "name", "does", "door", "paths"}
 GROUP_KEYS = {"id", "side", "sort", "job", "keeps", "goes", "rec", "waits"}
@@ -776,18 +774,23 @@ def open_rows(root: Path) -> tuple[set[str], set[str]]:
     return live, ids(ARCHIVE) - live
 
 
-def extraction_state(feature: Feature, files: list[str], live: set[str], root: Path) -> str:
+def extraction_state(feature: Feature, files: list[str], live: set[str], root: Path,
+                     closed: frozenset[str] = frozenset()) -> str:
     """done: its door exists and no file of it lives outside its home; in progress: its extraction row is
-    open; else not started."""
+    open; held: the row closed with files still outside the home; else not started."""
     # MUTATION: drop the outside-home test and test_extraction_state_reads_the_door_the_home_and_the_open_row
     # reddens.
     if (root / feature.door).is_file() and files and all(p.startswith(feature.home) for p in files):
         return "done"
-    return "in progress" if feature.extraction in live else "not started"
+    if feature.extraction in live:
+        return "in progress"
+    if feature.extraction in closed:
+        return f"held: row closed, {sum(1 for p in files if not p.startswith(feature.home))} files outside its home"
+    return "not started"
 
 
 def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
-               root: Path, live: set[str]) -> Deps:
+               root: Path, live: set[str], closed: frozenset[str] = frozenset()) -> Deps:
     layers = {f.id: f.layer for f in features if f.layer in domain.LAYERS}
     homes = {p: Home(o.feature, layers[o.feature]) for p, o in owner.items() if o.feature in layers}
     edges = domain.feature_edges(homes, parsed.get, module_name, resolve_from)
@@ -797,7 +800,7 @@ def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[st
     files: dict[str, list[str]] = defaultdict(list)
     for p, o in owner.items():
         files[o.feature].append(p)
-    state = {f.id: extraction_state(f, files[f.id], live, root) for f in features}
+    state = {f.id: extraction_state(f, files[f.id], live, root, closed) for f in features}
     return Deps(edges, layers, strong_components(nodes, edges), cuts, waves, state)
 
 
@@ -842,7 +845,7 @@ def draw(root: Path = ROOT) -> Map:
     live, closed = open_rows(root)
     problems += [f"{f.id}: extraction row {f.extraction} is in no queue note" for f in features
                  if f.extraction and f.extraction not in live | closed]
-    deps = build_deps(features, owner, graph.parsed, root, live)
+    deps = build_deps(features, owner, graph.parsed, root, live, frozenset(closed))
     return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs, callers,
                sorted(registered), deps)
 
@@ -1025,7 +1028,8 @@ def render_order(m: Map) -> list[str]:
            "wave is one past the highest wave it waits on, so the features of one wave share no edge and can "
            "be extracted side by side. *Waits on* are the features whose doors it needs (the cut edges left "
            "out); *state* is done (its door exists and no file of it lives outside its home), in progress (its "
-           "`extraction` row in `fork-features.yaml` is open) or not started. The cut-check columns: files / "
+           "`extraction` row in `fork-features.yaml` is open), held (that row closed with files still outside "
+           "the home) or not started. The cut-check columns: files / "
            "lines, parts, fan-in and fan-out (features), upward edges it owns (links), and its cycle.", "",
            "| wave | feature | layer | state | waits on | waited on by | files / lines | parts | fan-in | "
            "fan-out | upward (links) | cycle |",
