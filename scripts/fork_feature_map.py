@@ -144,27 +144,20 @@ def _shape(raw: dict, allowed: set[str], required: Iterable[str]) -> list[str]:
 # ---------------------------------------------------------------- matching paths
 
 
+#: A glob's tokens, and what each becomes in a regex: ``**`` any depth, ``*`` and ``?`` within one
+#: segment, ``{a,b}`` either word; any other character stands for itself.
+_GLOB_TOKEN = re.compile(r"\*\*|\*|\?|\{[^}]*\}|.", re.DOTALL)
+_GLOB_REGEX = {
+    "**": lambda t: ".*",
+    "*": lambda t: "[^/]*",
+    "?": lambda t: "[^/]",
+    "{": lambda t: "(?:" + "|".join(re.escape(a) for a in t[1:-1].split(",")) + ")",
+}
+
+
 def _glob_regex(pattern: str) -> re.Pattern:
-    out, i = [], 0
-    while i < len(pattern):
-        c = pattern[i]
-        if pattern.startswith("**", i):
-            out.append(".*")
-            i += 2
-            continue
-        if c == "*":
-            out.append("[^/]*")
-        elif c == "?":
-            out.append("[^/]")
-        elif c == "{":
-            end = pattern.index("}", i)
-            out.append("(?:" + "|".join(re.escape(a) for a in pattern[i + 1:end].split(",")) + ")")
-            i = end + 1
-            continue
-        else:
-            out.append(re.escape(c))
-        i += 1
-    return re.compile("".join(out) + r"\Z")
+    parts = [_GLOB_REGEX.get(t[:1] if len(t) > 2 else t, re.escape)(t) for t in _GLOB_TOKEN.findall(pattern)]
+    return re.compile("".join(parts) + r"\Z")
 
 
 def specificity(pattern: str, path: str) -> tuple[int, int] | None:
@@ -281,7 +274,7 @@ def _module_index(text: dict[str, str]) -> dict[str, str]:
     return {module_name(p): p for p in text}
 
 
-def _target(dotted: str, index: dict[str, str]) -> list[str]:
+def _imported_files(dotted: str, index: dict[str, str]) -> list[str]:
     """The repo files an import of ``dotted`` runs, deepest module first, then its packages."""
     parts = dotted.split(".")
     out = []
@@ -319,11 +312,11 @@ def build_graph(tree: Tree) -> Graph:
                   if isinstance(node, ast.Constant) and isinstance(node.value, str) and DOTTED.match(node.value)]
         for dotted in named:
             for spelling in {dotted, dotted.replace("-", "_")}:
-                hits = _target(spelling, index)
+                hits = _imported_files(spelling, index)
                 if hits:
                     edges[path].add(hits[0])
                     runs[path].update(hits)
-        runs[path].update(_target(module_name(path), index)[1:])
+        runs[path].update(_imported_files(module_name(path), index)[1:])
         if (path.startswith("plugins/") and path.endswith("/__init__.py")) or DISCOVERED.search(source):
             roots.add(path)
         if path not in tree.upstream:
@@ -596,8 +589,8 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
         for c in feats.values():
             files.update(c)
         out.append(f"| `{area}` | {len(srcs)} | {sites} | "
-                   + ", ".join(f"{fid} ({sum(c.values())})" for fid, c in sorted(feats.items(), key=lambda kv: -sum(kv[1].values())))
-                   + " | " + ", ".join(f"`{p}` ({n})" for p, n in files.most_common(4)) + " |")
+                   + ", ".join(f"{fid} ({sum(c.values())})" for fid, c in sorted(feats.items(), key=lambda kv: (-sum(kv[1].values()), kv[0])))
+                   + " | " + ", ".join(f"`{p}` ({n})" for p, n in sorted(files.items(), key=lambda kv: (-kv[1], kv[0]))[:4]) + " |")
     unclaimed = sorted(set(m.graph.methods) - set(m.calls))
     out += ["", "## Calls no feature claims", "",
             (", ".join(f"`{x}`" for x in unclaimed) if unclaimed else "None.") , "",
