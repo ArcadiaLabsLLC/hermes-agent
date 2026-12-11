@@ -1,7 +1,7 @@
 """``plugins/eternia-harness``'s door: every runtime name the harness plugin uses (its dashboard has its own,
 ``harness_dashboard.py``, at the dashboard's lower layer).
 
-LAZY (:func:`agent_runtime.plugin_doors.lazy_door`): the plugin imports from here inside its setup,
+LAZY (:func:`agent_runtime.lazy_door.lazy_door`): the plugin imports from here inside its setup,
 render and hook bodies, and a name's module is imported only when that name is read, so loading the
 plugin still costs nothing until its own command is built or a hook runs. A name is read at CALL time,
 so a test that replaces the runtime function on its own module is what the hook calls. Published in
@@ -14,7 +14,7 @@ in fork core, so no plugin file names them.
 
 from __future__ import annotations
 
-from agent_runtime.plugin_doors import lazy_door
+from agent_runtime.lazy_door import lazy_door
 
 __layer__ = "wiring"
 
@@ -49,6 +49,7 @@ DOOR: dict[str, str] = {
     "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work_store.schedule_tool",
     "SCHEDULE_TOOLSET": "agent_runtime.work_store.schedule_tool",
     "handle_schedule_manage": "agent_runtime.work_store.schedule_tool",
+    "register_phone_file_tools": "agent_runtime.phone_file_tools",
     # request / turn hooks
     "route_persona_cache": "agent_runtime.providers",
     "drop_blocked_request_tools": "agent_runtime.tool_blocks",

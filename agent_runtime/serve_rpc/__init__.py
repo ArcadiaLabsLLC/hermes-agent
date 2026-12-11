@@ -98,6 +98,9 @@ lens_recipes             lanes   ``runtime.lens.recipe.list/share/withdraw/add``
 skills_pending           lanes   ``runtime.skills.pending.list/approve/reject`` (staged
                                  skill writes; ``agent_runtime/review_skill_pending.py``)
                                  and ``runtime.skills.changes.list`` (applied changes)
+skill_grants             lanes   ``runtime.workspace.skills.list`` / ``.add`` / ``.remove`` and
+                                 ``runtime.persona.instance.skills.give_from_realm`` (the
+                                 ``skills`` feature's workspace skills and realm grant)
 events_after             lanes   ``runtime.events.after`` (Lens/turn events after a durable
                                  cursor; ``agent_runtime/event_cursor.py``)
 reads                    lanes   the lean, scoped lists and their detail calls:
@@ -181,6 +184,7 @@ from agent_runtime.serve_rpc import (
     lens,
     lens_recipes,
     skills_pending,
+    skill_grants,
     events_after,
     reads,
 )

@@ -47,8 +47,8 @@ from agent_runtime.devices.serve_gateway_peers_rpc import (
     PEER_DIRECTORY_CHANGED_METHOD,
     PEER_DIRECTORY_CONTRACT,
     PEER_DIRECTORY_SUBSCRIPTIONS,
-    PeerDirectorySubscriptions,
     peer_directory_rows,
+    subscribe_peer_directory,
 )
 
 PEER_A = "inst_aaaaaaaaaaaa"
@@ -84,10 +84,10 @@ def clean_subscribers():
     """The registry is process-global; a leaked subscriber would make the next
     test's "exactly one notification" assertion read someone else's frames."""
 
-    for key in list(PEER_DIRECTORY_SUBSCRIPTIONS._sinks):
+    for key in list(PEER_DIRECTORY_SUBSCRIPTIONS._subs):
         PEER_DIRECTORY_SUBSCRIPTIONS.release(key)
     yield
-    for key in list(PEER_DIRECTORY_SUBSCRIPTIONS._sinks):
+    for key in list(PEER_DIRECTORY_SUBSCRIPTIONS._subs):
         PEER_DIRECTORY_SUBSCRIPTIONS.release(key)
 
 
@@ -182,7 +182,7 @@ def test_subscribe_answers_the_directory_and_registers_in_one_call(store):
     assert result["count"] == 1
     assert result["peers"][0]["peer_install_id"] == PEER_A
     assert len(result["store_revision"]) == 2
-    assert PEER_DIRECTORY_SUBSCRIPTIONS.subscriber_count() == 1
+    assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == 1
 
 
 def test_a_caller_with_no_push_channel_is_refused_rather_than_registered(store):
@@ -192,7 +192,7 @@ def test_a_caller_with_no_push_channel_is_refused_rather_than_registered(store):
     reply = _call("runtime.gateway.peers.subscribe", sink=None)
 
     assert reply["error"]["data"]["reason"] == "no_push_channel"
-    assert PEER_DIRECTORY_SUBSCRIPTIONS.subscriber_count() == 0
+    assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == 0
     # …and the read-only door is named in the refusal, so a caller in that state
     # has somewhere to go.
     assert "runtime.gateway.peers.list" in reply["error"]["message"]
@@ -203,7 +203,7 @@ def test_list_answers_the_same_body_without_subscribing(store):
 
     assert reply["result"]["count"] == 1
     assert "subscribed" not in reply["result"]
-    assert PEER_DIRECTORY_SUBSCRIPTIONS.subscriber_count() == 0
+    assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == 0
 
 
 # ── the notification ─────────────────────────────────────────────────────────
@@ -290,14 +290,15 @@ def test_a_sink_that_raises_is_dropped_and_never_fails_the_write(store):
     no call to report on — and a raising sink would take down a store write that
     had already succeeded."""
 
-    registry = PeerDirectorySubscriptions()
-
     def _explode(_frame):
         raise RuntimeError("socket gone")
 
-    registry.register("dead", _explode)
-    assert registry.publish({"event": "x"}) == 0
-    assert registry.subscriber_count() == 0
+    assert subscribe_peer_directory("dead", _explode) is True
+
+    record_peer(store, peer_install_id=PEER_B, secret="e" * 64, display_name="studio", machine_id=install_address()["machine_id"])
+
+    assert any(row["peer_install_id"] == PEER_B for row in peer_directory_rows(store))
+    assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == 0
 
 
 def test_the_notification_describes_the_store_that_was_WRITTEN(store, monkeypatch):

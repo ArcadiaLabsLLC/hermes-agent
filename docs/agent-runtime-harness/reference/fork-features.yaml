@@ -99,6 +99,7 @@ features:
           - agent_runtime/git_cmd.py
           - agent_runtime/host_tools.py
           - agent_runtime/process_state.py
+          - agent_runtime/lazy_door.py
           - agent_runtime/process_start.py
           - agent_runtime/process_index.py
           - agent_runtime/process_notifications.py
@@ -532,8 +533,9 @@ features:
   - id: skills
     name: Skills
     does: >-
-      Finds, installs, searches and keeps skills fresh for every agent, and holds the
-      background review's skill changes until you approve them.
+      Finds, installs, searches and keeps skills fresh for every agent, gives a workspace its
+      own skills and a realm's agents the realm's skills, and holds the background review's
+      skill changes until you approve them.
     layer: L2
     home: agent_runtime/skills/
     door: agent_runtime/skills/__init__.py
@@ -543,7 +545,10 @@ features:
       - runtime.harness.skills.*
       - runtime.persona.set_skills
       - runtime.chat.queue_skill
+      - runtime.workspace.skills.*
+      - runtime.persona.instance.skills.*
     paths:
+      - agent_runtime/skills/
       - agent_runtime/skill_*.py
       - agent_runtime/skills_inventory.py
       - agent_runtime/external_skill_links.py
@@ -942,6 +947,7 @@ features:
           - runtime.media.*
         paths:
           - agent_runtime/devices/media_*.py
+          - agent_runtime/devices/media_handles/
 
   - id: phone
     name: Hermes on a phone

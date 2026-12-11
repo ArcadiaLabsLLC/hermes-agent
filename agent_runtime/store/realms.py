@@ -177,6 +177,21 @@ class RealmStore:
         item.skill_publish_mode = mode
         if dry_run:
             return item
+        return self._save_skill_selection(item)
+
+    def add_skill(self, realm_id: str, slug: str) -> tuple[Realm, bool]:
+        """Put one skill in the realm's own list (``skill_selection``), the publish mode untouched:
+        ``(realm, added)``, ``added`` false when it was there already. The list is the realm's skills,
+        the grant its agents read (``agent_runtime.skills``); "all" still publishes every shared skill.
+        A slug of the wrong shape raises ``ValueError``."""
+        item = self.get(realm_id)
+        selection = _normalize_skill_selection([*item.skill_selection, slug])
+        if selection == item.skill_selection:
+            return item, False
+        item.skill_selection = selection
+        return self._save_skill_selection(item), True
+
+    def _save_skill_selection(self, item: Realm) -> Realm:
         item = self.save(item, emit_event=False)
         emit_store_event(
             self.event_log,
@@ -184,7 +199,7 @@ class RealmStore:
             {
                 "realm_id": item.id,
                 "change": "skill_selection",
-                "mode": mode,
+                "mode": item.skill_publish_mode,
                 "selection_count": len(item.skill_selection),
             },
             domain="store",

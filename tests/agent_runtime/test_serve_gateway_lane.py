@@ -1349,11 +1349,11 @@ def test_the_local_app_leaving_its_connection_number_keeps_the_devices_stream(ga
             with device_client(handle, credential) as (device, _reply):
                 device.send({"op": "subscribe", "lane": "stream"})
                 _frames_until(device, "subscribed")
-                baseline = PEER_DIRECTORY_SUBSCRIPTIONS.subscriber_count()
+                baseline = len(PEER_DIRECTORY_SUBSCRIPTIONS._subs)
                 with loopback_client(handle) as leaver:
                     subscribed = _rpc(leaver, "runtime.gateway.peers.subscribe")
                     assert subscribed["result"]["subscribed"] is True, subscribed
-                    assert PEER_DIRECTORY_SUBSCRIPTIONS.subscriber_count() == baseline + 1
+                    assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline + 1
                 with loopback_client(handle) as probe:
                     deadline = time.monotonic() + WAIT
                     while True:
@@ -1365,7 +1365,7 @@ def test_the_local_app_leaving_its_connection_number_keeps_the_devices_stream(ga
                     assert table["count"] == 1, table
                     assert table["subscriptions"]["subscribers"] == 1, table["subscriptions"]
                 # The leaver's RPC subscription was filed and released under ONE routing key.
-                assert PEER_DIRECTORY_SUBSCRIPTIONS.subscriber_count() == baseline
+                assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline
                 before = _stream_frames_until(device, "delta")[-1]["index"]
                 later = _stream_frames_until(device, "delta")
                 assert later[-1]["index"] > before, (before, later[-3:])

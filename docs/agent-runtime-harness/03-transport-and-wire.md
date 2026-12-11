@@ -66,6 +66,18 @@ calls from one fixture.
 | `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
 | `runtime.skills.installed.get` (`skill`) | `{skill}`: the catalog row an agent's `available_skills` carries for that skill (no agent asked, so `status: available`, `load_state: catalog_only`) | `prompt_observability/installed_skills.py::read_installed_skill` |
 
+A workspace's own skills and the realm grant (`agent_runtime/serve_rpc/skill_grants.py`, the `skills` feature's
+door `agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
+`{workspace_id, realm_id, skills}`; `runtime.workspace.skills.add` (`workspace_id`, `skill`) answers that plus
+`{added, realm_added}` and also puts the skill in the workspace's realm's list (`runtime.realm.skills.show`'s
+`selection`, the publish mode untouched), which the realm's agents are granted at turn time;
+`runtime.workspace.skills.remove` (`workspace_id`, `skill`) answers it plus `{removed}` and leaves the realm's list
+alone; `runtime.persona.instance.skills.give_from_realm` (`persona_instance_id`, `realm_id`, `skill`) answers
+`{persona_instance_id, realm_id, skill, fetched, given, skills}`: the realm's copy is installed when this machine
+lacks it, and the skill joins the agent's own list. Refusals carry `error.data.reason`: `invalid_request`,
+`workspace_not_found`, `realm_not_found`, `agent_not_found` (4001 for the not-founds), `agent_not_in_realm`,
+`skill_not_in_realm`, `skill_not_fetched`, `skill_fetch_refused` (4090).
+
 The saved flow charts read back at the console tier of `runtime.flow.apply` (`agent_runtime/serve_rpc/console_operations.py`): `runtime.flow.get` (`graph_id`) answers `{found: true, graph_id, owner_instance_id, doc, updated_at}`, the document as applied, or `{found: false, graph_id}`; `runtime.flow.list` (`instance_id?`) answers `{flow_charts: [{graph_id, owner_instance_id, updated_at}]}` newest first, the charts binding that agent to a node or owned by it, unscoped the 5 most recently saved (`agent_runtime/flow_graph_reads.py`; pinned by `tests/agent_runtime/test_flow_chart_and_steering_reads.py`).
 
 ## Events after a durable cursor
@@ -1168,7 +1180,7 @@ file is STAGED, never inlined (owner ruling 2026-10-19): the turn's request text
 user row gain one guidance sentence and one `FILE:<path>` line per file, before any
 `MEDIA:` lines, and the agent reads what it needs with `read_file`. A `FILE:` line joins
 `runtime.media.get`'s derived scope only when its path sits directly in that store
-(`media_handles._DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
+(`media_handles.declarations.DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
 `agent_runtime/operator_files.py`.
 
 **A paired device has full control** (Stage A5, landed with the gateway's
@@ -1326,7 +1338,7 @@ before the process constructs a `Path`, so there is no traversal surface — the
 is no step that turns caller input into a path. A handle resolves only by
 LOOKUP in a set the server enumerated itself.
 
-**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles.py`).
+**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles/`).
 It is rebuilt per call from the chat live-log mirror
 (`<head-home>/chat_live_logs/*.jsonl`), through that module's own
 `capture_chat_live_log_root` rather than a second resolution ladder. There is no

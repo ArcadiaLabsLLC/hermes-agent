@@ -129,6 +129,7 @@ FACADE_TABLES = {
     "agent_runtime.plugin_doors.harness": "DOOR",
     "hermes_cli.fork_install": "_EXPORTS",
     "agent_runtime.devices": "_LAZY_EXPORTS",
+    "agent_runtime.chat_tools": "_LAZY_EXPORTS",
     "agent_runtime.providers": "_LAZY_EXPORTS",
 }
 
