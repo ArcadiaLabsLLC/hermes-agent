@@ -83,7 +83,7 @@ def run_imports(path: str, tree: ast.Module, resolve) -> Iterator[tuple[str, int
         stack.extend(_held_statements(node))
 
 
-def _deepest(dotted: str, index: Mapping[str, str]) -> str | None:
+def _file_of_deepest_module(dotted: str, index: Mapping[str, str]) -> str | None:
     """The file of the deepest module ``dotted`` names (``from pkg import name`` names ``pkg``)."""
     parts = dotted.split(".")
     for n in range(len(parts), 0, -1):
@@ -105,7 +105,7 @@ def feature_edges(
             continue
         source = homes[path].feature
         for dotted, line in run_imports(path, tree, resolve):
-            target = _deepest(dotted, index)
+            target = _file_of_deepest_module(dotted, index)
             if target is None or homes[target].feature == source:
                 continue
             out.setdefault((source, homes[target].feature), []).append((path, line))

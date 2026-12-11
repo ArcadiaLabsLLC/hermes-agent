@@ -784,8 +784,8 @@ def test_max_seconds_has_no_schema_default_so_the_dispatch_budget_survives():
 def test_the_send_schema_says_the_reply_arrives_later():
     description = AGENT_CHAT_SEND_SCHEMA["description"]
     assert "wait" not in AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]
-    assert "dispatch_id at once" in description
-    assert "new message" in description
+    assert "returns immediately with a `dispatch_id`" in description
+    assert "as a NEW message" in description
     assert "agent_chat_dispatches" in description
 
 

@@ -11,6 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from scripts import fork_feature_callers as fcallers
+from scripts import fork_feature_deps as fdeps
 from scripts import fork_feature_map as fmap
 
 pytestmark = pytest.mark.gate
@@ -83,9 +85,9 @@ def test_a_same_job_group_names_only_real_hermes_losers():
                         "same job h: side 'elsewhere' is not one of fork, upstream, eternia"]
 
 
-def _callers(calls: dict, prefixes: dict | None = None) -> fmap.Callers:
+def _callers(calls: dict, prefixes: dict | None = None) -> fcallers.Callers:
     text = json.dumps({"calls": calls, "prefixes": prefixes or {}})
-    callers, problems = fmap.load_callers(text)
+    callers, problems = fcallers.load_callers(text)
     assert problems == []
     return callers
 
@@ -111,27 +113,27 @@ def test_an_unserved_eternia_call_is_listed():
 
 
 def test_a_malformed_eternia_callers_copy_is_a_problem():
-    callers, problems = fmap.load_callers('{"calls": {"runtime.x": []}, "prefixes": {"runtime.y": ["a"]}}')
+    callers, problems = fcallers.load_callers('{"calls": {"runtime.x": []}, "prefixes": {"runtime.y": ["a"]}}')
 
     assert callers is None
-    assert problems == [f"{fmap.CALLERS}: 'runtime.x' lists no Eternia entry ids",
-                        f"{fmap.CALLERS}: prefixes names 'runtime.y', not a runtime.* / peer.* head ending .*"]
+    assert problems == [f"{fcallers.CALLERS}: 'runtime.x' lists no Eternia entry ids",
+                        f"{fcallers.CALLERS}: prefixes names 'runtime.y', not a runtime.* / peer.* head ending .*"]
 
 
 def test_check_flags_a_stale_eternia_callers_copy(tmp_path, monkeypatch, capsys):
     copy = {"calls": {"runtime.chat.send": ["agent-chat"]}, "prefixes": {}}
-    (tmp_path / fmap.CALLERS).parent.mkdir(parents=True)
-    (tmp_path / fmap.CALLERS).write_text(json.dumps(copy))
+    (tmp_path / fcallers.CALLERS).parent.mkdir(parents=True)
+    (tmp_path / fcallers.CALLERS).write_text(json.dumps(copy))
     eternia = tmp_path / "eternia"
-    (eternia / fmap.ETERNIA_EXPORT).parent.mkdir(parents=True)
-    (eternia / fmap.ETERNIA_EXPORT).write_text(json.dumps(copy))
+    (eternia / fcallers.ETERNIA_EXPORT).parent.mkdir(parents=True)
+    (eternia / fcallers.ETERNIA_EXPORT).write_text(json.dumps(copy))
     monkeypatch.setattr(fmap, "ROOT", tmp_path)
     monkeypatch.setattr(fmap, "draw", lambda root: SimpleNamespace(problems=[]))
 
     assert fmap.main(["--check", "--eternia", str(eternia)]) == 0
     assert fmap.main(["--check"]) == 0
     copy["calls"]["runtime.chat.stop"] = ["agent-chat"]
-    (eternia / fmap.ETERNIA_EXPORT).write_text(json.dumps(copy))
+    (eternia / fcallers.ETERNIA_EXPORT).write_text(json.dumps(copy))
 
     assert fmap.main(["--check"]) == 0  # no Eternia checkout named: Hermes passes without one
     assert fmap.main(["--check", "--eternia", str(eternia)]) == 1
@@ -145,10 +147,10 @@ def test_a_cycle_is_listed_cut_and_the_waves_share_no_edge():
     edges = {("a", "b"): [("a.py", 1)] * 3, ("b", "a"): [("b.py", 1)], ("c", "a"): [("c.py", 1)],
              ("a", "c"): [("a.py", 2)], ("b", "d"): [("b.py", 2)]}
 
-    assert fmap.strong_components(sorted(layers), edges) == [["a", "b", "c"]]
-    cuts = fmap.cut_cycles(sorted(layers), edges, layers)
+    assert fdeps.strong_components(sorted(layers), edges) == [["a", "b", "c"]]
+    cuts = fdeps.cut_cycles(sorted(layers), edges, layers)
     assert cuts == [("a", "c"), ("b", "a")]
-    assert fmap.waves_of(sorted(layers), [p for p in edges if p not in cuts]) == [["d"], ["b"], ["a"], ["c"]]
+    assert fdeps.waves_of(sorted(layers), [p for p in edges if p not in cuts]) == [["d"], ["b"], ["a"], ["c"]]
 
 
 def test_extraction_state_reads_the_door_the_home_and_the_open_row(tmp_path):
