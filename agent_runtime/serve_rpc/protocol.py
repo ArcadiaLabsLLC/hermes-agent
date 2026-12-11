@@ -39,7 +39,7 @@ day one. 4090 sits far above the live allocation and reads as HTTP 409, which
 is the one number every client developer already associates with this meaning.
 
 Codes are the coarse family — "a guard refused this write" — and
-``data.reason`` is the branch point (see :func:`err`). 4090 carries FOUR
+``data.reason`` is the branch point (see :func:`err`). 4090 carries THREE
 reasons, and conflating any two of them would be the whole bug, because each
 has a different cure:
 
@@ -49,10 +49,6 @@ has a different cure:
     A realm-sync sidecar is unresolved. NO amount of refetch-and-retry clears
     it — it needs an operator running ``harness office resolve-conflict``. A
     client that retried this one would spin forever.
-``class_key_collision``
-    The write is class-keyed and would undo the class→instance re-key
-    migration (``office_class_key_guard``). Neither refetching nor retrying
-    helps; the client must name WHICH instance it is placing.
 ``actor_archived``
     The key was DELETED on this server (D1). Terminal: the client drops its
     local row. Refetching confirms the absence and retrying re-opens the wedge

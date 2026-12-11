@@ -332,7 +332,7 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
     """
 
     from agent_runtime.install_roots import paths
-    from tests.agent_runtime.test_office_class_key_guard import _run_harness
+    from tests.agent_runtime._harness_cli import run_harness_in_process
 
     _seed()
     _remove("r1", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
@@ -340,7 +340,7 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
     archived_path.write_text("{truncated", encoding="utf-8")
 
     rpc = _remove("r2", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
-    cli = _run_harness(
+    cli = run_harness_in_process(
         "office", "actor-remove", "--workspace", WORKSPACE,
         "--actor", QA_INSTANCE, "--json",
     )

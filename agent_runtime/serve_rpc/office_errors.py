@@ -2,7 +2,7 @@
 
 The four office write verbs each used to end in a hand-written ``except``
 cascade mapping ``StaleRevision`` / ``NotFound`` / ``ArchiveUnreadable`` /
-``SyncConflict`` / ``ClassKeyedPlacementRefused`` / ``ValueError`` to a
+``SyncConflict`` / ``ValueError`` to a
 ``(code, reason, data)`` triple. Each verb now declares its translation as a
 TABLE of rows built here, and one walker (:func:`translate`) picks the row by
 the exception's MRO — the most specific class first, which is the order the

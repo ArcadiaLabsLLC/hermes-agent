@@ -187,34 +187,19 @@ def test_remove_records_ledger_and_blocks_nothing_else():
 
 
 def test_upsert_after_archive_clears_ledger():
-    """The store's re-add contract, now behind the class-key fence's consent.
+    """The store's re-add contract, behind the tombstone fence's consent.
 
     "An explicit upsert of an archived key is intent to re-add, so clear the
-    resurrection ledger" is still the contract — but since EG-6.6 the fence that
-    used to sit at four callers sits in ``upsert_actor`` itself, and a CLASS-keyed
-    re-add of an archived key is the exact write it refuses
-    (``resurrects_archived_class_key``). Every production caller already refused
-    this before the hoist; what changed is that the store no longer takes the
-    intent on faith from whoever called it.
-
-    So the intent is spelled: ``allow_class_key=True`` is the sanctioned override
-    (``harness office actor-upsert --allow-class-key``, and the reason
-    ``restore_actor`` exists). The refusal WITHOUT it is pinned in
-    ``test_office_class_key_one_fence.py``; what this test still owns is that
-    consent really does clear the ledger and the archive copy.
-
-    D1 adds a SECOND consent to this write, and the two are not the same
-    question: ``allow_class_key`` says the key shape is deliberate, ``resurrect``
-    says raising a deleted key is. This write is both, so it spells both.
+    resurrection ledger" is still the contract, and the intent is spelled:
+    ``resurrect=True`` says raising a deleted key is deliberate. What this test
+    owns is that consent really does clear the ledger and the archive copy.
     """
 
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
     store.remove_actor(ws, "dev")
-    readded = store.upsert_actor(
-        ws, _actor_payload("dev"), allow_class_key=True, resurrect=True
-    )
+    readded = store.upsert_actor(ws, _actor_payload("dev"), resurrect=True)
     assert readded.state == "active"
     surface = store.get_surface(ws)
     assert "dev" not in surface.archived_actor_keys
@@ -321,9 +306,7 @@ def test_an_unreadable_archive_refuses_the_re_add_instead_of_minting_revision_1(
     archived_path.write_text("{truncated", encoding="utf-8")
 
     with pytest.raises(ArchiveUnreadable):
-        store.upsert_actor(
-            ws, _actor_payload("dev"), allow_class_key=True, resurrect=True
-        )
+        store.upsert_actor(ws, _actor_payload("dev"), resurrect=True)
 
     # Nothing was written on the refusal path: no revision-1 actor file, and the
     # archive copy is left exactly as found for an operator to repair.
@@ -531,49 +514,6 @@ def test_two_desks_under_one_legacy_persona_key_are_no_longer_refused():
     assert _event_types().count("office.actor.upserted") == 2
 
 
-def test_a_generic_desk_write_pays_the_CLASS_KEY_scan_and_only_that_one():
-    """The cost claim, stated accurately rather than optimistically.
-
-    MEASURED, not assumed, and the measurement corrected the claim this test was
-    first written to make. A generic desk actor carries no
-    ``persona_instance_id`` — a desk has no instance to name — so from the
-    store's point of view it is a CLASS-KEYED payload, and
-    ``_guard_class_keyed_write`` scans the actor directory for it. That fence
-    refuses ``ActorsUnreadable`` over a directory it could only partly read, for
-    its own reasons (EG-6.6), and it is untouched by the desk fence's deletion.
-
-    So the honest accounting is: a desk write used to pay TWO full
-    ``scan_actors`` calls — the class-key fence's and the desk fence's — and now
-    pays ONE. It does not pay zero, and a reader who took "the fence cost a scan
-    per desk write" as "desk writes no longer scan" would be wrong.
-
-    The refusal below is the class-key fence's, identified by its own SENTENCE
-    rather than by the exception type: both fences raised ``ActorsUnreadable``,
-    so a type-only assertion would have passed against the deleted one and this
-    test would have been pinning a ghost.
-
-    KILLING MUTATION: drop the ``scan.unreadable`` arm from
-    ``office_class_key_guard.class_key_collision`` — the write then succeeds and
-    the ``raises`` reds. That is the correct killing mutation because it is the
-    fence that actually answers here.
-    """
-
-    ws = _make_workspace()
-    store = OfficeStore()
-    store.ensure_surface(ws, created_by="seed")
-    actors_dir = paths.office_actors_dir(ws)
-    actors_dir.mkdir(parents=True, exist_ok=True)
-    (actors_dir / "broken.json").write_text("{not json", encoding="utf-8")
-
-    with pytest.raises(ActorsUnreadable) as excinfo:
-        store.upsert_actor(ws, _generic_desk_payload("desk_aaaaaaaa"))
-
-    assert "the class-key fence cannot prove" in str(excinfo.value), (
-        "the refusal did not come from the class-key fence — if it came from a "
-        "restored desk fence this test is measuring the wrong thing"
-    )
-
-
 def _furniture_payload(desk_ids: tuple[str, ...], *, kind: str = "desk") -> dict:
     """A furniture actor (RT-GENERIC-DESK-WRITE-PAYS): the address is the first desk's id."""
     return {
@@ -586,75 +526,8 @@ def _furniture_payload(desk_ids: tuple[str, ...], *, kind: str = "desk") -> dict
     }
 
 
-def _counting_upsert_scans(monkeypatch) -> list[str]:
-    """Every ``scan_actors`` call, tagged ``pre`` / ``post`` the actor-file write.
-
-    Since RT-OFFICE-PATCH-LANE-SCANS-EVERY-UPSERT an upsert reads the directory
-    ONCE: before the write when a pre-write consumer (the class-key fence, the
-    unaimed placement) needs it, and then threaded to the patch lane; else after
-    the write, by the patch lane. So the fence's cost shows as WHERE the one scan
-    falls, not as a second scan.
-    """
-    from agent_runtime.office_store import OfficeStore as _Store
-    from agent_runtime.office_store import actor_writes
-
-    calls: list[str] = []
-    real_scan, real_write = _Store.scan_actors, actor_writes._write_actor
-
-    def counting(self, workspace_id, *a, **k):
-        calls.append("pre")
-        return real_scan(self, workspace_id, *a, **k)
-
-    def write(actor):
-        calls.append("write")
-        return real_write(actor)
-
-    monkeypatch.setattr(_Store, "scan_actors", counting)
-    monkeypatch.setattr(actor_writes, "_write_actor", write)
-    return calls
-
-
-def _scan_phases(calls: list[str]) -> list[str]:
-    """``["pre", "write", "pre"]`` -> ``["pre", "post"]``: each scan, by side of the write."""
-    phases, written = [], False
-    for call in calls:
-        if call == "write":
-            written = True
-        else:
-            phases.append("post" if written else "pre")
-    return phases
-
-
-def test_a_furniture_desk_write_pays_no_scan(monkeypatch):
-    """T1: ``actor_kind: "furniture"`` leaves the class-key fence — no PRE-write scan.
-
-    Either shape reads the directory exactly once (the patch lane's count); the
-    furniture word moves that one scan after the write, where no fence reads it.
-
-    KILLING MUTATION: drop the furniture arm in
-    ``office_class_key_guard.is_class_keyed_payload`` -> the scan is taken
-    pre-write -> red. Positive control: the SAME desks without the word scan
-    once, pre-write.
-    """
-
-    ws = _make_workspace()
-    store = OfficeStore()
-    store.ensure_surface(ws, created_by="seed")
-    scans = _counting_upsert_scans(monkeypatch)
-
-    placed = store.upsert_actor(ws, _furniture_payload(("desk_aaaaaaaa", "desk_aaaaaaab")))
-
-    assert _scan_phases(scans) == ["post"]
-    assert placed.actor_key == "desk_aaaaaaaa" and len(placed.items) == 2
-    default_shape = _furniture_payload(("desk_bbbbbbbb", "desk_bbbbbbbc"))
-    del default_shape["actor_kind"]
-    scans.clear()
-    store.upsert_actor(ws, default_shape)
-    assert _scan_phases(scans) == ["pre"]
-
-
 def test_furniture_carrying_an_agent_item_is_refused_and_authors_nothing():
-    """T2: the word cannot smuggle an agent placement past the fence.
+    """T2: the word cannot smuggle an agent placement.
 
     KILLING MUTATION: drop the item-kind rule in ``ActorUpsert.parse`` -> the
     write lands -> red.
@@ -673,7 +546,7 @@ def test_furniture_carrying_an_agent_item_is_refused_and_authors_nothing():
 
 
 def test_the_tombstone_fence_still_holds_for_furniture():
-    """T4: furniture skips the class-key fence, never the tombstone fence.
+    """T4: the furniture word never skips the tombstone fence.
 
     KILLING MUTATION: skip ``_guard_archived_actor`` for furniture -> the
     archived desk key is re-added -> red.
@@ -692,41 +565,6 @@ def test_the_tombstone_fence_still_holds_for_furniture():
 
     # Positive control: the operator's consent re-adds it.
     assert store.upsert_actor(ws, _furniture_payload(("desk_dddddddd",)), resurrect=True).actor_key == "desk_dddddddd"
-
-
-def test_an_instance_keyed_placement_still_never_pays_for_the_scan():
-    """The twin, and the boundary: an INSTANCE-keyed write scans nothing.
-
-    This is the old ``test_a_desk_free_payload_never_pays_for_the_scan`` under a
-    name that says what actually decides it. It never was the desk-freeness: the
-    class-key fence skips an instance-keyed payload ("an instance-keyed write IS
-    the migration's shape"), and the desk fence skipped a desk-free one. With
-    the desk fence gone only the first clause remains, and it is what keeps the
-    launcher's drop and ``agent create``'s placement leg — both instance-keyed —
-    off the directory scan even on a store holding one stale file.
-
-    Kept beside the test above so the pair is a boundary rather than one
-    assertion twice: same fixture, same unreadable file, opposite outcomes,
-    decided by the presence of ``persona_instance_id`` alone."""
-
-    ws = _make_workspace()
-    store = OfficeStore()
-    store.ensure_surface(ws, created_by="seed")
-    actors_dir = paths.office_actors_dir(ws)
-    actors_dir.mkdir(parents=True, exist_ok=True)
-    (actors_dir / "broken.json").write_text("{not json", encoding="utf-8")
-
-    placed = store.upsert_actor(
-        ws,
-        {
-            "persona_id": "dev",
-            "persona_instance_id": "personainst_dev_agent_1",
-            "items": [
-                {"item_id": "personainst_dev_agent_1", "kind": "agent", "position": [1.0, 2.0]}
-            ],
-        },
-    )
-    assert placed.actor_key == "personainst_dev_agent_1"
 
 
 def test_a_retire_does_not_take_a_neighbouring_generic_desk():
@@ -1868,7 +1706,7 @@ def test_a_refused_upsert_leaves_no_office_behind_on_a_surfaceless_workspace():
     a workspace that had no office came out of the refused call holding a default
     ``office.json``, at revision 1, created_by the operator who was just told no.
     That is a write nobody asked for and nobody is told about, and it is shared by
-    every guard: the class-key fence, the desk fence, the tombstone fence, the
+    every guard: the desk fence, the tombstone fence, the
     conflict guard and the revision check all refuse AFTER the office exists.
 
     Driven through the revision guard because it is the one refusal reachable on
@@ -1908,29 +1746,24 @@ def test_a_fence_refusal_authors_no_office_either(monkeypatch):
     fence looks like from the store's point of view when there is nothing on the
     canvas yet to collide with.
 
-    This used to drive the DESK fence, which was deleted 2026-09-18 with the
-    invariant it enforced. It is repointed at the class-key fence rather than
-    deleted, because the property under test is the store's WRITE ORDER — the
-    office is authored under the lock, after the fences, never by the attempt —
-    and that property is about the order, not about which fence occupies a slot
-    in it. ``_guard_class_keyed_write`` is the FIRST fence inside the lock, so a
-    refusal from it is the earliest one this ordering has to survive.
+    The property under test is the store's WRITE ORDER — the office is authored
+    under the lock, after the fences, never by the attempt — and that property
+    is about the order, not about which fence occupies a slot in it.
+    ``_guard_no_conflict`` is the FIRST fence inside the lock, so a refusal from
+    it is the earliest one this ordering has to survive.
     """
 
-    from agent_runtime.office_class_key_guard import ClassKeyedPlacementRefused
     from agent_runtime.office_store import OfficeStore as _Store
 
     ws = _make_workspace()
     store = OfficeStore()
 
-    def _always_refuses(self, workspace_id, payload, *, allow_class_key, scan=None):
-        raise ClassKeyedPlacementRefused(
-            "class_key_collision", safe_details={"workspace_id": workspace_id}
-        )
+    def _always_refuses(self, workspace_id, actor_key):
+        raise SyncConflict(f"conflict:{actor_key}")
 
-    monkeypatch.setattr(_Store, "_guard_class_keyed_write", _always_refuses)
+    monkeypatch.setattr(_Store, "_guard_no_conflict", _always_refuses)
 
-    with pytest.raises(ClassKeyedPlacementRefused):
+    with pytest.raises(SyncConflict):
         store.upsert_actor(ws, _actor_payload("dev"))
 
     assert not store.surface_exists(ws), (
@@ -1945,7 +1778,7 @@ def test_an_unresolvable_workspace_is_still_refused_before_any_fence():
     ``ensure_surface``'s workspace-record refusal (MC-8) ran before the lock and
     therefore before every fence. Moving the surface CREATION under the lock must
     not take the refusal with it: an id no workspace record resolves has no
-    business hearing a class-key or desk sentence about a placement it can never
+    business hearing a fence or desk sentence about a placement it can never
     make, and the store must not go near its actor directory to find that out.
     """
 
@@ -2056,4 +1889,4 @@ def test_the_office_archive_keeps_the_newest_twenty_and_the_ledger_still_fences(
     assert paths.office_archived_actor_path(ws, keys[-1]).exists()
     assert set(keys) <= set(store.get_surface(ws).archived_actor_keys)
     with pytest.raises(ActorArchived):
-        store.upsert_actor(ws, _actor_payload(keys[0]), allow_class_key=True)
+        store.upsert_actor(ws, _actor_payload(keys[0]))

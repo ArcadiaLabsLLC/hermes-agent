@@ -197,30 +197,23 @@ known, never `-`. Pinned by `tests/agent_runtime/test_office_noop_actor_write.py
 `runtime.office.upsert` and `harness office actor-upsert` are two doors onto one
 store method, and every guard lives in that method rather than in either door
 (`OfficeStore.upsert_actor`, all of it inside `office_lock`). In order:
-`_guard_class_keyed_write` (the class→instance re-key fence, hoisted out of four
-callers by EG-6.6), `_guard_no_conflict` (an unresolved realm-sync sidecar),
+`_guard_no_conflict` (an unresolved realm-sync sidecar),
 `_guard_archived_actor` (the tombstone fence, asked only
 when no live row exists), then `_check_revision`. Each door keeps only a
 TRANSLATION of the typed refusal into its own taxonomy — never a copy of the
 predicate — so deleting a fence does not leave either door guarded.
 
-**Furniture pays no scan** (`RT-GENERIC-DESK-WRITE-PAYS`, 2026-10-19). The payload's
-additive `actor_kind: "persona" | "furniture"` (default `persona`) is the typed answer to
-"is this actor's `persona_id` a class or an address". A generic desk is `furniture`: its
-address is freshly minted, so neither class-key reason can apply, and
-`office_class_key_guard.py::is_class_keyed_payload` answers False for it — the fence runs no
-`scan_actors`. The tombstone fence is orthogonal and still runs. The store refuses a
-`furniture` payload carrying any non-desk item before the lock (`ActorKindMismatch`,
-`actor_kind_mismatch`: 4090 on `runtime.office.upsert`, `invalid_request` on `harness office
-actor-upsert`), so the word cannot carry an agent placement past the fence; an unknown word is
-`actor_kind_invalid` (-32602). A `desk_` prefix test was rejected as a gate that proves only a
-spelling. Until the launcher sends the field (`MC-DESK-ACTOR-KIND-FURNITURE`), a desk write keeps
-paying exactly one fence scan (`test_office_store.py::test_a_generic_desk_write_pays_the_CLASS_KEY_scan_and_only_that_one`).
-An upsert reads the actor directory ONCE (`actor_writes.py::upsert_actor`, 2026-10-21): when the
-fence or the unaimed placement needs the set, the one scan is taken before the write and handed,
-as `ActorScan.with_written(actor)`, to the patch lane (`office_store/patches.py::_emit_actor_patch`);
-otherwise — a furniture write — the patch lane takes it after the write
-(`test_office_store_scan_count.py`).
+**Furniture.** The payload's additive `actor_kind: "persona" | "furniture"` (default
+`persona`, `RT-GENERIC-DESK-WRITE-PAYS`, 2026-10-19) is the typed answer to "is this actor's
+`persona_id` a class or an address". A generic desk is `furniture`: its address is freshly
+minted. The store refuses a `furniture` payload carrying any non-desk item before the lock
+(`ActorKindMismatch`, `actor_kind_mismatch`: 4090 on `runtime.office.upsert`, `invalid_request`
+on `harness office actor-upsert`), so the word cannot carry an agent placement; an unknown word
+is `actor_kind_invalid` (-32602). A `desk_` prefix test was rejected as a gate that proves only a
+spelling. An upsert reads the actor directory ONCE (`actor_writes.py::upsert_actor`, 2026-10-21):
+when the unaimed placement needs the set, the one scan is taken before the write and handed, as
+`ActorScan.with_written(actor)`, to the patch lane (`office_store/patches.py::_emit_actor_patch`);
+otherwise the patch lane takes it after the write (`test_office_store_scan_count.py`).
 
 A fourth, `_guard_duplicate_desk`, sat between the conflict guard and the
 tombstone fence until **2026-09-18**. It is gone — see "The desk fence,
@@ -241,9 +234,8 @@ upsert of an archived key refuses `4090` / `data.reason: "actor_archived"` and
 leaves both the ledger entry and the archive copy INTACT; the cure is
 delete-local on the client, never a retry — re-placing is a NEW create with a
 fresh minted id. Consent to resurrect is its own flag (`--resurrect` on `harness
-office actor-upsert`), deliberately NOT implied by `--allow-class-key`: one
-consent answers "may this write use a class key", the other "may this write raise
-the dead", and an operator who typed the first was never asked the second.
+office actor-upsert`); it answers "may this write raise the dead", and no other
+flag implies it.
 
 ### The desk fence, RETIRED 2026-09-18
 
@@ -263,8 +255,7 @@ pathing to a desk anywhere in either repo — so "all agents can use it" is not 
 feature to build, it is a statement that desks stop being LABELLED and ADDRESSED
 by persona. An item's `persona_id` is by ruling an ADDRESS (the actor-file key,
 CONTRACT 43) and never an owner; the launcher now mints a generic desk under its
-own synthetic id, `desk_<8 base36>`, so each desk is its own actor file, the
-class-key guard passes, a retire keyed on `persona_instance_id` can never take
+own synthetic id, `desk_<8 base36>`, so each desk is its own actor file, a retire keyed on `persona_instance_id` can never take
 one, and a workspace holds as many desks as an operator places.
 
 That makes "two desks for one persona" the NORMAL shape rather than the refused
@@ -309,9 +300,9 @@ plan `realm-actor-lifecycle-refactor`). It used to join the two stores on
 `persona_instance_id` alone, so two live actors holding one item id were both
 counted `placed` and the section reported `ok`.
 
-It arrived as a reader for the residual BETWEEN the class-key fence and the desk
+It arrived as a reader for the residual BETWEEN the write fences and the desk
 fence: an instance-keyed write claiming an id another live actor already held
-passed both. One of those fences is now gone, and this reader is unchanged by
+passed both. The desk fence is now gone, and this reader is unchanged by
 that, because it was never about desks. It is a claim about ROWS — two actor
 files claiming one item id — and it fires identically on an agent, a desk, or
 any kind `ITEM_KINDS` grows later. Where the desk-litter census had to be
@@ -322,8 +313,8 @@ The row carries one of three reasons: `same_instance` (every holder bound to the
 same instance) is a **defect** — one instance's placement claimed by two rows,
 which nothing legitimate mints; `cross_instance` is a **notice**, because two
 instances legitimately author their own items and nothing pairs them;
-`unbound_holder` (at least one class-keyed holder) is a **notice** because it is
-the re-key migration's own mint-then-archive transient.
+`unbound_holder` (at least one class-keyed holder) is a **notice** because a
+class-keyed placement is a supported shape.
 
 **The placement verb still authors no desk at all**
 (`agent_create.placement_actor_payload` writes exactly one `kind: "agent"`
@@ -1549,8 +1540,8 @@ Two decisions ride with it:
   **The resurrection door MOVED on 2026-08-30 and is not what this row
   described.** H1 (`f810bd2ac`) took the raw write out of `apply_office_pull`
   and put it in `OfficeStore.adopt_remote_actor`, which is still deliberately
-  unfenced — a pull has no operator behind it to give the consent the tombstone,
-  class-key and desk fences exist to demand. The resurrection question is now
+  unfenced — a pull has no operator behind it to give the consent the tombstone
+  and desk fences exist to demand. The resurrection question is now
   answered UPSTREAM instead: `classify_three_way_pull(..., locally_archived=True)`
   never returns `WRITE_REMOTE` for a key this store archived, so the verb is not
   reached with a tombstoned key. So the carve-out is a ruling with a stated
@@ -1561,8 +1552,7 @@ Two decisions ride with it:
   account for itself instead of swallowing failures. Both are staged as **C1 and
   C2 of the launcher's
   `EterniaLauncher/docs/archive/mission_control/realm-actor-lifecycle-refactor.md`**
-  (cross-repo, cited as prose); the class-key half stays with task #33, whose
-  disposition `tests/agent_runtime/test_office_class_key_one_fence.py` carries.
+  (cross-repo, cited as prose).
 
 - **The placement verb SHIPPED end to end** (S0–S9, both repos, 2026-08-26/27)
   and its plan file was deleted by the commit that folded it into this doc,

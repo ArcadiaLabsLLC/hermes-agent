@@ -385,12 +385,9 @@ hermes harness office actor-upsert --workspace <ws_id> `
 
    Read the existing placements first so you do not stack agents on one spot:
    `hermes harness snapshot --json` → `.offices[<ws_id>].actors[].items[].position`.
-   The store mints `actor_key`. **Two escape hatches, orthogonal and neither implying the
-   other** (`hermes_cli/harness.py:879-883`): `--allow-class-key` consents to the KEY
-   SHAPE — forcing a class-keyed write the class→instance re-key migration would refuse —
-   while `--resurrect` consents to raising a DELETED key, clearing its tombstone. Reaching
-   for the first when the actor was deleted is the common mix-up; the sanctioned un-archive
-   verb is `harness office actor-restore`, and both flags are last resorts.
+   The store mints `actor_key`. **One escape hatch:** `--resurrect` consents to raising a
+   DELETED key, clearing its tombstone. The sanctioned un-archive verb is
+   `harness office actor-restore`, and the flag is a last resort.
    Other verbs: `office show --workspace <id>` (note: `--workspace`,
    NOT `--workspace-id`, and it returns `actors` as a COUNT, not a list — use the snapshot
    for the actors themselves), `actor-remove` / `actor-restore` (archive-never-delete),

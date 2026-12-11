@@ -39,8 +39,7 @@ class ActorKind(StrEnum):
     ``actor_kind``, default ``persona``).
 
     ``FURNITURE`` is an actor whose ``persona_id`` is an ADDRESS (a generic desk's
-    ``desk_<8 base36>``, CONTRACT 43), never a persona class: it has no class to re-key, so the
-    class-key fence does not apply to it and its write pays no actor scan. The store refuses a
+    ``desk_<8 base36>``, CONTRACT 43), never a persona class: it has no class, so its write pays no actor scan. The store refuses a
     furniture payload whose items are not all desks (:class:`ActorKindMismatch`).
     """
 
@@ -56,7 +55,7 @@ class ActorKindInvalid(ValueError):
 
 class ActorKindMismatch(ValueError):
     """A ``furniture`` payload carries an item that is not a desk: the word cannot carry an agent
-    placement past the class-key fence."""
+    placement."""
 
     reason = "actor_kind_mismatch"
 
@@ -93,7 +92,7 @@ MAX_FOLDERS = 64
 # rather than the refused one. A fence for an invariant that no longer exists
 # refuses correct writes, so it is deleted rather than re-keyed.
 #
-# What did NOT change: the class-key fence, the archived-key (tombstone) fence,
+# What did NOT change: the archived-key (tombstone) fence,
 # the conflict guard, the revision check and every EventLog emission on the
 # write path. Handling of legacy per-persona desks is the LAUNCHER's, at its one
 # load chokepoint (drop-and-report) — see the plan

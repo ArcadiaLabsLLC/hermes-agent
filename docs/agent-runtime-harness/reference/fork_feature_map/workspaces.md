@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads a project folder directly, with a native matcher where one is built.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,670; good 39 / 7,287; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,670; good 39 / 7,255; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.instance.slots.set`: workspace-slots
@@ -47,7 +47,7 @@ Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md
 
 - Waits on: agents, install-roots, places, store, vocabulary.
 - Waited on by: chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): store (30), vocabulary (29), install-roots (21), realms (21), work (10), places (6), chats (4), agents (3), prompt-observability (3, up), chat-turn (2), install-and-update (2, up), serve (2, up).
+- Uses (links): store (30), vocabulary (29), install-roots (21), realms (21), work (10), places (5), chats (4), agents (3), prompt-observability (3, up), chat-turn (2), install-and-update (2, up), serve (2, up).
 - Used by (links): serve (70), work (50), harness-cli (42), realms (40), phone (23), chats (20), install-roots (10, up), chat-turn (8), agents (3), console (3), snapshot (3), devices (2), discussions (2), messaging (1), prompt-observability (1).
 
 ### Upward edges it owns
@@ -94,7 +94,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/workspace_slot_setup.py` | slots | 471 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli, serve |  |
 | `agent_runtime/workspace_slots.py` | slots | 809 | needs rewrite | rewrite | 809 lines holding the slot document, the per-machine accounting and rekey, and the one-way legacy roots migration (scoped_roots/_legacy_fills) in one file. | chats, harness-cli, install-roots, phone, realms, serve, work |  |
 | `agent_runtime/workspace_slots_probe.py` | slots | 301 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli, phone, realms, serve |  |
-| `agent_runtime/workspace_template.py` | manage | 234 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli |  |
+| `agent_runtime/workspace_template.py` | manage | 202 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli |  |
 | `crates/project_files_match/.gitignore` | project-files | 1 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `crates/project_files_match/Cargo.lock` | project-files | 240 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `crates/project_files_match/Cargo.toml` | project-files | 35 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |

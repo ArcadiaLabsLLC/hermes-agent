@@ -123,7 +123,7 @@ def perform_agent_create(
     transports, two independent failures, no join — and BOTH half-states are
     reachable: an instance whose placement never lands (R#37), and a placement
     naming an instance the runtime never minted, which the office store accepts
-    because it validates payload shape and class keys, not instance existence.
+    because it validates payload shape, not instance existence.
     Here the two writes happen inside one function milliseconds apart, so the
     stream producer's 200 ms settle joins them into one batch by construction
     rather than by luck.

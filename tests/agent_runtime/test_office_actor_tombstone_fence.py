@@ -247,8 +247,7 @@ def test_the_wire_refuses_with_the_pinned_code_and_reason(deleted):
 
 
 def test_the_wire_lane_has_no_resurrect_parameter(deleted):
-    """A parameter is not consent — the doctrine ``allow_class_key`` already
-    states on this lane, applied to the flag that replaced it.
+    """A parameter is not consent on this lane.
 
     A client build that set this once, on the day drags started failing, would
     thereafter send it on every write from every install with no human in any

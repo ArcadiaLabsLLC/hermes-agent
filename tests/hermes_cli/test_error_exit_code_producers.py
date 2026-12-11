@@ -428,8 +428,7 @@ def _declared_code_classes() -> dict[str, str]:
         errors as errors_mod,
     )
     # enumeration that skips this silently drops every subclass defined outside
-    # ``errors.py`` — ``ClassKeyedPlacementRefused`` (office_class_key_guard)
-    # and the persona_assignments errors. Measured when it was written: 8
+    # ``errors.py`` — the persona_assignments errors. Measured when it was written: 8
     # classes without this sweep, 10 with it, and the two it was missing were
     # both live refusals. One of those two, ``DuplicateDeskRefused``
     # (office_store), was deleted 2026-09-18 with the desk fence, so the counts

@@ -1186,13 +1186,11 @@ def test_a_cross_instance_duplicate_is_reported_and_is_not_a_defect(
 def test_the_rekey_migrations_transient_is_a_notice_not_a_defect(
     isolate_agent_runtime_root,
 ):
-    """A class-keyed holder beside an instance-keyed one is the migration.
+    """A class-keyed holder beside an instance-keyed one is a notice.
 
-    ``scripts/office_actor_rekey_to_instance.py::_apply`` mints the
-    instance-keyed actor with the class-keyed actor's items copied verbatim and
-    only then archives the old key, so both rows briefly claim every id. A
-    census that called this a defect would report the one operator script whose
-    whole job is to move a placement.
+    Moving a placement from the class key to an instance key briefly leaves
+    both rows claiming every id. A census that called this a defect would
+    report that move itself.
     """
 
     workspace = "ws_duplicate_rekey"

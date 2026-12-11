@@ -748,7 +748,7 @@
       "symbol": "_upsert_actor_archived",
       "operator": "collapse-refusal-reason",
       "find": "            \"reason\": \"actor_archived\",\n            \"workspace_id\": scope.workspace_id,\n            \"actor_key\": details[\"actor_key\"],",
-      "replace": "            \"reason\": \"class_key_collision\",\n            \"workspace_id\": scope.workspace_id,\n            \"actor_key\": details[\"actor_key\"],",
+      "replace": "            \"reason\": \"stale_revision\",\n            \"workspace_id\": scope.workspace_id,\n            \"actor_key\": details[\"actor_key\"],",
       "test": [
         "{python}",
         "-m",

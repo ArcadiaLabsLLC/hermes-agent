@@ -2,7 +2,7 @@
 
 Replaces the ``subprocess.run([sys.executable, "-m", "hermes_cli.main",
 "harness", …])`` child that ``test_realm_sync.py`` and
-``test_office_class_key_guard.py`` used to spawn per assertion — ~3 s of
+the office tests used to spawn per assertion — ~3 s of
 interpreter boot and tree import per call, 37 call sites, ~100 s of a serial
 ``tests/agent_runtime`` run (hermes-suite-perf plan Stage 6; field notes §6
 class 3).

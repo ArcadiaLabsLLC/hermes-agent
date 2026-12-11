@@ -15,7 +15,6 @@ from agent_runtime.vocabulary import (
     StaleRevision,
     SyncConflict,
 )
-from agent_runtime.office_class_key_guard import ClassKeyedPlacementRefused
 
 from agent_runtime.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -312,46 +311,8 @@ SURFACE_UPDATE_ERRORS: Mapping[type[BaseException], Translation] = {
 }
 
 
-def _resolve_class_keyed_refusal(
-    exc: ClassKeyedPlacementRefused, scope: OfficeWriteScope
-) -> dict:
-    details = dict(getattr(exc, "safe_details", None) or {})
-    reasons = list(details.get("reasons") or [])
-    conflicting = list(details.get("conflicting_actor_keys") or [])
-    return err(
-        scope.rid,
-        ERR_CONFLICT,
-        (
-            f"class-keyed adoption for persona {details.get('persona_id')!r} "
-            f"refused: {', '.join(reasons)}"
-            # Named when there is one — the two reasons fire on different
-            # evidence (a ledger entry vs. a live sibling) and only the
-            # second has another actor to point at.
-            + (
-                f" (conflicts with {', '.join(conflicting)})"
-                if conflicting
-                else ""
-            )
-            + ". The class→instance re-key archived this class key; adopting "
-            'the peer\'s copy undoes that migration. Resolve with take: "local" '
-            "to keep the migrated state."
-        ),
-        {
-            "reason": "class_key_collision",
-            "workspace_id": scope.workspace_id,
-            "actor_key": scope.fields["actor_key"],
-            "persona_id": details.get("persona_id"),
-            "class_actor_key": details.get("class_actor_key"),
-            "reasons": reasons,
-            "conflicting_actor_keys": conflicting,
-            "take": scope.fields["take"],
-        },
-    )
-
-
 #: ``runtime.office.resolve_conflict``'s translation table.
 RESOLVE_CONFLICT_ERRORS: Mapping[type[BaseException], Translation] = {
-    ClassKeyedPlacementRefused: _resolve_class_keyed_refusal,
         # ``no_conflict:<key>`` — see the docstring for why this is a 4001 and
         # not the 4090 ``sync_conflict`` the upsert spends on the same class.
     SyncConflict: refusal(ERR_NOT_FOUND, "conflict_not_found", carry=("actor_key",)),

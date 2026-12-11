@@ -58,7 +58,6 @@ def upsert_actor(
     *,
     updated_by: str = "operator",
     expect_revision: int | None = None,
-    allow_class_key: bool = False,
     resurrect: bool = False,
     correlation_id: str | None = None,
     dry_run: bool = False,
@@ -73,7 +72,6 @@ def upsert_actor(
         payload,
         updated_by=updated_by,
         expect_revision=expect_revision,
-        allow_class_key=allow_class_key,
         resurrect=resurrect,
         correlation_id=correlation_id,
         dry_run=dry_run,
@@ -88,7 +86,6 @@ def upsert_actor_outcome(
     *,
     updated_by: str = "operator",
     expect_revision: int | None = None,
-    allow_class_key: bool = False,
     resurrect: bool = False,
     correlation_id: str | None = None,
     dry_run: bool = False,
@@ -112,7 +109,7 @@ def upsert_actor_outcome(
     made "this workspace has an office" a side effect of ATTEMPTING a
     placement rather than of making one — a refused write left a default
     ``office.json`` behind on a workspace that had none, for every guard
-    (class-key, tombstone, conflict, revision) and by construction.
+    (tombstone, conflict, revision) and by construction.
     The creation could not simply move down into the existing lock as an
     ``ensure_surface`` call, because ``office_lock`` is not reentrant
     (``locks._file_lock``) and this frame already holds it; the creation half
@@ -120,26 +117,14 @@ def upsert_actor_outcome(
     while the refusal — the only part that must keep its precedence over the
     fences — stays where it was.
 
-    ``allow_class_key`` is the sanctioned override for the class→instance
-    re-key fence below (``_guard_class_keyed_write``). It is a STORE
-    parameter and not a caller-side fence omission on purpose (EG-6.6): an
-    override has to be a value someone passed on the record, because the
-    alternative — a caller that simply does not call the guard — is
-    indistinguishable from a caller that forgot, which is how this fence
-    came to exist at four call sites around one store. Only ``harness office
-    actor-upsert --allow-class-key`` passes it; the wire lane deliberately
-    has no equivalent (a parameter is not consent — see
+    ``resurrect`` is the override for the tombstone fence (D1): without it,
+    an upsert of a key that has an archive copy or a live resurrection-guard
+    ledger entry raises :class:`ActorArchived` instead of re-adding it. It is
+    a STORE parameter and not a caller-side fence omission on purpose: an
+    override has to be a value someone passed on the record. Only ``harness
+    office actor-upsert --resurrect`` passes it; the wire lane has no
+    equivalent (a parameter is not consent — see
     ``serve_rpc._runtime_office_upsert``).
-
-    ``resurrect`` is the same kind of parameter for the tombstone fence
-    (D1): without it, an upsert of a key that has an archive copy or a live
-    resurrection-guard ledger entry raises :class:`ActorArchived` instead of
-    re-adding it. It is ORTHOGONAL to ``allow_class_key`` and deliberately
-    not implied by it — one answers "may this write use a class key", the
-    other "may this write raise the dead", and an operator who consented to
-    the first was never asked the second. Only ``harness office
-    actor-upsert --resurrect`` passes it; the wire lane again has no
-    equivalent, for the reason spelled out there.
 
     ``position_policy`` is the UNAIMED lane (M10, plan D2), and it is what
     closes the placement race. It applies to a single-item payload that
@@ -170,22 +155,16 @@ def upsert_actor_outcome(
         # The REFUSAL here, the CREATION under the lock (see the write half
         # below). This used to be one ``ensure_surface`` call, and it
         # authored a default ``office.json`` BEFORE any fence had run — so a
-        # write the class-key, tombstone, conflict or revision guard
+        # write the tombstone, conflict or revision guard
         # was about to refuse still left a live office behind on a
         # surface-less workspace, for every guard and by construction. The
         # refusal keeps its old position on purpose: it is the first thing
         # ``upsert_actor`` can answer about an id, and moving it under the
-        # fences would make an unresolved workspace hear a class-key
+        # fences would make an unresolved workspace hear a fence
         # sentence about a placement it can never make.
         store._refuse_unresolvable_workspace(wsid)
     with office_lock(wsid):
-        # THE class-key fence, first and inside the lock (EG-6.6). First
-        # because that is the precedence the four caller-side copies had —
-        # they all ran before any store call — and inside the lock because
-        # the predicate reads the ledger and the live actor set, which a
-        # concurrent writer can move between a caller's read and this write.
-        scan = _pre_write_scan(store, wsid, payload, unaimed=position_policy is not None, allow_class_key=allow_class_key)
-        store._guard_class_keyed_write(wsid, payload, allow_class_key=allow_class_key, scan=scan)
+        scan = _pre_write_scan(store, wsid, unaimed=position_policy is not None)
         store._guard_no_conflict(wsid, actor_key)
         if position_policy is not None:
             items = _place_unaimed(request, position_policy, scan)
@@ -315,8 +294,8 @@ class ActorUpsert:
             raise ValueError("invalid_request: too many items")
         actor_kind = normalize_actor_kind(payload.get("actor_kind"))
         if actor_kind is ActorKind.FURNITURE:
-            # Before any lock, like every shape refusal: furniture skips the
-            # class-key fence, so the word must not carry an agent placement.
+            # Before any lock, like every shape refusal: the word furniture
+            # must not carry an agent placement.
             kinds = {
                 office_models.normalize_item_kind(raw.get("kind")) if isinstance(raw, dict) else None
                 for raw in raw_items
@@ -345,31 +324,14 @@ class ActorUpsert:
         return cls(wsid, persona_id, raw_instance, actor_key, tuple(raw_items), items, backing_profile, actor_kind)
 
 
-def _needs_pre_write_scan(payload: dict[str, Any], *, unaimed: bool, allow_class_key: bool) -> bool:
-    """Does a consumer BEFORE the write read the actor set? The unaimed lane's
-    policy always does; the class-key fence does for a class-keyed payload it
-    is not told to skip (over-approximated: it may short-circuit on a
-    surface-less workspace, and the scan is then the patch lane's anyway)."""
-
-    if unaimed:
-        return True
-    if allow_class_key:
-        return False
-    from ..office_class_key_guard import is_class_keyed_payload
-
-    return is_class_keyed_payload(payload)
-
-
-def _pre_write_scan(
-    store: OfficeStore, wsid: str, payload: dict[str, Any], *, unaimed: bool, allow_class_key: bool
-) -> ActorScan | None:
+def _pre_write_scan(store: OfficeStore, wsid: str, *, unaimed: bool) -> ActorScan | None:
     """The upsert's one actor scan when a consumer BEFORE the write reads it, else ``None``."""
     # ONE actor scan per upsert (RT-OFFICE-PATCH-LANE-SCANS-EVERY-UPSERT),
-    # taken here when a pre-write consumer needs it and threaded to the
-    # fence, the unaimed placement and the patch lane; otherwise the patch
-    # lane takes it after the write. Either way the directory is read once.
-    pre_write = _needs_pre_write_scan(payload, unaimed=unaimed, allow_class_key=allow_class_key)
-    return store.scan_actors(wsid) if pre_write else None
+    # taken here only for the unaimed lane's placement policy (which always
+    # reads the actor set) and threaded to it and the patch lane; otherwise
+    # the patch lane takes it after the write. Either way the directory is
+    # read once.
+    return store.scan_actors(wsid) if unaimed else None
 
 
 def _place_unaimed(
@@ -605,15 +567,10 @@ def restore_actor(
 ) -> OfficeActor:
     """Un-archive one actor placement — ``harness office actor-restore``.
 
-    The third and last production writer of a live actor file, and the one
-    with NO class-key fence — which is a disposition, not an omission
-    (EG-6.6's enumeration witness names it as such). Restoring an archived
-    class key IS the deliberate resurrection the fence refuses on every other
-    path: it takes no payload to be wrong about, writes back exactly the
-    bytes the archive holds, and is the very exit
-    ``office_class_key_guard.refusal_message`` tells the operator to take.
-    Fencing the sanctioned override against itself would leave the refusal
-    pointing at a dead end.
+    The third and last production writer of a live actor file. Restoring an
+    archived key IS the deliberate resurrection the tombstone fence refuses
+    on every other path: it takes no payload to be wrong about and writes
+    back exactly the bytes the archive holds.
     """
 
     wsid = safe_id(workspace_id)

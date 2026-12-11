@@ -756,8 +756,7 @@ naming every holder, on any kind. The three reasons split on the ruling that the
 INSTANCE, not the persona, is the unit: `same_instance` (every holder bound to
 one instance) is a defect; `cross_instance` is a notice, because two instances
 legitimately author their own items; `unbound_holder` (a class-keyed holder) is
-a notice, because it is the class→instance re-key migration's own
-mint-then-archive transient. It is a READ and never a fence.
+a notice, because a class-keyed placement is a supported shape. It is a READ and never a fence.
 
 The text renderer prints every non-`ok` section with its own error text, then
 names each orphan actor individually — that id is the remediation argument —

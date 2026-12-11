@@ -21,14 +21,7 @@ template with an honest warning beats a rolled-back create with a dead
 workspace id in the event log.
 
 Office actor copies carry the source's ``persona_instance_id`` through, so a
-bound source placement copies as a bound placement. A source placement with NO
-binding produces a CLASS-KEYED write, which is refused per-actor
-(``office_actor_class_key_refused``) when the destination already holds the
-same persona under an instance key or has that class key archived. The refusal is
-the STORE's (``OfficeStore._guard_class_keyed_write``, EG-6.6) and this module
-only translates it into a copy warning — see ``office_class_key_guard``. Copying
-class-keyed actors into a workspace with no
-office of its own is the normal path and stays untouched.
+bound source placement copies as a bound placement.
 """
 
 from __future__ import annotations
@@ -81,7 +74,6 @@ def _copy_office(
     copied: dict[str, int],
     warnings: list[dict[str, Any]],
 ) -> None:
-    from .office_class_key_guard import ClassKeyedPlacementRefused
     from .office_store import OfficeStore
 
     store = OfficeStore()
@@ -99,17 +91,14 @@ def _copy_office(
             copied["office_folders"] = len(surface.folders)
         except Exception as exc:
             warnings.append({"code": "office_folders_copy_failed", "message": str(exc)})
-    # Instance-BOUND actors copy first so the class-key guard below is
-    # order-independent: a source that itself carries a bound and an unbound
-    # placement of one persona (a pre-existing double placement) then lands as
-    # the bound copy plus a named refusal, not as a faithfully duplicated mess.
-    # ``scan_actors`` sorts by actor_key, which would otherwise put the bare
-    # class key first purely because "dev" < "personainst_dev_…".
+    # Instance-BOUND actors copy first; ``scan_actors`` sorts by actor_key,
+    # which would otherwise put the bare class key first purely because
+    # "dev" < "personainst_dev_…".
     #
     # AX5 remainder, BUILT: an actor whose source file will not decode is
     # skipped by ``read_actor_dir`` and simply does not copy, and this was the
     # one office fault in this module that produced no ``warnings`` row — every
-    # other one (a broken surface, a folder write, a refused class key, a failed
+    # other one (a broken surface, a folder write, a failed
     # upsert) degrades to a named row rather than failing the clone. The silence
     # was worse here than elsewhere: the operator's evidence of what a template
     # produced is the ``copied`` counts, and a short count with nothing beside it
@@ -136,8 +125,7 @@ def _copy_office(
         payload = {
             "persona_id": actor.persona_id,
             # Already threaded: a bound source actor copies as a bound payload,
-            # so the destination store mints the same instance key. Only a
-            # source actor with NO binding produces a class-keyed write.
+            # so the destination store mints the same instance key.
             "persona_instance_id": actor.persona_instance_id,
             "backing_profile": actor.backing_profile,
             "items": [
@@ -157,26 +145,6 @@ def _copy_office(
         try:
             store.upsert_actor(dest_workspace_id, payload, updated_by=updated_by)
             copied["office_actors"] += 1
-        except ClassKeyedPlacementRefused as exc:
-            # REFUSED by the store's fence, and this lane never asks it to stand
-            # down: a template apply holds no operator intent about THIS
-            # destination, so it cannot be the caller that decides an archived
-            # class key should come back. ``allow_class_key`` is never passed here
-            # (unlike the CLI) for the same reason — nobody is in the loop at copy
-            # time to take responsibility for the double placement.
-            #
-            # A named WARNING and not a raise: one hostile actor must not abort a
-            # whole template. The remaining actors still copy, and the create
-            # envelope carries what the template could not do.
-            warnings.append(
-                {
-                    "code": "office_actor_class_key_refused",
-                    "actor_key": actor.actor_key,
-                    "message": str(exc),
-                    "reasons": exc.safe_details["reasons"],
-                    "conflicting_actor_keys": exc.safe_details["conflicting_actor_keys"],
-                }
-            )
         except Exception as exc:
             warnings.append(
                 {
