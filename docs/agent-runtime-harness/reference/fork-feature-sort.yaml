@@ -486,12 +486,16 @@ sorts:
       a typed enum.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/install_roots/machine_roots.py
       - agent_runtime/serde.py
       - agent_runtime/mcp_server_templates.py
     kind: needs rewrite
     why: Walk values with three-arm isinstance ladders instead of one typed dispatch.
     by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/install_roots/machine_roots.py
+    kind: needs rewrite
+    why: "Its config walk is one typed dispatch now (lane w1127m-hmdoors-install-roots-2), but it still reads three registry schemas and writes a roots mirror for older builds (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS)."
+    by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py

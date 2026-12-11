@@ -4961,7 +4961,7 @@
     },
     {
       "id": "w0-g3-locals-stop-being-alpha-renamed",
-      "path": "scripts/god_file_probe.py",
+      "path": "scripts/god_file_body_hash.py",
       "symbol": "_bound_names",
       "operator": "drop-local-renaming",
       "find": "            yield child.id",
