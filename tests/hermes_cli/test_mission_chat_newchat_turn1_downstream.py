@@ -37,10 +37,10 @@ def _prewarm_the_bundle(monkeypatch) -> None:
 
     import model_tools  # registers the builtins, as the serve's boot does
     from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
-    from agent_runtime.tool_visibility import _ensure_plugin_tools_registered
+    from agent_runtime.chat_tools.registry_population import ensure_plugin_tools_registered
 
     _seed(monkeypatch, _streaming_provider())
-    _ensure_plugin_tools_registered()  # the serve discovered its plugins long before the open
+    ensure_plugin_tools_registered()  # the serve discovered its plugins long before the open
     persona = chat_target._persona_by_id(AgentRuntimeConfig(), "dev")
     worker = threading.Thread(target=lambda: chat_lane_bundle(persona, session_id=_SESSION_ID))
     worker.start()

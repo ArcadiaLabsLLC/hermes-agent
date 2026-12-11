@@ -1,7 +1,7 @@
 from agent_runtime.models import AgentPersona
 from tests.agent_runtime.persona_samples import sample_personas
 from tests._downstream.split_package_source import patch_where_bound
-from agent_runtime.tool_visibility import (
+from agent_runtime.chat_tools.tool_visibility import (
     ToolVisibilityOptions,
     permission_state_for_persona,
     resolve_tool_visibility,
@@ -408,13 +408,13 @@ def _actual_chat_lane(persona, session_id=None):
         _enabled_toolsets_for_chat,
     )
     from agent_runtime.personas import _blocked_tool_names_with_registry_hygiene
-    from agent_runtime.tool_visibility import _tool_names_for_toolsets
+    from agent_runtime.chat_tools.tool_names import tool_names_for_toolsets
 
     enabled = _enabled_toolsets_for_chat(persona, session_id=session_id)
     blocked = _blocked_tool_names_with_registry_hygiene(
         _blocked_tool_names_for_chat(persona, session_id=session_id)
     )
-    tools = set(_tool_names_for_toolsets(enabled, blocked_tool_names=sorted(set(blocked))))
+    tools = set(tool_names_for_toolsets(enabled, blocked_tool_names=sorted(set(blocked))))
     return sorted(enabled), tools
 
 

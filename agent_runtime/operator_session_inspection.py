@@ -106,7 +106,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
     from agent_runtime.chat_tools import apply_chat_lane_tool_scope
     from .skill_inspection import skill_inspection_reader
     from agent_runtime.chat_tools import permission_options_for_chat
-    from .tool_visibility import resolve_tool_visibility
+    from agent_runtime.chat_tools import resolve_tool_visibility
 
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":

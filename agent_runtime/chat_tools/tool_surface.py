@@ -293,7 +293,7 @@ def requested_tool_names(
     """The names the toolset selection REQUESTS, before any check_fn — upstream's definitions.
 
     ``toolsets.resolve_toolset`` is the definition ``model_tools`` selects by. The preview's
-    ``tool_visibility._cached_tool_names_for_toolsets`` answers a different question (which tools
+    ``tool_names.cached_tool_names_for_toolsets`` answers a different question (which tools
     REGISTER into a toolset) and so cannot see ``browser_exec``, which upstream's ``browser``
     toolset lists by name while it registers into ``browser-use`` (note §5 item 2).
     """

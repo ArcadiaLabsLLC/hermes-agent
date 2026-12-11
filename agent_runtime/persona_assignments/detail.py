@@ -21,7 +21,7 @@ from agent_runtime.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.persona_assignments.summary import persona_instance_tool_detail
 from agent_runtime.serde import to_jsonable
 from agent_runtime.store import AgentStore
-from agent_runtime.tool_visibility import resolve_tool_visibility
+from agent_runtime.chat_tools import resolve_tool_visibility
 
 __layer__ = "lanes"
 
@@ -36,7 +36,7 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
     rebuilt read-only — the same fields ``_agent_summary`` carried before R2 evicted
     them (minus the retired ``agent_hud_state``)."""
 
-    from agent_runtime.tool_visibility import permission_state_for_persona, turn_tool_context_for_persona
+    from agent_runtime.chat_tools import permission_state_for_persona, turn_tool_context_for_persona
 
     tool_resolution = resolve_tool_visibility(agent)
     return {

@@ -50,7 +50,7 @@ from agent_runtime.permission_modes import (
     is_profile_subject,
     PROFILE_SUBJECT_PREFIX,
 )
-from agent_runtime.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
+from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
 __layer__ = "stores"
 
@@ -58,7 +58,7 @@ logger = logging.getLogger(__name__)
 
 #: The mutating-tool set. ONE definition: ``read_only`` blocks exactly the tools
 #: that cross the mutation boundary, so ``tool_visibility``'s mutation labelling
-#: reads this constant (via its ``_read_only_blocks()`` accessor) instead of
+#: reads this constant (via ``tool_names.read_only_blocks()``) instead of
 #: maintaining a second copy of the same names — they drifted apart in two
 #: files until 2026-08-09. The course tools joined 2026-10-27
 #: (RT-COURSE-TOOLS-NOT-MUTATING): ``course_commit`` pushes to a git remote,

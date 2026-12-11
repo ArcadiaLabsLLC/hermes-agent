@@ -217,9 +217,9 @@ def test_the_bundle_carries_the_list_in_the_tool_contract(monkeypatch):
     """The contract feeds the resident actor's signature: a changed list rebuilds the actor."""
     from agent_runtime.chat_tools import chat_lane_bundle as CLB
     from agent_runtime.models import AgentPersona
-    from agent_runtime.tool_visibility import _ensure_tool_registry_populated
+    from agent_runtime.chat_tools.registry_population import ensure_tool_registry_populated
 
-    _ensure_tool_registry_populated()
+    ensure_tool_registry_populated()
     monkeypatch.setattr(CLB, "chat_lane_defer_tools", lambda persona_id: ["memory", "delegate_task"])
     CLB.invalidate_chat_lane_bundles()
     persona = AgentPersona(id="neko_supervisor", display_name="Neko", role="supervisor", model=None,

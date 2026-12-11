@@ -66,7 +66,7 @@ from agent_runtime.chat_tools.tool_permissions import (
     default_permission_mode_issues,
     permission_options_for_chat,
 )
-from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
 
 # ── helpers ─────────────────────────────────────────────────────────────────
@@ -546,10 +546,10 @@ def test_read_only_blocks_is_the_single_mutation_set():
     """The 7-name duplication the plan called out: ``tool_visibility`` no longer
     keeps a second copy, it reads this one."""
 
-    from agent_runtime.tool_visibility import _mutating_tools, _read_only_blocks
+    from agent_runtime.chat_tools.tool_names import mutating_tools, read_only_blocks
 
-    assert _read_only_blocks() is READ_ONLY_BLOCKS
-    assert READ_ONLY_BLOCKS <= _mutating_tools()  # plus the Launcher's mutating app functions
+    assert read_only_blocks() is READ_ONLY_BLOCKS
+    assert READ_ONLY_BLOCKS <= mutating_tools()  # plus the Launcher's mutating app functions
 
 
 # ── 6. the surfaces render the new state honestly ───────────────────────────

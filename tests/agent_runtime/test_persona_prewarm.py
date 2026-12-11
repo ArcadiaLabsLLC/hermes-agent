@@ -229,7 +229,7 @@ def test_the_prewarm_fills_the_PERSONA_keyed_readiness_memo_the_create_reads(
     cache is keyed on the ``check_fn`` — shared by every persona in the process.
     It would read zero even if the warm had resolved some OTHER persona.
 
-    ``_cached_tool_names_for_toolsets`` cannot close that gap either, and the
+    ``cached_tool_names_for_toolsets`` cannot close that gap either, and the
     reason is worth recording: its lru key is the TOOLSET LIST, and every
     persona whose profile declares nothing resolves the same ``harness_core``
     members (S0a A1, 2026-09-03 — before it, ``_enabled_toolsets_for_chat``
@@ -238,7 +238,7 @@ def test_the_prewarm_fills_the_PERSONA_keyed_readiness_memo_the_create_reads(
     answers every other's, so an assertion on its miss count looks
     persona-specific and is not.
 
-    ``_cached_profile_readiness_for_visibility``'s memo IS keyed per persona
+    ``profile_readiness_memo.PROFILE_READINESS`` IS keyed per persona
     (id + profile + skills + servers + provider + model + api_mode), so it is the
     honest witness for "the warm primed THIS type". Two things are asserted, and
     the second is the load-bearing one: the create finds the SAME key (not a
@@ -246,28 +246,27 @@ def test_the_prewarm_fills_the_PERSONA_keyed_readiness_memo_the_create_reads(
     not recompute it — the entry's stamp is untouched across the create.
     """
 
-    from agent_runtime import tool_visibility
+    from agent_runtime.chat_tools.profile_readiness_memo import PROFILE_READINESS
 
     persona_factory("prewarm_memo_key")
 
     _prewarm({"persona_id": "prewarm_memo_key"})
     _drained()
 
-    memo = tool_visibility._profile_readiness_memo
-    keys = [key for key in memo if key[0] == "prewarm_memo_key"]
+    keys = [key for key in PROFILE_READINESS.stamps() if key[0] == "prewarm_memo_key"]
     assert len(keys) == 1, (
         f"the warm left {len(keys)} readiness entries for this persona; it was "
         "supposed to leave exactly the one the create reads"
     )
-    stamped_at = memo[keys[0]]["at"]
+    stamped_at = PROFILE_READINESS.stamps()[keys[0]]
 
     _create("prewarm_memo_key", "prewarm_memo_key_1_agent_2")
 
-    assert [key for key in memo if key[0] == "prewarm_memo_key"] == keys, (
+    assert [key for key in PROFILE_READINESS.stamps() if key[0] == "prewarm_memo_key"] == keys, (
         "the create resolved readiness under a DIFFERENT key than the warm "
         "filled — the warm primed a neighbour"
     )
-    assert memo[keys[0]]["at"] == stamped_at, (
+    assert PROFILE_READINESS.stamps()[keys[0]] == stamped_at, (
         "the create recomputed profile readiness despite the warm's entry "
         "being present — it did not read this memo"
     )
@@ -561,13 +560,13 @@ def test_the_warm_fills_the_exact_toolset_key_the_create_reads(
     makes the scoped key genuinely different from the unscoped neighbour, and
     a warm without the scope application fills the wrong one. This gate pins
     exactly that: under a bounded runtime default, a create-shaped resolve
-    after a warm takes CACHE HITS ONLY on ``_cached_tool_names_for_toolsets``.
+    after a warm takes CACHE HITS ONLY on ``cached_tool_names_for_toolsets``.
     Remove ``apply_chat_lane_tool_scope`` from the warm and this reds.
     """
 
     import textwrap
 
-    from agent_runtime import tool_visibility
+    from agent_runtime.chat_tools import tool_names, tool_visibility
     from agent_runtime.parse_cache import clear_parse_cache
     from agent_runtime.chat_tools.chat_lane_bundle import apply_chat_lane_tool_scope
     from agent_runtime.chat_tools.tool_permissions import permission_options_for_chat
@@ -596,9 +595,9 @@ def test_the_warm_fills_the_exact_toolset_key_the_create_reads(
     options = permission_options_for_chat(persona, session_id=fresh_session)
     apply_chat_lane_tool_scope(persona, options, session_id=fresh_session)
 
-    before = tool_visibility._cached_tool_names_for_toolsets.cache_info()
+    before = tool_names.cached_tool_names_for_toolsets.cache_info()
     tool_visibility.resolve_tool_visibility(persona, options)
-    after = tool_visibility._cached_tool_names_for_toolsets.cache_info()
+    after = tool_names.cached_tool_names_for_toolsets.cache_info()
 
     assert after.misses == before.misses, (
         "under the bounded runtime default, the create-shaped resolve MISSED "

@@ -44,9 +44,9 @@ def _registry_populated():
     artifact instead of the steady state they are about.
     """
 
-    from agent_runtime.tool_visibility import _ensure_tool_registry_populated
+    from agent_runtime.chat_tools.registry_population import ensure_tool_registry_populated
 
-    _ensure_tool_registry_populated()
+    ensure_tool_registry_populated()
     yield
 
 

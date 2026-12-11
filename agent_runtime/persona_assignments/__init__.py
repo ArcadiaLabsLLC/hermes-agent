@@ -62,9 +62,7 @@ from agent_runtime.states import (
     TERMINAL_ASSIGNMENT_STATES,
 )
 
-from agent_runtime.tool_visibility import (
-    resolve_tool_visibility,
-)
+from agent_runtime.chat_tools import resolve_tool_visibility
 
 from agent_runtime.persona_assignments.vocabulary import (
     CHAT_BINDING_CLEARED_REASON_DELETED,

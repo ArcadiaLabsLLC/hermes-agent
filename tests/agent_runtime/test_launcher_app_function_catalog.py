@@ -483,14 +483,14 @@ def test_read_only_blocks_and_labels_by_the_launchers_read_only_mark():
 
     from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY
     from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
-    from agent_runtime.tool_visibility import _mutating_tools
+    from agent_runtime.chat_tools.tool_names import mutating_tools
 
     silent_write = {**_TOOLS[0], "name": "launcher_queue_clear", "method": "launcher.queue.clear",
                     "requires_confirmation": False, "read_only": False}
     confirmed_read = {**_CONFIRM_TOOL, "name": "launcher_vault_peek", "method": "launcher.vault.peek",
                       "read_only": True}
     unmarked_confirm = {k: v for k, v in _CONFIRM_TOOL.items() if k != "read_only"}
-    assert "launcher_queue_clear" not in _mutating_tools()  # read BEFORE the catalog lands: no stale cache
+    assert "launcher_queue_clear" not in mutating_tools()  # read BEFORE the catalog lands: no stale cache
     laf.refresh_app_function_tools(laf.LauncherLink(
         _Launcher([*_TOOLS, silent_write, confirmed_read, unmarked_confirm]), laf.ORIGIN_LOCAL))
 
@@ -498,8 +498,8 @@ def test_read_only_blocks_and_labels_by_the_launchers_read_only_mark():
     assert "launcher_queue_clear" in blocked
     assert "launcher_vault_peek" not in blocked
     assert "launcher_settings_set" in blocked  # no mark: the confirm fallback
-    assert {"launcher_queue_clear", "launcher_settings_set"} <= _mutating_tools()
-    assert "launcher_vault_peek" not in _mutating_tools()
+    assert {"launcher_queue_clear", "launcher_settings_set"} <= mutating_tools()
+    assert "launcher_vault_peek" not in mutating_tools()
 
 
 # ── the Studio set stays behind the Launcher's gate ────────────────────────────

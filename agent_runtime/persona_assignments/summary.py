@@ -21,7 +21,7 @@ from agent_runtime.chat_tools import (
     default_permission_mode,
     permission_options_for_chat,
 )
-from agent_runtime.tool_visibility import (
+from agent_runtime.chat_tools import (
     permission_state_for_persona,
     resolve_tool_visibility,
     turn_tool_context_for_persona,

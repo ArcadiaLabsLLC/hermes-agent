@@ -124,17 +124,18 @@ def test_the_safe_view_keeps_names_and_counts():
 
 def test_the_visibility_token_figure_is_measured_from_the_schema():
     """The names-only envelope (~12 tokens a tool) read 1,149 for a ~16.6k request."""
-    from agent_runtime.tool_visibility import _estimate_model_tool_tokens, _ensure_tool_registry_populated
+    from agent_runtime.chat_tools.registry_population import ensure_tool_registry_populated
+    from agent_runtime.chat_tools.tool_names import estimate_model_tool_tokens
     from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
     from tools.registry import registry
 
-    _ensure_tool_registry_populated()
+    ensure_tool_registry_populated()
     entry = registry.get_entry("terminal")
     wire = wire_tool_chars([{"type": "function", "function": {**entry.schema, "name": "terminal"}}])
 
-    assert _estimate_model_tool_tokens(["terminal"]) == math.ceil(wire["terminal"] / 4)
-    assert _estimate_model_tool_tokens(["terminal"]) > (len("terminal") + 96) // 4
-    assert _estimate_model_tool_tokens(["no_such_tool_xyz"]) == (len("no_such_tool_xyz") + 96) // 4
+    assert estimate_model_tool_tokens(["terminal"]) == math.ceil(wire["terminal"] / 4)
+    assert estimate_model_tool_tokens(["terminal"]) > (len("terminal") + 96) // 4
+    assert estimate_model_tool_tokens(["no_such_tool_xyz"]) == (len("no_such_tool_xyz") + 96) // 4
 
 
 # ── toolvis slice 4: one receipt, three readers ──────────────────────────────

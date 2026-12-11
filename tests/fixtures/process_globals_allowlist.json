@@ -106,7 +106,6 @@
   "agent_runtime/spawn_stand_ins.py|_FINDER": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/speech_service.py|_service": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/subagents/model.py|REQUIRED_PARAMS": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/tool_visibility.py|_profile_readiness_memo": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/turn_activity.py|_ADMITTED": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/turn_activity.py|_ENTRIES": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/turn_activity.py|_HOT": "seeded 2026-10-16 from the census; reason owed",

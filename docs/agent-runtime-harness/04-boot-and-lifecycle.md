@@ -217,7 +217,7 @@ processes booting against one checkout is a REAL concurrency, so the sweep is cl
 `main_web_build._sweep_stale_bytecode_if_checkout_changed` in one fork line;
 `tests/hermes_cli/fork_install/test_bytecode_sweep.py`). **`harness_parser_ms`** — the
 `hermes_cli.harness` import used to drag a full plugin-discovery walk in through
-`tool_visibility` → `model_tools`; it is now function-local (`agent_runtime/tool_visibility.py::_ensure_tool_registry_populated`), guarded
+`tool_visibility` → `model_tools`; it is now function-local (`agent_runtime/chat_tools/registry_population.py::ensure_tool_registry_populated`), guarded
 by `tests/agent_runtime/test_tool_visibility_import_deferral.py`, which drives the real chain
 through subprocesses after recording that the originally specified assertion was vacuous.
 
@@ -535,8 +535,8 @@ sections_top=prompt_observability:4520,agents_readiness:4366,events:842 pid=3058
 earlier serve cost `build_ms=1948` and `3439`. The delta is per-process cache fill, and the caches
 are named: `agent_runtime/parse_cache.py` (YAML/frontmatter/sha, `(path, mtime_ns, size)`-keyed,
 bounded 4096 — profiled as the dominant snapshot cost);
-`agent_runtime/tool_visibility.py::_cached_tool_names_for_toolsets` (`lru_cache(128)`, process
-lifetime); `tool_visibility._cached_profile_readiness_for_visibility` (15 s TTL);
+`agent_runtime/chat_tools/tool_names.py::cached_tool_names_for_toolsets` (`lru_cache(128)`, process
+lifetime); `chat_tools.profile_readiness_memo.PROFILE_READINESS` (15 s TTL);
 `tools/registry.py::_check_fn_cached` (30 s TTL per `check_fn`, `_CHECK_FN_TTL_SECONDS`).
 
 The readiness section publishes its own split. Same cold boot:

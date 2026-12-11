@@ -110,7 +110,7 @@ Harness error formatting (`emit_harness_error` on an exception escaping a handle
 
 | number | how | today | threshold |
 |---|---|---|---|
-| `harness_parser_ms` (the fork's own boot-clock field, read from the serve boot timeline line and `agent_runtime/tool_visibility.py`'s note "2110 → 593") | same instrument, plugin path | ~593 ms | ≤ today + 50 ms |
+| `harness_parser_ms` (the fork's own boot-clock field, read from the serve boot timeline line and `agent_runtime/chat_tools/tool_visibility.py`'s note "2110 → 593") | same instrument, plugin path | ~593 ms | ≤ today + 50 ms |
 | cold `hermes harness doctor` wall time, 5 runs, median | `Measure-Command` / `time` on the launcher's own interpreter chain | (take it) | ≤ today + 150 ms |
 | serve boot: `harness serve boot timeline:` line | byte-identical keys; `plugin_discovery_ms` may APPEAR as a new key (a receipt, allowed) | (take it) | numbers within noise; the launcher's `ready.json` recapture per its code_tree hash rule |
 | what `discover_plugins()` imports on this tree | `HERMES_DEBUG` log at CLI startup; count of bundled plugin modules imported | (take it) | informs the fallback |

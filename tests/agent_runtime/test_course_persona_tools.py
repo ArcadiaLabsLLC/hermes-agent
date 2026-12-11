@@ -171,10 +171,10 @@ def test_a_read_only_turn_refuses_every_course_tool():
 
     from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
     from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
-    from agent_runtime.tool_visibility import _mutating_tools
+    from agent_runtime.chat_tools.tool_names import mutating_tools
 
     blocked = set(extra_blocked_tools_for_permission_mode(PERMISSION_MODE_READ_ONLY))
-    assert set(COURSE_TOOLS) <= blocked and set(COURSE_TOOLS) <= _mutating_tools()
+    assert set(COURSE_TOOLS) <= blocked and set(COURSE_TOOLS) <= mutating_tools()
     assert "read_file" not in blocked, "positive control: read_only still admits a read"
     assert extra_blocked_tools_for_permission_mode(PERMISSION_MODE_UNBOUNDED) == []
     inventory = Path(__file__).resolve().parents[2] / (

@@ -375,7 +375,7 @@ def app_function_guidance_lines(tool_names: Iterable[str]) -> list[str]:
 def mutating_app_function_tools() -> frozenset[str]:
     """The registered tools the Launcher marks mutating (:attr:`AppFunctionEntry.mutating`:
     its ``read_only is False``) — ``read_only`` mode blocks them (``tool_permissions``) and
-    the HUD labels them (``tool_visibility._mutating_tools``)."""
+    the HUD labels them (``chat_tools.mutating_tools``)."""
 
     with _state.lock:
         return frozenset(name for name, entry in _state.registered.items() if entry.mutating)
