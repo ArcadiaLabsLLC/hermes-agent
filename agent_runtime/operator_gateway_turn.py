@@ -646,7 +646,7 @@ def _ensure_session_row(execution: Any, home: Path, tip: str) -> None:
     from persistence_assembly import open_persistence, profile_scope
 
     from agent_runtime.upstream_doors import session_store
-    from agent_runtime.persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE
+    from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE
 
     # The runner's ``_session_db`` is the storage interface handle upstream's gateway keeps.
     db = getattr(execution.runner, "_session_db", None)

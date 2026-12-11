@@ -61,16 +61,36 @@ class Recognition:
         self._models = models
         self._clock = clock
         self._streams: dict[str, _Stream] = {}
+        self._jobs: set[Future] = set()
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="speech-stt")
 
     def open_count(self) -> int:
         return len(self._streams)
+
+    def busy(self) -> bool:
+        return bool(self._streams or self._jobs)
+
+    def _submit(self, work: Callable, *args: Any) -> Future:
+        future = self._pool.submit(work, *args)
+        self._jobs.add(future)
+        self._models.mark_idle(self._models.stt)
+        future.add_done_callback(self._settled)
+        return future
+
+    def _settled(self, future: Future) -> None:
+        with self._models.lock:
+            self._jobs.discard(future)
+            self._models.mark_idle(self._models.stt)
 
     def end_all(self) -> None:
         """End every open stream (caller holds the lock)."""
         for stream in self._streams.values():
             stream.ended = True
         self._streams.clear()
+
+    def drain(self) -> Future:
+        self.end_all()
+        return self._pool.submit(lambda: None)
 
     def _sweep(self, now: float) -> None:
         for stream_id in [s for s, st in self._streams.items() if now - st.touched_at > STREAM_IDLE_SECONDS]:
@@ -136,7 +156,7 @@ class Recognition:
         seconds = stt_engines.STT_ENGINES[engine].partial_window_seconds
         whole = seconds is None or len(stream.pcm) <= seconds * BYTES_PER_SECOND_IN
         window = bytes(stream.pcm) if whole else bytes(stream.pcm[-seconds * BYTES_PER_SECOND_IN:])
-        stream.partial_future = self._pool.submit(self._partial, stream, window, len(stream.pcm), whole)
+        stream.partial_future = self._submit(self._partial, stream, window, len(stream.pcm), whole)
 
     def _partial(self, stream: _Stream, pcm: bytes, total: int, whole: bool) -> tuple[int, str] | None:
         """One preview pass. Returns ``(bytes covered, text)`` when it covered the WHOLE take so far,
@@ -169,7 +189,7 @@ class Recognition:
             ended_at = time.perf_counter()
             pcm = bytes(stream.pcm)
             pending = stream.partial_future if stream.partial_running else None
-        return self._pool.submit(self._final, stream, model, pcm, ended_at, pending)
+            return self._submit(self._final, stream, model, pcm, ended_at, pending)
 
     def _final(self, stream: _Stream, model: Any, pcm: bytes, ended_at: float, pending: Future | None) -> dict:
         try:

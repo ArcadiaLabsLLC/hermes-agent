@@ -43,9 +43,9 @@ from agent_runtime.mission_chat_turns.states import (
     TURN_STATE_EXECUTING,
     TURN_STATE_PENDING,
 )
-from agent_runtime.persona_assignments import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry, safe_native_history
-from agent_runtime.persona_runtime import GPTPersonaRuntime
+from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.prompt_observability import (
     PROMPT_OBSERVABILITY_TIMINGS_KEY,
     attach_prompt_observability_turn_results,
@@ -387,6 +387,7 @@ class _RunPhases:
             turn_id=safe_assignment_token(client_message_id),
             client_message_id=client_message_id,
             emit_frames=self.stream,
+            prepare_spoken_reply=getattr(self.args, "prepare_spoken_reply", False),
             on_update=lambda emitter: persist_mission_chat_turn(
                 session_id=session_id,
                 client_message_id=client_message_id,

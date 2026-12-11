@@ -2,7 +2,7 @@
 
 The launcher's owner-chat import runs the export against the owner's home. The four boot writers
 (scratch prune, file log handlers, boot bootstrap record, ``ensure_hermes_home``'s skeleton) each
-read the fork-owned ``hermes_read_only_invocation.is_read_only_invocation`` in a ``# fork seam``
+read the fork-owned ``hermes_cli.fork_install.is_read_only_invocation`` in a ``# fork seam``
 guard. The subprocess cases drive the real CLI entry; ``sessions list`` is the positive control —
 the same home, one variable changed, and the writers MUST appear (the bootstrap's skeleton exactly
 when the child reads a checkout identity: RT-WRITING-COMMAND-HOME-SKELETON).
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_read_only_invocation import is_read_only_invocation
+from hermes_cli.fork_install import is_read_only_invocation
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # SQLite's own WAL index: a ``mode=ro`` reader in a writable directory creates them; not a Hermes writer.

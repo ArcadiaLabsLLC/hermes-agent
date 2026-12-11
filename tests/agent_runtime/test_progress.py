@@ -1,6 +1,6 @@
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.progress import ChatProgressSink, _append_bounded_event, _safe_progress_payload
+from agent_runtime.agents import ChatProgressSink, _append_bounded_event, _safe_progress_payload
 from hermes_time import now
 
 
@@ -442,7 +442,7 @@ def test_append_bounded_event_degrades_oversized_output(isolate_agent_runtime_ro
     from hermes_time import now
 
     from agent_runtime.vocabulary import Event
-    from agent_runtime.progress import _append_bounded_event
+    from agent_runtime.agents import _append_bounded_event
 
     log = EventLog()
     oversized = {
@@ -699,7 +699,7 @@ def test_the_WHOLE_live_chain_carries_the_marker_from_the_loop_to_the_mark(
 
     from agent_runtime.observability.conversation import _emit_request_assembled_marker
     from agent_runtime.mission_chat_phases import TurnPhaseMarks, mark_from_trace_payload
-    from agent_runtime.persona_runtime import _chat_trace_sink
+    from agent_runtime.agents import _chat_trace_sink
     from agent_runtime.profile_runner import AgentRunRequest, _profile_status_callback
 
     marks = TurnPhaseMarks()
@@ -812,7 +812,7 @@ def test_chat_progress_sink_counts_and_receipts_a_lost_append(isolate_agent_runt
     frames = []
     sink = ChatProgressSink(session_id="chat_1", persona_id="dev", turn_id="turn-1",
                             event_log=_RefusingLog(), on_trace=frames.append)
-    with caplog.at_level("WARNING", logger="agent_runtime.progress"):
+    with caplog.at_level("WARNING", logger="agent_runtime.agents.identity.progress"):
         sink.emit("run.progress", {"type": "run.progress", "reasoning_summary": "Checking the runtime."})
 
     assert len(frames) == 1  # the live row still streamed

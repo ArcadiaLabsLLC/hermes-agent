@@ -105,7 +105,7 @@ class TestHarnessCoreToolset:
         """The static twin of the emitter's refusal: an inventory that lists a
         withheld tool is worse than no inventory."""
 
-        from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+        from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
         from tools.registry import discover_builtin_tools
 
         discover_builtin_tools()

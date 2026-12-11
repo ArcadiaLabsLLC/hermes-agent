@@ -61,7 +61,7 @@ def test_an_agent_with_no_model_of_its_own_publishes_its_profiles_model(two_prof
     runtime default (Eternia's no-instance guess, the profile tier skipped) -> ``None`` is published where
     the resolver says ``profile-model-7``, red."""
 
-    from agent_runtime.persona_templates.rows import _agent_summary
+    from agent_runtime.agents import _agent_summary
 
     persona = _persona()
     answer = _resolver_answer(persona)
@@ -76,7 +76,7 @@ def test_an_agent_with_no_model_of_its_own_publishes_its_profiles_model(two_prof
 def test_positive_control_an_agent_with_its_own_model_publishes_it(two_profiles):
     """One variable changed: the persona names a model, which outranks its profile's, as a turn ranks it."""
 
-    from agent_runtime.persona_templates.rows import _agent_summary
+    from agent_runtime.agents import _agent_summary
 
     persona = _persona(model="own-model-1", provider="own-provider")
     row = _agent_summary(persona)
@@ -88,7 +88,7 @@ def test_positive_control_an_agent_with_its_own_model_publishes_it(two_profiles)
 def test_the_persona_state_patch_carries_the_same_answer(two_profiles):
     """The persona patch is built by the same ``_agent_summary``, so Eternia reads one answer on both."""
 
-    from agent_runtime.state_patches.persona import project_persona_wire_row
+    from agent_runtime.agents import project_persona_wire_row
 
     row = project_persona_wire_row(_persona())
 

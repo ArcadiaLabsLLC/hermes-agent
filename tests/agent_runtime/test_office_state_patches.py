@@ -1031,7 +1031,7 @@ def test_a_delete_gesture_batch_promotes_for_a_lifecycle_declared_client(
     classifier that promotes everything.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     set_delta_patches(True)
     store = PersonaInstanceStore()
@@ -1096,7 +1096,7 @@ def test_an_add_gesture_create_and_reopen_batch_both_promote(
     ``patch_without_target`` and re-hydrates.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     set_delta_patches(True)
     store = PersonaInstanceStore()

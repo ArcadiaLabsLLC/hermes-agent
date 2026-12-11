@@ -446,7 +446,7 @@ def test_a_section_may_publish_two_payload_keys_from_one_probe(
 
 
 def _qa_persona_saved():
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -471,7 +471,7 @@ def _create(workspace_id: str, placement_id: str):
     doors call.
     """
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     outcome = perform_agent_create(
         {
@@ -599,9 +599,9 @@ def test_the_doctor_names_the_repairs_that_clear_an_unplaced_row(isolate_agent_r
     recovery door working as designed" → the first assertion reddens.
     """
 
-    from agent_runtime.agent_create.seat import REFUSED, seat_unseated
+    from agent_runtime.agents import REFUSED, seat_unseated
     from agent_runtime.harness_doctor.census import CENSUS_REMEDIATION
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert "`harness persona seat-unseated`" in CENSUS_REMEDIATION
     assert "actor_archived" in CENSUS_REMEDIATION and "`harness office actor-restore" in CENSUS_REMEDIATION
@@ -729,7 +729,7 @@ def test_a_row_in_no_workspace_is_never_an_unplaced_row(
     reds with the row listed.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     persona = _qa_persona_saved()
     _seed_office("ws_census_canonical")
@@ -1463,7 +1463,7 @@ def test_the_census_names_a_retire_that_left_its_desk_standing(
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.agent_retire import perform_agent_retire
+    from agent_runtime.agents import perform_agent_retire
     from agent_runtime.office import OfficeStore
 
     workspace = "ws_census_retire_incomplete"

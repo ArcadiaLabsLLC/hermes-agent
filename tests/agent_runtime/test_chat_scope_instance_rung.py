@@ -33,7 +33,7 @@ from agent_runtime.chat_session_scope import (
     resolve_chat_session_scope,
     resolve_process_chat_scope,
 )
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_history import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_session_messages,

@@ -21,11 +21,12 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.agent_create import perform_agent_create
+from agent_runtime.agents import perform_agent_create
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
-from agent_runtime.store import AgentStore, WorkspaceStore
+from agent_runtime.store import WorkspaceStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.persona_config_sync import load_raw_config, raw_persona_overrides
 from hermes_cli.config import get_config_path
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team

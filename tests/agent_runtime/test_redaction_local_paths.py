@@ -55,7 +55,7 @@ def test_a_tool_target_is_shortened_once_and_a_generated_tree_path_is_a_label():
     """RT-TOOL-TARGET-DOUBLE-SHORTENED: the operator target and the progress sink no longer
     each cut the path — the transcript read ``……/web-counter`` for ``/ref/examples/web-counter/``."""
     from agent_runtime.profile_runner.operator_redaction import _safe_operator_target
-    from agent_runtime.progress import _safe_progress_payload
+    from agent_runtime.agents import _safe_progress_payload
 
     def shown(path):
         target = _safe_operator_target({"path": path})

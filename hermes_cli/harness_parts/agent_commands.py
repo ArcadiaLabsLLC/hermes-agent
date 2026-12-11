@@ -12,7 +12,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from hermes_cli.profiles import list_profiles
-from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config, persona_skill_sources
+from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.agents import ensure_persisted_personas, persona_skill_sources
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import _list_envelope, _object_envelope, _print_stage42, _sort_rows
@@ -126,7 +127,7 @@ def _agent_definition_row(
     enumerated profile's config merge, not the active root's.
     """
 
-    from agent_runtime.agent_create import accepted_persona_spellings
+    from agent_runtime.agents import accepted_persona_spellings
 
     binding = (bindings or {}).get(persona.id)
     row = {

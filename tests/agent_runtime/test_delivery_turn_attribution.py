@@ -487,7 +487,7 @@ def test_a_stopped_request_with_no_thread_still_names_its_target_to_the_console(
 
     row = {"dispatch_id": "dispatch-2b1a0ea3f539", "state": "cancelled", "target_session_id": "",
            "target_instance_id": "personainst_base"}
-    import agent_runtime.persona_assignments as assignments
+    from agent_runtime.agents import persona_assignments as assignments
 
     patch_where_bound(monkeypatch, assignments, "persona_instance_display_name",
                         lambda handle: "Base" if handle == "personainst_base" else "")

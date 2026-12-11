@@ -48,7 +48,6 @@ scope:
   - terminal_backends/
   - crates/
   - tool/
-  - hermes_read_only_invocation.py
 
 carried:
   - optional-mcps/
@@ -191,7 +190,7 @@ features:
   - id: store
     name: The runtime's stores
     does: >-
-      Reads and writes the runtime's own files on disk: personas, workspaces, realms, runs and
+      Reads and writes the runtime's own files on disk: workspaces, realms, runs and
       the event log, with conflict sidecars, typed outcomes and a read-only open for a store it
       cannot write.
     layer: L1
@@ -227,16 +226,7 @@ features:
           - runtime.agent.*
           - runtime.persona.instance.create
         paths:
-          - agent_runtime/agent_create/
-          - agent_runtime/agent_create_*.py
-          - agent_runtime/agent_profile_create.py
-          - agent_runtime/agent_duplicate.py
-          - agent_runtime/agent_copy_delete.py
-          - agent_runtime/agent_retire.py
-          - agent_runtime/fresh_install_seed.py
-          - agent_runtime/seed_souls/
-          - agent_runtime/bundled_agents/
-          - agent_runtime/persona_seed_defaults.py
+          - agent_runtime/agents/create/
       - id: agents.identity
         name: Who each agent is
         does: >-
@@ -246,27 +236,27 @@ features:
           - runtime.persona.*
           - runtime.admission.*
         paths:
-          - agent_runtime/persona_templates/
-          - agent_runtime/persona_assignments/
-          - agent_runtime/personas.py
-          - agent_runtime/persona_instance_identity.py
-          - agent_runtime/persona_instance_adoption.py
-          - agent_runtime/docs/persona_instance_orphan_prune.md
-          - agent_runtime/docs/persona_instance_retirement_id_reuse.md
-          - agent_runtime/persona_instance_changes.py
-          - agent_runtime/persona_instance_push.py
-          - agent_runtime/persona_lifecycle.py
-          - agent_runtime/persona_runtime.py
+          - agent_runtime/agents/identity/persona_templates/
+          - agent_runtime/agents/identity/persona_assignments/
+          - agent_runtime/agents/identity/personas.py
+          - agent_runtime/agents/identity/persona_instance_identity.py
+          - agent_runtime/agents/identity/persona_instance_adoption.py
+          - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
+          - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
+          - agent_runtime/agents/identity/persona_instance_changes.py
+          - agent_runtime/agents/identity/persona_instance_push.py
+          - agent_runtime/agents/identity/persona_lifecycle.py
+          - agent_runtime/agents/identity/persona_runtime.py
           # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
           # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
-          - agent_runtime/progress.py
-          - agent_runtime/instance_catalog.py
-          - agent_runtime/instance_selection.py
-          - agent_runtime/request_actor.py
-          - agent_runtime/account_name.py
-          - agent_runtime/seat_follow.py
-          - agent_runtime/roster_reach.py
-          - agent_runtime/harness_query/
+          - agent_runtime/agents/identity/progress.py
+          - agent_runtime/agents/identity/instance_catalog.py
+          - agent_runtime/agents/identity/instance_selection.py
+          - agent_runtime/agents/identity/request_actor.py
+          - agent_runtime/agents/identity/account_name.py
+          - agent_runtime/agents/identity/seat_follow.py
+          - agent_runtime/agents/identity/roster_reach.py
+          - agent_runtime/agents/identity/harness_query/
       - id: agents.profiles
         name: Agent profiles
         does: >-
@@ -994,7 +984,7 @@ features:
 
   - id: speech
     name: Speech
-    does: Turns speech into text and text into speech on this device.
+    does: Turns speech into text and text into speech on this device, and prepares a chat turn's spoken reply.
     layer: L2
     home: agent_runtime/speech/
     door: agent_runtime/speech/__init__.py
@@ -1200,7 +1190,8 @@ features:
     name: The harness commands and serve process
     does: >-
       The `hermes harness` commands and the serve process's boot: each command parses its
-      words and calls the runtime, and the serve starts its parts in order.
+      words and calls the runtime, and the serve starts its parts in order. Eternia uses init
+      and checkout update to set up and maintain the agent service.
     layer: L5
     home: hermes_cli/harness_parts/
     door: hermes_cli/harness_parts/__init__.py
@@ -1231,16 +1222,13 @@ features:
     home: hermes_cli/fork_install/
     door: hermes_cli/fork_install/__init__.py
     truth: machine
-    extraction: RT-PKG-THE-FORKS-INSTALL-AND-UPDATE-CODE-LIVES-BEHIND-ONE-DOOR
+    extraction: RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR
     paths:
       - hermes_cli/fork_install/
       - hermes_cli/_namespace_bootstrap.py
-      - hermes_cli/config_switches.py
-      - hermes_cli/main_plugin_cli.py
-      - hermes_cli/plugins_declared_cli.py
-      - hermes_cli/plugins_manifest_cli_commands.py
-      - hermes_read_only_invocation.py
-    rows: []
+    rows:
+      - RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG
+      - RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN
 
   - id: test-quality
     name: Test-quality settings

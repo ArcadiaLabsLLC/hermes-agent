@@ -14,12 +14,12 @@ from agent_runtime.upstream_doors import session_store
 from agent_runtime.conversations.in_process_peer import start_in_process_worker
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.operator_turn_policy import OperatorTurn
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.runtime_registry import (
     initialize_persona_chat_runtime_registry,
     reset_persona_chat_runtime_registry,
 )
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.held_model_turn import HeldModel, OWNER, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import WORKSPACE, _call, placed_agent, qa_persona

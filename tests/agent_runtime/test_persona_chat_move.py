@@ -26,11 +26,8 @@ from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.mission_chat_outcome import ChatErrorKind
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    resolve_default_chat_session_id_for_instance,
-)
-from agent_runtime.persona_assignments.chat_moves import load_chat_moves
+from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+from agent_runtime.agents import load_chat_moves
 from agent_runtime.persona_chat_continuity import persona_chat_root_lease
 from agent_runtime.persona_chat_durability import (
     default_persona_session_db,
@@ -53,7 +50,7 @@ def _rpc(method: str, params: dict, rid: str = "r") -> dict:
 
 def _save_persona(persona_id: str, name: str) -> None:
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     AgentStore().save(
         AgentPersona(id=persona_id, display_name=name, role=persona_id, model=None,

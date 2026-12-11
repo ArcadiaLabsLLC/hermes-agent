@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.persona_lifecycle import DISABLED_ROLE_TOKENS
+from agent_runtime.agents import DISABLED_ROLE_TOKENS
 
 _ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "profile_roots" / "live-2026-10"
 _PROFILES = ("base", "neko", "launcher-qa", "gpt-launcher")
@@ -70,7 +70,7 @@ def test_a_live_shape_profile_root_loads_through_the_producer(profile, monkeypat
     from agent_runtime.store import config_entry_declares_persona
     from agent_runtime.agents import declared_lane_toolsets
     from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     _install_root(monkeypatch, profile)
     expected = set(json.loads((_ROOT / profile / "expected_issues.json").read_text(encoding="utf-8")))

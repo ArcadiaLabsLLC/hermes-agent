@@ -222,8 +222,8 @@ def test_a_console_turn_with_the_stock_plugin_installed_draws_one_suggestion(hea
     the Console producer's one request is the turn's only suggestion. Positive control: the same
     turn on ``desktop`` draws the stand-in's. Mutations: ``tool`` added to the stand-in's
     allowlist (``_STOCK_UI_PLATFORMS``) -> two producers, red; ``PERSONA_CHAT_SCRATCH_SOURCE`` set
-    to ``desktop`` (``agent_runtime/persona_runtime.py``) -> two producers, red."""
-    from agent_runtime.persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE
+    to ``desktop`` (``agent_runtime/agents/identity/persona_runtime.py``) -> two producers, red."""
+    from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE
 
     home, requests = head
     ledger = home / "standin-drawn.jsonl"

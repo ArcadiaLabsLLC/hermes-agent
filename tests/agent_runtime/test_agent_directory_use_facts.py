@@ -18,7 +18,7 @@ from agent_runtime.discussions.room_definition import RoomSpec
 from agent_runtime.discussions.run_store import RunStore
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.mission_chat_turns import mission_chat_turn_record, persist_mission_chat_turn
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.test_native_discussion_room import spec
 from tests.agent_runtime.test_discussion_runtime import command, engine, settled, wait_until
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA

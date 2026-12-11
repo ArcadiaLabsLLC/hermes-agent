@@ -19,23 +19,24 @@ from agent_runtime.store import CachedEventLog
 from agent_runtime.store import effective_config_summary, store_counts_status
 from agent_runtime.operator_channels import operator_channel_summary
 from agent_runtime.operator_channels.listing import operator_channel_rows
-from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.persona_assignments.roster import persona_instance_rows
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import persona_instance_rows
 from agent_runtime.persona_chat_history.chat_list import chat_list_rows
 from agent_runtime.persona_chat_history import (
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     persona_chat_frame_history,
     persona_chat_trace_summary,
 )
-from agent_runtime.persona_instance_identity import identity_aliases_for_rows
-from agent_runtime.persona_lifecycle import is_runtime_persona
+from agent_runtime.agents import identity_aliases_for_rows
+from agent_runtime.agents import is_runtime_persona
 from agent_runtime.parity import events_position
 from agent_runtime.projection_accountant import ProjectionAccountant
 from agent_runtime.prompt_observability import _SkillObservabilityResolver
 from agent_runtime.running_work import build_running_work
-from agent_runtime.persona_templates import rows as template_rows
-from agent_runtime.persona_templates.listing import instance_agent_rows, persona_readiness, persona_template_rows
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.agents import rows as template_rows
+from agent_runtime.agents import instance_agent_rows, persona_readiness, persona_template_rows
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.workspace_lists import realm_list, workspace_list
 
 from agent_runtime.snapshot.context import SnapshotSummary, _SNAPSHOT_BUILD_CONTEXT
@@ -191,7 +192,7 @@ class SnapshotFrameBuild:
         # gates went with the config block.
         self.instance_store = PersonaInstanceStore(event_log=self.event_log)
         # RT-RELAY-TO-ROSTER-AGENT-WITHOUT-PROFILE: an instance whose profile is gone is not offered.
-        from ..roster_reach import offered
+        from agent_runtime.agents import offered
 
         # The orphan warnings still classify every stored record, hidden ones too
         # (RT-SNAPSHOT-ORPHAN-WARNING-TEST-RED-ON-MAIN): a hidden orphan stays flagged

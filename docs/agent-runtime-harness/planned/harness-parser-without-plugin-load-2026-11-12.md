@@ -42,7 +42,7 @@ once, on purpose, just before a harness command runs.
 
 ## What the transient load does today
 
-`hermes_cli/plugins_declared_cli.py::_materialize_declared_cli_command` runs `manager._load_plugin(manifest)`,
+`hermes_cli/fork_install/plugins_declared_cli.py::_materialize_declared_cli_command` runs `manager._load_plugin(manifest)`,
 calls the registered `setup_fn`, then `manager.unload(key)`. The unload disposes what `ctx` registered
 (hooks, middleware, tools, prompt sections, the provider-access object, the CLI commands). It does NOT undo
 what `plugins/eternia-harness/__init__.py::register` did outside `ctx`:
@@ -61,7 +61,7 @@ mistyped verb included — and a verb may be leaning on any row of it without sa
 ## Design
 
 - **S1 — the manifest names the parser.** A `cli_commands:` row may carry `setup: "<module>:<function>"`
-  (`hermes_cli/plugins_manifest_cli_commands.py::cli_command_entry`, fork-owned; a bad value skips the row
+  (`hermes_cli/fork_install/plugins_manifest_cli_commands.py::cli_command_entry`, fork-owned; a bad value skips the row
   as a bad name does). `_declared_descriptors` then builds a stub that imports that one function and calls it
   on the parser: no `_load_plugin`, no `register(ctx)`, no unload. A row without `setup:` keeps today's
   transient load. `plugins/eternia-harness/plugin.yaml` names a new importable

@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.agent_retire import perform_agent_retire
+from agent_runtime.agents import perform_agent_retire
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -35,7 +35,7 @@ WORKSPACE = "ws_agent_retire_test"
 @pytest.fixture
 def qa_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -63,7 +63,7 @@ def seeded_workspace():
 def _place(placement_id: str = "qa_retire_1_agent_2", persona_id: str = "qa") -> dict:
     """A REAL placement through the real create door. Returns its ack."""
 
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
 
     outcome = perform_agent_place(
         {
@@ -311,7 +311,7 @@ def test_an_old_hidden_copy_retires_like_any_instance(qa_persona):
     an old one retires like any instance, and the archive keeps it retired."""
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     canonical = mint_hidden_copy(store=PersonaInstanceStore(), persona=qa_persona)
 
@@ -337,7 +337,8 @@ def test_the_error_codes_equal_serve_rpcs(qa_persona):
     copies from disagreeing.
     """
 
-    from agent_runtime import agent_retire, serve_rpc
+    from agent_runtime import serve_rpc
+    from agent_runtime.agents import agent_retire
 
     assert agent_retire.ERR_INVALID_PARAMS == serve_rpc.ERR_INVALID_PARAMS
     assert agent_retire.ERR_NOT_FOUND == serve_rpc.ERR_NOT_FOUND
@@ -877,7 +878,7 @@ def test_the_receipt_is_not_read_as_a_retirement_tombstone(
     this one reds on the id set.
     """
 
-    from agent_runtime.persona_assignments import retired_persona_instance_ids
+    from agent_runtime.agents import retired_persona_instance_ids
 
     placed = _place(placement_id="qa_receipt_tombstone_agent_2")
     instance_id = placed["persona_instance_id"]
@@ -907,8 +908,8 @@ def test_the_conflict_vocabulary_is_the_stores_own_raise_sites():
     import inspect
     import textwrap
 
-    from agent_runtime.agent_retire import CONFLICT_REASONS
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import CONFLICT_REASONS
+    from agent_runtime.agents import PersonaInstanceStore
 
     tree = ast.parse(textwrap.dedent(inspect.getsource(PersonaInstanceStore.retire)))
     raised = {
@@ -937,11 +938,8 @@ def test_every_conflict_reason_reaches_the_caller_as_4090_and_its_own_word(
     refusal as ``unknown``.
     """
 
-    from agent_runtime.agent_retire import ERR_CONFLICT
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceRetireError,
-        PersonaInstanceStore,
-    )
+    from agent_runtime.agents import ERR_CONFLICT
+    from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     placed = _place(placement_id=f"qa_conflict_{reason}_agent_3")
     instance_id = placed["persona_instance_id"]
@@ -971,11 +969,8 @@ def test_a_store_code_nobody_listed_is_not_silently_a_conflict(
     unlisted one answers the generic handler failure with its word intact.
     """
 
-    from agent_runtime.agent_retire import CONFLICT_REASONS, ERR_HANDLER_FAILED
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceRetireError,
-        PersonaInstanceStore,
-    )
+    from agent_runtime.agents import CONFLICT_REASONS, ERR_HANDLER_FAILED
+    from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     assert "guard_nobody_listed" not in CONFLICT_REASONS
     placed = _place(placement_id="qa_conflict_unlisted_agent_3")

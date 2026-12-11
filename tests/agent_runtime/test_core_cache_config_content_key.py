@@ -229,9 +229,9 @@ class _CountedStoreReads:
         self.calls: list[str] = []
         from agent_runtime.store import events as events_mod
         from agent_runtime import snapshot as snapshot_mod
-        from agent_runtime import store as store_mod
+        from agent_runtime.agents import AgentStore
 
-        real_list_all = store_mod.AgentStore.list_all
+        real_list_all = AgentStore.list_all
         real_tail = events_mod.CachedEventLog.tail
 
         def counted_list_all(inner_self, *args, **kwargs):
@@ -242,10 +242,10 @@ class _CountedStoreReads:
             self.calls.append("event_log.tail")
             return real_tail(inner_self, *args, **kwargs)
 
-        monkeypatch.setattr(store_mod.AgentStore, "list_all", counted_list_all)
+        monkeypatch.setattr(AgentStore, "list_all", counted_list_all)
         monkeypatch.setattr(events_mod.CachedEventLog, "tail", counted_tail)
-        monkeypatch.setattr(snapshot_mod.details, "AgentStore", store_mod.AgentStore)
-        monkeypatch.setattr(snapshot_mod.sections, "AgentStore", store_mod.AgentStore)
+        monkeypatch.setattr(snapshot_mod.details, "AgentStore", AgentStore)
+        monkeypatch.setattr(snapshot_mod.sections, "AgentStore", AgentStore)
 
 
 # --------------------------------------------------------------------------- #

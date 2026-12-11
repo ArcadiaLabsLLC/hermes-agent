@@ -32,7 +32,7 @@ def heads(tmp_path, monkeypatch):
 
     from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     root = tmp_path / ".hermes"
     base, alice = root / "profiles" / "base", root / "profiles" / "alice"
@@ -59,7 +59,7 @@ def heads(tmp_path, monkeypatch):
 
 
 def _stamp(kind: str, home: Path):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     instance = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=BOUND_ROOT)

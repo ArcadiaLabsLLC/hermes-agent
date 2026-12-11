@@ -13,19 +13,8 @@ from agent_runtime.chat_session_scope import is_canonical_session_persistence
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 # Patched by the open-chat tests' config seam; the open itself no longer reads the roster.
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.persona_assignments import (
-    AgentNotPlacedError,
-    PersonaInstanceStore,
-    RetiredPersonaInstanceError,
-    canonical_persona_instance_id,
-    chat_session_owner_instance_id,
-    normalize_persona_or_template_id as _normalize_cli_persona_or_template_id,
-    persona_instance_id_for,
-    personas_equal,
-    placed_instance_for,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import AgentNotPlacedError, PersonaInstanceStore, RetiredPersonaInstanceError, canonical_persona_instance_id, chat_session_owner_instance_id, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id, persona_instance_id_for, personas_equal, placed_instance_for
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,
@@ -76,7 +65,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
         # and the method lane pins the key closed); a seat is ``runtime.agent.place``'s, or its
         # argv twin ``persona instance create --add-instance``. Refused before any write.
         # MUTATION: drop this refusal and test_open_chat_add_instance_is_refused_naming_the_place reddens.
-        from agent_runtime.agent_create.outcome import placing_door_moved
+        from agent_runtime.agents import placing_door_moved
 
         refusal = {**placing_door_moved("add_instance"),
                    "next_expected": "place the agent with `harness persona instance create --add-instance "
@@ -405,7 +394,7 @@ def _place_for_bare_open(args, persona_id: str) -> str | int:
     placement announces ``persona_instance.created``). A refused placement answers ``agent_not_placed``
     and returns the exit code."""
 
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
 
     placed, refusal = reuse_or_place(persona_id)
     if refusal is None:
@@ -462,8 +451,8 @@ def _unplaced_hidden_copy_persona(instance_id: str, persona_id: str) -> str | No
 def _an_agent_this_runtime_has(persona_id: str) -> bool:
     """Whether the persisted roster holds ``persona_id``; an unreadable roster answers yes (the open decides)."""
 
-    from agent_runtime.agent_create.outcome import PersonaRosterUnavailable
-    from agent_runtime.agent_create.request import persona_roster
+    from agent_runtime.agents import PersonaRosterUnavailable
+    from agent_runtime.agents import persona_roster
 
     try:
         roster = persona_roster()
@@ -614,7 +603,7 @@ def _new_chat_target(args, persona_id: str) -> tuple[str | None, str, int | None
         # names only the agent runs the one "reuse idle, else place in the Default workspace" rule,
         # never the hidden copy ``personainst_<persona>``.
         # MUTATION: answer persona_instance_id_for here and test_an_operator_open_of_an_unplaced_agent_places_it reddens.
-        from agent_runtime.agent_create.staff import reuse_or_place
+        from agent_runtime.agents import reuse_or_place
         from agent_runtime.persona_chat_mints import _validated_key
 
         # The mint's own key check, asked BEFORE anything is placed, so a refused open leaves no

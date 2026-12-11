@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from agent.prompt_caching import apply_anthropic_cache_control
 from agent.system_prompt import build_system_prompt_parts
-from agent_runtime.persona_runtime import _mission_chat_surface_message
+from agent_runtime.agents import _mission_chat_surface_message
 from tests.agent_runtime.test_mission_chat_turn_context import _Persona, _slot_build, _slot_instance, _slot_workspace
 
 BACKEND_AGENTS = "# Backend rules\n\n" + "Run the Django checks before landing.\n" * 400

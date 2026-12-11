@@ -474,7 +474,7 @@ def _seed_persona(install: _Install) -> None:
 #: fact 1 is that a transcript read INSIDE the serve process has no precedent.
 _SEED_THREAD_SOURCE = """
 import json, secrets
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import (
     default_persona_session_db, ensure_persona_chat_session,
 )
@@ -496,7 +496,7 @@ print(json.dumps({"handle": handle, "session_id": session_id}))
 #: (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), so the roster lists what is placed:
 #: a runtime-global placement, in reach from every scope.
 _PLACE_SOURCE = """
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 
 PersonaInstanceStore().add_instance(persona_id="dev", placement_id="dev_agent_1")
 """

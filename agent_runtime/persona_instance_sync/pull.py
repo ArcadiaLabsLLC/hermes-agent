@@ -567,7 +567,7 @@ def apply_persona_instance_pull(
     agent reaches the same live consumers as one that takes one away.
     """
 
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     summary = PersonaInstancePullSummary()
     remote, source = read_remote_persona_instances(subtree)

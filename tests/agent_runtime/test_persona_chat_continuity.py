@@ -13,7 +13,7 @@ from agent_runtime.mission_chat_turns import (
     transition_mission_chat_turn,
 )
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity import (
     CLARIFY_TICKET_TTL_SECONDS,
     PersonaChatBusyError,
@@ -1217,7 +1217,7 @@ def test_mint_refuses_a_retired_target_before_its_first_durable_write(
     The refusal is decidable from the store before any of it, so it is."""
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import RetiredPersonaInstanceError
+    from agent_runtime.agents import RetiredPersonaInstanceError
     from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
 
     db = SessionDB(tmp_path / "state.db")
@@ -1293,7 +1293,7 @@ def test_a_flaky_tombstone_probe_cannot_escape_the_mint_lane_untyped(
 
     import logging
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
 
     db = SessionDB(tmp_path / "state.db")
     store = PersonaInstanceStore()
@@ -1339,7 +1339,7 @@ def test_a_retire_that_lands_mid_mint_still_leaves_no_titled_thread(
     ordering rather than the symptom: a bind moved back to the end of the lane
     fails here."""
 
-    from agent_runtime.persona_assignments import RetiredPersonaInstanceError
+    from agent_runtime.agents import RetiredPersonaInstanceError
     from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
 
     class _RetiringMidLaneStore(PersonaInstanceStore):
@@ -1425,7 +1425,7 @@ def test_the_mint_refusal_names_its_target_the_way_every_other_refusal_does(
     history it points at) is keyed off; it cannot depend on which guard won.
     """
 
-    from agent_runtime.persona_assignments import RetiredPersonaInstanceError
+    from agent_runtime.agents import RetiredPersonaInstanceError
 
     db = SessionDB(tmp_path / "state.db")
     store = PersonaInstanceStore()
@@ -1473,9 +1473,7 @@ def test_a_transcript_write_that_fails_retracts_the_bind_it_was_ordered_behind(
 
     import sqlite3
 
-    from agent_runtime.persona_assignments import (
-        resolve_default_chat_session_id_for_instance,
-    )
+    from agent_runtime.agents import resolve_default_chat_session_id_for_instance
     from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
 
     bound: list[str] = []
@@ -1648,7 +1646,7 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
     else's. The retraction fires only while the live pointer still names OUR
     root."""
 
-    from agent_runtime.persona_assignments import persona_chat_session_id_for
+    from agent_runtime.agents import persona_chat_session_id_for
     from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
     from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
 
@@ -1732,7 +1730,7 @@ def test_a_retracted_fresh_mint_does_not_leave_a_chat_mode_with_no_chat(
 
     import sqlite3
 
-    from agent_runtime.persona_assignments import persona_instance_summary
+    from agent_runtime.agents import persona_instance_summary
     from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
 
     class _RefusingDB(SessionDB):

@@ -44,7 +44,7 @@ def _imported(modules: list[str], probe: list[str], tmp_path: Path) -> dict[str,
 
 def test_receipt_readers_do_not_import_httpx(tmp_path):
     seen = _imported(
-        ["agent_runtime.observability.stream_gap_receipt", "agent_runtime.progress", "agent_runtime.persona_chat_history"],
+        ["agent_runtime.observability.stream_gap_receipt", "agent_runtime.agents.identity.progress", "agent_runtime.persona_chat_history"],
         ["httpx", "agent_runtime.observability.stream_gap_receipt"],
         tmp_path,
     )

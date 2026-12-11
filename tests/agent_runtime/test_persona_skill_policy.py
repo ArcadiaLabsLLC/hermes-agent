@@ -8,7 +8,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.personas import validate_toolsets
+from agent_runtime.agents import validate_toolsets
 from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from hermes_cli.harness_parts import agent_commands
@@ -835,7 +835,7 @@ def skills_create_fixture(tmp_path, monkeypatch):
 
 
 def _create_with_skills(*skills: str, placement: str, key: str):
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     return perform_agent_create(
         {
@@ -881,7 +881,7 @@ def test_agent_create_installs_and_verifies_canonical_skill(skills_create_fixtur
     assert harness_skill_hash_mismatches([skill]) == []
     assert outcome.result["skills"]["assigned"] == [skill]
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get(
         outcome.result["persona_instance_id"]
@@ -993,7 +993,7 @@ def test_a_copy_that_never_lands_is_a_divergence_and_not_a_clean_bill(
     assert data["phase"] == "skills"
     # Not rolled back, and the agent it refused for is standing.
     assert data["rolled_back"] is False
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get("personainst_qa_copyfault_agent_2").skill_overrides is None
 
@@ -1063,7 +1063,7 @@ def test_an_install_that_REPORTS_success_is_still_re_read_before_it_is_trusted(
     assert outcome.refusal.data["phase"] == "skills"
     assert outcome.refusal.data["rolled_back"] is False
     # The agent it refused for is standing, and was handed nothing.
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get("personainst_qa_lying_agent_2").skill_overrides is None
 
@@ -1080,7 +1080,7 @@ def test_the_verb_writes_the_INSTANCE_tier_and_never_the_persona_template(
     calls ``PersonaInstanceStore.update_profile`` and nothing else.
     """
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     before = list(AgentStore().get("qa").skills or [])
     outcome = _create_with_skills(
@@ -1089,7 +1089,7 @@ def test_the_verb_writes_the_INSTANCE_tier_and_never_the_persona_template(
 
     assert outcome.refusal is None
     assert list(AgentStore().get("qa").skills or []) == before
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get("personainst_qa_tier_agent_2").skill_overrides == [
         "harness-qa-verdict"

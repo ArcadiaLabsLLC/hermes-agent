@@ -62,7 +62,7 @@ def _root_busy(root: str) -> bool:
 
 
 def _instances() -> list[Any]:
-    from ..persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
 
     return [i for i in PersonaInstanceStore().list_all()

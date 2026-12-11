@@ -80,8 +80,8 @@ def roster_home(tmp_path, monkeypatch):
     whose readiness loads a credential pool)."""
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import AgentStore
 
     home = tmp_path / "hermes-home"
     for profile in ("alpha", "beta"):

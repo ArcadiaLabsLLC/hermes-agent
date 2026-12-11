@@ -14,7 +14,7 @@ from .. import chat_heads, chat_session_scope
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import PersonaInstance
 from ..projection_accountant import ProjectionAccountant
-from ..persona_assignments import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .history_rows import (
     _get_session_row,
@@ -463,7 +463,7 @@ class HistorySummary:
         (``chat_session_held_by``). Asked only after the live indexes missed, against the build's
         :class:`chat_heads.RetiredHolders` (one listing, one tombstone decode per holder)."""
 
-        from ..persona_assignments.chat_moves import chat_session_held_by
+        from agent_runtime.agents import chat_session_held_by
 
         holder = persisted_instance_id or chat_session_held_by(session_id)
         if not holder or holder in self.instances_by_id:

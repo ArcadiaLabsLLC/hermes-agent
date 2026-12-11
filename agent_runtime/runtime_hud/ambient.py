@@ -113,7 +113,7 @@ def situational_hud_for_instance(
         # Deferred imports keep module load order robust (context_builder, the
         # stores, and daemon all pull sizeable graphs).
         from .. import workspace_scope
-        from ..persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
         from ..store import RealmStore, WorkspaceStore
 
         # The FULL roster stays available for identity (steering) resolution; the
@@ -124,7 +124,7 @@ def situational_hud_for_instance(
         # surviving canonical row shadowed behind any in-scope placement. So a
         # placement in another workspace is never offered here, and an unplaced
         # persona no longer advertises its canonical row onto every level.
-        from ..roster_reach import offered  # RT-RELAY-TO-ROSTER-AGENT-WITHOUT-PROFILE
+        from agent_runtime.agents import offered  # RT-RELAY-TO-ROSTER-AGENT-WITHOUT-PROFILE
 
         identity_roster = offered(PersonaInstanceStore().list_all())
 

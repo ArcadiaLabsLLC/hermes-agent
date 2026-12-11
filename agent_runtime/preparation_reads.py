@@ -47,7 +47,7 @@ class InstanceReadEpoch:
         # PersonaInstance's scalar/date/enum fields are immutable. Copy each
         # row once and recursively copy only its mutable containers; generic
         # deepcopy traverses every scalar through reconstruction machinery.
-        from agent_runtime.persona_assignments.scan import PersonaInstanceScan
+        from agent_runtime.agents import PersonaInstanceScan
         instances = []
         names = tuple(field.name for field in fields(scan.instances[0])) if scan.instances else ()
         for row in scan.instances:

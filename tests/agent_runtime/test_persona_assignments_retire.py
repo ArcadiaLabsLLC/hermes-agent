@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from agent_runtime.snapshot import build_snapshot
 from hermes_cli.harness_parts.persona import (
@@ -166,7 +166,7 @@ def test_retired_placement_cannot_be_resurrected_from_its_saved_chat(
     isolate_agent_runtime_root,
 ):
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import RetiredPersonaInstanceError
+    from agent_runtime.agents import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
     instance = _placement_instance(placement_id="dev_agent_2")
@@ -265,7 +265,7 @@ def test_assert_bindable_answers_the_binds_refusals_without_writing(
     error, same canonical target id — asserted without touching the store."""
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import RetiredPersonaInstanceError
+    from agent_runtime.agents import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
     live = _placement_instance(placement_id="dev_agent_2")
@@ -373,7 +373,7 @@ def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root
     """The canonical guard left with the mint (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): an old
     hidden copy retires like any instance, and the archive refuses a later bind onto its id."""
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import RetiredPersonaInstanceError
+    from agent_runtime.agents import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
     canonical = mint_hidden_copy(store=store, persona=_persona("dev"))
@@ -385,7 +385,7 @@ def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root
 
 def test_retire_refuses_active_run_binding(isolate_agent_runtime_root):
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import PersonaInstanceRetireError
+    from agent_runtime.agents import PersonaInstanceRetireError
 
     store = PersonaInstanceStore()
     instance = _placement_instance()
@@ -401,7 +401,7 @@ def test_retire_refuses_active_run_binding(isolate_agent_runtime_root):
 
 
 def test_retire_refuses_missing_instance(isolate_agent_runtime_root):
-    from agent_runtime.persona_assignments import PersonaInstanceRetireError
+    from agent_runtime.agents import PersonaInstanceRetireError
 
     with pytest.raises(PersonaInstanceRetireError) as excinfo:
         PersonaInstanceStore().retire("personainst_does_not_exist")
@@ -508,7 +508,7 @@ def _chat_pointer_writers() -> dict[str, set[str]]:
 
     import ast
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
 
     pointers = {"default_chat_session_id", "session_id"}
     # The package's modules, each parsed on its own (the file became a package).
@@ -580,7 +580,7 @@ def test_the_two_unbind_paths_are_told_apart_by_what_they_emit():
 
     import inspect
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     clear = inspect.getsource(PersonaInstanceStore.clear_chat_session_binding)
     retract = inspect.getsource(PersonaInstanceStore.rollback_chat_root_bind)

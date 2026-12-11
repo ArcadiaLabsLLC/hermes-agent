@@ -35,7 +35,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
     profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
-    from agent_runtime.instance_catalog import prepare_instance_catalog, InstanceCatalogUnavailable
+    from agent_runtime.agents import prepare_instance_catalog, InstanceCatalogUnavailable
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
 
     if params:
@@ -63,7 +63,7 @@ def _runtime_agent_idle_instances(rid: Any, params: dict, context: RpcContext | 
     ``RT-ETERNIA-ASKS-THE-RUNTIME-WHICH-IDLE-INSTANCE-A-NEW-CHAT-REUSES``, review
     w1118a.53 D8). Busy and order are decided there and nowhere here.
     """
-    from agent_runtime.agent_create.staff import idle_instances
+    from agent_runtime.agents import idle_instances
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
 
     persona_id, workspace_id = params.get("persona_id"), params.get("workspace_id")
@@ -88,7 +88,7 @@ def _runtime_agent_idle_instances(rid: Any, params: dict, context: RpcContext | 
 
 def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     """The bound discussion service's seated instances; ``None`` when this process holds none."""
-    from agent_runtime.agent_create.staff import running_group_chat_seats
+    from agent_runtime.agents import running_group_chat_seats
 
     return running_group_chat_seats(install_id)
 
@@ -104,7 +104,7 @@ def _runtime_agent_duplicate(rid: Any, params: dict, context: RpcContext | None 
     (never a suffixed name), ``persona_not_found``, ``instance_not_of_agent``,
     ``canonical_instance_stays``.
     """
-    from agent_runtime.agent_duplicate import AgentDuplicateRefused, duplicate_agent
+    from agent_runtime.agents import AgentDuplicateRefused, duplicate_agent
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
@@ -139,8 +139,8 @@ def _runtime_agent_delete(rid: Any, params: dict, context: RpcContext | None = N
     ``agent_selection`` / ``workspace_roster`` / ``realm_desk``), ``instance_active``,
     ``instances_unreadable`` (conflict). A refusal writes nothing.
     """
-    from agent_runtime.agent_copy_delete import AgentDeleteRefused, delete_agent_copy
-    from agent_runtime.request_actor import request_actor
+    from agent_runtime.agents import AgentDeleteRefused, delete_agent_copy
+    from agent_runtime.agents import request_actor
     from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     persona_id, correlation_id = params.get("persona_id"), params.get("correlation_id")
@@ -159,8 +159,8 @@ def _runtime_agent_delete(rid: Any, params: dict, context: RpcContext | None = N
 @method("runtime.agent.templates", tier=TIER_CONSOLE)
 def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The same persisted persona catalog that validates agent.create."""
-    from agent_runtime.agent_create.request import persona_roster, honest_default_display_name
-    from agent_runtime.agent_create.outcome import PersonaRosterUnavailable
+    from agent_runtime.agents import persona_roster, honest_default_display_name
+    from agent_runtime.agents import PersonaRosterUnavailable
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
 
     if params:
@@ -264,7 +264,7 @@ def _runtime_agent_create(
     escape.
     """
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     # ``context.caller`` travels INTO the service (Stage A6): the front-door
     # gate above has already refused a caller without the console tier, and the
@@ -293,7 +293,7 @@ def _runtime_agent_place(
     A translation shim over ``agent_create.perform_agent_place``.
     """
 
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
 
     outcome = perform_agent_place(
         params, caller=context.caller if context is not None else None
@@ -424,7 +424,7 @@ def _runtime_agent_retire(
     changes incompatibly.
     """
 
-    from agent_runtime.agent_retire import perform_agent_retire
+    from agent_runtime.agents import perform_agent_retire
 
     # Stage A6's backstop, exactly as ``_runtime_agent_create`` threads it.
     outcome = perform_agent_retire(

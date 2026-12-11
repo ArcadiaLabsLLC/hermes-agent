@@ -55,7 +55,7 @@ from agent_runtime.mission_chat_phases import (
     safe_turn_phases,
 )
 from agent_runtime.mission_chat_turns import TURN_PROFILE_TIMING_KEY
-from agent_runtime.persona_runtime import _chat_trace_sink
+from agent_runtime.agents import _chat_trace_sink
 from agent_runtime.profile_runner import AgentRunRequest, _profile_status_callback
 from agent_runtime.observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
 

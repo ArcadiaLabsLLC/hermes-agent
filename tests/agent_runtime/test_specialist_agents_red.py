@@ -9,7 +9,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from agent_runtime.store import AgentRuntimeConfig, persona_records_from_config
 from agent_runtime.install_roots import MachineRoots
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.personas import blocked_tool_names
+from agent_runtime.agents import blocked_tool_names
 from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime import repo_context
@@ -68,7 +68,7 @@ def test_specialist_agents_snapshot_is_collection_based_redaction_safe_and_repo_
     # profile_readiness_for_visibility seam (one compute per agent per build),
     # so stub that rather than the raw profile_readiness_for_persona.
     monkeypatch.setattr(
-        "agent_runtime.persona_templates.rows.profile_readiness_for_visibility",
+        "agent_runtime.agents.identity.persona_templates.rows.profile_readiness_for_visibility",
         lambda persona: {
             "readiness": "ready",
             "summary": "ready",
@@ -81,7 +81,7 @@ def test_specialist_agents_snapshot_is_collection_based_redaction_safe_and_repo_
     # typed specialist personas into this test's isolated store to exercise the snapshot
     # specialist projection (repo scoping, display names). They remain resolvable via the
     # dormant catalog in production but are not seeded/shown by default.
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     for _persona in persona_records_from_config():
         AgentStore().save(_persona)

@@ -57,7 +57,7 @@ def _census_instance_key(raw_id: Any, *, persona_id: Any = None) -> str:
     is out of the join by construction rather than by omission.
     """
 
-    from ..persona_assignments import canonical_persona_instance_id
+    from agent_runtime.agents import canonical_persona_instance_id
 
     raw = str(raw_id or "").strip()
     if not raw:
@@ -427,7 +427,7 @@ def _census_world() -> _CensusWorld | dict[str, Any]:
     # keyed on ``persona_instance_id`` through :func:`_census_instance_key`,
     # which is that same borrow-the-authority rule applied to the other id.
     from agent_runtime.office import OfficeStore
-    from ..persona_assignments import PersonaInstanceStore, retired_persona_instance_ids
+    from agent_runtime.agents import PersonaInstanceStore, retired_persona_instance_ids
 
     unreadable: list[str] = []
     try:

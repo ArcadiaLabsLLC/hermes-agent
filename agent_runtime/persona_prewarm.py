@@ -145,7 +145,7 @@ the rest on first message". The verb is now the readiness DEMAND
 (``readiness_demand.mark_readied``): Eternia sends it for the agent a person
 selects or opens, never for every agent of a frame, and a chat turn's first
 accepted message sends it for its agent. The first ask also publishes the
-agent's readied row (``state_patches.persona.emit_persona_readied``) once the
+agent's readied row (``agents.identity.persona_patch.emit_persona_readied``) once the
 warm is done. Row RT-FU-PERSONA-PREWARM-PAYS-SECONDS-FOR-EVERY-AGENT-TYPE.
 
 The worker is a daemon: a serve process shutting down must not wait on a cache
@@ -225,7 +225,7 @@ class PersonaPrewarmRefusal:
 class PersonaPrewarmOutcome:
     """Exactly one of ``result`` / ``refusal`` is set.
 
-    Mirrors :class:`agent_runtime.agent_create.AgentCreateOutcome` so the RPC
+    Mirrors :class:`agent_runtime.agents.create.agent_create.AgentCreateOutcome` so the RPC
     shim over this service is the same three lines the create's shim is.
     """
 
@@ -406,7 +406,7 @@ def _drain() -> None:
 
 
 def _publish_readied(persona: Any) -> None:
-    """Send the agent's first readied row to every subscriber (``state_patches.persona``).
+    """Send the agent's first readied row to every subscriber (``agents.identity.persona_patch``).
 
     Best effort, like the warm: a row that did not go out leaves the agent "not
     checked yet" until the next full core, which walks it (it is in the readied
@@ -415,7 +415,7 @@ def _publish_readied(persona: Any) -> None:
 
     try:
         from agent_runtime.store import EventLog
-        from .state_patches.persona import emit_persona_readied
+        from agent_runtime.agents import emit_persona_readied
 
         emit_persona_readied(EventLog(), persona)
     except Exception:
@@ -478,15 +478,7 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
     # module out of that dependency AND avoids minting a third spelling of
     # ``-32602``; the drift fence in ``test_agent_create_service.py`` still holds
     # the one copy to serve_rpc's.
-    from .agent_create import (
-        ERR_INVALID_PARAMS,
-        PERSONA_NOT_FOUND_REASON,
-        PERSONA_ROSTER_UNAVAILABLE_REASON,
-        PersonaRosterUnavailable,
-        persona_not_found_message,
-        persona_roster_unavailable_message,
-        resolve_persona,
-    )
+    from agent_runtime.agents import ERR_INVALID_PARAMS, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_not_found_message, persona_roster_unavailable_message, resolve_persona
 
     raw = params.get("persona_id")
     persona_id = raw.strip() if isinstance(raw, str) else ""

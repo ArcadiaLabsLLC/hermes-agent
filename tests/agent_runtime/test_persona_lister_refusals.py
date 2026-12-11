@@ -25,10 +25,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, WorkspaceDeleteBlocked
-from agent_runtime.persona_assignments import (
-    PERSONA_ROWS_UNREADABLE,
-    PersonaInstanceStore,
-)
+from agent_runtime.agents import PERSONA_ROWS_UNREADABLE, PersonaInstanceStore
 
 
 # --- fixtures ------------------------------------------------------------

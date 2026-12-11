@@ -117,7 +117,7 @@ _TOOLISH = re.compile(r"`([a-z][a-z0-9_]{2,})`")
 
 
 def _declared_members() -> list[str]:
-    from agent_runtime.personas import HARNESS_LANE_DEFAULT_TOOLSETS
+    from agent_runtime.agents import HARNESS_LANE_DEFAULT_TOOLSETS
     from agent_runtime.chat_tools import expand_toolset_names
 
     return list(expand_toolset_names(HARNESS_LANE_DEFAULT_TOOLSETS))
@@ -127,7 +127,7 @@ def collect(root: Path) -> dict[str, Any]:
     """The inventory, read off the live registry. Imports ``model_tools``."""
 
     import model_tools  # importing IS what populates the registry
-    from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
     from agent_runtime.chat_tools import estimate_model_tool_tokens, mutating_tools
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry

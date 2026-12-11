@@ -26,7 +26,7 @@ TURN = "turn_course_1"
 def persona(monkeypatch):
     """The persona instance ``inst_ada`` resolves to persona ``p_ada`` (display name ``Ada``)."""
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
 
     class Instances:
         def get(self, instance_id):

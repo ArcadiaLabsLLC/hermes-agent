@@ -8,7 +8,7 @@ from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.chat_turn_reservations import (
     ChatTurnReservationError, STATE_SETTLED, read_chat_turn_receipt, reserve_chat_turn,
 )
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record, mission_chat_turn_records
 from agent_runtime.mission_chat_phases import TURN_PHASES_KEY, turn_timing_block
 from agent_runtime.vocabulary import safe_assignment_token

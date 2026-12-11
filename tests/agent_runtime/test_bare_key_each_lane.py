@@ -13,9 +13,9 @@ from agent_runtime.chat_live_log import chat_live_log_path, reset_chat_live_log_
 from agent_runtime.continuity import return_summary_to_parent_session
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import BoardCard
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_history import persona_chat_session_messages
-from agent_runtime.progress import ChatProgressSink
+from agent_runtime.agents import ChatProgressSink
 from agent_runtime.board import board_card_row
 from agent_runtime.stream.frames import delta_frame
 from tests.agent_runtime.persona_samples import sample_personas

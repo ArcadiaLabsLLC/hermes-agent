@@ -27,7 +27,7 @@ def _instance_handle(value) -> str | None:
     agent's thread the same way (review w1118a.64 D9, which folded the separate yes/no judge
     ``_looks_like_instance_handle`` into this value, so the two cannot drift).
     """
-    from agent_runtime.persona_assignments import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     handle = safe_assignment_token(value)
     return handle if handle.startswith("personainst_") else None
@@ -44,7 +44,7 @@ def scope_off() -> bool:
 
 
 def _canonical_persona_token(value) -> str:
-    from agent_runtime.persona_assignments import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     return safe_assignment_token(value)
 

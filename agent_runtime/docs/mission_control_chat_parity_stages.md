@@ -199,7 +199,7 @@ channel in the snapshot, **additively** — no new write path, no new emit point
   `persona_chat_history` call (~line 200), gated by `persona_instance_runtime_enabled`.
 - `agent_runtime/persona_chat_history.py` (or a new `persona_chat_trace.py`) — the
   `EventLog.for_task`-based projection helper.
-- `agent_runtime/profile_runner.py` / `agent_runtime/progress.py` — **unchanged** (already
+- `agent_runtime/profile_runner.py` / `agent_runtime/agents/identity/progress.py` — **unchanged** (already
   the source of the events).
 - `agent_runtime/persona_chat_history.py` curation — **unchanged**.
 

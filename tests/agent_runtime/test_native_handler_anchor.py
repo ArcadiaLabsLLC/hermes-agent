@@ -109,7 +109,7 @@ def test_two_named_turns_and_roots_keep_original_anchor_on_replay(tmp_path, monk
 def test_real_handler_start_terminal_and_native_status_share_anchor(tmp_path, monkeypatch, capsys, isolate_agent_runtime_root):
     from agent_runtime.install_roots import paths
     from agent_runtime.devices.gateway_identity import ensure_install_identity
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.workspace_scope import effective_workspace_id
     from hermes_cli.harness_parts.persona import chat_turn_message
     from tests.hermes_cli.test_mission_chat_budget_payload import _seed

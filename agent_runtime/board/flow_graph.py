@@ -58,7 +58,8 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from agent_runtime.persona_assignments import PersonaInstanceStore, safe_assignment_token
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "stores"
 

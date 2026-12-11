@@ -2170,7 +2170,7 @@ def _named_instance():
     """A real instance row named the way an operator names it."""
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return mint_hidden_copy(store=PersonaInstanceStore(), persona=
         AgentPersona(
@@ -2237,7 +2237,7 @@ def test_an_unnameable_target_keeps_the_persona_id_label(dispatch_home, monkeypa
     running".
     """
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
 
     def _unreadable(self, persona_instance_id):
         raise RuntimeError("instance store unreadable")
@@ -2408,7 +2408,7 @@ def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PE
 
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     PersonaInstanceStore()._write(
         PersonaInstance(
@@ -2519,10 +2519,11 @@ def test_the_projection_and_the_delivery_lane_share_one_owner_resolver(monkeypat
     merely agree today would pass a comparison test forever.
     """
 
-    from agent_runtime import dispatch_delivery, persona_assignments
+    from agent_runtime import dispatch_delivery
+    from agent_runtime import agents as agents_door
 
     monkeypatch.setattr(
-        persona_assignments,
+        agents_door,
         "chat_session_owner_persona",
         lambda session_id: ("redirected_persona", "redirected_instance"),
     )
@@ -2548,9 +2549,9 @@ def test_the_owner_lookup_is_memoized_per_build_not_per_process(home, monkeypatc
         calls.append(session_id)
         return _FIXTURE_PERSONA, _FIXTURE_INSTANCE
 
-    from agent_runtime import persona_assignments
+    from agent_runtime import agents as agents_door
 
-    monkeypatch.setattr(persona_assignments, "chat_session_owner_persona", _counted)
+    monkeypatch.setattr(agents_door, "chat_session_owner_persona", _counted)
     _seed_delegation_db(
         home,
         [

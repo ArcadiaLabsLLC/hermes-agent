@@ -13,7 +13,7 @@ into the reply. The source is the agent's own resolution, never the runtime's
 ``store.config.report.effective_config_summary`` (that is the RUNTIME's config, redaction-based):
 
 * ``model`` / ``provider`` — what a chat turn with no per-chat override runs on:
-  :func:`agent_runtime.persona_runtime.turn_provider_model` over the seat's overrides
+  :func:`agent_runtime.agents.identity.persona_runtime.turn_provider_model` over the seat's overrides
   (:func:`agent_runtime.vocabulary.persona_records.apply_instance_model_overrides`) and the runtime default;
 * ``toolsets`` — the bound profile's ``toolsets:`` declaration as
   :func:`agent_runtime.agents.profiles.persona_profiles.declared_lane_toolsets` resolves it (the lane default when
@@ -48,7 +48,7 @@ def agent_settings_summary(persona, instance=None) -> dict[str, Any]:
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets
-    from agent_runtime.persona_runtime import turn_provider_model
+    from agent_runtime.agents.identity.persona_runtime import turn_provider_model
 
     seen = apply_instance_model_overrides(persona, instance)
     cfg = load_agent_runtime_config()

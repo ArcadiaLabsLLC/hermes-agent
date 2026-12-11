@@ -73,7 +73,7 @@ def session_db(monkeypatch):
 @pytest.fixture(autouse=True)
 def qa_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -106,7 +106,7 @@ def _since(offset: int) -> list:
 
 
 def _placed():
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return PersonaInstanceStore().add_instance(
         persona_id="qa", placement_id="qa_corr_agent_3", display_name="QA Agent (2)")

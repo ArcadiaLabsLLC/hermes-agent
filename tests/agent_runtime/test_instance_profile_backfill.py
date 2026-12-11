@@ -25,7 +25,7 @@ import pytest
 
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.agents import resolve_persona_profile
 
 
@@ -93,8 +93,8 @@ def test_creation_stamps_the_personas_profile_explicitly(store_root, monkeypatch
     PERSONA record, never into the instance the assertion reads. The only way it
     can appear on the instance is the resolver under test running.
     """
-    from agent_runtime.store import ensure_persisted_personas
-    from agent_runtime.persona_assignments import _profile_id_for_persona_or_template
+    from agent_runtime.agents import ensure_persisted_personas
+    from agent_runtime.agents import _profile_id_for_persona_or_template
 
     _write_persona(store_root, "qa", "launcher-qa")
     assert _profile_id_for_persona_or_template("qa", ensure_persisted_personas) == "launcher-qa"
@@ -107,8 +107,8 @@ def test_creation_leaves_an_unbound_persona_null(store_root):
     after. Inventing a default here would break that promise silently, so the
     absence is pinned.
     """
-    from agent_runtime.store import ensure_persisted_personas
-    from agent_runtime.persona_assignments import _profile_id_for_persona_or_template
+    from agent_runtime.agents import ensure_persisted_personas
+    from agent_runtime.agents import _profile_id_for_persona_or_template
 
     _write_persona(store_root, "drifter", None)
     assert _profile_id_for_persona_or_template("drifter", ensure_persisted_personas) is None
@@ -116,8 +116,8 @@ def test_creation_leaves_an_unbound_persona_null(store_root):
 
 def test_synthetic_profile_channel_is_unchanged(store_root):
     """The pre-existing ``profile_<name>`` behaviour must not regress."""
-    from agent_runtime.store import ensure_persisted_personas
-    from agent_runtime.persona_assignments import _profile_id_for_persona_or_template
+    from agent_runtime.agents import ensure_persisted_personas
+    from agent_runtime.agents import _profile_id_for_persona_or_template
 
     assert _profile_id_for_persona_or_template("profile_alice", ensure_persisted_personas) == "alice"
 
@@ -162,7 +162,7 @@ def test_summary_renders_the_same_profile_before_and_after(store_root):
     cannot move. Kill-mutation: delete that fallback — the null row then renders
     None while the stamped row renders ``launcher-qa``, and the equality fails.
     """
-    from agent_runtime.persona_assignments import persona_instance_summary
+    from agent_runtime.agents import persona_instance_summary
 
     persona = _write_persona(store_root, "qa", "launcher-qa")
     before = persona_instance_summary(

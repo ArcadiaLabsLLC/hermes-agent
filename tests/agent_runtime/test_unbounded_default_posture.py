@@ -37,7 +37,7 @@ from agent_runtime.vocabulary import (
     PERMISSION_MODE_READ_ONLY,
     PERMISSION_MODE_UNBOUNDED,
 )
-from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.store import TerminalEnvelopeConfig
 from agent_runtime.runtime_hud import render_capability_block, resolve_capability_block
 from agent_runtime.chat_tools.terminal_envelope import (
@@ -501,7 +501,7 @@ def test_persona_safety_tools_are_visible_again_under_the_default():
     yield to the mode (that is the ruling), so the count moved to 17 rather than
     staying at 22 for a different reason."""
 
-    from agent_runtime.personas import PERSONA_BLOCKED_TOOLS
+    from agent_runtime.agents import PERSONA_BLOCKED_TOOLS
 
     visibility = resolve_tool_visibility(_persona())
     final = set(visibility["final_model_tools"])
@@ -620,7 +620,7 @@ def test_agent_summary_reports_the_runtime_default_posture(tmp_path, monkeypatch
     which is exactly what a no-options preview would get wrong.
     """
 
-    from agent_runtime.persona_templates.rows import _agent_summary
+    from agent_runtime.agents import _agent_summary
 
     summary = _agent_summary(_persona(), include_tool_details=True)
 
@@ -655,6 +655,6 @@ def test_tool_diff_preview_can_still_ask_for_the_bounded_shape():
 
     blocked = {entry["name"] for entry in bounded["blocked_tools"]}
     assert "delegate_task" in blocked
-    from agent_runtime.personas import PERSONA_BLOCKED_TOOLS
+    from agent_runtime.agents import PERSONA_BLOCKED_TOOLS
     assert blocked == set(PERSONA_BLOCKED_TOOLS)
     assert len(bounded["blocked_tools"]) == len(blocked)

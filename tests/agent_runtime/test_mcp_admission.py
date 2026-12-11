@@ -63,7 +63,7 @@ from agent_runtime.store import McpAdmissionConfig
 
 @pytest.fixture(autouse=True)
 def _persist_explicit_persona_data():
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     store = AgentStore()
     for persona in sample_personas():
@@ -503,7 +503,7 @@ def test_unbounded_never_widens_the_admitted_set(fake_registered_launcher_qa):
     # THE security acceptance property. `unbounded` resolves
     # all_registered_toolsets(), which in a warm multi-persona process contains
     # another persona's live admission.
-    from agent_runtime.personas import all_registered_toolsets
+    from agent_runtime.agents import all_registered_toolsets
 
     everything = all_registered_toolsets()
     assert "mcp-launcher_qa" in everything
@@ -1296,7 +1296,7 @@ def test_a_failed_admission_does_not_leave_the_toolset_on_the_run(qa_profile, mo
 
 
 def test_registry_hygiene_still_applies_alongside_admission(qa_profile, monkeypatch):
-    from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
     from agent_runtime import profile_runner
 
     admission = resolve_mcp_admission(

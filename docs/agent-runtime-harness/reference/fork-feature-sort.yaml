@@ -13,7 +13,7 @@
 
 sorts:
   - paths:
-      - agent_runtime/persona_instance_adoption.py
+      - agent_runtime/agents/identity/persona_instance_adoption.py
     kind: dead
     dead: legacy
     into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
@@ -65,7 +65,7 @@ sorts:
       - agent_runtime/state_patches/office.py
       - agent_runtime/board/patches.py
       - agent_runtime/office/patches.py
-      - agent_runtime/state_patches/persona.py
+      - agent_runtime/agents/identity/persona_patch.py
       - agent_runtime/state_patches/persona_instance.py
     kind: dead
     dead: legacy
@@ -81,6 +81,11 @@ sorts:
       w1127m-hmdoors-vocabulary-2, its two upward reaches now same-layer; the event log's lock went to events.py.
       Kept as one catalogue, not split per feature, because the store's own writers take these locks.
     by: copy sweep; re-sorted by w1127m-hmdoors-vocabulary; moved by w1127m-hmdoors-vocabulary-2
+  - paths:
+      - agent_runtime/agents/identity/agent_store.py
+    kind: good
+    why: AgentStore carried up from store/base.py (RT-PKG-AN-AGENTS-RECORD-IS-WRITTEN-BY-THE-AGENTS-FEATURE-NOT-THE-STORE).
+    by: w1127m-hmdoors-agents-3
   - paths:
       - agent_runtime/providers/local_llama/engine.py
     kind: good
@@ -119,6 +124,11 @@ sorts:
     why: Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design 
       fault.
     by: full sort
+  - paths:
+      - agent_runtime/speech/spoken_reply.py
+    kind: good
+    why: Projects the visible reply into ordered spoken sentences over pure text normalization, including on a phone.
+    by: w1211s-cap-speech
   - paths:
       - agent_runtime/speech/__init__.py
       - agent_runtime/speech/service.py
@@ -398,7 +408,7 @@ sorts:
       verb through an if-ladder instead of a table.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/progress.py
+      - agent_runtime/agents/identity/progress.py
     kind: needs rewrite
     why: Decides what survives in a progress payload with a long if-ladder on the key name, and drops or 
       scrubs fields with only an observe-mode flag to account for it.
@@ -451,13 +461,13 @@ sorts:
       transport envelope, hub registration and office derivation in one file.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/persona_runtime.py
+      - agent_runtime/agents/identity/persona_runtime.py
     kind: needs rewrite
     why: mission_chat_reply is a 244-line method doing prompt assembly, lane setup, execution and settlement 
       in one body.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/persona_instance_identity.py
+      - agent_runtime/agents/identity/persona_instance_identity.py
       - agent_runtime/agents/profiles/persona_profile_binding.py
       - agent_runtime/default_scope.py
     kind: needs rewrite
@@ -538,7 +548,7 @@ sorts:
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
-      - agent_runtime/harness_query/serve_route.py
+      - agent_runtime/agents/identity/harness_query/serve_route.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
       transport and discovery layer.
@@ -556,9 +566,9 @@ sorts:
   - paths:
       - agent_runtime/patch_coverage.py
       - agent_runtime/resident_core/fold.py
-      - agent_runtime/persona_assignments/chat_binding.py
-      - agent_runtime/persona_assignments/replicate.py
-      - agent_runtime/persona_assignments/store.py
+      - agent_runtime/agents/identity/persona_assignments/chat_binding.py
+      - agent_runtime/agents/identity/persona_assignments/replicate.py
+      - agent_runtime/agents/identity/persona_assignments/store.py
       - agent_runtime/store/base.py
       - agent_runtime/stream_resume.py
     kind: needs rewrite
@@ -579,7 +589,7 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/operator_session_models.py
-      - agent_runtime/persona_seed_defaults.py
+      - agent_runtime/agents/create/persona_seed_defaults.py
       - agent_runtime/profile_runner/workdir.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
@@ -770,7 +780,7 @@ sorts:
       - agent_runtime/store/config/knobs.py
       - agent_runtime/store/config/loader.py
       - agent_runtime/store/config/persona_records.py
-      - agent_runtime/store/config/roster.py
+      - agent_runtime/agents/identity/roster.py
       - agent_runtime/store/config/schema.py
       - agent_runtime/store/config/sections.py
       - agent_runtime/store/harness_settings.py
@@ -799,32 +809,32 @@ sorts:
     by: lane w1127m-hmdoors-store
   # agents
   - paths:
-      - agent_runtime/agent_create/perform.py
+      - agent_runtime/agents/create/agent_create/perform.py
     kind: needs rewrite
     why: "1008 lines; one AgentCreate class of about 570 lines plus five error mappers holds the whole mint (reservation, placement, skills, reply, compensation) as one job-pile."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agent_create/request.py
+      - agent_runtime/agents/create/agent_create/request.py
     kind: needs rewrite
     why: "713 lines holding several jobs: the request shape, the persona roster and its spellings, the display-name numbering and the placement-id minting, all behind one validation walk."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/persona_templates/rows.py
+      - agent_runtime/agents/identity/persona_templates/rows.py
     kind: needs rewrite
     why: "Module-level mutable memo and reconcile tick (process_globals_allowlist, reason owed) kept in a row builder, so a read of the template list runs a profile-persona reconcile as a side effect."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/persona_assignments/retire.py
+      - agent_runtime/agents/identity/persona_assignments/retire.py
     kind: needs rewrite
     why: "Named retire but holds the retired-archive layout, the receipt, the office-placement archive and the retired-id set, and imports upward into agent_runtime.state_patches (import_layers_grandfathered)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/persona_assignments/independent.py
+      - agent_runtime/agents/identity/persona_assignments/independent.py
     kind: needs rewrite
     why: "A low-layer store module imports upward into agent_runtime.state_patches (import_layers_grandfathered) and carries a legacy custom_providers branch."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agent_copy_delete.py
+      - agent_runtime/agents/create/agent_copy_delete.py
     kind: needs rewrite
     why: "Imports upward into agent_runtime.state_patches (import_layers_grandfathered)."
     by: design sweep (w1127m-hmsort1)
@@ -844,13 +854,13 @@ sorts:
     why: "A module-level _paused_homes set holds per-profile pause state in the serve process, so the fact lives in a process global rather than in the profile."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/persona_instance_push.py
+      - agent_runtime/agents/identity/persona_instance_push.py
     kind: needs rewrite
     why: "A module-level _ANNOUNCED dict holds the last pushed state of every agent in the process, so a per-agent fact is a process global."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/docs/persona_instance_orphan_prune.md
-      - agent_runtime/docs/persona_instance_retirement_id_reuse.md
+      - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
+      - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
     kind: good
     why: Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them.
     by: sort sweep (w1127m-hmsort1)
@@ -888,63 +898,63 @@ sorts:
       - agent_runtime/agents/characters/charsheet/revisions.py
       - agent_runtime/agents/characters/charsheet/spec.py
       - agent_runtime/agents/characters/charsheet/encoding.py
-      - agent_runtime/account_name.py
-      - agent_runtime/agent_create/__init__.py
-      - agent_runtime/agent_create/outcome.py
-      - agent_runtime/agent_create/phases.py
-      - agent_runtime/agent_create/placement_faults.py
-      - agent_runtime/agent_create/seat.py
-      - agent_runtime/agent_create/staff.py
-      - agent_runtime/agent_create_phases.py
-      - agent_runtime/agent_create_reservations.py
-      - agent_runtime/agent_duplicate.py
+      - agent_runtime/agents/identity/account_name.py
+      - agent_runtime/agents/create/agent_create/__init__.py
+      - agent_runtime/agents/create/agent_create/outcome.py
+      - agent_runtime/agents/create/agent_create/phases.py
+      - agent_runtime/agents/create/agent_create/placement_faults.py
+      - agent_runtime/agents/create/agent_create/seat.py
+      - agent_runtime/agents/create/agent_create/staff.py
+      - agent_runtime/agents/create/agent_create_phases.py
+      - agent_runtime/agents/create/agent_create_reservations.py
+      - agent_runtime/agents/create/agent_duplicate.py
       - agent_runtime/agents/profiles/agent_file_handles.py
       - agent_runtime/agents/characters/agent_portrait.py
-      - agent_runtime/agent_profile_create.py
-      - agent_runtime/agent_retire.py
+      - agent_runtime/agents/create/agent_profile_create.py
+      - agent_runtime/agents/create/agent_retire.py
       - agent_runtime/agents/profiles/agent_settings_summary.py
-      - agent_runtime/bundled_agents/__init__.py
-      - agent_runtime/bundled_agents/catalog.py
-      - agent_runtime/bundled_agents/fold_discovered.py
-      - agent_runtime/bundled_agents/realm.py
-      - agent_runtime/bundled_agents/resolve.py
-      - agent_runtime/bundled_agents/sort_existing.py
+      - agent_runtime/agents/create/bundled_agents/__init__.py
+      - agent_runtime/agents/create/bundled_agents/catalog.py
+      - agent_runtime/agents/create/bundled_agents/fold_discovered.py
+      - agent_runtime/agents/create/bundled_agents/realm.py
+      - agent_runtime/agents/create/bundled_agents/resolve.py
+      - agent_runtime/agents/create/bundled_agents/sort_existing.py
       - agent_runtime/agents/characters/character_assignment.py
       - agent_runtime/agents/characters/character_assignment_service.py
       - agent_runtime/agents/subagents/child_events.py
-      - agent_runtime/fresh_install_seed.py
-      - agent_runtime/harness_query/__init__.py
-      - agent_runtime/harness_query/core.py
-      - agent_runtime/instance_catalog.py
-      - agent_runtime/instance_selection.py
-      - agent_runtime/persona_assignments/__init__.py
-      - agent_runtime/persona_assignments/chat_moves.py
-      - agent_runtime/persona_assignments/detail.py
-      - agent_runtime/persona_assignments/errors.py
-      - agent_runtime/persona_assignments/identity.py
-      - agent_runtime/persona_assignments/identity_lookup.py
-      - agent_runtime/persona_assignments/lookups.py
-      - agent_runtime/persona_assignments/profile.py
-      - agent_runtime/persona_assignments/profile_writes.py
-      - agent_runtime/persona_assignments/repair.py
-      - agent_runtime/persona_assignments/roster.py
-      - agent_runtime/persona_assignments/scan.py
-      - agent_runtime/persona_assignments/steering.py
-      - agent_runtime/persona_assignments/summary.py
-      - agent_runtime/persona_assignments/vocabulary.py
-      - agent_runtime/persona_instance_changes.py
-      - agent_runtime/persona_lifecycle.py
+      - agent_runtime/agents/create/fresh_install_seed.py
+      - agent_runtime/agents/identity/harness_query/__init__.py
+      - agent_runtime/agents/identity/harness_query/core.py
+      - agent_runtime/agents/identity/instance_catalog.py
+      - agent_runtime/agents/identity/instance_selection.py
+      - agent_runtime/agents/identity/persona_assignments/__init__.py
+      - agent_runtime/agents/identity/persona_assignments/chat_moves.py
+      - agent_runtime/agents/identity/persona_assignments/detail.py
+      - agent_runtime/agents/identity/persona_assignments/errors.py
+      - agent_runtime/agents/identity/persona_assignments/identity.py
+      - agent_runtime/agents/identity/persona_assignments/identity_lookup.py
+      - agent_runtime/agents/identity/persona_assignments/lookups.py
+      - agent_runtime/agents/identity/persona_assignments/profile.py
+      - agent_runtime/agents/identity/persona_assignments/profile_writes.py
+      - agent_runtime/agents/identity/persona_assignments/repair.py
+      - agent_runtime/agents/identity/persona_assignments/roster.py
+      - agent_runtime/agents/identity/persona_assignments/scan.py
+      - agent_runtime/agents/identity/persona_assignments/steering.py
+      - agent_runtime/agents/identity/persona_assignments/summary.py
+      - agent_runtime/agents/identity/persona_assignments/vocabulary.py
+      - agent_runtime/agents/identity/persona_instance_changes.py
+      - agent_runtime/agents/identity/persona_lifecycle.py
       - agent_runtime/agents/profiles/persona_profiles.py
-      - agent_runtime/persona_templates/__init__.py
-      - agent_runtime/persona_templates/listing.py
-      - agent_runtime/personas.py
+      - agent_runtime/agents/identity/persona_templates/__init__.py
+      - agent_runtime/agents/identity/persona_templates/listing.py
+      - agent_runtime/agents/identity/personas.py
       - agent_runtime/agents/profiles/profile_avatar.py
       - agent_runtime/agents/profiles/profile_context.py
       - agent_runtime/agents/profiles/profile_persona_discovery.py
-      - agent_runtime/request_actor.py
-      - agent_runtime/roster_reach.py
-      - agent_runtime/seat_follow.py
-      - agent_runtime/seed_souls/neko.md
+      - agent_runtime/agents/identity/request_actor.py
+      - agent_runtime/agents/identity/roster_reach.py
+      - agent_runtime/agents/identity/seat_follow.py
+      - agent_runtime/agents/create/seed_souls/neko.md
       - agent_runtime/agents/subagents/skill_lends.py
       - agent_runtime/agents/subagents/__init__.py
       - agent_runtime/agents/subagents/commands.py
@@ -2307,7 +2317,7 @@ sorts:
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py
       - hermes_cli/fork_install/config_read_scope.py
-      - hermes_cli/config_switches.py
+      - hermes_cli/fork_install/config_switches.py
       - hermes_cli/fork_install/flag_binding.py
       - hermes_cli/fork_install/gateway_windows_launcher.py
       - hermes_cli/fork_install/gettext_find_memo.py
@@ -2316,11 +2326,11 @@ sorts:
       - hermes_cli/fork_install/kept_launcher_refresh.py
       - hermes_cli/fork_install/launch_relaunch.py
       - hermes_cli/fork_install/main_declared_parser.py
-      - hermes_cli/main_plugin_cli.py
+      - hermes_cli/fork_install/main_plugin_cli.py
       - hermes_cli/fork_install/path_setup.py
-      - hermes_cli/plugins_declared_cli.py
+      - hermes_cli/fork_install/plugins_declared_cli.py
       - hermes_cli/fork_install/plugins_declared_cli_cache.py
-      - hermes_cli/plugins_manifest_cli_commands.py
+      - hermes_cli/fork_install/plugins_manifest_cli_commands.py
       - hermes_cli/fork_install/runtime_environment.py
       - hermes_cli/fork_install/postinstall_flags.py
       - hermes_cli/fork_install/update_fleet_roster.py
@@ -2330,7 +2340,7 @@ sorts:
       - hermes_cli/fork_install/version_info_cache.py
       - hermes_cli/fork_install/windows_console.py
       - hermes_cli/fork_install/windows_env.py
-      - hermes_read_only_invocation.py
+      - hermes_cli/fork_install/read_only_invocation.py
       - hermes_cli/fork_install/borrowed_home.py
       - hermes_cli/fork_install/utf8_console.py
       - hermes_cli/fork_install/default_extras.py
@@ -2436,3 +2446,11 @@ sorts:
     why: Sends display titles and sentences for each turn step that Eternia should word; it sends a typed step kind
       and status instead (fork-same-jobs.yaml chat-trace-wording).
     by: same-job sweep (w1127m-hmdedupe1)
+
+  - paths:
+      - hermes_cli/fork_install/base_profile_config.py
+      - hermes_cli/harness_parts/parser/update.py
+      - hermes_cli/harness_parts/update/
+    kind: good
+    why: Harness init uses the profile and config writers. Source update uses Hermes admission, checkout recovery and completion.
+    by: w1211h-hermes-prereqs

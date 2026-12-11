@@ -82,7 +82,8 @@ def sync_harness_skills(*, active_profile_only: bool = False) -> list[SkillInsta
     # test_skills_sync_reports_every_package reddens.
     if active_profile_only:
         return install_harness_skills()
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
 
     return install_harness_skills_for_personas(ensure_persisted_personas(load_agent_runtime_config()))
 

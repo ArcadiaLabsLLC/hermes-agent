@@ -17,9 +17,9 @@ from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
-from agent_runtime.persona_instance_adoption import adopt_global_rows
-from agent_runtime.persona_instance_identity import reconcile_persona_instances
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
+from agent_runtime.agents import adopt_global_rows
+from agent_runtime.agents import reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore
@@ -118,7 +118,7 @@ def test_the_dry_run_names_each_rows_fate_and_writes_nothing():
 
 def test_an_empty_row_is_archived_through_retires_archive():
     """RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: an empty hidden copy is retired, never deleted."""
-    from agent_runtime.persona_assignments.retire import retired_persona_instance_ids
+    from agent_runtime.agents import retired_persona_instance_ids
 
     ensure_default_scope(seed_active_pointers=False)
     _seed()
@@ -144,7 +144,7 @@ def test_a_row_holding_a_goal_work_or_slots_is_adopted(fields, holds):
 
 
 def test_a_saved_chat_the_move_ledger_names_counts_as_holding_a_chat():
-    from agent_runtime.persona_assignments.chat_moves import record_chat_move
+    from agent_runtime.agents import record_chat_move
 
     ensure_default_scope(seed_active_pointers=False)
     _seed()
@@ -192,7 +192,7 @@ def test_no_default_workspace_is_skipped_and_reported():
 
 def _adopted_beside_a_placed_desk() -> str:
     """The adopted row plus an ordinary placed instance's desk in the same workspace (the control)."""
-    from agent_runtime.agent_create.seat import seat_added_instance
+    from agent_runtime.agents import seat_added_instance
 
     ensure_default_scope(seed_active_pointers=False)
     _seed(default_chat_session_id=CHAT)

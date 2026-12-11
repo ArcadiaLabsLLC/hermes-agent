@@ -17,13 +17,9 @@ import pytest
 from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
-from agent_runtime.persona_instance_adoption import (
-    adopt_global_rows,
-    hold_unstamped_hidden_copies,
-    unstamped_hidden_copies,
-)
-from agent_runtime.persona_instance_identity import reconcile_persona_instances
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
+from agent_runtime.agents import adopt_global_rows, hold_unstamped_hidden_copies, unstamped_hidden_copies
+from agent_runtime.agents import reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -66,7 +62,7 @@ def _saved_chat(session_id: str = SAVED, *, persisted: str | None = None) -> Non
 @pytest.fixture
 def work_assignees(monkeypatch):
     """The Work boards' assignees, as the census reads them (``_work_assignee_tokens``)."""
-    import agent_runtime.persona_instance_adoption as adoption
+    from agent_runtime.agents import persona_instance_adoption as adoption
 
     tokens: dict[str, frozenset[str] | None] = {"value": frozenset()}
     monkeypatch.setattr(adoption, "_work_assignee_tokens", lambda: tokens["value"])

@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime.chat_session_scope import ChatHeadSource, resolve_chat_session_scope
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 
 INSTANCE_ID = "personainst_qa_agent_c0ffee00"
 SESSION_ID = "persona_chat_personainst_qa_agent_c0ffee00"
@@ -23,7 +23,7 @@ SESSION_ID = "persona_chat_personainst_qa_agent_c0ffee00"
 def heads(tmp_path, monkeypatch):
     """``HERMES_HEAD_HOME=profiles/base``; persona ``qa`` runs in profile ``alice``."""
 
-    from agent_runtime.store import roster
+    from agent_runtime.agents import roster
     from agent_runtime.agents import profile_context
 
     root = tmp_path / ".hermes"

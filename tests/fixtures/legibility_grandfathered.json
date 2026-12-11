@@ -23,7 +23,7 @@
   {
    "depth": 2,
    "lines": 211,
-   "unit": "agent_runtime/persona_instance_identity.py|reconcile_persona_instances"
+   "unit": "agent_runtime/agents/identity/persona_instance_identity.py|reconcile_persona_instances"
   },
   {
    "depth": 1,
@@ -33,7 +33,7 @@
   {
    "depth": 1,
    "lines": 244,
-   "unit": "agent_runtime/persona_runtime.py|GPTPersonaRuntime.mission_chat_reply"
+   "unit": "agent_runtime/agents/identity/persona_runtime.py|GPTPersonaRuntime.mission_chat_reply"
   },
   {
    "depth": 5,

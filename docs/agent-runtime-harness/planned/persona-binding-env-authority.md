@@ -52,7 +52,7 @@ parent happened to hold, rather than on the binding of the persona whose turn sp
 The heuristic is correct for what it was written for — a systemd unit hardcoding the
 hermes ROOT must still honour `hermes profile use` — and removing it is not the fix.
 
-**B-4 is also absent.** `agent_runtime/agent_create/` does not handle `hermes_profile`
+**B-4 is also absent.** `agent_runtime/agents/create/agent_create/` does not handle `hermes_profile`
 at all (grep: no matches), so a created agent gets no explicit binding at creation and
 the null-binding backfill has nothing to run against.
 

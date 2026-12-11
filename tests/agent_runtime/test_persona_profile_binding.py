@@ -18,10 +18,11 @@ from agent_runtime.store import config as runtime_config
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_ACTIVE_RUN, BUSY_ASSIGNMENT_IN_FLIGHT, BUSY_LIVE_BINDING, BUSY_NON_IDLE_STATE, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, instance_busy_reason, rebind_persona_profile, resolve_effective_binding
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from hermes_time import now
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -592,7 +593,7 @@ def test_a_failing_row_is_isolated_accounted_and_still_emits_evidence(profiles, 
     self-heal, so a stranded row stays stranded until someone retries.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents import STATUS_PARTIALLY_APPLIED
 
     _seed(_persona(), placements=("agent_aaa", "agent_bbb", "agent_ccc", "agent_ddd"))
@@ -649,7 +650,7 @@ def test_a_failing_row_is_isolated_accounted_and_still_emits_evidence(profiles, 
 
 
 def test_rerunning_after_a_partial_apply_repairs_only_the_stranded_row(profiles, monkeypatch):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed(_persona(), placements=("agent_aaa", "agent_bbb"))
     real = PersonaInstanceStore.set_backing_profile
@@ -677,7 +678,7 @@ def test_rerunning_after_a_partial_apply_repairs_only_the_stranded_row(profiles,
 
 def test_partial_failure_event_stays_inside_the_payload_cap(profiles, monkeypatch):
     from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed(_persona(), placements=tuple(f"agent_{index:04d}" for index in range(60)))
     monkeypatch.setattr(

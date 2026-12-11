@@ -32,7 +32,7 @@ from agent_runtime import chat_root_send_runner
 from agent_runtime.install_roots import paths
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.operator_channels.conversation import _conversation_contract
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.work_store.persona_turn import _turn_args
 from hermes_cli.harness_parts.persona.chat_turn_commit import leftover_steer
 from tests.agent_runtime import test_dead_turn_steer_boot_requeue as boot

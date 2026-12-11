@@ -11,10 +11,10 @@ from __future__ import annotations
 import argparse
 import json
 
-from agent_runtime import fresh_install_seed
+from agent_runtime.agents import fresh_install_seed
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_cli.harness import build_parser
 from hermes_cli.profiles import get_profile_dir
 
@@ -66,7 +66,7 @@ def test_a_second_init_changes_nothing(capsys):
 
 def _discovered_neko() -> AgentPersona:
     """Profile discovery's unedited record over the ``neko`` profile (``reconcile_profile_personas``)."""
-    from agent_runtime.personas import AutonomyLevel
+    from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 
     return AgentStore().save(AgentPersona(

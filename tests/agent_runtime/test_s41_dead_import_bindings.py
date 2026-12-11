@@ -38,7 +38,7 @@ instead of once per wave. What moved, and in which form:
   scoped to ``hermes_cli.harness``. The namespace IS the gate there — the parts
   are ``exec``'d into those globals — so ``not hasattr`` is strictly stronger
   than the AST binding scan and nothing was weakened by the move.
-* ``agent_runtime/persona_runtime.py`` — all seven bindings, same form, scoped
+* ``agent_runtime/agents/identity/persona_runtime.py`` — all seven bindings, same form, scoped
   to that module. The whole entry went; nothing is left here to scan.
 * ``agent_runtime/cli_format`` — ``human_task_line`` / ``task_summary`` are
   ``Form.ATTR`` rows. The definitions-absent half of
@@ -128,7 +128,7 @@ RETAINED_BINDINGS = {
     "hermes_cli/harness_parts/persona/chat_turn_commit/settle.py": {"WorkerSessionState"},
     # ``TYPE_CHECKING`` left with ``apply_chat_lane_tool_scope`` (lane L5 moved the
     # chat-lane scope family to ``chat_lane_bundle``; its annotation was the only reader).
-    "agent_runtime/persona_runtime.py": {"Callable"},
+    "agent_runtime/agents/identity/persona_runtime.py": {"Callable"},
     "agent_runtime/observability/health.py": {"datetime"},
     "agent_runtime/parity.py": {"event_rotation"},
     # ``Mapping`` left with ``_ROLE_ALIASES`` (lane 2B-B moved the alias pair to its

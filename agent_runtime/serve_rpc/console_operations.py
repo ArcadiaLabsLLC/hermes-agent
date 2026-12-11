@@ -139,7 +139,7 @@ def prompt_context(rid, params, context=None):
 @method("runtime.persona.instance.detail", tier=TIER_READ)
 def instance_detail(rid, params, context=None):
     def read(p):
-        from agent_runtime.persona_assignments.detail import persona_instance_detail_for_id
+        from agent_runtime.agents import persona_instance_detail_for_id
         _console_text(p, "instance_id", required=True)
         result = persona_instance_detail_for_id(p["instance_id"])
         if result is None:
@@ -177,7 +177,7 @@ def skills_catalog(rid, params, context=None):
 
 def _toolset_persona(params):
     """The persona ``params["persona_id"]`` names, or ``None`` when the store has none."""
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     try:
         return AgentStore().get(params["persona_id"])
     except (FileNotFoundError, KeyError):

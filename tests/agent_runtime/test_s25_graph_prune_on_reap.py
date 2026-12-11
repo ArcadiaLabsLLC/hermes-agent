@@ -32,8 +32,8 @@ from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
 from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, GRAPH_HELD_REASON_OWNER_LIVE, GRAPH_PRUNE_REASON_OWNER_NOT_LIVE, FlowGraphStore, classify_graph_owner_liveness, parse_flow_graph_doc
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.persona_instance_identity import reconcile_persona_instances
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -45,7 +45,7 @@ def _templates(monkeypatch) -> None:
     template list was positively enumerated."""
 
     monkeypatch.setattr(
-        "agent_runtime.persona_instance_identity._profile_template_names",
+        "agent_runtime.agents.identity.persona_instance_identity._profile_template_names",
         lambda: ["alice", "base", "backend-dev"],
     )
 

@@ -31,8 +31,8 @@ def _no_seats(_install_id):
 def lead(qa_persona, dev_persona):
     """A seated ``dev`` instance whose agent may spawn (autonomous), and its chat session."""
 
-    from agent_runtime.agent_create import perform_agent_place
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agents import AgentStore
 
     dev_persona.autonomy = AutonomyLevel.AUTONOMOUS
     AgentStore().save(dev_persona)
@@ -58,7 +58,7 @@ def _qa_seats() -> list:
 def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead, monkeypatch):
     # Mutation: stamp ``spawned_by = "operator"`` in ``AgentCreate.mint`` again (whatever asked)
     # -> the stored row's spawned_by is "operator" and the first assert reds.
-    from agent_runtime.agent_create import staff
+    from agent_runtime.agents import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     answer = _add(lead, agent="QA Agent")
@@ -75,7 +75,7 @@ def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead
 def test_an_idle_instance_is_reused_before_a_new_one_is_placed(lead, monkeypatch):
     # Mutation: skip ``idle_instances`` in ``staff_agent_instances`` -> a second seat is placed
     # and the store holds two qa seats.
-    from agent_runtime.agent_create import perform_agent_place, staff
+    from agent_runtime.agents import perform_agent_place, staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     first = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "seat-1"})
@@ -91,7 +91,7 @@ def test_an_idle_instance_is_reused_before_a_new_one_is_placed(lead, monkeypatch
 def test_a_busy_instance_is_never_reused(lead, monkeypatch):
     # Mutation: drop the busy test in ``idle_instances`` -> the busy seat is handed back as
     # reused and no second seat is placed.
-    from agent_runtime.agent_create import perform_agent_place, staff
+    from agent_runtime.agents import perform_agent_place, staff
 
     first = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "seat-1"})
     busy = first.result["persona_instance_id"]
@@ -107,7 +107,7 @@ def test_a_busy_instance_is_never_reused(lead, monkeypatch):
 def test_the_spawn_budget_stops_the_rest_and_says_to_ask_the_operator(lead, monkeypatch):
     # Mutation: skip ``_spawn_review`` in the placing loop -> both seats are placed and
     # ``stopped`` is absent.
-    from agent_runtime.agent_create import staff
+    from agent_runtime.agents import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     # An autonomous agent's default budget is one spawn (``scope_for_persona``: max(1, 0)).
@@ -121,8 +121,8 @@ def test_the_spawn_budget_stops_the_rest_and_says_to_ask_the_operator(lead, monk
 
 def test_an_agent_that_only_proposes_places_nothing(lead, dev_persona, monkeypatch):
     # Mutation: answer ``ok`` from ``_spawn_review`` -> a seat is placed for a propose-only lead.
-    from agent_runtime.agent_create import staff
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import staff
+    from agent_runtime.agents import AgentStore
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     dev_persona.autonomy = AutonomyLevel.PROPOSE_ONLY
@@ -139,8 +139,8 @@ def test_a_shipped_leads_refusal_names_the_setting_and_what_was_left(lead, dev_p
     # stays; the refusal says which settings grant one and how many seats are still wanted.
     # Mutation: answer the old fixed sentence from ``staff_agent_instances`` -> no ``settings`` or
     # ``still_wanted`` and the message names neither setting; the asserts red.
-    from agent_runtime.agent_create import perform_agent_place, staff
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import perform_agent_place, staff
+    from agent_runtime.agents import AgentStore
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     dev_persona.autonomy = AutonomyLevel.PROPOSE_ONLY
@@ -158,7 +158,7 @@ def test_a_shipped_leads_refusal_names_the_setting_and_what_was_left(lead, dev_p
 
 
 def test_an_autonomous_leads_refusal_names_its_budget(lead, monkeypatch):
-    from agent_runtime.agent_create import staff
+    from agent_runtime.agents import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
 
@@ -175,7 +175,7 @@ def test_a_budget_of_three_places_three(lead, monkeypatch):
     # (the store's ``spawned_by`` count AND the call's own), so a budget of 3 stopped after 2.
     # Mutation: add the call's placed count to ``spawns_used`` again -> two seats and a ``stopped``.
     from agent_runtime.store import config as runtime_config
-    from agent_runtime.agent_create import staff
+    from agent_runtime.agents import staff
     from agent_runtime.store import CoordinatorPermissionConfig
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
@@ -219,7 +219,7 @@ def test_the_verb_answers_the_tools_order(lead, monkeypatch):
     # the tool reuses in, from the one owner. Mutation: answer ``idle_instances(...)[::-1]`` in
     # ``_runtime_agent_idle_instances`` -> the verb names the older seat first and the first assert reds.
     from agent_runtime import mission_chat_turns
-    from agent_runtime.agent_create import perform_agent_place, staff
+    from agent_runtime.agents import perform_agent_place, staff
 
     seats = [
         perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": f"seat-{n}"})

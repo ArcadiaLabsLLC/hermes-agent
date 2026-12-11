@@ -28,7 +28,7 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.operator_channels.conversation import _conversation_contract
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_history import persona_chat_trace_summary
 from agent_runtime.persona_chat_history.trace_journal import JOURNAL_TRACE_SOURCE, page_chat_trace_by_turn
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_call, operator_params, operator_turn

@@ -76,7 +76,7 @@ def _send(connection, rid: str, argv: list[str]) -> tuple[int, dict | None]:
 def test_a_press_after_a_chat_turn_acts_as_you(qa_persona, dev_persona, monkeypatch):
     # The live incident: a propose-only lead (zero budget) ran a turn; your presses come after it.
     monkeypatch.delenv("HERMES_SESSION_ID", raising=False)  # restored after the turn's process-wide write
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
 
     lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
     placed = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "yours"})

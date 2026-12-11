@@ -91,7 +91,7 @@ def resolve_primary(instance: Any) -> tuple[str | None, str]:
 
 
 def _store():
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return PersonaInstanceStore()
 

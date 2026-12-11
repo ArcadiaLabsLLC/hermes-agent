@@ -935,7 +935,7 @@ def test_role_or_attr_reads_the_role_vocabulary_and_never_raises():
 
     import types
 
-    from agent_runtime.personas import role_or_attr
+    from agent_runtime.agents import role_or_attr
 
     assert role_or_attr(types.SimpleNamespace(role=" dev ")) == "dev"
     assert role_or_attr(types.SimpleNamespace()) == ""

@@ -15,7 +15,7 @@ in their own section at the bottom.
 ## The chat-only lane
 
 There is one runtime execution surface. `GPTPersonaRuntime`
-(`agent_runtime/persona_runtime.py`) exposes exactly **one** public method,
+(`agent_runtime/agents/identity/persona_runtime.py`) exposes exactly **one** public method,
 `mission_chat_reply` — there is no `run_persona`, no tick, no worker
 loop. The entry point is `_cmd_mission_chat_message` — defined at
 `hermes_cli/harness_parts/persona/chat_turn_message.py::_cmd_mission_chat_message`, a real module
@@ -48,11 +48,11 @@ Four things, in one chain, each with a distinct lifetime.
 definition: display name, role, model/provider/api_mode, toolsets, skills,
 `hermes_profile`, budgets, readiness. Personas are **data**, from the config
 block (`agent_runtime/store/config/persona_records.py::persona_records_from_config`)
-merged with persisted store rows (`agent_runtime/store/config/roster.py::ensure_persisted_personas`, over
+merged with persisted store rows (`agent_runtime/agents/identity/roster.py::ensure_persisted_personas`, over
 `agent_runtime/store/base.py::AgentStore`). Nothing in code declares them — S11 left
 `DEFAULT_PERSONA_IDS`, `BASE_PERSONA_ID`, `DEFAULT_SUPERVISOR_PERSONA_ID`,
 `ALLOWED_TOOLSETS_BY_ROLE` and `PER_ROLE_TOOL_DENIES` as scoped tombstone rows
-against `agent_runtime.personas` (`tests/agent_runtime/test_tombstone_registry.py`,
+against `agent_runtime.agents.identity.personas` (`tests/agent_runtime/test_tombstone_registry.py`,
 s11 rows). A definition can be withheld without being deleted:
 `persona_lifecycle.py`'s `DISABLED_ROLE_TOKENS` / `MOTHBALLED_*` keep it in the
 administrative catalog but never let it acquire a live instance
@@ -165,7 +165,7 @@ the placement consequence is
 [06 — the placement verb](06-office-and-board.md#the-placement-verb--where-an-unaimed-create-lands-and-what-it-hands-back).
 
 **And ONE call takes it all away again.** `perform_agent_retire`
-(`agent_runtime/agent_retire.py`) is the inverse, over the store method that
+(`agent_runtime/agents/create/agent_retire.py`) is the inverse, over the store method that
 always did both halves (`PersonaInstanceStore.retire` archives the row AND, through
 `OfficeStore.archive_actors_for_instance`, every actor bound to the instance).
 What it adds is a DOOR (`runtime.agent.retire` and `persona instance retire`
@@ -225,7 +225,7 @@ The archived entity model called `PersonaInstance.mode` derived. It is not:
 `persona_assignments.py`). `"task_bound"` is stored-only: nothing writes it,
 the decode reads any stored `task_bound` row as `"configured"`, and every serve
 boot runs reconcile phase 0, which archives a mission-shaped row and normalises a
-steer-shaped one (`agent_runtime/persona_assignments/repair.py::retire_task_bound_rows`).
+steer-shaped one (`agent_runtime/agents/identity/persona_assignments/repair.py::retire_task_bound_rows`).
 `current_task_id` stays a stored model field, always `None` on a live row, and is
 off the wire since RT-TASK-BOUND-WIRE-PRUNE (2026-11-02; contract 54 KEPT, see
 [02 § The contract version ledger](02-runtime-data-and-shapes.md#the-contract-version-ledger)).

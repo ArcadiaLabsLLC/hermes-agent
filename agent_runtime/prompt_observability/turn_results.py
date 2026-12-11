@@ -9,7 +9,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 from typing import Any, Iterable
 
-from ..persona_assignments import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .context_budget import _context_budget
 from .context_files import _attach_skills_prompt_contribution
 from .safe_views import _safe_final_model_input, _safe_turn_usage

@@ -35,11 +35,8 @@ from __future__ import annotations
 
 from agent_runtime import state_patches
 from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
-from agent_runtime.persona_assignments import persona_instance_summary
-from agent_runtime.persona_instance_identity import (
-    HELD_REASON_ACTIVE,
-    classify_orphan_persona_instances,
-)
+from agent_runtime.agents import persona_instance_summary
+from agent_runtime.agents import HELD_REASON_ACTIVE, classify_orphan_persona_instances
 
 
 #: Left the row at contract 54.

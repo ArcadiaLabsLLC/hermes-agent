@@ -114,7 +114,7 @@ def _offered_providers(placed_agent) -> set[str]:
 
 
 def _give_agent_its_own_profile(name: str = "neko") -> None:
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from hermes_cli.profiles import create_profile
 
     create_profile(name)

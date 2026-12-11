@@ -303,7 +303,7 @@ def _mission_chat_soul_overlay(persona: AgentPersona) -> str | None:
     through to the operator's SOUL.
     """
 
-    from .bundled_agents import shipped_soul_for_turn
+    from agent_runtime.agents import shipped_soul_for_turn
 
     # A shipped agent's SOUL is the build's (an update reaches the next prompt with
     # no store write), unless the install edited it under this build.

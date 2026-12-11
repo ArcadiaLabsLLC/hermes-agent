@@ -20,6 +20,20 @@ Implementation and validation: [message-bound skills](../downstream/message-boun
 
 ## Native result delivery
 
+A streaming `runtime.chat.message` can request `prepare_spoken_reply: true`. The
+method manifest lists this parameter. The local or paired conversation's turn
+emits `reply.spoken_sentence` on its existing request lane, with
+`protocol_version: 2`, `turn_id`, `frame_seq`, a zero-based `sentence_index` and
+nonempty `text` of at most 4,000 Unicode code points. A retry of the same send
+reuses the receipt without starting a speaker or replaying the reply.
+
+Only reply segments feed speech. The first complete sentence is available
+immediately. Code and tables each produce an omission cue. A successful visible
+final contributes any remaining sentences before `turn.end`. An interrupted,
+failed or hidden final contributes none. The consumer binds sentences to the
+currently shown, accepted conversation and turn and drops replayed ordinals.
+The device's selected speech engine handles playback.
+
 `agent_runtime/persona_chat_continuity/wire.py::native_wire_row` redacts native
 history without applying a second size ceiling to tool results, assistant/system
 content or tool-call arguments. Upstream sizes results through its own three
@@ -667,7 +681,7 @@ Every consumer reads one answer, from `permission_options_for_chat` (`:285-301`)
 does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
 
 - `_blocked_tool_names_for_chat` returns `[]` outright (`:583-586`), so the pre-ruling
-  `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
+  `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/agents/identity/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
   `memory`, `send_message`, `cronjob`, plus registry hygiene) does not apply to the default posture. Registry-hygiene names are still
   unioned at agent construction on every lane — hygiene is junk removal, not a permission tier
   (`:594-597`).
@@ -773,7 +787,7 @@ The harness lane admits by the persona's BOUND PROFILE `toolsets:` key, read by
 `agent_runtime/agents/profiles/persona_profiles.py::declared_lane_toolsets` and handed to every caller through
 `agent_runtime/agents/profiles/persona_profiles.py::effective_toolsets`. A profile that declares nothing — or only the upstream default
 `["hermes-cli"]` that `hermes_cli/config_defaults.py` writes for an unset key — resolves
-`agent_runtime/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
+`agent_runtime/agents/identity/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
 `toolset_declaration.source: lane_default`; any other list is honored verbatim as `profile_config`;
 an unresolvable profile home resolves the same default as `profile_unresolved`. A YAML fault
 resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
@@ -1299,7 +1313,7 @@ to nothing on the machine that received it.
 
 `runtime.agent.create` (`serve_rpc/agent.py::_runtime_agent_create`) performs roster row + chat root +
 office placement in ONE handler with a recorded-progress reservation
-(`agent_runtime/agent_create_reservations.py`) and a compensating retire, replacing the launcher's
+(`agent_runtime/agents/create/agent_create_reservations.py`) and a compensating retire, replacing the launcher's
 two sequenced writes over two transports. The service (`agent_create.perform_agent_create`) runs
 with no `harness serve` because every lock in the path is a cross-process file lock. The argv
 `harness agent create` / `harness agent retire` doors were deleted 2026-10-02 (owner ruling: the
@@ -1366,7 +1380,7 @@ flag, so a gesture's create half and delete half share one correlation space on 
 as well as the RPC one — 06's inverse section has the thread. Nothing else on this lane mints or
 rewrites the token: it is the caller's, end to end.
 
-**The create's cost is now attributed.** `agent_runtime/agent_create_phases.py` splits the single
+**The create's cost is now attributed.** `agent_runtime/agents/create/agent_create_phases.py` splits the single
 `phases.instance_ms` into named spans as an INFO log receipt rather than new wire fields — `phases`
 rides the RPC result and a launcher parser reads it, so nothing there was touched (`:14-21`). It
 inherits the same honesty rules with one addition: **accumulate, never overwrite** (`:34-36`). The

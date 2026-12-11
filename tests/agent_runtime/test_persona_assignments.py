@@ -13,15 +13,9 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, AgentRun
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    persona_chat_session_id_for,
-    persona_instance_id_for,
-    persona_instance_id_for_placement,
-    persona_instance_summary,
-)
+from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, persona_instance_summary
 from agent_runtime.persona_chat_history import persona_chat_history_summary
-from agent_runtime.persona_instance_identity import reconcile_persona_instances
+from agent_runtime.agents import reconcile_persona_instances
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.vocabulary import RunState, WorkerSessionState
 from agent_runtime.status import build_status
@@ -1092,7 +1086,7 @@ def test_add_instance_mints_distinct_placement_backed_instance(isolate_agent_run
 
 
 def _ensure_hidden_copies(store, personas, **_):
-    from agent_runtime.persona_lifecycle import is_independent_agent_persona, is_runtime_persona
+    from agent_runtime.agents import is_independent_agent_persona, is_runtime_persona
 
     for persona in personas:
         if is_runtime_persona(persona) and not is_independent_agent_persona(persona):

@@ -38,7 +38,7 @@ def heads(tmp_path, monkeypatch):
     from agent_runtime.agents import profile_context
     from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     root = tmp_path / ".hermes"
     base, neko = root / "profiles" / "base", root / "profiles" / "neko"
@@ -77,7 +77,7 @@ def _sessions(home: Path, root: str) -> int:
 
 
 def _neko():
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
 
     return next(p for p in ensure_persisted_personas() if p.id == "neko")
 
@@ -120,7 +120,7 @@ def test_a_new_chat_of_a_never_bound_agent_on_its_own_profile_takes_its_first_me
     ``profiles/base`` while the bind records ``profiles/neko``: ``assert (0, 1) == (1, 0)``, red (the store
     the live send then answered ``session_not_found`` from)."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     instance = mint_hidden_copy(store=store, persona=_neko())
@@ -145,7 +145,7 @@ def test_positive_control_a_new_chat_of_a_bound_agent_stays_on_its_recorded_head
     head), so the new chat lands on the recorded head exactly as ``resolve_instance_chat_scope`` says."""
 
     from agent_runtime.chat_session_scope import resolve_instance_chat_scope
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     first = _open_new_chat(capsys, mint_hidden_copy(store=store, persona=_neko()).id)

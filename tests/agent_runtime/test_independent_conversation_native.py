@@ -1,5 +1,5 @@
 """Creation, actual execution and retry must preserve the cockpit selection."""
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.independent_conversation_peer import Provider, independent_conversation_peer
 from tests.waiting import wait_until
 

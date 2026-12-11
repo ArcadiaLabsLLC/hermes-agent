@@ -62,11 +62,11 @@ class NativeContext:
                 personas: Mapping[str, Any] | None = None) -> dict[str, Any]:
         """One member's live binding. ``personas`` (id -> persona) lets a caller that
         resolves many members load the runtime config ONCE (``roster``)."""
-        from agent_runtime.persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.agents import resolve_persona_profile
         from agent_runtime.install_roots import active_profile_name
         from agent_runtime.workspace_scope import effective_workspace_id
-        from agent_runtime.persona_lifecycle import is_runtime_persona
+        from agent_runtime.agents import is_runtime_persona
 
         if ref.install_id != self.install_id:
             raise DiscussionError("remote_members_not_supported")
@@ -103,12 +103,13 @@ class NativeContext:
 
     @staticmethod
     def _personas() -> dict[str, Any]:
-        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.agents import ensure_persisted_personas
 
         return {p.id: p for p in ensure_persisted_personas(load_agent_runtime_config())}
 
     def roster(self, workspace_id: str) -> list[dict[str, Any]]:
-        from agent_runtime.persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
         with self.scope():
             self.workspace(workspace_id)
             result = []

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona.chat_turn_commit.settle import _SettlePhases
 

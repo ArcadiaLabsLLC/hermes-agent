@@ -36,17 +36,10 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import (
-    PERSONA_INSTANCE_ID_PREFIX,
-    PersonaInstanceStore,
-    RetiredPersonaInstanceError,
-    persona_instance_id_for,
-    personas_equal,
-    safe_assignment_text,
-    safe_assignment_token,
-)
-from agent_runtime.persona_assignments.chat_moves import record_chat_move, restore_chat_move
-from agent_runtime.persona_assignments.vocabulary import CHAT_BINDING_CLEARED_REASON_MOVED
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, persona_instance_id_for, personas_equal
+from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import record_chat_move, restore_chat_move
+from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
 from agent_runtime.persona_chat_session import _persona_chat_session_owner, _session_model_config
 
 __layer__ = "lanes"

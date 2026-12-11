@@ -41,7 +41,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import snapshot as snapshot_module
-from agent_runtime.persona_templates import rows as template_rows
+from agent_runtime.agents import rows as template_rows
 from agent_runtime.snapshot import build_snapshot
 
 #: Controlled clock advance: incidental provider discovery must not be charged
@@ -63,7 +63,7 @@ def one_runtime_persona(isolate_agent_runtime_root):
     """
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="readiness_attribution_probe",

@@ -33,7 +33,7 @@ class _CapturingRunner:
 
 @pytest.fixture
 def turn(tmp_path: Path, monkeypatch):
-    from agent_runtime.persona_runtime import GPTPersonaRuntime
+    from agent_runtime.agents import GPTPersonaRuntime
 
     home = tmp_path / "home"
     home.mkdir()

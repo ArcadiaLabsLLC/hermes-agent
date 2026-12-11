@@ -83,7 +83,7 @@ def clarify_question_moved_past(ticket: dict[str, Any]) -> bool:
         if not asked or not instance_id:
             return False
         from .mission_chat_turns.reads import mission_chat_turn_records
-        from .persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         current = str(PersonaInstanceStore().get(instance_id).default_chat_session_id or "")
         if not current or current == str(ticket.get("chat_session_id") or ""):

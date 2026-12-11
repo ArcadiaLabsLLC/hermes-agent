@@ -180,7 +180,7 @@ groups:
     side: eternia
     sort: twice
     job: Fold an agent instance id's spellings onto one canonical id.
-    keeps: agent_runtime/persona_instance_identity.py (and the identity_map Hermes sends)
+    keeps: agent_runtime/agents/identity/persona_instance_identity.py (and the identity_map Hermes sends)
     goes:
       - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/harness/runtime/data/snapshot/harness_agent_identity.dart'
     rec: Eternia compares ids only through Hermes' identity map.

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_turns import mission_chat_turn_record, persist_mission_chat_turn
-from agent_runtime.progress import ChatProgressSink, _safe_progress_payload
+from agent_runtime.agents import ChatProgressSink, _safe_progress_payload
 from agent_runtime.profile_runner.tool_payloads import _tool_finished_payload
 from hermes_cli.harness_parts.persona import chat_events
 from tools.todo_tool import TodoStore, todo_tool

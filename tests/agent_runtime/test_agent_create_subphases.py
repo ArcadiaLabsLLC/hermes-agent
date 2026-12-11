@@ -51,12 +51,9 @@ import logging
 
 import pytest
 
-from agent_runtime import agent_create_phases, persona_prewarm
-from agent_runtime.agent_create_phases import (
-    NO_PHASES,
-    PHASE_ORDER,
-    CreateSubphases,
-)
+from agent_runtime import persona_prewarm
+from agent_runtime.agents import agent_create_phases
+from agent_runtime.agents import NO_PHASES, PHASE_ORDER, CreateSubphases
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_create_subphase_test"
@@ -84,7 +81,7 @@ def persona_factory():
     """
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     def _make(persona_id: str) -> AgentPersona:
         persona = AgentPersona(
@@ -133,7 +130,7 @@ def _probe_rounds() -> int:
 def _create(persona_id: str, placement_id: str):
     """The REAL create path — the service function the RPC shim calls."""
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     outcome = perform_agent_create(
         {
@@ -320,7 +317,7 @@ def rounds_per_projection_read(monkeypatch):
     silently passing zero.
     """
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import tool_permissions
 

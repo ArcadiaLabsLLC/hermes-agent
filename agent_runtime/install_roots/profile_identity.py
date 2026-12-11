@@ -84,7 +84,7 @@ def runtime_profile_identity() -> dict:
         cli_name = None
     # Imported here: profile_context reads active_profile_name through this module at its own import,
     # and the persona templates import profile_context back.
-    from agent_runtime.persona_templates.rows import _safe_model_label
+    from agent_runtime.agents import _safe_model_label
 
     safe = _safe_model_label(str(name)) if name else None
     safe_cli = _safe_model_label(str(cli_name)) if cli_name else None

@@ -50,7 +50,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 @pytest.fixture
 def qa_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -85,7 +85,7 @@ def _dispatch(argv: list[str]) -> int:
 
 
 def _place(capsys, placement_id: str = "qa_verb_retire_1_agent_2") -> dict:
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
 
     outcome = perform_agent_place(
         {
@@ -163,7 +163,7 @@ def test_a_second_retire_is_answered_not_refused(qa_persona, seeded_workspace, c
 
 def test_an_old_hidden_copy_retires_through_the_verb(qa_persona, capsys):
     """No canonical guard (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): it retires like any instance."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     canonical = mint_hidden_copy(store=PersonaInstanceStore(), persona=qa_persona)
 

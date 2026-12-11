@@ -26,7 +26,7 @@ RESTORE_HINT = "agent_runtime.personas.<persona_id>.chat_lane_restore_toolsets"
 
 
 def _persona(persona_id: str) -> Any | None:
-    from ..agent_create.request import persona_roster
+    from agent_runtime.agents import persona_roster
 
     return next((p for p in persona_roster() if p.id == persona_id), None)
 

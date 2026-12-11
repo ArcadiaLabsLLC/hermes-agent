@@ -126,7 +126,7 @@ def test_the_scope_for_a_resident_handle_is_that_instances_own_workspace(monkeyp
         "agent_runtime.store.WorkspaceStore.active_id", lambda self: "ws-active"
     )
     monkeypatch.setattr(
-        "agent_runtime.persona_assignments.PersonaInstanceStore.list_all",
+        "agent_runtime.agents.identity.persona_assignments.PersonaInstanceStore.list_all",
         lambda self: [_Instance()],
     )
 

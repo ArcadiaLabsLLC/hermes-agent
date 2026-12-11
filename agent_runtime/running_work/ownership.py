@@ -194,7 +194,7 @@ def _owner_of(
     """``(persona_id, persona_instance_id)`` owning a session, or ``("", "")``.
 
     Every lane that knows only a session id gets its owner from HERE, and here
-    defers to :func:`agent_runtime.persona_assignments.chat_session_owner_persona`
+    defers to :func:`agent_runtime.agents.identity.persona_assignments.chat_session_owner_persona`
     — the runtime's single answer to "whose work is this", already relied on by
     the dispatch-delivery lane. No lane derives ownership for itself: this
     projection's whole reason to exist is that five subsystems must not answer
@@ -226,7 +226,7 @@ def _owner_of(
     if memo is not None and token in memo:
         return memo[token]
     try:
-        from ..persona_assignments import chat_session_owner_persona
+        from agent_runtime.agents import chat_session_owner_persona
 
         resolved = chat_session_owner_persona(token)
     except Exception:

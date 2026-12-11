@@ -92,14 +92,14 @@ def test_every_function_local_import_resolves():
 
 def test_the_gate_reds_a_renamed_target():
     """Positive control: one real fork module, one function-local import of a name it lacks."""
-    real = ("agent_runtime/harness_query/core.py", 1, "agent_runtime.harness_query.core", "observer")
-    renamed = ("agent_runtime/harness_query/core.py", 1, "agent_runtime.harness_query.core", "_no_such_name")
+    real = ("agent_runtime/agents/identity/harness_query/core.py", 1, "agent_runtime.agents.identity.harness_query.core", "observer")
+    renamed = ("agent_runtime/agents/identity/harness_query/core.py", 1, "agent_runtime.agents.identity.harness_query.core", "_no_such_name")
     assert _unresolved([real]) == ([], {})
     broken, _ = _unresolved([renamed])
-    assert broken == ["agent_runtime/harness_query/core.py:1: from agent_runtime.harness_query.core import _no_such_name"]
+    assert broken == ["agent_runtime/agents/identity/harness_query/core.py:1: from agent_runtime.agents.identity.harness_query.core import _no_such_name"]
 
 
 def test_the_walk_sees_a_deferred_relative_import():
     tree = ast.parse("def f():\n    if True:\n        from .core import observer\n\nfrom .core import x\n")
-    found = list(_local_imports("agent_runtime/harness_query/serve_route.py", tree))
-    assert found == [(3, "agent_runtime.harness_query.core", "observer")]
+    found = list(_local_imports("agent_runtime/agents/identity/harness_query/serve_route.py", tree))
+    assert found == [(3, "agent_runtime.agents.identity.harness_query.core", "observer")]

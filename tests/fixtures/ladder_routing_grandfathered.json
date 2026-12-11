@@ -55,15 +55,15 @@
   },
   {
    "arms": 5,
-   "site": "agent_runtime/progress.py|_observe_value|isinstance|value"
+   "site": "agent_runtime/agents/identity/progress.py|_observe_value|isinstance|value"
   },
   {
    "arms": 17,
-   "site": "agent_runtime/progress.py|_safe_progress_payload|isinstance|value"
+   "site": "agent_runtime/agents/identity/progress.py|_safe_progress_payload|isinstance|value"
   },
   {
    "arms": 15,
-   "site": "agent_runtime/progress.py|_safe_progress_payload|ladder|key"
+   "site": "agent_runtime/agents/identity/progress.py|_safe_progress_payload|ladder|key"
   },
   {
    "arms": 3,

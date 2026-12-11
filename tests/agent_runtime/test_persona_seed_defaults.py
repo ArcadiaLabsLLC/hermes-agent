@@ -1,7 +1,7 @@
 """Hermes seeds the approved door-fit keys into a persona's bound profile — absent keys only.
 
 Plan: ``docs/agent-runtime-harness/archive/persona-create-seed-values-2026-10-15.md`` (S1 + S2,
-lines 1 and 2). The writer is ``agent_runtime.persona_seed_defaults``; it runs from the
+lines 1 and 2). The writer is ``agent_runtime.agents.create.persona_seed_defaults``; it runs from the
 persona-mint door (``promote_profile_to_persona``) and from the plugin's startup sweep.
 """
 
@@ -55,7 +55,7 @@ def _persona(profile: str):
 
 
 def test_the_seed_fills_absent_keys_and_keeps_every_operator_value(bundled_persona_profiles):
-    from agent_runtime.persona_seed_defaults import seed_persona_profile
+    from agent_runtime.agents import seed_persona_profile
 
     home = _profile("qa")
 
@@ -106,7 +106,7 @@ def test_minting_a_persona_seeds_its_profile(bundled_persona_profiles):
 def test_the_startup_sweep_seeds_every_bound_profile_once(bundled_persona_profiles):
     """S2: the fill-if-absent pass over existing personas; two personas on one profile seed it once."""
 
-    from agent_runtime.persona_seed_defaults import seed_all_persona_profiles
+    from agent_runtime.agents import seed_all_persona_profiles
 
     home = _profile("qa", pooled=())
     personas = [_persona("qa"), _persona("qa"), _persona("no-such-profile")]
@@ -142,7 +142,7 @@ def test_line5_hides_the_incompatible_skill_keeps_the_operator_entry_and_release
     reds; drop the sidecar (the writer owns the whole list, ``disabled = computed``) ->
     the operator's ``foo`` is dropped on the second sweep -> red."""
 
-    from agent_runtime.persona_seed_defaults import SEED_RECEIPT_NAME, seed_persona_profile
+    from agent_runtime.agents import SEED_RECEIPT_NAME, seed_persona_profile
     from utils import atomic_roundtrip_yaml_update
 
     home = _profile("qa", body="model:\n  default: m\n", pooled=())
@@ -168,7 +168,7 @@ def test_line5_hides_the_incompatible_skill_keeps_the_operator_entry_and_release
 
 
 def test_line5_never_claims_a_name_the_operator_already_listed(bundled_persona_profiles):
-    from agent_runtime.persona_seed_defaults import seed_persona_profile
+    from agent_runtime.agents import seed_persona_profile
 
     home = _profile("qa", body="skills:\n  disabled: [cli-only]\n", pooled=())
     _skill(home, "cli-only", "cli")
@@ -181,7 +181,7 @@ def test_line5_never_claims_a_name_the_operator_already_listed(bundled_persona_p
 
 
 def test_line5_resolves_the_home_at_call_time_not_the_ambient_one(bundled_persona_profiles):
-    from agent_runtime.persona_seed_defaults import incompatible_skills
+    from agent_runtime.agents import incompatible_skills
 
     qa = _profile("qa", body="model:\n  default: m\n", pooled=())
     other = _profile("backend-dev", body="model:\n  default: m\n", pooled=())
@@ -196,7 +196,7 @@ def test_a_freshly_seeded_profile_matches_the_canonical_mcp_template(bundled_per
     template name one ``env.HERMES_HOME``, so seeding never manufactures drift."""
 
     from agent_runtime.mcp_server_templates import canonical_mcp_server_yaml, mcp_server_template_issues
-    from agent_runtime.persona_seed_defaults import seed_persona_profile
+    from agent_runtime.agents import seed_persona_profile
 
     block = "\n".join(
         line for line in canonical_mcp_server_yaml("launcher_qa").splitlines() if "HERMES_HOME" not in line

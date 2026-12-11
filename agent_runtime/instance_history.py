@@ -9,10 +9,10 @@ from typing import Any
 from . import chat_heads, chat_session_scope
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
 from .conversation_owner import ConversationOwnerError, request_client_scope, require_session_owner
-from .instance_selection import verify_instance_install, InstanceSelectionError
+from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from .instance_sessions import instance_session_clause
-from .persona_assignments import PersonaInstanceStore, chat_session_owner_instance_id
-from .persona_assignments.lookups import normalize_persona_or_template_id
+from agent_runtime.agents import PersonaInstanceStore, chat_session_owner_instance_id
+from agent_runtime.agents import normalize_persona_or_template_id
 from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .persona_chat_history.history_rows import _history_row, _model_config
 from .workspace_scope import effective_workspace_id

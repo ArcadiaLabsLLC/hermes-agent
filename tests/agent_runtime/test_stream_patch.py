@@ -32,7 +32,7 @@ from agent_runtime.patch_coverage import (
     event_is_patch_coverable,
     state_patch_is_foldable,
 )
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import (
     PATCH_OP_REFRESH,

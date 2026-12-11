@@ -305,7 +305,7 @@ DELEGATED_ERROR_KIND_SOURCES = {
     "agent_runtime.persona_chat_mint": ("PersonaChatMintError.code",),
     # ``--add-instance`` / ``--independent-agent`` forward an agent create/place refusal's own
     # ``data.reason`` (``agent_create.outcome.AgentCreateRefusal.reason``), the RPC lane's vocabulary.
-    "agent_runtime.agent_create": ("AgentCreateRefusal.reason",),
+    "agent_runtime.agents.create.agent_create": ("AgentCreateRefusal.reason",),
     # The dispatch DELIVERY QUEUE's own refusals, spoken only by
     # ``harness mission-chat dispatch redeliver``. They describe a queue row's
     # delivery state, not how a chat TURN ended, so owning them here would put

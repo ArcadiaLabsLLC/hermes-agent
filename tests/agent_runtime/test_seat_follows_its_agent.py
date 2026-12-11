@@ -25,9 +25,9 @@ from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.instance_history import list_instance_conversations
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -124,7 +124,7 @@ def test_the_shipped_nekos_history_lists_only_her_own_chats_and_beta_lists_the_s
 
 
 def test_an_install_sorted_before_seats_followed_is_repaired_by_a_second_run(owner_shaped_root, capsys):
-    from agent_runtime import agent_duplicate
+    from agent_runtime.agents import agent_duplicate
     from hermes_cli.harness_parts.persona import shipped_commands
 
     # The sort as it ran on the owner's install: the seat record moved, nothing else.
@@ -151,7 +151,7 @@ def test_an_install_sorted_before_seats_followed_is_repaired_by_a_second_run(own
 
 
 def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_shaped_root):
-    from agent_runtime.agent_duplicate import duplicate_agent
+    from agent_runtime.agents import duplicate_agent
 
     seat = owner_shaped_root["seats"]["ws_testv4"]
     copy = duplicate_agent(NEKO, "Neko Two", instance_id=seat.id).persona
@@ -164,8 +164,8 @@ def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_sh
 
 
 def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_root):
-    from agent_runtime import seat_follow
-    from agent_runtime.agent_duplicate import duplicate_agent
+    from agent_runtime.agents import seat_follow
+    from agent_runtime.agents import duplicate_agent
     from agent_runtime.vocabulary import WorkspaceUnresolved
 
     def refused(office, actor, instance):
@@ -196,7 +196,7 @@ def test_a_seat_chat_stamped_with_a_third_agent_is_left_where_it_is(owner_shaped
 
 def test_a_seat_moved_to_an_agent_with_no_based_on_still_takes_its_chats(owner_shaped_root):
     # The fold into a shipped reference re-points seats at an agent that records no based_on.
-    from agent_runtime.agent_duplicate import _repoint
+    from agent_runtime.agents import _repoint
 
     other = AgentStore().save(AgentPersona("other", "Other Agent", "agent", None, None, None))
     seat = owner_shaped_root["seats"]["ws_default"]

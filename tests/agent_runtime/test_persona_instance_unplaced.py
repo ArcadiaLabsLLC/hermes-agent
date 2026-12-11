@@ -53,17 +53,8 @@ from hermes_time import now
 
 from agent_runtime.install_roots import paths
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-)
-from agent_runtime.persona_instance_identity import (
-    PRUNE_REASON_UNPLACED,
-    HELD_REASON_ACTIVE,
-    HELD_REASON_RECENT,
-    classify_unplaced_persona_instances,
-    office_placement_evidence,
-    reconcile_persona_instances,
-)
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import PRUNE_REASON_UNPLACED, HELD_REASON_ACTIVE, HELD_REASON_RECENT, classify_unplaced_persona_instances, office_placement_evidence, reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from tests.agent_runtime.office_seed import seed_workspace_record
 
@@ -79,7 +70,7 @@ PLACEMENT_ID = "chara_a2_7b31d0e4_agent_1"
 @pytest.fixture
 def qa_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -158,7 +149,7 @@ def test_the_placement_verb_really_does_refuse_this_id_shape(seeded_workspaces):
     ``PersonaInstanceStore.add_instance`` -> the ``pytest.raises`` below fails.
     """
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     outcome = perform_agent_create(
         {

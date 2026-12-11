@@ -82,7 +82,7 @@ def _identity(root: str, instance_id: str) -> dict[str, Any]:
 
     from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from ..workspace_scope import effective_workspace_id
 
     instance = PersonaInstanceStore().get(instance_id)

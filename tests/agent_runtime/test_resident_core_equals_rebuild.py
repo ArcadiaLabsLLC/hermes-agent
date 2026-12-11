@@ -17,7 +17,7 @@ from agent_runtime import resident_core
 from agent_runtime.core_cache.shadow import compare_cores
 from agent_runtime.office import OfficeStore
 from agent_runtime.parity import core_event_offset
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot.build import _build_snapshot_uncoalesced
 from agent_runtime.store import WorkspaceStore
@@ -170,7 +170,7 @@ def test_a_steer_re_derives_every_channel_thread_a_rebuild_carries(seeded, monke
     STALE-UNTIL-THE-NEXT-FULL-CORE). The hub ships the steer as a delta over the
     resident core with the threads re-derived, and that equals the rebuild."""
 
-    from agent_runtime.persona_assignments.steering import set_parents
+    from agent_runtime.agents import set_parents
     from agent_runtime.resident_core import threads
 
     monkeypatch.setattr(threads, "resident_core_enabled", lambda: True)

@@ -96,7 +96,7 @@ runtime proof:
   id. A client that treats it as retryable re-pushes forever — the live incident was a
   launcher re-pushing archived actors nineteen seconds after boot. Conversely a desk still
   on the canvas after a delete is cured by **repeating the delete**: the replay sweeps live
-  actors bound to a retired instance (`agent_runtime/agent_retire.py`,
+  actors bound to a retired instance (`agent_runtime/agents/create/agent_retire.py`,
   `_sweep_live_placements`) and still answers `already_retired: true`.
 - Chat transcript and trace render for every chat-mode instance in the roster, whatever
   its role. Roles are data; a role name is never a rendering condition.

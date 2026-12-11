@@ -315,7 +315,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'DEFAULT_SUPERVISOR_PERSONA_ID',
         'ALLOWED_TOOLSETS_BY_ROLE',
         'PER_ROLE_TOOL_DENIES',
-        scope=('agent_runtime.personas',),
+        scope=('agent_runtime.agents.identity.personas',),
     ),
     *rows(
         "s5",
@@ -685,7 +685,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         '_tool_budget_limits',
         '_prior_stage_progress_flags',
         '_safe_positive_counter',
-        scope=('agent_runtime.persona_runtime',),
+        scope=('agent_runtime.agents.identity.persona_runtime',),
     ),
     *rows(
         "s29",
@@ -697,7 +697,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'DecisionPayloadInvalid',
         'repo_execution_context_for_task',
         'stage_requires_product_edit',
-        scope=('agent_runtime.persona_runtime',),
+        scope=('agent_runtime.agents.identity.persona_runtime',),
     ),
     *rows(
         "s29",
@@ -716,7 +716,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "migrated from the pre-registry removal contract; exact scoped "
         "absence remains protected across upstream syncs",
         '_emit_timing',
-        scope=('agent_runtime.persona_runtime',),
+        scope=('agent_runtime.agents.identity.persona_runtime',),
     ),
     *rows(
         "s32",
@@ -726,7 +726,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "absence remains protected across upstream syncs",
         'RunProgressSink',
         'time',
-        scope=('agent_runtime.persona_runtime',),
+        scope=('agent_runtime.agents.identity.persona_runtime',),
     ),
     *rows(
         "s32",
@@ -743,7 +743,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         '_safe_nonnegative_int',
         '_safe_run_budget_block',
         '_safe_timing_map',
-        scope=('agent_runtime.persona_runtime',),
+        scope=('agent_runtime.agents.identity.persona_runtime',),
     ),
     *rows(
         "s32",
@@ -754,7 +754,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         '_attach_repo_baseline',
         '_repo_context_for_render',
         '_repo_context_progress_payload',
-        scope=('agent_runtime.persona_runtime',),
+        scope=('agent_runtime.agents.identity.persona_runtime',),
     ),
     *rows(
         "s33",
@@ -765,7 +765,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'RepoExecutionContext',
         'RunStore',
         'capture_repo_baseline',
-        scope=('agent_runtime.persona_runtime',),
+        scope=('agent_runtime.agents.identity.persona_runtime',),
     ),
     *rows(
         "s16",
@@ -871,7 +871,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "absence remains protected across upstream syncs",
         'persona_runtime.GPTPersonaRuntime.run_tick',
         'persona_runtime.GPTPersonaRuntime._invoke_agent',
-        scope=('agent_runtime',),
+        scope=('agent_runtime.agents.identity',),
     ),
     *rows(
         "s17",
@@ -1071,7 +1071,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the run-only worktree alias and model import left persona_runtime with the context lane",
         "isolated_repo_context_for_run",
         "AgentRun",
-        scope=("agent_runtime.persona_runtime",),
+        scope=("agent_runtime.agents.identity.persona_runtime",),
     ),
     *rows(
         "s21",
@@ -1210,7 +1210,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "validate_planning_decision",
         "TERMINAL_ENVELOPE_LANE_MISSION_WORKER",
         "RunBudgetExceeded",
-        scope=("agent_runtime.persona_runtime",),
+        scope=("agent_runtime.agents.identity.persona_runtime",),
     ),
     *rows(
         "s41",
@@ -2006,7 +2006,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_terminate_live_chat_bindings",
         "persona_instance_runtime_enabled",
         "persona_assignment_store_enabled",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     *rows(
         "s56",
@@ -2018,7 +2018,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "persona_assignments.PersonaInstanceStore.derive_from_workers",
         "persona_assignments.PersonaInstanceStore.update_from_worker",
         "persona_assignments.PersonaInstanceStore._goal_id_for_worker",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s56",
@@ -2238,7 +2238,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "the private chat-binding guard had zero callers",
         "persona_assignments.PersonaInstanceStore._guard_or_replace_chat",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s58",
@@ -2278,7 +2278,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "ChatBusyError",
         "_live_chat_binding",
         "_terminate_live_chat_binding",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     *rows(
         "s59",
@@ -2349,7 +2349,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the last reader (_live_chat_binding) retired in Round 2",
         "LIVE_RUN_STATES",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     # -- S61 / Round 4 — persona authority + closed-loop read APIs -------
     *rows(
@@ -2358,7 +2358,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "the free-chat execution island had no production caller; mission_chat_reply is the sole live chat runtime",
         "persona_runtime.GPTPersonaRuntime.chat_reply",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s61",
@@ -2367,7 +2367,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the free-chat prompt builder and compiled role voice died with the callerless free-chat lane; profile SOUL/config owns behavioral identity",
         "_persona_chat_system_prompt",
         "_persona_chat_voice",
-        scope=("agent_runtime.persona_runtime",),
+        scope=("agent_runtime.agents.identity.persona_runtime",),
     ),
     *rows(
         "s61",
@@ -2377,7 +2377,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "Chief-of-staff energy",
         "You are the quality gate",
         "You are a senior engineer",
-        scope=("agent_runtime.persona_runtime",),
+        scope=("agent_runtime.agents.identity.persona_runtime",),
     ),
     *rows(
         "s61",
@@ -2400,7 +2400,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "task-era persona store readers and close helpers were called only by their own tests",
         "persona_assignments.PersonaInstanceStore.list_for_task",
         "persona_assignments.PersonaInstanceStore.close_for_task",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s61",
@@ -2457,7 +2457,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "test-only or compatibility wrappers with no production caller",
         "default_chat_session_id_for_instance",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     *rows(
         "s61",
@@ -2523,7 +2523,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CODE,
         "a raw profile visibility persona preserves its configured or instance role instead of being coerced to the legacy supervisor role",
         'role="alice_supervisor"',
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     # -- S63 / Round 4 — operator-ruled contract cleanup ----------------
     *rows(
@@ -2541,7 +2541,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "caller-less task-run write surface removed after the operator contract ruling",
         "RunProgressSink",
-        scope=("agent_runtime.progress",),
+        scope=("agent_runtime.agents.identity.progress",),
     ),
     *rows(
         "s63",
@@ -2585,7 +2585,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "raw profiles no longer receive a compiled privileged toolset fallback",
         "PROFILE_CHAT_FALLBACK_TOOLSETS",
-        scope=("agent_runtime.personas",),
+        scope=("agent_runtime.agents.identity.personas",),
     ),
     *rows(
         "s64",
@@ -2640,7 +2640,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "persona_assignments.PersonaInstanceStore.ensure_for_goal",
         "persona_assignments.PersonaInstanceStore.list_for_goal",
         "persona_assignments.PersonaInstanceStore.record_context",
-        scope=("agent_runtime",),
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s65",
@@ -2731,7 +2731,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "personas.AgentRole.ALICE_SUPERVISOR",
         "personas.AgentRole.DEV",
         "personas.AgentRole.QA",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s65",
@@ -2876,7 +2876,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "assignment_archive_scope",
         "assignment_signal_hash",
         "assignment_signal_hash_from_parts",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     *rows(
         "s-rt-full-pas",
@@ -2888,7 +2888,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "readers, attach and mint methods, which could no longer fail once "
         "the class was gone",
         "PersonaAssignmentStore",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     *rows(
         "s70",
@@ -3138,7 +3138,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "fact `persona_lifecycle.MOTHBALLED_ROLE_TOKENS` already owns and "
         "`is_runtime_persona` already reads",
         "MOTHBALLED_ROLES",
-        scope=("agent_runtime.personas",),
+        scope=("agent_runtime.agents.identity.personas",),
     ),
     *rows(
         "s72",
@@ -3157,7 +3157,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "dead-code audit pass 2 HB-3 — a write-only outcome field and a "
         "test-only predicate with a production twin",
         "mcp_admission.McpAdmissionOutcome.registered_tool_names",
-        "agent_create.AgentCreateOutcome.ok",
+        "agents.create.agent_create.AgentCreateOutcome.ok",
         scope=_AR,
     ),
     # -- S72 stage HB-4 — orphans from ML-8's chokepoint. -----------------
@@ -3336,7 +3336,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "dead-code audit pass 2 HB-4 — callerless assignment-state coercion",
         "safe_assignment_state",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     # -- S73 = duplicate-implementation retirement, Stage 4 (2026-08-22). --
     # `PersonaInstanceStore.create_free_floating` minted `mode="free_floating"`
@@ -3367,7 +3367,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "tests/agent_runtime/persona_instance_mint.py and production may not "
         "re-grow a callerless second door onto persona-instance creation",
         "persona_assignments.PersonaInstanceStore.create_free_floating",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s73",
@@ -3377,7 +3377,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "orphaned by the same cut; rowed because its resurrection would be the "
         "first half of re-growing the mint",
         "_free_floating_identity",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     # -- S74 — the read_model.db lane, retired whole ------------------------
     #
@@ -3465,7 +3465,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "settle verbs still read it — but no WRITE decides on its count any "
         "more",
         "persona_assignments.PersonaInstanceStore._scan_active_assignments_for_instance",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s76",
@@ -3475,7 +3475,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "'could not look' beside 'looked and found none' for a guard that no "
         "longer exists",
         "ActiveAssignmentScan",
-        scope=("agent_runtime.persona_assignments",),
+        scope=("agent_runtime.agents.identity.persona_assignments",),
     ),
     *rows(
         "s76",
@@ -4063,7 +4063,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "capture_create_subphases",
-        scope=("agent_runtime.agent_create_phases",),
+        scope=("agent_runtime.agents.create.agent_create_phases",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4183,6 +4183,15 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "label no workflow read — scope_for_persona gave it the autonomous grant — "
         "deleted; a stored apply_with_review reads as autonomous",
         "personas.AutonomyLevel.APPLY_WITH_REVIEW",
+        scope=("agent_runtime.agents.identity",),
+    ),
+    *rows(
+        "s-w2-agent",
+        "HEAD",
+        Form.CLASS_ATTR,
+        "runtime-queue RT-AUTONOMY-APPLY-WITH-REVIEW (owner ruling 2026-10-18): a "
+        "label no workflow read — scope_for_persona gave it the autonomous grant — "
+        "deleted; a stored apply_with_review reads as autonomous",
         "vocabulary.persona_records.AutonomyLevel.APPLY_WITH_REVIEW",
         scope=_AR,
     ),
@@ -5213,8 +5222,8 @@ def _row_every_code_row_scope_resolves_to_something(row: Tombstone):
     every module-scoped row resolved to a path that does not exist and scanned
     an empty file set. **32 of 155 CODE rows were inert**, including every row
     protecting ``agent_runtime.status``, ``agent_runtime.observability.health``,
-    ``agent_runtime.stream``, ``agent_runtime.persona_runtime`` and
-    ``agent_runtime.persona_assignments``. They asserted ``[] == []`` over
+    ``agent_runtime.stream``, ``agent_runtime.agents.identity.persona_runtime`` and
+    ``agent_runtime.agents.identity.persona_assignments``. They asserted ``[] == []`` over
     nothing at all, and they would have kept doing it through a deletion
     campaign that treats a green row as a verified absence.
 

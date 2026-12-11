@@ -32,7 +32,7 @@ from hermes_cli.config_backend import drop_other_access, require_file_tooling, s
 from hermes_cli.home_data_layout import (
     BRIDGE_LOG_PARTS, HOST_MANAGED_ROOT_DIRS, PM_RUNTIME_ROOT_DIRS, PROVIDER_PLUGIN_SNAPSHOT_PARTS, SECRET_CACHE_FILES,
     profile_root_entry)
-from agent_runtime.account_name import ACCOUNT_PROFILE_FILENAME as _account_profile_file  # fork seam
+from agent_runtime.agents import ACCOUNT_PROFILE_FILENAME as _account_profile_file  # fork seam
 from hermes_cli.sizefmt import format_bytes as _format_size
 
 from hermes_cli.backup_restore import (

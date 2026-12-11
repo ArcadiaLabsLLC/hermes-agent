@@ -21,7 +21,7 @@ All of this used to live inside ``hermes_cli/harness_parts/persona_commands.py``
 which made chat-root durability a CLI-LANE concern: every call site of
 ``_ensure_persona_chat_session`` was an argv handler and NONE were in
 ``agent_runtime``. The one-call create lane
-(:func:`agent_runtime.agent_create.perform_agent_create` — the lane the
+(:func:`agent_runtime.agents.create.agent_create.perform_agent_create` — the lane the
 launcher's drag-drop reaches over RPC) therefore could not reach it, and the
 mint fallbacks in :meth:`PersonaInstanceStore.add_instance` /
 :meth:`PersonaInstanceStore.create_operator_chat` bound a
@@ -46,16 +46,12 @@ import logging
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from .persona_assignments import (
-    chat_session_owner_instance_id,
-    normalize_persona_or_template_id,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import chat_session_owner_instance_id, normalize_persona_or_template_id
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .conversation_owner import client_scope as validate_client_scope, require_session_owner
 from agent_runtime.upstream_doors import session_store
-from .persona_instance_changes import chat_listed
+from agent_runtime.agents import chat_listed
 
 logger = logging.getLogger(__name__)
 

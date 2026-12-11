@@ -153,7 +153,7 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
     from agent_runtime.office import OfficeStore
     from ..office_sync import OfficeSyncRefusal
 
-    from ..persona_instance_adoption import adopted_local_instance_ids
+    from agent_runtime.agents import adopted_local_instance_ids
 
     workspace_ids = {ws.id for ws in workspaces}
     store = OfficeStore()

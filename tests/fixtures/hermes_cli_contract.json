@@ -125,6 +125,7 @@
         "snapshot",
         "status",
         "stream",
+        "update",
         "usage",
         "verify",
         "work",
@@ -5935,6 +5936,14 @@
           "canonical": "--persona-instance-id",
           "choices": null,
           "nargs": 1,
+          "required": false,
+          "type": null
+        },
+        "--prepare-spoken-reply": {
+          "action": "store_true",
+          "canonical": "--prepare-spoken-reply",
+          "choices": null,
+          "nargs": 0,
           "required": false,
           "type": null
         },
@@ -14117,6 +14126,151 @@
       "path": [
         "harness",
         "stream"
+      ],
+      "positionals": [],
+      "subcommands": []
+    },
+    "harness update": {
+      "exclusive_groups": [],
+      "options": {
+        "--help": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "-h": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        }
+      },
+      "path": [
+        "harness",
+        "update"
+      ],
+      "positionals": [],
+      "subcommands": [
+        "apply",
+        "check"
+      ]
+    },
+    "harness update apply": {
+      "exclusive_groups": [],
+      "options": {
+        "--expected-branch": {
+          "action": "store",
+          "canonical": "--expected-branch",
+          "choices": null,
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
+        "--expected-checkout": {
+          "action": "store",
+          "canonical": "--expected-checkout",
+          "choices": null,
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
+        "--expected-head": {
+          "action": "store",
+          "canonical": "--expected-head",
+          "choices": null,
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
+        "--expected-target": {
+          "action": "store",
+          "canonical": "--expected-target",
+          "choices": null,
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
+        "--help": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "--json": {
+          "action": "store_true",
+          "canonical": "--json",
+          "choices": null,
+          "nargs": 0,
+          "required": true,
+          "type": null
+        },
+        "--mode": {
+          "action": "store",
+          "canonical": "--mode",
+          "choices": [
+            "fast-forward",
+            "preserve-and-reset"
+          ],
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
+        "-h": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        }
+      },
+      "path": [
+        "harness",
+        "update",
+        "apply"
+      ],
+      "positionals": [],
+      "subcommands": []
+    },
+    "harness update check": {
+      "exclusive_groups": [],
+      "options": {
+        "--help": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "--json": {
+          "action": "store_true",
+          "canonical": "--json",
+          "choices": null,
+          "nargs": 0,
+          "required": true,
+          "type": null
+        },
+        "-h": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        }
+      },
+      "path": [
+        "harness",
+        "update",
+        "check"
       ],
       "positionals": [],
       "subcommands": []

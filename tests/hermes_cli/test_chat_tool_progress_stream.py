@@ -295,7 +295,7 @@ def test_upstream_compaction_status_reaches_the_stream_as_context_compaction_fra
     )
     from agent_runtime.store import EventLog
     from agent_runtime.profile_runner.status import StatusEmitter
-    from agent_runtime.progress import ChatProgressSink
+    from agent_runtime.agents import ChatProgressSink
 
     log = EventLog()
     sink = ChatProgressSink(session_id="chat_1", persona_id="dev", event_log=log, on_trace=emitter.progress)

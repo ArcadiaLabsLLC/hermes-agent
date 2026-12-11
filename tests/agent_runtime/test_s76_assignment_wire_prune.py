@@ -44,7 +44,7 @@ import pytest
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.status import build_status
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 
@@ -118,7 +118,7 @@ def test_the_instance_row_keeps_the_assignment_pointer_the_launcher_parses():
     pruner from cutting it on a stale justification.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_persona()
     instance = PersonaInstanceStore().add_instance(

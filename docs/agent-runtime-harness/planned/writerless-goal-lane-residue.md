@@ -51,7 +51,7 @@ task lanes never go through here — they resolve toolsets via
 `agent_runtime.root_node_engine` and `agent_runtime.node_tools` are `MODULE`
 tombstone rows (`tests/agent_runtime/test_tombstone_registry.py`, s5 rows), and
 `persona_runtime.run_persona` does not exist — `GPTPersonaRuntime` has exactly
-one public method, `mission_chat_reply` (`agent_runtime/persona_runtime.py:71`).
+one public method, `mission_chat_reply` (`agent_runtime/agents/identity/persona_runtime.py:71`).
 The same docstring also says "Role gating … runs first and upstream", which R-1
 removed.
 

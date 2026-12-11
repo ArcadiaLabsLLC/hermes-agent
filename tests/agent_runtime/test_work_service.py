@@ -479,7 +479,7 @@ def test_an_agents_todo_is_a_view_over_every_board_it_can_see(work):
     """RT-GENERAL-TODO-G2. Rows assigned to the instance OR its persona, on its workspace's boards and the
     personal board; another agent's rows never. Mutation: drop ``instance.persona_id`` from the tokens in
     ``service._agent_reach`` -> the persona-assigned row leaves the view."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     # Placed in the workspace: an instance in no workspace sees the personal board only (below).
     alice = mint_placed_instance("alice", placement="agent_1", workspace_id=work.ws)

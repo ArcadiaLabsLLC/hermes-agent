@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.harness_query import QUESTIONS, answer
+from agent_runtime.agents import QUESTIONS, answer
 
 __layer__ = "lanes"
 

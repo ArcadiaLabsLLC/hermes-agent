@@ -17,7 +17,7 @@ QUEUE_SKILL_CAPABILITY = "mission.chat.queue_skill_for_next_turn"
 
 
 def _skill_tokens(skills: Iterable[Any]) -> list[str]:
-    from ..persona_assignments import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     return list(dict.fromkeys(token for item in skills if (token := safe_assignment_token(item))))
 
@@ -36,7 +36,7 @@ def _rejected_skills(skills: list[str]) -> dict[str, str]:
 
 def turn_skill_names(raw: Any) -> list[str]:
     """Normalize a message-bound selection without silently discarding a name."""
-    from ..persona_assignments import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     if raw is None:
         return []
@@ -63,7 +63,7 @@ def queue_skills_next_turn(
     """The verb's row. Refusals: ``invalid_request`` (a missing persona,
     session or skill) and ``skills_not_loadable`` (with ``rejected_skills``:
     slug -> the resolver's or the compatibility check's reason)."""
-    from ..persona_assignments import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
     from agent_runtime.skills import queue_skills_for_next_turn
 
     persona = safe_assignment_token(persona_id)

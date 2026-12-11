@@ -82,7 +82,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .bundled_agents.realm import shipped_profile_tokens
+from agent_runtime.agents import shipped_profile_tokens
 from .realm_sync.families import (
     CORE_CONTEXT_FILENAMES,
     KIND_PERSONA_PROMPT,

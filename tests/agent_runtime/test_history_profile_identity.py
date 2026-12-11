@@ -20,7 +20,7 @@ def test_history_persona_spelling_uses_the_shared_token_fold():
 
 def test_stored_profile_persona_keeps_explicit_binding_and_exact_settings_target():
     from types import SimpleNamespace
-    from agent_runtime.persona_assignments.identity import _profile_id_for_persona_or_template
+    from agent_runtime.agents import _profile_id_for_persona_or_template
     from agent_runtime.prompt_observability.context_budget import _profile_persona_from_instance
     from hermes_cli.harness_parts.persona.model_and_skills_commands import _template_write_store_target
     stored = SimpleNamespace(id="profile_audit", hermes_profile="rebound")

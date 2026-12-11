@@ -64,7 +64,7 @@ NAMESPACE_FACT = "secure_store"
 
 def os_secure_store_enabled() -> bool:
     """``auth.os_secure_store`` (default off: full Hermes keeps upstream's files), or the namespace fact."""
-    from hermes_cli.config_switches import config_switch
+    from hermes_cli.fork_install.config_switches import config_switch
 
     return config_switch(*SWITCH, default=False) or namespace_secure_store()
 

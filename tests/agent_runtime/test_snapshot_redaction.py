@@ -1,5 +1,5 @@
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.persona_templates.rows import _agent_summary
+from agent_runtime.agents import _agent_summary
 
 
 def test_agent_summary_contains_profile_readiness_without_secret_values():

@@ -26,7 +26,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,

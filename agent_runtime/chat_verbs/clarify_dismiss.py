@@ -75,7 +75,7 @@ def dismiss_clarify_question(*, session_id: Any, clarify_token: Any, client_scop
     from ..conversation_access import validate_conversation_access
     from ..conversation_owner import ConversationOwnerError
     from ..mission_chat_outcome import ChatErrorKind
-    from ..persona_assignments import safe_assignment_text
+    from agent_runtime.vocabulary import safe_assignment_text
     from ..persona_chat_continuity.clarify_tickets import DISMISS_FOREIGN_CHAT, PersonaChatClarifyTicketStore
 
     session = safe_assignment_text(session_id, limit=240)

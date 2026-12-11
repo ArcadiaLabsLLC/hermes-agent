@@ -135,7 +135,7 @@ def test_a_call_killed_by_a_stop_is_recorded_stopped_from_the_executor_to_the_st
     (``outcome: stopped``; the status pair stays ``failed`` for old readers) → the progress
     gate keeps the word → the stored turn element keeps it for a reload."""
     from agent_runtime.mission_chat_turns.records import _tool_fields
-    from agent_runtime.progress import _typed_outcome
+    from agent_runtime.agents import _typed_outcome
     from tools.terminal_tool_result import finalize_foreground_result
 
     def envelope(result):
@@ -281,7 +281,7 @@ def _sunk_start(tool, invocation):
     """The started payload AFTER the progress sink's redaction boundary -- the
     record the stream frame, the trace row and the Launcher read."""
 
-    from agent_runtime.progress import _safe_progress_payload
+    from agent_runtime.agents import _safe_progress_payload
 
     return _safe_progress_payload("run.tool.started", _started(tool, invocation))
 

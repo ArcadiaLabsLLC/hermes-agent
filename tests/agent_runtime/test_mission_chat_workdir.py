@@ -333,7 +333,7 @@ class _CapturingRunner:
 
 
 def _runtime(runner):
-    from agent_runtime.persona_runtime import GPTPersonaRuntime
+    from agent_runtime.agents import GPTPersonaRuntime
 
     return GPTPersonaRuntime(
         default_provider="openai-codex", default_model="gpt-5.5", agent_runner=runner
@@ -345,7 +345,7 @@ def test_mission_chat_turn_is_grounded_in_the_configured_workdir(tmp_path, monke
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setattr(
-        "agent_runtime.persona_runtime.mission_chat_workdir_for_persona",
+        "agent_runtime.agents.identity.persona_runtime.mission_chat_workdir_for_persona",
         lambda persona, **_kwargs: resolve_mission_chat_workdir(
             persona_id=persona.id, configured=str(repo)
         ),
@@ -384,7 +384,7 @@ def test_mission_chat_turn_without_grounding_runs_in_the_home(tmp_path, monkeypa
 def test_a_missing_configured_workdir_never_fails_the_turn(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     monkeypatch.setattr(
-        "agent_runtime.persona_runtime.mission_chat_workdir_for_persona",
+        "agent_runtime.agents.identity.persona_runtime.mission_chat_workdir_for_persona",
         lambda persona, **_kwargs: resolve_mission_chat_workdir(
             persona_id=persona.id, configured=str(tmp_path / "gone")
         ),

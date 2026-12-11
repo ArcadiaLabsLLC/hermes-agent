@@ -223,7 +223,7 @@ through subprocesses after recording that the originally specified assertion was
 
 **The declared-command scan** (`RT-HARNESS-ARGV-MANIFEST-SCAN`, 2026-10-19). Every `hermes harness …`
 process — each CLI call, each serve boot, each test child — runs
-`hermes_cli/plugins_declared_cli.py::discover_declared_cli_commands` to find the manifest that
+`hermes_cli/fork_install/plugins_declared_cli.py::discover_declared_cli_commands` to find the manifest that
 declares `harness`. It no longer parses every `plugin.yaml` to do so: a fingerprint cache at
 `<HERMES_HOME>/cache/declared_cli_commands.json` (`hermes_cli/fork_install/plugins_declared_cli_cache.py`, the home
 resolved at call time) keys the declaring winners on an over-approximating stat enumeration of every
@@ -250,8 +250,8 @@ harness plugin load, removed next. Pinned by `tests/hermes_cli/fork_install/test
 
 **The `harness` parser without the plugin load** (`RT-HARNESS-PARSER-PLUGIN-LOAD-TWICE`, 2026-11-12). A
 `cli_commands:` row may name its parser setup, `setup: "<module>:<function>"`
-(`hermes_cli/plugins_manifest_cli_commands.py::cli_command_entry`); the CLI then builds that command's parser
-by importing the one function (`hermes_cli/plugins_declared_cli.py::_run_declared_setup`) and loads no
+(`hermes_cli/fork_install/plugins_manifest_cli_commands.py::cli_command_entry`); the CLI then builds that command's parser
+by importing the one function (`hermes_cli/fork_install/plugins_declared_cli.py::_run_declared_setup`) and loads no
 plugin. `plugins/eternia-harness/plugin.yaml` names `hermes_cli/harness_cli_setup.py::setup_harness_parser`
 for `harness` (the same function `register(ctx)` registers); `postinstall` names none and keeps the
 transient load. What the load used to do as a side effect of the parse — the start-time migrations, the
@@ -454,7 +454,7 @@ queues the steers a dead turn had accepted as their root's next turn
 nothing of the chat lane for it.
 
 **Stored `task_bound` rows** (`task_bound_retire_ms`,
-`agent_runtime/persona_assignments/repair.py::retire_task_bound_rows`). Reconcile phase 0 and
+`agent_runtime/agents/identity/persona_assignments/repair.py::retire_task_bound_rows`). Reconcile phase 0 and
 only phase 0 — the merge / rename / prune phases stay operator decisions behind
 `harness persona-instance reconcile --dry-run`. Steer-shaped rows are normalised, mission-shaped
 rows archived, once per row ever; fail-open, and `task_bound_retired` rides the ready frame when
@@ -757,7 +757,7 @@ the reused envelope — `build_ms=0` would be a lie about a build that cost thre
 
 ## Stage 11 — agent-create phases
 
-`agent_runtime/agent_create_phases.py`, receipt at `:88-89` —
+`agent_runtime/agents/create/agent_create_phases.py`, receipt at `:88-89` —
 `agent_create_phases persona=%s instance_ms=%d phases=%s pid=%d`.
 
 `PHASE_ORDER` (`:103-127`) is the authority and the nesting is encoded in the order:

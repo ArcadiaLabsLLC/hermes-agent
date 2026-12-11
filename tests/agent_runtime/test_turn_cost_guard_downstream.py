@@ -118,8 +118,8 @@ TITLE_CALL_S = 1.0
 
 
 def _seed_persona() -> None:
-    from agent_runtime.personas import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+    from agent_runtime.agents import AgentStore
 
     # h-turn1-conn: NOT the name ``_seed_chat``'s ``open_chat`` mints the instance with ("Dev"):
     # the send path's ``ensure_for_personas`` re-stamps it, and the prewarm must sign the row

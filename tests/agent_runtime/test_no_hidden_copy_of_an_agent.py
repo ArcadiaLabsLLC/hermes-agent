@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
-from agent_runtime.persona_assignments import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_persona_samples")
@@ -43,7 +43,7 @@ def test_a_fresh_namespace_boot_and_snapshot_builds_write_no_hidden_copy():
 
 def test_the_first_new_chat_places_an_instance_in_the_default_workspace():
     """The operator's open of a bare agent places ``personainst_<persona>_agent_<hex>`` in ``ws_default``."""
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
 
     ensure_default_scope(seed_active_pointers=False)
     instance_id, refusal = reuse_or_place("dev")
@@ -64,7 +64,7 @@ def test_a_bind_on_an_agents_bare_name_is_refused():
     bare id (its old hidden copy) refuses ``agent_not_placed`` and writes nothing; a profile's own channel
     keeps its id and is made HELD machine-local as before. Kill-mutations: drop the refusal in
     ``chat_binding._load_or_mint_chat_instance`` → red (a held row is made); drop the profile stamp → red."""
-    from agent_runtime.persona_assignments import AgentNotPlacedError
+    from agent_runtime.agents import AgentNotPlacedError
 
     copy = persona_instance_id_for("dev")
     with pytest.raises(AgentNotPlacedError) as refused:
@@ -109,11 +109,11 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
     keyed on the hidden-copy id → red."""
     import json
 
-    from agent_runtime.agent_duplicate import _check_instance
+    from agent_runtime.agents import _check_instance
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.vocabulary import WorkerSessionState
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     legacy_id = persona_instance_id_for("dev")
     row = PersonaInstance(

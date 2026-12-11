@@ -13,11 +13,8 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.chat_tools import CoordinatorPermissionScope, review_coordinator_budget
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from hermes_cli.fork_install import list_flag_or_empty
 
 __layer__ = "lanes"
@@ -44,7 +41,7 @@ def _coordinator_actor_id(args) -> str | None:
     D1). Only the operator's own shell, which carries no agent session, may name a coordinator.
     """
 
-    from agent_runtime.request_actor import OPERATOR_ACTOR
+    from agent_runtime.agents import OPERATOR_ACTOR
 
     from .lifecycle_commands import terminal_request_actor
 
@@ -69,7 +66,7 @@ def _coordinator_scope(coordinator_id: str) -> CoordinatorPermissionScope | None
     are gone: a caller never grants itself a budget or kill rights (review w1118a.62 D1).
     """
 
-    from agent_runtime.agent_create.staff import coordinator_scope
+    from agent_runtime.agents import coordinator_scope
 
     return coordinator_scope(coordinator_id)
 
@@ -77,7 +74,7 @@ def _coordinator_scope(coordinator_id: str) -> CoordinatorPermissionScope | None
 def _coordinator_spawn_refusal(action: str, coordinator_id: str, auth) -> dict[str, object]:
     """A refused spawn: the confirm payload plus the sentence naming the settings that grant one."""
 
-    from agent_runtime.agent_create.staff import spawn_refusal
+    from agent_runtime.agents import spawn_refusal
 
     return {**_coordinator_confirm_payload(action, coordinator_id, auth), **spawn_refusal(auth, coordinator_id)}
 

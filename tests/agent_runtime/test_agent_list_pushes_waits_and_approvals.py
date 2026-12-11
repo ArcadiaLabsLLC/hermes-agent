@@ -66,7 +66,7 @@ def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtim
 
 
 def test_the_overlay_row_carries_the_token_and_an_answer_clears_it(isolate_agent_runtime_root, home):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.turn_section_read import read_turn_sections
 

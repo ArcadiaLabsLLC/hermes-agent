@@ -24,7 +24,7 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from agent_runtime.personas import ToolsetDeclaration
+from agent_runtime.agents import ToolsetDeclaration
 from agent_runtime.chat_tools.toolset_names import MCP_TOOLSET_PREFIX
 
 __layer__ = "stores"
@@ -98,7 +98,8 @@ def log_serve_toolset_census() -> ToolsetCensus | None:
     bookkeeping must not be what fails a boot."""
 
     try:
-        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.agents import ensure_persisted_personas
         from agent_runtime.agents import declared_lane_toolsets
 
         personas = ensure_persisted_personas(load_agent_runtime_config())

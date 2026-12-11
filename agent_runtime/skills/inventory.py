@@ -10,7 +10,7 @@ is never a second source of truth. Specifically it reuses:
   every persona references (see the shared-skills-root work);
 * the same package-walk / exclusion rules the realm-sync publisher applies
   (``EXCLUDED_SKILL_DIRS``), so what the console shows == what actually syncs;
-* :func:`agent_runtime.store.config.ensure_persisted_personas` for the persona grant
+* :func:`agent_runtime.agents.identity.roster.ensure_persisted_personas` for the persona grant
   matrix (``persona.skills`` is the same declared set Mission Control renders
   per agent);
 * :func:`agent_runtime.realm_sync.read_realm_sync_sidecar` for per-realm publish
@@ -142,7 +142,7 @@ def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[st
     ``realms`` is the per-realm publish/drift rows, read by the caller from the realms feature
     (``realm_sync.build_realm_publish_states``): skills never reads a realm's sync state itself.
     """
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
 
     from agent_runtime.skills.publishability import build_publishability_rows
 

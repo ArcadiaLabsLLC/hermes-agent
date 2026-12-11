@@ -78,7 +78,7 @@ class Resolution:
     """
 
     def __init__(self, persona: Any, *, lane: str, permission_mode: str, cfg: Any) -> None:
-        from ..personas import role_from_persona
+        from agent_runtime.agents import role_from_persona
 
         self.persona = persona
         self.config = admission_config(cfg)

@@ -3030,7 +3030,7 @@ def _advertise_agent_env() -> None:
 
 def _attach_plugin_cli_command(subparsers, cmd_info) -> None:
     """Register one plugin-provided command (see ``main_plugin_cli.attach_plugin_cli_command``)."""
-    from hermes_cli.main_plugin_cli import attach_plugin_cli_command
+    from hermes_cli.fork_install import attach_plugin_cli_command
 
     attach_plugin_cli_command(subparsers, cmd_info, _BUILTIN_SUBCOMMANDS)
 
@@ -3042,7 +3042,7 @@ def _register_plugin_cli_commands(subparsers) -> None:
     Full discovery is skipped when the invocation targets a known built-in or a declared command
     — eagerly importing every bundled plugin module costs 500-650ms.
     """
-    from hermes_cli.main_plugin_cli import attach_declared_plugin_cli_command, declared_cli_command_argv
+    from hermes_cli.fork_install import attach_declared_plugin_cli_command, declared_cli_command_argv
 
     key = declared_cli_command_argv(subparsers, _BUILTIN_SUBCOMMANDS)
     if key is not None and attach_declared_plugin_cli_command(subparsers, key, _BUILTIN_SUBCOMMANDS):

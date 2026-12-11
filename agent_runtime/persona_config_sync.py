@@ -69,8 +69,8 @@ from agent_runtime.vocabulary import yaml_io
 
 from hermes_constants import get_config_path
 
-from .bundled_agents import shipped_agent
-from .bundled_agents.realm import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing, reference_body
+from agent_runtime.agents import shipped_agent
+from agent_runtime.agents import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing, reference_body
 from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
@@ -201,7 +201,7 @@ class PersonaConfigProjection:
     - ``missing`` — wanted ids with neither a record nor a usable override.
     - ``shipped`` — ``{id: version}`` of the shipped agents published as a
       reference (``bundled_agents.realm``): their body is
-      :data:`~agent_runtime.bundled_agents.realm.REFERENCE_BODY`, nothing more.
+      :data:`~agent_runtime.agents.create.bundled_agents.realm.REFERENCE_BODY`, nothing more.
     """
 
     personas: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -409,7 +409,8 @@ def resolved_persona_records(config_path: Path | None = None) -> dict[str, Any]:
     """The resolved persona records — ``config.ensure_persisted_personas``, the
     same roster the publish projects — keyed by id."""
 
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
 
     return {
         persona.id: persona
@@ -472,7 +473,7 @@ def adopt_persona_def(
 
     from utils import atomic_roundtrip_yaml_update
 
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     if is_shipped_id(persona_id):
         # The build owns a shipped agent's definition; no realm body is written over it.
@@ -647,7 +648,7 @@ def project_persona_definitions(
 def stored_persona_ids() -> set[str]:
     """The persona ids with a store row on this machine (the rest are config-declared)."""
 
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return {persona.id for persona in AgentStore().list_all()}
 

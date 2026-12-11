@@ -658,7 +658,7 @@ def recorded_instance_chat_head(session_id: str) -> InstanceChatHead:
     if not normalized:
         return InstanceChatHead(InstanceChatHeadStatus.NO_INSTANCE)
     try:
-        from .persona_assignments import PersonaInstanceStore, chat_session_owner_instance_id
+        from agent_runtime.agents import PersonaInstanceStore, chat_session_owner_instance_id
 
         instances = PersonaInstanceStore().list_all()
     except Exception:

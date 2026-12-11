@@ -9,10 +9,7 @@ import pytest
 
 from agent_runtime import dispatch_store
 from tests.agent_runtime._delivery_queue import Turns, run_deliveries
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    personas_equal,
-)
+from agent_runtime.agents import PersonaInstanceStore, personas_equal
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,

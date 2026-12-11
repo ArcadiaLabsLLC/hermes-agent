@@ -211,7 +211,7 @@ def binding_index(cfg=None) -> dict[str, EffectiveBinding]:
     """
 
     from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     cfg = cfg or load_agent_runtime_config()
     config_rows = {persona.id: persona for persona in persona_records_from_config(cfg)}
@@ -267,7 +267,7 @@ def _instance_rows_for_persona(persona_id: str, *, event_log: EventLog | None = 
     one row ``ensure_for_persona`` used to heal.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
     from agent_runtime.vocabulary import to_jsonable
 
     store = PersonaInstanceStore(event_log=event_log)
@@ -523,7 +523,7 @@ def rebind_persona_profile(
 
     from hermes_cli.profiles import normalize_profile_name, profile_exists
     from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     persona_id = str(persona_id or "").strip()
     log = event_log or EventLog()
@@ -730,7 +730,7 @@ def _cascade_instance_profiles(
     success rather than claiming a clean one.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 
     store = PersonaInstanceStore(event_log=event_log)
     moved: list[dict[str, Any]] = []

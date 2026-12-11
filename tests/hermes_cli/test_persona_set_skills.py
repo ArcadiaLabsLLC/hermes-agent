@@ -67,7 +67,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 def _seed_persona(persona_id: str = "qa", *, skills: list[str] | None = None):
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id=persona_id,
@@ -240,7 +240,7 @@ def test_profile_id_targets_the_single_backing_store_row(capsys):
 def test_an_ambiguous_profile_is_refused_and_names_the_candidates(capsys):
     _seed_persona("qa", skills=["seeded-skill"])
     _seed_persona("qa_twin", skills=["seeded-skill"])
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     twin = AgentStore().get("qa_twin")
     twin.hermes_profile = "qa"
@@ -426,7 +426,7 @@ def _create_agent(persona_id: str, placement_id: str) -> dict:
     """Place through the create service — the function ``runtime.agent.create``
     answers with (the argv ``harness agent create`` was deleted 2026-10-02)."""
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     outcome = perform_agent_create({
         "persona_id": persona_id,
@@ -448,8 +448,8 @@ def _resolved_skills(instance_id: str, persona_id: str = "qa") -> list[str]:
     """
 
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentStore().get(persona_id)
     instance = PersonaInstanceStore().get(instance_id)
@@ -477,7 +477,7 @@ def test_a_new_placement_with_no_skill_flag_carries_the_new_template_set(
     assert created["skills"]["assigned"] == []
 
     instance_id = created["persona_instance_id"]
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get(instance_id).skill_overrides is None, (
         "an absent --skill must leave the instance INHERITING, not pin a copy"
@@ -535,7 +535,7 @@ def test_an_instance_with_its_own_overrides_is_untouched_by_the_template_write(
     assert _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta")) == 0
     capsys.readouterr()
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get(instance_id).skill_overrides == ["seeded-skill"]
     assert _resolved_skills(instance_id) == ["seeded-skill"]
@@ -550,9 +550,9 @@ def test_the_placement_lane_and_the_roster_row_both_see_the_write(capsys):
     visible to the next placement and the next frame without touching either.
     """
 
-    from agent_runtime.store import ensure_persisted_personas
-    from agent_runtime.persona_templates.rows import _agent_summary
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import ensure_persisted_personas
+    from agent_runtime.agents import _agent_summary
+    from agent_runtime.agents import AgentStore
 
     _seed_persona(skills=["seeded-skill"])
     assert _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta")) == 0

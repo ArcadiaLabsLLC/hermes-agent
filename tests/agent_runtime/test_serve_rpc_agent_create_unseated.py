@@ -69,7 +69,7 @@ def _office_workspaces() -> list:
 
 
 def _agent(persona_id: str):
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return AgentStore().get(persona_id)
 
@@ -121,7 +121,7 @@ def test_an_unseated_create_makes_a_template_with_no_instance(qa_persona):
 def test_the_first_new_chat_with_an_unseated_agent_places_it_in_the_default_workspace(qa_persona):
     """The template's first chat places its first instance, through the one reuse-or-place rule."""
 
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
     from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
 
     ensure_default_scope(seed_active_pointers=False)
@@ -142,8 +142,8 @@ def test_an_independent_agent_instance_is_never_made_in_no_workspace(qa_persona)
     KILLING MUTATION (run 2026-11-22): drop the ``not workspace_id`` refusal in
     ``create_independent_agent`` -> red (an instance with no workspace is written)."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_assignments.independent import create_independent_agent
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import create_independent_agent
 
     before = set(_instances())
     with pytest.raises(ValueError, match="needs a workspace"):
@@ -194,7 +194,7 @@ def test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent(qa_perso
 
 
 def _personas() -> set[str]:
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return {p.id for p in AgentStore().list_all()}
 
@@ -254,8 +254,8 @@ def test_the_cli_create_flags_lower_to_the_one_sequence(monkeypatch, capsys, fla
     ``PersonaInstanceStore().add_instance`` in ``_cmd_persona_instance_create`` -> the
     ``add_instance`` case reds (the sequence is never asked)."""
 
-    from agent_runtime import agent_create
-    from agent_runtime.agent_create.outcome import AgentCreateOutcome
+    from agent_runtime.agents import AgentCreateOutcome
+    from agent_runtime.agents.create.agent_create import perform as agent_create
     from hermes_cli.harness_parts.persona import lifecycle_commands
 
     asked: list[tuple[str, dict, dict]] = []

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 from agent_runtime.vocabulary import permission_mode_is_unbounded
-from agent_runtime.personas import canonical_persona_id
+from agent_runtime.agents import canonical_persona_id
 
 from agent_runtime.chat_tools.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT
 
@@ -206,7 +206,7 @@ class TerminalEnvelopeDecision:
 def canonical_role(role: str) -> str:
     """A grant-table role key, lower-cased, with the S64-ruled alias
     (``neko_supervisor`` -> ``alice_supervisor``) resolved one way through its
-    ONE owner, :func:`agent_runtime.personas.canonical_persona_id`.
+    ONE owner, :func:`agent_runtime.agents.identity.personas.canonical_persona_id`.
 
     Retained as wire/config compatibility so persisted role-envelope keys and
     historical decision-contract values still decode. S66 removed a THIRD entry,
@@ -240,7 +240,7 @@ def scope_for_persona(
 ) -> TerminalEnvelopeScope:
     """Build the run scope from a persona. Never raises on a odd role value."""
 
-    from agent_runtime.personas import role_or_attr
+    from agent_runtime.agents import role_or_attr
 
     role = role_or_attr(persona)
     return TerminalEnvelopeScope(

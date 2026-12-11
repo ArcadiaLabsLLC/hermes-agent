@@ -65,7 +65,7 @@ def two_agents_chatting(monkeypatch):
 
     import agent_runtime.snapshot as snapshot_module
     from agent_runtime import chat_session_scope
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     db = _FakeSessionDB([
         {"id": "chat_dev_1", "title": "Dev chat", "preview": "api_key: sk-live-abcdefghijklmnop",
@@ -173,7 +173,7 @@ def test_an_unscoped_chat_list_is_the_five_newest(monkeypatch):
 
     import agent_runtime.snapshot as snapshot_module
     from agent_runtime import chat_session_scope
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     sessions = [
         {"id": f"chat_{n}", "title": f"Chat {n}", "preview": "", "message_count": 1,
@@ -266,7 +266,7 @@ def test_an_id_resolves_as_the_frames_identity_map():
         "agent_runtime/persona_chat_history/chat_list.py",
         "agent_runtime/operator_channels/listing.py",
         "agent_runtime/persona_chat_history/trace.py",
-        "agent_runtime/persona_assignments/identity_lookup.py",
+        "agent_runtime/agents/identity/persona_assignments/identity_lookup.py",
         "agent_runtime/serve_rpc/reads.py",
     ],
 )

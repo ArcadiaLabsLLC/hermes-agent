@@ -11,7 +11,7 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 - **file-tools** (Fork file-tool helpers): File identity, version clocks and long-call bookkeeping for the file and MCP tools.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 858; good 55 / 11,912; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 858; good 55 / 11,907; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
@@ -21,11 +21,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: held: row closed, 1 files outside its home (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: held: row closed, 1 files outside its home (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-turn, chats, console, install-roots, mcp, skills, store, upstream-doors, vocabulary, work.
-- Waited on by: devices, discussions, harness-cli, install-and-update, messaging, serve.
-- Uses (links): vocabulary (71), mcp (23), agents (14), install-roots (12), store (10), chat-turn (9), console (9), skills (5), work (5), upstream-doors (4), chats (2), install-and-update (1, up).
+- Waits on: chat-turn, chats, console, install-roots, mcp, skills, store, upstream-doors, vocabulary, work.
+- Waited on by: agents, devices, discussions, harness-cli, install-and-update, messaging, serve.
+- Uses (links): vocabulary (86), mcp (23), install-roots (12), chat-turn (9), console (9), store (9), skills (5), work (5), upstream-doors (4), chats (2), install-and-update (1, up).
 - Used by (links): serve (8), harness-cli (6), agents (2), work (2), console (1), devices (1), discussions (1), install-and-update (1), messaging (1).
 
 ### Upward edges it owns
@@ -86,8 +86,8 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_tools/tool_names.py` | scope | 126 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. | other |  |
 | `agent_runtime/chat_tools/tool_permissions.py` | permissions | 472 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/tool_surface.py` | scope | 534 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
-| `agent_runtime/chat_tools/tool_visibility.py` | scope | 489 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. | other |  |
-| `agent_runtime/chat_tools/toolset_census.py` | scope | 110 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
+| `agent_runtime/chat_tools/tool_visibility.py` | scope | 483 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. | other |  |
+| `agent_runtime/chat_tools/toolset_census.py` | scope | 111 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/toolset_manifest.json` | scope | 235 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/toolset_manifest.py` | scope | 139 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/toolset_names.py` | scope | 106 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |

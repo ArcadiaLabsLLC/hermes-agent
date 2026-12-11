@@ -7,7 +7,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Iterable
 
-from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas
+from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import resolve_character_assignment
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
@@ -125,13 +126,13 @@ def _resolve_persona_for(instance: Any) -> Any:
     values). Best-effort: any resolution failure falls back to None."""
 
     try:
-        from ..store import AgentStore
+        from agent_runtime.agents import AgentStore
 
         persona_id = str(getattr(instance, "persona_id", "") or "")
         personas = AgentStore().list_all()
         persona = {p.id: p for p in personas}.get(persona_id)
         if persona is None:
-            from ..persona_assignments.summary import _profile_visibility_persona
+            from agent_runtime.agents import _profile_visibility_persona
             persona = _profile_visibility_persona(instance, lambda: personas)
         return persona
     except Exception:
@@ -214,8 +215,8 @@ def project_persona_instance_full_wire_row(instance: Any) -> dict[str, Any]:
     ``test_state_patches.py`` is what holds that claim.
     """
 
-    from ..agent_create_phases import timed_create_subphase
-    from ..persona_assignments import persona_instance_summary
+    from agent_runtime.agents import timed_create_subphase
+    from agent_runtime.agents import persona_instance_summary
 
     # W3-H1: the projection alone, so the create receipt can separate it from
     # the ``state.patched`` append that ``emit_persona_instance_create`` performs

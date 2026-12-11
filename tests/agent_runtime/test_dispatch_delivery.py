@@ -290,7 +290,7 @@ def named_target(store_home):
     """
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return mint_hidden_copy(store=PersonaInstanceStore(), persona=
         AgentPersona(
@@ -343,7 +343,7 @@ def test_an_unnameable_target_degrades_to_the_id_and_still_delivers(store_home, 
     nothing at all — the header falls back to the handle and the turn runs.
     """
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
 
     def _unreadable(self, persona_instance_id):
         raise RuntimeError("instance store unreadable")

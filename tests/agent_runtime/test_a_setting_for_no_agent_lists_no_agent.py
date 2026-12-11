@@ -16,18 +16,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import instance_catalog
+from agent_runtime.agents import instance_catalog
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.store import (
-    AgentRuntimeConfig,
-    chat_lane_restore_toolsets,
-    ensure_persisted_personas,
-    persona_records_from_config,
-    persona_skill_sources,
-)
+from agent_runtime.store import AgentRuntimeConfig, chat_lane_restore_toolsets, persona_records_from_config
+from agent_runtime.agents import ensure_persisted_personas, persona_skill_sources
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import AgentStore
 from hermes_cli import profiles as profile_mod
 from hermes_constants import get_config_path
 

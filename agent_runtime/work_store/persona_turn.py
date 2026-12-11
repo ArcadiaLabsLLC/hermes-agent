@@ -209,7 +209,7 @@ class PersonaTurnExecutor:
 
     def _store(self) -> Any:
         if self._instances is None:
-            from ..persona_assignments.store import PersonaInstanceStore
+            from agent_runtime.agents import PersonaInstanceStore
 
             self._instances = PersonaInstanceStore()
         return self._instances
@@ -222,7 +222,7 @@ class PersonaTurnExecutor:
 
     def _root(self, instance: Any) -> str | None:
         if self._root_of is None:
-            from ..persona_assignments.lookups import resolve_default_chat_session_id_for_instance
+            from agent_runtime.agents import resolve_default_chat_session_id_for_instance
 
             self._root_of = resolve_default_chat_session_id_for_instance
         return self._root_of(self._store(), persona_id=instance.persona_id, persona_instance_id=instance.id)

@@ -11,7 +11,7 @@ autouse reset adds cross-test hygiene on top.
 """
 
 from agent_runtime import prompt_observability as po
-from agent_runtime.persona_templates import rows as template_rows
+from agent_runtime.agents import rows as template_rows
 from tools import skills_tool
 
 

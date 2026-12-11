@@ -6,7 +6,8 @@ from collections.abc import Iterator
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.store import AgentRuntimeConfig
 from .operator_conversation import OperatorConversationRefused, exact_operator_target

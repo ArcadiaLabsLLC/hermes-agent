@@ -29,9 +29,9 @@ __all__ = ["install_harness_globals", "run_start_time_setup"]
 
 def seed_persona_profile_defaults() -> None:
     """Owner ruling 2026-10-03: hermes fills the approved seed keys into every persona's
-    bound profile ``config.yaml`` — absent keys only (``agent_runtime.persona_seed_defaults``)."""
+    bound profile ``config.yaml`` — absent keys only (``agent_runtime.agents.create.persona_seed_defaults``)."""
     try:
-        from agent_runtime.persona_seed_defaults import seed_all_persona_profiles
+        from agent_runtime.agents import seed_all_persona_profiles
 
         seed_all_persona_profiles()
     except Exception:  # a failed seed must not take the process start down

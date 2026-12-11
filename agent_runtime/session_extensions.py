@@ -61,7 +61,7 @@ def delete_compression_lineage(
 
 
 # The source persona scratch turns carried before they adopted upstream's hidden
-# ``"tool"`` source (``agent_runtime.persona_runtime.PERSONA_CHAT_SCRATCH_SOURCE``).
+# ``"tool"`` source (``agent_runtime.agents.identity.persona_runtime.PERSONA_CHAT_SCRATCH_SOURCE``).
 # It left upstream's hidden list with that move, so a row still carrying it is
 # recall-reachable raw scratch. Retired rows are DELETED, never re-labelled.
 RETIRED_SCRATCH_SOURCE = "agent_runtime_persona_chat_scratch"

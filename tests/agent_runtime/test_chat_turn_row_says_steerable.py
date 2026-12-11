@@ -35,7 +35,7 @@ from agent_runtime.dispatch_delivery.forge import forge_delivery_turn
 from agent_runtime.mission_chat_door import run_mission_chat_turn
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work.vocabulary import KIND_CHAT_TURN
 from agent_runtime.work_store.persona_turn import _turn_args

@@ -32,7 +32,7 @@ Mirrored **as they happen**:
 * the recorded final reply of each mission-chat turn (native commit),
 * every row the explicit persona-chat append seam writes — the relay lane
   and the child return-summary lane,
-* tool start/finish lines from :class:`~agent_runtime.progress.ChatProgressSink`.
+* tool start/finish lines from :class:`~agent_runtime.agents.identity.progress.ChatProgressSink`.
 
 NOT mirrored as they happen: the runtime's NON-FINAL rows — the intermediate
 assistant messages between tool calls that the native session flush persists

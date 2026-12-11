@@ -121,7 +121,8 @@ def resolve_far_target_scope(target: Any = None) -> str | None:
     teammate the very next message could not reach.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore, safe_assignment_token
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import safe_assignment_token
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspace_scope import effective_workspace_id
 
@@ -157,12 +158,8 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
     and "there are six agents over there" does not say it.
     """
 
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceStore,
-        is_adopted_local_instance,
-        resolve_default_chat_session_id_for_instance,
-        safe_assignment_text,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance, resolve_default_chat_session_id_for_instance
+    from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.persona_chat_history import persona_chat_history_summary
     from agent_runtime.workspace_scope import addressable_roster
     from agent_runtime.mission_chat_persona import resolve_mission_chat_persona_id
@@ -243,7 +240,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
 
 
 def _is_adopted_handle(handle: Any) -> bool:
-    from agent_runtime.persona_assignments import PersonaInstanceStore, is_adopted_local_instance
+    from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance
 
     try:
         return is_adopted_local_instance(PersonaInstanceStore().get(str(handle or "")))

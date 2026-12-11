@@ -60,7 +60,7 @@ from __future__ import annotations
 import ast
 import inspect
 
-from agent_runtime import persona_runtime
+from agent_runtime.agents import persona_runtime
 
 #: Cut at S32: proven caller-free, with no contested pin standing on it.
 REMOVED_RUN_LANE_SYMBOLS = ("_emit_timing",)

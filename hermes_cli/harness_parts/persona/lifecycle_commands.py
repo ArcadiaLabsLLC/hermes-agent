@@ -13,13 +13,8 @@ import uuid
 from dataclasses import asdict
 from agent_runtime.vocabulary import CLI_CONSOLE
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    RetiredPersonaInstanceError,
-    normalize_persona_or_template_id as _normalize_cli_persona_or_template_id,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,
@@ -99,7 +94,7 @@ def terminal_request_actor(requested_by: object = None) -> str:
     w1118a.61 D7). The operator's shell carries no agent session and records ``operator``.
     """
 
-    from agent_runtime.request_actor import request_actor
+    from agent_runtime.agents import request_actor
     from gateway.session_context import get_session_env
 
     return request_actor(requested_by, caller=CLI_CONSOLE, session=get_session_env("HERMES_SESSION_ID"))
@@ -136,8 +131,8 @@ def _agent_retire_outcome(args):
     the only join an operator has.
     """
 
-    from agent_runtime.agent_retire import AgentRetireOutcome, AgentRetireRefusal
-    from agent_runtime.agent_retire import perform_agent_retire
+    from agent_runtime.agents import AgentRetireOutcome, AgentRetireRefusal
+    from agent_runtime.agents import perform_agent_retire
 
     denial = _console_denial("runtime.agent.retire")
     if denial is not None:
@@ -192,8 +187,8 @@ def _cmd_persona_instance_create(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
     # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.agent_create import require_known_persona
-    from agent_runtime.agent_create.outcome import AGENT_CREATE_REFUSED_REASON
+    from agent_runtime.agents import require_known_persona
+    from agent_runtime.agents import AGENT_CREATE_REFUSED_REASON
     from agent_runtime.conversation_owner import ConversationOwnerError, client_scope as _valid_client_scope
     from agent_runtime.mission_chat_outcome import ChatErrorKind
     # RT-INSTANCE-CREATE-MAKES-A-CHAT-WITH-NO-ACCOUNT: the account the new chat
@@ -250,7 +245,7 @@ def _cmd_persona_instance_create(args) -> int:
             # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: the chat opens on an instance placed by the
             # one "reuse idle, else place in the Default workspace" rule, never on a hidden copy.
             # MUTATION: skip this and test_the_cli_operator_chat_opens_on_a_placed_instance reddens.
-            from agent_runtime.agent_create.staff import reuse_or_place
+            from agent_runtime.agents import reuse_or_place
 
             target_instance_id, place_refusal = reuse_or_place(persona_id)
             if place_refusal is not None:
@@ -355,7 +350,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     retry converges on one agent); without one, every call is its own key.
     """
 
-    from agent_runtime.agent_create import perform_agent_create, perform_agent_place
+    from agent_runtime.agents import perform_agent_create, perform_agent_place
     from agent_runtime.mission_chat_outcome import ChatErrorKind
 
     if safe_assignment_text(getattr(args, "session_id", None), limit=200):

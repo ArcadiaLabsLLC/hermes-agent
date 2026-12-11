@@ -2,15 +2,15 @@
 
 Row ``RT-BUNDLED-AGENTS-EXISTING-RECORDS-SORTED`` (owner 2026-11-19). An explicit,
 one-time run — never on boot — so the owner sees the plan (``--dry-run``) before
-anything is written. The plan and the rules: ``agent_runtime.bundled_agents.sort_existing``.
+anything is written. The plan and the rules: ``agent_runtime.agents.create.bundled_agents.sort_existing``.
 """
 
 from __future__ import annotations
 
-from agent_runtime.bundled_agents.sort_existing import apply_sort, plan_sort
+from agent_runtime.agents import apply_sort, plan_sort
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.seat_follow import follow_seat, stray_seats
+from agent_runtime.agents import follow_seat, stray_seats
 
 __layer__ = "lanes"
 __all__ = ["_cmd_persona_sort_shipped"]

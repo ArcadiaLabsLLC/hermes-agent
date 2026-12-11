@@ -204,7 +204,7 @@ def _now() -> datetime:
 def resolve_assignee(token: str) -> Assignee:
     """Instance first, then a persona id with at least one instance; else ``assignee_unknown``."""
 
-    from agent_runtime.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     try:
@@ -634,7 +634,7 @@ def parent_task(workspace_id: str, row: Row) -> dict[str, Any] | None:
 
 
 def _instance_exists(instance: str) -> None:
-    from agent_runtime.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     try:
         PersonaInstanceStore().get(instance)

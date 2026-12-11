@@ -70,9 +70,9 @@ def test_instance_create_add_instance_seats_it_on_its_workspace_level(qa_persona
 
 
 def test_a_reseat_of_a_standing_instance_writes_nothing(qa_persona, capsys):
-    from agent_runtime.agent_create.seat import seat_added_instance
+    from agent_runtime.agents import seat_added_instance
     from agent_runtime.office import OfficeStore
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed()
     data = _create(capsys, "--placement-id", "qa_agent_5e1f0a2b")
@@ -85,7 +85,7 @@ def test_a_reseat_of_a_standing_instance_writes_nothing(qa_persona, capsys):
 
 
 def test_an_add_with_no_known_workspace_is_refused_and_writes_nothing(qa_persona, capsys):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     before = {row.id for row in PersonaInstanceStore().list_all()}
     code = _dispatch([  # WORKSPACE is never seeded here
@@ -99,7 +99,7 @@ def test_an_add_with_no_known_workspace_is_refused_and_writes_nothing(qa_persona
 
 
 def test_seat_unseated_lists_on_a_dry_run_then_seats_what_the_old_door_left(qa_persona, capsys):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed()
     # What the argv door wrote before this fix: the record, no actor.

@@ -23,7 +23,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import chat_session_scope
-from ..persona_assignments import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 from .curation import _decode_history_cursor, _encode_history_cursor, _history_revision, _safe_curated_messages
 from .messages import _cursor_refusal, _resolve_scope, _with_chat_scope
 from .trace_rows import _bounded_message_tail

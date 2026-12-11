@@ -31,7 +31,7 @@ def nothing_installed(monkeypatch):
 
 
 def _sdks(monkeypatch, enabled: bool) -> None:
-    from hermes_cli import config_switches
+    from hermes_cli.fork_install import config_switches
 
     monkeypatch.setattr(config_switches, "config_switch",
                         lambda section, key, default=True: enabled if (section, key) == ("agent", "provider_sdks")

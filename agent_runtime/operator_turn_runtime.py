@@ -22,7 +22,7 @@ from typing import Any, Callable
 from hermes_cli.runtime_provider import resolve_runtime_provider
 
 from agent_runtime import idle_turn_keeper
-from agent_runtime.personas import _blocked_tool_names_with_registry_hygiene
+from agent_runtime.agents import _blocked_tool_names_with_registry_hygiene
 from agent_runtime.prewarmed_system_prompt import RAN_ON_RUN_END, run_deferred_turn_persist
 from agent_runtime.vocabulary import positive_float
 from agent_runtime.profile_runner.models import AgentRunRequest

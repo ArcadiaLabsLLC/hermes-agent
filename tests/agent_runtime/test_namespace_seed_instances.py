@@ -102,8 +102,8 @@ def test_placed_instances_resolve_in_the_seeded_namespace_and_orphans_do_not(bas
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(item.store_root))
     monkeypatch.setenv("HERMES_HOME", str(item.head_home))
     from agent_runtime.office import OfficeStore
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_instance_identity import office_placement_evidence
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import office_placement_evidence
 
     live, _archived = office_placement_evidence(OfficeStore())  # the placements the office projection reads
     assert live == {HIRED, CANONICAL, ORPHAN}

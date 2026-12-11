@@ -10,7 +10,7 @@ executor=in_process``) while the serve's own first build, which they starved,
 took 70 s. The same cold build on an idle box takes ~24 s.
 
 So a standalone process asks the serve instead, over the loopback socket's argv
-lane — the same door ``harness query`` uses (``agent_runtime/harness_query/
+lane — the same door ``harness query`` uses (``agent_runtime/agents/identity/harness_query/
 serve_route.py``). The serve runs ``harness stream`` inside its own process,
 where the hydrate rides whatever build is in flight (``role=rode``), and this
 process copies the serve's ``line`` frames to stdout byte for byte. The stdout

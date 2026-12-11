@@ -167,7 +167,7 @@ def test_explicit_missing_board_id_is_invalid_request():
 
 def test_created_by_resolves_persona_from_session():
     _make_workspace()
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     instance = PersonaInstanceStore().create_operator_chat(
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev", session_id="sess_board_attr"

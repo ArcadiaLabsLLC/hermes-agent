@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from agent_runtime import prompt_observability as po
 from agent_runtime import snapshot as snapshot_module
-from agent_runtime.persona_assignments.detail import persona_instance_detail_for_id
+from agent_runtime.agents import persona_instance_detail_for_id
 from agent_runtime.snapshot import (
     SNAPSHOT_CONTRACT_VERSION,
     build_snapshot,
@@ -185,7 +185,7 @@ def test_a_persona_id_detail_rebuilds_the_evicted_tool_payloads(monkeypatch):
     from types import SimpleNamespace
 
     from agent_runtime.chat_tools import tool_visibility
-    from agent_runtime.persona_assignments import detail as details
+    from agent_runtime.agents import detail as details
 
     resolution = {"blocked_tools": ["terminal"], "marker": "one-resolution"}
     seen: list[object] = []

@@ -16,19 +16,20 @@ import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import realm_rekey, serve_rpc, turn_activity
-from agent_runtime.agent_create import perform_agent_place
+from agent_runtime.agents import perform_agent_place
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.realm_rekey_agents import parked_agents_dir, restore_parked_agents
 from agent_runtime.realm_rekey import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.revocation import read_realm_shared_from
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 #: Only the top-level ``sceneId`` is the level's address; the same text deeper in the document is the author's.
@@ -361,7 +362,7 @@ def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
     (``boot_phases._run_boot_sweeps``), the chat-receipt repair and the persona-instance reconcile, for real."""
     from agent_runtime.chat_turn_reservations import repair_orphaned_chat_receipts
     from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
-    from agent_runtime.persona_instance_identity import reconcile_persona_instances
+    from agent_runtime.agents import reconcile_persona_instances
 
     repair_orphaned_chat_turns()
     repair_orphaned_chat_receipts()

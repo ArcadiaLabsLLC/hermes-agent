@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent.session_source import is_attended
-from agent_runtime.persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE
+from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE
 from agent_runtime.turn_attendance import attended_for_requester, attended_override, attended_turn
 from tests.hermes_cli.test_mission_chat_turn_phases import isolate_agent_runtime_root
 

@@ -653,7 +653,7 @@ class BatchDispatcher:
 
 
 def _workspace_roster(workspace_id: str) -> list[Member]:
-    from ..persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     # The workspace's own instances only: an instance of another workspace is never borrowed, and one
     # standing in no workspace is no member of any (the runtime-global hidden copies the operator's

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from tests.agent_runtime.test_persona_chat_move import OPEN_CHAT_METHOD, _db, _place, _rpc, _save_persona
 
@@ -212,7 +212,7 @@ def archive_reads(monkeypatch):
 
     from collections import Counter
 
-    from agent_runtime.persona_assignments import retire
+    from agent_runtime.agents import retire
 
     counts: Counter = Counter()
     real_ids, real_row = retire.retired_persona_instance_ids, retire.retired_instance_row

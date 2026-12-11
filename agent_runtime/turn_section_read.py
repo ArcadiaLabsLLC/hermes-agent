@@ -61,7 +61,7 @@ def turn_instance(root: str, named: Sequence[str], instances: list[Any]) -> Any 
     """The persona instance whose chat ``root`` is: the batch names it, else the
     instance bound to the session, else the mint's owner."""
 
-    from .persona_assignments.chat_moves import chat_session_held_by
+    from agent_runtime.agents import chat_session_held_by
 
     by_id = {str(getattr(item, "id", "") or ""): item for item in instances}
     for instance_id in named:
@@ -106,18 +106,18 @@ def read_turn_sections(
     so a client removing them can only converge on that core.
     """
 
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
     from .operator_channels import operator_channel_summary
-    from .persona_assignments import PersonaInstanceStore, persona_instance_summary
+    from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
     from .persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
     from .persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
-    from .persona_lifecycle import is_runtime_persona
+    from agent_runtime.agents import is_runtime_persona
     from agent_runtime.install_roots import runtime_resolution_scope
     from .snapshot.details import persona_session_db_scope
     from .operator_channels.listing import operator_channel_rows
     from .persona_chat_history.chat_list import chat_list_rows
     from .snapshot_turn_yield import snapshot_yield_point
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     timings: dict[str, int] = {}
     snapshot_yield_point()

@@ -26,7 +26,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_instance_sync import (
     PROJECTION_KIND,
     PROJECTION_RELATIVE_PATH,
@@ -879,7 +879,7 @@ def test_two_spellings_disagreeing_are_refused_and_a_stored_new_spelling_loads(t
     summary = apply_persona_instance_pull(realm_id, tmp_path)
     assert summary.replicated == [] and [r["code"] for r in summary.refused] == ["unexpected_key"]
 
-    from agent_runtime.persona_assignments.store import _decode_stored_instance
+    from agent_runtime.agents import _decode_stored_instance
 
     from agent_runtime.vocabulary import to_jsonable
 

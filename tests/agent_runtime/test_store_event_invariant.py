@@ -24,7 +24,7 @@ import agent_runtime.store as store_module
 _WRITE_CALLS = {"_write_model", "atomic_json_write"}
 # Calls that count as coupling an event to the mutation.
 # ``emit_persona_updated`` appends ``persona.updated`` beside its paired
-# ``persona`` patch (state_patches/persona.py) — the one door for that event;
+# ``persona`` patch (agents/identity/persona_patch.py) — the one door for that event;
 # a first write projects first and appends after (``PreparedPersonaUpdated.append``).
 _EVENT_CALLS = {"append", "emit_store_event", "emit_persona_updated"}
 
@@ -75,7 +75,10 @@ def _qualified_writers() -> dict[str, bool]:
                     writers[f"{owner}.{child.name}"] = appends
                 visit(child, owner)
 
-    for path in sorted(package.glob("*.py")):
+    # AgentStore moved up into agents (RT-PKG-AN-AGENTS-RECORD-IS-WRITTEN-BY-THE-AGENTS-FEATURE-NOT-THE-STORE);
+    # its writer stays under this invariant.
+    agent_store = package.parent / "agents" / "identity" / "agent_store.py"
+    for path in [*sorted(package.glob("*.py")), agent_store]:
         visit(ast.parse(path.read_text(encoding="utf-8")), "<module>")
     return writers
 

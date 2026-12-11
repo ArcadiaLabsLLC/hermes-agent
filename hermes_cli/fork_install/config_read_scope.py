@@ -89,7 +89,7 @@ def project_readonly_config(config):
     """The read view: the context's projection, then its section folds, then a bundled install's
     shipped switches (``config_switches.with_install_switches``), last so no projection can turn one
     back on."""
-    from hermes_cli.config_switches import with_install_switches
+    from hermes_cli.fork_install.config_switches import with_install_switches
 
     project = _projection.get()
     view = config if project is None else project(deepcopy(config))

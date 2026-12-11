@@ -17,7 +17,7 @@ from typing import Any, Callable
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from ..persona_assignments import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
 from .context_budget import (
     _context_budget,

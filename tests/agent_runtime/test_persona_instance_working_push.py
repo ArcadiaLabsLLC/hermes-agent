@@ -29,7 +29,7 @@ def _result(method: str, params: dict) -> dict:
 @pytest.fixture
 def two_agents(isolate_agent_runtime_root):
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     AgentStore().save(AgentPersona(id="dev", display_name="Dev Agent", role="dev", model=None, provider=None,
                                    api_mode=None, system_prompt_path=""))
@@ -126,7 +126,7 @@ def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_h
 
 def test_a_state_write_pushes_the_agents_change(two_agents):
     """Killing mutation: drop ``instance_may_have_changed`` from the store's write -> no frame, red."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
 
     _talker, idler = two_agents

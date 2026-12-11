@@ -97,7 +97,7 @@ def _instance_may_have_changed(persona_instance_id: str) -> None:
     """A turn's start or end may move its agent's working state (``persona_instance_changes``)."""
 
     if persona_instance_id:
-        from .persona_instance_changes import instance_may_have_changed
+        from agent_runtime.agents import instance_may_have_changed
 
         instance_may_have_changed(persona_instance_id)
 

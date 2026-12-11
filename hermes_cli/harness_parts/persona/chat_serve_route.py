@@ -5,7 +5,7 @@ that shell's ``HERMES_HOME``: on 2026-10-09 a Claude session sending
 ``--persona neko_supervisor`` under the root home resolved the ``neko`` profile
 with no Codex login and exited 2, while the serve one socket away held the right
 home and credentials. So a parsed CLI send now rides the serve's argv lane — the
-same door ``harness query`` (``agent_runtime/harness_query/serve_route.py``) and
+same door ``harness query`` (``agent_runtime/agents/identity/harness_query/serve_route.py``) and
 ``harness stream`` (``hermes_cli/harness_parts/stream_relay.py``) use: resolve the
 socket target and token, hello, send ``{id, argv}``, copy the ``line`` frames to
 stdout until the ``exit`` frame, and return its code. The serve runs the very
@@ -73,6 +73,7 @@ SEND_FLAGS: tuple[tuple[str, str, str], ...] = (
     ("turn_provider", "--turn-provider", "value"),
     ("turn_model", "--turn-model", "value"),
     ("input_mode", "--input-mode", "value"),
+    ("prepare_spoken_reply", "--prepare-spoken-reply", "flag"),
     ("interrupted", "--interrupted", "flag"),
     ("images", "--image", "list"),
     ("files", "--file", "list"),

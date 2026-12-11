@@ -19,9 +19,9 @@ import pytest
 from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
-from agent_runtime.persona_assignments.chat_moves import record_chat_move
-from agent_runtime.persona_instance_identity import reconcile_persona_instances
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
+from agent_runtime.agents import record_chat_move
+from agent_runtime.agents import reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_time import now
@@ -66,7 +66,7 @@ def _fates(report: list[dict]) -> dict[str, tuple]:
 def adopted_copies(monkeypatch):
     """Three adopted copies: one with no chat pointer holding only a saved chat in the move ledger, one with
     a goal, one whose chat pointer names its live chat (adopted by today's boot, no turn on record)."""
-    import agent_runtime.persona_instance_adoption as adoption
+    from agent_runtime.agents import persona_instance_adoption as adoption
 
     monkeypatch.setattr(adoption, "_work_assignee_tokens", lambda: frozenset())
     ensure_default_scope(seed_active_pointers=False)
@@ -127,7 +127,7 @@ def test_a_hidden_copy_with_a_live_chat_survives_adoption_and_cleanup_in_one_run
     """The owner's daily copy on the first boot: an UNSTAMPED hidden copy whose pointer names its live chat
     is adopted and then cleaned up in one applied run, and stays placed. Kill-mutation: drop the pointer
     test in ``clean_up_chat_only_copies`` → retired by the same run, red."""
-    import agent_runtime.persona_instance_adoption as adoption
+    from agent_runtime.agents import persona_instance_adoption as adoption
 
     monkeypatch.setattr(adoption, "_work_assignee_tokens", lambda: frozenset())
     ensure_default_scope(seed_active_pointers=False)

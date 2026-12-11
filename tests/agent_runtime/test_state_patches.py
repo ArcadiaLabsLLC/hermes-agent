@@ -40,7 +40,7 @@ from agent_runtime.agents import effective_toolsets
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
@@ -51,7 +51,7 @@ from agent_runtime.store import (
     emit_state_patch,
 )
 from agent_runtime.vocabulary import TaskState
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 
 
@@ -498,7 +498,7 @@ def test_open_chat_create_emits_a_complete_row_upsert_stamped_created(
     # against the rebuild's own builder rather than against a hand-listed set:
     # a field added to ``persona_instance_summary`` must reach the create patch
     # in the same commit or this goes red.
-    from agent_runtime.persona_assignments import persona_instance_summary
+    from agent_runtime.agents import persona_instance_summary
     from agent_runtime.vocabulary import to_jsonable
 
     expected = to_jsonable(persona_instance_summary(store.get(instance.id)))

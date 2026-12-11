@@ -157,7 +157,7 @@ class AgentPersona:
     schema_version: int = 1
     # Existing persona authority owns the inherited character default.
     character_assignment: dict[str, Any] | None = None
-    # Shipped agents (``agent_runtime.bundled_agents``, owner 2026-11-19): ``"eternia"``
+    # Shipped agents (``agent_runtime.agents.create.bundled_agents``, owner 2026-11-19): ``"eternia"``
     # on a record that REFERENCES an agent the build ships — its definition is read
     # from the build on every load, so an update reaches it with no store write.
     origin: str | None = None

@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.personas import DeclarationIssueKind
+from agent_runtime.agents import DeclarationIssueKind
 
 _KIND = DeclarationIssueKind.ROOT_ONLY_KNOB_IN_PROFILE_CONFIG
 

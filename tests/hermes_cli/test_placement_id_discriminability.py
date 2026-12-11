@@ -52,7 +52,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 @pytest.fixture
 def qa_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -88,7 +88,7 @@ def _agent_create(capsys, *, idempotency_key: str, placement_id: str | None = No
     """``(0, result)`` or ``(1, refusal)`` from the create service — the
     ``runtime.agent.create`` door with the JSON-RPC envelope peeled off."""
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     params = {
         "persona_id": "qa",
@@ -182,7 +182,7 @@ def test_the_server_mint_clears_the_fence_it_installs():
     server-minted placement derived a conversational-looking id.
     """
 
-    from agent_runtime.agent_create import mint_placement_id
+    from agent_runtime.agents import mint_placement_id
 
     for persona in ("qa", "profile:alice", "backend_dev"):
         assert looks_like_deliberate_placement(mint_placement_id(persona))
@@ -211,7 +211,7 @@ def test_agent_create_refuses_before_writing_anything(
     the operator would have been told it did not."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _agent_create(
         capsys, idempotency_key="r1-create-clean", placement_id=INCIDENT_ID

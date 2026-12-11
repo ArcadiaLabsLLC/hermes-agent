@@ -13,7 +13,16 @@ Modules:
   dependency generation built for another Python.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
+- ``main_plugin_cli``: attaching one plugin-provided command, and the argv-named declared command
+  first, importing only its own plugin.
+- ``plugins_declared_cli``: the manifest-declared plugin CLI commands, scanned without importing any
+  plugin, and their ``parent``-aware command key.
+- ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
+- ``config_switches``: the distribution's config switches (``config_switch``) and the install-only
+  switches every profile's config is read with.
+- ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
+  ``HERMES_HOME`` untouched (stdlib-only at import: ``hermes_constants`` reads it).
 - ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
 - ``flag_binding``: absent is not empty, the argparse-to-store seam.
 - ``config_read_scope``: the context-local read projection of config.
@@ -32,6 +41,7 @@ Modules:
 - ``update_history`` / ``update_inventory_history`` / ``update_fleet_roster`` /
   ``version_info_cache``: the updater's fork-history guard and plan block, the receipt's roster
   reading, and the per-commit version-info cache.
+- ``base_profile_config``: the base profile settings provisioned by harness init.
 - ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
 - ``desktop_secure_store``: the bundled desktop's process-start bind of the OS secure store and the
   move of old plaintext sign-ins into it.
@@ -52,13 +62,16 @@ import importlib
 # follows this table).
 _EXPORTS: dict[str, str] = {
     "DEFAULT_EXTRAS": "default_extras",
-    "NamespaceRefused": "hermes_cli._namespace_bootstrap",
     "GatewayWrapperNotPinned": "gateway_windows_launcher",
+    "NamespaceRefused": "hermes_cli._namespace_bootstrap",
     "PM_EXTRA_FOR_DISTRIBUTION": "runtime_environment",
     "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "runtime_environment",
     "PROVIDER_PACKAGE_REQUIREMENTS": "runtime_environment",
     "add_postinstall_arguments": "postinstall_flags",
     "assert_named_profile_wrapper_is_pinned": "gateway_windows_launcher",
+    "assess_history": "update_history",
+    "attach_declared_plugin_cli_command": "main_plugin_cli",
+    "attach_plugin_cli_command": "main_plugin_cli",
     "bind_desktop_host_store_or_exit": "desktop_secure_store",
     "borrowed_checkout": "dependency_borrow",
     "borrowed_dependency_root": "dependency_borrow",
@@ -66,9 +79,14 @@ _EXPORTS: dict[str, str] = {
     "canonical_distribution": "venv_integrity",
     "checkout_launcher": "kept_launcher_refresh",
     "child_python_argv": "child_interpreter",
+    "cli_command_key": "plugins_declared_cli",
     "cmd_postinstall": "downstream_cli",
-    "declared_command_parser": "main_declared_parser",
+    "config_switch": "config_switches",
+    "declared_cli_command_argv": "main_plugin_cli",
     "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
+    "declared_command_parser": "main_declared_parser",
+    "discover_declared_cli_commands": "plugins_declared_cli",
+    "ensure_base_profile_runtime_config": "base_profile_config",
     "extend_environment": "extra_install",
     "flavor_python_downloads": "python_flavor",
     "guard_fork_history": "update_history",
@@ -80,6 +98,7 @@ _EXPORTS: dict[str, str] = {
     "installed_launcher_interpreter": "gateway_windows_launcher",
     "inventory_history": "update_inventory_history",
     "is_hermes_cli_entrypoint": "profile_bootstrap",
+    "is_read_only_invocation": "read_only_invocation",
     "launcher_interpreter": "gateway_windows_launcher",
     "lender_install_state_dir": "dependency_borrow",
     "list_flag_or_absent": "flag_binding",
@@ -90,6 +109,8 @@ _EXPORTS: dict[str, str] = {
     "mark_main_import_started": "boot_clock",
     "memoize_run_git": "version_info_cache",
     "missing_runtime_packages_for": "runtime_environment",
+    "parse_cli_commands": "plugins_manifest_cli_commands",
+    "preserve_update_tips": "update_history",
     "print_inventory_history": "update_inventory_history",
     "project_readonly_config": "config_read_scope",
     "read_declared_cli_cache": "plugins_declared_cli_cache",
@@ -104,13 +125,14 @@ _EXPORTS: dict[str, str] = {
     "required_packages_for": "runtime_environment",
     "retry_sync_on_sharing_violation": "uv_retry",
     "roster_names": "update_fleet_roster",
-    "settle_owed_restart": "update_restart_truth",
-    "single_winner_sweep": "bytecode_sweep",
     "runtime_environment_status": "runtime_environment",
     "runtime_environment_status_scope": "runtime_environment",
+    "settle_owed_restart": "update_restart_truth",
+    "single_winner_sweep": "bytecode_sweep",
     "utf8_stdout": "utf8_console",
     "wait_for_slow_exit": "worker_exit",
     "widen_target_selection": "default_extras",
+    "with_install_switches": "config_switches",
     "write_declared_cli_cache": "plugins_declared_cli_cache",
     "write_task_script_or_warn": "gateway_windows_launcher",
     "write_tty_windows": "windows_console",

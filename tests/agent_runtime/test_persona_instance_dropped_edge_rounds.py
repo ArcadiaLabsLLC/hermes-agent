@@ -14,7 +14,7 @@ minted and the realm's steering, and the drift walk, the publish projection and 
 """
 from __future__ import annotations
 
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_instance_sync import (
     apply_persona_instance_pull,
     instance_baseline_key,

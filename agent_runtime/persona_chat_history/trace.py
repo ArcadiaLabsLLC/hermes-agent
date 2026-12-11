@@ -9,10 +9,7 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary import PersonaInstance
 from ..projection_accountant import ProjectionAccountant
-from ..persona_assignments import (
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .vocabulary import canonical_chat_persona_id
 from .trace_journal import page_chat_trace_by_turn
 from .trace_rows import _bounded_message_tail, _trace_entry, _trace_fetch_limit
@@ -144,7 +141,7 @@ def read_persona_chat_trace(persona_instance_id: str, *, event_log: Any | None =
     answers cannot differ."""
 
     from agent_runtime.store import CachedEventLog
-    from ..persona_assignments.roster import offered_persona_instances
+    from agent_runtime.agents import offered_persona_instances
 
     instance = next((row for row in offered_persona_instances() if row.id == persona_instance_id), None)
     if instance is None:
@@ -317,6 +314,6 @@ def _channel_of(persona_id: str) -> str:
     template id ``persona:<id>`` (RT-FU-THE-LAST-READERS-THAT-GUESS-AN-AGENTS-HIDDEN-COPY-NAME-ASK-FOR-ITS-
     PLACED-INSTANCE)."""
 
-    from ..persona_assignments import persona_instance_id_for
+    from agent_runtime.agents import persona_instance_id_for
 
     return persona_instance_id_for(persona_id) if persona_id.startswith("profile_") else f"persona:{persona_id}"

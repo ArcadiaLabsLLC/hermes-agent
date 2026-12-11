@@ -211,7 +211,7 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
                    {"reason": "invalid_params", "param": "realm_id"})
 
     def read() -> dict | None:
-        from agent_runtime.persona_assignments.roster import read_persona_instance_list
+        from agent_runtime.agents import read_persona_instance_list
         from agent_runtime.workspace_lists import realm_exists
 
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
@@ -240,7 +240,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, workspace_id = _id_param(params, "workspace_id", required=True)
     if not good:
         return _bad_param(rid, "workspace_id")
-    import agent_runtime.persona_instance_push  # registers the push on the store's listener list
+    from agent_runtime.agents import persona_instance_push  # noqa: F401 — registers the push on the store's listener list
     from agent_runtime.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,
@@ -249,7 +249,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
                    "runtime.persona.instance.list instead.", {"reason": "no_push_channel"})
 
     def read() -> dict:
-        from agent_runtime.persona_assignments.roster import read_persona_instance_list
+        from agent_runtime.agents import read_persona_instance_list
 
         return {"subscribed": True, "workspace_id": workspace_id,
                 "persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
@@ -270,7 +270,7 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
         return _bad_param(rid, "workspace_id")
 
     def read() -> dict:
-        from agent_runtime.persona_assignments.roster import read_persona_instance_steering
+        from agent_runtime.agents import read_persona_instance_steering
 
         return {"workspace_id": workspace_id, "steering": read_persona_instance_steering(workspace_id)}
 
@@ -282,7 +282,7 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
     """The agent templates as lean rows: id, name, readiness (and Home's mark)."""
 
     def read() -> dict:
-        from agent_runtime.persona_templates.listing import read_persona_list
+        from agent_runtime.agents import read_persona_list
 
         return read_persona_list()
 
@@ -294,7 +294,7 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
     """One template's detail: the frame's row for it (missing skills and MCP servers included)."""
 
     def read(persona_id: str) -> dict | None:
-        from agent_runtime.persona_templates.listing import read_persona_template
+        from agent_runtime.agents import read_persona_template
 
         return read_persona_template(persona_id)
 
@@ -649,7 +649,7 @@ def _runtime_prompt_observability_revision(rid: Any, params: dict, context: RpcC
 def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Each asked instance id -> its canonical id, looked up in the frame's ``identity_map``."""
 
-    from agent_runtime.persona_assignments.identity_lookup import MAX_RESOLVE_IDS
+    from agent_runtime.agents import MAX_RESOLVE_IDS
 
     method_name = "runtime.persona.instance.resolve"
     refused = _params_refused(rid, method_name, params)
@@ -662,7 +662,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
                    {"reason": "invalid_params", "param": "persona_instance_ids"})
 
     def read() -> dict:
-        from agent_runtime.persona_assignments.identity_lookup import resolve_persona_instance_ids
+        from agent_runtime.agents import resolve_persona_instance_ids
 
         return {"canonical": resolve_persona_instance_ids(ids)}
 

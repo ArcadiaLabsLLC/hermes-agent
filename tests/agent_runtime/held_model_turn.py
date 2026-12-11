@@ -151,7 +151,7 @@ def operator_turn(instance_id: str, root: str, cmid: str, message: str) -> Runni
     from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
     from agent_runtime.chat_turn_reservations import reserve_chat_turn, settle_chat_turn
     from agent_runtime.mission_chat_door import run_mission_chat_turn
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.work_store.persona_turn import _turn_args
     from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
 

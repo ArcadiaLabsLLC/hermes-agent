@@ -100,7 +100,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
 
     from agent_runtime import chat_session_scope, persona_chat_durability
     from agent_runtime.store import config as config_module
-    from agent_runtime.harness_query import core
+    from agent_runtime.agents import core
     from tests._downstream.split_package_source import patch_where_bound
 
     db = Sessions(console=chose("openai-codex", "gpt-6.2-sol"))
@@ -108,7 +108,8 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
                              default_chat_session_id="console")
     persona = SimpleNamespace(id="dev", provider=None, model=None, api_mode=None)
     patch_where_bound(monkeypatch, config_module, "load_agent_runtime_config", lambda: CONFIG)
-    patch_where_bound(monkeypatch, config_module, "ensure_persisted_personas", lambda cfg: [persona])
+    from agent_runtime import agents as agents_door
+    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda cfg: [persona])
     monkeypatch.setattr(chat_session_scope, "resolve_instance_chat_scope", lambda instance: None)
     monkeypatch.setattr(persona_chat_durability, "persona_session_db_for", lambda scope: db)
     from agent_runtime import vocabulary as models

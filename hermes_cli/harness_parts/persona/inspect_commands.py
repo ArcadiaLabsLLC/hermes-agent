@@ -9,12 +9,10 @@ from __future__ import annotations
 from agent_runtime.vocabulary import emit_operation_result
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
-from agent_runtime.harness_query import resolve_instance
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    persona_instance_summary,
-)
+from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.agents import ensure_persisted_personas
+from agent_runtime.agents import resolve_instance
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.chat_tools import (
     is_profile_subject,
     persona_tool_diff,
@@ -273,7 +271,7 @@ def _cmd_persona_instance_detail(args) -> int:
     fetches identical bytes on open. A miss is an honest ``not_found``, never a
     fabricated empty payload."""
 
-    from agent_runtime.persona_assignments.detail import persona_instance_detail_for_id
+    from agent_runtime.agents import persona_instance_detail_for_id
 
     entity_id = str(getattr(args, "instance_id", "") or "")
     detail = persona_instance_detail_for_id(entity_id)

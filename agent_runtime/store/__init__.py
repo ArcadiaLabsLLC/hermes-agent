@@ -8,7 +8,8 @@ Entry points and the modules to open, at most three:
   (the scope patch).
 * A workspace delete is ``workspace_manage.remove_workspace`` (the workspaces
   feature): it writes through ``WorkspaceStore``, ``RealmStore`` and ``ledgers``.
-* ``AgentStore.save`` (``ensure_persisted_personas``, ``agent create``) → ``base``.
+* The agent record's read and write (``AgentStore``, ``ensure_persisted_personas``) are the agents feature's
+  (``agent_runtime.agents``); they write through ``base._write_model``.
 * The ledger questions (``realm_sync``, ``realm_revert``, ``default_scope``) →
   ``ledgers``.
 
@@ -31,7 +32,7 @@ ledgers     policy  workspace lifts, ``prune_settled_ledger``,
                     ``validate_skill_slug`` (the one skill-slug shape check)
 base        stores  the model files (``_write_model`` — the ONE writer), the
                     slug / display-name bounds, the active-pointer
-                    compare-and-set + its scope patch, ``AgentStore``,
+                    compare-and-set + its scope patch,
                     ``RunStore``, ``IncidentStore``, ``ACTIVE_RUN_STATES``
 realms      stores  ``RealmStore``
 workspaces  stores  ``WorkspaceStore``
@@ -124,7 +125,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "agent_create_lock": "agent_runtime.store.locks",
     "agent_record_write_lock": "agent_runtime.store.locks",
     "AgentRuntimeConfig": "agent_runtime.store.config.schema",
-    "AgentStore": "agent_runtime.store.base",
     "ALLOWED": "agent_runtime.store.config.schema",
     "ALLOWED_EVENT_TYPES": "agent_runtime.store.events",
     "apply_activation": "agent_runtime.store.base",
@@ -165,7 +165,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "emit_scope_patch": "agent_runtime.store.state_patch_rows",
     "emit_state_patch": "agent_runtime.store.state_patch_rows",
     "emit_store_event": "agent_runtime.store.store_events",
-    "ensure_persisted_personas": "agent_runtime.store.config.roster",
     "event_cursor": "agent_runtime.store.event_cursor",
     "event_log_health": "agent_runtime.store.events",
     "event_rotation": "agent_runtime.store.event_rotation",
@@ -231,7 +230,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_instance_lock": "agent_runtime.store.locks",
     "persona_chat_mint_lock": "agent_runtime.store.locks",
     "persona_records_from_config": "agent_runtime.store.config.persona_records",
-    "persona_skill_sources": "agent_runtime.store.config.roster",
     "PersonaChatConfig": "agent_runtime.store.runtime_config",
     "PLUGIN_ID": "agent_runtime.store.harness_settings",
     "prepare_windows_replace": "agent_runtime.store.file_io",
@@ -256,7 +254,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_mission_chat_max_seconds": "agent_runtime.store.config.knobs",
     "resolve_mission_chat_turn_seconds": "agent_runtime.store.config.knobs",
     "ROOT_ONLY_CONFIG_KEYS": "agent_runtime.store.config.schema",
-    "roster": "agent_runtime.store.config.roster",
     "RunStore": "agent_runtime.store.base",
     "RuntimeConfig": "agent_runtime.store.runtime_config",
     "scan_misplaced_root_only_keys": "agent_runtime.store.config.loader",
@@ -267,6 +264,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SECTION_PARSERS": "agent_runtime.store.config.sections",
     "SETTINGS_PATH": "agent_runtime.store.harness_settings",
     "SHIPPED_DELTA_PATCHES": "agent_runtime.store.runtime_config",
+    "skill_sources_for": "agent_runtime.store.config.persona_records",
     "slot_worktrees_lock": "agent_runtime.store.locks",
     "STATE_PATCHED_EVENT_TYPE": "agent_runtime.store.state_patch_words",
     "STICKY": "agent_runtime.store.runtime_config",

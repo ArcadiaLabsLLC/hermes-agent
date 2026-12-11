@@ -16,7 +16,7 @@ from typing import Any, Callable
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from ..persona_assignments import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
 from .context_store import load_latest_prompt_observability_contexts, persist_context_row
 from .hoist import HOISTED_SKILL_LIST_FIELDS, _skills_list_content_hash

@@ -38,7 +38,7 @@ class SpeechService:
         self._synthesis = Synthesis(self._models)
 
     def _busy(self, kind: str) -> bool:
-        return self._recognition.open_count() > 0 if kind == "stt" else self._synthesis.busy()
+        return self._recognition.busy() if kind == "stt" else self._synthesis.busy()
 
     def status(self, params: dict | None = None) -> dict:
         """Both models' state, the open stream count and the admission budget."""
@@ -52,14 +52,18 @@ class SpeechService:
         return {"contract": SPEECH_CONTRACT, "results": results, **self.status(params)}
 
     def unload(self, params: dict) -> dict:
-        """Unload ``which``; unloading speech to text ends every open recognition stream."""
+        """Drain the selected workers before releasing their model reservations."""
         which = which_param(params)
         with self._models.lock:
-            for slot in self._models.slots(which):
-                if slot.kind == "stt":
-                    self._recognition.end_all()
-                self._models.unload(slot)
-            return self.status()
+            drains = [
+                (slot, self._recognition.drain() if slot.kind == "stt" else self._synthesis.drain())
+                for slot in self._models.begin_unload(which)
+            ]
+        for slot, drain in drains:
+            drain.result()
+            with self._models.lock:
+                self._models.finish_unload(slot)
+        return self.status()
 
     def recognize_begin(self, params: dict, *, connection_key: str | None,
                         emit: Callable[[str, dict], bool] | None) -> dict:
@@ -74,12 +78,17 @@ class SpeechService:
     def recognize_cancel(self, params: dict, *, connection_key: str | None) -> dict:
         return self._recognition.cancel(params, connection_key=connection_key)
 
-    def synthesize(self, params: dict, *, emit: Callable[[str, dict], bool]) -> Future:
-        return self._synthesis.synthesize(params, emit=emit)
+    def synthesize(self, params: dict, *, connection_key: str | None,
+                   emit: Callable[[str, dict], bool]) -> Future:
+        return self._synthesis.synthesize(params, connection_key=connection_key, emit=emit)
+
+    def cancel_synthesis(self, params: dict, *, connection_key: str | None) -> dict:
+        return self._synthesis.cancel(params, connection_key=connection_key)
 
     def close(self) -> None:
         with self._models.lock:
             self._recognition.end_all()
+            self._synthesis.stop_all()
             self._models.close()
         self._recognition.close()
         self._synthesis.close()

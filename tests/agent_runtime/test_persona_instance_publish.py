@@ -72,7 +72,7 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
     not need and must not depend on."""
 
     from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
 
     base = dict(

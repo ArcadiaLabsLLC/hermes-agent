@@ -13,8 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..bundled_agents.realm import reference_body, withheld_row as shipped_withheld_row
-from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.agents import reference_body, withheld_row as shipped_withheld_row
+from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm, Workspace
 from ..store import RealmStore, WorkspaceStore
 from .models import RealmSyncArtifact
@@ -304,7 +305,7 @@ def _persona_instance_projection(instance_ids: list[str]):
     reason this arm does not have to refuse the way the office scan does.
     """
 
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from ..persona_instance_sync import project_persona_instances
 
     wanted = [str(item) for item in (instance_ids or [])]

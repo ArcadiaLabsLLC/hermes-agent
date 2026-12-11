@@ -25,7 +25,7 @@ from agent_runtime.mission_chat_turns.states import (
     TURN_STATE_PROJECTED,
 )
 from agent_runtime.vocabulary import Event
-from agent_runtime.persona_assignments import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.providers import PROVIDER_RETRY_WAIT_FRAME, safe_provider_retry_wait
 from agent_runtime.vocabulary import safe_block, safe_int, safe_text
 from agent_runtime.tool_call_outcome import carried_tool_outcome
@@ -303,6 +303,7 @@ class _ChatProtocolV2Emitter:
         client_message_id: str | None,
         on_update=None,
         emit_frames: bool = True,
+        prepare_spoken_reply: bool = False,
         clock=time.monotonic,
         turn_phases=None,
     ):
@@ -314,6 +315,14 @@ class _ChatProtocolV2Emitter:
         self.client_message_id = safe_assignment_text(client_message_id, limit=200) or None
         self._on_update = on_update
         self._emit_frames = bool(emit_frames)
+        self._spoken = None
+        if self._emit_frames and prepare_spoken_reply:
+            from agent_runtime.speech import SpokenReply
+            from .chat_history_writes import _redact_persona_chat_text
+
+            self._spoken = SpokenReply(display_text=_redact_persona_chat_text)
+        self._sentence_index = 0
+        self._spoken_lock = _threading.Lock()
         # The turn's phase timeline, or None for callers that do not keep one
         # (tests, and any future emitter user outside the chat handler). The
         # emitter takes exactly ONE mark from it — `provider_first_byte` — and
@@ -411,7 +420,7 @@ class _ChatProtocolV2Emitter:
             self._turn_phases.mark("provider_first_byte")
 
     def delta(self, delta: str | None) -> None:
-        if not delta:
+        if not delta or self._finished:
             return
         self.first_reply_text(delta)
         segment = self._ensure_segment()
@@ -431,7 +440,19 @@ class _ChatProtocolV2Emitter:
                 "t_ms": elapsed_ms(self._started_at),
             }
         )
+        if self._spoken is not None:
+            with self._spoken_lock:
+                if not self._finished:
+                    self._speak(self._spoken.feed(text))
         self._notify_update(immediate=False)
+
+    def _speak(self, sentences: list[str]) -> None:
+        for text in sentences:
+            self._emit_chat_frame({
+                "type": "reply.spoken_sentence", "protocol_version": 2,
+                "turn_id": self.turn_id, "sentence_index": self._sentence_index, "text": text,
+            })
+            self._sentence_index += 1
 
     def progress(self, payload: dict[str, object] | None) -> None:
         if not isinstance(payload, dict):
@@ -567,6 +588,7 @@ class _ChatProtocolV2Emitter:
         self,
         *,
         state: str,
+        visible_reply: str = "",
         input_tokens: object = None,
         output_tokens: object = None,
         total_tokens: object = None,
@@ -592,6 +614,10 @@ class _ChatProtocolV2Emitter:
             self._heartbeat.stop()
         try:
             self.end_segment(state="settled" if state == "completed" else state)
+            if self._spoken is not None:
+                with self._spoken_lock:
+                    if state == "completed":
+                        self._speak(self._spoken.finish(visible_reply))
             self._emit_chat_frame(
                 {
                     "type": "turn.end",
@@ -621,6 +647,10 @@ class _ChatProtocolV2Emitter:
     def _ensure_segment(self) -> dict[str, object]:
         if self._current_segment is not None:
             return self._current_segment
+        if self._spoken is not None and self._segment_count:
+            with self._spoken_lock:
+                if not self._finished:
+                    self._speak(self._spoken.next_segment())
         seq = self._next_sequence()
         self._segment_count += 1
         segment = {

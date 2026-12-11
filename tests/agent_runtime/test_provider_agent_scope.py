@@ -22,7 +22,7 @@ from tests._downstream.split_package_source import patch_where_bound
 def agents(tmp_path, monkeypatch):
     """Two personas: ``neko`` bound to profile ``neko``, ``plain`` bound to none; one instance of neko."""
     from agent_runtime.store import config as runtime_config
-    from agent_runtime.persona_assignments import store
+    from agent_runtime.agents import store
 
     root = tmp_path / "hermes"
     homes = {name: root / "profiles" / name for name in ("base", "neko")}
@@ -34,7 +34,8 @@ def agents(tmp_path, monkeypatch):
     personas = [SimpleNamespace(id="neko", hermes_profile="neko"), SimpleNamespace(id="plain", hermes_profile=None),
                 SimpleNamespace(id="ghost", hermes_profile="nowhere")]
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: None)
-    patch_where_bound(monkeypatch, runtime_config, "ensure_persisted_personas", lambda _config: personas)
+    from agent_runtime import agents as agents_door
+    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda _config: personas)
     monkeypatch.setattr(profile_context, "profile_exists", lambda name: name in homes)
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: homes[name])
     monkeypatch.setattr(profile_context, "_resolved_runtime_root", lambda: tmp_path / "store")

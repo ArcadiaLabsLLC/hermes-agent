@@ -11,15 +11,10 @@ from datetime import datetime, timezone, UTC
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chat_tools import review_coordinator_budget
-from agent_runtime.persona_assignments import (
-    _safe_skill_overrides,
-    PersonaInstanceStore,
-    StaleModelOverrideWrite,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import _safe_skill_overrides, PersonaInstanceStore, StaleModelOverrideWrite
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_cli.fork_install import list_flag_or_absent
 from .chat_coordinator import (
     _coordinator_actor_id,

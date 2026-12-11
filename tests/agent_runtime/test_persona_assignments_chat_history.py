@@ -14,11 +14,7 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_turns import mission_chat_turn_record
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    persona_instance_id_for,
-    persona_instance_summary,
-)
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, persona_instance_summary
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import RunStore
@@ -286,7 +282,7 @@ def test_a_retired_holder_whose_archive_cannot_be_read_is_still_dropped_by_desig
 ):
     """HC-H2's split survives for the one case the history cannot list: the holder is retired but its
     archive row will not read. Still ``instance_retired``, by design, never ``no_instance_match``."""
-    from agent_runtime.persona_assignments import retire as retire_module
+    from agent_runtime.agents import retire as retire_module
     from agent_runtime.projection_accountant import ProjectionAccountant
 
     store = PersonaInstanceStore()
@@ -316,7 +312,7 @@ def test_retired_persona_instance_ids_lists_only_retirement_tombstones(
     # and reading it as "retired" would classify a live-lineage id's orphaned
     # session as by-design lifecycle.
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import retired_persona_instance_ids
+    from agent_runtime.agents import retired_persona_instance_ids
 
     store = PersonaInstanceStore()
     retiring = store.add_instance(

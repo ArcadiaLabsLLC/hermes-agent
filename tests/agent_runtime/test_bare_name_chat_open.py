@@ -26,7 +26,7 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.store import EventLog
-from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
 from agent_runtime.persona_chat_durability import (
     default_persona_session_db,
     ensure_persona_chat_session,
@@ -94,7 +94,7 @@ def test_a_saved_chat_on_an_agents_bare_name_replaces_the_idle_instances_chat():
     move refuses (``foreign_chat_session``), red; skip the reuse in ``staff.reuse_or_place`` → a second
     instance is placed and announced, red."""
 
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
 
     ensure_default_scope(seed_active_pointers=False)
     idle, refusal = reuse_or_place("dev")
@@ -148,7 +148,7 @@ def test_a_placements_batch_stays_patch_coverable(monkeypatch):
     ships as a patch frame for a client that folds creates. Kill-mutation: drop ``persona_instance.created``
     from ``patch_coverage.LIVE_COVERED_DOMAIN_EVENT_TYPES`` → red."""
 
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.patch_coverage import PERSONA_INSTANCE_CREATE_CAPABILITY, batch_is_patch_coverable
 

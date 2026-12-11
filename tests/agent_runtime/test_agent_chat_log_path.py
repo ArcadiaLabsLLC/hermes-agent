@@ -135,7 +135,7 @@ def test_refuses_a_foreign_session(isolate_agent_runtime_root):
 
 
 def test_sibling_prefix_collision_is_still_refused(isolate_agent_runtime_root):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from tests.agent_runtime.test_agent_chat_tool import _legacy_canonical, _seed_persona_chat
 
     sibling = PersonaInstanceStore().add_instance(

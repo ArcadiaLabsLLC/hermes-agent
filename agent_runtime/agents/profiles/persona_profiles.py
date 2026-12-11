@@ -1,7 +1,7 @@
 """Persona <-> profile resolution that READS: the bound profile's toolset declaration
 and the profile -> persona promotion.
 
-Split out of ``agent_runtime.personas`` (lane LAYERS L4): ``personas`` keeps the
+Split out of ``agent_runtime.agents.identity.personas`` (lane LAYERS L4): ``personas`` keeps the
 persona vocabulary (roles, aliases, blocked-tool sets, ``ToolsetDeclaration``) and
 declares ``models``; the functions here read profile YAML, the roster and the
 store, so they are ``stores``.
@@ -15,19 +15,7 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, AgentPersona
-from agent_runtime.personas import (
-    _UPSTREAM_DEFAULT_TOOLSETS,
-    HARNESS_LANE_DEFAULT_TOOLSETS,
-    TOOLSET_SOURCE_LANE_DEFAULT,
-    TOOLSET_SOURCE_PROFILE_CONFIG,
-    TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE,
-    TOOLSET_SOURCE_PROFILE_UNRESOLVED,
-    AutonomyLevel,
-    DeclarationIssue,
-    DeclarationIssueKind,
-    ToolsetDeclaration,
-    validate_toolsets,
-)
+from agent_runtime.agents.identity.personas import _UPSTREAM_DEFAULT_TOOLSETS, HARNESS_LANE_DEFAULT_TOOLSETS, TOOLSET_SOURCE_LANE_DEFAULT, TOOLSET_SOURCE_PROFILE_CONFIG, TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE, TOOLSET_SOURCE_PROFILE_UNRESOLVED, AutonomyLevel, DeclarationIssue, DeclarationIssueKind, ToolsetDeclaration, validate_toolsets
 
 __layer__ = "stores"
 
@@ -329,7 +317,7 @@ def promote_profile_to_persona(
     top-level import would close a cycle.
     """
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     store = agent_store if agent_store is not None else AgentStore()
     known = dict(personas or {})
@@ -343,7 +331,8 @@ def promote_profile_to_persona(
                 known[persona.id] = persona
         except Exception:
             pass
-        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.agents.identity.roster import ensure_persisted_personas
 
         cfg = load_agent_runtime_config()
         for persona in ensure_persisted_personas(cfg):
@@ -389,7 +378,7 @@ def promote_profile_to_persona(
         )
     saved = store.save(persona)
     # The owner-ruled seed keys (2026-10-03: hermes seeds them on persona create).
-    from agent_runtime.persona_seed_defaults import persona_profile_homes, seed_persona_profile
+    from agent_runtime.agents.create.persona_seed_defaults import persona_profile_homes, seed_persona_profile
 
     for home in persona_profile_homes([saved]):
         seed_persona_profile(home)
