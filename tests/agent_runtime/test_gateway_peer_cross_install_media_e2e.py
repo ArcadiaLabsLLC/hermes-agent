@@ -141,7 +141,7 @@ print(json.dumps({
 #: costs A a dial to B — which is the thing under test.
 _DEVICE_ON_A = """
 import base64, hashlib, json, sys
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 from agent_runtime.serve_socket import ServeSocketClient
 

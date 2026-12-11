@@ -98,7 +98,7 @@ if argv:  # a command-line entry: its serve handler, as the bundle's OWN parser 
 else:  # an embedded entry: the module the host app imports, in the process it prepares
     entry = root_entry
     if cross and target["phone"]:  # the install is the phone's (its profile's switches), as on the phone
-        from agent_runtime import installed_profile
+        from agent_runtime.install_roots import installed_profile
         installed_profile.PHONE_PLATFORMS = installed_profile.PHONE_PLATFORMS | {sys.platform}
 load(entry)
 if not argv and entry in sys.modules:

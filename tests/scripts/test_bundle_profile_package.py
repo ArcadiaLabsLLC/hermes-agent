@@ -213,7 +213,7 @@ def _phone_serve_tree(root: Path, *, with_bound_module: bool) -> None:
     _write(root, "app/hermes_cli/harness_parts/serve/in_memory.py",
            "def prepare_embedded_process():\n"
            "    import sys, types\n"
-           "    from agent_runtime import installed_profile\n"
+           "    from agent_runtime.install_roots import installed_profile\n"
            "    if sys.platform in installed_profile.PHONE_PLATFORMS:  # the phone's stand-in, on a phone only\n"
            "        sys.modules.setdefault('psutil', types.ModuleType('psutil'))\n"
            "    from hermes_cli.harness_parts.chat_turn_argv import build_turn_parser\n")
@@ -221,7 +221,8 @@ def _phone_serve_tree(root: Path, *, with_bound_module: bool) -> None:
            "def build_turn_parser():\n    import turn.verbs\n")
     _write(root, "app/turn/__init__.py", "")
     _write(root, "app/agent_runtime/__init__.py", "")
-    _write(root, "app/agent_runtime/installed_profile.py", "PHONE_PLATFORMS = frozenset({'android', 'ios'})\n")
+    _write(root, "app/agent_runtime/install_roots/__init__.py", "")
+    _write(root, "app/agent_runtime/install_roots/installed_profile.py", "PHONE_PLATFORMS = frozenset({'android', 'ios'})\n")
     if with_bound_module:
         _write(root, "app/turn/verbs.py", "import psutil\n")  # resolves only through the stand-in
     (root / "site-packages").mkdir(parents=True, exist_ok=True)
