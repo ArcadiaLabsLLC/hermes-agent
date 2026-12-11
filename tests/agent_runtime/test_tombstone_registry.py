@@ -4297,6 +4297,13 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         scope=("agent_runtime.project_migration",),
     ),
     *rows(
+        "s-w1127m-hmsort1",
+        "HEAD",
+        Form.MODULE,
+        "RT-PKG-DEAD-FORK-CODE-IS-DELETED-WITH-ITS-TESTS: the one-way Project fold is gone (no-legacy rule)",
+        "agent_runtime.project_migration",
+    ),
+    *rows(
         "s-w1104a-wsabsorb2",
         "HEAD",
         Form.MODULE,

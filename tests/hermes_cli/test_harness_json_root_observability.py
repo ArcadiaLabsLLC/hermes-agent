@@ -108,7 +108,7 @@ LEDGER: dict[str, str] = {
     name: _BACKLOG_REASON
     for name in (
         # harness_parts/ verb families (lane H2 split harness.py)
-        "_cmd_roots_list", "_cmd_roots_set", "_cmd_roots_unset", "_cmd_roots_migrate",
+        "_cmd_roots_list", "_cmd_roots_set", "_cmd_roots_unset",
         "_cmd_persona_instance_detail",
         "_cmd_skills_catalog", "_cmd_skills_publishable", "_cmd_skills_inbox",
         "_cmd_skills_promote", "_cmd_skills_inventory",

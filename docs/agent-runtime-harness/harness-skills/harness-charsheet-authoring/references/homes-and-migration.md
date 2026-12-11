@@ -2,8 +2,8 @@
 
 **When to open:** a draft the operator names is not in your `list`; a payload or
 refusal talks about `hermes_home`; `status --json` reports a home you did not
-expect; the image provider fails a probe; you are asked to run `backfill-home`
-or `migrate-home`. The one-pair preflight in `SKILL.md` is the whole standard
+expect; the image provider fails a probe; you are asked to run `backfill-home`.
+The one-pair preflight in `SKILL.md` is the whole standard
 path — this file is the war stories behind it.
 
 ## Preflight — three probes, before any generation
@@ -113,29 +113,11 @@ all — a typed refusal that names what it does not know (§13.21) — and a dra
 carrying an id no roster holds refuses as "persona unresolved". Omitting the
 flag is not neutral: it strands the draft.
 
-## The `migrate-home` and `backfill-home` lore
+## The legacy per-home store is no longer moved
 
-**`migrate-home` is an operator's verb and its receipt is the whole point.** It
-exists for one historical shape: a home that still holds a pre-library
-`<HERMES_HOME>/characters` store from before the library was install-wide. It
-moves those entries into the library — drafts keep their directory leaf names so
-a stored draft id still resolves, installed characters keep their slugs, a draft
-carrying no `hermes_home` is stamped with the home it is LEAVING before it moves
-(afterwards the directory no longer witnesses where it lived), a destination
-collision is a per-entry refusal rather than an overwrite, and nothing at all is
-deleted — the emptied source tree is left standing as its own tombstone. The
-receipt names both addresses on every row; hand it to the operator verbatim
-rather than summarising it. Do not fire it as part of an authoring flow: it is
-run once per home, by an operator who decided to.
-
-**On THIS install it has already been run (2026-08-28) — `base` and `alice`,
-the only two homes that held a legacy store, and a sweep found no others.** So
-if you are asked to migrate here, expect an empty receipt and say so rather
-than hunting for the drafts: the verb is idempotent, a second run moves
-nothing, and an empty `moved` list is the correct answer, not a failure. The
-emptied `<HERMES_HOME>/characters` trees you may still see on disk are the
-tombstones the ruling leaves behind on purpose — they are not un-migrated
-work.
+A home that still holds a pre-library `<HERMES_HOME>/characters` store is not read
+or moved any more: the `migrate-home` verb is gone (no-legacy rule). Its drafts
+are not in the library; the operator recreates any they still want.
 
 ## Footnote — the long entrypoint spelling
 

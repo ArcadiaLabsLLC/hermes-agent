@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import brain_paths, paths
+from agent_runtime import brain_paths
 from agent_runtime.machine_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work_store.board import PERSONAL_BOARD_ID
@@ -195,31 +195,6 @@ def test_a_slot_document_write_rewrites_the_list(monkeypatch):
     monkeypatch.setattr(brain_paths, "write_brain_paths", lambda **_: seen.append("w") or True)
     workspace_slots.write_document("ws-x", workspace_slots.empty_document("ws-x"))
     assert seen == ["w"]
-
-
-def test_the_workspace_merge_rewrites_the_list(monkeypatch, tmp_path):
-    """Mutation: drop ``changed`` from ``project_migration.migrate_namespace`` -> red.
-
-    A Project a workspace lists with no record and only a fill: the merge rewrites the fills and no
-    slot document, so the merge's own notice is the only writer of the list.
-    """
-    from agent_runtime import project_migration
-    from agent_runtime.machine_roots import machine_roots_registry_paths
-    from agent_runtime.store import WorkspaceStore
-
-    workspace = WorkspaceStore().create(name="Team").id
-    raw = json.loads(paths.workspace_path(workspace).read_text(encoding="utf-8"))
-    paths.workspace_path(workspace).write_text(json.dumps({**raw, "project_ids": ["p1"]}), encoding="utf-8")
-    registry = machine_roots_registry_paths()[0]
-    registry.parent.mkdir(parents=True, exist_ok=True)
-    registry.write_text(json.dumps({"schema_version": 4, "roots": {}, "config_roots": {}, "workspace_roots": {},
-                                    "slot_folders": {}, "project_roots": {"p1": {"s": str(tmp_path)}}}),
-                        encoding="utf-8")
-    machine_roots_cache_clear()
-    seen: list[str] = []
-    monkeypatch.setattr(brain_paths, "write_brain_paths", lambda **_: seen.append("w") or True)
-    project_migration.migrate_namespace()
-    assert seen == ["w"] and "project_roots" not in json.loads(registry.read_text(encoding="utf-8"))
 
 
 def test_the_list_is_written_once_at_serve_boot_before_the_heavy_steps(monkeypatch):

@@ -136,17 +136,6 @@
           "client_scope"
         ]
       },
-      "runtime.discussion.run.append_compare": {
-        "tier": "console",
-        "required": [
-          "workspace_id",
-          "client_scope",
-          "run_id",
-          "index",
-          "data"
-        ],
-        "optional": []
-      },
       "runtime.discussion.run.end": {
         "tier": "console",
         "required": [
@@ -158,15 +147,6 @@
         "optional": [
           "client_scope"
         ]
-      },
-      "runtime.discussion.run.finish_compare": {
-        "tier": "console",
-        "required": [
-          "workspace_id",
-          "client_scope",
-          "run_id"
-        ],
-        "optional": []
       },
       "runtime.discussion.run.get": {
         "tier": "read",
@@ -228,27 +208,6 @@
           "client_scope"
         ]
       },
-      "runtime.discussion.run.migrate_group": {
-        "tier": "console",
-        "required": [
-          "workspace_id",
-          "run_id",
-          "client_scope",
-          "expect_revision",
-          "target_workspace_id",
-          "members"
-        ],
-        "optional": []
-      },
-      "runtime.discussion.run.prepare_compare": {
-        "tier": "console",
-        "required": [
-          "workspace_id",
-          "client_scope",
-          "source"
-        ],
-        "optional": []
-      },
       "runtime.discussion.run.remove": {
         "tier": "console",
         "required": [
@@ -261,15 +220,6 @@
         "optional": [
           "client_scope"
         ]
-      },
-      "runtime.discussion.run.resolve_compare": {
-        "tier": "console",
-        "required": [
-          "workspace_id",
-          "client_scope",
-          "source_id"
-        ],
-        "optional": []
       },
       "runtime.discussion.run.respond": {
         "tier": "console",
@@ -456,8 +406,8 @@
       "presets": true,
       "message_response_policy": true,
       "profile_groups": false,
-      "group_migration": true,
-      "compare_import": true,
+      "group_migration": false,
+      "compare_import": false,
       "group_models": false,
       "instance_models": true,
       "scheduled_conclusion": true,

@@ -240,12 +240,9 @@ def effective_toolsets(persona: AgentPersona) -> list[str]:
 
 
 # ── profile → persona promotion ───────────────────────────────────────────────
-# Re-homed here from ``agent_runtime/blueprints/resolve.py`` (mission-lane removal,
-# S1). It only lived under ``blueprints/`` by accident of filing: promoting a raw
-# Hermes profile into a persisted persona is a persona-lifecycle operation, not
-# stage routing, and its live callers are the blueprint slot resolver *and* the
-# ``POST /api/plugins/eternia-harness/profiles/{name}/promote`` endpoint, which has nothing to do
-# with stage graphs. It has to outlive the blueprint package.
+# Promoting a raw Hermes profile into a persisted persona is a persona-lifecycle
+# operation; its caller is the ``POST /api/plugins/eternia-harness/profiles/{name}/promote``
+# endpoint (through ``agent_runtime.plugin_doors.harness_dashboard``).
 #
 def promote_profile_to_persona(
     profile_name: str,

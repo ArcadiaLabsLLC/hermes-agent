@@ -28,7 +28,6 @@ DEV_ONLY_MODULES = {
     "agent_runtime.namespace_seed",
     "agent_runtime.namespace_seed.seed",
     "agent_runtime.namespace_seed.instances",
-    "agent_runtime.own_session_import",
 }
 
 

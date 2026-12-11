@@ -31,20 +31,6 @@ def test_promote_profile_to_persona_lives_in_persona_profiles():
     assert promote_profile_to_persona.__module__ == "agent_runtime.persona_profiles"
 
 
-def test_upstream_import_path_still_resolves_to_the_same_function():
-    """``hermes_cli/web_server.py`` is upstream-owned and cannot be edited.
-
-    It does ``from agent_runtime.blueprints.resolve import promote_profile_to_persona``
-    to back ``POST /api/profiles/{name}/promote``, so that path must keep resolving
-    to the one real implementation.
-    """
-
-    from agent_runtime.blueprints.resolve import promote_profile_to_persona as via_blueprints
-    from agent_runtime.persona_profiles import promote_profile_to_persona as via_personas
-
-    assert via_blueprints is via_personas
-
-
 def test_promotion_clones_the_role_template_and_binds_the_profile():
     from agent_runtime.models import AgentPersona
     from agent_runtime.persona_profiles import promote_profile_to_persona

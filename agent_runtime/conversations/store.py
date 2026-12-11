@@ -42,7 +42,7 @@ class ConversationStore:
         return open_db(self.path, db_label="native conversation receipts", synchronous_full=True)
 
     def recover(self) -> None:
-        """Only the serve that owns the root calls this (``LegacyRoutes``), before any adoption reads."""
+        """Only the serve that owns the root calls this: a turn left dispatching or running reads unknown."""
         with transaction(self.connect(), immediate=True) as db:
             db.execute("UPDATE conversation_turns SET state='unknown' WHERE state IN ('dispatching','running')")
 
@@ -105,7 +105,7 @@ class ConversationStore:
                 raise ConversationError(Refusal.CONFLICT)
 
     def delete_route(self, conversation_id: str) -> None:
-        """Drop a route ``migrate_conversation`` bound, and its turn receipts; the migration fence stays."""
+        """Drop a migrated route and its turn receipts; the migration fence stays."""
         with transaction(self.connect(), immediate=True) as db:
             if db.execute("SELECT 1 FROM conversation_migrations WHERE conversation_id=?",
                           (conversation_id,)).fetchone() is None:

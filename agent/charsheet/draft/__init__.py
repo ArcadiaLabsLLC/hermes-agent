@@ -62,7 +62,6 @@ five objects it composes.
       layout.py      models   SCHEMA, Stage + STAGE_ORDER + VERB_STAGES, the file names, thumb defaults;
                               characters_dir, drafts_dir, stamp_recorded_home; the spec round-trip;
                               the revision keys; path_or_none, read_palette
-      migration.py   lanes    migrate_characters_home (+ _migration_entry_id)
       installed.py   stores   sprite_payload, sheet_revision, read_installed_manifest, _handedness_accepted — the installed readers
       draft.py       lanes    CharacterDraft: identity, create/load/list, properties, lock, guards, delegators
       directions.py  lanes    DirectionStage: base image (given or drawn from the concept), turnaround, re-roll/approve directions
@@ -84,7 +83,6 @@ five objects it composes.
     compose / reopen                                draft -> compose -> installed, recolour
     recolour / palette_ops                          draft -> recolour -> palette, installed
     status_payload                                  draft -> status -> layout
-    migrate_characters_home                         migration -> layout -> _support
     sprite_payload                                  installed -> layout
 """
 
@@ -92,7 +90,7 @@ from __future__ import annotations
 
 from agent.charsheet._support import slugify
 
-from . import compose, directions, draft, installed, layout, migration, recolour, rows, status, thumbs
+from . import compose, directions, draft, installed, layout, recolour, rows, status, thumbs
 from .compose import (
     Composer,
 )
@@ -134,10 +132,6 @@ from .layout import (
     spec_to_dict,
     stamp_recorded_home,
     turnaround_item,
-)
-from .migration import (
-    _migration_entry_id,
-    migrate_characters_home,
 )
 from .recolour import (
     PaletteOps,

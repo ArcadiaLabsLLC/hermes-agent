@@ -13,21 +13,8 @@
 
 sorts:
   - paths:
-      - agent_runtime/chat_head_migration.py
-      - agent_runtime/machine_roots_migration.py
-      - agent_runtime/project_migration.py
       - agent_runtime/persona_instance_adoption.py
       - agent_runtime/office_class_key_guard.py
-      - agent_runtime/own_session_import.py
-      - agent_runtime/conversations/chat_folder_migration.py
-      - agent_runtime/conversations/legacy_routes.py
-      - agent_runtime/conversations/migration.py
-      - agent_runtime/discussions/group_migration.py
-      - agent_runtime/discussions/group_migration_store.py
-      - agent_runtime/discussions/group_migration_values.py
-      - agent_runtime/discussions/compare_import.py
-      - agent_runtime/discussions/compare_import_store.py
-      - agent/charsheet/draft/migration.py
     kind: dead
     dead: legacy
     into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
@@ -42,14 +29,6 @@ sorts:
     into: 'nothing: an older edition just does not open a newer namespace'
     why: Keeps an older-edition guard and a migration registry so two editions can open one namespace, which 
       the no-legacy rule replaces with the old edition just not opening.
-    by: legacy sweep
-  - paths:
-      - agent_runtime/blueprints/
-    kind: dead
-    dead: legacy
-    into: agent_runtime/persona_profiles.py (promote_profile_to_persona)
-    why: A self-described permanent compatibility package that only forwards the old promote-profile entry 
-      point to its new home.
     by: legacy sweep
   - paths:
       - agent_runtime/snapshot/boards.py
@@ -338,12 +317,6 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/discussions/compare_archive.py
-      - agent_runtime/discussions/compare_import.py
-      - agent_runtime/discussions/compare_import_store.py
-      - agent_runtime/discussions/group_migration.py
-      - agent_runtime/discussions/group_migration_store.py
-      - agent_runtime/discussions/group_migration_values.py
-      - agent_runtime/discussions/profile_groups.py
     kind: dead
     dead: legacy
     into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
@@ -538,7 +511,6 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/machine_roots.py
-      - agent_runtime/machine_roots_migration.py
       - agent_runtime/serde.py
       - agent_runtime/mcp_server_templates.py
     kind: needs rewrite
@@ -2060,24 +2032,10 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # harness-cli
   - paths:
-      - hermes_cli/harness_parts/conversation_commands.py
-    kind: dead
-    dead: legacy
-    into: agent_runtime/conversations/ (native conversation routes)
-    why: Its only verb is the argv door of the one-way chat-folder migration, an old layout a newer one replaced.
-    by: legacy sweep (w1127m-hmsort1)
-  - paths:
       - hermes_cli/harness_parts/persona/chat_events.py
     kind: needs rewrite
     why: '977 lines holding two jobs: event-log publishes and the protocol-v2 frame emitter.'
     by: design sweep (w1127m-hmsort1)
-  - paths:
-      - hermes_cli/harness_parts/persona/chat_head_commands.py
-    kind: dead
-    dead: legacy
-    into: 'nothing: the old chat location stops working and is redone (no legacy rule)'
-    why: Its only verb is the argv door of the one-time chat-head migration of old chat locations into each agent's own profile.
-    by: legacy sweep (w1127m-hmsort1)
   - paths:
       - hermes_cli/harness_parts/persona/chat_target.py
     kind: needs rewrite

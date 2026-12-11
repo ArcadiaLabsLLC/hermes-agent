@@ -1,6 +1,5 @@
 """A PROFILE subject's permission: ``permission.set(persona_id="profile:<name>")`` (design D2.07 decisions
-2, 7, 8; w1015b-con-x). A retired profile conversation's grant is what its adoption copies
-(``conversations.migration._preserve_permission``)."""
+2, 7, 8; w1015b-con-x)."""
 
 from __future__ import annotations
 
