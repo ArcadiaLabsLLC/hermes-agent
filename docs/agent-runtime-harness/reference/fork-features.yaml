@@ -99,6 +99,7 @@ features:
           - agent_runtime/git_cmd.py
           - agent_runtime/host_tools.py
           - agent_runtime/process_state.py
+          - agent_runtime/lazy_door.py
           - agent_runtime/process_start.py
           - agent_runtime/process_index.py
           - agent_runtime/process_notifications.py
@@ -946,6 +947,7 @@ features:
           - runtime.media.*
         paths:
           - agent_runtime/devices/media_*.py
+          - agent_runtime/devices/media_handles/
 
   - id: phone
     name: Hermes on a phone

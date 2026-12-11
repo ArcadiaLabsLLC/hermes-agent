@@ -13,6 +13,9 @@ A refused device credential (``bad_proof``) means the computer unpaired this pho
 grant for that computer is deleted, so it never comes back with a re-pair (review
 w1118a.79). A certificate that no longer matches the pin stops the dialler: it needs a
 re-pair. Anything else backs off and tries again.
+
+The loop (redial, back off 1 s doubling to 30 s, stop) is the pair call's :class:`~..pair_call.dialer.CallDialer`
+with no registry; this module owns only the round (fork-same-jobs ``dial-retry``).
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import threading
 from typing import Any
 
 from ..hello_address import answer_address_refusal
+from ..pair_call.dialer import CallDialer
 from agent_runtime.serve_socket.client import ServeSocketClient
 from agent_runtime.serve_socket.hello import ServeCertificatePinMismatch, ServeHelloProtocolError
 from agent_runtime.serve_socket.vocabulary import REJECT_BAD_PROOF
@@ -36,11 +40,8 @@ __all__ = ["ReverseDialer"]
 _DIAL_TIMEOUT = 10.0
 #: How long a parked wait reads before it looks at the stop flag again.
 _PARKED_POLL = 1.0
-_BACKOFF_FIRST = 1.0
-_BACKOFF_MAX = 30.0
 _CLIENT_NAME = "eternia-phone-reverse-lane"
 
-STATE_DIALING = "dialing"
 STATE_PARKED = "parked"
 STATE_CONNECTED = "connected"
 STATE_STOPPED = "stopped"
@@ -62,58 +63,44 @@ class ReverseDialer:
         self._device_id = str(device_id)
         #: The phone's own credential on the computer, held for the redials and never logged.
         self._token = str(token)
-        self._stop = threading.Event()
         self._lock = threading.Lock()
         self._client: ServeSocketClient | None = None
-        self.state = STATE_DIALING
-        self.stopped_reason: str | None = None
-        self.lanes_served = 0
-        self._thread = threading.Thread(target=self._run, name="reverse-lane-dialer", daemon=True)
+        # No jitter: one phone dials one computer, there is no tie to spread.
+        self._loop = CallDialer(None, self.computer_install_id, self._round, jitter=lambda: 0.0,
+                                name="reverse-lane-dialer", on_stopped=lambda: lanes.forget_dialer(self))
+
+    @property
+    def state(self) -> str:
+        # Stopped from the moment it is told to stop, not when its thread winds down.
+        return STATE_STOPPED if self._loop.stopping else self._loop.state
+
+    @property
+    def stopped_reason(self) -> str | None:
+        return self._loop.stopped_reason
+
+    @property
+    def lanes_served(self) -> int:
+        return self._loop.calls_made
 
     def start(self) -> None:
-        self._thread.start()
+        self._loop.start()
 
     def stop(self, reason: str = "hung_up") -> None:
-        self._finish(reason)
+        self._loop.stop(reason)
         with self._lock:
             client = self._client
         if client is not None:
             client.close()
 
     def join(self, timeout: float) -> None:
-        if self._thread.is_alive() and self._thread is not threading.current_thread():
-            self._thread.join(timeout)
+        self._loop.join(timeout)
 
     def status(self) -> dict[str, Any]:
         return {"computer_install_id": self.computer_install_id, "computer_id": self.computer_id,
                 "state": self.state, "stopped_reason": self.stopped_reason, "lanes_served": self.lanes_served}
 
-    def _finish(self, reason: str) -> None:
-        if not self._stop.is_set():
-            self.stopped_reason = reason
-        self.state = STATE_STOPPED
-        self._stop.set()
-
-    def _run(self) -> None:
-        backoff = _BACKOFF_FIRST
-        try:
-            while not self._stop.is_set():
-                outcome = self._round()
-                if outcome == "served":
-                    backoff = _BACKOFF_FIRST
-                    continue
-                if outcome is not None and outcome.startswith("stop:"):
-                    self._finish(outcome[5:])
-                    break
-                if self._stop.wait(backoff):
-                    break
-                backoff = min(_BACKOFF_MAX, backoff * 2)
-        finally:
-            self.state = STATE_STOPPED
-            self._lanes.forget_dialer(self)
-
-    def _round(self) -> str | None:
-        """One dial. ``served`` after a lane ended, ``stop:<reason>``, or None to back off."""
+    def _round(self) -> bool | str | None:
+        """One dial. ``True`` after a lane was served and ended, ``stop:<reason>``, or None to back off."""
 
         grant = _grants.grant_for_install(self._lanes.store_root, self.computer_install_id)
         if grant is None or grant.computer_id != self.computer_id:
@@ -123,7 +110,6 @@ class ReverseDialer:
                                    tls=True, cert_fingerprint=self._pin)
         with self._lock:
             self._client = client
-        self.state = STATE_DIALING
         try:
             client.connect()
             reply = client.device_hello(device_id=self._device_id, token=self._token,
@@ -147,25 +133,24 @@ class ReverseDialer:
             # After the pin, before the lane is used: another machine holds this computer's pin.
             client.close()
             return f"stop:{address}"
-        self.state = STATE_PARKED
+        self._loop.state = STATE_PARKED
         if not self._wait_attached(client):
             client.close()
             return None
         sock, ahead = client.detach()
         with self._lock:
             self._client = None
-        if self._stop.is_set():
+        if self._loop.stopping:
             _close(sock)
             return None
-        self.state = STATE_CONNECTED
+        self._loop.state = STATE_CONNECTED
         try:
             admitter = self._lanes.admitter()
             # Blocks while the computer is connected; the proof is bound to THIS lane id.
             admitter.admit(sock, (self._host, self._port), binding=lane_id, initial_bytes=ahead)
         finally:
             _close(sock)
-        self.lanes_served += 1
-        return "served"
+        return True
 
     def _refused(self, frame: Any) -> str | None:
         reason = frame.get("reason") if isinstance(frame, dict) else None
@@ -178,7 +163,7 @@ class ReverseDialer:
 
     def _wait_attached(self, client: ServeSocketClient) -> bool:
         client.set_timeout(_PARKED_POLL)
-        while not self._stop.is_set():
+        while not self._loop.stopping:
             try:
                 frame = client.read_frame()
             except socket.timeout:  # noqa: UP041

@@ -606,6 +606,11 @@ sorts:
   # string-named imports), the copy sweep, the legacy sweep and the design sweep, as the first sort did.
   # vocabulary
   - paths:
+      - agent_runtime/lazy_door.py
+    kind: good
+    why: "The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring)."
+    by: w1127m-hmdoors-devices2
+  - paths:
       - agent_runtime/models.py
     kind: needs rewrite
     why: "810 lines holding workspace, realm, board, office, persona, run, event and incident records in one file, with v1 legacy back-fill branches inside PersonaInstance."
@@ -1779,10 +1784,10 @@ sorts:
     why: "Keeps module-level mutable globals (_peer_event_listeners, _LAST_SEEN_REVISION) listed in the process-globals allowlist with 'reason owed', in a 597-line file that holds trust rows, derivation and listener registration."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/devices/media_handles.py
-    kind: needs rewrite
-    why: "967 lines holding several jobs (handle minting, declaration parsing, scope building, remote artifact lookup, log scanning, digest cache) with a process-global _digest_memo from the globals allowlist and a lazy __getattr__ forwarder to dodge an import cycle with media_cache."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/devices/media_handles/
+    kind: good
+    why: "Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded."
+    by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/gateway/__init__.py
       - agent_runtime/gateway/answer_receipts.py
@@ -2330,18 +2335,6 @@ sorts:
     why: Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/devices/serve_gateway_peers_rpc.py
-    kind: needs rewrite
-    why: PeerDirectorySubscriptions copies serve_workspace_subscriptions.WorkspaceSubscriptions without the key, as
-      its docstring says; it becomes one WorkspaceSubscriptions with a fixed key (fork-same-jobs.yaml subscription-fanout).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/devices/reverse_lane/dialer.py
-    kind: needs rewrite
-    why: Its redial thread, stop convention and doubling backoff repeat pair_call/dialer.py's CallDialer, which
-      already takes one dial round as an argument (fork-same-jobs.yaml dial-retry).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/work_store/tasks.py
       - agent_runtime/turn_outcome.py
       - agent_runtime/workspace_slot_recipe_store.py
@@ -2363,10 +2356,9 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work/model.py
-      - agent_runtime/devices/media_handles.py
     kind: needs rewrite
-    why: Each keeps an old import path answering (the Reason and WorkRefused re-export; the __getattr__ forwarder to
-      media_cache), a re-export shim the no-legacy rule drops (fork-same-jobs.yaml old-import-paths).
+    why: It keeps an old import path answering (the Reason and WorkRefused re-export), a re-export shim the
+      no-legacy rule drops (fork-same-jobs.yaml old-import-paths).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/operator_channels/trace_messages.py

@@ -54,7 +54,7 @@ __all__ = [
 # story of this family: what comes back is a string the caller already rendered
 # from a message it was already allowed to read, so it discloses nothing new;
 # what goes in is `sha256:<64 hex>` and is refused by a regex before this
-# process constructs a ``Path``. See ``agent_runtime/devices/media_handles.py``.
+# process constructs a ``Path``. See ``agent_runtime/devices/media_handles/``.
 
 
 def _caller_may_write_context_files(context: RpcContext | None) -> bool:
@@ -255,7 +255,7 @@ def _runtime_media_get(
     the peer edge.
 
     **The proxy arm (Stage P4, ruling R-P3).** A handle that resolves to a
-    :class:`~agent_runtime.devices.media_handles.RemoteMediaArtifact` — an artifact a
+    :class:`~agent_runtime.devices.media_handles.artifacts.RemoteMediaArtifact` — an artifact a
     paired install minted for a cross-install reply forged into this install's
     chat — is fetched through ``agent_runtime.devices.media_proxy``: one dial, the bytes
     verified against the handle, cached by content address, served in a reply

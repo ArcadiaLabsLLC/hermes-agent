@@ -14,7 +14,8 @@ import json
 
 import pytest
 
-from agent_runtime.devices import media_handles as mh
+from agent_runtime.devices.media_handles import artifacts, declarations, digests, grammar
+from agent_runtime.devices.media_handles.scope import build_media_scope, read_artifact_bytes, resolve_handle
 
 
 # ── the fixtures ────────────────────────────────────────────────────────────
@@ -41,48 +42,48 @@ def _log(directory, name: str, texts: list[str]) -> None:
 
 @pytest.fixture(autouse=True)
 def _clean_memo():
-    mh.reset_digest_memo()
+    digests.MEMO.clear()
     yield
-    mh.reset_digest_memo()
+    digests.MEMO.clear()
 
 
 # ── the declaration grammar ─────────────────────────────────────────────────
 
 
 def test_a_declaration_is_a_whole_line_an_absolute_path_and_an_image():
-    assert mh.parse_media_declaration(r"MEDIA:X:\shots\a.png") == r"X:\shots\a.png"
-    assert mh.parse_media_declaration("MEDIA:/var/shots/a.png") == "/var/shots/a.png"
+    assert declarations.parse_media_declaration(r"MEDIA:X:\shots\a.png") == r"X:\shots\a.png"
+    assert declarations.parse_media_declaration("MEDIA:/var/shots/a.png") == "/var/shots/a.png"
     # Trailing sentence punctuation and a whole-line backtick wrap, exactly as
     # the launcher's parser tolerates them.
-    assert mh.parse_media_declaration(r"MEDIA:X:\shots\a.png.") == r"X:\shots\a.png"
-    assert mh.parse_media_declaration(r"`MEDIA:X:\shots\a.png`") == r"X:\shots\a.png"
-    assert mh.parse_media_declaration(r"MEDIA:'X:\a b\c.png'") == r"X:\a b\c.png"
+    assert declarations.parse_media_declaration(r"MEDIA:X:\shots\a.png.") == r"X:\shots\a.png"
+    assert declarations.parse_media_declaration(r"`MEDIA:X:\shots\a.png`") == r"X:\shots\a.png"
+    assert declarations.parse_media_declaration(r"MEDIA:'X:\a b\c.png'") == r"X:\a b\c.png"
 
 
 def test_the_prose_that_TEACHES_the_protocol_never_becomes_a_handle():
     """The runtime's own prompt and half the skill docs contain this literal
     string. It is neither absolute nor an image, and both gates catch it."""
 
-    assert mh.parse_media_declaration("MEDIA:<absolute path> line verbatim") is None
-    assert mh.parse_media_declaration("MEDIA:` path could be produced.") is None
+    assert declarations.parse_media_declaration("MEDIA:<absolute path> line verbatim") is None
+    assert declarations.parse_media_declaration("MEDIA:` path could be produced.") is None
 
 
 def test_a_non_image_declaration_is_not_in_the_namespace_at_all():
     """The decision the module docstring argues: the largest MEDIA-delivered
     artifact on this machine is a 1.1 GB MP4."""
 
-    assert mh.parse_media_declaration(r"MEDIA:X:\clips\proof.mp4") is None
-    assert mh.parse_media_declaration("MEDIA:/home/me/.ssh/id_rsa") is None
-    assert mh.parse_media_declaration(r"MEDIA:X:\docs\report.pdf") is None
+    assert declarations.parse_media_declaration(r"MEDIA:X:\clips\proof.mp4") is None
+    assert declarations.parse_media_declaration("MEDIA:/home/me/.ssh/id_rsa") is None
+    assert declarations.parse_media_declaration(r"MEDIA:X:\docs\report.pdf") is None
 
 
 def test_a_relative_path_is_not_a_declaration_because_it_names_no_one_file():
-    assert mh.parse_media_declaration("MEDIA:shots/a.png") is None
-    assert mh.parse_media_declaration("MEDIA:../../../etc/a.png") is None
+    assert declarations.parse_media_declaration("MEDIA:shots/a.png") is None
+    assert declarations.parse_media_declaration("MEDIA:../../../etc/a.png") is None
 
 
 def test_lowercase_is_prose_the_way_both_parsers_already_agree():
-    assert mh.parse_media_declaration(r"media:X:\shots\a.png") is None
+    assert declarations.parse_media_declaration(r"media:X:\shots\a.png") is None
 
 
 def test_declarations_come_back_in_order_and_deduplicated():
@@ -93,9 +94,9 @@ def test_declarations_come_back_in_order_and_deduplicated():
         r"MEDIA:X:\shots\b.png" + "\n"
         r"MEDIA:X:\shots\a.png" + "\n"
     )
-    assert mh.media_declarations(text) == [r"X:\shots\a.png", r"X:\shots\b.png"]
-    assert mh.media_declarations(None) == []
-    assert mh.media_declarations("no sentinel here") == []
+    assert declarations.media_declarations(text) == [r"X:\shots\a.png", r"X:\shots\b.png"]
+    assert declarations.media_declarations(None) == []
+    assert declarations.media_declarations("no sentinel here") == []
 
 
 # ── the derivation ──────────────────────────────────────────────────────────
@@ -108,7 +109,7 @@ def test_a_declared_image_on_disk_becomes_a_handle_over_its_CONTENT(tmp_path):
     logs = tmp_path / "chat_live_logs"
     _log(logs, "session_a", [f"here it is\n\nMEDIA:{shot}"])
 
-    scope = mh.build_media_scope(root=logs)
+    scope = build_media_scope(root=logs)
 
     assert len(scope.artifacts) == 1
     artifact = next(iter(scope.artifacts.values()))
@@ -131,14 +132,14 @@ def test_the_handle_moves_when_the_bytes_move_which_is_the_cache_contract(tmp_pa
     logs = tmp_path / "chat_live_logs"
     _log(logs, "s", [f"MEDIA:{shot}"])
 
-    first = next(iter(mh.build_media_scope(root=logs).artifacts))
+    first = next(iter(build_media_scope(root=logs).artifacts))
     import os
     import time
 
     time.sleep(0.01)
     shot.write_bytes(_png(128))
     os.utime(shot, None)
-    second = next(iter(mh.build_media_scope(root=logs).artifacts))
+    second = next(iter(build_media_scope(root=logs).artifacts))
 
     assert first != second
 
@@ -152,7 +153,7 @@ def test_a_declared_file_this_disk_does_not_have_is_not_an_error_and_not_a_handl
     logs = tmp_path / "chat_live_logs"
     _log(logs, "s", [r"MEDIA:X:\gone\never-existed.png"])
 
-    scope = mh.build_media_scope(root=logs)
+    scope = build_media_scope(root=logs)
 
     assert scope.artifacts == {}
     assert scope.declarations_seen == 1
@@ -162,7 +163,7 @@ def test_a_scope_with_no_mirror_is_empty_rather_than_raising(tmp_path):
     """The failure direction matters: a broken projection must mean "no
     pictures", never "any bytes you like"."""
 
-    scope = mh.build_media_scope(root=tmp_path / "not-here")
+    scope = build_media_scope(root=tmp_path / "not-here")
 
     assert scope.artifacts == {}
     assert scope.logs_scanned == 0
@@ -177,7 +178,7 @@ def test_the_artifact_cap_truncates_and_SAYS_it_truncated(tmp_path):
         texts.append(f"MEDIA:{shot}")
     _log(logs, "s", texts)
 
-    scope = mh.build_media_scope(root=logs, max_artifacts=2)
+    scope = build_media_scope(root=logs, max_artifacts=2)
 
     assert len(scope.artifacts) == 2
     assert scope.truncated is True
@@ -199,7 +200,7 @@ def test_only_the_tail_of_a_rotating_mirror_is_read_and_a_split_line_is_dropped(
     new = json.dumps({"kind": "message", "role": "agent", "text": f"MEDIA:{shot}"})
     (logs / "s.jsonl").write_text(old + "\n" + new + "\n", encoding="utf-8")
 
-    scope = mh.build_media_scope(root=logs, tail_bytes=len(new) + 8)
+    scope = build_media_scope(root=logs, tail_bytes=len(new) + 8)
 
     assert len(scope.artifacts) == 1
     assert scope.declarations_seen == 1
@@ -213,7 +214,7 @@ def _one_artifact_scope(tmp_path, *, size: int = 256):
     shot.write_bytes(_png(size))
     logs = tmp_path / "chat_live_logs"
     _log(logs, "s", [f"MEDIA:{shot}"])
-    return mh.build_media_scope(root=logs), shot
+    return build_media_scope(root=logs), shot
 
 
 def test_a_path_shaped_argument_is_refused_by_the_GRAMMAR_before_any_disk_touch(
@@ -241,9 +242,9 @@ def test_a_path_shaped_argument_is_refused_by_the_GRAMMAR_before_any_disk_touch(
         None,
         7,
     ):
-        refusal = mh.resolve_handle(hostile, scope)
-        assert isinstance(refusal, mh.MediaRefusal), hostile
-        assert refusal.reason == mh.REASON_HANDLE_INVALID, hostile
+        refusal = resolve_handle(hostile, scope)
+        assert isinstance(refusal, artifacts.MediaRefusal), hostile
+        assert refusal.reason == grammar.REASON_HANDLE_INVALID, hostile
 
 
 def test_a_well_formed_handle_nobody_declared_is_unknown_and_says_nothing_more(
@@ -254,32 +255,32 @@ def test_a_well_formed_handle_nobody_declared_is_unknown_and_says_nothing_more(
 
     scope, _ = _one_artifact_scope(tmp_path)
 
-    refusal = mh.resolve_handle("sha256:" + "0" * 64, scope)
+    refusal = resolve_handle("sha256:" + "0" * 64, scope)
 
-    assert isinstance(refusal, mh.MediaRefusal)
-    assert refusal.refusal_data() == {"reason": mh.REASON_UNKNOWN_HANDLE}
+    assert isinstance(refusal, artifacts.MediaRefusal)
+    assert refusal.refusal_data() == {"reason": grammar.REASON_UNKNOWN_HANDLE}
 
 
 def test_an_over_cap_artifact_is_indexed_refused_and_NAMES_the_cap(tmp_path):
     big = tmp_path / "huge.png"
-    big.write_bytes(_png(mh.MAX_FETCH_BYTES + 1))
+    big.write_bytes(_png(grammar.MAX_FETCH_BYTES + 1))
     logs = tmp_path / "chat_live_logs"
     _log(logs, "s", [f"MEDIA:{big}"])
 
-    scope = mh.build_media_scope(root=logs)
+    scope = build_media_scope(root=logs)
     artifact = next(iter(scope.artifacts.values()))
 
     assert artifact.fetchable is False
     assert artifact.describe()["fetchable"] is False
-    assert artifact.describe()["size_bytes"] == mh.MAX_FETCH_BYTES + 1
+    assert artifact.describe()["size_bytes"] == grammar.MAX_FETCH_BYTES + 1
 
-    refusal = mh.resolve_handle(artifact.handle, scope)
+    refusal = resolve_handle(artifact.handle, scope)
 
-    assert isinstance(refusal, mh.MediaRefusal)
+    assert isinstance(refusal, artifacts.MediaRefusal)
     assert refusal.refusal_data() == {
-        "reason": mh.REASON_ARTIFACT_TOO_LARGE,
-        "cap_bytes": mh.MAX_FETCH_BYTES,
-        "size_bytes": mh.MAX_FETCH_BYTES + 1,
+        "reason": grammar.REASON_ARTIFACT_TOO_LARGE,
+        "cap_bytes": grammar.MAX_FETCH_BYTES,
+        "size_bytes": grammar.MAX_FETCH_BYTES + 1,
     }
 
 
@@ -292,22 +293,22 @@ def test_the_read_re_checks_both_the_size_and_the_digest(tmp_path):
     scope, shot = _one_artifact_scope(tmp_path)
     artifact = next(iter(scope.artifacts.values()))
 
-    assert mh.read_artifact_bytes(artifact) == _png(256)
+    assert read_artifact_bytes(artifact) == _png(256)
 
     shot.write_bytes(_png(300))
-    changed = mh.read_artifact_bytes(artifact)
-    assert isinstance(changed, mh.MediaRefusal)
-    assert changed.reason == mh.REASON_UNKNOWN_HANDLE
+    changed = read_artifact_bytes(artifact)
+    assert isinstance(changed, artifacts.MediaRefusal)
+    assert changed.reason == grammar.REASON_UNKNOWN_HANDLE
 
-    shot.write_bytes(_png(mh.MAX_FETCH_BYTES + 2))
-    grew = mh.read_artifact_bytes(artifact)
-    assert isinstance(grew, mh.MediaRefusal)
-    assert grew.reason == mh.REASON_ARTIFACT_TOO_LARGE
+    shot.write_bytes(_png(grammar.MAX_FETCH_BYTES + 2))
+    grew = read_artifact_bytes(artifact)
+    assert isinstance(grew, artifacts.MediaRefusal)
+    assert grew.reason == grammar.REASON_ARTIFACT_TOO_LARGE
 
     shot.unlink()
-    gone = mh.read_artifact_bytes(artifact)
-    assert isinstance(gone, mh.MediaRefusal)
-    assert gone.reason == mh.REASON_ARTIFACT_UNREADABLE
+    gone = read_artifact_bytes(artifact)
+    assert isinstance(gone, artifacts.MediaRefusal)
+    assert gone.reason == grammar.REASON_ARTIFACT_UNREADABLE
 
 
 # ── the constants this module borrowed rather than minted ───────────────────
@@ -320,11 +321,11 @@ def test_the_image_set_and_the_cap_have_not_drifted_from_the_gateways():
 
     api_server = pytest.importorskip("gateway.platforms.api_server")
 
-    assert mh.IMAGE_EXTENSIONS == frozenset(api_server._MEDIA_IMG_EXT)
-    assert mh.MEDIA_TYPES == api_server._MEDIA_MIME
-    assert mh.MAX_FETCH_BYTES == api_server._MEDIA_DATA_URL_MAX_BYTES
+    assert grammar.IMAGE_EXTENSIONS == frozenset(api_server._MEDIA_IMG_EXT)
+    assert grammar.MEDIA_TYPES == api_server._MEDIA_MIME
+    assert grammar.MAX_FETCH_BYTES == api_server._MEDIA_DATA_URL_MAX_BYTES
 
 
 def test_the_mint_is_spelled_once():
-    assert mh.handle_for_bytes(b"abc") == "sha256:" + hashlib.sha256(b"abc").hexdigest()
-    assert mh.HANDLE_RE.match(mh.handle_for_bytes(b""))
+    assert grammar.handle_for_bytes(b"abc") == "sha256:" + hashlib.sha256(b"abc").hexdigest()
+    assert grammar.HANDLE_RE.match(grammar.handle_for_bytes(b""))
