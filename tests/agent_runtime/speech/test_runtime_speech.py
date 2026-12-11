@@ -534,6 +534,35 @@ def test_unload_releases_the_reservations(fakes, authority):
     assert authority.status()["reservations"] == []
 
 
+def test_replacing_a_voice_keeps_the_resident_voice_while_it_is_in_use(fakes, monkeypatch):
+    engines, root = fakes
+    wire, playing = Wire(), Wire("conn-playing")
+    _loaded(wire, root)
+    replacement = root / "replacement"
+    replacement.mkdir()
+    model = _piper_voice(replacement)
+    started, release = threading.Event(), threading.Event()
+
+    def synthesize(_voice, _text):
+        started.set()
+        assert release.wait(3)
+        yield 16000, bytes(4)
+
+    monkeypatch.setattr(engines, "synthesize", synthesize)
+    request = {"which": "tts", "tts_voice": str(model)}
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(playing.result, "runtime.speech.synthesize", {"text": "First", "synth_id": "first"})
+        try:
+            assert started.wait(3)
+            refused = wire.result("runtime.speech.load", request)
+            assert refused["results"]["tts"] == {"state": "refused", "reason": "model_in_use"}
+            assert refused["tts"]["model_path"] != str(model)
+        finally:
+            release.set()
+        assert task.result(timeout=3)["chunks"] == 1
+    assert wire.result("runtime.speech.load", request)["tts"]["model_path"] == str(model)
+
+
 def test_unload_cancels_voice_work_before_releasing_its_reservation(fakes, authority, monkeypatch):
     engines, root = fakes
     wire, playing = Wire(), Wire("conn-playing")

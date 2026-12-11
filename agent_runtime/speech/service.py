@@ -325,6 +325,7 @@ class SpeechService:
         self.stt = _Slot("stt", STT_HOLDER)
         self.tts = _Slot("tts", TTS_HOLDER)
         self._streams: dict[str, _Stream] = {}
+        self._stt_jobs: set[Future] = set()
         self._syntheses: dict[tuple[str | None, str], threading.Event] = {}
         self._stt_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="speech-stt")
         self._tts_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="speech-tts")
@@ -433,6 +434,8 @@ class SpeechService:
             already_loaded = slot.state == "loaded"
             if already_loaded and slot.path == path and preset in (None, slot.preset):
                 return {"state": "loaded", "reason": None}
+            if already_loaded and self._busy(slot):
+                return {"state": "refused", "reason": "model_in_use"}
             view = self._inspect(slot, path, note, preset)
             if view["state"] != "available":
                 return {"state": "unavailable", "reason": view["reason"], **{k: v for k, v in view.items()
@@ -476,7 +479,7 @@ class SpeechService:
         return int(disk_bytes * _TTS_DISK_FACTOR) + _TTS_OVERHEAD
 
     def _busy(self, slot: _Slot) -> bool:
-        return bool(self._streams) if slot.kind == "stt" else bool(self._syntheses)
+        return bool(self._streams or self._stt_jobs) if slot.kind == "stt" else bool(self._syntheses)
 
     def _mark_idle(self, slot: _Slot) -> None:
         if slot.state == "loaded":
@@ -605,7 +608,7 @@ class SpeechService:
                 seconds = stt_engines.STT_ENGINES[self.stt.engine or stt_engines.WHISPER].partial_window_seconds
                 whole = seconds is None or len(stream.pcm) <= seconds * _BYTES_PER_SECOND_IN
                 window = bytes(stream.pcm) if whole else bytes(stream.pcm[-seconds * _BYTES_PER_SECOND_IN:])
-                stream.partial_future = self._stt_pool.submit(self._partial, stream, window, len(stream.pcm), whole)
+                stream.partial_future = self._submit_stt(self._partial, stream, window, len(stream.pcm), whole)
             return {"contract": SPEECH_CONTRACT, "stream_id": stream.stream_id, "seq": seq,
                     "audio_ms": _ms(len(stream.pcm))}
 
@@ -640,7 +643,20 @@ class SpeechService:
             ended_at = time.perf_counter()
             pcm = bytes(stream.pcm)
             pending = stream.partial_future if stream.partial_running else None
-            return self._stt_pool.submit(self._final, stream, model, pcm, ended_at, pending)
+            return self._submit_stt(self._final, stream, model, pcm, ended_at, pending)
+
+    def _submit_stt(self, work: Callable, *args: Any) -> Future:
+        """Called under the service lock; hold admission through the worker's final use."""
+        job = self._stt_pool.submit(work, *args)
+        self._stt_jobs.add(job)
+        self._mark_idle(self.stt)
+        job.add_done_callback(self._stt_finished)
+        return job
+
+    def _stt_finished(self, job: Future) -> None:
+        with self._lock:
+            self._stt_jobs.discard(job)
+            self._mark_idle(self.stt)
 
     def _final(self, stream: _Stream, model: Any, pcm: bytes, ended_at: float,
                pending: Future | None) -> dict:
