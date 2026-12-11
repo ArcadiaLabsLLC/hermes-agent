@@ -18,7 +18,7 @@ Two claims carry the suite, and neither can be read off the handler:
   verb's name.
 
 The service half (``agent_runtime/devices/gateway_identity.py``) is tested at
-``tests/agent_runtime/test_gateway_identity.py``. What is tested HERE is the
+``tests/agent_runtime/devices/test_gateway_identity.py``. What is tested HERE is the
 part that suite cannot see: that argparse routes to it, that the envelope says
 which root answered, and that a typed ``error:<reason>`` becomes the right exit
 family instead of a traceback.

@@ -416,7 +416,7 @@ def peer_row(
 
     Its keys are exactly :data:`PEER_ROW_TRUST_FIELDS` ∪
     :data:`PEER_ROW_CACHE_FIELDS`, asserted in
-    ``tests/agent_runtime/test_gateway_peers_store.py``. A field added here
+    ``tests/agent_runtime/devices/test_gateway_peers_store.py``. A field added here
     without being classified fails that test, which is the point: R-IP14's rule
     is that a fact has one authority and every other copy is a labelled cache,
     and the label has to be machine-readable for S2c's sidecar to be a move

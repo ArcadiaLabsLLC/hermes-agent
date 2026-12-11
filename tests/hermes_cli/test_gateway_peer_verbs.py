@@ -6,7 +6,7 @@ carry for the same reason: a handler nothing routes to is a verb no operator can
 run, and registration is exactly the half a handler test cannot see.
 
 The store's own rules — the shared cap, the shared lockout, the kind split, the
-proof — are tested at ``tests/agent_runtime/test_gateway_peers_store.py``, and
+proof — are tested at ``tests/agent_runtime/devices/test_gateway_peers_store.py``, and
 the ceremony against a real listener is
 ``tests/agent_runtime/test_gateway_peer_two_roots_e2e.py``. What is tested HERE
 is the part neither can see: that argparse routes to these handlers, that R3's

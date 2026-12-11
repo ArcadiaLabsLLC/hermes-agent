@@ -31,7 +31,7 @@ from agent_runtime.devices.serve_gateway_auth import device_proof, device_store_
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
 from agent_runtime.serve_socket.server import ServeSocketServer
-from tests.agent_runtime.test_reverse_lane import (
+from tests.agent_runtime.devices.test_reverse_lane import (
     _phone_root,
     computer,
     phone,

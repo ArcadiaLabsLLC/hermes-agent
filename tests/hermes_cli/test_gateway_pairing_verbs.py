@@ -6,7 +6,7 @@ routes to is a verb no operator can run, and registration is exactly the half a
 handler test cannot see.
 
 The store's own rules — TTL, pending cap, lockout, constant-time compare — are
-tested at ``tests/agent_runtime/test_serve_gateway_auth.py``. What is tested HERE
+tested at ``tests/agent_runtime/devices/test_serve_gateway_auth.py``. What is tested HERE
 is the part that suite cannot see: that argparse routes to these handlers, that
 R3's two halves come out of ONE mint and agree, that a code appears on stdout and
 nowhere else, and that a typed refusal becomes the right exit family instead of a

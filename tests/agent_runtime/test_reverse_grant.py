@@ -54,7 +54,7 @@ from agent_runtime.serve_rpc.protocol import RpcContext
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.server import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
-from tests.agent_runtime.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
+from tests.agent_runtime.devices.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
 
 INSTALL = "computer-install"
 

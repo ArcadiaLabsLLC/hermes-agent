@@ -57,7 +57,7 @@ from agent_runtime.serve_socket.admit import ConnectionAdmitter
 from agent_runtime.serve_socket.server import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
 
-from tests.agent_runtime.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
+from tests.agent_runtime.devices.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
 
 WAIT = 20.0
 ROOT_TOKEN = "computer-root-token-" + "b" * 40

@@ -135,7 +135,7 @@ def test_access_set_writes_the_flag_answers_changed_and_refuses_a_non_bool():
 def test_turning_access_off_closes_an_open_device_subscription(tmp_path):
     """Mutation: skip the ``close_remote_callers`` call in ``_runtime_gateway_access_set`` -> the device's
     connection (and every subscription riding it) stays open after the off, red."""
-    from tests.agent_runtime.test_reverse_lane import WAIT, _Computer
+    from tests.agent_runtime.devices.test_reverse_lane import WAIT, _Computer
 
     from agent_runtime.devices.hello_address import hello_fields
     from agent_runtime.devices.serve_gateway_auth import device_proof

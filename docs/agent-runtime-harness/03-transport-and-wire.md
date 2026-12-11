@@ -641,7 +641,7 @@ w1118a.79). `agent_runtime/devices/reverse_lane/`:
   accepted phones, the phone's grants and when each phone's lane was last here (`seen`); a parked
   lane whose phone hung up is evicted on that read. Every verb but `offer` and `withdraw` is local console.
 
-Acceptance: `tests/agent_runtime/test_reverse_lane.py` (the real phone `serve_loop`, the
+Acceptance: `tests/agent_runtime/devices/test_reverse_lane.py` (the real phone `serve_loop`, the
 computer's real listeners) and `tests/agent_runtime/test_reverse_grant.py`.
 
 ### 1.2b The call — one connection between two of your devices, both directions on it
@@ -691,7 +691,7 @@ the call" / "they should both be able to confirm that requests are applied"; 202
 - **Not yet:** the reverse lane's own socket, the offer and withdraw one-shots and the peer methods move onto the
   call once Eternia uses it (`RT-ACCOUNT-ONLY-YOUR-DEVICES-HOLD-ONLY-THE-CALL-ONCE-ETERNIA-USES-IT`).
 
-Acceptance: `tests/agent_runtime/test_pair_call.py` (two engines' real gateway listeners, TLS, pins and proofs;
+Acceptance: `tests/agent_runtime/devices/test_pair_call.py` (two engines' real gateway listeners, TLS, pins and proofs;
 and the real phone `serve_loop` dialling a computer whose Eternia drives it on a lane) and
 `tests/agent_runtime/test_phone_listener.py` (the computer dialling the real phone `serve_loop`'s listener).
 

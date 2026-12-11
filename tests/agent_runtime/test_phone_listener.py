@@ -30,8 +30,8 @@ from agent_runtime.devices.serve_gateway_auth import DeviceCredential, mint_pair
 from agent_runtime.devices.serve_gateway_auth.proof import device_proof, grant_dial_proof
 from agent_runtime.serve_socket import ServeSocketClient
 
-from tests.agent_runtime.test_pair_call import ROOT_TOKEN, WAIT, _Engine, _rpc, _until
-from tests.agent_runtime.test_reverse_lane import _phone_root, phone
+from tests.agent_runtime.devices.test_pair_call import ROOT_TOKEN, WAIT, _Engine, _rpc, _until
+from tests.agent_runtime.devices.test_reverse_lane import _phone_root, phone
 
 LOOPBACK = "127.0.0.1"
 
