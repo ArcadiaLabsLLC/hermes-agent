@@ -71,7 +71,7 @@ def drop_remote_callers(servers: tuple[Any, ...], *, reason: str) -> int:
 
 
 def _remote_connection(connection: Any) -> bool:
-    from agent_runtime.call_authorization import caller_for_connection
+    from agent_runtime.chat_tools import caller_for_connection
 
     return is_remote_user(caller_for_connection(connection))
 

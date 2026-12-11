@@ -35,6 +35,7 @@ from hermes_cli.harness_parts.serve.constants import (
 )
 from hermes_cli.harness_parts.serve.drain import _drain_deadline_seconds, _DrainState
 from hermes_cli.harness_parts.serve.manifest import _access_block, _is_gateway, _pairing_block, ops_manifest, refuse_gateway_denied_op
+from hermes_cli.harness_parts.serve.idle_drain import claim_idle_drain, serve_drain, serve_drain_if_idle, serve_drain_for_restart
 from hermes_cli.harness_parts.serve.launcher_supervision import LauncherSupervision
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 
@@ -212,6 +213,7 @@ class MessageHandling:
                 # cannot cause.
                 "service": self.service,
                 "starter_pid": self.starter_pid,
+                "owner_bound": getattr(self, "parent_pid", None) is not None,
                 "build": version_build,
                 "auth": self.auth_block,
                 # Re-askable like the two blocks above it. Resolved ONCE
@@ -525,18 +527,9 @@ class MessageHandling:
         )
         return None
 
-    def _op_drain(
-        self, message: dict[str, Any], sink: Any, connection: Any
-    ) -> str | None:
-        return self._request_drain(message, sink, connection, only_if_idle=False)
-
-    def _op_drain_if_idle(
-        self, message: dict[str, Any], sink: Any, connection: Any
-    ) -> str | None:
-        return self._request_drain(message, sink, connection, only_if_idle=True)
-
     def _request_drain(
-        self, message: dict[str, Any], sink: Any, connection: Any, *, only_if_idle: bool
+        self, message: dict[str, Any], sink: Any, connection: Any, *, only_if_idle: bool,
+        for_restart: bool = False,
     ) -> str | None:
         if _is_gateway(connection):
             # A paired device does not get to end a runtime other
@@ -595,9 +588,11 @@ class MessageHandling:
         # Claim admission and drain together; concurrent clients share one monitor.
         with self.inflight_lock:
             existing = self.drain_state
+            if for_restart and any(item.is_chat_turn for item in self.inflight.values()):
+                sink.emit({"event": "drain_deferred", "id": message.get("id"),
+                           "reason": "busy", "held_by": "chat_turn"})
+                return None
             if existing is None and only_if_idle:
-                from .idle_drain import claim_idle_drain
-
                 hold = claim_idle_drain(self)
                 if hold is not None:
                     sink.emit({"event": "drain_deferred", "id": message.get("id"),
@@ -871,7 +866,7 @@ class MessageHandling:
         # ``spawn_chat_turn`` and ``spawn_reply`` are the two seams onto the
         # pool (``lanes.ArgvLanes``); each is bound to THIS frame's sink and
         # connection, which is what the closures they replaced captured.
-        from agent_runtime.call_authorization import caller_for_connection
+        from agent_runtime.chat_tools import caller_for_connection
         from agent_runtime.devices import drop_session_remote_callers
         from agent_runtime.serve_rpc.dispatch import handle_request
         from agent_runtime.serve_rpc.protocol import RpcContext, is_deferred
@@ -1196,8 +1191,9 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
     {
         "cancel": MessageHandling._op_cancel,
         "connections": MessageHandling._op_connections,
-        "drain": MessageHandling._op_drain,
-        "drain_if_idle": MessageHandling._op_drain_if_idle,
+        "drain": serve_drain,
+        "drain_if_idle": serve_drain_if_idle,
+        "drain_for_restart": serve_drain_for_restart,
         "hello": MessageHandling._op_hello,
         "launcher_beat": LauncherSupervision._op_launcher_beat,
         "ping": MessageHandling._op_ping,

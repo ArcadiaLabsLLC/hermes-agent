@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import realm_verbs, serve_rpc
-from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
+from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.realm_membership import RealmSyncCredential
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND

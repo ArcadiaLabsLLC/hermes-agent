@@ -871,7 +871,7 @@ def test_the_declaration_floor_is_the_number_the_prompt_builder_enforces(
     fake_grown, base
 ):
     """Two modules, ONE number -- the half of the trap that was a duplicated floor."""
-    from agent_runtime.agents import prompts
+    from agent_runtime.agents.characters.charsheet import prompts
     from agent_runtime.agents import MIN_FRAMES_PER_ROW
 
     # ONE NUMBER, ONE SOURCE -- pinned at the SOURCE, because it cannot be

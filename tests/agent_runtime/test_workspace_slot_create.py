@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import serve_rpc, workspace_slot_setup
-from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
+from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.project_files.agent_tree import _admissible
 from agent_runtime.store import WorkspaceStore

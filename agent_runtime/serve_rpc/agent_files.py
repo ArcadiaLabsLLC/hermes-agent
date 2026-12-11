@@ -200,7 +200,7 @@ def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, v
     for a computer driving this phone, its grant's allowlist); nothing here checks it a second time.
     """
 
-    from agent_runtime.call_authorization import is_machine_owner
+    from agent_runtime.chat_tools import is_machine_owner
     from agent_runtime.launcher_app_functions import (
         ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE, device_local_launcher_link,
     )

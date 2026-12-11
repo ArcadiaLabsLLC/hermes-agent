@@ -19,7 +19,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS
 - Waits on: nothing.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, work, workspaces.
 - Uses (links): nothing.
-- Used by (links): harness-cli (373), serve (287), chats (243), agents (225), chat-turn (153), realms (149), work (122), chat-tools (86), store (69), peer-calls (65), office (57), snapshot (55), board (48), devices (38), prompt-observability (33), workspaces (32), install-roots (31), console (28), providers (23), skills (19), lens (16), messaging (14), mcp (13), observability (10), discussions (9), install-and-update (2), speech (1).
+- Used by (links): harness-cli (379), serve (299), chats (243), agents (227), chat-turn (153), realms (149), work (124), chat-tools (86), store (69), peer-calls (65), office (57), snapshot (55), board (48), devices (39), prompt-observability (33), workspaces (32), install-roots (31), console (29), providers (23), skills (19), lens (16), messaging (15), mcp (13), discussions (10), observability (10), install-and-update (2), speech (1).
 
 ### Upward edges it owns
 
@@ -40,7 +40,7 @@ None.
 | `agent_runtime/vocabulary/event_contracts.py` | events | 499 | good | move whole | Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry. | harness-cli |  |
 | `agent_runtime/vocabulary/event_model.py` | events | 58 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/event_record.py` | events | 70 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
-| `agent_runtime/vocabulary/file_locks.py` | process | 187 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | store |  |
+| `agent_runtime/vocabulary/file_locks.py` | process | 187 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | serve, store |  |
 | `agent_runtime/vocabulary/git_cmd.py` | process | 68 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, harness-cli, install-roots, work |  |
 | `agent_runtime/vocabulary/host_tools.py` | process | 156 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | install-roots |  |
 | `agent_runtime/vocabulary/journal_cursor.py` | events | 23 | good | move whole | An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only. |  |  |

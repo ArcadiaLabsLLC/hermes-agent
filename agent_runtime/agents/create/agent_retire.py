@@ -404,7 +404,7 @@ def perform_agent_retire(
     (:func:`call_authorization.service_backstop`).
     """
 
-    from agent_runtime.call_authorization import service_backstop
+    from agent_runtime.chat_tools import service_backstop
     from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 

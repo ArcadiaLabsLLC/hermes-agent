@@ -15,7 +15,8 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.agents import catalog, sync_shipped_agents
+from agent_runtime.agents import sync_shipped_agents
+from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.devices.gateway_identity import ensure_install_identity

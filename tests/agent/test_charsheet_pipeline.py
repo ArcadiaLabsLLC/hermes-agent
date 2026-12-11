@@ -26,7 +26,7 @@ from agent_runtime.agents import FakeDraftsman, slots_for
 from agent_runtime.agents import draw_glyph as _draw_glyph
 from agent_runtime.agents import square_image as _square_image
 from agent_runtime.agents import strip_image as _strip_image
-from agent_runtime.agents import prompts
+from agent_runtime.agents.characters.charsheet import prompts
 from agent_runtime.agents import CHAR8, EIGHT_WAY, FOUR_WAY, DirectionScheme, SheetSpec, StateSpec
 
 pytest.importorskip("PIL")

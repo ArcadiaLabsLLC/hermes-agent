@@ -573,6 +573,13 @@ def add_serve(subs) -> None:
     serve_connect.add_argument("--client", default=None, help="Client name recorded on the connection and in the service's logs (default: harness-serve-connect)")
     serve_connect.add_argument("--timeout", type=float, default=10.0, help="Socket connect/read timeout in seconds")
     serve_connect.set_defaults(func=_cmd_serve_connect)
+    recover = serve_subs.add_parser("recover", help="Reconcile and discover this runtime; optionally restart it")
+    recover.add_argument("--restart", action="store_true", help="Drain and replace the current local service")
+    recover.add_argument("--expected-boot-id", help="Restart only this service boot")
+    recover.add_argument("--parent-pid", type=int, help="Owner for an owner-bound replacement")
+    recover.add_argument("--timeout", type=float, default=90.0, help="Recovery deadline in seconds")
+    recover.add_argument("--json", action="store_true", help="Emit a machine-readable result")
+    recover.set_defaults(func=_cmd_serve_recover)
     # D2.05: the settle-push outbox's argv fallback; runtime.settles.list /
     # .rearm are the method lane.
     serve_settles = serve_subs.add_parser(
@@ -686,6 +693,12 @@ def _cmd_serve_connect(args) -> int:
     from hermes_cli.harness_parts.serve.commands import _cmd_serve_connect as _run_connect
 
     return _run_connect(args)
+
+
+def _cmd_serve_recover(args) -> int:
+    from hermes_cli.harness_parts.serve.recover_command import run_recovery
+
+    return run_recovery(args)
 
 
 def add_builds(subs) -> None:

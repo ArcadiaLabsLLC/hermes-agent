@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.call_authorization import REASON_SCOPE_DENIED, authorize_call, caller_for_connection
+from agent_runtime.chat_tools import REASON_SCOPE_DENIED, authorize_call, caller_for_connection
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,

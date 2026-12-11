@@ -42,7 +42,7 @@ def test_permission_one_turn_uses_native_store(placed_agent, capsys):
 
 def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
     from agent_runtime import prompt_observability
-    from agent_runtime.agents import detail as details
+    from agent_runtime.agents.identity.persona_assignments import detail as details
     monkeypatch.setattr(prompt_observability, "load_persisted_context_row", lambda key: None)
     monkeypatch.setattr(details, "persona_instance_detail_for_id", lambda key: None)
     monkeypatch.setattr(prompt_observability, "skills_catalog_by_hash", lambda key, materialize: [{"name":"safe"}])
@@ -76,5 +76,5 @@ def test_device_authorization_cannot_bypass_console_tier():
              "params":{"persona_instance_id":"missing", "model":"x"}}
     denied = serve_rpc.handle_request(frame, context=RpcContext(caller=UNKNOWN_CALLER))
     assert "error" in denied
-    from agent_runtime.call_authorization import REASON_SCOPE_DENIED
+    from agent_runtime.chat_tools import REASON_SCOPE_DENIED
     assert denied["error"]["data"]["reason"] == REASON_SCOPE_DENIED

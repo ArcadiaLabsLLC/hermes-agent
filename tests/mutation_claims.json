@@ -2517,7 +2517,7 @@
     },
     {
       "id": "ws4-local-console-arm-runs-before-the-device-equality",
-      "path": "agent_runtime/call_authorization.py",
+      "path": "agent_runtime/chat_tools/call_authorization.py",
       "symbol": "authorize_call",
       "operator": "drop-the-kind-restriction",
       "find": "    if name and name in LOCAL_CONSOLE_METHODS and resolved.kind not in _CONSOLE_KINDS:",
@@ -2532,7 +2532,7 @@
     },
     {
       "id": "ws4-the-restriction-is-a-membership-not-a-blanket",
-      "path": "agent_runtime/call_authorization.py",
+      "path": "agent_runtime/chat_tools/call_authorization.py",
       "symbol": "authorize_call",
       "operator": "widen-the-restriction-to-every-method",
       "find": "    if name and name in LOCAL_CONSOLE_METHODS and resolved.kind not in _CONSOLE_KINDS:",

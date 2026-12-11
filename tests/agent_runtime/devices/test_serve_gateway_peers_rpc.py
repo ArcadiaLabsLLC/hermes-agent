@@ -31,7 +31,7 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS, authorize_call
+from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, RpcCaller
 from agent_runtime.devices.gateway_peers import (
     apply_peer_announce,

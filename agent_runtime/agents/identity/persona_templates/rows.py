@@ -26,7 +26,7 @@ __layer__ = "stores"
 __all__ = [
     "_PROFILE_TEMPLATE_TTL_SECONDS",
     "_agent_summary",
-    "_available_persona_summary",
+    "available_persona_summary",
     "_display_name_for_profile",
     "_maybe_reconcile_profile_personas",
     "_profile_persona_reconcile_lock",
@@ -230,7 +230,7 @@ def _profile_templates_cached() -> list:
     return rows
 
 
-def _available_persona_summary(agents) -> list[dict]:
+def available_persona_summary(agents) -> list[dict]:
     """One placeable row per profile template, carrying the spellings that work.
 
     The launcher's Presets lane takes ``persona_id`` off these rows verbatim
