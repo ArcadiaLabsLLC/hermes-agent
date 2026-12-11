@@ -22,7 +22,7 @@ from agent_runtime.persona_chat_continuity import (
     record_wire_boundary_drift,
     safe_native_message,
 )
-from agent_runtime.runtime_hud import (
+from agent_runtime.vocabulary import (
     SKILL_PRELOAD_CODEC,
     SKILL_PRELOAD_DELIVERY_SNAPSHOT,
     render_runtime_context_envelope,

@@ -164,10 +164,7 @@ def test_operator_row_strips_skill_preload_and_runtime_context_envelopes():
     # see exactly what they typed, never the injected turn context (live
     # 2026-07-23: the full harness-runtime-model skill body rendered as the
     # operator's own message).
-    from agent_runtime.runtime_hud import (
-        render_runtime_context_envelope,
-        render_skill_preload_envelope,
-    )
+    from agent_runtime.vocabulary import render_runtime_context_envelope, render_skill_preload_envelope
 
     skill_envelope = render_skill_preload_envelope(
         skill_names=["harness-runtime-model"],
@@ -197,7 +194,7 @@ def test_operator_row_strips_skill_preload_and_runtime_context_envelopes():
 
 
 def test_operator_row_strips_skill_preload_envelope_without_hud():
-    from agent_runtime.runtime_hud import render_skill_preload_envelope
+    from agent_runtime.vocabulary import render_skill_preload_envelope
 
     skill_envelope = render_skill_preload_envelope(
         skill_names=["deep-audit"],
@@ -214,10 +211,7 @@ def test_operator_row_strips_skill_preload_envelope_without_hud():
 def test_operator_row_strips_unchanged_skill_preload_stub():
     # Later turns carry the compact "unchanged" stub instead of the full body;
     # the projection strips it the same way.
-    from agent_runtime.runtime_hud import (
-        render_skill_preload_envelope,
-        skill_preload_revision,
-    )
+    from agent_runtime.vocabulary import render_skill_preload_envelope, skill_preload_revision
 
     body = "# Harness Runtime Model\nfull skill body"
     stub = render_skill_preload_envelope(

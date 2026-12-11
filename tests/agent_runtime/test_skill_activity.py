@@ -19,7 +19,7 @@ def test_only_successful_instruction_loads_count_as_evidence():
 
 
 def test_composer_preloads_remain_visible_after_later_turns_without_counting_stubs_or_mentions():
-    from agent_runtime.runtime_hud.envelopes import render_skill_preload_envelope, render_runtime_context_envelope
+    from agent_runtime.vocabulary import render_skill_preload_envelope, render_runtime_context_envelope
 
     snapshot = render_skill_preload_envelope(skill_names=["review", "testing"],
         skill_preload_content="Session instructions")

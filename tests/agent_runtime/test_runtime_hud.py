@@ -356,10 +356,7 @@ def test_runtime_context_revision_is_canonical_and_changes_with_snapshot():
 
 
 def test_runtime_context_delivery_sends_snapshot_then_unchanged_and_recovers():
-    from agent_runtime.runtime_hud import (
-        render_runtime_context_envelope,
-        runtime_context_delivery,
-    )
+    from agent_runtime.vocabulary import render_runtime_context_envelope, runtime_context_delivery
 
     revision = "hud_0123456789abcdef"
     assert runtime_context_delivery([], revision) == "snapshot"
@@ -377,10 +374,7 @@ def test_runtime_context_delivery_sends_snapshot_then_unchanged_and_recovers():
 
 
 def test_runtime_context_envelope_is_compact_and_strips_only_at_final_boundary():
-    from agent_runtime.runtime_hud import (
-        extract_runtime_context_envelope,
-        render_runtime_context_envelope,
-    )
+    from agent_runtime.vocabulary import extract_runtime_context_envelope, render_runtime_context_envelope
 
     envelope = render_runtime_context_envelope(
         context_id="ctx_second",
@@ -402,11 +396,7 @@ def test_runtime_context_envelope_is_compact_and_strips_only_at_final_boundary()
 
 
 def test_skill_preload_envelope_round_trips_and_strips_only_at_final_boundary():
-    from agent_runtime.runtime_hud import (
-        extract_skill_preload_envelope,
-        render_skill_preload_envelope,
-        skill_preload_revision,
-    )
+    from agent_runtime.vocabulary import extract_skill_preload_envelope, render_skill_preload_envelope, skill_preload_revision
 
     body = '[IMPORTANT: Runtime policy requires the "harness-runtime-model" skill]\n# Harness Runtime Model\nbody'
     envelope = render_skill_preload_envelope(
@@ -449,7 +439,7 @@ def test_skill_preload_envelope_extracts_between_message_and_runtime_context():
     # Composition order is message · skill_preload · runtime_context. The
     # projection strips the HUD envelope first, then the skill envelope is
     # end-anchored on the remainder — the operator sees only their message.
-    from agent_runtime.runtime_hud import (
+    from agent_runtime.vocabulary import (
         extract_runtime_context_envelope,
         extract_skill_preload_envelope,
         render_runtime_context_envelope,
@@ -478,7 +468,7 @@ def test_skill_preload_envelope_extracts_between_message_and_runtime_context():
 def test_skill_preload_delivery_sends_snapshot_then_unchanged_and_recovers():
     # Mirror of the runtime-context delivery contract: the full body rides only
     # when no matching snapshot survives in the effective native lineage.
-    from agent_runtime.runtime_hud import (
+    from agent_runtime.vocabulary import (
         render_runtime_context_envelope,
         render_skill_preload_envelope,
         skill_preload_delivery,
@@ -522,11 +512,7 @@ def test_skill_preload_delivery_sends_snapshot_then_unchanged_and_recovers():
 
 
 def test_skill_preload_unchanged_stub_is_compact_and_projection_safe():
-    from agent_runtime.runtime_hud import (
-        extract_skill_preload_envelope,
-        render_skill_preload_envelope,
-        skill_preload_revision,
-    )
+    from agent_runtime.vocabulary import extract_skill_preload_envelope, render_skill_preload_envelope, skill_preload_revision
 
     body = "# Harness Runtime Model\n" + ("skill body line\n" * 200)
     revision = skill_preload_revision(body)

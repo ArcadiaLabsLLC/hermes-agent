@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 from ..operator_images import is_stored_operator_image_path, with_media_lines
-from ..runtime_hud.envelopes import extract_runtime_context_envelope, extract_skill_preload_envelope
+from agent_runtime.vocabulary import extract_runtime_context_envelope, extract_skill_preload_envelope
 
 __layer__ = "policy"
 

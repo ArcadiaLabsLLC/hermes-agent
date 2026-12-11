@@ -65,7 +65,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BUCKET_KEPT_LOCAL": "agent_runtime.skills.sync",
     "BUCKET_UPDATED": "agent_runtime.skills.sync",
     "build_publishability_rows": "agent_runtime.skills.publishability",
-    "build_realm_publish_states": "agent_runtime.skills.inventory",
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
     "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",

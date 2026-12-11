@@ -106,7 +106,7 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
         assert not (profiles.get_profile_dir(name) / "skills" / ".usage.json").exists()
         assert "error" in inspect("skills", {**params, "operation": "detail", "skill_id": "../config.yaml"})
     params = targets[0]
-    from agent_runtime.runtime_hud.envelopes import render_skill_preload_envelope
+    from agent_runtime.vocabulary import render_skill_preload_envelope
 
     workspace = tmp_path / "project"
     (workspace / ".git").mkdir(parents=True)
