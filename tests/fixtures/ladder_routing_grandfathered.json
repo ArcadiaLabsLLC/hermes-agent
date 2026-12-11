@@ -35,14 +35,6 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/install_roots/machine_roots.py|_walk|isinstance|value"
-  },
-  {
-   "arms": 3,
-   "site": "agent_runtime/install_roots/machine_roots.py|contains_path_tokens|isinstance|value"
-  },
-  {
-   "arms": 3,
    "site": "agent_runtime/mcp_server_templates.py|_freeze|isinstance|value"
   },
   {
