@@ -158,6 +158,13 @@ def _login_id_or_refuse(rid: Any, method_name: str, params: dict) -> tuple[str |
     return login_id, None
 
 
+def _signins_or_refuse(rid: Any, method_name: str, context: RpcContext | None) -> tuple[Any, dict | None]:
+    """This serve's sign-in sessions, or a ``service_unavailable`` refusal with no serve behind the call."""
+    if context is None or context.provider_signins is None:
+        return None, _refused(rid, method_name, "service_unavailable", ERR_CONFLICT)
+    return context.provider_signins(), None
+
+
 def _agent_target(params: dict):
     from agent_runtime.providers import AgentProviderTarget
 
@@ -252,51 +259,55 @@ def _runtime_provider_pack_activate(rid: Any, params: dict, context: RpcContext 
 @method("runtime.provider.signin.begin", tier=TIER_CONSOLE)
 def _runtime_provider_signin_begin(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Start one sign-in. Params: ``provider``; ``flow``, ``profile`` optional."""
-    from agent_runtime.providers import signin_registry
-
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.signin.begin", params)
     if refusal is not None:
         return refusal
     flow, profile = _text_param(params, "flow"), _text_param(params, "profile")
+    signins, unavailable = _signins_or_refuse(rid, "runtime.provider.signin.begin", context)
+    if unavailable is not None:
+        return unavailable
     return _answer(rid, "runtime.provider.signin.begin",
-                   lambda: signin_registry().begin(provider, flow, profile))
+                   lambda: signins.begin(provider, flow, profile))
 
 
 @method("runtime.provider.signin.poll", tier=TIER_CONSOLE)
 def _runtime_provider_signin_poll(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The session's state. Params: ``login_id``."""
-    from agent_runtime.providers import signin_registry
-
     login_id, refusal = _login_id_or_refuse(rid, "runtime.provider.signin.poll", params)
     if refusal is not None:
         return refusal
-    return _answer(rid, "runtime.provider.signin.poll", lambda: signin_registry().poll(login_id))
+    signins, unavailable = _signins_or_refuse(rid, "runtime.provider.signin.poll", context)
+    if unavailable is not None:
+        return unavailable
+    return _answer(rid, "runtime.provider.signin.poll", lambda: signins.poll(login_id))
 
 
 @method("runtime.provider.signin.complete", tier=TIER_CONSOLE)
 def _runtime_provider_signin_complete(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Hand a ``paste_code`` session its pasted code. Params: ``login_id``, ``code``."""
-    from agent_runtime.providers import signin_registry
-
     login_id, refusal = _login_id_or_refuse(rid, "runtime.provider.signin.complete", params)
     if refusal is not None:
         return refusal
     code = _text_param(params, "code")
     if code is None or len(code) > MAX_CODE_CHARS or any(ch in code for ch in "\r\n\0"):
         return _refused(rid, "runtime.provider.signin.complete", "code_invalid", ERR_INVALID_PARAMS)
+    signins, unavailable = _signins_or_refuse(rid, "runtime.provider.signin.complete", context)
+    if unavailable is not None:
+        return unavailable
     return _answer(rid, "runtime.provider.signin.complete",
-                   lambda: signin_registry().complete(login_id, code))
+                   lambda: signins.complete(login_id, code))
 
 
 @method("runtime.provider.signin.cancel", tier=TIER_CONSOLE)
 def _runtime_provider_signin_cancel(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Stop an unfinished sign-in. Params: ``login_id``."""
-    from agent_runtime.providers import signin_registry
-
     login_id, refusal = _login_id_or_refuse(rid, "runtime.provider.signin.cancel", params)
     if refusal is not None:
         return refusal
-    return _answer(rid, "runtime.provider.signin.cancel", lambda: signin_registry().cancel(login_id))
+    signins, unavailable = _signins_or_refuse(rid, "runtime.provider.signin.cancel", context)
+    if unavailable is not None:
+        return unavailable
+    return _answer(rid, "runtime.provider.signin.cancel", lambda: signins.cancel(login_id))
 
 
 # ── API key ──────────────────────────────────────────────────────────────────

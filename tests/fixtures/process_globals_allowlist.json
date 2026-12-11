@@ -88,7 +88,6 @@
   "agent_runtime/prompt_observability/skills_resolver.py|_TURN_SHARED_CATALOG": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/prompt_observability/skills_resolver.py|_catalog_refresh": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/providers/preconnect.py|_IDLE_TARGETS": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/providers/signin.py|_REGISTRY": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/serve_rpc/registry.py|_METHODS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/serve_rpc/registry.py|_METHOD_TIERS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/skill_publishability.py|_DIR_HASH_CACHE": "seeded 2026-10-16 from the census; reason owed",

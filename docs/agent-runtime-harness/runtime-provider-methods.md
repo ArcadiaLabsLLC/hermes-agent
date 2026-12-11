@@ -242,6 +242,7 @@ and removes the `env:VAR` pool entry, as `hermes auth remove` does for that sour
 | 4001 | `login_not_found` (+`login_id`) | `signin.poll/complete/cancel` |
 | 4090 | `login_in_progress` (+`login_id` of the live one) | `signin.begin` |
 | 4090 | `login_not_awaiting_code` (+`state`) | `signin.complete` |
+| 4090 | `service_unavailable` | `signin.*` called with no serve behind it (the sessions are the serve's own) |
 | -32000 | `refresh_refused` / `signout_refused` | upstream refused; `message` is its operator text |
 | -32000 | `refresh_failed` / `signout_failed` | upstream raised; `message` is the exception class |
 | -32602 | `variable_required` | `env_token.remove` |
