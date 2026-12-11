@@ -2574,7 +2574,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "6502b87f8",
         Form.CLASS_ATTR,
         "profile declarations replaced the ignored role/lane MCP config language",
-        "runtime_config.McpAdmissionConfig.roles",
+        "store.runtime_config.McpAdmissionConfig.roles",
         scope=("agent_runtime",),
     ),
     *rows(

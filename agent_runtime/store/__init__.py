@@ -79,7 +79,9 @@ from agent_runtime.vocabulary import lazy_door
 __layer__ = "stores"
 
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
-# last segment exports the module itself.
+# last segment exports the module itself. Four config names (describe_runtime_default_authority,
+# load_agent_runtime_config, mission_chat_lean_operative_rules, mission_chat_workdir) are served through the
+# config sub-facade, where every caller looked them up at call time before the move.
 _LAZY_EXPORTS: dict[str, str] = {
     "_dedupe_ids": "agent_runtime.store.base",
     "_emit_active_scope_patch": "agent_runtime.store.base",
@@ -141,7 +143,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CoordinatorPermissionConfig": "agent_runtime.store.runtime_config",
     "DEFAULT_DISPATCH_SESSION_POLICY": "agent_runtime.store.runtime_config",
     "DELETED_WORKSPACE_LEDGER_CAP": "agent_runtime.store.ledgers",
-    "describe_runtime_default_authority": "agent_runtime.store.config.loader",
+    "describe_runtime_default_authority": "agent_runtime.store.config",
     "desktop": "agent_runtime.store.host_store.desktop",
     "desktop_binding": "agent_runtime.store.host_store.desktop_binding",
     "dirty_state": "agent_runtime.store.dirty_state",
@@ -171,7 +173,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LEGACY_PERSONA_TOOLSETS_KEY": "agent_runtime.store.config.persona_records",
     "lift_deleted_workspace": "agent_runtime.store.ledgers",
     "listing": "agent_runtime.store.listing",
-    "load_agent_runtime_config": "agent_runtime.store.config.loader",
+    "load_agent_runtime_config": "agent_runtime.store.config",
     "load_root_runtime_config": "agent_runtime.store.config.loader",
     "loader": "agent_runtime.store.config.loader",
     "locks": "agent_runtime.store.locks",
@@ -187,10 +189,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mission_chat_dispatch_max_concurrent": "agent_runtime.store.config.knobs",
     "mission_chat_dispatch_max_seconds": "agent_runtime.store.config.knobs",
     "mission_chat_dispatch_session_policy": "agent_runtime.store.config.knobs",
-    "mission_chat_lean_operative_rules": "agent_runtime.store.config.knobs",
+    "mission_chat_lean_operative_rules": "agent_runtime.store.config",
     "MISSION_CHAT_MAX_MAX_SECONDS": "agent_runtime.store.config.schema",
     "MISSION_CHAT_MIN_MAX_SECONDS": "agent_runtime.store.config.schema",
-    "mission_chat_workdir": "agent_runtime.store.config.knobs",
+    "mission_chat_workdir": "agent_runtime.store.config",
     "MissionChatConfig": "agent_runtime.store.runtime_config",
     "narrow_windows_acl": "agent_runtime.store.file_io",
     "NEW_PER_DISPATCH": "agent_runtime.store.runtime_config",
