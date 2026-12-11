@@ -69,7 +69,8 @@ pytestmark = pytest.mark.e2e_child
 #: supervisor's remote leg reads them by.
 _EXECUTE_SOURCE = r"""
 import json, sys
-from agent_runtime.vocabulary.address import Kind, here
+from agent_runtime.install_roots import here
+from agent_runtime.vocabulary import Kind
 from agent_runtime.agent_request_route import route
 from agent_runtime.devices.gateway_peers import dial_peer
 from agent_runtime.devices.gateway_targets import peer_store_root
@@ -152,7 +153,8 @@ print(json.dumps({
 _UNREACHABLE_SOURCE = r"""
 import json, sys
 from agent_runtime import dispatch_store
-from agent_runtime.vocabulary.address import Kind, here
+from agent_runtime.install_roots import here
+from agent_runtime.vocabulary import Kind
 from agent_runtime.agent_request_route import route
 from tools import agent_chat_dispatch
 
@@ -196,7 +198,8 @@ _SEND_SOURCE = r"""
 import json, sys, time
 import agent_runtime.dispatch_delivery as dispatch_delivery
 from agent_runtime import dispatch_store
-from agent_runtime.vocabulary.address import Kind, here
+from agent_runtime.install_roots import here
+from agent_runtime.vocabulary import Kind
 from agent_runtime.delivery_capability import declare_async_delivery_channel
 from agent_runtime import chat_root_send_queue, chat_root_send_runner
 from agent_runtime.chat_root_send_queue import DISPATCH_ORIGIN_KEY

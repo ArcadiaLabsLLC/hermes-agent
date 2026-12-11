@@ -173,7 +173,7 @@ class TurnObservation:
 
 def start_turn_observation(workspace_id: str | None, *, persona_instance_id: str | None, chat_id: str | None,
                            turn_id: str | None) -> TurnObservation:
-    from agent_runtime.vocabulary import turn_address
+    from agent_runtime.install_roots import turn_address
 
     address = turn_address(persona_instance_id=persona_instance_id, chat_id=chat_id, turn_id=turn_id)
     return TurnObservation(workspace_id, str(address) if address is not None else None)

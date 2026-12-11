@@ -13,6 +13,7 @@ import json
 
 import pytest
 
+from agent_runtime import install_roots
 from agent_runtime.vocabulary import address
 from agent_runtime.install_roots import MACHINE_ID_PREFIX
 from tools.agent_chat_tool import agent_chat_installs, agent_chat_threads
@@ -31,7 +32,7 @@ def _a_local_agent():
 
 
 def _namespace() -> str:
-    here = address.here()
+    here = install_roots.here()
     assert here is not None
     return here.get(address.Kind.NAMESPACE)
 
@@ -121,7 +122,7 @@ def test_a_call_naming_no_machine_lists_no_far_agent(tmp_path, monkeypatch):
 
     local = json.loads(agent_chat_threads())
     assert local["threads"], "this machine's own agents are listed"
-    here = address.here()
+    here = install_roots.here()
     for row in local["threads"]:
         assert row["here"] is True
         assert address.parse(row["address"]).get(address.Kind.MACHINE) == here.get(address.Kind.MACHINE)

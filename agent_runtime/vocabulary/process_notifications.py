@@ -1,4 +1,7 @@
-"""Downstream process-registry policy: checkpoint home and the mission-chat wait ceiling.
+"""Downstream process-registry policy: the mission-chat wait ceiling.
+
+The checkpoint path that lived here moved up into install-roots (``process_checkpoint_path``, lane
+w1127m-hmdoors-vocabulary-4): it is a path under the background-work home, which install-roots resolves.
 
 The durable-completion restore that used to live here was deleted 2026-09-27 (lane
 CARRY-DELETE, door-fit #125256): upstream's ``ProcessRegistry.__init__`` restores at the
@@ -16,14 +19,6 @@ __layer__ = "wiring"
 
 logger = logging.getLogger("terminal_backends.process_registry")
 MISSION_CHAT_WAIT_MAX_SECONDS = 600
-
-
-def checkpoint_path():
-    """Path to the crash-recovery checkpoint, resolved at call time."""
-
-    from agent_runtime.install_roots import get_hermes_background_work_home
-
-    return get_hermes_background_work_home() / "processes.json"
 
 
 def _configured_wait_ceiling() -> int:

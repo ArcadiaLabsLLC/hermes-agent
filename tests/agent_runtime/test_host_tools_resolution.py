@@ -103,7 +103,7 @@ def test_no_new_bare_host_tool_lookup_in_fork_modules(live):
     new = live - _baseline()
     assert not new, (
         "A fork module looks up a host tool itself:\n" + _render(new)
-        + "\nAsk agent_runtime.vocabulary.host_tools instead (git_command / git_resolution / git_runs / node_executable);"
+        + "\nAsk agent_runtime.vocabulary.host_tools instead (git_command / locate_git / node_executable; install_roots.git_runs for whether git runs here);"
         " the baseline is shrink-only and is never added to."
     )
 

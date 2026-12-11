@@ -204,6 +204,12 @@ def get_hermes_background_work_home() -> Path:
     return get_hermes_head_home()
 
 
+def process_checkpoint_path() -> Path:
+    """The terminal process registry's crash-recovery checkpoint (``processes.json``) under the
+    background-work home, resolved at call time (moved up from ``agent_runtime/vocabulary/process_notifications.py``)."""
+    return get_hermes_background_work_home() / "processes.json"
+
+
 def get_shared_skills_dir(default: Path | None = None) -> Path:
     """Return the canonical shared skills root every persona references.
 

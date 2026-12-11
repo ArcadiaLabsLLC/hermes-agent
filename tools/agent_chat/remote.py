@@ -99,7 +99,8 @@ def far_agent_rows(peer, rows, *, wanted=""):
     an agent here too. ``has_thread`` is ``null`` because this install does not know.
     """
 
-    from agent_runtime.vocabulary import Kind, here
+    from agent_runtime.vocabulary import Kind
+    from agent_runtime.install_roots import here
 
     root = here()
     namespace = root.get(Kind.NAMESPACE) if root is not None else None

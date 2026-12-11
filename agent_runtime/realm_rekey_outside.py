@@ -120,7 +120,7 @@ def _rekey_local_history(mapping: Any) -> None:
 
 def _rekey_history_in(repo: Path, mapping: Any) -> None:
     from .realm_rekey import token_pattern
-    from agent_runtime.vocabulary import git_runs
+    from agent_runtime.install_roots import git_runs
     from .realm_sync.git import SyncGitBackend, sync_git, sync_git_backend
     from .realm_sync.models import RealmSyncError
 

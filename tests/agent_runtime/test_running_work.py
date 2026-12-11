@@ -167,7 +167,7 @@ def test_the_writers_and_the_reader_resolve_the_same_directory(real_home):
     profile, head = real_home
     paths = running_work_store_paths()
 
-    assert process_registry.checkpoint_path() == paths[0]
+    assert process_registry._checkpoint_path() == paths[0]
     assert _delegation_store_path() == paths[-1]
     from agent_runtime.chat_tools import mcp_job_wake
     assert mcp_job_wake._checkpoint_path() == str(paths[1])
@@ -183,7 +183,7 @@ def test_a_checkpoint_written_by_the_writer_is_seen_by_the_reader(real_home):
     from terminal_backends import process_registry
 
     _write_checkpoint(
-        process_registry.checkpoint_path().parent,
+        process_registry._checkpoint_path().parent,
         [
             {
                 "session_id": "sess-converged",
@@ -213,7 +213,7 @@ def test_with_no_explicit_head_both_sides_fall_back_to_the_ambient_home(
     monkeypatch.setenv("HERMES_HOME", str(ambient))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
 
-    assert process_registry.checkpoint_path() == ambient / "processes.json"
+    assert process_registry._checkpoint_path() == ambient / "processes.json"
     assert _delegation_store_path() == ambient / "state.db"
     assert running_work_store_paths() == (
         ambient / "processes.json",
@@ -253,10 +253,10 @@ def test_the_checkpoint_path_is_resolved_per_call_not_frozen_at_import(
 
     monkeypatch.setenv("HERMES_HOME", str(first))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    assert process_registry.checkpoint_path().parent == first
+    assert process_registry._checkpoint_path().parent == first
 
     monkeypatch.setenv("HERMES_HOME", str(second))
-    assert process_registry.checkpoint_path().parent == second
+    assert process_registry._checkpoint_path().parent == second
 
 
 def test_a_recorded_head_survives_a_persona_profile_flip(tmp_path, monkeypatch):
@@ -281,7 +281,7 @@ def test_a_recorded_head_survives_a_persona_profile_flip(tmp_path, monkeypatch):
     try:
         # The flip persona_profile_context performs.
         monkeypatch.setenv("HERMES_HOME", str(persona))
-        assert process_registry.checkpoint_path().parent == operator
+        assert process_registry._checkpoint_path().parent == operator
         assert running_work_store_paths()[0].parent == operator
     finally:
         reset_hermes_head_home(token)

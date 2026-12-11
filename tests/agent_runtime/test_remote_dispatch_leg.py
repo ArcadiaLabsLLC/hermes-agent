@@ -121,7 +121,8 @@ def _pair(root, *, install_id: str, name: str, machine_id: str = "mach_b0001") -
 def _address(machine: str = "mach_b0001", instance: str = "personainst_dev", namespace: str | None = None) -> str:
     """An agent's address as its lookup row carries it; our own namespace unless one is named."""
 
-    from agent_runtime.vocabulary import Kind, here
+    from agent_runtime.vocabulary import Kind
+    from agent_runtime.install_roots import here
 
     return f"machine:{machine}/namespace:{namespace or here().get(Kind.NAMESPACE)}/persona-instance:{instance}"
 
@@ -272,7 +273,8 @@ def test_a_bare_name_and_a_local_address_stay_on_this_machine(
 ):
     """A bare name never reaches the peer resolver, and an address on this machine is here."""
 
-    from agent_runtime.vocabulary import Kind, here
+    from agent_runtime.vocabulary import Kind
+    from agent_runtime.install_roots import here
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
     _pair(runtime_root, install_id="install-b", name="workstation")
@@ -337,7 +339,7 @@ def test_running_work_names_where_each_agent_request_runs(
     loses the dispatch entry, or ``_where_it_runs`` answers ``{}`` for a paired target -> red."""
 
     from agent_runtime import serve_rpc
-    from agent_runtime.vocabulary import persona_instance_address
+    from agent_runtime.install_roots import persona_instance_address
     from agent_runtime.running_work import lanes_chat, surface
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 

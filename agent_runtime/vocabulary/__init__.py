@@ -41,7 +41,7 @@ Process helpers
 - ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
   (FH-ONE-HOST-TOOL-RESOLVER, task one-tool-resolver-per-host).
 - ``process_env_defaults``: The harness's process-env defaults, applied where the fork composes a process.
-- ``process_notifications``: Downstream process-registry policy: checkpoint home and the mission-chat wait ceiling.
+- ``process_notifications``: Downstream process-registry policy: the mission-chat wait ceiling.
 - ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
 - ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
 - ``windows_system_path``: Append-only Windows system-tooling PATH policy for local child environments.
@@ -92,7 +92,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CardsUnreadable": "agent_runtime.vocabulary.errors",
     "CHAT_HEAD_KIND_PER_PROFILE": "agent_runtime.vocabulary.persona_records",
     "CHAT_HEAD_KIND_PROCESS": "agent_runtime.vocabulary.persona_records",
-    "checkpoint_path": "agent_runtime.vocabulary.process_notifications",
     "CLARIFY_TICKET_RE": "agent_runtime.vocabulary.redaction",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
     "cli_format": "agent_runtime.vocabulary.cli_format",
@@ -135,14 +134,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "git_cmd": "agent_runtime.vocabulary.git_cmd",
     "git_command": "agent_runtime.vocabulary.host_tools",
     "GIT_DOOR": "agent_runtime.vocabulary.host_tools",
-    "git_resolution": "agent_runtime.vocabulary.host_tools",
-    "git_runs": "agent_runtime.vocabulary.host_tools",
+    "git_starts": "agent_runtime.vocabulary.host_tools",
     "HARNESS_PROCESS_ENV_DEFAULTS": "agent_runtime.vocabulary.process_env_defaults",
     "HarnessLockReentered": "agent_runtime.vocabulary.file_locks",
     "HarnessLockUnavailable": "agent_runtime.vocabulary.file_locks",
     "has_secret_value": "agent_runtime.vocabulary.redaction",
     "has_text_secret_assignment": "agent_runtime.vocabulary.redaction",
-    "here": "agent_runtime.vocabulary.address",
     "history_event": "agent_runtime.vocabulary.event_record",
     "hold_file_lock": "agent_runtime.vocabulary.file_locks",
     "host_tools": "agent_runtime.vocabulary.host_tools",
@@ -161,6 +158,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "list_envelope": "agent_runtime.vocabulary.cli_format",
     "load": "agent_runtime.vocabulary.yaml_io",
     "LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
+    "locate_git": "agent_runtime.vocabulary.host_tools",
     "LockUnavailable": "agent_runtime.vocabulary.file_locks",
     "looks_like_deliberate_placement": "agent_runtime.vocabulary.persona_records",
     "looks_like_persona_instance_id": "agent_runtime.vocabulary.persona_records",
@@ -197,8 +195,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERMISSION_MODE_UNBOUNDED": "agent_runtime.vocabulary.permission_modes",
     "PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
     "permission_modes": "agent_runtime.vocabulary.permission_modes",
-    "persona_instance_address": "agent_runtime.vocabulary.address",
-    "persona_instance_address_field": "agent_runtime.vocabulary.address",
     "PERSONA_INSTANCE_ID_PREFIX": "agent_runtime.vocabulary.persona_records",
     "persona_records": "agent_runtime.vocabulary.persona_records",
     "PersonaInstance": "agent_runtime.vocabulary.persona_records",
@@ -294,7 +290,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TRANSPORT_GATEWAY": "agent_runtime.vocabulary.callers",
     "try_lock_exclusive": "agent_runtime.vocabulary.file_locks",
     "try_lock_fd": "agent_runtime.vocabulary.file_locks",
-    "turn_address": "agent_runtime.vocabulary.address",
     "unique_texts": "agent_runtime.vocabulary.serde",
     "UNKNOWN_CALLER": "agent_runtime.vocabulary.callers",
     "unlock": "agent_runtime.vocabulary.file_locks",

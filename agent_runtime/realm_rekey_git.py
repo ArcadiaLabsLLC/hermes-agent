@@ -27,7 +27,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import run_git
-from agent_runtime.vocabulary import git_runs
+from agent_runtime.install_roots import git_runs
 
 __layer__ = "lanes"
 __all__ = ["LANE_WORKTREES_DIRNAME", "step_git"]

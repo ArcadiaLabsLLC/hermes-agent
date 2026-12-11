@@ -20,7 +20,7 @@ def _head_home() -> tuple[Path | None, str]:
     """The durable home the background stores live under, plus its provenance.
 
     This MUST resolve to the directory the WRITERS use, and now it does: this
-    function, ``process_registry.checkpoint_path`` and
+    function, ``install_roots.process_checkpoint_path`` and
     ``async_delegation._db_path`` all call the same
     ``get_hermes_background_work_home`` authority.
 

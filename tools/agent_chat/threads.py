@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from agent_runtime.vocabulary import persona_instance_address_field
+from agent_runtime.install_roots import persona_instance_address_field
 from agent_runtime.dispatch_session_policy import coerce_optional_flag
 from agent_runtime.install_roots import get_hermes_head_home
 

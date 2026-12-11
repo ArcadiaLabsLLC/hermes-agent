@@ -5,7 +5,7 @@ row ``RT-FU-AN-AGENT-REQUEST-REACHES-ITS-TARGET-BY-ONE-ROUTE-FROM-THE-ADDRESS``.
 three things for the text an agent wrote, and dials nothing:
 
 - :class:`HereTarget` — the agent is on this machine: an instance address whose machine and namespace are
-  :func:`agent_runtime.vocabulary.address.here`, or a bare name or ``personainst_*`` handle (resolved on this machine
+  :func:`agent_runtime.install_roots.here`, or a bare name or ``personainst_*`` handle (resolved on this machine
   only by the caller's own roster; owner 2026-12-04: a bare name never reaches another machine);
 - :class:`PeerTarget` — an instance address whose machine is a usable paired machine's ``machine_id`` in
   this same namespace (the pairing is account-checked and every hello checks the namespace, so a peer is
@@ -20,7 +20,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agent_runtime.vocabulary import AddressError, Kind, here, parse
+from agent_runtime.vocabulary import AddressError, Kind, parse
+from agent_runtime.install_roots import here
 from agent_runtime import devices
 from agent_runtime.devices import REASON_MACHINE_NOT_PAIRED, REASON_UNKNOWN_INSTALL, TargetRefusal, resolve_install_ref
 

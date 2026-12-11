@@ -35,7 +35,7 @@ from gateway.systemd_scope import (
 from agent.completion_notices.rendering import (
     format_process_notification, heartbeat_output_tail, is_child_process_notification, should_surface_notification)
 from terminal_backends.process_registry_checkpoint import ProcessCheckpointMixin
-from agent_runtime.vocabulary import checkpoint_path
+from agent_runtime.install_roots import process_checkpoint_path
 from terminal_backends.process_registry_env_scope import ProcessEnvScopeMixin
 from terminal_backends.process_registry_output_log import ProcessOutputLogMixin, open_output_log, record_exit_command, worker_output_log
 from terminal_backends.process_registry_ownership import ProcessOwnershipMixin
@@ -51,7 +51,7 @@ def _checkpoint_path() -> Path:
     """Active profile's crash-recovery checkpoint file, resolved per call: the multiplexed gateway
     serves every profile from one process, so an import-time path would pin every profile's
     process checkpoint to the launch home."""
-    return checkpoint_path()  # fork: the background-work home (agent_runtime/vocabulary/process_notifications.py)
+    return process_checkpoint_path()  # fork: the background-work home (agent_runtime/install_roots/profile_home.py)
 
 MAX_OUTPUT_CHARS = 200_000      # rolling output buffer
 # Tail of the output a completion notification carries. Right for a build log; a spawner whose

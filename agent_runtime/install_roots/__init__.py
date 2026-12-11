@@ -10,6 +10,8 @@ Roots and homes
 - ``machine_roots``: the machine-local root registry and the one chokepoint for config path tokens
   (``docs/machine_roots_path_portability.md``).
 - ``machine_identity``: one machine id per PC, kept with the shared namespaces folder.
+- ``this_address``: where this process lives as a typed address (``machine:…/namespace:…``), and the
+  persona-instance and turn addresses under it.
 - ``root_anchor``: publishes the machine root anchor, the fact "this machine's runtime root is X".
 - ``anchor_config``: adds the anchor's absent keys to the platform-default ``config.yaml``, text-level and verified.
 - ``root_observability``: stamps which runtime root a ``--json`` envelope was answered from.
@@ -36,7 +38,7 @@ Which build and edition this is
 - ``run_provenance``: which edition, commit and code tree ran a turn.
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
 - ``installed_profile``: what the installed bundle profile switches off.
-- ``module_presence``: whether a module ships in this installation.
+- ``module_presence``: whether a module ships in this installation, and whether git runs here.
 - ``claude_code_release``: the current Claude Code release, for a device with no ``claude`` command.
 - ``bundle_profiles/``: one manifest per Hermes distribution (desktop, phone), its forced tree, route gate,
   phone hint, model downloads, interpreter and wheel locks and licence texts.
@@ -161,6 +163,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "get_hermes_head_home": "agent_runtime.install_roots.profile_home",
     "get_shared_characters_dir": "agent_runtime.install_roots.profile_home",
     "get_shared_skills_dir": "agent_runtime.install_roots.profile_home",
+    "git_resolution": "agent_runtime.install_roots.module_presence",
+    "git_runs": "agent_runtime.install_roots.module_presence",
+    "here": "agent_runtime.install_roots.this_address",
     "hermes_head_home_is_authoritative": "agent_runtime.install_roots.profile_home",
     "home_env_freshness": "agent_runtime.install_roots.home_env_freshness",
     "install_phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
@@ -198,10 +203,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "path_exists_safe": "agent_runtime.install_roots.paths",
     "path_token_issues": "agent_runtime.install_roots.machine_roots",
     "paths": "agent_runtime.install_roots.paths",
+    "persona_instance_address": "agent_runtime.install_roots.this_address",
+    "persona_instance_address_field": "agent_runtime.install_roots.this_address",
     "phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "platform_supported": "agent_runtime.install_roots.machine_roots",
     "prefetch_build_stamp": "agent_runtime.install_roots.process_stamp",
     "probe_isolation_required": "agent_runtime.install_roots.runtime_resolution",
+    "process_checkpoint_path": "agent_runtime.install_roots.profile_home",
     "profile_home": "agent_runtime.install_roots.profile_home",
     "profile_is_tombstoned": "agent_runtime.install_roots.profile_home",
     "protected_reason": "agent_runtime.install_roots.namespace_config_guard",
@@ -233,6 +241,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "store_root": "agent_runtime.install_roots.paths",
     "superseded": "agent_runtime.install_roots.namespace_seed.superseded",
     "suspect_default_root": "agent_runtime.install_roots.runtime_resolution",
+    "this_address": "agent_runtime.install_roots.this_address",
+    "turn_address": "agent_runtime.install_roots.this_address",
     "unlink_quietly": "agent_runtime.install_roots.paths",
     "uv_lock_digest_for": "agent_runtime.install_roots.build_identity",
     "validate_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",

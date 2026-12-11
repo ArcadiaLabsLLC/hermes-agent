@@ -119,7 +119,7 @@ def _turn_stamps(session_key: str, message_key: str, turn_id: str | None,
     """The turn's address and ``ran_by``, stamped on its FIRST write (RT-NAMING-ADDRESS-VALUE,
     RT-TURN-EDITION-STAMP). Absent stays absent: a segment that cannot be named writes no address."""
 
-    from agent_runtime.vocabulary import turn_address
+    from agent_runtime.install_roots import turn_address
     from agent_runtime.install_roots import ran_by
 
     meta = metadata if isinstance(metadata, dict) else {}

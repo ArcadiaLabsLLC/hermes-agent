@@ -94,13 +94,13 @@ def _where_it_runs(target_instance_id, remote_target) -> dict[str, str]:
     """The dispatch row's ``target_address`` and ``target_machine_name`` (running work names them).
 
     A paired target: the address its route carried and the edge's announced name. Here: the
-    instance's own address (``address.persona_instance_address``), ``""`` when the send named a
+    instance's own address (``install_roots.persona_instance_address``), ``""`` when the send named a
     persona and no instance (the primary is picked when the turn runs), and no machine name.
     """
 
     if remote_target is not None:
         return {"target_address": remote_target.address, "target_machine_name": remote_target.display_name}
-    from agent_runtime.vocabulary import persona_instance_address
+    from agent_runtime.install_roots import persona_instance_address
 
     address = persona_instance_address(target_instance_id)
     return {"target_address": "" if address is None else str(address), "target_machine_name": ""}

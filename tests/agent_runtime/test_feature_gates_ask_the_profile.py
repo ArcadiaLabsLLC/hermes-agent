@@ -191,12 +191,12 @@ def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeyp
 
 
 def test_a_phone_asks_no_git_program(phone):
-    from agent_runtime.vocabulary import host_tools
+    from agent_runtime.install_roots import git_resolution, git_runs
     from agent_runtime.work import service
 
     assert service.git_shipped() is False
-    assert host_tools.git_runs() is False
-    assert host_tools.git_resolution().source == "not_shipped"
+    assert git_runs() is False
+    assert git_resolution().source == "not_shipped"
 
 
 def test_a_phone_has_no_local_engine(monkeypatch, phone):

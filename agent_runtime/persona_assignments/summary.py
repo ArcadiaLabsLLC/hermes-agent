@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.vocabulary import persona_instance_address_field
+from agent_runtime.install_roots import persona_instance_address_field
 from agent_runtime.agent_create_phases import timed_create_subphase
 from agent_runtime.character_assignment import resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance

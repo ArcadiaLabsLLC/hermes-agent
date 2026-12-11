@@ -835,7 +835,8 @@ FAR_MACHINE = "mach_farmac0001"
 def _far(instance="dev", machine=FAR_MACHINE):
     """An agent's address on the paired machine, in this install's namespace."""
 
-    from agent_runtime.vocabulary import Kind, here
+    from agent_runtime.vocabulary import Kind
+    from agent_runtime.install_roots import here
 
     return f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:{instance}"
 

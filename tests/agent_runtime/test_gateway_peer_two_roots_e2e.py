@@ -860,7 +860,8 @@ def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(two_install
         """
 import json
 from agent_runtime.install_roots import paths
-from agent_runtime.vocabulary.address import Kind, here
+from agent_runtime.install_roots import here
+from agent_runtime.vocabulary import Kind
 from agent_runtime.agent_request_route import route
 from agent_runtime.devices.gateway_peers import list_peers
 machine = [p.machine_id for p in list_peers(paths.store_root())][0]

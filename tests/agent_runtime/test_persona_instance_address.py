@@ -14,6 +14,7 @@ import json
 import pytest
 
 from agent_runtime import serve_rpc
+from agent_runtime import install_roots
 from agent_runtime.vocabulary import address
 from agent_runtime.vocabulary import RpcCaller
 from tests.agent_runtime.test_frame_list_reads import seeded  # noqa: F401 -- the shared seeded install
@@ -52,7 +53,7 @@ def test_every_agent_list_and_detail_row_carries_its_address(seeded):  # noqa: F
     ``peer_roster_projection``'s row -- that read's rows carry no address; ``persona_instance_address`` building
     ``persona-instance:`` on a fixed id -- the address names another agent."""
 
-    here = address.here()
+    here = install_roots.here()
     assert here is not None
 
     for read, rows in _rows_by_read(seeded).items():
@@ -70,19 +71,19 @@ def test_an_agents_address_names_the_namespace_it_is_read_in(monkeypatch):
 
     from hermes_cli._namespace_bootstrap import BASE_ID
 
-    base = address.persona_instance_address("personainst_dev_agent_1")
+    base = install_roots.persona_instance_address("personainst_dev_agent_1")
     assert base is not None and base.get(address.Kind.NAMESPACE) == BASE_ID
 
     monkeypatch.setenv("HERMES_NAMESPACE", "studio")
-    named = address.persona_instance_address("personainst_dev_agent_1")
+    named = install_roots.persona_instance_address("personainst_dev_agent_1")
     assert named is not None and named.get(address.Kind.NAMESPACE) == "studio"
     assert named.get(address.Kind.MACHINE) == base.get(address.Kind.MACHINE)
 
 
 @pytest.mark.parametrize("instance_id", ["", None, "a/b", "has space"])
 def test_an_id_that_is_no_address_segment_gets_no_address(instance_id):
-    assert address.persona_instance_address(instance_id) is None
-    assert address.persona_instance_address_field(instance_id) == {}
+    assert install_roots.persona_instance_address(instance_id) is None
+    assert install_roots.persona_instance_address_field(instance_id) == {}
 
 
 def test_with_no_machine_identity_no_row_guesses_an_address(seeded, monkeypatch):  # noqa: F811

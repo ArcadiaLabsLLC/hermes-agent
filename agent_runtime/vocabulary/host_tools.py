@@ -11,11 +11,12 @@ dozen modules, a ``shutil.which("git")`` beside them, and the git door's own pre
   ``hermes_cli.boot_bootstrap._git_binary``); everywhere else, and as the last fallback, it is the
   bare ``"git"``, so the child resolves it on the PATH the caller passes, exactly as before. PM's git
   package exists only on Windows ("POSIX uses system git by choice", ``pm/packages.py::Git``), so a
-  POSIX host never reads PM's lockfile for it. :func:`git_resolution` reports the choice.
-* :func:`git_runs` answers whether git can run here, and NEVER raises: on a profile whose wheel
-  leaves the git door out (the phone: ``agent_runtime.vocabulary.git_cmd`` is a loud stand-in,
-  ``loop_tool_lifecycles``) the answer is False — there is no git on a phone, so nothing cut a
-  worktree or a brain there and a step that needs git has nothing to do.
+  POSIX host never reads PM's lockfile for it. :func:`locate_git` reports the choice.
+* :func:`git_starts` answers whether the git binary starts here, and NEVER raises. Whether this
+  installation ships git at all (the phone's wheel leaves the git door out:
+  ``agent_runtime.vocabulary.git_cmd`` is a loud stand-in, ``loop_tool_lifecycles``) is the installed
+  profile's answer, so the gated questions ``git_runs`` and ``git_resolution`` are install-roots'
+  (``agent_runtime/install_roots/module_presence.py``): a host fact here never reads the profile.
 * **node / npm / npx** — :func:`node_executable` is upstream's reviewed ``find_node_executable``
   (PM's selected Node, never the user's PATH copy).
 * **the platform-default root** — :func:`platform_default_root` is the ``~/.hermes`` (or
@@ -37,15 +38,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from agent_runtime.install_roots import runs_here
-
 __layer__ = "models"
 __all__ = [
     "GIT_DOOR",
     "ToolResolution",
     "git_command",
-    "git_resolution",
-    "git_runs",
+    "git_starts",
+    "locate_git",
     "node_executable",
     "platform_default_root",
     "script_shell",
@@ -57,7 +56,6 @@ _GIT = "git"
 _PM = "pm"
 _PATH = "PATH"
 _MISSING = "missing"
-_NOT_SHIPPED = "not_shipped"
 
 
 @dataclass(frozen=True)
@@ -100,10 +98,8 @@ def git_command() -> str:
     return _pm_git_here() or _GIT
 
 
-def git_resolution(path: str | None = None) -> ToolResolution:
+def locate_git(path: str | None = None) -> ToolResolution:
     """Which git this host runs and where it was found; *path* is the PATH the child will get."""
-    if not runs_here(GIT_DOOR):
-        return ToolResolution(_GIT, _GIT, _NOT_SHIPPED)
     pm_git = _pm_git_here()
     if pm_git:
         return ToolResolution(_GIT, pm_git, _PM)
@@ -114,11 +110,9 @@ def git_resolution(path: str | None = None) -> ToolResolution:
     return ToolResolution(_GIT, found.command[0], _PATH) if found.command else ToolResolution(_GIT, _GIT, _MISSING)
 
 
-def git_runs() -> bool:
-    """Whether git runs on this host (``git --version`` exits 0). Never raises: a wheel without the git
-    door (the phone) answers False, as does a host with no git."""
-    if not runs_here(GIT_DOOR):
-        return False
+def git_starts() -> bool:
+    """Whether the git binary starts on this host (``git --version`` exits 0). Never raises: a host with no
+    git answers False."""
     try:
         done = subprocess.run([git_command(), "--version"], capture_output=True, text=True, timeout=10,
                               stdin=subprocess.DEVNULL, check=False)

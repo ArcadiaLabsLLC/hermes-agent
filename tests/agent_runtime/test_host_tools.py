@@ -1,4 +1,5 @@
-"""FH-ONE-HOST-TOOL-RESOLVER: ``agent_runtime.vocabulary.host_tools`` — which git this host runs, and whether it runs.
+"""FH-ONE-HOST-TOOL-RESOLVER: ``agent_runtime.vocabulary.host_tools`` — which git this host runs — and
+``agent_runtime.install_roots``' ``git_runs`` — whether it runs in this installation.
 
 The phone case is the one h12 left as a guess (w1115e-h12, RT-REKEY-BRAIN-AND-WORKTREES-FOLLOW): on the
 phone wheel ``agent_runtime.vocabulary.git_cmd`` is a loud stand-in (``loop_tool_lifecycles``), and the re-key's old
@@ -50,7 +51,7 @@ def test_on_windows_pm_git_is_the_command_and_the_resolution_says_so(monkeypatch
     monkeypatch.setattr(host_tools.sys, "platform", "win32")
 
     assert host_tools.git_command() == pm_git
-    resolution = host_tools.git_resolution()
+    resolution = host_tools.locate_git()
     assert (resolution.command, resolution.source, resolution.found) == (pm_git, "pm", True)
     assert calls == ["git"]  # cached per data root: the second ask did not read PM again
 
@@ -70,15 +71,17 @@ def test_the_path_answer_and_a_missing_git_are_reported_not_raised(tmp_path, mon
     fake.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     fake.chmod(0o755)
 
-    found = host_tools.git_resolution(path=str(tmp_path))
+    found = host_tools.locate_git(path=str(tmp_path))
     assert (found.command, found.source) == (str(fake), "PATH")
-    missing = host_tools.git_resolution(path="")
+    missing = host_tools.locate_git(path="")
     assert (missing.command, missing.source, missing.found) == ("git", "missing", False)
 
 
 def test_git_runs_answers_false_for_a_git_that_cannot_start(monkeypatch, tmp_path):
     monkeypatch.setattr(host_tools, "git_command", lambda: str(tmp_path / "no-such-git"))
-    assert host_tools.git_runs() is False
+    from agent_runtime.install_roots import git_runs
+
+    assert git_runs() is False
 
 
 _PHONE_CHILD = r'''
@@ -95,9 +98,9 @@ sys.meta_path.insert(0, Absent())
 from agent_runtime.chat_tools.loop_tool_lifecycles import ensure_lifecycle_placeholders
 out = {"placed": sorted(m for m in ensure_lifecycle_placeholders() if m in OFF)}
 from agent_runtime import realm_rekey_git
-from agent_runtime.vocabulary import host_tools
-out["git_runs"] = host_tools.git_runs()
-out["source"] = host_tools.git_resolution().source
+from agent_runtime.install_roots import git_resolution, git_runs
+out["git_runs"] = git_runs()
+out["source"] = git_resolution().source
 
 class Mapping:
     workspaces = {"ws_old": "ws_new"}
@@ -130,5 +133,7 @@ def test_on_the_phone_wheel_git_does_not_run_and_the_rekey_git_step_skips(tmp_pa
 
 def test_on_desktop_git_runs_through_the_resolved_command():
     """Positive control for the phone case: this box ships the door and has a git."""
-    assert host_tools.git_runs() is True
-    assert host_tools.git_resolution().found is True
+    from agent_runtime.install_roots import git_resolution, git_runs
+
+    assert git_runs() is True
+    assert git_resolution().found is True

@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,368; good 85 / 16,400; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,368; good 85 / 16,397; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,7 +33,7 @@ Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md
 
 - Waits on: agents, console, install-roots, mcp, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (105), chats (73), agents (45), providers (29), install-roots (28), store (20), console (12), work (11), upstream-doors (8), workspaces (8), mcp (6), observability (6), skills (6), snapshot (6, up), places (4), serve (3, up), prompt-observability (2, up), harness-cli (1, up).
+- Uses (links): vocabulary (101), chats (73), agents (45), install-roots (32), providers (29), store (20), console (12), work (11), upstream-doors (8), workspaces (8), mcp (6), observability (6), skills (6), snapshot (6, up), places (4), serve (3, up), prompt-observability (2, up), harness-cli (1, up).
 - Used by (links): harness-cli (218), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), observability (9, up), lens (8), prompt-observability (7), providers (7), realms (7), devices (6), messaging (6), skills (5), discussions (2), store (2, up), workspaces (2).
 
 ### Upward edges it owns
@@ -132,7 +132,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/reply_cut_off.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/repo_context.py` | engine | 421 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | snapshot, store, work |  |
 | `agent_runtime/run_budget.py` | engine | 473 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
-| `agent_runtime/run_context.py` | engine | 102 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, upstream | terminal_backends/ (1) |
+| `agent_runtime/run_context.py` | engine | 99 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, upstream | terminal_backends/ (1) |
 | `agent_runtime/summary_call_usage.py` | record | 182 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | observability |  |
 | `agent_runtime/surface_prompt_note.py` | engine | 130 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents |  |
 | `agent_runtime/thinking_echo.py` | engine | 37 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
