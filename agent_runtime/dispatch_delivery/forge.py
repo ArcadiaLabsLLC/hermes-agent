@@ -420,6 +420,36 @@ def forge_delivery_turn(
         relay_chain=[],
         relay_deadline_epoch=None,
     )
-    exit_code, payload = run_mission_chat_turn(args)
+    try:
+        exit_code, payload = run_mission_chat_turn(args)
+    finally:
+        # The delivery row is durable once the turn returns, failed or not; a refused turn may still
+        # have written it, so the readers re-ask either way.
+        _announce_delivery(root_session_id, persona_instance_id, dispatch_id)
     ok = exit_code == 0 and bool((payload or {}).get("ok"))
     return ok, payload
+
+
+def _announce_delivery(session_id: str, persona_instance_id: str, dispatch_id: str) -> int:
+    """``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` to the
+    connections watching the operator channels: the chat's ``dispatch_deliveries`` (its rows' delivery
+    markers, ``persona_chat_history.deliveries``) may have gained this one. Ids only; never raises.
+
+    Here because every delivery row is written by a turn this forge runs (the drain, the background
+    drain and the gateway's answered-clarify lane all call it); the dispatch store's own writes change
+    no chat row, so they send nothing."""
+
+    from ..serve_workspace_subscriptions import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
+
+    if not DISPATCH_DELIVERY_SUBSCRIPTIONS.has_subscribers():
+        return 0
+    # MUTATION: return 0 here and test_a_forged_delivery_pushes_one_notice_to_a_watcher reddens.
+    return DISPATCH_DELIVERY_SUBSCRIPTIONS.publish(DISPATCH_DELIVERY_WATCH_KEY, {
+        "session_id": _id_or_none(session_id),
+        "persona_instance_id": _id_or_none(persona_instance_id),
+        "dispatch_id": _id_or_none(dispatch_id),
+    })
+
+
+def _id_or_none(value: str | None) -> str | None:
+    return str(value) if value else None
