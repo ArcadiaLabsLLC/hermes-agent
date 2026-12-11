@@ -24,6 +24,8 @@ Which tools ride a turn
 - ``tool_defs_observability``: the tool-definition memo's per-thread hit and miss counters.
 
 The agent's terminal
+- ``terminal_policy``: the terminal tool's gate: the envelope decision, the interactive-CLI refusal and the chat's
+  container scope.
 - ``terminal_envelope/``: the governed lanes' command envelope (command classes, grants, the per-command
   decision, receipts and the run scope).
 - ``terminal_envelope_explain``: the operator's read of why a command was allowed or refused.
@@ -97,6 +99,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bump_check_fn_epoch": "agent_runtime.chat_tools.registry_probe_accounting",
     "bump_tool_defs_counter": "agent_runtime.chat_tools.tool_defs_observability",
     "bundle_builds_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
+    "chat_container_scope": "agent_runtime.chat_tools.terminal_policy",
     "chat_lane_capability_drops": "agent_runtime.chat_tools.chat_lane_bundle",
     "chat_lane_index_skills": "agent_runtime.chat_tools.chat_lane_skill_index",
     "chat_lane_tool_drops": "agent_runtime.chat_tools.chat_lane_toolsets",
@@ -121,6 +124,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
     "format_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "front_move_line": "agent_runtime.chat_tools.terminal_pinned_hermes",
+    "gated_terminal_call": "agent_runtime.chat_tools.terminal_policy",
     "generated_tree_read_result": "agent_runtime.chat_tools.generated_tree_teach",
     "generated_tree_write_refusal": "agent_runtime.chat_tools.generated_tree_teach",
     "is_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
