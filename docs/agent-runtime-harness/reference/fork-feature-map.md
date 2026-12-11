@@ -13,8 +13,8 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 | ... unowned | 4 | 381 |
 | dead | 134 | 24,080 |
 | copy | 5 | 1,734 |
-| needs rewrite | 206 | 95,614 |
-| good | 1144 | 231,198 |
+| needs rewrite | 200 | 93,815 |
+| good | 1150 | 232,997 |
 | not sorted yet | 2 | 157 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 455, 368 claimed by a feature.
@@ -41,7 +41,7 @@ Counts are files / lines.
 | <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 54 / 10,489 | 0 / 0 | 0 / 0 | 3 / 1,714 | 51 / 8,775 | 0 / 0 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talking at one table about one topic. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 30 / 3,943 | 0 / 0 | 0 / 0 | 8 / 1,786 | 22 / 2,157 | 0 / 0 | no | 0 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS` |
 | <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Lets your agents talk on chat platforms such as Telegram through the fork's gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 18 / 3,036 | 0 / 0 | 1 / 164 | 1 / 264 | 16 / 2,608 | 0 / 0 | no | 0 |  |
-| <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L4 | Lets your other devices pair with this install, see and call it, run agents on each other and fetch each other's media. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 54 / 12,639 | 0 / 0 | 0 / 0 | 10 / 3,254 | 44 / 9,385 | 0 / 0 | no | 34 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L4 | Lets your other devices pair with this install, see and call it, run agents on each other and fetch each other's media. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 54 / 12,639 | 0 / 0 | 0 / 0 | 4 / 1,455 | 50 / 11,184 | 0 / 0 | no | 34 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="phone"></a>[Hermes on a phone](fork_feature_map/phone.md) `phone` | L1 | Lets Hermes run inside the phone app: stand-ins for desktop-only modules, the phone's file tools, TLS trust and native libraries. | `agent_runtime/phone/`, door `agent_runtime/phone/__init__.py` (to make) | machine | 7 / 1,693 | 0 / 0 | 1 / 715 | 1 / 450 | 5 / 528 | 0 / 0 | no | 0 |  |
 | <a id="speech"></a>[Speech](fork_feature_map/speech.md) `speech` | L2 | Turns speech into text and text into speech on this device. | `agent_runtime/speech/`, door `agent_runtime/speech/__init__.py` (to make) | machine | 5 / 1,784 | 0 / 0 | 0 / 0 | 1 / 724 | 4 / 1,060 | 0 / 0 | no | 9 |  |
 | <a id="mcp"></a>[MCP servers](fork_feature_map/mcp.md) `mcp` | L2 | Which MCP servers an agent's run may use, their templates and environment, and the fork plugins' doors into the runtime. | `agent_runtime/mcp/`, door `agent_runtime/mcp/__init__.py` (to make) | upstream | 82 / 6,673 | 66 / 2,747 | 0 / 0 | 2 / 643 | 14 / 3,283 | 0 / 0 | part | 0 |  |

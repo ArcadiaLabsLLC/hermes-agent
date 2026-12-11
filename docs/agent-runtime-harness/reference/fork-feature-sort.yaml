@@ -539,10 +539,9 @@ sorts:
       - agent_runtime/devices/peer_directory.py
       - agent_runtime/devices/serve_gateway_credentials.py
       - agent_runtime/devices/serve_gateway_peers_rpc.py
-    kind: needs rewrite
-    why: Gateway modules and gateway_peers import each other upward with eight or nine references, so peer 
-      logic and its transport form a cycle.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back, so the cycle is gone (the six W0-G6 rows went stale). Their transport edges (dial, pair_call, reverse_lane, candidates -> serve_socket) wait on RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT."
+    by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/board_store/patches.py
       - agent_runtime/office_store/patches.py
