@@ -245,7 +245,7 @@ serve under the serve's `pid` (ruling R5), so the `pid` joins above are unchange
 read-only, from `agent.log` and its rotations: builds (led / shadow), total and max
 `build_ms`, builds by trigger (`caller/reason`), the executor split (`unknown` for a
 line written before these fields existed), worker fallbacks, and the distinct turns
-affected (`agent_runtime/snapshot_build_census.py::census_builds`).
+affected (`agent_runtime/observability/snapshot_build_census.py::census_builds`).
 
 On a QA serve both observe verbs take `--qa-namespace-root <QA folder>/hermes-namespaces/stagec-…`
 (RT-OBSERVE-QA-LANE-NAMESPACE-REFUSED): `--namespace stagec-*` is refused from outside the launcher

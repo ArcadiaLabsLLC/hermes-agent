@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_runtime.snapshot_build_census import log_files, read_lines
+from agent_runtime.observability.snapshot_build_census import log_files, read_lines
 
 __layer__ = "wiring"
 

@@ -146,13 +146,11 @@ DEFAULT_WINDOW = 500
 
 
 def default_log_path() -> Path:
-    """``<HERMES_HOME>/logs/agent.log`` — through the authority that owns it."""
+    """``<HERMES_HOME>/logs/agent.log`` — observability owns the path (``agent_log_path``)."""
 
-    from hermes_constants import get_hermes_home
+    from agent_runtime.observability import agent_log_path
 
-    from hermes_cli.logs import LOG_FILES
-
-    return Path(get_hermes_home()) / "logs" / LOG_FILES["agent"]
+    return agent_log_path()
 
 
 def classify_path(path: str) -> str:

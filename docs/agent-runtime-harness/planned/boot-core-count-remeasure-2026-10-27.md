@@ -52,7 +52,7 @@ On a desktop box (any host), under the running launcher's own home (`HERMES_HOME
 measuring another profile measures another runtime), three cold boots of the launcher.
 After each, run `hermes harness observe snapshot-builds --since 3m --json`
 (`hermes_cli/harness_parts/observe_commands.py`, derivations in
-`agent_runtime/snapshot_build_census.py`). Read:
+`agent_runtime/observability/snapshot_build_census.py`). Read:
 
 - the number of `snapshot_build_core role=led` builds in the boot window — met if it
   is **1** on all three boots (a core-cache hit with its shadow validation counts as

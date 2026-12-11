@@ -40,7 +40,7 @@ sorts:
       - agent_runtime/snapshot/sections.py
       - agent_runtime/snapshot/warnings.py
       - agent_runtime/snapshot_worker/
-      - agent_runtime/snapshot_build_census.py
+      - agent_runtime/observability/snapshot_build_census.py
       - agent_runtime/snapshot_build_ledger.py
       - agent_runtime/snapshot_turn_yield.py
     kind: dead

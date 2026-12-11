@@ -320,7 +320,7 @@ def serve_boots(store_root: Path) -> list[datetime]:
 def agent_logs(home: Path) -> list[Path]:
     """The serve home's ``agent.log`` (rotations included) and every profile's current ``agent.log``."""
 
-    from agent_runtime.snapshot_build_census import log_files
+    from agent_runtime.observability.snapshot_build_census import log_files
 
     found = list(log_files(home / "logs" / "agent.log"))
     for pattern in (home.parent.glob("*/logs/agent.log"), (home / "profiles").glob("*/logs/agent.log")):

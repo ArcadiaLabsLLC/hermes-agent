@@ -169,6 +169,10 @@ def format_census(report: dict[str, Any]) -> str:
 
 
 def default_log_path() -> Path:
-    from agent_runtime.core_cache_census import default_log_path as agent_log
+    """``<HERMES_HOME>/logs/agent.log`` — through the authority that owns it."""
 
-    return agent_log()
+    from hermes_constants import get_hermes_home
+
+    from hermes_cli.logs import LOG_FILES
+
+    return Path(get_hermes_home()) / "logs" / LOG_FILES["agent"]

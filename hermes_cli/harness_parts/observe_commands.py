@@ -1,7 +1,7 @@
 """``hermes harness observe snapshot-builds`` / ``turn-timing``: builds and turns in a window, from receipts.
 
-Read-only; the derivations are ``agent_runtime.snapshot_build_census``'s and
-``agent_runtime.observability.turn_timing_census``'s.
+Read-only; the derivations are ``agent_runtime.observability``'s (``snapshot_build_census`` and
+``turn_timing_census``).
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ def qa_namespace_paths(raw: str | None) -> tuple[Path, Path] | None:
 
 def _cmd_observe_snapshot_builds(args) -> int:
     from agent_runtime.vocabulary import emit_json
-    from agent_runtime.snapshot_build_census import (
-        census_builds, default_log_path, format_census, log_files, parse_duration, read_lines,
+    from agent_runtime.observability import (
+        agent_log_path, census_builds, format_census, log_files, parse_duration, read_lines,
     )
 
     try:
@@ -67,7 +67,7 @@ def _cmd_observe_snapshot_builds(args) -> int:
     elif home is not None:
         log, source = home / "logs" / LOG_FILES["agent"], f"live serve pid {serve_pid}"
     else:
-        log, source = default_log_path(), "no live serve; this CLI's profile"
+        log, source = agent_log_path(), "no live serve; this CLI's profile"
     files = log_files(log)
     report = census_builds(read_lines(files), since=datetime.now() - window)
     report["window"]["files"] = [str(path) for path in files]
@@ -92,7 +92,7 @@ def _cmd_observe_turn_timing(args) -> int:
 
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import emit_json
-    from agent_runtime.snapshot_build_census import default_log_path, parse_duration
+    from agent_runtime.observability import agent_log_path, parse_duration
     from agent_runtime.observability import census_turn_timing, default_baseline_path, default_launcher_log, format_report, live_serve_home
     from hermes_cli.logs import LOG_FILES
 
@@ -121,7 +121,7 @@ def _cmd_observe_turn_timing(args) -> int:
     elif home is not None:
         log, source = home / "logs" / LOG_FILES["agent"], f"live serve pid {serve_pid}"
     else:
-        log, source = default_log_path(), "no live serve; this CLI's profile"
+        log, source = agent_log_path(), "no live serve; this CLI's profile"
     launcher_log = Path(args.launcher_log) if getattr(args, "launcher_log", None) else default_launcher_log()
     report = census_turn_timing(store_root=store_root, log=log, launcher_log=launcher_log, baseline=baseline,
                                 since=datetime.now(UTC) - window)
@@ -140,7 +140,7 @@ def _cmd_observe_turn_check(args) -> int:
 
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import emit_json
-    from agent_runtime.snapshot_build_census import default_log_path, read_lines
+    from agent_runtime.observability import agent_log_path, read_lines
     from agent_runtime.observability import agent_logs, check, format_check, load_budgets, parse_local, serve_boots
     from agent_runtime.observability import default_launcher_log, live_serve_home
 
@@ -163,7 +163,7 @@ def _cmd_observe_turn_check(args) -> int:
         logs = agent_logs(qa[0].parent.parent)
     else:
         home, _pid = live_serve_home(store_root)
-        logs = agent_logs(home) if home is not None else agent_logs(default_log_path().parent.parent)
+        logs = agent_logs(home) if home is not None else agent_logs(agent_log_path().parent.parent)
     launcher_path = Path(args.launcher_log) if getattr(args, "launcher_log", None) else default_launcher_log()
     launcher_lines = (list(read_lines([launcher_path])) if launcher_path is not None and launcher_path.exists()
                       else None)
