@@ -12,7 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import serve_rpc, skill_lends
+from agent_runtime import serve_rpc
+from agent_runtime.agents import skill_lends
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent

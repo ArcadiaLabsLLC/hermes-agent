@@ -13,8 +13,8 @@ import weakref
 from dataclasses import dataclass
 
 from agent_runtime import upstream_doors as upstream
-from .model import Refusal, SubagentError
-from .references import references
+from agent_runtime.agents.subagents.model import Refusal, SubagentError
+from agent_runtime.agents.subagents.references import references
 
 __layer__ = "lanes"
 
@@ -56,7 +56,7 @@ class CommandReceipts:
             data = dict(row.data)
             completion = row.completion
         if data["operation"] == "steer" and completion is not None:
-            from .completion import missed_steering
+            from agent_runtime.agents.subagents.completion import missed_steering
             data["missed_steer"] = missed_steering(completion)
         return data
 
@@ -73,7 +73,7 @@ class CommandReceipts:
             if len(self._rows) >= self.limit:
                 raise SubagentError(Refusal.UNAVAILABLE)
             record = resolve()
-            from .completion import completion_locator
+            from agent_runtime.agents.subagents.completion import completion_locator
             data = {"request_id": params["request_id"], "child_ref": params["child_ref"],
                     "subagent_id": record["subagent_id"], "operation": operation,
                     "status": "unknown", "missed_steer": None}

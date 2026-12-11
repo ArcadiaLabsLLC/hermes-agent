@@ -3,8 +3,8 @@ import queue
 import time
 
 from agent_runtime import upstream_doors as upstream
-from .model import VERSION, ERROR_CODES, MUTATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError
-from .references import references
+from agent_runtime.agents.subagents.model import VERSION, ERROR_CODES, MUTATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError
+from agent_runtime.agents.subagents.references import references
 
 __layer__ = "lanes"
 

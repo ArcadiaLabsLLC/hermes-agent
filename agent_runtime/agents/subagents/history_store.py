@@ -8,8 +8,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from .model import Refusal, SubagentError
-from .history_projection import result_projection, tree_projection
+from agent_runtime.agents.subagents.model import Refusal, SubagentError
+from agent_runtime.agents.subagents.history_projection import result_projection, tree_projection
 
 __layer__ = "lanes"
 MAX_RECORDS = 100

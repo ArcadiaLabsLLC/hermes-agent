@@ -205,6 +205,7 @@ features:
     home: agent_runtime/agents/
     door: agent_runtime/agents/__init__.py
     truth: hermes
+    extraction: RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME
@@ -293,9 +294,7 @@ features:
         name: Agents an agent starts
         does: Tracks the child agents a running agent starts, and the skills lent to them.
         paths:
-          - agent_runtime/subagents/
-          - agent_runtime/skill_lends.py
-          - agent_runtime/child_events.py
+          - agent_runtime/agents/subagents/
 
   - id: chats
     name: Saved chats

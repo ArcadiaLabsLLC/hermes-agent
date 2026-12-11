@@ -99,7 +99,7 @@ def lent_to(target: str) -> tuple[str, ...]:
 
 
 def _gone(record: LendRecord, alive: Callable[[str], bool], pid: int) -> bool:
-    from .parent_watch import process_alive
+    from agent_runtime.parent_watch import process_alive
 
     if record.pid != pid:
         return not process_alive(record.pid)

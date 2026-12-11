@@ -2,7 +2,7 @@
 import re
 
 from agent_runtime.vocabulary import scrub_secret_values
-from .model import TAIL_BYTES
+from agent_runtime.agents.subagents.model import TAIL_BYTES
 
 __layer__ = "policy"
 

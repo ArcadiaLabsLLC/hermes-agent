@@ -827,7 +827,7 @@ sorts:
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/subagents/spawning.py
+      - agent_runtime/agents/subagents/spawning.py
     kind: needs rewrite
     why: "A module-level _paused_homes set holds per-profile pause state in the serve process, so the fact lives in a process global rather than in the profile."
     by: design sweep (w1127m-hmsort1)
@@ -899,7 +899,7 @@ sorts:
       - agent_runtime/bundled_agents/sort_existing.py
       - agent_runtime/character_assignment.py
       - agent_runtime/character_assignment_service.py
-      - agent_runtime/child_events.py
+      - agent_runtime/agents/subagents/child_events.py
       - agent_runtime/fresh_install_seed.py
       - agent_runtime/harness_query/__init__.py
       - agent_runtime/harness_query/core.py
@@ -933,21 +933,21 @@ sorts:
       - agent_runtime/roster_reach.py
       - agent_runtime/seat_follow.py
       - agent_runtime/seed_souls/neko.md
-      - agent_runtime/skill_lends.py
-      - agent_runtime/subagents/__init__.py
-      - agent_runtime/subagents/commands.py
-      - agent_runtime/subagents/completion.py
-      - agent_runtime/subagents/compute.py
-      - agent_runtime/subagents/history.py
-      - agent_runtime/subagents/history_projection.py
-      - agent_runtime/subagents/history_store.py
-      - agent_runtime/subagents/model.py
-      - agent_runtime/subagents/native.py
-      - agent_runtime/subagents/operator.py
-      - agent_runtime/subagents/output.py
-      - agent_runtime/subagents/params.py
-      - agent_runtime/subagents/references.py
-      - agent_runtime/subagents/settings.py
+      - agent_runtime/agents/subagents/skill_lends.py
+      - agent_runtime/agents/subagents/__init__.py
+      - agent_runtime/agents/subagents/commands.py
+      - agent_runtime/agents/subagents/completion.py
+      - agent_runtime/agents/subagents/compute.py
+      - agent_runtime/agents/subagents/history.py
+      - agent_runtime/agents/subagents/history_projection.py
+      - agent_runtime/agents/subagents/history_store.py
+      - agent_runtime/agents/subagents/model.py
+      - agent_runtime/agents/subagents/native.py
+      - agent_runtime/agents/subagents/operator.py
+      - agent_runtime/agents/subagents/output.py
+      - agent_runtime/agents/subagents/params.py
+      - agent_runtime/agents/subagents/references.py
+      - agent_runtime/agents/subagents/settings.py
     kind: good
     why: "Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog."
     by: sort sweep (w1127m-hmsort1)

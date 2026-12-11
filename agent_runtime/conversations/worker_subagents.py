@@ -1,7 +1,7 @@
 """Fork-owned child contracts and the single gateway registration point."""
 from functools import partial
 
-from agent_runtime.subagents.model import LIVE_OPERATIONS as OPERATIONS, ERROR_CODES, SubagentError
+from agent_runtime.agents import LIVE_OPERATIONS as OPERATIONS, ERROR_CODES, SubagentError
 
 __layer__ = "lanes"
 
@@ -99,7 +99,7 @@ def declare_contracts():
 
 
 def inspect(operation, rid, params):
-    from agent_runtime.subagents.native import inspect_native
+    from agent_runtime.agents import inspect_native
     try:
         data = inspect_native(operation, params)
         return {"jsonrpc": "2.0", "id": rid, "result": {"data": data}}

@@ -6,7 +6,7 @@ import secrets
 import threading
 import weakref
 
-from .model import Refusal, SubagentError
+from agent_runtime.agents.subagents.model import Refusal, SubagentError
 
 __layer__ = "stores"
 
