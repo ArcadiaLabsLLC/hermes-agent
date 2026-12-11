@@ -8,6 +8,22 @@ Several agents talking at one table about one topic.
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 8 / 1,786; good 22 / 2,157; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-tools, chat-turn, chats, console, install-roots, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: harness-cli, serve.
+- Uses (links): chats (13), agents (6), console (6), serve (4, up), store (4), vocabulary (4), install-roots (3), chat-tools (2), chat-turn (2), workspaces (2), upstream-doors (1), work (1).
+- Used by (links): harness-cli (3), agents (2), serve (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 4): `agent_runtime/discussions/app_functions.py` 10; `agent_runtime/discussions/rpc.py` 55; `agent_runtime/discussions/service.py` 313, 337
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/discussions/__init__.py` |  | 7 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. |  |  |

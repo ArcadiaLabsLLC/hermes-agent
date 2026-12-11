@@ -8,6 +8,21 @@ Which MCP servers an agent's run may use, their templates and environment, and t
 
 Kinds (files / lines): dead 66 / 2,747; copy 0 / 0; needs rewrite 2 / 643; good 14 / 3,301; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: not started; wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, store, upstream-doors, vocabulary.
+- Waited on by: chat-tools, harness-cli.
+- Uses (links): install-roots (8), agents (7), lens (7), upstream-doors (6), vocabulary (4), store (3), chat-tools (1).
+- Used by (links): harness-cli (66), chat-tools (18), lens (7), agents (6), chat-turn (6), skills (1).
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/guardrail_mcp_names.py` |  | 40 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | harness-cli |  |

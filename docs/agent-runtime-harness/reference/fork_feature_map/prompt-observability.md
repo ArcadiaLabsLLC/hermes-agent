@@ -15,6 +15,21 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.prompt_observability.agent`: hermes-connection, hermes-connection.action-relay
 - `runtime.prompt_observability.revision`: no Eternia caller
 
+## Dependencies
+
+Extraction: done; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-turn, chats, console, install-roots, observability, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: harness-cli, serve, snapshot.
+- Uses (links): skills (22), agents (18), vocabulary (15), chat-turn (7), install-roots (3), upstream-doors (3), chats (2), console (2), store (2), observability (1), snapshot (1), workspaces (1).
+- Used by (links): harness-cli (9), serve (6), agents (3, up), workspaces (3, up), chat-turn (2, up), snapshot (2).
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/prompt_observability/__init__.py` |  | 64 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | chat-turn, harness-cli, serve, snapshot |  |

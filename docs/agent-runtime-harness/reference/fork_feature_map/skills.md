@@ -20,6 +20,21 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.skills.pending.list`: agent-skills, agent-skills.service, hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.skills.pending.reject`: agent-skills, agent-skills.service, hermes-connection.rpc-clients
 
+## Dependencies
+
+Extraction: not started; wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, store, upstream-doors, vocabulary.
+- Waited on by: agents, chats, harness-cli, prompt-observability, realms, serve, snapshot.
+- Uses (links): install-roots (16), upstream-doors (7), agents (6), chat-turn (5), store (5), realms (4), console (2), vocabulary (2), mcp (1).
+- Used by (links): realms (53), harness-cli (30), prompt-observability (22), agents (13), serve (10), chats (8), chat-tools (6), chat-turn (5), snapshot (2), store (1, up), work (1).
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/external_skill_links.py` |  | 282 | good | move whole | Used skill install, sync, search, review-gate, activity and inspection modules with one job each and no design fault found. | harness-cli |  |

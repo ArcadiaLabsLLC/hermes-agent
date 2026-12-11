@@ -12,6 +12,32 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 
 Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,533; good 22 / 2,855; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: not started; wave 2 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: upstream-doors.
+- Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
+- Uses (links): observability (13, up), store (13, up), agents (10, up), chats (9, up), install-roots (9, up), snapshot (7, up), chat-turn (4, up), providers (3, up), install-and-update (2, up), serve (1, up), upstream-doors (1), work (1, up).
+- Used by (links): agents (146), places (103), harness-cli (101), chats (95), realms (88), serve (86), chat-turn (76), store (63), work (56), snapshot (48), chat-tools (31), install-roots (29), workspaces (23), devices (17), console (15), prompt-observability (15), providers (11), lens (7), messaging (5), discussions (4), mcp (4), observability (3), install-and-update (2), skills (2).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **observability** (L1, 13): `agent_runtime/events.py` 21; `agent_runtime/progress.py` 12, 14, 15, 350; `agent_runtime/status.py` 9
+- to **store** (L1, 13): `agent_runtime/__init__.py` 10; `agent_runtime/continuity.py` 12; `agent_runtime/events.py` 80; `agent_runtime/locks.py` 355; `agent_runtime/resolution.py` 10; `agent_runtime/status.py` 5, 7, 21, 23
+- to **agents** (L2, 10): `agent_runtime/__init__.py` 8; `agent_runtime/continuity.py` 11, 13; `agent_runtime/status.py` 12, 18, 19
+- to **chats** (L2, 9): `agent_runtime/continuity.py` 8, 146, 150; `agent_runtime/progress.py` 392; `agent_runtime/status.py` 10, 17
+- to **install-roots** (L1, 9): `agent_runtime/address.py` 135; `agent_runtime/event_cursor.py` 28; `agent_runtime/event_rotation.py` 56; `agent_runtime/events.py` 15; `agent_runtime/host_tools.py` 40; `agent_runtime/locks.py` 12; `agent_runtime/process_index.py` 92; `agent_runtime/process_notifications.py` 24
+- to **snapshot** (L3, 7): `agent_runtime/events.py` 16; `agent_runtime/status.py` 6, 11, 24
+- to **chat-turn** (L2, 4): `agent_runtime/progress.py` 13, 325
+- to **providers** (L2, 3): `agent_runtime/progress.py` 366; `agent_runtime/status.py` 20
+- to **install-and-update** (L5, 2): `agent_runtime/address.py` 133
+- to **serve** (L4, 1): `agent_runtime/process_index.py` 82
+- to **work** (L2, 1): `agent_runtime/status.py` 145
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/__init__.py` | words | 24 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, lens, store |  |

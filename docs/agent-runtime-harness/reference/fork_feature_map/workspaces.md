@@ -41,6 +41,24 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.workspace.unarchive`: workspaces.add
 - `runtime.workspace.use`: workspaces.add
 
+## Dependencies
+
+Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, observability, store, vocabulary.
+- Waited on by: chats, discussions, harness-cli, phone, prompt-observability, realms, serve, work.
+- Uses (links): vocabulary (23), store (21), install-roots (18), realms (17), work (8), observability (5), places (5), chats (4), prompt-observability (3, up), agents (2), chat-turn (2), devices (2), install-and-update (2, up), serve (2, up).
+- Used by (links): serve (65), work (50), harness-cli (42), realms (39), phone (23), chats (20), install-roots (10, up), chat-turn (8), agents (3), console (3), store (3, up), devices (2), discussions (2), messaging (1), prompt-observability (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **prompt-observability** (L3, 3): `agent_runtime/persona_slots.py` 420, 527; `agent_runtime/workspace_categories.py` 260
+- to **install-and-update** (L5, 2): `agent_runtime/workspace_slots.py` 176
+- to **serve** (L4, 2): `agent_runtime/scope_activation.py` 490
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/git_host_account.py` | slots | 189 | needs rewrite | rewrite | Keeps the connected GitHub account in a module-level _cache set through a global statement, so one process shares per-account state across profiles. | install-roots, work |  |

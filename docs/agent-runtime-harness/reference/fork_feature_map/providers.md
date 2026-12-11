@@ -35,6 +35,24 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.provider.usage`: hermes-connection, hermes-connection.providers
 - `runtime.vision.tag`: no Eternia caller
 
+## Dependencies
+
+Extraction: in progress (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, observability, store, upstream-doors, vocabulary.
+- Waited on by: agents, chat-turn, chats, harness-cli, phone, serve, snapshot, speech.
+- Uses (links): upstream-doors (15), install-and-update (13, up), store (11), vocabulary (11), agents (7), chat-turn (7), install-roots (7), observability (3), chat-tools (2), devices (1), harness-cli (1, up), snapshot (1, up).
+- Used by (links): serve (31), chat-turn (29), harness-cli (27), chats (14), agents (10), phone (6), observability (3, up), speech (3), vocabulary (3, up), snapshot (2), work (2).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **install-and-update** (L5, 13): `agent/provider_access.py` 85; `agent/transports/httpx_client.py` 213; `agent_runtime/local_llama_adapter/provider.py` 69; `agent_runtime/provider_credential_source.py` 109; `agent_runtime/provider_dependencies.py` 53, 54, 73, 81, 112, 153; `agent_runtime/provider_health.py` 7
+- to **harness-cli** (L5, 1): `agent_runtime/provider_account.py` 51
+- to **snapshot** (L3, 1): `agent_runtime/runtime_default_model.py` 125
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent/provider_access.py` | accounts | 112 | needs rewrite | rewrite | The low agent/ port imports upward into agent_runtime to register its own implementation, and reaches upstream private auth names (import-layers baseline). | agents, chat-turn, upstream | agent/ (3), hermes_cli/ (6), tui_gateway/ (1) |

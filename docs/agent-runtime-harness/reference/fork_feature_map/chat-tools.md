@@ -19,6 +19,22 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.persona.toolset.approve`: agent-tool-access, hermes-connection.rpc-clients
 - `runtime.persona.toolset.list`: agent-tool-access, hermes-connection.per-call-reads, hermes-connection.rpc-clients
 
+## Dependencies
+
+Extraction: in progress (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, mcp, observability, store, upstream-doors, vocabulary.
+- Waited on by: agents, chats, discussions, harness-cli, install-and-update, messaging, serve, snapshot.
+- Uses (links): vocabulary (31), agents (21), mcp (18), install-roots (12), chat-turn (10), store (10), console (9), skills (6), work (5), devices (3), chats (2), observability (2), upstream-doors (2), install-and-update (1, up).
+- Used by (links): serve (87), harness-cli (39), agents (31), chats (21), chat-turn (20), devices (19), console (7), lens (7), work (7), messaging (5), discussions (2), install-roots (2, up), providers (2), install-and-update (1), mcp (1), observability (1, up), snapshot (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **install-and-update** (L5, 1): `agent_runtime/approval_surface_policy.py` 47
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/approval_surface_policy.py` | permissions | 96 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and tools/toolset_manifest.py, so they stay). | chats, upstream | approval/ (1) |

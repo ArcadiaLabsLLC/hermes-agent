@@ -8,6 +8,21 @@ The `hermes harness` commands and the serve process's boot: each command parses 
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 13 / 10,022; good 116 / 28,103; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-tools, chat-turn, chats, console, devices, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, phone, places, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces.
+- Waited on by: nothing.
+- Uses (links): chat-turn (219), agents (156), chats (105), install-roots (103), vocabulary (101), devices (93), serve (81), mcp (66), store (53), work (45), workspaces (42), chat-tools (39), snapshot (37), realms (33), install-and-update (30), skills (30), console (28), providers (27), observability (23), places (20), upstream-doors (15), prompt-observability (9), phone (8), lens (4), discussions (3), messaging (3).
+- Used by (links): serve (15, up), agents (5, up), work (3, up), chat-turn (1, up), chats (1, up), providers (1, up).
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `hermes_cli/data/plugin_api_fork.json` |  | 19 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |

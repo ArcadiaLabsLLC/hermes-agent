@@ -89,6 +89,24 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.workspace.chat.share`: hermes-connection.projects, workspace-sharing
 - `runtime.workspace.conversations`: hermes-connection.agents
 
+## Dependencies
+
+Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-tools, chat-turn, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: discussions, harness-cli, messaging, prompt-observability, serve, snapshot.
+- Uses (links): chat-turn (114), agents (108), vocabulary (95), upstream-doors (58), install-roots (35), work (33), chat-tools (21), workspaces (20), observability (17), providers (14), store (14), devices (12), console (9), serve (9, up), skills (8), snapshot (2, up), harness-cli (1, up).
+- Used by (links): harness-cli (105), serve (87), chat-turn (70), agents (41), snapshot (23), work (15), discussions (13), devices (11), vocabulary (9, up), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 9): `agent_runtime/conversations/worker_app_functions.py` 11; `agent_runtime/operator_history.py` 47; `agent_runtime/persona_open_chat.py` 135, 291, 305, 329
+- to **snapshot** (L3, 2): `agent_runtime/persona_chat_history/summary.py` 16; `agent_runtime/persona_chat_history/trace.py` 11
+- to **harness-cli** (L5, 1): `agent_runtime/operator_session_models.py` 352
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/auxiliary_chat.py` | sessions | 86 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, discussions, harness-cli |  |

@@ -12,6 +12,30 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 
 Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 5 / 3,613; good 40 / 6,204; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: upstream-doors, vocabulary.
+- Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, phone, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
+- Uses (links): install-and-update (45, up), vocabulary (29), work (22, up), workspaces (10, up), agents (6, up), serve (6, up), places (4, up), chat-tools (2, up), chats (2, up), upstream-doors (2), observability (1), realms (1, up), store (1).
+- Used by (links): harness-cli (103), realms (65), agents (42), chats (35), work (34), snapshot (28), chat-turn (25), serve (23), workspaces (18), skills (16), store (14), places (13), chat-tools (12), devices (11), vocabulary (9, up), mcp (8), providers (7), messaging (5), console (4), discussions (3), prompt-observability (3), install-and-update (2), phone (2), lens (1), upstream-doors (1, up).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **install-and-update** (L5, 45): `agent_runtime/build_stamp.py` 306; `agent_runtime/bundle_profiles/model_downloads.py` 47; `agent_runtime/machine_identity.py` 24; `agent_runtime/namespace.py` 22; `agent_runtime/namespace_admin.py` 24; `agent_runtime/namespace_seed/instances.py` 36; `agent_runtime/namespace_seed/seed.py` 36; `agent_runtime/store_epoch.py` 449
+- to **work** (L2, 22): `agent_runtime/brain_paths.py` 90, 97, 108, 123; `agent_runtime/brain_remote.py` 120, 176, 223, 246, 247, 287, 341, 342, 381, 416
+- to **workspaces** (L2, 10): `agent_runtime/brain_paths.py` 109; `agent_runtime/brain_remote.py` 340, 379, 380, 434
+- to **agents** (L2, 6): `agent_runtime/namespace_seed/instances.py` 42; `agent_runtime/namespace_seed/shipped.py` 24; `agent_runtime/profile_identity.py` 13, 33, 39
+- to **serve** (L4, 6): `agent_runtime/namespace_admin.py` 70, 76
+- to **places** (L2, 4): `agent_runtime/namespace_seed/instances.py` 40; `agent_runtime/paths.py` 348, 359, 370
+- to **chat-tools** (L2, 2): `agent_runtime/bundle_profiles/manifest.py` 316, 318
+- to **chats** (L2, 2): `agent_runtime/root_anchor.py` 450; `agent_runtime/root_observability.py` 73
+- to **realms** (L2, 1): `agent_runtime/namespace_seed/instances.py` 133
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/boot_code_identity.py` | edition | 92 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | upstream | gateway/ (1), hermes_cli/ (1) |

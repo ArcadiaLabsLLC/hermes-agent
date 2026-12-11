@@ -8,6 +8,21 @@ The fork's additions to how Hermes installs, boots, updates and restarts itself:
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 1,033; good 40 / 4,623; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: in progress (`RT-PKG-THE-FORKS-INSTALL-AND-UPDATE-CODE-LIVES-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: chat-tools, install-roots, vocabulary.
+- Waited on by: harness-cli.
+- Uses (links): install-roots (2), vocabulary (2), chat-tools (1).
+- Used by (links): install-roots (45, up), harness-cli (30), providers (13, up), agents (5, up), store (4, up), devices (3, up), messaging (3, up), snapshot (3, up), vocabulary (2, up), workspaces (2, up), chat-tools (1, up), console (1, up).
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `hermes_cli/_bytecode_sweep.py` |  | 336 | needs rewrite | rewrite | Imports upward into hermes_cli.main and main_web_build (three baselined import-layer offenders) and restates a lock-release body that paths.unlink_quietly already has (duplicate-body baseline). | upstream | hermes_cli/ (1) |

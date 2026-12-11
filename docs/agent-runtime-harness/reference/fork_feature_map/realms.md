@@ -35,6 +35,23 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.realm.unarchive`: workspaces.add
 - `runtime.realm.use`: workspaces.add
 
+## Dependencies
+
+Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, install-roots, lens, observability, places, skills, store, vocabulary, workspaces.
+- Waited on by: harness-cli, serve, snapshot.
+- Uses (links): vocabulary (88), install-roots (65), store (61), skills (53), agents (44), places (41), workspaces (39), lens (19), chat-turn (7), work (7), observability (5), serve (3, up), devices (2), snapshot (2, up), chats (1).
+- Used by (links): serve (56), harness-cli (33), places (23), workspaces (17), lens (16), agents (9), skills (4), snapshot (4), store (4, up), work (4), install-roots (1, up).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 3): `agent_runtime/realm_rekey_triggers.py` 125
+- to **snapshot** (L3, 2): `agent_runtime/realm_rekey_agents.py` 107, 155
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/board_sync.py` | sync | 388 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. | places, snapshot |  |
