@@ -90,7 +90,8 @@ def _runtime_gateway_peers_subscribe(
     has no word for a KIND.
     """
 
-    from agent_runtime.devices import peer_store_root, read_peer_directory, subscribe_peer_directory
+    from agent_runtime.devices import peer_store_root, read_peer_directory
+    from agent_runtime.serve_peer_directory_subscriptions import subscribe_peer_directory
 
     key = None if context is None else context.connection_key
     emit = None if context is None else context.emit

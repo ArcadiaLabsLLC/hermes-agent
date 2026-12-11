@@ -1339,7 +1339,7 @@ def test_the_local_app_leaving_its_connection_number_keeps_the_devices_stream(ga
     ``getattr(connection, "key", None)`` -> the leaver's peer-directory subscription is filed
     under the bare key and outlives it, red (both recorded in the landing commit)."""
 
-    from agent_runtime.devices.serve_gateway_peers_rpc import PEER_DIRECTORY_SUBSCRIPTIONS
+    from agent_runtime.serve_peer_directory_subscriptions import PEER_DIRECTORY_SUBSCRIPTIONS
 
     _replay_connection_keys(monkeypatch, "conn-1", "conn-1", "conn-2")
     credential = pair_device()

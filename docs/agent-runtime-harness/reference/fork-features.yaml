@@ -1162,6 +1162,7 @@ features:
           - agent_runtime/serve_socket/
           - agent_runtime/serve_stream_hub.py
           - agent_runtime/serve_office_subscriptions.py
+          - agent_runtime/serve_peer_directory_subscriptions.py
           - agent_runtime/serve_workspace_subscriptions.py
           - agent_runtime/stream/
           - agent_runtime/stream_resume.py
