@@ -2452,3 +2452,11 @@ sorts:
     why: Sends display titles and sentences for each turn step that Eternia should word; it sends a typed step kind
       and status instead (fork-same-jobs.yaml chat-trace-wording).
     by: same-job sweep (w1127m-hmdedupe1)
+
+  - paths:
+      - hermes_cli/fork_install/base_profile_config.py
+      - hermes_cli/harness_parts/parser/update.py
+      - hermes_cli/harness_parts/update/
+    kind: good
+    why: Harness init uses the profile and config writers. Source update uses Hermes admission, checkout recovery and completion.
+    by: w1211h-hermes-prereqs

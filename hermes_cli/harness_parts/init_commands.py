@@ -6,7 +6,9 @@ verbs write the harness store or the skill roots once, at setup.
 
 from __future__ import annotations
 
+from contextlib import redirect_stdout
 from dataclasses import asdict
+import sys
 
 from agent_runtime.bundled_agents import sync_shipped_agents
 from agent_runtime.vocabulary import emit_json
@@ -15,6 +17,7 @@ from agent_runtime.default_scope import ensure_default_scope
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
 from agent_runtime.skills import sync_harness_skills
+from hermes_cli.fork_install import ensure_base_profile_runtime_config
 from hermes_cli.harness_support import emit_harness_error
 
 __layer__ = "lanes"
@@ -25,6 +28,12 @@ __all__ = [
 
 
 def _cmd_init(args) -> int:
+    try:
+        # Profile provisioning can print progress; stdout carries the init result.
+        with redirect_stdout(sys.stderr):
+            ensure_base_profile_runtime_config()
+    except (OSError, RuntimeError) as exc:
+        return emit_harness_error(exc, args=args, code="base_profile_config_unavailable")
     cfg = load_agent_runtime_config()
     # Every root gets the shipped agents it lacks (a user's own `neko` profile keeps Neko out).
     seed_fresh_install_persona(cfg)

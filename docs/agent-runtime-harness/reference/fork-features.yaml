@@ -1201,7 +1201,8 @@ features:
     name: The harness commands and serve process
     does: >-
       The `hermes harness` commands and the serve process's boot: each command parses its
-      words and calls the runtime, and the serve starts its parts in order.
+      words and calls the runtime, and the serve starts its parts in order. Eternia uses init
+      and checkout update to set up and maintain the agent service.
     layer: L5
     home: hermes_cli/harness_parts/
     door: hermes_cli/harness_parts/__init__.py
@@ -1241,7 +1242,9 @@ features:
       - hermes_cli/plugins_declared_cli.py
       - hermes_cli/plugins_manifest_cli_commands.py
       - hermes_read_only_invocation.py
-    rows: []
+    rows:
+      - RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG
+      - RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN
 
   - id: test-quality
     name: Test-quality settings
