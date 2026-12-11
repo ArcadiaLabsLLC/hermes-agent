@@ -1159,7 +1159,6 @@ features:
     truth: machine
     paths:
       - hermes_cli/fork_install/
-      - hermes_cli/_bytecode_sweep.py
       - hermes_cli/_namespace_bootstrap.py
       - hermes_cli/config_switches.py
       - hermes_cli/main_plugin_cli.py

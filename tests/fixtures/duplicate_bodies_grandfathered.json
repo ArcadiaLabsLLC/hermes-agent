@@ -1,6 +1,5 @@
 {
  "body_groups": [
-  "agent_runtime/paths.py::unlink_quietly == hermes_cli/_bytecode_sweep.py::_release_bytecode_sweep_lock"
  ],
  "name_groups": [
   "_bounded_refs: agent_runtime/child_events.py, agent_runtime/continuity.py",
