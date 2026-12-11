@@ -2,7 +2,7 @@
 
 The serve RPC methods a client uses to list providers, sign in, refresh, read
 usage and sign out. Registered by `agent_runtime/serve_rpc/provider.py`; the
-work is `agent_runtime/provider_account.py` and `agent_runtime/provider_signin.py`.
+work is `agent_runtime/providers/account.py` and `agent_runtime/providers/signin.py`.
 Every method wraps an existing implementation — none adds OAuth or usage logic.
 Frames, error codes and the manifest follow [03 — transport and wire](03-transport-and-wire.md).
 
@@ -17,18 +17,18 @@ moving `RPC_CONTRACT_VERSION`.
 | `runtime.provider.list` | read | `persona_instance_id?` / `persona_id?` | `build_provider_visibility()` (`hermes harness providers --json`) |
 | `runtime.provider.models` | read | `catalog_ids` (list of models.dev provider ids, at most 64) | `agent/models_dev.py::fetch_models_dev()` — the engine's own models.dev cache (memory → disk cache under the home → network), called, not edited |
 | `runtime.provider.usage` | read | `provider`; `persona_instance_id?` / `persona_id?` | `agent.account_usage.fetch_account_usage`; Nous via `get_nous_portal_account_info` + `build_nous_credits_snapshot` |
-| `runtime.provider.signin.begin` | console | `provider`; `flow?`, `profile?` | one sign-in on a thread of the serve: `run_browser_login`, the `hermes_cli/provider_browser_login.py` driver table `hermes harness auth login <provider> --json` also runs |
+| `runtime.provider.signin.begin` | console | `provider`; `flow?`, `profile?` | one sign-in on a thread of the serve: `run_browser_login`, the `agent_runtime/providers/browser_login.py` driver table `hermes harness auth login <provider> --json` also runs |
 | `runtime.provider.signin.poll` | console | `login_id` | the session the driver's NDJSON events feed |
 | `runtime.provider.signin.complete` | console | `login_id`, `code` | hands `code` to the driver's pasted-line reader |
 | `runtime.provider.signin.cancel` | console | `login_id` | stops the driver's thread where it stands |
 | `runtime.provider.refresh` | console | `provider`; `credential?` (index, id or label) | `hermes auth refresh` (`auth_refresh_command`) |
 | `runtime.provider.signout` | console | `provider` | `hermes auth logout` (`auth_logout_command`) |
-| `runtime.provider.key.set` | console | `provider`, `key`; `label?` | `hermes_cli/auth_noninteractive.py::set_key` (what `hermes harness auth set-key --stdin` runs), called, not edited: the key variable through the credential choke point `credential_lifecycle.save_provider_env_credential`, or a manual pool entry for a `custom:` pool; for a phone, which has no process to spawn |
+| `runtime.provider.key.set` | console | `provider`, `key`; `label?` | `agent_runtime/providers/auth_noninteractive.py::set_key` (what `hermes harness auth set-key --stdin` runs), called, not edited: the key variable through the credential choke point `credential_lifecycle.save_provider_env_credential`, or a manual pool entry for a `custom:` pool; for a phone, which has no process to spawn |
 | `runtime.provider.env_token.remove` | console | `provider`, `variable` | upstream's `env:*` removal (`remove_env_value` + pool `remove_index`), once per home whose `.env` sets it |
-| `runtime.provider.configure` | console | `provider`, `auth_mode`; `base_url?` | `agent_runtime/provider_account.py::provider_configure`: writes `model.provider`, `model.auth_mode` (and `model.base_url`) on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_AUTH_MODES` declares, only a declared mode, no secret (a `needs_key` mode is keyed through `auth set-key`); it selects the provider because the mode is read only for the selected one |
-| `runtime.provider.source.set` | console | `provider`, `source` | `agent_runtime/provider_account.py::provider_source_set`: writes `providers.<provider>.credential_source` on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_CREDENTIAL_SOURCES` declares, only a declared source with a credential stored; chooses which STORED credential turns spend (`agent_runtime/provider_credential_source.py`) and selects nothing else (not `model.provider`: that is `configure`) |
-| `runtime.provider.dependency.install` | console | `provider` | `agent_runtime/provider_dependencies.py`: `uv pip install` of the provider's one extra into this runtime's environment; `pm` sync (new generation) only on a resolver conflict |
-| `runtime.provider.pack.activate` | console | `site_packages` (absolute) | `agent_runtime/provider_packs.py`: `site.addsitedir` of an unpacked provider pack this bundle built (its `engine-pack.json` names a pack in `bundle-manifest.json` `packs`, same commit), so the SDK imports without a restart |
+| `runtime.provider.configure` | console | `provider`, `auth_mode`; `base_url?` | `agent_runtime/providers/account.py::provider_configure`: writes `model.provider`, `model.auth_mode` (and `model.base_url`) on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_AUTH_MODES` declares, only a declared mode, no secret (a `needs_key` mode is keyed through `auth set-key`); it selects the provider because the mode is read only for the selected one |
+| `runtime.provider.source.set` | console | `provider`, `source` | `agent_runtime/providers/account.py::provider_source_set`: writes `providers.<provider>.credential_source` on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_CREDENTIAL_SOURCES` declares, only a declared source with a credential stored; chooses which STORED credential turns spend (`agent_runtime/providers/credential_source.py`) and selects nothing else (not `model.provider`: that is `configure`) |
+| `runtime.provider.dependency.install` | console | `provider` | `agent_runtime/providers/dependencies.py`: `uv pip install` of the provider's one extra into this runtime's environment; `pm` sync (new generation) only on a resolver conflict |
+| `runtime.provider.pack.activate` | console | `site_packages` (absolute) | `agent_runtime/providers/packs.py`: `site.addsitedir` of an unpacked provider pack this bundle built (its `engine-pack.json` names a pack in `bundle-manifest.json` `packs`, same commit), so the SDK imports without a restart |
 
 `provider` is lower-cased. Unknown params are ignored.
 
@@ -77,7 +77,7 @@ real login catalog plus `browser_login: bool` and `browser_login_methods:
 provider needs a stored credential (true for anthropic, openai-codex and every keyed remote, OAuth or
 cloud-SDK provider; false for `moa`, `custom`, the managed `llamacpp` runtime and LM Studio, whose
 default endpoint is loopback and whose key is optional). Its one owner is
-`hermes_cli/provider_login_catalog.py::sign_in_required_for`; a client reads it, never derives it
+`agent_runtime/providers/login_catalog.py::sign_in_required_for`; a client reads it, never derives it
 from `flows`/`key_var`. `token_preview` is at most the last four characters.
 An `env:*` credential whose token any profile under the namespace root recorded dead or
 `auth_failed` (401/403; a 429 does not count) reads `health: {state: "dead", reason:
@@ -166,7 +166,7 @@ plan windows read with the stored grant passed explicitly, `[]` when no grant
 is stored or the read failed; the Launcher shows them as "Plan limits — not
 spent while the API key is chosen". `plan_windows` is absent otherwise. The
 argv `hermes harness usage --json` lanes carry the same two keys
-(`agent_runtime/provider_usage_source.py` serves both doors).
+(`agent_runtime/providers/usage_source.py` serves both doors).
 
 **signin.\*** — one session view:
 
@@ -201,7 +201,7 @@ logged by the serve with its `login_id` — never the code or the driver's text.
 
 **Sign-in runs inside the serve** (RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES):
 every profile's `signin.begin` starts the driver on a thread of the serve
-(`agent_runtime/provider_signin.py::_ThreadChild`), never a second Hermes, so no import wait
+(`agent_runtime/providers/signin.py::_ThreadChild`), never a second Hermes, so no import wait
 precedes the link and the credential lands through the serve's own config. A `cancel` (or the
 15-minute expiry) raises `SignInCancelled` — a `KeyboardInterrupt`, how upstream's drivers are
 stopped at a terminal — in that thread: the driver's own handlers and `finally` blocks run, so
@@ -293,7 +293,7 @@ driver runs under the serve's `HERMES_HOME`. The other methods act on the serve'
 and `usage` given an agent (`persona_instance_id`, or `persona_id`) answer under
 that agent's profile: the read runs inside the same `resolve_persona_profile` +
 `persona_profile_context` binding a turn of that agent runs in
-(`agent_runtime/provider_agent_scope.py`), so it sees the accounts that turn
+(`agent_runtime/providers/agent_scope.py`), so it sees the accounts that turn
 spends, and the result gains `agent: {persona_id, persona_instance_id, profile}`
 (`profile` is the bound Hermes profile, or the serve's own for an agent that
 binds none). Without either id the result is unchanged and has no `agent` key.
@@ -306,7 +306,7 @@ Tier `console`. Params: `provider`, `model` (required), `requested_by`
 instance override resolves. The pick is validated by upstream `switch_model`
 (`is_global=True`, the `/model … --global` pipeline), shaped by
 `apply_model_selection` and written by `save_config`; nothing is re-derived.
-Owner: `agent_runtime/runtime_default_model.py`.
+Owner: `agent_runtime/providers/default_model.py`.
 
 Result: `{contract: 1, ok, changed, profile, provider, model, api_mode,
 previous: {provider, model}, warning}`. A pick equal to the stored pair answers
@@ -337,7 +337,7 @@ when none is set or the stored id is not a safe label; `*_source` is
 or `unset`. A failed config read is `handler_failed` with `error_class` only.
 A client detects the method by its name in the serve manifest (`methods`,
 tier `read` under `tiers`) that rides `ready` / `hello_ok` / `version`.
-Owner: `agent_runtime/runtime_default_model.py::read_runtime_default_model`.
+Owner: `agent_runtime/providers/default_model.py::read_runtime_default_model`.
 
 ## `runtime.profile.identity.get` — read the serve and terminal profiles
 
