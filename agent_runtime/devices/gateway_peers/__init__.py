@@ -9,7 +9,7 @@ runtime, on another machine, that an operator approved on BOTH sides.
 and ``pairing.json``. One row per peer::
 
     {peer_install_id, display_name, endpoints, cert_fingerprint,
-     secret_verifier, approved_at, last_seen, revoked, revoked_at, expires_at}
+     secret_verifier, approved_at, revoked, revoked_at, expires_at, machine_id}
 
 Two kinds of field in one row: TRUST, and CACHE (R-IP14)
 ---------------------------------------------------------
@@ -28,8 +28,9 @@ because the file's own name covers only half of it:
   manual ceremony keeps minting; a thirty-day stamp is what an ``introduce``
   mints, and BOTH ends of the edge hold the same one because it rides
   ``hello_ok.peered.expires_at`` rather than being recomputed on the far side.
-* **Cache** — ``display_name``, ``endpoints``, ``cert_fingerprint``,
-  ``last_seen``. What the far install TOLD us, at pairing or on a hello. The
+* **Cache** — ``display_name``, ``endpoints``, ``cert_fingerprint``
+  (and ``last_seen``, in ``peers_cache.json``). What the far install TOLD us,
+  at pairing or on a hello. The
   install itself is the authority for its own name, addresses and certificate;
   these are copies, and a copy that has gone stale is a stale copy rather than
   a wrong answer — provided every reader knows which kind it is holding.
@@ -38,13 +39,6 @@ The two sets are declared as :data:`PEER_ROW_TRUST_FIELDS` and
 :data:`PEER_ROW_CACHE_FIELDS` beside :func:`peer_row`, and a test asserts they
 partition its keys exactly — so a new field cannot be added without being
 classified. That is the whole mechanism: a label nothing checks is a comment.
-
-The honest residue, stated rather than fixed here: ``last_seen`` is a cache
-fact the NETWORK writes into a trust file on every verified hello
-(:func:`note_peer_seen`). S2c moves it and the other cache fields to a sidecar
-(``peers_cache.json``, R-IP12a), at which point this file is trust only. Until
-then the write stays exactly where it is — the frozensets are what will let
-that move be mechanical rather than archaeological.
 
 R5, and why the ceremony has two operators in it
 -------------------------------------------------

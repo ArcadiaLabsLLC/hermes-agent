@@ -127,7 +127,6 @@ def test_a_redeem_writes_the_row_and_hands_the_secret_back_exactly_once(tmp_path
     assert record.endpoints == ({"host": "10.0.0.9", "port": 8765},)
     assert record.cert_fingerprint == "ab" * 32
     assert record.revoked is False
-    assert record.last_seen is None
     assert record.approved_at
 
 
@@ -571,7 +570,6 @@ def test_note_peer_seen_stamps_the_cache_and_never_raises(tmp_path):
     assert cached.last_hello_at == cached.last_seen
     assert cached.reachability == REACHABILITY_REACHABLE
     assert cached.unreachable_since is None
-    assert lookup_peer(tmp_path, PEER_B).last_seen is None
     assert peer_store_path(tmp_path).read_bytes() == before
 
     # Bookkeeping must never be the thing that fails an authentication. An id
@@ -1029,17 +1027,16 @@ def test_the_trust_file_no_longer_carries_last_seen(tmp_path):
     )
 
 
-def test_a_legacy_row_that_still_carries_last_seen_decodes_and_is_shown(tmp_path):
-    """Deleting a fact an operator can already see is a worse migration than
-    reading one nothing writes. A pre-S2c row keeps rendering its stamp; new
-    rows answer ``None`` there and the live value is the cache's."""
+def test_a_row_written_before_s2_is_not_read_and_that_pairing_re_pairs(tmp_path):
+    """No legacy (owner 2026-12-11): a row without ``expires_at`` is not a peer here."""
 
     _pair(tmp_path)
     raw = json.loads(peer_store_path(tmp_path).read_bytes().decode())
-    raw["peers"][PEER_B]["last_seen"] = "2026-01-01T00:00:00+00:00"
+    del raw["peers"][PEER_B]["expires_at"]
     peer_store_path(tmp_path).write_bytes(json.dumps(raw).encode("utf-8"))
 
-    assert lookup_peer(tmp_path, PEER_B).last_seen == "2026-01-01T00:00:00+00:00"
+    assert lookup_peer(tmp_path, PEER_B) is None
+    assert [record.peer_install_id for record in list_peers(tmp_path)] == []
 
 
 def test_no_cache_writer_can_change_a_trust_field(tmp_path):
