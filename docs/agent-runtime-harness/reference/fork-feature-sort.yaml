@@ -662,9 +662,10 @@ sorts:
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/process_stamp.py
-    kind: needs rewrite
-    why: "Keeps a module-level cached stamp and a prefetch thread as process globals (listed in the process-globals census with the reason still owed), and mixes git probing with the stamp model in 568 lines."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/install_roots/checkout_probe.py
+    kind: good
+    why: "Rebuilt: process_stamp is the stamp model and its one owned per-process memo (no module globals), checkout_probe reads the checkout (root, HEAD, dirty status, code tree, baked sha)."
+    by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/boot_code_identity.py
       - agent_runtime/install_roots/brain_paths.py

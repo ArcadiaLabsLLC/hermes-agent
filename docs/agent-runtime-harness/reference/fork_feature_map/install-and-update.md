@@ -15,7 +15,7 @@ Extraction: held: row closed, 6 files outside its home (`RT-PKG-THE-FORKS-INSTAL
 - Waits on: chat-tools, install-roots, vocabulary.
 - Waited on by: devices, harness-cli.
 - Uses (links): install-roots (3), vocabulary (2), chat-tools (1).
-- Used by (links): install-roots (45, up), harness-cli (30), providers (13, up), agents (5, up), store (4, up), messaging (3, up), snapshot (3, up), devices (2, up), vocabulary (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
+- Used by (links): install-roots (44, up), harness-cli (30), providers (13, up), agents (5, up), store (4, up), messaging (3, up), snapshot (3, up), devices (2, up), vocabulary (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
 
 ### Upward edges it owns
 
@@ -26,7 +26,7 @@ None.
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `hermes_cli/_namespace_bootstrap.py` |  | 697 | needs rewrite | rewrite | A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache. | agents, devices, harness-cli, install-roots, messaging, providers, store, upstream, vocabulary, workspaces | hermes_cli/ (1) |
-| `hermes_cli/config_switches.py` |  | 163 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. | install-roots, providers, serve, snapshot, store, upstream | gateway/ (1), hermes_cli/ (1), terminal_backends/ (1), tools/ (1), tui_gateway/ (2) |
+| `hermes_cli/config_switches.py` |  | 163 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. | install-roots, other, providers, serve, snapshot, store, upstream | gateway/ (1), hermes_cli/ (1), terminal_backends/ (1), tools/ (1), tui_gateway/ (2) |
 | `hermes_cli/fork_install/__init__.py` |  | 142 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour. | agents, chat-tools, console, harness-cli, mcp, providers, snapshot, upstream | hermes_bootstrap.py (1), hermes_cli/ (15), pm/ (6) |
 | `hermes_cli/fork_install/boot_clock.py` |  | 170 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/borrowed_home.py` |  | 91 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. | upstream | pm/ (1) |
