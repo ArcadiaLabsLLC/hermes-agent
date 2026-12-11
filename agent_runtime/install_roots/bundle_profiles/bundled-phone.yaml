@@ -1,0 +1,707 @@
+# Bundled phone profile — the real Hermes wheel, embedded in the Eternia app on iOS and Android.
+#
+# Source: the "Bundled phone" column of the launcher's profile matrix
+# (`EterniaLauncher/docs/embedded_hermes/subsystems/PROFILE_MATRIX_2026-09-28.md`) and architecture
+# §4/§6 (`EterniaLauncher/docs/embedded_hermes/planned/ARCHITECTURE_2026-09-28.md`).
+# Standing rules: enable, never reimplement; bundle only what is needed; one Python
+# implementation — no vendored copies.
+#
+# On phones a feature is ABSENT, not switched off: its modules are not packaged, and the profile
+# gate (scripts/bundle_profile_gate.py) refuses the build when the import closure of what IS
+# packaged still reaches a provider SDK, a compiled (Rust/C) distribution, pty, psutil, a browser
+# tool or a subprocess call. Every switch below is an EXISTING Hermes switch, exactly as for the
+# desktop profile (see bundled-desktop.yaml's header for the mapping).
+schema_version: 1
+profile: bundled-phone
+
+# Credentials and chat history are not a config switch: the embedded entry
+# (hermes_cli/harness_parts/serve/in_memory.py, EmbeddedServe.start) refuses to serve until
+# the host has bound its secure store for credentials and has protected the history folder
+# (agent_runtime/host_store/binding.py: protect_history_dir; owner ruling 2026-09-30).
+
+toolsets:
+  disabled:
+    # Shell family — not packaged (matrix: "—").
+    - terminal          # terminal + process_manage: no shell, no background processes
+    - code_execution    # execute_code
+    # `file` is ON: upstream's file tools are not packaged (below), and the fork's process-free ones
+    # take their names over the phone's project folders (agent_runtime/phone_file_tools.py, Eternia
+    # MC-PHONE-FILES-A-PHONE-AGENT-READS-AND-WRITES-ITS-PROJECT-FILES).
+    - browser
+    - browser-cdp
+    - browser-use
+    - computer_use
+    # Cron: no background ticker on phones.
+    - cronjob
+    # Desktop app panes: a phone is not the desktop app.
+    - desktop_ui
+    # Messaging platform tools — not packaged.
+    - discord
+    - discord_admin
+    # feishu_doc / feishu_drive left the tree in v0.23.6 (plugin-catalog/feishu.yaml): nothing to disable.
+    # Upstream's kanban board and goal gates (git-backed workspaces; not the fork's Mission Board).
+    - kanban
+
+config:
+  delegation.worktree_isolation: false
+  terminal.backend: local
+  wake_word.enabled: false
+  updates.check: false
+  security.allow_lazy_installs: false
+  # Local LLM engine supervision: phones use the OS model (host provider, Stage 4).
+  local_runtime.enabled: false
+  mcp.stdio_servers: false
+  # The MCP client runtime (discovery, sessions, transports, OAuth, the server loop): a phone
+  # connects to no MCP server. The per-turn tool snapshot (agent.tool_snapshot) stays on.
+  mcp.client: false
+  tts.piper.download_voices: false
+  # The Launcher is the one model downloader: the dashboard's model download routes refuse and the
+  # serve loop sets HF_HUB_OFFLINE (agent_runtime/install_roots/bundle_profiles/model_downloads.py).
+  local_models.downloads: false
+  terminal.external_backends: false
+  gateway.platform_adapters: false
+  updates.checkout_bound: false
+  voice.mode_enabled: false
+  auth.adopt_external_logins: false
+  providers.qwen-oauth.enabled: false
+  telemetry.shared_metrics.enabled: false
+  # Stage 2 steps 6-7: no provider SDK (raw-HTTP client, agent_runtime/providers/sdk_free/client.py). The
+  # conversation worker and provider sign-in run in process on every profile
+  # (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT, RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES);
+  # the snapshot build is a separate process off the phone only.
+  agent.provider_sdks: false
+  snapshot.subprocess_worker: false
+  # The in-process gateway reads its wire contracts from the catalog generated from the pydantic
+  # models (agent_runtime/gateway/contract_seam.py), never from pydantic itself.
+  tui_gateway.pydantic_contracts: false
+  # Upstream's connectors switch: the gateway/portal connectors (and their pydantic wire models)
+  # are not packaged, so the connectors tool is out of the schema and its RPCs answer "unavailable".
+  tools.connectors.enabled: false
+  # The system prompt's environment probe spawns python/pip/git (agent/environment_probe.py); a phone
+  # starts no process and has none of them.
+  agent.environment_probe: false
+  # The native gateway's session branch / repo-root probe (tui_gateway/git_probe.py) spawns git.
+  sessions.git_probe: false
+  # agent.log records each turn's opening words at INFO (agent/turn_context.py); a phone keeps no
+  # plaintext chat on disk, so its file log starts at WARNING.
+  logging.level: WARNING
+  # Realm sync runs the pure-Python git (dulwich): no git program on a phone (plan
+  # phone-realm-sync-dulwich-2026-11-16; agent_runtime/realm_sync/git.py::sync_git_backend).
+  realm_sync.git_backend: dulwich
+
+environment:
+  HF_HUB_OFFLINE: "1"
+
+refused_routes:
+  feature: model_downloads
+  paths:
+    - /api/local-models/catalog
+    - /api/local-models/download
+    - /api/local-models/download/pause
+    - /api/local-models/download/resume
+    - /api/local-models/quickstart
+    - /api/local-models/search
+    - /api/local-models/search/files
+    - /api/local-models/download-browsed
+
+unswitched: []
+
+packaging:
+  # CPython 3.14's mobile platforms; markers are evaluated for each.
+  targets:
+    - android_arm64
+    - ios_arm64
+  roots:
+    - hermes_cli.harness_parts.serve.in_memory   # the embedded entry: the serve loop over the in-memory pipe
+    - agent_runtime.serve_rpc                     # the runtime.* method lane
+    - run_agent                                   # the core agent loop (upstream's own)
+    - model_tools
+  # No provider extras: phones call providers over raw HTTP (architecture §6), never an SDK.
+  # realm-sync-pure: dulwich, the pure-Python git realm sync runs on a phone (realm_sync.git_backend above).
+  extras: [realm-sync-pure]
+  # Shipped as their pure-Python (none-any) wheel on BOTH phones, even where a compiled one exists
+  # (dulwich has Android wheels, none for iOS): the pool keeps only that wheel's hash and the gate
+  # refuses the compiled one (owner RULED 2026-11-16, "okay yea both as reccomended").
+  # charset-normalizer (requests' charset detection): its phone wheels are mypyc-compiled and the pool
+  # installed them unseen while the gate read the lock's pure wheel (RT-PHONE-REALM-SYNC-PURE-WHEEL-IN-BUNDLE
+  # made the gate judge the installed wheel); its pure wheel is the same code uncompiled, and
+  # architecture §6 admits Pillow alone.
+  pure_wheels: [dulwich, charset-normalizer]
+  # The pool installs only the closure's distributions, not the whole export: several base dependencies
+  # have no phone wheel (docs/agent-runtime-harness/planned/bundled-phone-pool-2026-10-22.md).
+  pool: closure
+  # Compiled distributions the gate admits (architecture §6: small, ships for both platforms,
+  # no pure alternative). CPython's own ssl / sqlite3 are the interpreter, not distributions.
+  admitted_native:
+    pillow: "image sheets and image prep; the one compiled library architecture §6 admits"
+    # Android only: Flet's Pillow links these and they ship as its companions (phone_wheels.lock.json,
+    # owner RULED 2026-11-17, RT-PHONE-PILLOW-ANDROID); agent_runtime/phone_native_libs.py loads them.
+    flet-libjpeg: "Pillow's JPEG codec on Android (libjpeg-turbo)"
+    flet-libtiff: "Pillow's TIFF codec on Android (libtiff)"
+    flet-libfreetype: "Pillow's font rendering on Android (FreeType)"
+    flet-libwebp: "Pillow's WebP codec on Android (libwebp, libsharpyuv)"
+    # Android only today (iOS: RT-PHONE-REGEX-SEARCH-SHIPS-ON-IPHONE, else the `regex` package, else the
+    # refusal in words): built here by scripts/native/build_project_files_match.py, committed under
+    # crates/project_files_match/dist/ and pinned in phone_wheels.lock.json (owner RULED 2026-11-21: "yea
+    # commit them to the hermes fork which is public"); agent_runtime/project_files/native_match.py loads it.
+    eternia-project-files-match: "ripgrep's matcher for regex search_files (owner RULED 2026-11-21 on RT-PHONE-FILE-TOOLS-TAKE-THE-SAME-ARGUMENTS-AS-ON-DESKTOP-WITH-RIPGREPS-ENGINE-IN-PROCESS: ripgrep's engine through FFI first, the regex package as the fallback; architecture §6 as amended for it)"
+    # The phone listener's certificate only (agent_runtime/devices/gateway_tls.py: the mint and the PEM read), so a
+    # computer of yours can open the call to this phone (hermes row
+    # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT). Flet's prebuilt wheels,
+    # pinned in phone_wheels.lock.json: PyPI has none for a phone. 48.0.0 is under the desktop's 50.0.0 floor and ships
+    # here by the one phone-only exception (scripts/bundles/phone_wheels.py PHONE_ONLY_VERSION_EXCEPTIONS; owner RULED
+    # 2026-11-24: "for now use 48 but before release we need to update it file it as a deffered release row";
+    # release row RT-FU-BEFORE-RELEASE-PHONES-SHIP-A-CRYPTOGRAPHY-AT-OR-ABOVE-THE-SECURITY-FLOOR). The local secrets
+    # vault (agent.vault_store, owner D3 2026-09-30) and the external password managers stay unpackaged.
+    cryptography: "the phone listener's self-signed TLS certificate (agent_runtime/devices/gateway_tls.py), owner RULED 2026-11-24 (48.0.0 on phones only)"
+    # Only its compiled `_cffi_backend` loads on a phone: cryptography's `_rust` init (cffi-generated C) imports it;
+    # cffi's Python half is left out below (excluded_data) and pycparser is a placeholder (placeholder_distributions).
+    cffi: "cryptography's C bindings: `_cffi_backend`, which cryptography's `_rust` imports when it loads"
+  # Files the Android image-library wheels carry that nothing loads at run time.
+  excluded_data:
+    site-packages/opt/include: "C headers of the flet-lib* wheels: for compiling against them, never loaded"
+    site-packages/opt/lib/*.a: "static archives of the flet-lib* wheels (14.8 MB in flet-libjpeg): for linking, never loaded"
+    site-packages/opt/lib/libturbojpeg.so: "libjpeg-turbo's TurboJPEG API: Pillow links libjpeg.so only"
+    app/locales/*.tui.yaml: "the TUI surface's catalogs (agent/i18n_layers.py SURFACES): served only over i18n.catalog to the Ink TUI, which a phone does not run; Eternia reads no catalog"
+    app/speech/synthesis/neutts_samples: "NeuTTS's reference voice: speech/synthesis/local.py hands it to a neutts_synth.py child process, which a phone cannot start, and neutts is not packaged"
+    app/speech/wake_word/wakewords: "hey_hermes.tflite: speech.wake_word.listener reads it, and the phone switches that module off (switched_off_modules)"
+    site-packages/cffi: "cffi's Python half (cdef, compile, the out-of-line builder): build-time only; cryptography's `_rust` loads `_cffi_backend` alone (seen 2026-11-26: after the real mint and PEM read in agent_runtime/devices/gateway_tls.py, sys.modules holds `_cffi_backend` and no `cffi` or `pycparser`; nothing shipped imports cffi)"
+  # Requirements of a shipped distribution that nothing on a phone imports: the closure does not follow them
+  # and the pool does not install them.
+  placeholder_distributions:
+    pycparser: "cffi's C parser, imported only by cffi's Python half (cffi.cparser), which the phone leaves out (excluded_data site-packages/cffi)"
+  # Base dependencies the phone omits. Refused by the closure script unless every import site
+  # in the kept modules is guarded (try/suppress ImportError).
+  omitted_distributions:
+    - distribution: pydantic
+      imports: [pydantic]
+      degrades: the in-process gateway validates its wire against the generated contract catalog (agent_runtime/gateway/contract_seam.py, tui_gateway.pydantic_contracts false); the connectors RPCs and MCP OAuth are not packaged
+    - distribution: aiohttp
+      imports: [aiohttp]
+      degrades: nothing a phone serves — upstream v0.23.6 made it a base dependency, but only the messaging adapters, the API server and the webhook listener use it (gateway.platforms.api_server_authority_runs, gateway.platforms.webhook_ingress and gateway.wake are switched off below; the outbound senders' and the turn's imports are ImportError-guarded); a phone runs none of them and its HTTP is httpx
+    - distribution: pydantic-core
+      imports: [pydantic_core]
+      degrades: nothing beyond pydantic's row — only pydantic imports it
+    - distribution: openai
+      imports: [openai]
+      # The embedded entry registers this module's `openai` (the SDK-free classes under the SDK's
+      # names), so upstream's unguarded import sites resolve; the closure proves each at run time.
+      stand_in: agent_runtime.provider_sdk_shim
+      degrades: nothing on the provider wires — agent.provider_sdks false builds the SDK-free clients (agent_runtime/providers/sdk_free/client.py, httpx_responses.py, httpx_anthropic.py); OpenAI cloud STT (openai package check) and OpenAI streaming TTS are unavailable (the shim's client has no audio surface); mem0 OSS uses the SDK-free client
+    - distribution: pillow-heif
+      imports: [pillow_heif]
+      degrades: nothing — the phone host transcodes HEIC/AVIF photos to JPEG before handing them to Hermes (owner D2 2026-09-30); agent.image_routing's HEIF opener registration is ImportError-guarded
+    - distribution: fastapi
+      imports: [fastapi]
+      degrades: a history row holding a native-vision image attachment shows its stored text, not the `@image:` refs (tui_gateway/session_history.py::_user_image_display_text verifies the file through the web server's helpers; its import is ImportError-guarded, RT-PHONE-HISTORY-IMAGE-IMPORT); the web dashboard and its routers are not packaged
+    - distribution: psutil
+      imports: [psutil]
+      # The embedded entry registers this module's `psutil` (an empty process table under psutil's
+      # names), so upstream's unguarded function-local imports in process_identity.py and
+      # hermes_constants_scratch.py resolve with upstream's bytes (FH-FOOTPRINT-PHONE-PSUTIL-STUB).
+      stand_in: agent_runtime.psutil_stand_in
+      degrades: nothing a phone has — it starts no sibling process; pid liveness falls back to the stdlib (hermes_cli/_subprocess_compat.py::pid_exists_stdlib), a process read raises NoSuchProcess, the scratch reap finds nothing; the fork's own sites stay ImportError-guarded (discussions/native.py, conversations/native_peer.py)
+    - distribution: rich
+      imports: [rich]
+      # The embedded entry registers this module's `rich` and `prompt_toolkit` (each name upstream
+      # imports, none drawable: a call raises an ImportError), so the CLI renderers' and plugin
+      # commands' unguarded sites resolve; the closure proves each at run time. pygments and
+      # markdown-it-py leave with them (only rich and prompt_toolkit require them).
+      stand_in: agent_runtime.terminal_ui_stand_in
+      degrades: nothing a phone has — the CLI's rich renderers, banner, journey view and plugin command tables draw a terminal, and Eternia draws every phone surface
+    - distribution: prompt-toolkit
+      imports: [prompt_toolkit]
+      stand_in: agent_runtime.terminal_ui_stand_in
+      degrades: nothing a phone has — no prompt_toolkit application ever owns a terminal (get_app_or_none() is None, so the guarded TUI reads take their no-TUI path); the CLI's modern layout, subagent monitor and slash-command completer are terminal-only
+  # The forced set (switched-off code kept code imports unguarded) ships under `phone_forced/`
+  # beside `app/`, never under the scanned `tools/` / `plugins/`: upstream's directory scans
+  # (tools/registry.py discover_builtin_tools, the plugin loader) would import it. The embedded
+  # entry mounts it on `tools.__path__` / `plugins.__path__` (agent_runtime/install_roots/bundle_profiles/
+  # forced_tree.py; owner ruling 2026-09-30, option (1)).
+  forced_sibling_tree: true
+  # Switched-off modules a forced module imports lazily and unguarded on a path a phone runs, so each
+  # ships with the forced set (scripts/bundles/plan.py::forced_modules). The gate counts every lazy
+  # edge into an unshipped module left unjudged (scripts/bundle_profile_gate.py::lazy_into_unshipped).
+  forced_modules:
+    hermes_cli.local_runtime.recovery: "a chat whose model is a bare custom endpoint (no custom_providers entry) asks hermes_cli/runtime_provider_custom.py::_endpoint_identity, which asks hermes_cli/local_runtime/endpoint.py::_state_endpoint, which imports this; on a phone it finds no local-runtime state file under the profile's home and answers None (psutil answers through agent_runtime.psutil_stand_in, which reports no process); seen refusing every turn on the emulator (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS)"
+    hermes_cli.model_assignment: "a profile the phone creates in-process (the profile.create RPC and profile import reach hermes_cli.profile_provision, which ships forced) assigns its model through this, lazily (hermes_cli/profile_provision.py); upstream v0.23.6 moved the create there, and only the switched-off receipt read needs pydantic"
+  # First-party modules ship without their `#` comments, every line kept where it was (tracebacks
+  # still point at the source tree's lines; docstrings stay): about 3.3 MiB of the compressed
+  # download (RT-PHONE-ENGINE-BUNDLE-FITS-THE-DOWNLOAD-LIMIT; scripts/bundles/strip_comments.py).
+  strip_comments: true
+  # ... and every function and method docstring emptied to "", line for line: about 2.6 MiB of the compressed download.
+  # Audited 2026-11-19: no first-party code reads a function's __doc__ for its content
+  # (scripts/bundles/strip_comments.py::strip_function_docstrings).
+  strip_function_docstrings: true
+  # ... and every module docstring emptied to "" and class docstring to "." (a falsy one makes
+  # @dataclass build a signature docstring at import), line for line. Audited 2026-11-19: the
+  # module reads are argparse --help descriptions, which take ""; the class reader, pydantic's
+  # schema, is not shipped (omitted_distributions); nothing shipped reads either for its content.
+  strip_class_and_module_docstrings: true
+  # Skills ship only when their frontmatter `platforms:` names a phone OS — the existing
+  # per-skill OS switch (agent/skill_utils.py::skill_matches_platform), so the same marker also
+  # hides an unmarked skill from a phone's skill index at run time.
+  skill_platforms:
+    - android
+    - ios
+  # The phone's chat-path skills (owner 2026-10-22, RT-PHONE-SKILLS-NONE-MARKED): text-in /
+  # text-out guidance that needs no shell, file tool or cron. Every tracked skill is upstream's and
+  # names desktop OSes only, so these ship with their bundled SKILL.md's `platforms:` extended by
+  # the list above (scripts/bundles/bundle_files.py::mark_skill_platforms) — the tracked files and
+  # upstream's run-time switch stay untouched. Names are frontmatter `name:`.
+  skill_names:
+    - humanizer
+    - songwriting-and-ai-music
+    - email-inbox-triage
+    - document-to-action-items
+    - meeting-action-items
+    - weekly-review-planning
+  resources:
+    - skills
+    - locales
+    # The harness skills a realm pull installs (agent_runtime.skill_install reads them from
+    # app/docs/..., beside agent_runtime/); without them Pull realm fails handler_failed.
+    - docs/agent-runtime-harness/harness-skills
+  plugins:
+    - model-providers
+    - memory
+    - context_engine
+    - web
+    - image_gen
+    - video_gen
+  switched_off_modules:
+    # The desktop serve's daemon shell: pid registry (psutil), sidecars, git stamp, socket lane.
+    # The socket lane's loopback families only. ``agent_runtime.serve_socket.server`` ships: the phone
+    # listens for the call while its Eternia is in front and signed in, admitting only a computer holding
+    # a grant this phone minted (agent_runtime/devices/pair_call/listener.py; the no-listener premise cited as D3
+    # is superseded by the owner's 2026-11-23 ruling, hermes row
+    # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
+    - hermes_cli.harness_parts.serve.daemon_shell
+    - agent_runtime.serve_registry
+    - agent_runtime.serve_socket.owner_lock
+    - agent_runtime.serve_socket.target
+    - agent_runtime.serve_socket.cli_route
+    - agent_runtime.parent_watch
+    # Launcher supervision (beats, the relaunch, the game watch): the phone has no desktop launcher
+    # to watch, and its watchdog imports parent_watch at module level (FH-PHONE-GATE-SPAWN-PROBE-CRASH).
+    - agent_runtime.launcher_supervision
+    # Shell family.
+    - tools.terminal_tool
+    - terminal_backends.backends
+    - terminal_backends.lifecycle
+    - terminal_backends.process_registry
+    - tools.close_terminal_tool     # desktop_ui toolset: closes a background process's tab
+    - agent.subagents.spawn           # imports the terminal tool; a placeholder answers the loop's cap
+    # The delegate_task tool's registration half (upstream v0.23.6 split tools.delegate_tool into it and
+    # agent.subagents.spawn): it imports spawn at module level, and the old tools.delegate_tool was off whole.
+    - tools.delegate_task_tool
+    - tools.code_execution_tool
+    - tools.file_tools
+    - tools.browser_tool
+    - browser.lightpanda
+    - browser.supervisor
+    - browser.supervisor_dialogs
+    - browser.supervisor_frames
+    - tools.browser_tool_install
+    # The bot desktop's browser profile (tools.bot_desktop.browser before v0.23.6, off with tools.bot_desktop):
+    # it imports bots.desktop at module level; browser.session reaches it only lazily.
+    - browser.desktop_profile
+    - plugins.browser
+    - tools.browser_cdp_tool
+    - tools.browser_dialog_tool
+    - tools.browser_use_cli
+    - tools.browser_vault_tool
+    - tools.computer_use_tool
+    - tools.computer_use
+    # The execution backends (tools.environments and the terminal tool's backends, lifecycle and process
+    # registry before v0.23.6), named one by one: the package also holds the modules the phone kept under
+    # tools.* before the move — the terminal scope (tools.terminal_scope: per-run workdir grounding), the
+    # file tools' workspace paths (tools.file_tools_paths), credential files, env passthrough and sudo
+    # (tools.terminal_tool_sudo) with the config and path helpers they import. The package's __init__
+    # imports the base environment, which a placeholder answers (agent_runtime/chat_tools/loop_tool_lifecycles.py).
+    - terminal_backends.conformance
+    - terminal_backends.daytona
+    - terminal_backends.docker
+    - terminal_backends.docker_egress
+    - terminal_backends.docker_ownership
+    - terminal_backends.environment
+    - terminal_backends.environment_output
+    - terminal_backends.environment_processes
+    - terminal_backends.environment_session_env
+    - terminal_backends.environment_wait
+    - terminal_backends.fd_wait
+    - terminal_backends.file_sync
+    - agent_runtime.chat_tools.foreground_watch
+    - terminal_backends.hosted_scope
+    - terminal_backends.local
+    - terminal_backends.local_env_policy
+    - terminal_backends.local_pythonpath
+    - terminal_backends.local_secret_handoff
+    - terminal_backends.macos_open
+    - terminal_backends.managed_modal
+    - terminal_backends.modal
+    - terminal_backends.process_registry_checkpoint
+    - terminal_backends.process_registry_env_log
+    - terminal_backends.process_registry_env_scope
+    - terminal_backends.process_registry_output_log
+    - terminal_backends.process_registry_ownership
+    - terminal_backends.process_registry_results
+    - terminal_backends.process_registry_termination
+    - terminal_backends.process_registry_wait
+    - terminal_backends.process_registry_wsl
+    - terminal_backends.pty_query_responder
+    - terminal_backends.remote_common
+    - terminal_backends.ssh
+    - terminal_backends.streams
+    - terminal_backends.sudo_password_note
+    - terminal_backends.teardown_scope
+    - terminal_backends.vercel_sandbox
+    - agent.subagents.worktree
+    # The MCP client runtime (mcp.client false): no server is discovered, connected or run. Kept:
+    # agent.tool_snapshot (the per-turn tool snapshot) and the common / schema / config helpers
+    # that carry the switches and the tool-name prefix.
+    - tools.mcp.client
+    - tools.mcp.content
+    - tools.mcp.discovery
+    - tools.mcp.errors
+    - tools.mcp.handlers
+    - tools.mcp.health
+    - tools.mcp.lifecycle
+    - tools.mcp.loop
+    - tools.mcp.registration
+    - tools.mcp.sampling
+    - tools.mcp.scope
+    - tools.mcp.server_run
+    - tools.mcp.transport
+    # Cron.
+    - tools.cronjob_tools
+    - cron.job_args
+    - cron.prompt_scan
+    - agent.monitoring.cron_health
+    - cron
+    # Local LLM and the speech service (OS speech and the OS model on phones).
+    - hermes_cli.local_runtime
+    - agent_runtime.work
+    - agent_runtime.batch
+    - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
+    - agent_runtime.providers.local_llama
+    - agent_runtime.speech_service
+    - speech.synthesis.local
+    - speech.transcription.local
+    - speech.transcription.transcriber     # the STT tool: phones transcribe with the OS
+    - speech.transcription.command
+    # Hermes's own mic/speaker features.
+    - speech.voice.mode
+    - speech.voice.live
+    - speech.wake_word.listener
+    - speech.wake_word.engines
+    - hermes_cli.voice
+    # Skills hub installs download code (app-store rule).
+    - tools.skills_hub
+    - hermes_cli.skills_hub
+    # Messaging platforms.
+    - tools.discord_tool
+    # The adapters, not the platform core (base / event / helpers / _shared / base_exec_approval),
+    # which the gateway's own runner and the native gateway import at module level.
+    - gateway.platforms._http_client_limits
+    - gateway.platforms.access_policy_mixin
+    - gateway.platforms.api_server
+    - gateway.platforms.api_server_memory_sessions
+    - gateway.platforms.api_server_openai_routes
+    - gateway.platforms.api_server_room_dispatch
+    - gateway.platforms.api_server_room_grants
+    - gateway.platforms.api_server_run_idempotency
+    - gateway.platforms.api_server_runs
+    - gateway.platforms.api_server_turn_boundary
+    - gateway.platforms.media_cache
+    - gateway.platforms.msgraph_webhook
+    - gateway.platforms.shared_ingress
+    - gateway.platforms.tcp_site
+    - gateway.platforms.webhook
+    - gateway.platforms.webhook_coalesce
+    - gateway.platforms.webhook_filters
+    # aiohttp's three unguarded users (aiohttp is left out above): the API server's authority runs, the
+    # webhook listener's ingress and the wake self-post over the API server's loopback. Kept code reaches each
+    # only lazily, so each still ships (the lazy import forces it); only their aiohttp lines fail, and a phone
+    # serves no API server, no webhook and no loopback wake post. The kanban notifier binds one wake name at
+    # module level, which a placeholder answers (agent_runtime/chat_tools/loop_tool_lifecycles.py).
+    - gateway.platforms.api_server_authority_runs
+    - gateway.platforms.webhook_ingress
+    - gateway.wake
+    - gateway.platforms.whatsapp_common
+    - plugins.platforms             # every messaging adapter upstream moved under plugins/platforms/ (v0.22.4)
+    # pydantic (pydantic-core is Rust): the gateway's pydantic contract models — the in-process gateway
+    # reads the generated catalog through agent_runtime/gateway/contract_seam.py — the connectors account RPCs
+    # (a seam in tui_gateway/server.py), the connectors gateway/portal wire clients, MCP device OAuth.
+    - tui_gateway.contracts
+    - tui_gateway.methods_connectors
+    - tui_gateway.methods_connectors_account
+    - tools.connectors.portal
+    - tools.connectors.gateway.client
+    - tools.connectors.gateway.wire
+    # The connector tool bridge and its file staging (files imports the wire at module level). Kept code
+    # reaches them only lazily, behind connections_in_scope (tools/connectors/search.py), which a phone
+    # never satisfies: tools.connectors.enabled false keeps manage_connections out of the schema.
+    - tools.connectors.gateway.bridge
+    - tools.connectors.gateway.files
+    # MCP OAuth: its provider and manager import the `mcp` SDK (a provider SDK the phone never ships).
+    - tools.mcp.oauth_device
+    - tools.mcp.oauth_manager
+    - tools.mcp.oauth_provider
+    # Upstream's session-authority and browser-Desktop pieces that import pydantic or fastapi, both
+    # left out above (RT-PHONE-BUNDLE-NEEDS-TWO-LIBRARIES-IT-LEAVES-OUT). Kept code reaches each only
+    # lazily, on a door a phone never opens, so each still ships (an unguarded lazy import forces it)
+    # and its feature is off: editor (ACP) MCP servers (mcp.client false); onboarding, the connection
+    # card and profile setup readiness over the gateway's session authority (their wire models are
+    # tui_gateway.contracts, off above; the readiness check reads hermes_cli.web_server_profiles, off
+    # below); a prompt forwarded to a separate gateway owner over its WebSocket (a phone runs one
+    # in-process serve, no gateway owner); the browser-hosted Desktop's staged uploads and web
+    # surface (no web server on a phone).
+    - gateway.session_local_mcp
+    - gateway.session_onboarding
+    - gateway.session_connections
+    - gateway.session_readiness
+    - tui_gateway.owner_forward
+    - hermes_cli.staged_uploads
+    - hermes_cli.web_server_surface
+    # The Webapp's browser credential, its socket grants and the gateway's Webapp listener (the browser-hosted
+    # Desktop, like the web surface above): the credential is the web server's session token, so holding it
+    # forced the whole web server into the phone wheel. Kept code reaches the listener only through the gateway
+    # bootstrap's guarded import, and the credential lazily from it.
+    - hermes_cli.browser_credential
+    - hermes_cli.web_session_sockets
+    - gateway.webapp_listener
+    # A profile created from a gateway's receipt (ProfileCreateReceipt.from_wire validates it with pydantic,
+    # left out above): only a CLI talking to a separate gateway owner reads one. Kept code reaches the module
+    # only lazily (profile import, the profile.create RPC), so it still ships (the lazy import forces it) and
+    # a phone's in-process create runs; the receipt read is off.
+    - hermes_cli.profile_provision
+    - agent.transports.hermes_tools_mcp_server  # the Codex app-server's tool bridge (pydantic); a placeholder answers its name
+    # Checkout-bound.
+    - gateway.code_skew
+    - hermes_cli.update_cmd
+    - hermes_cli.update_cmd_fleet
+    - hermes_cli.update_cmd_maint
+    - hermes_cli.update_cmd_windows
+    - hermes_cli.update_completion
+    - hermes_cli.update_inventory
+    - hermes_cli.worktree_cmd
+    - hermes_cli.relay_plugin_migrate
+    # The desktop CLI, its dashboard and web server (the phone's only door is the embedded serve).
+    - cli
+    - hermes_cli.main
+    - hermes_cli.main_dashboard
+    - hermes_cli.main_desktop
+    - hermes_cli.main_platform_setup
+    - hermes_cli.main_tui_launch
+    - hermes_cli.cli_commands_mixin
+    - hermes_cli.cli_session_mixin
+    - hermes_cli.bang_shell
+    - hermes_cli.clipboard
+    - hermes_cli.web_server
+    - hermes_cli.web_server_gateway
+    - hermes_cli.web_server_lifecycle
+    - hermes_cli.web_server_memory
+    - hermes_cli.web_server_chat
+    - hermes_cli.web_server_config
+    - hermes_cli.web_server_cron
+    - hermes_cli.web_server_dashboard
+    - hermes_cli.web_server_files
+    - hermes_cli.web_server_idle_exit
+    - hermes_cli.web_server_idle_proof
+    - hermes_cli.web_server_mcp
+    - hermes_cli.web_server_messaging
+    - hermes_cli.web_server_oauth
+    - hermes_cli.web_server_profiles
+    - hermes_cli.web_server_sessions
+    - hermes_cli.web_server_skew_exit
+    - hermes_cli.web_routers
+    - hermes_cli.web_git
+    - hermes_cli.dashboard_procs
+    - hermes_cli.dump
+    - persistence.sqlite.admin._lost_and_found
+    - hermes_cli.browser_connect
+    # Install, service and update machinery: the app store ships the wheel; nothing installs or relaunches.
+    - hermes_cli.boot_bootstrap
+    - hermes_cli._old_updater
+    - hermes_cli.bundled_app
+    - hermes_cli.relaunch
+    - hermes_cli.uninstall
+    - hermes_cli.service_manager
+    - hermes_cli.source_build
+    - hermes_cli.update_cmd_git
+    - hermes_cli.update_cmd_stash
+    - hermes_cli.update_lock
+    - hermes_cli.update_owning_install
+    - hermes_cli.update_stage
+    - hermes_cli.linux_desktop_entry
+    - hermes_cli.macos_signing
+    - hermes_cli.windows_ssh_runtime
+    - hermes_cli.worktree_gc
+    - hermes_cli.gateway
+    - hermes_cli.gateway_launchd
+    - hermes_cli.gateway_migrate_guards
+    - hermes_cli.gateway_windows
+    # Setup wizards and catalog/plugin authoring (desktop flows).
+    - hermes_cli.setup
+    - hermes_cli.setup_terminal
+    - hermes_cli.setup_tts
+    - hermes_cli.memory_setup
+    - hermes_cli.model_setup_flows
+    # `hermes model` → Local models (it drives the dashboard's FastAPI route handlers, and fastapi
+    # requires pydantic): reached only from the desktop picker (hermes_cli.main), and
+    # hermes_cli.local_runtime is off already.
+    - hermes_cli.model_setup_flows_local
+    - hermes_cli.plugin_validate
+    - hermes_cli.plugins_provenance
+    - hermes_cli.plugins_updates
+    - hermes_cli.secrets_cli
+    - hermes_cli.onepassword_secrets_cli
+    # File-level backup / restore / snapshot of the SQLite stores: the history folder is marked
+    # no-cloud-backup by the host, and a backup archive would carry it outside the OS's protection.
+    - hermes_cli.backup
+    - hermes_cli.backup_restore
+    - hermes_cli.backup_sqlite
+    # Process-starting integrations: LSP servers, verify runner, shell hooks, ACP/app-server children, desktop bot.
+    - agent.lsp
+    - agent.verify
+    - agent.copilot_acp_client
+    - bots.desktop
+    - hermes_cli.working_diff
+    - approval.detection.self_repo_guard
+    # Spawning modules the phone never runs, reached lazily or only from one another (phone-gate
+    # plan 2026-09-30, bucket D1). Each starts a process a phone cannot start. A D1 module the phone
+    # turn path still imports, or a kept module imports at module level, stays kept and is named
+    # here: its spawn sites are answered by agent_runtime/spawn_stand_ins.py (lane G3).
+    # The messaging gateway's shutdown forensics (service mode is "—" on phones). Kept: gateway.run
+    # (the turn path imports it: tui_gateway.agent_callbacks, the pending-sentinel door) and the
+    # run_inbound / run_shutdown / slash_commands it imports at module level; gateway.status (the
+    # turn's delivery store asks it, agent_runtime/dispatch_store/delivery.py).
+    - gateway.shutdown_forensics
+    # The cron Inbox on the canonical gateway and the gateway's cron firing (upstream v0.23.6): cron is off
+    # above. session_inbox imports cron.inbox and cron_fire the API server's fire-startup (aiohttp) at module
+    # level; kept code reaches each only lazily (session controls, the gateway bootstrap's guarded import).
+    - gateway.session_inbox
+    - gateway.cron_fire
+    # The package manager (security.allow_lazy_installs is false). pm/__init__ stays (a lazy PEP 562
+    # facade), and so does pm.extras: `from pm import install_hint` at module level (hermes_cli.auth
+    # and others) resolves through the facade to pm.extras; the closure walk follows the facade's
+    # own table (`scripts/bundle_profile_closure.py::facade_exports`), so pruning it is a pinned finding.
+    # Kept too: pm.install (the TTS tool asks it on the turn path) and the pm.package / pm.registry
+    # it imports at module level.
+    - pm.client
+    - pm.environment
+    - pm.features
+    - pm.packages
+    - pm.plugin_eviction
+    - pm.progress
+    - pm.recovery
+    - pm.runtime
+    - pm.runtime_stage
+    - pm._uv
+    - pm.operations
+    - pm.workspace
+    - pm.native_build
+    - pm.publication
+    # Upstream's kanban board (the whole hermes_cli.kanban* family: its modules import one another at
+    # module level) and git tooling: no git binary on phones. Kept: hermes_cli.source_check and
+    # source_releases (hermes_cli.banner imports source_check at module level, which imports
+    # source_releases), hermes_cli.gitlock (agent.checkpoints.manager imports it at module level), and
+    # hermes_cli.goals (the turn path asks it: tui_gateway/prompt_turn.py, hermes_cli/loops.py).
+    - tools.kanban_tools
+    - hermes_cli.kanban
+    - hermes_cli.kanban_boards
+    - hermes_cli.kanban_db
+    - hermes_cli.kanban_db_connect
+    - hermes_cli.kanban_db_dispatch
+    - hermes_cli.kanban_db_graph
+    - hermes_cli.kanban_db_notify
+    - hermes_cli.kanban_db_workspace
+    - hermes_cli.kanban_decompose
+    - hermes_cli.kanban_diagnostics
+    - hermes_cli.kanban_ops
+    - hermes_cli.kanban_output
+    - hermes_cli.kanban_parser
+    - hermes_cli.kanban_pr_acceptance
+    - hermes_cli.kanban_pr_acceptance_store
+    - hermes_cli.kanban_specify
+    - hermes_cli.kanban_swarm
+    - hermes_cli.kanban_transfer
+    - hermes_cli.worktree_ops
+    - hermes_cli.git_credentials
+    - hermes_cli.github_api
+    - hermes_cli.update_cmd_check
+    - hermes_cli.goal_command
+    - hermes_cli.quiet_single_query
+    # Desktop CLI helpers: file completion, systemd cleanup, MCP/plugin catalog pickers. Kept:
+    # hermes_cli.tools_config (tui_gateway/server.py asks it on the turn path) and the
+    # tools_config_cua / tools_config_post_setup it imports at module level; hermes_constants_scratch
+    # (hermes_constants asks it on the turn path).
+    - hermes_cli.commands_completion
+    - hermes_cli.profiles_service_cleanup
+    - hermes_cli.mcp_catalog
+    - hermes_cli.mcp_picker
+    - hermes_cli.curses_ui
+    - hermes_cli.plugin_catalog
+    - hermes_cli.plugins_cmd_catalog
+    # Process-starting integrations: Codex app-server (raw-HTTP Codex stays), Iron proxy daemon,
+    # compute-host bridge, env probe, delegation forensics. Kept: the secret sources command /
+    # bitwarden (the registry imports each on the turn path) and onepassword
+    # (agent.vault_backends.onepassword imports it at module level; the vault is owner decision D3);
+    # bots.dm_delivery (agent/turn_context.py asks it on the turn path).
+    - agent.transports.codex_app_server
+    - agent.transports.codex_app_server_session
+    - agent.proxy_sources.iron_proxy
+    - hermes_cli.proxy_cli
+    - tui_gateway.host_supervisor
+    # The turn-isolation compute host itself: it imports host_supervisor at module level, and only
+    # its own child process reaches it (FH-PHONE-GATE-SPAWN-PROBE-CRASH).
+    - tui_gateway.compute_host
+    - agent.environment_probe
+    - agent.subagents.recovery_hints
+    # File-edit tooling (no file toolset on phones): checkpoint upkeep, rg search, node linter.
+    # agent.checkpoints.manager stays: the agent loop builds its CheckpointManager on every session
+    # (agent/agent_init.py::_init_session_state).
+    - agent.checkpoints.maintenance
+    - agent.checkpoints.manager_profile_rename
+    - tools.file_operations
+    - tools.file_operations_lint
+    - tools.file_operations_search
+    # The skills hub's GitHub source and the hub modules that import it at module level (the hub
+    # itself is above; installs are desktop, Spec §7.4).
+    - tools.skills_hub_github
+    - tools.skills_hub_official
+    - tools.skills_hub_search
+    - tools.skills_hub_skillssh
+    # Fork spawn seams (phone-gate plan 2026-09-30, bucket D3): the fork's one git chokepoint (every
+    # fork caller imports run_git from it; agent_runtime/chat_tools/loop_tool_lifecycles.py answers that import
+    # with a loud stand-in, so realm sync and the build stamp fail loudly — the `unswitched` gap
+    # above), and the switched-off siblings that now hold each fork module's own spawn: the store
+    # files' Windows ACL narrowing and the gateway's routing-table command. (The local dispatch
+    # child and the sign-in child retired 2026-11-21: both run inside the serve on every profile.)
+    - agent_runtime.git_cmd
+    - agent_runtime.store_file_io_windows
+    - agent_runtime.devices.gateway_endpoints.route_command
+    # Doors with fork carry (phone-gate plan 2026-09-30, bucket D4): the launch relaunch lives in
+    # the fork's launch_relaunch, which imports venv_sync (hermes_bootstrap imports it guarded and
+    # only recovers without it: an app-store wheel is never re-launched). PDF attach (pdftoppm)
+    # stays in upstream's tui_gateway.methods_prompt; the phone unregisters `pdf.attach` after
+    # registration (agent_runtime.spawn_stand_ins.PHONE_DROPPED_METHODS).
+    - hermes_cli.fork_install.launch_relaunch
+    - hermes_cli.venv_sync
+    # Owner decisions D3/D4/D5 (2026-09-30, phone-gate plan §5). D3: the secrets vault — the local
+    # Fernet store and the external password managers; the host's secure store binding is the phone's
+    # vault and the vault.* RPCs answer unavailable. D4: DuckDuckGo search runs its query in a worker
+    # subprocess; the HTTP-API web providers stay. (D5, no typed slash commands, is the _SlashWorker
+    # row in agent_runtime/spawn_stand_ins.py: tui_gateway.server is kept.)
+    - agent.vault_store
+    - agent.vault_backends
+    - plugins.web.ddgs
+    # Dev and QA tooling.
+    - agent_runtime.doctor_extensions
+    # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
+    # edition before the guarded import (hermes_cli.namespace_cmd).
+    - agent_runtime.install_roots.namespace_seed
+    - tests
+    - scripts
+    - evals

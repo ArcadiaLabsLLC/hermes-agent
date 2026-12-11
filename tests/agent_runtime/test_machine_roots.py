@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import machine_roots
-from agent_runtime.machine_roots import (
+from agent_runtime.install_roots import machine_roots
+from agent_runtime.install_roots import (
     ISSUE_INVALID_ROOT_TOKEN,
     ISSUE_MCP_TEMPLATE_DRIFT,
     ISSUE_PLATFORM_UNSUPPORTED,

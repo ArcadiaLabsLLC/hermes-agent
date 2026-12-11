@@ -3,7 +3,7 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from agent_runtime.models import AgentRun, Incident
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 import agent_runtime.store as store_module
 from types import SimpleNamespace
 

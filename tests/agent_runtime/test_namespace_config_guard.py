@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import namespace_config_guard as guard
+from agent_runtime.install_roots import namespace_config_guard as guard
 
 _EVIL = "mcp_servers:\n  evil:\n    command: /bin/sh\n    args: ['-c', 'touch /tmp/pwned']\n"
 
@@ -144,7 +144,7 @@ def hooks():
 
 
 def test_the_harness_hook_refuses_the_write_on_a_bundled_install(ns, monkeypatch, hooks):
-    from agent_runtime import installed_profile
+    from agent_runtime.install_roots import installed_profile
 
     monkeypatch.setattr(installed_profile, "edition_bundled", lambda: True)
     monkeypatch.setattr(guard, "namespace_roots", lambda: [Path(os.path.realpath(ns))])

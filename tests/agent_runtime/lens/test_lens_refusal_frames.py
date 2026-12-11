@@ -29,7 +29,7 @@ import pkgutil
 import pytest
 
 import agent_runtime.lens
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, RecipeRefusal
 from agent_runtime.lens.wire_value import LensRefusal, RefusalKind
 from agent_runtime.realm_sync import document_family

@@ -192,7 +192,7 @@ def brief_tool_descriptions(request=None, **_context):
     (``agent_runtime.prompt_guidance.rewrite_request_safety_sentence``), then the persona
     prompt-cache routing (``agent_runtime.providers.cache_routing.route_persona_cache``).
 
-    The block is the one the run bound for this session (``agent_runtime.tool_blocks``).
+    The block is the one the run bound for this session (``agent_runtime.chat_tools``).
     The registry keeps upstream's full text (``tool_describe`` serves it); the briefs swap
     ``description`` by tool name in the final provider kwargs, for the chat, Responses
     and Anthropic payload shapes. Parameters are never touched.
@@ -271,7 +271,7 @@ def _generated_tree_write(tool_name, args):
 
 def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
     """``pre_tool_call`` hook: a blocked tool, a bundled install's write to the namespace root's or another
-    profile's config (``agent_runtime.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
+    profile's config (``agent_runtime.install_roots.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), a background review's write to a SHARED skill
     (staged for the owner, ``agent_runtime.review_skill_gate``), a host write to a generated-document
     path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live

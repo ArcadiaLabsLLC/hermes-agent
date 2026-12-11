@@ -12,7 +12,8 @@ from datetime import datetime, timezone, UTC
 
 import pytest
 
-from agent_runtime import board_models, board_order, paths
+from agent_runtime import board_models, board_order
+from agent_runtime.install_roots import paths
 from agent_runtime.board_store import BoardStore
 from agent_runtime.errors import NotFound, StaleRevision, SyncConflict
 from agent_runtime.events import EventLog

@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import board_models, office_models, paths
+from . import board_models, office_models
+from agent_runtime.install_roots import paths
 from .realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -88,7 +89,7 @@ def _archive_local_skill(item: StoreDriftItem) -> None:
     not "delete this skill for the realm".
     """
 
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     from .skill_promotion import _archive_package
 
@@ -360,7 +361,7 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
         # drift walk hashes, so a reverted row reads ``local == baseline``.
         return persona_def_hash(local_persona_bodies([item.item_key])[item.item_key])
     if item.family == DRIFT_FAMILY_SKILL:
-        from agent_runtime.profile_home import get_shared_skills_dir
+        from agent_runtime.install_roots import get_shared_skills_dir
 
         from .skill_promotion import skill_package_sync_hash
 

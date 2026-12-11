@@ -18,7 +18,7 @@ import pytest
 # whole claim under test is that the sequence needs no RPC surface; a module
 # level import would make every test below pass even if the shim were the only
 # real implementation and the service a dead copy.
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.agent_create import perform_agent_create
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests._downstream.split_package_source import patch_where_bound
@@ -1132,7 +1132,7 @@ def isolated_shared_skills(tmp_path, monkeypatch):
     id, i.e. a test failing for a reason that has nothing to do with its subject.
     """
 
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     shared = tmp_path / "shared-skills"
     monkeypatch.setenv("HERMES_SHARED_SKILLS", str(shared))

@@ -25,7 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import idle_turn_keeper, parse_cache, paths
+from agent_runtime import idle_turn_keeper, parse_cache
+from agent_runtime.install_roots import paths
 from agent_runtime import skill_resolution as sr
 
 _MANIFESTS = 40

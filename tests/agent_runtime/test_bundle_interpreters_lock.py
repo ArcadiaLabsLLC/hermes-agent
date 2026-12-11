@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCK = ROOT / "agent_runtime" / "bundle_profiles" / "interpreters.lock.json"
+LOCK = ROOT / "agent_runtime" / "install_roots" / "bundle_profiles" / "interpreters.lock.json"
 
 
 def _load(path: Path) -> dict:
@@ -24,7 +24,7 @@ def test_every_bundle_target_equals_pms_python_pin():
 
 def test_every_desktop_packaging_target_has_an_interpreter():
     """A phone target (manifest.PHONE_TARGETS, shipped or QA-only) is the host app's interpreter: never pinned here."""
-    from agent_runtime.bundle_profiles.manifest import PHONE_TARGETS
+    from agent_runtime.install_roots import PHONE_TARGETS
     from scripts.bundles.targets import TARGETS
 
     pinned = set(_load(LOCK)["artifacts"])

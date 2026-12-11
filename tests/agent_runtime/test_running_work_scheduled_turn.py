@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime.running_work import KIND_SCHEDULED_TURN, RUNNING_WORK_SOURCES, build_running_work, split_work_id
 from agent_runtime.work_store.persona_turn import PersonaTurnExecutor

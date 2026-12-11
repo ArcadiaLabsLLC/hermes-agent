@@ -29,6 +29,8 @@ import time
 
 import pytest
 
+from agent_runtime.devices.gateway_peers.events import PEER_EVENTS
+
 from agent_runtime.devices.gateway_pairing_codes import (
     CODE_LENGTH,
     KIND_DEVICE,
@@ -1356,12 +1358,7 @@ def test_every_store_door_emits_its_event_with_ids_and_never_a_secret(
     from agent_runtime.decision_contract_registry import event_catalog
 
     seen: list = []
-    for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):
-        monkeypatch.setattr(
-            _home,
-            "_emit_peer_event",
-            lambda event_type, payload, **_kw: seen.append((event_type, payload)),
-        )
+    monkeypatch.setattr(PEER_EVENTS, "emit", lambda event_type, payload, **_kw: seen.append((event_type, payload)))
 
     credential = _pair(tmp_path)
     note_peer_seen(tmp_path, PEER_B)
@@ -1408,13 +1405,8 @@ def test_a_process_that_reads_a_revision_it_neither_wrote_nor_seeded_emits_exter
 
     _pair(tmp_path)
     seen: list = []
-    for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):
-        monkeypatch.setattr(
-            _home,
-            "_emit_peer_event",
-            lambda event_type, payload, **_kw: seen.append((event_type, payload)),
-        )
-    gateway_peers._LAST_SEEN_REVISION.clear()
+    monkeypatch.setattr(PEER_EVENTS, "emit", lambda event_type, payload, **_kw: seen.append((event_type, payload)))
+    PEER_EVENTS.forget_revisions()
 
     gateway_peers.note_peer_store_read(tmp_path)  # seeds
     assert seen == []
@@ -1445,11 +1437,8 @@ def test_a_fresh_process_seeds_on_first_read_and_emits_nothing(tmp_path, monkeyp
     note_peer_seen(tmp_path, PEER_B)
 
     seen: list = []
-    for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):
-        monkeypatch.setattr(
-            _home, "_emit_peer_event", lambda t, p, **_kw: seen.append((t, p))
-        )
-    gateway_peers._LAST_SEEN_REVISION.clear()
+    monkeypatch.setattr(PEER_EVENTS, "emit", lambda t, p, **_kw: seen.append((t, p)))
+    PEER_EVENTS.forget_revisions()
 
     gateway_peers.note_peer_store_read(tmp_path)
 
@@ -1466,10 +1455,7 @@ def test_a_write_this_process_made_is_never_reported_as_external(tmp_path, monke
     gateway_peers.note_peer_store_read(tmp_path)
 
     seen: list = []
-    for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):
-        monkeypatch.setattr(
-            _home, "_emit_peer_event", lambda t, p, **_kw: seen.append((t, p))
-        )
+    monkeypatch.setattr(PEER_EVENTS, "emit", lambda t, p, **_kw: seen.append((t, p)))
 
     note_peer_seen(tmp_path, PEER_B)
     gateway_peers.note_peer_store_read(tmp_path)

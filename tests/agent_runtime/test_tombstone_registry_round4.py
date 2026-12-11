@@ -474,7 +474,7 @@ def test_a_fork_authored_subject_is_never_upstreams_loss():
     assert not _upstream_retired_its_own_coverage(
         "tests/gateway/test_version_command.py",
         "test_gateway_version_command_returns_release_line",
-        ("agent_runtime.profile_home", "configured_head_home"),
+        ("agent_runtime.install_roots.profile_home", "configured_head_home"),
     )
 
 
@@ -485,7 +485,7 @@ def test_an_unused_features_upstream_subject_is_not_the_forks_loss():
 
     unused = _unused_feature_subjects()
     assert ("hermes_cli.kanban_db", "worker_logs_dir") in unused
-    assert ("agent_runtime.profile_home", "configured_head_home") not in unused
+    assert ("agent_runtime.install_roots.profile_home", "configured_head_home") not in unused
 
 
 def test_a_test_upstream_still_carries_is_the_forks_loss():

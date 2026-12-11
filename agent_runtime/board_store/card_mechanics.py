@@ -14,7 +14,8 @@ from collections.abc import Callable
 from hermes_time import now
 from utils import atomic_json_write
 
-from .. import board_order, paths
+from .. import board_order
+from agent_runtime.install_roots import paths
 from ..errors import (
     CardsUnreadable,
     IdempotencyKeyVerbMismatch,

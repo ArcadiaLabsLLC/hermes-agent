@@ -17,7 +17,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from agent_runtime.bundle_profiles.forced_tree import sibling_modules
+from agent_runtime.install_roots import sibling_modules
 from scripts.bundle_profile_closure import ROOT, _imports, facade_exports, profile_walk, resolve_owner
 from scripts.bundles.bundle_files import read_site
 from scripts.bundles.targets import marker_env
@@ -34,7 +34,7 @@ class Plan:
     missing: set[str] = field(default_factory=set)  # needed, but the site does not hold it
     refusals: list[str] = field(default_factory=list)  # the closure's own packaging refusals
     #: the ``pinned`` modules shipped under ``<bundle>/phone_forced/`` instead of ``app/``
-    #: (``packaging.forced_sibling_tree``; :mod:`agent_runtime.bundle_profiles.forced_tree`)
+    #: (``packaging.forced_sibling_tree``; :mod:`agent_runtime.install_roots.bundle_profiles.forced_tree`)
     sibling: set[str] = field(default_factory=set)
 
 
@@ -130,7 +130,7 @@ root, jobs, profile, env, interval = (sys.argv[1], json.loads(sys.argv[2]), sys.
 base_path = list(sys.path)
 sys.path[:0] = [*jobs[0]["sites"], root]
 import scripts.bundle_profile_closure as closure_script
-from agent_runtime.bundle_profiles.manifest import load_profile
+from agent_runtime.install_roots.bundle_profiles.manifest import load_profile
 closure_script.TARGET_ENV.clear()
 closure_script.TARGET_ENV.update(env)
 step = ["walk"]

@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log): Appends, rotates and reads back the runtime's own event log after a saved cursor.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,536; good 23 / 2,893; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,537; good 23 / 2,894; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
@@ -20,10 +20,10 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,536; good 2
 | `agent_runtime/clock.py` | process | 243 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, console, devices, harness-cli, providers, realms, serve, work |  |
 | `agent_runtime/continuity.py` | words | 185 | needs rewrite | rewrite | Spells its own _bounded_refs with its own limits next to child_events._bounded_refs (listed in the duplicate-bodies baseline), so the ref bound is kept twice. | harness-cli |  |
 | `agent_runtime/errors.py` | words | 331 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, chats, discussions, harness-cli, install-roots, places, realms, serve, skills, store, work, workspaces |  |
-| `agent_runtime/event_cursor.py` | events | 211 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | serve |  |
+| `agent_runtime/event_cursor.py` | events | 212 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | serve |  |
 | `agent_runtime/event_record.py` | events | 70 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | serve |  |
 | `agent_runtime/event_rotation.py` | events | 393 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli, serve, snapshot |  |
-| `agent_runtime/events.py` | events | 790 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | agents, chat-turn, chats, console, devices, harness-cli, lens, places, providers, realms, serve, skills, snapshot, store, work |  |
+| `agent_runtime/events.py` | events | 791 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | agents, chat-turn, chats, console, devices, harness-cli, lens, places, providers, realms, serve, skills, snapshot, store, work |  |
 | `agent_runtime/file_locks.py` | process | 93 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, install-roots, serve |  |
 | `agent_runtime/git_cmd.py` | process | 65 | needs rewrite | rewrite | Builds git's -c pairs and -C folder itself where upstream's utils/git.py already runs one git command; it keeps its typed failures on top of utils/git.py (fork-same-jobs.yaml git-on-upstream). | chat-tools, chat-turn, harness-cli, install-roots, realms, work, workspaces |  |
 | `agent_runtime/host_tools.py` | process | 162 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, harness-cli, install-and-update, install-roots, realms, store, work, workspaces |  |

@@ -26,7 +26,7 @@ WORKSPACE = "ws_rekey_test"
 
 
 def _instance_file(persona_instance_id: str, persona_id: str) -> None:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.persona_instance_path(persona_instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -46,7 +46,7 @@ def _store():
 def _office_tree() -> dict[str, str]:
     """Every file under the office root, by relative path → content."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     root = paths.office_root()
     if not root.exists():
@@ -108,7 +108,7 @@ def test_apply_rekeys_the_actor_and_archives_the_old_class_key():
     """``--apply``, on a hermetic root. New key active with the binding set, old
     key archived (never deleted) and recorded in the resurrection guard."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     store = _store()
     _seed_desk_first(store)

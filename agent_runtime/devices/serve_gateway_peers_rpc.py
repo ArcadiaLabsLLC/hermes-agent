@@ -54,7 +54,7 @@ from typing import Any, Callable
 from agent_runtime.serve_workspace_subscriptions import WorkspaceSubscriptions
 
 from .gateway_peers.cache import unusable_reason
-from .gateway_peers.trust_store import add_peer_event_listener
+from .gateway_peers.events import add_peer_event_listener
 
 __layer__ = "lanes"
 
@@ -121,7 +121,7 @@ def peer_directory_rows(store_root: Any) -> list[dict]:
     """
 
     from .gateway_peers.cache import read_peer_cache, usable_peers
-    from .gateway_peers.trust_store import list_peers
+    from .gateway_peers.records import list_peers
 
     cache = read_peer_cache(store_root)
     refs = {peer.record.peer_install_id: peer.ref for peer in usable_peers(store_root)}
@@ -200,7 +200,8 @@ def publish_peer_event(
     revision: list[int] = []
     try:
         from .gateway_peers.cache import read_peer_cache, usable_peers
-        from .gateway_peers.trust_store import list_peers, peer_store_revision
+        from .gateway_peers.events import peer_store_revision
+        from .gateway_peers.records import list_peers
         from .gateway_targets import peer_store_root
 
         root = Path(store_root) if store_root is not None else peer_store_root()

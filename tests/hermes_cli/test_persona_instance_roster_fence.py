@@ -24,7 +24,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,

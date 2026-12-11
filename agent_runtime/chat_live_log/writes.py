@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from agent_runtime.clock import now_iso
-from agent_runtime.paths import path_exists_safe
+from agent_runtime.install_roots import path_exists_safe
 
 from agent_runtime.chat_live_log.backfill import _complete_backfill, _create_log
 from agent_runtime.chat_live_log.files import (

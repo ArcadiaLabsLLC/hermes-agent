@@ -11,7 +11,7 @@ from pathlib import Path
 
 from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.errors import NotFound
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.realm_sync import skill_tombstone_rows
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_support import (
@@ -276,7 +276,7 @@ def _canonical_packages_covered(slug: str) -> list[tuple[str, Path]]:
 
     from agent_runtime.skill_promotion import iter_skill_packages
     from agent_runtime.store import skill_tombstone_matches
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     return [
         (pkg_slug, pkg_dir)
@@ -384,7 +384,7 @@ def _archive_content_hint(slug: str) -> dict:
     """
 
     from hermes_constants import get_default_hermes_root
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     shared = get_shared_skills_dir()
     flat = slug.replace("/", "__")
@@ -483,7 +483,7 @@ def _cmd_skills_delete(args) -> int:
 def _skill_delete_refusal(slug: str, args) -> int | None:
     """The exit code of a refusal printed before anything is written, or None."""
     from agent_runtime.skill_promotion import validate_skill_slug
-    from agent_runtime.profile_home import CANONICAL_SHARED_SKILL_IDS
+    from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
     # Refuse BEFORE anything is written, reading the SAME two authorities the
     # store chokepoint reads (``validate_skill_slug`` and the constant) rather
@@ -509,7 +509,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
                 (
                     f"{slug!r} is a hermes-installed harness skill: every realm pull "
                     "reinstalls it from repo source, so a realm tombstone can never "
-                    "hold. Delete it from agent_runtime.profile_home.CANONICAL_SHARED_SKILL_IDS "
+                    "hold. Delete it from agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS "
                     "and docs/agent-runtime-harness/harness-skills/ instead."
                 ),
                 safe_details={"skill": slug},

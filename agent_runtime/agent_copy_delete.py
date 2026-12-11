@@ -40,7 +40,7 @@ from hermes_cli.profiles import get_profile_dir
 from hermes_time import now
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .agent_duplicate import AGENT_NAME_LOCK
 from .bundled_agents import shipped_reference
 from .bundled_agents.realm import is_shipped_id, shipped_profile_tokens

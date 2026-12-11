@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from agent.skill_utils import EXCLUDED_SKILL_DIRS, SKILL_SUPPORT_DIRS
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..bundled_agents.realm import reference_body, withheld_row as shipped_withheld_row
 from ..config import ensure_persisted_personas, load_agent_runtime_config
 from ..models import Realm, Workspace

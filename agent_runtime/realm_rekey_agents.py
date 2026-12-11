@@ -21,7 +21,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .models import DELIBERATE_PLACEMENT_SUFFIX, PERSONA_INSTANCE_ID_PREFIX
 from .office_models import actor_file_token
 from .serde import safe_assignment_token

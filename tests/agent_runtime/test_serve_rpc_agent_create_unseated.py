@@ -53,7 +53,7 @@ def _create(**overrides) -> dict:
 def _receipt(key: str) -> dict:
     import hashlib
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
     return json.loads(paths.agent_create_reservation_path(digest).read_text())
@@ -62,7 +62,7 @@ def _receipt(key: str) -> dict:
 def _office_workspaces() -> list:
     """Every file under the office root: a seat would add an actor (and a surface)."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     root = paths.office_root()
     return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()) if root.exists() else []
@@ -181,7 +181,7 @@ def test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent(qa_perso
 
     import hashlib
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     first = _create()["result"]
     paths.agent_create_reservation_path(hashlib.sha256(b"unseated-1").hexdigest()).unlink()

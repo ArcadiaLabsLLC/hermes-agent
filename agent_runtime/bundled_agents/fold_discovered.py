@@ -80,7 +80,7 @@ def discovered_over(shipped: ShippedAgent, stored: dict[str, AgentPersona]) -> A
 def _archive_record(persona_id: str) -> str:
     from hermes_time import now
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
     from ..locks import agent_record_write_lock
 
     source = paths.agent_path(persona_id)

@@ -58,7 +58,7 @@ from agent_runtime.run_budget import (
     RunBudgetTripReason,
 )
 from agent_runtime.serde import positive_float, positive_int
-from agent_runtime.tool_blocks import bound_tool_block
+from agent_runtime.chat_tools import bound_tool_block
 from agent_runtime.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
 from agent_runtime.profile_runner.errors import PrewarmYielded, RunBudgetExceeded, _NO_WALL_BUDGET_SECONDS
 from agent_runtime.profile_runner.mcp_lane import _steer_mcp_admission_notice
@@ -259,7 +259,7 @@ def build_agent(factory: Any = None, **kwargs: Any) -> Any:
     cache_scope_id = kwargs.pop("cache_scope_id", None)
     # The run's blocked tools are not an upstream constructor parameter either: the
     # agent is pruned once here, and the wire and the call are guarded by the
-    # eternia-harness plugin against the block the run binds (agent_runtime.tool_blocks).
+    # eternia-harness plugin against the block the run binds (agent_runtime.chat_tools).
     blocked_tool_names = kwargs.pop("blocked_tool_names", None)
     # The chat lane's per-persona defer (agent_runtime.chat_tools.chat_lane_defer) is not one either:
     # the eager list is re-assembled with the persona's names deferred, BEFORE the block is

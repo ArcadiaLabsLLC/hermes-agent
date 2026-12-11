@@ -180,7 +180,7 @@ def gateway_on(monkeypatch):
 
 
 def _store_root():
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return paths.store_root()
 

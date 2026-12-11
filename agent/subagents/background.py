@@ -127,7 +127,7 @@ def _scope():
     With no explicit head declared the two resolve identically, so the gateway
     and CLI lanes are unchanged.
     """
-    from agent_runtime.profile_home import get_hermes_background_work_home
+    from agent_runtime.install_roots import get_hermes_background_work_home
     from persistence_assembly import profile_scope
     return profile_scope(home=get_hermes_background_work_home())  # fork seam: background-work home
 

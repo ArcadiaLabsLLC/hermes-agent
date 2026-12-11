@@ -24,7 +24,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "lanes"
 __all__ = ["LOCAL_SYNC_REPO", "step_outside"]
@@ -37,7 +37,7 @@ _SQLITE_IN_USE = frozenset({sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED})
 
 
 def _machine_files() -> list[Path]:
-    from .machine_roots import machine_roots_registry_paths
+    from agent_runtime.install_roots import machine_roots_registry_paths
     from .workspace_slot_env import slot_env_path
     from .workspace_slot_runs import runs_path
 
@@ -45,7 +45,7 @@ def _machine_files() -> list[Path]:
 
 
 def _rekey_machine_files(mapping: Any) -> None:
-    from .machine_roots import machine_roots_cache_clear
+    from agent_runtime.install_roots import machine_roots_cache_clear
     from .realm_rekey import rewrite_json
 
     forms = mapping.forms()

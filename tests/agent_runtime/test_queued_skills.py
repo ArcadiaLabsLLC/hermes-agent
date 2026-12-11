@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.queued_skills import (
     consume_skills_for_next_turn,
     pending_skills_for_next_turn,

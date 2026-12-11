@@ -36,7 +36,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .realm_revert import (
     CONTAINER_FAMILIES,
     OUTCOME_RESTORED,

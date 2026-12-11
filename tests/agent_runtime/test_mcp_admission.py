@@ -55,7 +55,7 @@ from agent_runtime.mcp_admission import (
     resolve_mcp_admission,
     scope_toolsets_to_admission,
 )
-from agent_runtime.machine_roots import ISSUE_PLATFORM_UNSUPPORTED
+from agent_runtime.install_roots import ISSUE_PLATFORM_UNSUPPORTED
 from tests.agent_runtime.persona_samples import sample_persona, sample_personas
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.runtime_config import McpAdmissionConfig

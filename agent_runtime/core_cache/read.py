@@ -117,7 +117,7 @@ def _runtime_root_for_sidecar(parity: dict) -> Any:
     if resolved:
         return resolved
     try:
-        from .. import paths as _paths
+        from agent_runtime.install_roots import paths as _paths
 
         return _paths.store_root()
     except Exception:
@@ -252,7 +252,7 @@ def _contract_differs(sidecar: dict, stamp: str | None) -> bool:
 
 def _root_differs(sidecar: dict, stamp: str | None) -> bool:
     try:
-        from .. import paths as _paths
+        from agent_runtime.install_roots import paths as _paths
 
         current_root = str(_paths.store_root())
     except Exception:
@@ -334,7 +334,7 @@ def label_core(core: dict, *, source: str, stale: bool) -> dict:
     # that wrote it. Re-stamped here, on every served core.
     profile = parity.get("profile")
     if isinstance(profile, dict):
-        from ..profile_identity import runtime_profile_identity
+        from agent_runtime.install_roots import runtime_profile_identity
 
         profile.update(runtime_profile_identity())
     if stale:

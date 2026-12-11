@@ -124,7 +124,7 @@ class ClientLifecycleMixin:
         from run_agent import _quietly, cleanup_browser, cleanup_vm
 
         def kill_processes() -> None:
-            from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+            from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
             if not runs_here("terminal_backends.process_registry"):
                 return

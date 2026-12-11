@@ -8,7 +8,8 @@ import sys
 import pytest
 from hermes_time import now
 
-from agent_runtime import board_models, paths
+from agent_runtime import board_models
+from agent_runtime.install_roots import paths
 from agent_runtime.board_store import BoardStore
 from agent_runtime.errors import WorkspaceDeleteBlocked
 from agent_runtime.events import EventLog

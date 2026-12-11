@@ -40,7 +40,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..events import EventLog
 from ..models import Event, Realm
 from .models import RealmSyncError

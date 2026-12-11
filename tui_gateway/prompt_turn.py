@@ -468,7 +468,7 @@ def _run_post_turn_followups(
     # Safety net for completion events that arrived mid-turn.  Ownership is positive-proof
     # and compression-chain aware (same fail-closed gate as the poller): session B must
     # not consume session A's event.  Unclaimable events are requeued for the poller.
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
     if not runs_here("terminal_backends.process_registry"):
         return

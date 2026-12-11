@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import paths, yaml_io
+from agent_runtime import yaml_io
+from agent_runtime.install_roots import paths
 from agent_runtime.models import AgentPersona
 from agent_runtime.persona_config_sync import (
     PROJECTION_KIND,

@@ -12,7 +12,7 @@ Chat is the only lane; the goal/task mission lane was removed 2026-07-30.
 
 ## The store root
 
-`paths.store_root()` (`agent_runtime/paths.py:8`) resolves the runtime root —
+`paths.store_root()` (`agent_runtime/install_roots/paths.py:8`) resolves the runtime root —
 live, `X:\Eternia\hermes-namespaces\acct-26858805fff7de3b\agent-runtime` — a namespace's store since the
 account namespace was seeded from the base root on 2026-10-20 (the base root's own `agent-runtime` is a stale
 copy); machine → install → namespace → store is drawn in
@@ -99,7 +99,7 @@ recorded `breaking: true|false` decision. The verdicts are 04's.
 
 **Which install serves the store** (RT-NAMESPACE-OWNER-INSTALL-STAMP): the socket-owner record and
 every `serve_instances` row carry `install {base_root, edition}` beside `namespace`
-(`agent_runtime.namespace.store_identity`; `edition` is the build stamp's, `bundled` or `developer`).
+(`agent_runtime.install_roots.namespace.store_identity`; `edition` is the build stamp's, `bundled` or `developer`).
 A contender that finds a live owner reports `lock_held_by` with `owner_install` — the owner's block —
 so the launcher can name the edition holding the store; the takeover-on-drain rule is unchanged.
 
@@ -414,7 +414,7 @@ resolve through `get_hermes_home()` (ContextVar-first) or an explicit path;
 `get_default_hermes_root()` collapses to the same answer either way, because a
 binding's `profile_home` is always `<root>/profiles/<name>`; and the one raw-env
 reader it does reach — `hermes_cli.auth._global_auth_file_path`, on the provider
-probe — now reads `agent_runtime.profile_home.get_hermes_auth_home()`, which resolves the
+probe — now reads `agent_runtime.install_roots.profile_home.get_hermes_auth_home()`, which resolves the
 ContextVar first and the `HERMES_AUTH_HOME` env var second. The provider-access port
 (`agent/provider_access.py::current_access`) never runs plugin discovery: a bound read
 registers the harness's access itself (`agent_runtime.providers.access.

@@ -4,7 +4,7 @@ Fork-owned (row ``RT-PHONE-REGEX-SEARCH-SHIPS-ON-ANDROID``, plan
 ``docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md`` §6). The phone packager
 builds nothing from source: this script is run by hand, its wheels are committed under
 ``crates/project_files_match/dist/`` and pinned by repo-relative path and sha256 in
-``agent_runtime/bundle_profiles/phone_wheels.lock.json`` (owner RULED 2026-11-21: "yea commit them to the
+``agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json`` (owner RULED 2026-11-21: "yea commit them to the
 hermes fork which is public").
 
     python scripts/native/build_project_files_match.py --toolchain stable [--target android_arm64 ...]

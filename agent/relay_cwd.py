@@ -20,7 +20,7 @@ def _clean_cwd(value: Any) -> str:
 def _recorded_cwd(key: str) -> str:
     if not key:
         return ""
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
     if not runs_here("tools.terminal_tool"):
         return ""  # no terminal session, so no recorded cwd

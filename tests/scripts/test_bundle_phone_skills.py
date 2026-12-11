@@ -15,7 +15,7 @@ import sys
 import pytest
 
 from agent.skill_utils import parse_frontmatter, skill_matches_platform
-from agent_runtime.bundle_profiles.manifest import load_profile
+from agent_runtime.install_roots import load_profile
 from scripts.bundle_profile_closure import ROOT
 from scripts.bundles.bundle_files import mark_named_skill, mark_skill_platforms, skill_ships
 from scripts.bundles.verify import resource_problems

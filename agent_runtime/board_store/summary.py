@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.redaction import TEXT_SECRET_ASSIGNMENT_RE, mask_known_key_shapes
 from agent_runtime.serde import to_jsonable
 

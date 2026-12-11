@@ -27,7 +27,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .realm_sync.document_family import (
     DocumentError,
     DocumentFamily,

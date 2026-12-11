@@ -1,4 +1,4 @@
-"""Fork-owned profile-home authorities (``agent_runtime.profile_home``).
+"""Fork-owned profile-home authorities (``agent_runtime.install_roots.profile_home``).
 
 Stage 4 of ``docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md``
 moved these out of the upstream files ``hermes_constants.py`` and
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 import hermes_constants
-from agent_runtime import profile_home
+from agent_runtime.install_roots import profile_home
 from hermes_cli import profiles
 from hermes_constants import (
     mark_named_profile_deleted,

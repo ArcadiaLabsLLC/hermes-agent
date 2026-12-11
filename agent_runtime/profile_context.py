@@ -14,9 +14,9 @@ from hermes_constants import (
     reset_hermes_home_override,
     set_hermes_home_override,
 )
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.run_context import run_runtime_root_scope
-from agent_runtime.profile_home import (
+from agent_runtime.install_roots import (
     PersonaProfileBinding,
     get_hermes_auth_home,
     get_hermes_head_home,
@@ -109,7 +109,7 @@ def _resolved_runtime_root() -> Path | None:
     """
 
     try:
-        from . import paths
+        from agent_runtime.install_roots import paths
 
         root = paths.store_root()
     except Exception:

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import load_profile
+from agent_runtime.install_roots import load_profile
 from agent_runtime.process_env_defaults import apply_harness_process_env_defaults
 from hermes_cli import _namespace_bootstrap as ns
 

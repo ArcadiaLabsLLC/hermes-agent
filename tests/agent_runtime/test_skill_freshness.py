@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.mcp_admission.vocabulary import MCP_OPERATING_SKILL_STALE
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.skill_freshness import render_stale_manual_clause, skill_version, stale_skill
 from agent_runtime.skill_promotion import realm_inbox_dir
 

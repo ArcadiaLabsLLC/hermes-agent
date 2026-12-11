@@ -50,7 +50,7 @@ before any hermes module imports:
   `HERMES_DEPENDENCY_ROOT=<base>`, `HERMES_REGISTRY_WRITE_FENCE=1`, `HERMES_DISABLE_LAZY_INSTALLS=1`;
   `namespace.json` is written on first resolve. Any refusal is one JSON line on stderr and exit 2.
 - **Isolation.** An explicit home outside the namespace refuses at resolution;
-  `agent_runtime.namespace.assert_namespace_isolation` (in `paths.store_root`) raises for any store,
+  `agent_runtime.install_roots.namespace.assert_namespace_isolation` (in `paths.store_root`) raises for any store,
   home or head home in the base root, another namespace or elsewhere; `root_anchor` refuses
   (`RootAnchorOutcome.NAMESPACED`).
 - **Outside the launcher** (`HERMES_LAUNCHER_SPAWNED` unset) only the id in `<base>/namespace-active.json`
@@ -62,7 +62,7 @@ before any hermes module imports:
 - **Stamp.** The owner record, the `serve_instances` row, the `ready` frame, every service-log line and
   receipt line carry `namespace` (`""` for the base root).
 - **`hermes namespace probe | list | seed | reset | delete`** (`hermes_cli.namespace_cmd`,
-  `agent_runtime.namespace_admin`, `agent_runtime.namespace_seed`): `probe` is the launcher's pre-spawn
+  `agent_runtime.install_roots.namespace_admin`, `agent_runtime.install_roots.namespace_seed`): `probe` is the launcher's pre-spawn
   capability check (exit 0 + JSON); `seed` copies the allowlist once, at creation, and accounts every
   source entry as copied, skipped with a reason, or borrowed (`seed --dry-run` prints that plan and
   writes nothing; `--with-memories` adds each home's `memories/` and is refused unless the target is
@@ -110,7 +110,7 @@ measured closure and its owner rulings of 2026-09-28 are in
 [`docs/downstream/bundled-desktop-closure-2026-09-28.md`](../downstream/bundled-desktop-closure-2026-09-28.md);
 this section is the build as it stands.
 
-**What the profile ships.** `agent_runtime/bundle_profiles/bundled-desktop.yaml` names the walk's
+**What the profile ships.** `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` names the walk's
 `packaging.roots` (the serve entry `hermes_cli.main`, `hermes_cli.harness`, `run_agent`,
 `model_tools`, `agent_runtime`, `cron.scheduler`, `hermes_cli.local_runtime`, and the local speech
 roots), the switched-off modules the walk never enters, the bundled plugin directories, the
@@ -378,7 +378,7 @@ know (`serve.py`):
    process (`cron.scheduler.get_running_job_ids()`, the set upstream's gateway drain reads) holds
    it as `cron_job`; a send-queue entry a scheduler fire or a platform message queued holds it as
    `scheduled_turn` / `messaging_turn` (`idle_drain._QUEUED_TURN_HOLDS`, one row per origin). All
-   of it is `agent_runtime/build_identity.py`, and the two implementations — this one and the
+   of it is `agent_runtime/install_roots/build_identity.py`, and the two implementations — this one and the
    launcher's Dart — are held to one answer by a byte-equal fixture hashed on both sides:
    `tests/fixtures/build_identity/code_tree_parity_tree.txt` and
    `EterniaLauncher/test/fixtures/build_identity/code_tree_parity_tree.txt`. The keys are pinned

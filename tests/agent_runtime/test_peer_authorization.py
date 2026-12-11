@@ -334,7 +334,7 @@ def test_the_ping_answers_without_reading_a_store(tmp_path, monkeypatch):
     root resolution outright and calling it anyway — if the handler ever grows a
     store read, this reddens instead of quietly costing an I/O per ping."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     def _explode():
         raise AssertionError("peer.ping resolved a runtime root")

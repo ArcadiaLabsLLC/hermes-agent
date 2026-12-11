@@ -24,7 +24,8 @@ import threading
 import pytest
 
 from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_root_send_runner, paths, turn_budget
+from agent_runtime import chat_root_send_runner, turn_budget
+from agent_runtime.install_roots import paths
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.profile_runner.budget import WallBudgetCheckpoint

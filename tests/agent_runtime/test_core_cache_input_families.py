@@ -31,7 +31,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import core_cache, paths
+from agent_runtime import core_cache
+from agent_runtime.install_roots import paths
 from agent_runtime.store import WorkspaceStore
 
 

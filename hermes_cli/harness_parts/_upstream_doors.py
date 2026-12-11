@@ -164,7 +164,7 @@ def ensure_terminal_env_bridged() -> None:
 
     Called by ``agent_runtime.profile_runner.workdir`` before it snapshots the ``TERMINAL_*`` scope.
     """
-    from agent_runtime.module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     if not runs_here("tools.terminal_tool"):  # a profile with no terminal (the phone) has no env to bridge
         return

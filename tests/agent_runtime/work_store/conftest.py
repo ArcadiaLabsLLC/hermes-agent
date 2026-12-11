@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 
 

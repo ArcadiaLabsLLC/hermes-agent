@@ -78,7 +78,7 @@ def _audit_root(scope: TerminalEnvelopeScope | None) -> Path | None:
         root = runtime_root_signal()
     if not root:
         try:
-            from agent_runtime.paths import store_root
+            from agent_runtime.install_roots import store_root
 
             root = str(store_root() or "").strip()
         except Exception:

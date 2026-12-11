@@ -12,7 +12,7 @@ output directory gets::
     sbom.cdx.json   CycloneDX 1.5 JSON: the same components, purl + hashes
 
 The core output also lists the interpreter (placed by the installer, pinned in
-``agent_runtime/bundle_profiles/interpreters.lock.json``) and first-party
+``agent_runtime/install_roots/bundle_profiles/interpreters.lock.json``) and first-party
 ``hermes-agent``.
 
 ``review: true`` marks a licence a human must rule on before release: any
@@ -25,7 +25,7 @@ and no longer puts its distribution in review. Flagging never removes anything:
 what ships is the closure's decision, not this module's.
 
 A wheel that ships no licence text gets a vetted one from
-``agent_runtime/bundle_profiles/licence-texts/`` (:func:`licence_overrides`):
+``agent_runtime/install_roots/bundle_profiles/licence-texts/`` (:func:`licence_overrides`):
 ``<distribution>/<version>/<file>``, copied to the output's ``licence-texts/``
 and cited like any other licence file. An override names the version it was
 vetted at; a different shipped version does not get it, and
@@ -46,8 +46,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LICENSES_JSON = "licenses.json"
 SBOM_JSON = "sbom.cdx.json"
-INTERPRETER_LOCK = ROOT / "agent_runtime" / "bundle_profiles" / "interpreters.lock.json"
-LICENCE_TEXTS = ROOT / "agent_runtime" / "bundle_profiles" / "licence-texts"
+INTERPRETER_LOCK = ROOT / "agent_runtime" / "install_roots" / "bundle_profiles" / "interpreters.lock.json"
+LICENCE_TEXTS = ROOT / "agent_runtime" / "install_roots" / "bundle_profiles" / "licence-texts"
 #: Where an output carries the override texts it cites (output-relative).
 OUTPUT_LICENCE_TEXTS = "licence-texts"
 
@@ -376,7 +376,7 @@ def write_licence_records(out: Path, output: str, names, target: str, commit: st
                           override_root: Path = LICENCE_TEXTS) -> dict:
     """``licenses.json`` + ``sbom.cdx.json`` in ``out`` for ``names`` (and, for the core, the
     interpreter and first-party app). Returns the licences record."""
-    from agent_runtime.bundle_profiles.manifest import PHONE_TARGETS
+    from agent_runtime.install_roots import PHONE_TARGETS
 
     rows = distribution_rows(out, names, wheels, overrides, override_root)
     if core:  # a phone embeds the host app's CPython: no interpreter pin, so no interpreter row here
@@ -409,7 +409,7 @@ def licence_problems(out: Path, names, overrides: dict | None = None) -> list[st
         if override and override["version"] != row["version"]:
             problems.append(f"licence-text override of {row['distribution']} is vetted at "
                             f"{override['version']}, the output ships {row['version']}: re-vet it "
-                            f"(agent_runtime/bundle_profiles/licence-texts)")
+                            f"(agent_runtime/install_roots/bundle_profiles/licence-texts)")
     for row in record["components"]:
         if row.get("licence_files_placed_by"):
             continue

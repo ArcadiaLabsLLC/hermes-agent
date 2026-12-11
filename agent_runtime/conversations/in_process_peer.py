@@ -248,9 +248,7 @@ class InProcessPeer(PeerCore):
 
     def _dispatch_scoped(self, request: dict):
         from agent_runtime.gateway.recovery_history import serving_worker
-        from agent_runtime.profile_home import (
-            reset_hermes_auth_home_override, set_hermes_auth_home_override,
-        )
+        from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
         token = set_hermes_auth_home_override(self.auth_home)
         try:
             with serving_worker(repr(self.process_identity[1])):

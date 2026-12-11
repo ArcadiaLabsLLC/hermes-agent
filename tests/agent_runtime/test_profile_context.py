@@ -4,8 +4,8 @@ import pytest
 
 from hermes_constants import get_hermes_home
 
-import agent_runtime.paths as paths_module
-from agent_runtime.profile_home import get_hermes_auth_home
+from agent_runtime.install_roots import paths as paths_module
+from agent_runtime.install_roots import get_hermes_auth_home
 from agent_runtime.run_context import bound_runtime_root
 from agent_runtime.profile_context import (
     PROFILE_CONTEXT_NO_PROFILE_BINDING,

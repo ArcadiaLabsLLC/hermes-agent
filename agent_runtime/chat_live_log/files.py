@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.paths import path_exists_safe, unlink_quietly
+from agent_runtime.install_roots import path_exists_safe, unlink_quietly
 
 from agent_runtime.chat_live_log.lines import (
     _decode_lines,

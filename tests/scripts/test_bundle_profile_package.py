@@ -213,7 +213,7 @@ def _phone_serve_tree(root: Path, *, with_bound_module: bool) -> None:
     _write(root, "app/hermes_cli/harness_parts/serve/in_memory.py",
            "def prepare_embedded_process():\n"
            "    import sys, types\n"
-           "    from agent_runtime import installed_profile\n"
+           "    from agent_runtime.install_roots import installed_profile\n"
            "    if sys.platform in installed_profile.PHONE_PLATFORMS:  # the phone's stand-in, on a phone only\n"
            "        sys.modules.setdefault('psutil', types.ModuleType('psutil'))\n"
            "    from hermes_cli.harness_parts.chat_turn_argv import build_turn_parser\n")
@@ -221,7 +221,8 @@ def _phone_serve_tree(root: Path, *, with_bound_module: bool) -> None:
            "def build_turn_parser():\n    import turn.verbs\n")
     _write(root, "app/turn/__init__.py", "")
     _write(root, "app/agent_runtime/__init__.py", "")
-    _write(root, "app/agent_runtime/installed_profile.py", "PHONE_PLATFORMS = frozenset({'android', 'ios'})\n")
+    _write(root, "app/agent_runtime/install_roots/__init__.py", "")
+    _write(root, "app/agent_runtime/install_roots/installed_profile.py", "PHONE_PLATFORMS = frozenset({'android', 'ios'})\n")
     if with_bound_module:
         _write(root, "app/turn/verbs.py", "import psutil\n")  # resolves only through the stand-in
     (root / "site-packages").mkdir(parents=True, exist_ok=True)
@@ -354,7 +355,7 @@ def test_the_phone_targets_have_marker_environments():
     ``marker_env``; the profile's ``packaging.targets`` was read by the gate, never by the packager.
 
     Killing mutation: drop the ``android_arm64`` row from ``TARGETS`` -> KeyError, red."""
-    from agent_runtime.bundle_profiles.manifest import PACKAGING_TARGETS
+    from agent_runtime.install_roots import PACKAGING_TARGETS
     from scripts.bundles.targets import TARGETS
 
     android = marker_env("android_arm64", "3.14")
@@ -446,9 +447,15 @@ def test_the_qa_only_phone_targets_build_and_are_never_shipped(monkeypatch, tmp_
     ``--python-version`` and takes the desktop lock's, red; add ``android_x86_64`` to ``PACKAGING_TARGETS``
     -> red; drop the QA-only refusal in ``validate_manifest`` -> red."""
     import scripts.bundle_profile_package as pkg
-    from agent_runtime.bundle_profiles.manifest import (
-        PACKAGING_TARGETS, PHONE_TARGETS, QA_ONLY_PHONE_TARGETS, ProfileManifestError, load_profile,
-        parse_manifest, validate_manifest)
+    from agent_runtime.install_roots import (
+        PACKAGING_TARGETS,
+        PHONE_TARGETS,
+        QA_ONLY_PHONE_TARGETS,
+        ProfileManifestError,
+        load_profile,
+        parse_manifest,
+        validate_manifest,
+    )
     from scripts.bundles.targets import TARGETS
 
     assert set(QA_ONLY_PHONE_TARGETS) == {"android_x86_64", "ios_arm64_simulator"}
@@ -476,8 +483,7 @@ def test_the_qa_only_phone_targets_build_and_are_never_shipped(monkeypatch, tmp_
 
 
 def test_a_profile_naming_a_target_the_packager_lacks_is_refused():
-    from agent_runtime.bundle_profiles.manifest import (
-        ProfileManifestError, load_profile, parse_manifest, validate_manifest)
+    from agent_runtime.install_roots import ProfileManifestError, load_profile, parse_manifest, validate_manifest
 
     phone = load_profile("bundled-phone")
     assert set(phone.packaging_targets) == {"android_arm64", "ios_arm64"}  # positive control: it validates
@@ -615,7 +621,7 @@ def test_the_phone_wheel_ships_what_its_registries_and_plugin_loader_import():
     registries' own tables at run time — ``tools.web_tools``'s ``plugins.web.firecrawl.provider``,
     and no ``plugin.yaml`` without its ``__init__.py``."""
     from agent.secret_sources import registry as secret_registry
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from hermes_cli import plugins as plugin_context
     from scripts.bundle_profile_closure import ROOT, profile_walk
     from scripts.bundle_profile_package import first_party_files
@@ -657,7 +663,7 @@ KEPT = {"tools", "tools.kept", "plugins", "keep"}
 def test_the_forced_tree_takes_only_scanned_package_modules_with_no_kept_package_between():
     """``tools.kept.inner`` stays in ``app/``: its package's ``__path__`` is app-only, and no scan imports
     a non-entry file of a kept package. ``other.m`` is under no scanned package."""
-    from agent_runtime.bundle_profiles.forced_tree import sibling_modules
+    from agent_runtime.install_roots import sibling_modules
 
     assert sibling_modules(FORCED, KEPT) == {"tools.a", "tools.pkg", "tools.pkg.x", "plugins.ns.p", "plugins.ns.p.mod"}
 
@@ -665,7 +671,7 @@ def test_the_forced_tree_takes_only_scanned_package_modules_with_no_kept_package
 def test_only_a_profile_that_asks_for_the_forced_tree_gets_one():
     """The desktop profile does not set ``packaging.forced_sibling_tree``: its plan has no sibling tree,
     so its bundle is laid out exactly as before. Positive control: the same inputs with the flag set."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundles.plan import forced_tree_plan
 
     assert load_profile("bundled-desktop", validate=False).packaging_forced_sibling_tree is False
@@ -718,7 +724,7 @@ def test_the_mounted_forced_tree_resolves_imports_the_scanned_directory_does_not
     child = (
         "import importlib.util, json, sys\n"
         "sys.path[:0] = [sys.argv[1], sys.argv[2]]\n"
-        "from agent_runtime.bundle_profiles.forced_tree import mount_forced_tree\n"
+        "from agent_runtime.install_roots.bundle_profiles.forced_tree import mount_forced_tree\n"
         "before = importlib.util.find_spec('tools.forced') is not None\n"
         "first, second = mount_forced_tree(), mount_forced_tree()\n"
         "import tools.forced, plugins.off\n"
@@ -810,7 +816,7 @@ def _build_stubs(monkeypatch, tmp_path: Path, packs: dict):
     monkeypatch.setattr(pkg, "write_pack", write_pack)
     monkeypatch.setattr(pkg, "verify_bundle", lambda *a, **k: [])
     monkeypatch.setattr(pkg, "verify_pack", lambda *a, **k: [])
-    from agent_runtime.bundle_profiles.manifest import PoolScope
+    from agent_runtime.install_roots import PoolScope
 
     args = SimpleNamespace(reuse_stage=True, target="win32-x64", python_version="3.14.7", out=tmp_path / "core",
                            bake_with=None, uv="uv", offline=False, seed_sites=[tmp_path / "seed"])
@@ -871,7 +877,7 @@ def test_a_stalled_planning_child_is_stopped_and_the_build_says_retryable(monkey
 
     monkeypatch.setattr(pkg, "distribution_plans", stalled)
     monkeypatch.setattr(pkg, "module_index", lambda **_kw: {})
-    monkeypatch.setattr("agent_runtime.bundle_profiles.manifest.load_profile", lambda _name: manifest)
+    monkeypatch.setattr("agent_runtime.install_roots.bundle_profiles.manifest.load_profile", lambda _name: manifest)
     assert pkg.main(["--target", "win32-x64", "--out", str(tmp_path / "core"), "--reuse-stage",
                      "--no-serve-probe"]) == planner.EXIT_RETRYABLE
     out = capsys.readouterr().out
@@ -886,7 +892,7 @@ _EXPORT = ("a-dist==1 \\\n    --hash=sha256:aa\n"
 def _pool_stubs(monkeypatch, tmp_path: Path, scope, seed_answer: dict, pool_answer=None):
     """``_build`` from phase pool on: the export and the install stubbed, the seed child answering
     ``seed_answer`` and the pool child ``pool_answer`` (default: the ``_build_stubs`` answer)."""
-    from agent_runtime.bundle_profiles.manifest import PoolScope
+    from agent_runtime.install_roots import PoolScope
 
     pkg, args, manifest, calls, _written = _build_stubs(monkeypatch, tmp_path, {"pk": ("x",)})
     stubbed = pkg.distribution_plans

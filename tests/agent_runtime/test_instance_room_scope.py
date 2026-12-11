@@ -1,7 +1,7 @@
 """Room membership is explicit identity, not a workspace placement change."""
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.discussions.definitions import ParticipantRef
 from agent_runtime.discussions.native_context import NativeContext
 from agent_runtime.discussions.run_values import DiscussionError

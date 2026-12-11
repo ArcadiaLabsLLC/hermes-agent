@@ -15,7 +15,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import mission_chat_door, paths
+from agent_runtime import mission_chat_door
+from agent_runtime.install_roots import paths
 from agent_runtime.messaging.bindings import Binding, BindingStore
 from agent_runtime.messaging.bridge import MessagingBridge
 from agent_runtime.messaging.models import Platform

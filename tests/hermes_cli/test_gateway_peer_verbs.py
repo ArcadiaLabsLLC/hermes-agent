@@ -29,7 +29,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
@@ -236,7 +236,7 @@ def test_pair_mints_the_identity_and_certificate_the_payload_has_to_name(capsys)
     could not produce an id or a fingerprint would print a payload with a hole
     where the trust decision goes."""
 
-    from agent_runtime.paths import install_record_path
+    from agent_runtime.install_roots import install_record_path
     from agent_runtime.devices.gateway_tls import certificate_path
 
     assert not certificate_path(paths.store_root()).exists()
@@ -935,15 +935,10 @@ def test_a_completed_join_marks_the_peer_reachable(capsys, fake_dials):
 def _reachability_events(monkeypatch) -> list:
     """Every ``gateway.peer.reachability`` payload this test's writes emit."""
 
-    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.gateway_peers.events import PEER_EVENTS
 
     seen: list = []
-    for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):
-        monkeypatch.setattr(
-            _home,
-            "_emit_peer_event",
-            lambda event_type, payload, **_kw: seen.append((event_type, payload)),
-        )
+    monkeypatch.setattr(PEER_EVENTS, "emit", lambda event_type, payload, **_kw: seen.append((event_type, payload)))
     return seen
 
 

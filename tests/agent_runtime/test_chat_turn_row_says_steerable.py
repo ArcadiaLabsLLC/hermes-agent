@@ -27,7 +27,8 @@ import threading
 
 import pytest
 
-from agent_runtime import chat_goal, mission_chat_steer, paths
+from agent_runtime import chat_goal, mission_chat_steer
+from agent_runtime.install_roots import paths
 from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime import chat_root_send_runner
 from agent_runtime.dispatch_delivery.forge import forge_delivery_turn

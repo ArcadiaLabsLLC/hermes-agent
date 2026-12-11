@@ -29,7 +29,7 @@ from collections.abc import Mapping
 from typing import Any, Callable, Optional
 
 from agent_runtime.host_store import binding as _binding
-from agent_runtime.namespace import namespace_stamp
+from agent_runtime.install_roots import namespace_stamp
 from agent_runtime.host_store.binding import HostStoreError
 
 __layer__ = "stores"

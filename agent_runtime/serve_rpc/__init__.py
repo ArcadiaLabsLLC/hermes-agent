@@ -62,7 +62,7 @@ provider                 lanes   ``runtime.provider.*`` (catalog, sign-in, usage
 default_model            lanes   ``runtime.default_model.set`` / ``.get`` (the serve
                                  profile's ``model.default`` / ``model.provider``)
 profile_identity         lanes   ``runtime.profile.identity.get`` (the serve profile beside
-                                 the terminal's sticky one; ``agent_runtime/profile_identity.py``)
+                                 the terminal's sticky one; ``agent_runtime/install_roots/profile_identity.py``)
 speech                   lanes   ``runtime.speech.*`` (load, recognize, synthesize)
 text                     lanes   ``runtime.text.summarize`` (an auxiliary-task summary;
                                  ``agent_runtime/text_summary.py``)

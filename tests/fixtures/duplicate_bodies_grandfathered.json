@@ -7,16 +7,16 @@
   "_decode: agent_runtime/devices/gateway_identity.py, agent_runtime/devices/media_proxy.py",
   "_drain: agent_runtime/persona_chat_actor_prewarm.py, agent_runtime/persona_prewarm.py",
   "_ensure_worker: agent_runtime/persona_chat_actor_prewarm.py, agent_runtime/persona_prewarm.py",
-  "_git: agent_runtime/build_stamp.py, agent_runtime/realm_sync/git.py, scripts/upstream_footprint.py",
+  "_git: agent_runtime/install_roots/process_stamp.py, agent_runtime/realm_sync/git.py, scripts/upstream_footprint.py",
   "_initialize: agent_runtime/discussions/attempt_store.py, agent_runtime/discussions/definition_store.py",
   "_mint: agent_runtime/devices/gateway_identity.py, agent_runtime/devices/gateway_tls.py, agent_runtime/serve_auth.py",
   "_prepare: agent_runtime/locks.py, agent_runtime/persona_chat_actor_prewarm.py",
   "_read_json: agent_runtime/mission_chat_steer.py, agent_runtime/serve_registry.py",
   "_refuse: agent/charsheet/fake_draftsman.py, tools/agent_chat_remote.py",
-  "_resolve: agent_runtime/build_stamp.py, scripts/doc_cite_report.py",
+  "_resolve: agent_runtime/install_roots/process_stamp.py, scripts/doc_cite_report.py",
   "_safe_display_text: agent_runtime/observability.py, agent_runtime/persona_chat_history/text.py",
   "_safe_text: agent_runtime/events.py, agent_runtime/persona_templates/rows.py, agent_runtime/projection_accountant.py",
-  "_walk: agent_runtime/machine_roots.py, agent_runtime/providers/local_llama/engine.py, hermes_cli/charsheet_payload_contract.py, scripts/dump_cli_contract.py",
+  "_walk: agent_runtime/install_roots/machine_roots.py, agent_runtime/providers/local_llama/engine.py, hermes_cli/charsheet_payload_contract.py, scripts/dump_cli_contract.py",
   "_write_manifest: agent_runtime/event_rotation.py, scripts/generate_agent_runtime_stream_fixtures.py"
  ]
 }

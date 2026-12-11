@@ -577,7 +577,7 @@ contract fact; name it in the commit body).
 `record_child(pid, *, purpose, started_at_ticks) -> Entry | None` (writes `<pid>.json`
 atomically — temp file + replace — never raises; `None` when no directory resolves),
 `forget_child(pid)` (unlink, never raises), `index_directory()` (the launcher's resolution
-rule, env `LOCALAPPDATA` then home). `store_root` from `agent_runtime.paths.store_root()`,
+rule, env `LOCALAPPDATA` then home). `store_root` from `agent_runtime.install_roots.paths.store_root()`,
 `recorded_by_pid=os.getpid()`. The four fork spawn sites call it in pairs; the serve itself is
 NOT written here (the Launcher's `serve_register_source` already knows the serve by its own
 register). Upstream's MCP host: no edit to `tools/mcp_tool.py`; the stamp is post-hoc from

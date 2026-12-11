@@ -184,7 +184,7 @@ def test_a_dynamically_reached_base_distribution_ships():
 
 
 def test_the_bundled_desktop_profile_ships_tzdata():
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     assert "tzdata" in load_profile("bundled-desktop", validate=False).dynamic_distributions
 
@@ -202,7 +202,7 @@ def test_a_placeholder_requirement_is_never_followed_or_shipped():
 
 
 def test_the_bundled_desktop_profile_stands_no_placeholder_in_since_faster_whisper_left():
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     """PyAV's placeholder existed for faster-whisper, which the speech pack no longer ships (Whisper
     runs on onnx-asr). Mutation: restore the ``av`` entry -> red."""

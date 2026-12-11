@@ -124,7 +124,7 @@ def test_a_pick_upstream_rejects_is_model_rejected(monkeypatch):
 def test_envelope_reports_the_cli_sticky_profile_beside_the_serve_profile(monkeypatch):
     from hermes_cli.profiles import _get_active_profile_path
 
-    from agent_runtime.profile_identity import runtime_profile_identity
+    from agent_runtime.install_roots import runtime_profile_identity
 
     marker = _get_active_profile_path()
     marker.parent.mkdir(parents=True, exist_ok=True)

@@ -231,7 +231,7 @@ def _apply_project_workspace(task_id: str, path: str, _name: str = "") -> bool:
 
 
 def _wire_callbacks(sid: str):
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
     from tools.skills_tool import set_secret_capture_callback
     from tools.project_tools import set_project_workspace_callback
 

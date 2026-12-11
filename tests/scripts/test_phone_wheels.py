@@ -1,6 +1,6 @@
 """The phone wheels uv.lock cannot hold (row RT-PHONE-PILLOW-ANDROID, owner RULED 2026-11-17).
 
-``agent_runtime/bundle_profiles/phone_wheels.lock.json`` pins Flet's Android Pillow and the four image
+``agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json`` pins Flet's Android Pillow and the four image
 libraries it links; ``scripts/bundles/phone_wheels.py`` feeds them to the pool, the plan and the gate.
 These pin the file's own shape and the three decisions each reader takes from it.
 """
@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import load_profile
+from agent_runtime.install_roots import load_profile
 from scripts.bundle_profile_closure import _lock
 from scripts.bundle_profile_gate import distribution_findings
 from scripts.bundles import phone_wheels

@@ -87,7 +87,7 @@ def execute(operation: str, params: Mapping[str, Any], caller: Any, *, dispatche
     """Authorize, resolve the workspace from ``owner``, run ``operation``; the reply body."""
 
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.paths import store_root
+    from agent_runtime.install_roots import store_root
     from agent_runtime.work.model import WorkScope, text
     from agent_runtime.work.service import git_shipped, workspace_ids
 

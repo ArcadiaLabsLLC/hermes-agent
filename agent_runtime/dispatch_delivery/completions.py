@@ -173,7 +173,7 @@ def _steer_into_busy_turn(
         return False
     try:
         from ..mission_chat_steer import submit_mission_chat_steer
-        from ..paths import store_root
+        from agent_runtime.install_roots import store_root
 
         result = submit_mission_chat_steer(
             runtime_root=store_root(),
@@ -329,7 +329,7 @@ def drain_background_completions(
     loudly rather than spin quietly.
     """
 
-    from agent_runtime.module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     if not runs_here("terminal_backends.process_registry"):  # the phone wheel: no background processes to drain
         return BackgroundDrain.empty_tally()

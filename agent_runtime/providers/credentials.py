@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.profile_home import get_hermes_auth_home
+from agent_runtime.install_roots import get_hermes_auth_home
 
 __layer__ = "stores"
 

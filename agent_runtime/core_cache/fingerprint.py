@@ -147,7 +147,7 @@ def _collect_store_root(entries: list[FingerprintEntry]) -> bool:
     """
 
     try:
-        from .. import paths as _paths
+        from agent_runtime.install_roots import paths as _paths
 
         root = _paths.store_root()
     except Exception:
@@ -499,7 +499,7 @@ def build_stamp_token() -> str | None:
     """
 
     try:
-        from ..build_stamp import build_stamp
+        from agent_runtime.install_roots import build_stamp
 
         stamp = build_stamp()
     except Exception:

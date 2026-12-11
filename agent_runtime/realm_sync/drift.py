@@ -10,9 +10,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..models import Workspace
 from ..store import RealmStore, skill_tombstoned
 from .families import SyncFamily

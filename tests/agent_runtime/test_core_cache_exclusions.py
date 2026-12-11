@@ -42,15 +42,8 @@ from typing import Iterator
 
 import pytest
 
-from agent_runtime import (
-    core_cache,
-    dispatch_delivery,
-    locks,
-    paths,
-    serve_auth,
-    serve_registry,
-    serve_socket,
-)
+from agent_runtime import core_cache, dispatch_delivery, locks, serve_auth, serve_registry, serve_socket
+from agent_runtime.install_roots import paths
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import WorkspaceStore
 from tests._downstream import _seams

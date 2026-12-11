@@ -115,7 +115,7 @@ class _Chat:
 
 @pytest.fixture
 def chat(monkeypatch, tmp_path):
-    import agent_runtime.paths as runtime_paths
+    from agent_runtime.install_roots import paths as runtime_paths
     monkeypatch.setattr(runtime_paths, "store_root", lambda: tmp_path / "runtime")
     return _Chat()
 

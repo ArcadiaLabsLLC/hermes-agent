@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import realm_sync
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.profile_artifact_sync import (
     ProfileArtifactResolveError,
     apply_profile_artifact_pull,

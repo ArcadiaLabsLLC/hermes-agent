@@ -156,7 +156,7 @@ def test_the_journal_id_is_minted_once():
 
 
 def _raw_append(data: bytes) -> None:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     with open(paths.events_path(), "ab") as handle:
         handle.write(data)

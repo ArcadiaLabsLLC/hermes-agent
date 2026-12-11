@@ -55,7 +55,7 @@ class StubTurn:
 
     def __call__(self, args: Any) -> int:
         self.calls.append(args)
-        from agent_runtime.profile_home import get_hermes_head_home
+        from agent_runtime.install_roots import get_hermes_head_home
         from hermes_constants import get_hermes_home
 
         self.observed.append({"home": str(get_hermes_home()), "head": str(get_hermes_head_home()),

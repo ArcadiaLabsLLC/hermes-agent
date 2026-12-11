@@ -15,7 +15,7 @@ from typing import TypeVar
 from hermes_time import now
 from utils import atomic_json_write
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..bundled_agents import prepare_save, resolve_record
 from ..character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from ..locks import agent_record_write_lock

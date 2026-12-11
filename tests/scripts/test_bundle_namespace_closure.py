@@ -12,22 +12,22 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import load_profile
+from agent_runtime.install_roots import load_profile
 from scripts.bundles.plan import first_party_plan
 
 NAMESPACE_MODULES = {
     "hermes_cli._namespace_bootstrap",  # the resolver main.py runs before any hermes import
     "hermes_cli.namespace_cmd",  # `hermes namespace probe | list | reset | delete` (+ the dev-only refusals)
-    "agent_runtime.namespace",  # the store-root isolation gate
-    "agent_runtime.namespace_admin",  # the admin verbs
+    "agent_runtime.install_roots.namespace",  # the store-root isolation gate
+    "agent_runtime.install_roots.namespace_admin",  # the admin verbs
     "agent_runtime.store_epoch",  # the store epoch the bootstrap loads by file (RT-STORE-EPOCH)
 }
 #: Developer Edition only (owner 2026-10-19): the code that carries instances and chats between
 #: namespaces is not in a player's bundle at all — not merely refused.
 DEV_ONLY_MODULES = {
-    "agent_runtime.namespace_seed",
-    "agent_runtime.namespace_seed.seed",
-    "agent_runtime.namespace_seed.instances",
+    "agent_runtime.install_roots.namespace_seed",
+    "agent_runtime.install_roots.namespace_seed.seed",
+    "agent_runtime.install_roots.namespace_seed.instances",
 }
 
 
@@ -60,7 +60,7 @@ def test_the_dev_only_modules_exist_so_their_absence_is_not_vacuous():
 #: RT-PHONE-NAMESPACE-DELETE-BEFORE-SERVE (S4): the phone host deletes a removed account's namespace in
 #: its own interpreter before the embedded serve starts, so the phone bundle carries the verb.
 PHONE_NAMESPACE_MODULES = {
-    "agent_runtime.namespace_admin",
+    "agent_runtime.install_roots.namespace_admin",
     "hermes_cli._namespace_bootstrap",
     "agent_runtime.store_epoch",
     "agent_runtime.file_locks",
@@ -81,6 +81,6 @@ def test_the_phone_closure_keeps_the_namespace_delete_and_it_needs_no_daemon_mod
     assert PHONE_NAMESPACE_MODULES - walk.kept == set()
     assert walk.unguarded_into_pruned  # positive control: the walk records unguarded edges at all
     edges = [e for e in walk.unguarded_into_pruned
-             if e["module"] == "agent_runtime.namespace_admin" and e["target"].startswith(PHONE_SWITCHED_OFF)]
+             if e["module"] == "agent_runtime.install_roots.namespace_admin" and e["target"].startswith(PHONE_SWITCHED_OFF)]
     assert edges == []
     assert {m for m in walk.pinned if m.startswith(PHONE_SWITCHED_OFF)} == set()

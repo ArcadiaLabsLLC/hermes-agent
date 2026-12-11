@@ -39,9 +39,9 @@ from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
-from . import paths
-from .machine_roots import (
-    _ROOT_NAME_RE,
+from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import (
+    ROOT_NAME_RE,
     MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION,
     MACHINE_ROOTS_SCHEMA_VERSION,
     MachineRoots,
@@ -138,7 +138,7 @@ def machine_id() -> str:
     Each report carries the namespace it came from as a field (:func:`report_namespace`).
     """
 
-    from .machine_identity import MachineIdentityUnavailable, ensure_machine_id
+    from agent_runtime.install_roots import MachineIdentityUnavailable, ensure_machine_id
 
     try:
         return ensure_machine_id()
@@ -217,7 +217,7 @@ def write_document(workspace_id: str, document: dict[str, Any]) -> None:
     target = paths.workspace_slots_path(workspace_id)
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(target, document, indent=2, sort_keys=True)
-    from .brain_paths import changed
+    from agent_runtime.install_roots import changed
 
     changed("workspace_slots.written")
 
@@ -298,7 +298,7 @@ def normalize_declaration(entry: Any) -> tuple[str, dict[str, Any]]:
     if not isinstance(entry, dict):
         raise SlotRefused(REASON_INVALID_DECLARATION, "every slot is an object")
     name = str(entry.get("name") or "")
-    if not _ROOT_NAME_RE.match(name):
+    if not ROOT_NAME_RE.match(name):
         raise SlotRefused(REASON_INVALID_SLOT_NAME, f"{name!r} is not a root name ([A-Za-z0-9_]+)")
     repo = entry.get("repo") or {}
     clone_url = str(repo.get("clone_url") or "") if isinstance(repo, dict) else ""
@@ -555,7 +555,7 @@ def _write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
     else:
         fills[slot] = path
     write_machine_roots(dict(current.roots), workspace_roots=scoped, dry_run=False)
-    from .brain_paths import changed
+    from agent_runtime.install_roots import changed
 
     changed("slot.unbound" if path is None else "slot.bound")
 
@@ -779,7 +779,7 @@ def require_publish_right(workspace_id: str, credential: Any = None) -> None:
 def known_machine_id() -> str | None:
     """This machine's ``machines.<id>`` key WITHOUT minting one — the snapshot path writes nothing."""
 
-    from .machine_identity import read_machine_id
+    from agent_runtime.install_roots import read_machine_id
 
     return read_machine_id()
 

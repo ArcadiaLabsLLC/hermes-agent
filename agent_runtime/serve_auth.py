@@ -61,7 +61,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .paths import SERVE_AUTH_TOKEN_FILENAME
+from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
 from .store_file_io import os_error_reason as _error_token
 from .store_file_io import read_raw_text as _read_raw
 

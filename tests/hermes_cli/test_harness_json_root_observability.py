@@ -6,7 +6,7 @@ root returns a well-formed EMPTY answer — ``ok: true, count: 0`` —
 indistinguishable from genuinely-empty data, so any diagnostic that resolves
 its own root always confirms health. The only durable fix is structural: the
 envelope itself must carry its frame of reference
-(``agent_runtime/root_observability.py``), and a NEW ``--json`` verb that
+(``agent_runtime/install_roots/root_observability.py``), and a NEW ``--json`` verb that
 ships without it must fail CI until consciously classified below.
 
 Pattern per ``tests/agent_runtime/test_store_event_invariant.py``: AST scan +
@@ -38,7 +38,7 @@ _EMIT_ROOTS = {
     ("agent_runtime.cli_format", "emit_json_line"),
 }
 _GRAPH_PACKAGES = ("hermes_cli", "agent_runtime")
-# The one attach chokepoint (agent_runtime/root_observability.py).
+# The one attach chokepoint (agent_runtime/install_roots/root_observability.py).
 _ATTACH_CALL = "attach_root_observability"
 
 # Runtime functions an argv handler DELEGATES to that attach the block
@@ -320,7 +320,7 @@ def test_every_json_verb_states_its_root_or_is_classified():
         "well-formed EMPTY answer (ok: true, count: 0), so an envelope that "
         "does not say which root answered cannot be trusted when it is empty. "
         "Route the payload through "
-        "agent_runtime.root_observability.attach_root_observability, or add a "
+        "agent_runtime.install_roots.root_observability.attach_root_observability, or add a "
         "justified LEDGER entry in this test."
     )
 

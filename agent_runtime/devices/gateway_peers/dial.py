@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .cache import note_dial_result, read_peer_cache
-from .trust_store import _read_peers, lookup_peer
+from .records import _read_peers, lookup_peer
 
 __layer__ = "lanes"
 

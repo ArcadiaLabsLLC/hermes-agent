@@ -1,5 +1,5 @@
 """The ``resolution`` / ``chat_scope`` envelope blocks
-(``agent_runtime/root_observability.py``) and the incident-shaped envelope pin.
+(``agent_runtime/install_roots/root_observability.py``) and the incident-shaped envelope pin.
 
 The structural gate over the harness verbs lives at
 ``tests/hermes_cli/test_harness_json_root_observability.py``; these tests pin
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_parts import runtime_commands
 
 

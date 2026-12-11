@@ -43,7 +43,7 @@ def _normalize_skill_selection(selection: list[str] | None) -> list[str]:
     instead of failing on the first. Slugs unknown to the local catalog are
     NOT filtered here — that is realm truth another member may own.
     """
-    from agent_runtime.paths import safe_path_token
+    from agent_runtime.install_roots import safe_path_token
 
     cleaned: set[str] = set()
     rejected: list[str] = []

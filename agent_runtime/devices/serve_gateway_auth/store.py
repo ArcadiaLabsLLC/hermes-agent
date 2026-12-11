@@ -16,7 +16,7 @@ from agent_runtime.call_authorization import (
 )
 from agent_runtime.gateway_channel import clean_bound_instances
 from ..hello_address import clean_machine_id
-from agent_runtime.paths import gateway_dir
+from agent_runtime.install_roots import gateway_dir
 from agent_runtime.store_file_io import read_json_object as _read_json
 from agent_runtime.store_file_io import store_lock as _file_lock
 from agent_runtime.store_file_io import write_secure_json as _write_secure

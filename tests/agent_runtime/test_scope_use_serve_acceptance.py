@@ -68,7 +68,7 @@ def test_the_machine_owner_parks_the_pointer_over_the_loopback_socket(scope):
     """Accepted from ``local_console``, and the idempotent duplicate arm intact
     on the same connection — the two facts the launcher's accept path rests on."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.serve_auth import read_token
     from agent_runtime.serve_socket import ServeSocketClient
 

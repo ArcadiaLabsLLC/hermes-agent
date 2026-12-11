@@ -58,7 +58,7 @@ def _stores_key(config_frozen: bool) -> tuple | None:
     be resolved — the setup then runs unguarded."""
     try:
         from agent_runtime.profile_context import RUNTIME_ROOT_ENV
-        from agent_runtime.profile_home import get_hermes_head_home
+        from agent_runtime.install_roots import get_hermes_head_home
         from hermes_constants import get_hermes_home
 
         return (str(get_hermes_home()), str(get_hermes_head_home()), os.environ.get(RUNTIME_ROOT_ENV, ""),

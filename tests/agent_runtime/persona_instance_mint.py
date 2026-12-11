@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,

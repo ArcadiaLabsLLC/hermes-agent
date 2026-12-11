@@ -9,7 +9,7 @@ from typing import Iterator
 from hermes_time import now
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .conversation_owner import client_scope as validate_client_scope
 from .serde import read_versioned_receipt
 from .locks import (

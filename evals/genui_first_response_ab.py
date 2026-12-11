@@ -246,7 +246,7 @@ def cost_receipt(row: Mapping[str, Any]) -> CostReceipt:
 
 
 def _context_dirs() -> list[Path]:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return [paths.prompt_observability_dir(), paths.prompt_observability_archive_dir()]
 

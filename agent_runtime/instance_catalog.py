@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .bundled_agents import directory_fields, sync_shipped_agents
 from .config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.devices import read_install_identity

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 
 from .grammar import (
     ABSOLUTE_PATH_RE,

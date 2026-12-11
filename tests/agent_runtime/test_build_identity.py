@@ -1,4 +1,4 @@
-"""``agent_runtime.build_identity`` — RS-6's code tree, and the rule that names it.
+"""``agent_runtime.install_roots.build_identity`` — RS-6's code tree, and the rule that names it.
 
 The property under test: **a landing that touched nothing the runtime executes
 must not change the digest.** RL-20's build-behind restart compares the runtime's
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.build_identity import (
+from agent_runtime.install_roots import (
     CODE_TREE_TIMEOUT_SECONDS,
     NON_RUNTIME_PREFIXES,
     NON_RUNTIME_ROOT_SUFFIXES,
@@ -118,7 +118,7 @@ def test_the_rule_drops_prose_and_ci_and_the_repo_root_markdown(path):
 @pytest.mark.parametrize(
     "path",
     [
-        "agent_runtime/build_identity.py",
+        "agent_runtime/install_roots/build_identity.py",
         "hermes_cli/harness_parts/serve.py",
         "scripts/run_tier.ps1",
         # Markdown BELOW the root is runtime data — the skills tree ships
@@ -181,7 +181,7 @@ def test_a_tree_that_differs_under_agent_runtime_hashes_differently():
 
 def test_an_added_runtime_file_moves_the_digest_and_a_removed_one_moves_it_back():
     base = [("agent_runtime/serve_socket.py", "a" * 40)]
-    grown = base + [("agent_runtime/build_identity.py", "b" * 40)]
+    grown = base + [("agent_runtime/install_roots/build_identity.py", "b" * 40)]
 
     assert code_tree_digest(base) != code_tree_digest(grown)
     assert code_tree_digest(base) == code_tree_digest(list(base))

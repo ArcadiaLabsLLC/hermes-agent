@@ -33,7 +33,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..serde import safe_id, write_json_atomic
 
 __layer__ = "lanes"

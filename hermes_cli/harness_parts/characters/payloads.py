@@ -101,10 +101,10 @@ def _characters_emit(args, data: dict, human: str) -> int:
     """Every ``characters`` success payload: stamped with the ``home`` it read, then printed.
 
     An empty library from a wrong home is a well-formed ``ok: true``; the ``home`` block
-    (``agent_runtime.root_observability.attach_characters_home``) is how the envelope says
+    (``agent_runtime.install_roots.root_observability.attach_characters_home``) is how the envelope says
     which home answered (D3.17).
     """
-    from agent_runtime.root_observability import attach_characters_home
+    from agent_runtime.install_roots import attach_characters_home
 
     return _characters_print(args, attach_characters_home(dict(data)), human)
 

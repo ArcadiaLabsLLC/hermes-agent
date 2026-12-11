@@ -32,7 +32,7 @@ def _expand_machine_root_tokens(value, *, field: str):
     real path. Values with no token are returned unchanged.
     """
 
-    from ..machine_roots import MachineRootError, contains_path_tokens, expand_config_paths
+    from agent_runtime.install_roots import MachineRootError, contains_path_tokens, expand_config_paths
 
     if not contains_path_tokens(value):
         return value

@@ -56,7 +56,7 @@ def _local_engine_turn_scope(request: Any):
     """The local engine's turn scope, or none where a profile leaves the local engine out (the phone)."""
     import contextlib
 
-    from ..module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     if not runs_here("agent_runtime.providers.local_llama"):
         return contextlib.nullcontext()

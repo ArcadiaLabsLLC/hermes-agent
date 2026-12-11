@@ -28,7 +28,7 @@ from typing import Any, Iterable
 from hermes_time import now
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .locks import chat_turn_settle_lock
 from .serde import read_versioned_receipt
 

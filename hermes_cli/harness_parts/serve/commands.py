@@ -150,7 +150,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     writer = os.fdopen(protocol_out, "w", encoding="utf-8", newline="\n")
     # Deferred to the one serve that publishes the anchor. (This used to say the file was exec'd into
     # harness.py's globals; that stopped at H4 `d567f07f62` — it is an ordinary module now.)
-    from agent_runtime.root_anchor import publish_store_root_anchor
+    from agent_runtime.install_roots import publish_store_root_anchor
     from agent_runtime.chat_tools import log_serve_toolset_census
     from agent_runtime.providers import reconcile_default_model_at_start
 
@@ -398,8 +398,8 @@ def _handshake(connection: Any, report: dict[str, Any], token: str, client_build
 
 
 def _cmd_serve_connect(args) -> int:
-    from agent_runtime import paths
-    from agent_runtime.build_stamp import build_stamp
+    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import build_stamp
     from agent_runtime.serve_auth import read_token
     from agent_runtime.serve_socket.hello import HELLO_CONTRACT_VERSION, ServeHelloProtocolError
     from agent_runtime.serve_socket.client import ServeSocketClient

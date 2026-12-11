@@ -312,7 +312,7 @@ def retire_task_bound_rows(store: PersonaInstanceStore, *, apply: bool = True) -
 
     from hermes_time import now
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments.identity import persona_instance_id_for
 
     directory = paths.persona_instances_dir()

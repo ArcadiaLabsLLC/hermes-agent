@@ -12,7 +12,7 @@ from agent_runtime.devices import (
     candidate_endpoints,
     classify_dial_error,
 )
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.serde import is_hex
 from hermes_cli.harness_support import (
     _object_envelope,
@@ -114,7 +114,7 @@ class Join:
     """
 
     def __init__(self, args, parsed: dict, *, expected: str, timeout_seconds: float) -> None:
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
 
         self.args = args
         self.parsed = parsed

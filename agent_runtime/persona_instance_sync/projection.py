@@ -341,7 +341,7 @@ def valid_persona_instance_id(instance_id: str) -> bool:
     never disagree.
     """
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
     from ..sync_admission import path_refusal
 
     text = str(instance_id or "")
