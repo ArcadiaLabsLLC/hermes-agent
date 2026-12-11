@@ -4422,7 +4422,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "HEAD",
         Form.CLASS_ATTR,
         "RT-WS-ABSORB-RETIRE-PROJECT: the workspace absorbed Projects; the Project record, its link and its doors are gone",
-        "address.Kind.PROJECT",
+        "vocabulary.address.Kind.PROJECT",
         "models.Workspace.project_ids",
         "models.Workspace.project_assignment_revision",
         "store.WorkspaceStore.update_project_connections",

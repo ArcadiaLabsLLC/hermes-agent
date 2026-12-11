@@ -70,6 +70,28 @@ class CallTable:
 _Binding = tuple[str, "str | None"]
 
 
+_LAZY_TABLES: dict[tuple[Path, str], dict[str, str]] = {}
+
+
+def _lazy_exports(root: Path, package: str) -> dict[str, str]:
+    """A PEP 562 door's ``_LAZY_EXPORTS`` literal (name -> ``module`` or ``module:attr``), read from its
+    ``__init__.py`` without importing it; empty for any other module."""
+
+    key = (root, package)
+    if key not in _LAZY_TABLES:
+        table: dict[str, str] = {}
+        path = module_file(root, package)
+        if path is not None and path.name == "__init__.py":
+            for node in ast.parse(path.read_text(encoding="utf-8")).body:
+                target = node.target if isinstance(node, ast.AnnAssign) else (
+                    node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else None)
+                if isinstance(target, ast.Name) and target.id == "_LAZY_EXPORTS" and isinstance(node.value, ast.Dict):
+                    table = {k.value: v.value for k, v in zip(node.value.keys, node.value.values)
+                             if isinstance(k, ast.Constant) and isinstance(v, ast.Constant)}
+        _LAZY_TABLES[key] = table
+    return _LAZY_TABLES[key]
+
+
 def _import_bindings(nodes: Iterable[ast.AST], package: list[str], root: Path) -> dict[str, _Binding]:
     bound: dict[str, _Binding] = {}
     for node in nodes:
@@ -91,6 +113,12 @@ def _import_bindings(nodes: Iterable[ast.AST], package: list[str], root: Path) -
                     continue
                 as_module = f"{head}.{alias.name}" if head else alias.name
                 is_module = module_file(root, as_module) is not None
+                served = _lazy_exports(root, head).get(alias.name) if head and not is_module else None
+                if served is not None:
+                    # A lazy door serves the name from its own module: bind the symbol where it is defined.
+                    source, _, attr = served.partition(":")
+                    bound[alias.asname or alias.name] = (source, attr or alias.name)
+                    continue
                 bound[alias.asname or alias.name] = (as_module, None) if is_module else (head, alias.name)
     return bound
 
