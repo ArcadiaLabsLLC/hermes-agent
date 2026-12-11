@@ -26,7 +26,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: in progress (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, workspaces.

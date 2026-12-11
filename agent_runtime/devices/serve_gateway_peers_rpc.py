@@ -63,6 +63,7 @@ __all__ = [
     "PEER_DIRECTORY_CONTRACT",
     "PEER_DIRECTORY_SUBSCRIPTIONS",
     "PEER_DIRECTORY_WATCH_KEY",
+    "peer_directory",
     "peer_directory_row",
     "peer_directory_rows",
     "release_peer_directory",
@@ -131,6 +132,24 @@ def peer_directory_rows(store_root: Any) -> list[dict]:
         for record in list_peers(store_root)
     ]
 
+
+
+def peer_directory(store_root: Any) -> dict:
+    """The directory as ``runtime.gateway.peers.list`` and ``.subscribe`` answer it.
+
+    ``{contract, store_revision: [trust_ns, cache_ns], count, peers}``: the rows are
+    :func:`peer_directory_rows`, the CLI verb's rows, and the revision is the store's.
+    """
+
+    from .gateway_peers.events import peer_store_revision
+
+    rows = peer_directory_rows(store_root)
+    return {
+        "contract": PEER_DIRECTORY_CONTRACT,
+        "store_revision": list(peer_store_revision(store_root)),
+        "count": len(rows),
+        "peers": rows,
+    }
 
 #: The one key every peer-directory subscription watches: an install has one directory, so the
 #: shared per-workspace fan-out (``serve_workspace_subscriptions``) runs it under a fixed key, as the

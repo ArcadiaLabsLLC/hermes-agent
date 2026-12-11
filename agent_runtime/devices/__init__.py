@@ -132,6 +132,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "own_namespace": "agent_runtime.devices.hello_address",
     "pairing_store_path": "agent_runtime.devices.serve_gateway_auth",
     "parse_media_declaration": "agent_runtime.devices.media_handles.declarations",
+    "peer_directory": "agent_runtime.devices.serve_gateway_peers_rpc",
     "peer_directory_rows": "agent_runtime.devices.serve_gateway_peers_rpc",
     "peer_proof": "agent_runtime.devices.gateway_peers",
     "peer_roster_projection": "agent_runtime.devices.peer_directory",
