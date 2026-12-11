@@ -295,9 +295,9 @@ def record_lend(child: dict, skills: list[str], mode: str, *, owner_session: str
 
 
 def _announce(params: dict, request_id: str, mode: str, skills: list[str]) -> bool:
-    from agent_runtime.agents import native
+    from agent_runtime.agents import steer_child
 
-    return native.steer_child(params, lend_announcement(mode, skills), f"lend:{request_id}") == "queued"
+    return steer_child(params, lend_announcement(mode, skills), f"lend:{request_id}") == "queued"
 
 
 def lend_method(rid, params):

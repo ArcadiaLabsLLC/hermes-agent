@@ -315,9 +315,9 @@ class RetiredHolders:
         """Every instance id the retirement archive names (``retired_persona_instance_ids``)."""
 
         if self._ids is None:
-            from agent_runtime.agents import retire
+            from agent_runtime.agents import retired_persona_instance_ids
 
-            self._ids = retire.retired_persona_instance_ids()
+            self._ids = retired_persona_instance_ids()
         return self._ids
 
     def row(self, instance_id: str | None) -> Any:
@@ -326,10 +326,10 @@ class RetiredHolders:
         if not instance_id or instance_id not in self.ids():
             return None
         if instance_id not in self._rows:
-            from agent_runtime.agents import PersonaInstanceStore, retire
+            from agent_runtime.agents import PersonaInstanceStore, retired_instance_row
 
             try:
-                self._rows[instance_id] = retire.retired_instance_row(PersonaInstanceStore(), instance_id)
+                self._rows[instance_id] = retired_instance_row(PersonaInstanceStore(), instance_id)
             except Exception:
                 self._rows[instance_id] = None
         return self._rows[instance_id]
