@@ -38,7 +38,7 @@ _GITDIR = "gitdir:"
 
 
 def _git(repo: Path, *args: str, config: list[str] | None = None) -> subprocess.CompletedProcess[str]:
-    return run_git(list(args), repo=repo, config=config, timeout=60, stdin=subprocess.DEVNULL, encoding="utf-8")
+    return run_git(list(args), repo=repo, config=config, timeout=60)
 
 
 def _rewrite_in_place(marker: Path, text: str) -> None:

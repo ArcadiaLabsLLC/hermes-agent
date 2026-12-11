@@ -49,8 +49,7 @@ def _git_worktrees(repo: Path) -> str | None:
     from .git_cmd import run_git
 
     try:
-        done = run_git(["worktree", "list", "--porcelain"], repo=repo, timeout=GIT_TIMEOUT_SECONDS,
-                       stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
+        done = run_git(["worktree", "list", "--porcelain"], repo=repo, timeout=GIT_TIMEOUT_SECONDS)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return done.stdout if done.returncode == 0 else None

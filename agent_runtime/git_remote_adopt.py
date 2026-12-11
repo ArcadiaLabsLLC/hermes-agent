@@ -75,7 +75,7 @@ class AdoptRefused(ValueError):
 
 
 #: How the git program's half runs each adopt step (no prompt, no hang past five minutes).
-_RUN_KWARGS = {"encoding": "utf-8", "errors": "replace", "timeout": 300, "stdin": subprocess.DEVNULL}
+_RUN_KWARGS = {"timeout": 300}
 
 
 class _StepFailed(Exception):

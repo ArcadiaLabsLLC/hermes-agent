@@ -46,7 +46,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -157,7 +156,7 @@ def skeleton(root: Path) -> list[Path]:
 def _brain_git(args: list[str], *, root: Path, machine: str, reason: Reason) -> str:
     from ..git_cmd import run_git
 
-    done = run_git(args, repo=root, config=IDENTITY_PAIRS(machine), timeout=60, stdin=subprocess.DEVNULL)
+    done = run_git(args, repo=root, config=IDENTITY_PAIRS(machine), timeout=60)
     if done.returncode != 0:
         raise WorkRefused(reason, f"git {args[0]}: {str(done.stderr or '').strip()[-200:]}")
     return str(done.stdout or "")
@@ -385,7 +384,7 @@ def _adopt_declared_brain(workspace_id: str, root: Path, issued_at: str) -> Boar
         return None
     target = root if not (root / ".git").exists() else root.with_name("brain-remote")
     target.mkdir(parents=True, exist_ok=True)
-    run_git(["init", "-q", "-b", branch], repo=target, timeout=60, stdin=subprocess.DEVNULL)
+    run_git(["init", "-q", "-b", branch], repo=target, timeout=60)
     try:
         adopt_remote(target, url, branch=branch)
     except AdoptRefused as refused:
@@ -484,7 +483,7 @@ def _adopt_personal_remote(record: dict[str, Any], account: Any, issued_at: str)
     target = root.with_name(root.name + "-remote")
     shutil.rmtree(target, ignore_errors=True)  # a clone an earlier refused press left
     target.mkdir(parents=True)
-    run_git(["init", "-q", "-b", branch], repo=target, timeout=60, stdin=subprocess.DEVNULL)
+    run_git(["init", "-q", "-b", branch], repo=target, timeout=60)
     try:
         adopt_remote(target, url, branch=branch)
     except AdoptRefused:
@@ -579,14 +578,13 @@ def detach_left_remote(workspace_id: str, *, at: str) -> str | None:
         return None
     root = Path(str(record["path"]))
     if (root / ".git").exists():
-        listed = run_git(["remote"], repo=root, timeout=60, stdin=subprocess.DEVNULL, encoding="utf-8")
+        listed = run_git(["remote"], repo=root, timeout=60)
         for name in str(listed.stdout).split():
             # The configured URL, not ``get-url``'s: that one is rewritten by any ``url.*.insteadOf``.
-            named = run_git(["config", "--get", f"remote.{name}.url"], repo=root, timeout=60,
-                            stdin=subprocess.DEVNULL, encoding="utf-8")
+            named = run_git(["config", "--get", f"remote.{name}.url"], repo=root, timeout=60)
             # MUTATION: skip this removal and test_a_left_realms_promoted_brain_pushes_nowhere reddens.
             if str(named.stdout).strip() == url:
-                run_git(["remote", "remove", name], repo=root, timeout=60, stdin=subprocess.DEVNULL, encoding="utf-8")
+                run_git(["remote", "remove", name], repo=root, timeout=60)
     document = load_document(workspace_id)
     slot = live_slots(document).get(DEFAULT_BRAIN_SLOT)
     if slot is not None and (slot.get("repo") or {}).get("clone_url") == url:

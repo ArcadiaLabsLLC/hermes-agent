@@ -136,14 +136,13 @@ class LaneGit:
         self._run = run
 
     def _git(self, args: Sequence[str], repo: Path) -> subprocess.CompletedProcess[str]:
-        return self._run(list(args), repo=repo, encoding="utf-8", errors="replace", timeout=300,
-                         stdin=subprocess.DEVNULL)
+        return self._run(list(args), repo=repo, timeout=300)
 
     def _advance_git(self, args: Sequence[str], *, repo: Path,
                      config: Sequence[str] = ()) -> subprocess.CompletedProcess[str]:
         """``checked_out.advance``'s git: keyword ``repo`` and ``config`` pairs."""
-        return self._run(list(args), repo=repo, config=list(config), encoding="utf-8", errors="replace",
-                         timeout=300, stdin=subprocess.DEVNULL)
+        return self._run(list(args), repo=repo, config=list(config),
+                         timeout=300)
 
     def _must(self, args: Sequence[str], reason: Reason, repo: Path) -> str:
         done = self._git(args, repo)

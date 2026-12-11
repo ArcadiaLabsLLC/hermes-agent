@@ -161,12 +161,7 @@ def git_answer(
         completed = run_git(
             args,
             cwd=str(root),
-            encoding="utf-8",
-            errors="replace",
             timeout=timeout,
-            # stdin pinned to the null device: a child inheriting serve's stdin pipe blocks forever
-            # against the Launcher's open pipe (``_claim_protocol_pipes`` in harness_parts/serve/commands.py).
-            stdin=subprocess.DEVNULL,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"},
         )
     except FileNotFoundError:

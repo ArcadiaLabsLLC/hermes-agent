@@ -54,8 +54,7 @@ def _remote_git(args: list[str], repo: Path, *, timeout: float = FETCH_TIMEOUT_S
     from agent_runtime.git_cmd import run_git
 
     try:
-        return run_git(args, repo=repo, config=_CONFIG, encoding="utf-8", errors="replace", timeout=timeout,
-                       stdin=subprocess.DEVNULL, env={**os.environ, **_ENV})
+        return run_git(args, repo=repo, config=_CONFIG, timeout=timeout, env={**os.environ, **_ENV})
     except (OSError, subprocess.TimeoutExpired):
         return None
 

@@ -2,7 +2,7 @@
 
 Every fork module that shells out to git builds the same argv — per-invocation
 ``-c`` config pairs, an optional ``-C <repo>``, the subcommand — and captures
-text. That construction lives here once; what a FAILURE means stays with each
+text. That construction lives here once, over upstream's ``utils/git.py`` run; what a FAILURE means stays with each
 caller (realm sync raises a typed ``RealmSyncError`` with scrubbed stderr, the
 build stamp answers a typed reason token), because those are different
 contracts over the same process.
@@ -24,11 +24,11 @@ stderr it surfaces (``realm_sync.git._scrub_config_values``).
 from __future__ import annotations
 
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
 
 from agent_runtime.vocabulary.host_tools import git_command
+from utils.git import run_git as _upstream_run_git
 
 __layer__ = "stores"
 __all__ = ["UNTRACKED_PATHS_Z", "run_git"]
@@ -42,24 +42,27 @@ def run_git(
     *,
     repo: Path | str | None = None,
     config: Sequence[str] | None = None,
-    **run_kwargs: Any,
-) -> subprocess.CompletedProcess[str]:
-    """``git [-c PAIR ...] [-C REPO] ARGS...`` with stdout/stderr captured as text.
+    cwd: Path | str | None = None,
+    env: Mapping[str, str] | None = None,
+    timeout: float | None = None,
+    text: bool = True,
+    input: bytes | str | None = None,
+) -> subprocess.CompletedProcess:
+    """``git [-c PAIR ...] [-C REPO] ARGS...``, run by upstream's ``utils.git.run_git``.
 
-    ``run_kwargs`` pass through to :func:`subprocess.run` (``cwd``, ``timeout``,
-    ``env``, ``stdin``, ``encoding``, ...). Both streams default to a pipe and
-    the output to text; a caller overrides either (``stderr=DEVNULL``, or
-    ``text=False`` for a byte-faithful patch). Never raises on a non-zero exit —
-    the caller reads ``returncode``.
+    Output is captured as UTF-8 text (undecodable bytes replaced) with stdin closed, and a
+    non-zero exit is returned, never raised: the caller reads ``returncode``. ``text=False``
+    is the byte-faithful capture (a binary patch or a blob keeps its CRLF), and ``input`` feeds
+    stdin (``diff-tree --stdin``); upstream's runner gives neither, so those run the same argv here.
     """
 
-    command = [git_command()]
-    for pair in config or ():
-        command.extend(["-c", str(pair)])
+    argv = [*(arg for pair in config or () for arg in ("-c", str(pair)))]
     if repo is not None:
-        command.extend(["-C", str(repo)])
-    command.extend(args)
-    run_kwargs.setdefault("stdout", subprocess.PIPE)
-    run_kwargs.setdefault("stderr", subprocess.PIPE)
-    run_kwargs.setdefault("text", True)
-    return subprocess.run(command, check=run_kwargs.pop("check", False), **run_kwargs)
+        argv.extend(["-C", str(repo)])
+    argv.extend(args)
+    if text and input is None:
+        return _upstream_run_git(argv, cwd=cwd, env=env, timeout=timeout, git=git_command())
+    stdin = {"input": input} if input is not None else {"stdin": subprocess.DEVNULL}
+    decode = {"text": True, "encoding": "utf-8", "errors": "replace"} if text else {}
+    return subprocess.run([git_command(), *argv], cwd=cwd, env=env, timeout=timeout, capture_output=True,
+                          check=False, **stdin, **decode)

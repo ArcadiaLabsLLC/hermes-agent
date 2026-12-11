@@ -132,8 +132,7 @@ GitRun = Callable[..., subprocess.CompletedProcess[str]]
 def _common_dir(repo: Path, run: GitRun) -> str:
     """The repository's git common dir, realpath'd and normcase'd (``?<repo>`` when git cannot say)."""
 
-    done = run(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo=repo, encoding="utf-8",
-               errors="replace", timeout=120, stdin=subprocess.DEVNULL)
+    done = run(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo=repo, timeout=120)
     text = str(done.stdout or "").strip() if done.returncode == 0 else ""
     return os.path.normcase(os.path.realpath(text)) if text else f"?{repo}"
 
@@ -158,7 +157,7 @@ def remove_worktree(worktree: Path, *, repo: Path | None) -> None:
     if worktree.exists():
         shutil.rmtree(worktree, ignore_errors=True)
     if repo is not None and (repo / ".git").exists():
-        run_git(["worktree", "prune"], repo=repo, timeout=60, stdin=subprocess.DEVNULL)
+        run_git(["worktree", "prune"], repo=repo, timeout=60)
 
 
 def work_worktree_for(workspace_id: str, slot: str, token: str) -> Path:
@@ -305,8 +304,8 @@ class Writer:
     def _git(self, args: list[str], *, repo: Path, config: tuple[str, ...] = ()) -> subprocess.CompletedProcess[str]:
         # ``core.longpaths`` on every call (as ``realm_sync/git.py::_REPO_CONFIG``): a brain under hermes's
         # worktree path passes Windows' 260-character limit and ``reset --hard`` fails "Filename too long".
-        return self._run(args, repo=repo, config=(*_REPO_CONFIG, *config), encoding="utf-8", errors="replace",
-                         timeout=120, stdin=subprocess.DEVNULL)
+        return self._run(args, repo=repo, config=(*_REPO_CONFIG, *config),
+                         timeout=120)
 
     def _must(self, args: list[str], reason: Reason, *, repo: Path, config: tuple[str, ...] = ()) -> str:
         """Run git; a failure refuses ``reason`` — or ``index_corrupt`` when git says the index is unreadable,

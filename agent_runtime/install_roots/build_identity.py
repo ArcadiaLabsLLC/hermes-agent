@@ -320,10 +320,7 @@ def code_tree_from_index(root: Path | str) -> CodeTree | None:
         completed = run_git(
             ["ls-files", "-s", "-z"],
             cwd=str(root),
-            encoding="utf-8",
-            errors="replace",
             timeout=CODE_TREE_TIMEOUT_SECONDS,
-            stdin=subprocess.DEVNULL,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"},
         )
     except Exception:
@@ -349,13 +346,7 @@ def code_tree_for(root: Path | str, head: str = "HEAD") -> CodeTree:
         completed = run_git(
             ["ls-tree", "-r", "-z", head],
             cwd=str(root),
-            encoding="utf-8",
-            errors="replace",
             timeout=CODE_TREE_TIMEOUT_SECONDS,
-            # stdin pinned to the null device for the reason ``build_stamp``
-            # states at length: a child inheriting serve's stdin pipe blocks
-            # forever against the Launcher's open pipe.
-            stdin=subprocess.DEVNULL,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"},
         )
     except FileNotFoundError:

@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import re
 import stat
-import subprocess
 import tempfile
 from typing import Any
 
@@ -39,10 +38,7 @@ def _remove_harness_worktree(source_root: Path, worktree: Path, *, reason: str) 
     result = run_git(
         ["worktree", "remove", "--force", str(worktree)],
         cwd=source_root,
-        encoding="utf-8",
-        errors="replace",
         timeout=60,
-        check=False,
     )
     if result.returncode == 0:
         _log_worktree_event(
@@ -131,10 +127,7 @@ def _run_git_quiet(cwd: Path, args: list[str]) -> None:
     run_git(
         _git_args(args),
         cwd=cwd,
-        encoding="utf-8",
-        errors="replace",
         timeout=30,
-        check=False,
     )
 
 
@@ -161,7 +154,6 @@ def worktree_patch_text(worktree: Path, *, include_untracked: bool = True, timeo
             cwd=root,
             text=False,
             timeout=timeout_seconds,
-            check=False,
         )
     except Exception:
         return ""
@@ -191,14 +183,12 @@ def worktree_patch_size_estimate(worktree: Path, *, timeout_seconds: int = 60) -
             cwd=root,
             text=False,
             timeout=timeout_seconds,
-            check=False,
         )
         untracked = run_git(
             list(UNTRACKED_PATHS_Z),
             cwd=root,
             text=False,
             timeout=timeout_seconds,
-            check=False,
         )
     except Exception:
         return 0
@@ -337,11 +327,7 @@ def _git_output(workdir: Path, command: list[str], *, single: bool = False) -> A
         result = run_git(
             _git_args(command),
             cwd=workdir,
-            encoding="utf-8",
-            errors="replace",
-            stderr=subprocess.DEVNULL,
             timeout=10,
-            check=False,
         )
     except Exception:
         return "" if single else []

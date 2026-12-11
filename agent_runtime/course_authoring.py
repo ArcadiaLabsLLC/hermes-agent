@@ -169,8 +169,7 @@ class _Git:
         return tuple(self.credential.git_extra_config())
 
     def call(self, repo: Path, *args: str, config: Sequence[str] = ()) -> subprocess.CompletedProcess[str]:
-        return self.run(list(args), repo=repo, config=tuple(config), encoding="utf-8", errors="replace",
-                        timeout=300, stdin=subprocess.DEVNULL)
+        return self.run(list(args), repo=repo, config=tuple(config), timeout=300)
 
     def authed(self, repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
         admit(self.credential)  # expiry, at every network step
