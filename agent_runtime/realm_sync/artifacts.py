@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent.skill_utils import EXCLUDED_SKILL_DIRS, SKILL_SUPPORT_DIRS
 from agent_runtime.install_roots import paths
 from ..bundled_agents.realm import reference_body, withheld_row as shipped_withheld_row
 from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
@@ -46,7 +45,6 @@ __all__ = [
     "_dedupe_artifacts",
     "_distinct_skill_package_count",
     "_flow_graph_projection",
-    "_iter_publishable_skill_packages",
     "_persona_instance_projection",
     "_required_realm_persona_ids",
     "_resolve_artifacts_with_projection",
@@ -466,37 +464,6 @@ def sync_artifacts_for_workspace_agent(workspace_id: str, persona_id: str) -> li
         for artifact in artifacts
         if artifact.persona_id == persona_id or needle in f"/{artifact.relative_path}"
     ]
-
-
-def _iter_publishable_skill_packages(root: Path):
-    """Yield ``(slug, package_dir)`` for every publishable canonical skill package.
-
-    A top-level dir with a ``SKILL.md`` is a bare package (slug = its name). A
-    top-level dir WITHOUT a ``SKILL.md`` is a category: each immediate child dir
-    with a ``SKILL.md`` publishes as ``<parent>/<child>`` (one level only —
-    multi-level nesting is out of scope). Dot-prefixed dirs (the
-    resolver-invisible ``.realm_inbox`` / ``.provenance`` / ``.archive`` live
-    here), excluded housekeeping dirs, and — under a category — support dirs are
-    skipped, so quarantine and provenance are publish-invisible for free.
-    """
-
-    for top in sorted(p for p in root.iterdir() if p.is_dir()):
-        name = top.name
-        if name.startswith(".") or name in EXCLUDED_SKILL_DIRS:
-            continue
-        if (top / "SKILL.md").is_file():
-            yield name, top
-            continue
-        for child in sorted(p for p in top.iterdir() if p.is_dir()):
-            cname = child.name
-            if (
-                cname.startswith(".")
-                or cname in EXCLUDED_SKILL_DIRS
-                or cname in SKILL_SUPPORT_DIRS
-            ):
-                continue
-            if (child / "SKILL.md").is_file():
-                yield f"{name}/{cname}", child
 
 
 def skill_folder_artifacts(subtree: Path) -> list[RealmSyncArtifact]:

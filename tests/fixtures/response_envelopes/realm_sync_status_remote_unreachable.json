@@ -64,8 +64,6 @@
       ]
     },
     "schema_version": 1,
-    "skill_deletes_waiting": [],
-    "skill_tombstones": [],
     "skills_published": 0,
     "skipped_workspaces": [],
     "state": "ahead",

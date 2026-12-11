@@ -24,7 +24,7 @@ families           policy  ``SyncFamily`` (the ONE family vocabulary) and
                            generic destination, owning applier); the
                            profile-file destination vocabulary; secret /
                            hard-excluded predicates
-ledgers            policy  the RD-11 ledger unions and the tombstone receipt rows
+ledgers            policy  the RD-11 ledger unions
 git_port           models  ``SyncGit`` — the named git steps realm sync asks
                            for, and their typed answers (the ONE verb contract)
 git                stores  authorization, the sync repo and the realm's skills
@@ -93,9 +93,7 @@ from agent_runtime.realm_sync.families import (
 )
 from agent_runtime.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
-    merge_skill_tombstone_ledgers,
     merge_workspace_lift_ledgers,
-    skill_tombstone_rows,
 )
 from agent_runtime.realm_sync.git import (
     _git,
@@ -240,7 +238,6 @@ __all__ = [
     "build_realm_publish_states",
     "is_secretish_path",
     "merge_deleted_workspace_ledgers",
-    "merge_skill_tombstone_ledgers",
     "merge_workspace_lift_ledgers",
     "publish_realm_sync",
     "pull_realm_sync",
@@ -250,7 +247,6 @@ __all__ = [
     "realm_skills_dir",
     "realm_sync_status",
     "resolve_realm_sync_artifacts",
-    "skill_tombstone_rows",
     "store_drift_items",
     "sync_artifacts_for_workspace_agent",
 ]

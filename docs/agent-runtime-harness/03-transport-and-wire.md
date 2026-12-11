@@ -1834,9 +1834,8 @@ ledger. Moving INTO a server-bound realm needs neither gate.
 the realm adds, rewrites or removes against the team's copy in its sync clone — `{workspace_id, name, change,
 realm_id, realm_name, to_realm_id, to_realm_name}`, `change` one of `added` (new here, moved in or restored),
 `changed` (a rename, an archive, its agent list), `left` (moved to the realm `to_realm_id` / `to_realm_name` name;
-the team loses it at the publish) and `deleted` (the two `to_*` keys are null except on `left`). It also carries
-`skill_deletes_waiting`: the slugs of skills deleted for the whole realm here that the team's copy still holds.
-Either one lights `unpublished_changes`. A realm this machine has never published has no rows. The rows are the
+the team loses it at the publish) and `deleted` (the two `to_*` keys are null except on `left`). A row lights
+`unpublished_changes`. A realm this machine has never published has no rows. The rows are the
 publish's own set (`artifacts._workspaces_for_realm`, the delete ledger already subtracted) compared file by file
 with the clone's realm subtree — `agent_runtime/realm_sync/workspace_changes.py`; both keys are additive and
 absent-tolerant.

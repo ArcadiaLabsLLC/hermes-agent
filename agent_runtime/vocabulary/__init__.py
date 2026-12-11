@@ -310,8 +310,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_preload_revision": "agent_runtime.vocabulary.row_envelopes",
     "SkillPointer": "agent_runtime.vocabulary.skill_pointer",
     "SkillPointerError": "agent_runtime.vocabulary.skill_pointer",
-    "SkillTombstone": "agent_runtime.vocabulary.place_records",
-    "SkillTombstoneRefused": "agent_runtime.vocabulary.errors",
     "sort_rows": "agent_runtime.vocabulary.cli_format",
     "split_composed_user_row": "agent_runtime.vocabulary.row_envelopes",
     "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.cli_format",

@@ -1,49 +1,38 @@
-"""Skill promotion, delete and restore: the verbs that move or archive a package.
+"""Skill promotion and delete: the verbs that move or archive a package.
 
-Separate because these three write the shared skills root, and
+Separate because these two write the shared skills root, and
 share the source-resolution and archive helpers nothing else reads.
 """
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
-from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.realm_sync import skill_tombstone_rows
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_support import (
     ERROR_EXIT_CODES,
     _error_envelope,
     _object_envelope,
     _print_stage42,
-    emit_harness_error,
 )
 
 from .skills_commands import _rel_to_shared_skills
 
 __layer__ = "lanes"
 __all__ = [
-    "_ARCHIVE_STAMP_SUFFIX_RE",
     "_PROFILE_SOURCE_PROBES",
     "_PROMOTION_SOURCES",
     "_REFUSED_ACTION",
     "_PromotionSourceError",
-    "_archive_content_hint",
     "_canonical_packages_covered",
     "_cmd_skills_delete",
     "_cmd_skills_promote",
-    "_cmd_skills_restore",
-    "_realm_publishes_skill",
     "_resolve_promotion_source",
     "_skill_delete_archive",
-    "_skill_delete_coverage_warnings",
     "_skill_delete_payload",
-    "_skill_delete_realms",
     "_skill_delete_refusal",
-    "_skill_delete_tombstones",
     "_skill_package_hashes",
 ]
 
@@ -253,117 +242,31 @@ def _cmd_skills_promote(args) -> int:
     return 2 if result.action == _REFUSED_ACTION else 0
 
 
-# ── skills delete / restore (canon: docs/agent-runtime-harness/01-system-architecture.md §Skills) ──
+# ── skills delete (canon: docs/agent-runtime-harness/01-system-architecture.md §Skills) ──
 
 
 def _canonical_packages_covered(slug: str) -> list[tuple[str, Path]]:
-    """Every canonical package a tombstone on ``slug`` would cover.
-
-    ONE match rule (``store.skill_tombstone_matches``), asked in the direction
-    this verb has to ask it: holding a CANDIDATE entry slug, before any ledger
-    exists to hand ``skill_tombstoned``. Plural by construction — a bare-name
-    entry covers a categorized ``<cat>/<child>`` package of the same child name,
-    so ``foo`` can name both a top-level ``foo`` and a ``bar/foo``.
-    """
+    """Every package in this machine's shared skills folder ``slug`` names: the slug itself, or — for a bare
+    name — a categorized ``<cat>/<slug>`` package too. Plural by construction: a bare-name delete can cover a
+    top-level AND a categorized package."""
 
     from agent_runtime.skills import iter_skill_packages
-    from agent_runtime.store import skill_tombstone_matches
     from agent_runtime.install_roots import get_shared_skills_dir
 
     return [
         (pkg_slug, pkg_dir)
         for pkg_slug, pkg_dir in iter_skill_packages(get_shared_skills_dir())
-        if skill_tombstone_matches(slug, pkg_slug)
+        if pkg_slug == slug or ("/" in pkg_slug and pkg_slug.split("/", 1)[1] == slug)
     ]
 
 
-def _realm_publishes_skill(realm, slug: str, covered_slugs: list[str]) -> bool:
-    """Does this realm CURRENTLY publish ``slug``? (R-E's default target set.)
-
-    A realm publishes the slug exactly when a local package is covered by it.
-
-    A realm whose ledger already carries the slug is a target too: a repeat
-    delete refreshes ``deleted_at`` rather than quietly skipping a realm the
-    operator would then believe was left alone.
-    """
-
-    from agent_runtime.store import skill_tombstoned
-
-    if skill_tombstoned(realm, slug) is not None:
-        return True
-    return bool(covered_slugs)
-
-
-_ARCHIVE_STAMP_SUFFIX_RE = re.compile(r"-\d+$")
-
-
-def _archive_content_hint(slug: str) -> dict:
-    """Where the BYTES of a deleted skill are, and the command that re-admits them.
-
-    ``skills restore`` lifts a ledger entry and nothing else (R-C) — content is
-    the promotion lane's job. This hint is what keeps that split from being a
-    dead end: it names the newest ``.archive/<UTC ts>/<flat>`` copy (archive
-    stamp dirs sort chronologically because they are UTC timestamps) and the
-    exact promote command for it, paths rendered relative to the hermes root the
-    way the plan writes them.
-
-    ``candidates`` is honest about repeats: deleting and re-promoting the same
-    slug leaves several archived copies, and the newest is a choice, not a fact.
-    """
-
-    from hermes_constants import get_default_hermes_root
-    from agent_runtime.install_roots import get_shared_skills_dir
-
-    shared = get_shared_skills_dir()
-    flat = slug.replace("/", "__")
-    archive_root = shared / ".archive"
-    matches: list[Path] = []
-    if archive_root.is_dir():
-        for stamp in sorted(p for p in archive_root.iterdir() if p.is_dir()):
-            for candidate in sorted(p for p in stamp.iterdir() if p.is_dir()):
-                name = candidate.name
-                # ``_archive_dir``'s collision breaker appends ``-<n>``; a real
-                # skill literally named ``<flat>-1`` would also match here, which
-                # is why ``candidates`` is reported rather than one path claimed
-                # as the only answer.
-                if name != flat and _ARCHIVE_STAMP_SUFFIX_RE.sub("", name) != flat:
-                    continue
-                if (candidate / "SKILL.md").is_file():
-                    matches.append(candidate)
-    newest = matches[-1] if matches else None
-    rel = None
-    if newest is not None:
-        # Rendered relative to the hermes ROOT (the plan's own spelling,
-        # ``shared/skills/.archive/<ts>/<slug>``) and never absolute — the error
-        # contract forbids leaking the runtime root. A HERMES_SHARED_SKILLS
-        # override moves the shared dir out from under the root, and then the
-        # shared-root-relative path is the only honest answer available.
-        try:
-            rel = newest.relative_to(get_default_hermes_root()).as_posix()
-        except ValueError:
-            rel = newest.relative_to(shared).as_posix()
-    return {
-        "archived": newest is not None,
-        "path": rel,
-        "candidates": len(matches),
-        "promote_command": (
-            f"hermes harness skills promote {slug} --from-path {rel}" if rel else None
-        ),
-    }
-
-
 def _cmd_skills_delete(args) -> int:
-    """Delete a shared skill realm-wide: archive the local canonical package and
-    record the tombstone git absence cannot carry (plan §4).
+    """Delete a skill from this machine's shared skills folder: archive its package (never-delete; ``skills
+    promote --from-path`` brings it back).
 
-    The bytes really are deleted everywhere — publish is a full-subtree replace,
-    so the propagating push removes the file and every member's pull removes it
-    from their clone. What git cannot reach is the ADOPTED copy in each member's
-    canonical skills root, which is not a git file and which rides that member's
-    next publish straight back into the realm. The ledger is that instruction.
-
-    Five steps, in order: refuse (before anything is written), select the
-    realms, tombstone them, archive the local packages, report.
+    A realm's skills are not here: they live in each realm's skills folder, and deleting a realm skill is
+    deleting its folder there — the next publish commits the deletion and every member's pull removes it
+    (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
     """
 
     slug = str(getattr(args, "skill", "") or "").strip()
@@ -372,31 +275,20 @@ def _cmd_skills_delete(args) -> int:
     if refused is not None:
         return refused
 
-    store = RealmStore()
     covered = _canonical_packages_covered(slug)
-    covered_slugs = [pkg_slug for pkg_slug, _pkg_dir in covered]
-    realms, refused = _skill_delete_realms(store, args, slug, covered_slugs)
-    if refused is not None:
-        return refused
-
     hashes = _skill_package_hashes(covered)
-    deleted_hash = hashes.get(covered_slugs[0]) if covered_slugs else None
-    realm_rows, refused = _skill_delete_tombstones(store, realms, slug, deleted_hash, dry_run, args)
-    if refused is not None:
-        return refused
-
+    deleted_hash = hashes.get(covered[0][0]) if covered else None
     warnings: list[dict] = []
     archived_rows = _skill_delete_archive(covered, hashes, dry_run, warnings)
-    warnings.extend(_skill_delete_coverage_warnings(slug, covered, realm_rows))
-    # This lane is the root-observability gate's own defect class, exactly: a
-    # delete resolved against the WRONG shared root finds no package, resolves
-    # no publishing realm, and reports a well-formed ``skill_unknown`` — the
-    # operator reads "already gone" from a verb that never looked in the right
-    # place. The envelope has to say which root answered.
+    if not covered:
+        warnings.append({"code": "skill_unknown", "skill": slug,
+                         "message": "No package with this slug in this machine's shared skills folder — nothing was written."})
+    # The root-observability gate's defect class exactly: a delete resolved against the WRONG shared root
+    # finds no package and reports a well-formed ``skill_unknown``, so the envelope says which root answered.
     envelope = attach_root_observability(
         _object_envelope(
             "skill_delete",
-            _skill_delete_payload(slug, realm_rows, archived_rows, deleted_hash, dry_run),
+            _skill_delete_payload(slug, archived_rows, deleted_hash, dry_run),
             warnings=warnings or None,
         )
     )
@@ -409,11 +301,8 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
     from agent_runtime.store import validate_skill_slug
     from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
-    # Refuse BEFORE anything is written, reading the SAME two authorities the
-    # store chokepoint reads (``validate_skill_slug`` and the constant) rather
-    # than re-spelling either. This is not the fence — ``tombstone_skill``
-    # refuses on its own — it is the fence answering before N realms have been
-    # written and before the archive step has moved bytes.
+    # Refuse BEFORE anything is written, reading the one slug shape check and the
+    # installer-owned constant rather than re-spelling either.
     reason = validate_skill_slug(slug)
     if reason is not None:
         _print_stage42(
@@ -432,7 +321,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
                 "skill_installer_owned",
                 (
                     f"{slug!r} is a hermes-installed harness skill: every realm pull "
-                    "reinstalls it from repo source, so a realm tombstone can never "
+                    "reinstalls it from repo source, so a delete here can never "
                     "hold. Delete it from agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS "
                     "and docs/agent-runtime-harness/harness-skills/ instead."
                 ),
@@ -445,32 +334,6 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
     return None
 
 
-def _skill_delete_realms(store, args, slug: str, covered_slugs: list[str]) -> tuple[list, int | None]:
-    """The realms this delete tombstones: the ones ``--realm`` names, else every
-    realm that publishes the slug. A named realm that does not exist refuses."""
-    requested: list[str] = []
-    for value in list_flag_or_empty(args, "realms"):
-        token = str(value or "").strip()
-        if token and token not in requested:
-            requested.append(token)
-    if not requested:
-        return [
-            realm
-            for realm in store.list_all()
-            if _realm_publishes_skill(realm, slug, covered_slugs)
-        ], None
-    # An explicitly named realm is honored even when it does not currently
-    # publish the slug (and even when archived): the operator named it, and a
-    # tombstone records INTENT.
-    realms = []
-    for realm_id in requested:
-        try:
-            realms.append(store.get(realm_id))
-        except NotFound as exc:
-            return [], emit_harness_error(exc, args=args, code="not_found")
-    return realms, None
-
-
 def _skill_package_hashes(covered) -> dict[str, str | None]:
     from agent_runtime.skills import skill_package_content_hash
 
@@ -481,45 +344,6 @@ def _skill_package_hashes(covered) -> dict[str, str | None]:
         except Exception:  # evidence, never a reason to refuse
             hashes[pkg_slug] = None
     return hashes
-
-
-def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bool, args) -> tuple[list[dict], int | None]:
-    """One tombstone per realm, and its receipt row; a store refusal stops the verb."""
-    from agent_runtime.vocabulary import SkillTombstoneRefused
-    from agent_runtime.store import active_skill_tombstones
-
-    realm_rows: list[dict] = []
-    for realm in realms:
-        # ``refreshed`` asks for the EXACT entry, because that is the entry
-        # ``tombstone_skill`` dedupes against (a bare-name entry that merely
-        # COVERS this slug is a different record and is not replaced). It asks
-        # the ACTIVE ledger: since RD-11 a restored entry stays on the register,
-        # and re-deleting a slug someone lifted is a fresh delete, not a refresh
-        # of a block that was standing.
-        refreshed = any(entry.slug == slug for entry in active_skill_tombstones(realm))
-        try:
-            store.tombstone_skill(
-                realm.id, slug, deleted_hash=deleted_hash, dry_run=dry_run
-            )
-        except SkillTombstoneRefused as exc:
-            _print_stage42(
-                _error_envelope(
-                    exc.code,
-                    str(exc),
-                    safe_details={**exc.safe_details, "realm_id": realm.id},
-                ),
-                args=args,
-                default_output="json",
-            )
-            return realm_rows, ERROR_EXIT_CODES.get(exc.code, 1)
-        realm_rows.append(
-            {
-                "realm_id": realm.id,
-                "tombstoned": True,
-                "refreshed": refreshed,
-            }
-        )
-    return realm_rows, None
 
 
 def _skill_delete_archive(covered, hashes: dict, dry_run: bool, warnings: list[dict]) -> list[dict]:
@@ -550,133 +374,15 @@ def _skill_delete_archive(covered, hashes: dict, dry_run: bool, warnings: list[d
     return archived_rows
 
 
-def _skill_delete_coverage_warnings(slug: str, covered, realm_rows: list[dict]) -> list[dict]:
-    if not covered and not realm_rows:
-        return [
-            {
-                "code": "skill_unknown",
-                "skill": slug,
-                "message": (
-                    "No canonical package here and no non-archived realm currently "
-                    "publishing it — nothing was written. A tombstone records INTENT "
-                    "and is valid without a local copy: name the realm explicitly "
-                    "with --realm to record one anyway."
-                ),
-            }
-        ]
-    if not covered:
-        return [
-            {
-                "code": "skill_no_local_package",
-                "skill": slug,
-                "message": (
-                    "Tombstone recorded, nothing archived: no canonical package for "
-                    "this slug exists on this machine. The intent still travels and "
-                    "still blocks members who do hold one."
-                ),
-            }
-        ]
-    return []
-
-
-def _skill_delete_payload(slug: str, realm_rows, archived_rows, deleted_hash, dry_run: bool) -> dict:
-    if len(realm_rows) == 1:
-        next_step = (
-            f"hermes harness realm sync publish {realm_rows[0]['realm_id']} to propagate"
-        )
-    else:
-        # Zero or many targets: the placeholder is the honest rendering — the
-        # publish has to be run once per realm the receipt lists.
-        next_step = "hermes harness realm sync publish <realm> to propagate"
-
+def _skill_delete_payload(slug: str, archived_rows, deleted_hash, dry_run: bool) -> dict:
     payload = {
         "skill": slug,
-        "realms": realm_rows,
-        # ``archived`` is the truth and the two scalars below are the §4
-        # single-package convenience: the match rule is one-to-many by
-        # construction, so a lone ``archived_to`` cannot describe a bare-name
-        # delete that covered a top-level AND a categorized package.
+        # ``archived`` is the truth; ``archived_to`` is the single-package convenience (a bare-name delete
+        # can cover a top-level AND a categorized package).
         "archived": archived_rows,
         "archived_to": archived_rows[0]["archived_to"] if archived_rows else None,
         "deleted_hash": deleted_hash,
-        "next": next_step,
     }
     if dry_run:
         payload["dry_run"] = True
     return payload
-
-
-def _cmd_skills_restore(args) -> int:
-    """Lift ONE realm's skill tombstone. Un-tombstone only (R-C).
-
-    The store returns the realm, not a ``restored`` flag, so the answer is taken
-    BEFORE the write: an ACTIVE entry with exactly this slug is what
-    ``restore_skill`` lifts, and an idempotent no-op — an absent entry, or one
-    already lifted — must report ``restored: false`` rather than claim a change
-    it did not make.
-    """
-
-    from agent_runtime.store import active_skill_tombstones, skill_tombstoned
-
-    slug = str(getattr(args, "skill", "") or "").strip()
-    realm_id = str(getattr(args, "realm", "") or "").strip()
-    if not slug or not realm_id:
-        return emit_harness_error(
-            ValueError("a skill slug and --realm <id> are both required"),
-            args=args,
-            code="invalid_request",
-        )
-
-    store = RealmStore()
-    try:
-        realm = store.get(realm_id)
-    except NotFound as exc:
-        return emit_harness_error(exc, args=args, code="not_found")
-
-    had_entry = any(entry.slug == slug for entry in active_skill_tombstones(realm))
-    updated = store.restore_skill(realm_id, slug)
-
-    warnings: list[dict] = []
-    blocking = skill_tombstoned(updated, slug)
-    if blocking is not None:
-        # A categorized package can be blocked by a BARE-name entry; lifting
-        # ``cat/child`` leaves ``child`` standing, and a receipt that said
-        # "restored" without saying so would be a lie of omission.
-        warnings.append(
-            {
-                "code": "skill_still_tombstoned",
-                "skill": slug,
-                "blocking_slug": blocking.slug,
-                "message": (
-                    f"Ledger entry {blocking.slug!r} still covers this slug — restore "
-                    "that entry to un-block it."
-                ),
-            }
-        )
-    if not had_entry:
-        warnings.append(
-            {
-                "code": "skill_not_tombstoned",
-                "skill": slug,
-                "message": "No ledger entry with this exact slug in that realm; nothing was written.",
-            }
-        )
-
-    payload = {
-        "skill": slug,
-        "realm_id": updated.id,
-        "restored": had_entry,
-        "tombstones": skill_tombstone_rows(updated),
-        # R-C's other half: the entry is lifted, the BYTES are the promotion
-        # lane's job, and this names the copy the delete archived so the
-        # two-step is a command to run rather than a data-recovery hunt.
-        "content_hint": _archive_content_hint(slug),
-    }
-    # Same reason as the delete: ``content_hint.archived: false`` is a
-    # well-formed empty answer, and a wrong shared root produces it just as
-    # readily as a genuinely-unarchived slug does.
-    envelope = attach_root_observability(
-        _object_envelope("skill_restore", payload, warnings=warnings or None)
-    )
-    _print_stage42(envelope, args=args, default_output="json")
-    return 0

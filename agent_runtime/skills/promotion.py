@@ -145,7 +145,7 @@ def _archive_root() -> Path:
 
 # Historical private name, kept for this module's own call sites. The
 # PUBLIC name is what the realm skill-tombstone chokepoint
-# (``RealmStore.tombstone_skill``) validates through: a delete and a promotion
+# (``skills delete``) validates through: a delete and a promotion
 # must agree on what a legal slug is, so there is exactly one alphabet.
 _validate_slug = validate_skill_slug
 

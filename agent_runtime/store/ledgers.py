@@ -1,7 +1,7 @@
-"""The realm ledger rules: skill tombstones, workspace lifts, the settled-first
-bound (``prune_settled_ledger``), the ONE ledger-stamp reader (``ledger_time``),
-the two caps, the agent selection normalizer and the one skill-slug shape check
-(``validate_skill_slug``, which every skill write and tombstone uses). Pure over ``models``.
+"""The realm ledger rules: workspace lifts, the settled-first bound
+(``prune_settled_ledger``), the ONE ledger-stamp reader (``ledger_time``), the
+cap, the agent selection normalizer and the one skill-slug shape check
+(``validate_skill_slug``, which every skill write uses). Pure over ``models``.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from typing import Any, TypeVar
 
 from hermes_time import now
 
-from agent_runtime.vocabulary import Realm, SkillTombstone, WorkspaceLift
+from agent_runtime.vocabulary import Realm, WorkspaceLift
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.install_roots import is_windows_reserved_component
 
@@ -27,11 +27,6 @@ T = TypeVar("T")
 # pulled the tombstone (the bounded-ledger idiom shared with the board/office
 # archived ledgers).
 DELETED_WORKSPACE_LEDGER_CAP = 500
-# Bound on Realm.skill_tombstones — the same guard for shared skills. Smaller
-# than the workspace cap because the shared catalog is small; the eviction
-# argument is identical (by the time an entry falls off, every member has long
-# since pulled it).
-SKILL_TOMBSTONE_LEDGER_CAP = 200
 
 
 # One slug component: 1..120 chars from the same safe alphabet the realm-sync
@@ -79,58 +74,18 @@ def validate_skill_slug(skill: str) -> str | None:
     return None
 
 
-def skill_tombstone_matches(entry_slug: str, slug: str) -> bool:
-    """Does ledger entry ``entry_slug`` block the package published as ``slug``?
-
-    The slug itself, or — for a categorized ``<cat>/<child>`` slug — its bare
-    child name.
-
-    Public because the operator delete verb (``hermes harness skills delete``)
-    asks the rule while holding a CANDIDATE entry slug and no realm yet — "which
-    canonical packages would a tombstone on this name cover, and which realms
-    currently publish one of them" — a question :func:`skill_tombstoned` cannot
-    be asked, since there is no ledger to read. Two entry points, ONE rule; a
-    second spelling in the CLI is precisely what §2.3 forbids.
-    """
-
-    if entry_slug == slug:
-        return True
-    if "/" in slug:
-        return entry_slug == slug.split("/", 1)[1]
-    return False
-
-
-def active_skill_tombstones(realm: Realm) -> list[SkillTombstone]:
-    """The ledger entries that currently BLOCK — the ONE spelling of "active".
-
-    Since RD-11 the ledger is a per-slug state register: a restored entry stays
-    on it (carrying ``restored_at``) so the union merge can see the restore, but
-    it blocks nothing. Every reader that used to mean "is there an entry for
-    this slug" — the match rule below, the receipt rows, the two CLI verbs'
-    before-the-write questions — asks through here instead, so "active" cannot
-    acquire a second, drifting definition the way an open-coded
-    ``entry.slug == slug`` scan would.
-    """
-
-    return [
-        entry
-        for entry in (getattr(realm, "skill_tombstones", None) or [])
-        if getattr(entry, "restored_at", None) is None
-    ]
-
-
 def prune_settled_ledger(items: list[T], *, cap: int, settled: Callable[[Any], bool]) -> list[T]:
     """Bound a per-key state register, dropping SETTLED history first.
 
     ``items`` is oldest-first (the append order every ledger chokepoint keeps).
     A plain ``items[-cap:]`` would let restored — i.e. inert — entries push
     LIVE blocks off the front, which is the one eviction this ledger must never
-    make: an evicted block is a resurrected skill. So settled entries are
+    make: an evicted block is a resurrected workspace. So settled entries are
     dropped oldest-first until the list fits, and only then does the ordinary
     oldest-first bound apply.
 
     Shape-agnostic (``settled`` is supplied by the caller) because the same rule
-    runs twice: over :class:`SkillTombstone` records at the store chokepoints,
+    runs twice: over :class:`WorkspaceLift` records at the store chokepoints,
     and over raw JSON rows in ``realm_sync``'s pull-time union merge, which must
     stay tolerant of a peer's unparseable stamps. One rule, two shapes.
     """
@@ -146,16 +101,6 @@ def prune_settled_ledger(items: list[T], *, cap: int, settled: Callable[[Any], b
             dropped.add(index)
     kept = [item for index, item in enumerate(items) if index not in dropped]
     return kept[-cap:]
-
-
-def _prune_skill_tombstones(entries: list[SkillTombstone]) -> list[SkillTombstone]:
-    """The record-shaped half of :func:`prune_settled_ledger`."""
-
-    return prune_settled_ledger(
-        entries,
-        cap=SKILL_TOMBSTONE_LEDGER_CAP,
-        settled=lambda entry: getattr(entry, "restored_at", None) is not None,
-    )
 
 
 def workspace_lift_is_active(lift: Any) -> bool:
@@ -280,25 +225,6 @@ def lift_deleted_workspace(realm: Realm, workspace_id: str) -> bool:
     lifts.append(WorkspaceLift(workspace_id=clean, restored_at=now()))
     realm.workspace_lifts = _prune_workspace_lifts(lifts)
     return True
-
-
-def skill_tombstoned(realm: Realm, slug: str) -> SkillTombstone | None:
-    """The ONE spelling of "is this skill deleted in this realm".
-
-    Every enforcement point (the pull's inbox mirror and canonical archive, the
-    publish artifact filter, the operator surfaces) asks through here, so a
-    second, drifting copy of the match rule cannot exist. Returns the blocking
-    entry (evidence for the refusal message) or ``None`` — a RESTORED entry is
-    not a blocking one, so the scan runs over the active ledger.
-    """
-
-    clean = str(slug or "").strip()
-    if not clean:
-        return None
-    for entry in active_skill_tombstones(realm):
-        if skill_tombstone_matches(entry.slug, clean):
-            return entry
-    return None
 
 
 def _normalize_agent_selection(selection: list[str] | None) -> list[str]:

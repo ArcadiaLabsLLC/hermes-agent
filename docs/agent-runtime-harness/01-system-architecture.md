@@ -296,11 +296,8 @@ the honest "standalone" answer (`runtime_hud/hud.py:199-203`).
 (`models.py:33`) is the scene and roster boundary. A realm holds
 `workspace_ids` plus a `deleted_workspace_ids` resurrection-guard ledger that
 travels with it, so a member holding a stale local copy neither republishes nor
-re-adopts a deleted workspace. Since 2026-08-28 the same idea guards skill
-packages: `skill_tombstones` (`SkillTombstone`, `models.py:104`), a per-realm
-ledger capped at `SKILL_TOMBSTONE_LEDGER_CAP = 200` (`store/ledgers.py:31`), serialized
-additively at the existing schema version — the delete lane it powers is
-documented under [Skills](#skills).
+re-adopts a deleted workspace. (A realm skill needs no such ledger: it lives in the
+realm's skills folder, and git carries its delete — see [Skills](#skills).)
 
 Realms own which agents publish: `agent_publish_mode` (`workspace` | `selected`), with
 personas required by a roster or an Office placement pinned regardless, so a
@@ -447,7 +444,10 @@ realigns those exact rows to the last-pulled upstream already on disk:
 archive-never-delete so it is recoverable, and **local-only** — no git, no
 network, no `--credential-file`, and it never mints a realm-visible tombstone.
 
-### The skill family joins the three-way model (2026-09-12)
+### The skill family joins the three-way model (2026-09-12) — retired
+
+Retired by RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3b: a realm's skills folder is their
+home and git is their baseline; what follows is history.
 
 **`skills_drift` now means CONFLICTS ONLY.** The skill family was the last synced
 family deciding two-way — canonical package vs the per-realm inbox mirror, through
@@ -802,8 +802,14 @@ in `Harness_Brain/20 — Active Initiatives/runtime-queue.md`:
   overloaded `Realm.skill_publish_mode` / `skill_selection` that both published and granted.
   Old bare-name lists get no converter: they stop resolving and the user re-assigns.
 
-Until that row lands, the shared canonical root, the inbox and promotion described below and
-under the three-way model are what runs; they are retired by the row, not extended.
+Landed (slices 3b and 3c): a realm's skills folder (`realm_sync.realm_skills_dir`, `<clone>/realms/<realm>/skills/`)
+is their home. Publish commits what git reports changed there (deletions included) after the secret scan;
+a pull's merge updates it in place; a skill's drift row is git's uncommitted change under its folder, and
+revert writes the folder back from the clone's `HEAD` (or a version). The realm skill inbox, the skill
+baselines, held skills (`skills_drift`, `skill::` resolve), skill tombstones and `skills restore` are gone:
+deleting a realm skill is deleting its folder and publishing. The three-way skill model and the
+skill-delete ledger described below are history. The shared canonical root and promotion remain
+until the row's last slice retires them; they are not extended.
 
 `docs/agent-runtime-harness/harness-skills/` is **installed source and stays
 live in place**. It is the repo-side origin
@@ -903,7 +909,9 @@ skill dirs so it cannot change a package's content hash.
 `external_skill_links.py` links the shared root into other harnesses on the
 machine (Claude Code, Codex), idempotently and non-destructively.
 
-**The third lane (2026-08-28) makes removal travel.** `hermes harness skills
+**The third lane (2026-08-28) made removal travel — retired** by RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES
+slice 3c: `skills delete <slug>` now only archives the package in this machine's shared folder, and a realm
+skill is deleted by deleting its folder in the realm's skills folder and publishing. What follows is history. `hermes harness skills
 delete <slug> [--realm …] [--dry-run]` (`hermes_cli/harness_parts/skills_promotion_commands.py::_cmd_skills_delete`) archives
 the local package — never deletes, `.archive/<timestamp>/` beside the shared
 root — writes a `{slug, deleted_at, deleted_hash}` tombstone into every realm
@@ -911,13 +919,12 @@ that currently publishes the name (the R-E default: a realm qualifies through a
 covered local package, or a tombstone it already carries), and unlinks the per-realm inbox mirror (a cache the
 next pull rebuilds). The match rule is single and one-to-many: a bare `foo`
 tombstone covers top-level `foo` AND categorized `<cat>/foo`
-(`store.skill_tombstone_matches`, `store/ledgers.py:117`) — which is why the delete
+(the retired `store.skill_tombstone_matches`) — which is why the delete
 receipt's `archived` array is the truth and its scalar fields are only the
 single-package convenience. Enforcement is entirely client-side, because a
 GitHub-App push has no pre-receive hook, and it closes at three points in
-the `realm_sync/` package: pull applies the ledger (`_apply_skill_tombstones`,
-archive-never-delete), pull's auto-adopt skips tombstoned slugs, and publish
-filters them out of the artifact set (`_skill_artifacts`). Canonical
+the `realm_sync/` package: pull applied the ledger (archive-never-delete), pull's
+auto-adopt skipped tombstoned slugs, and publish filtered them out of the artifact set. Canonical
 ids refuse with `skill_installer_owned` — every pull reinstalls the canonical
 set, so a tombstone would fight the installer forever (the R-B ruling); a
 malformed slug refuses with `skill_slug_invalid`; both are exit-code family 2.

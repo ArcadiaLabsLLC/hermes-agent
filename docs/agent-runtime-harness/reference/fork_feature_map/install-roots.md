@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 3 / 2,230; good 44 / 7,615; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 498; copy 0 / 0; needs rewrite 3 / 2,230; good 44 / 7,615; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,12 +19,12 @@ Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, peer-calls, phone, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): install-and-update (44, up), vocabulary (27), work (22, up), workspaces (10, up), serve (6, up), agents (4, up), office (4, up), chats (2, up), store (2), upstream-doors (2), realms (1, up).
-- Used by (links): harness-cli (115), realms (65), agents (48), work (40), chats (38), snapshot (38), chat-turn (37), serve (26), workspaces (21), skills (18), store (17), chat-tools (12), devices (12), providers (9), mcp (8), office (7), board (6), discussions (6), console (5), install-and-update (5), messaging (5), prompt-observability (3), peer-calls (2), phone (2), lens (1).
+- Used by (links): harness-cli (114), realms (63), agents (48), work (40), chats (38), snapshot (38), chat-turn (37), serve (26), workspaces (21), skills (18), store (16), chat-tools (12), devices (12), providers (9), mcp (8), office (7), board (6), discussions (6), console (5), install-and-update (5), messaging (5), prompt-observability (3), peer-calls (2), phone (2), lens (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-and-update** (L5, 44): `agent_runtime/install_roots/bundle_profiles/model_downloads.py` 47; `agent_runtime/install_roots/machine_identity.py` 24; `agent_runtime/install_roots/namespace.py` 22; `agent_runtime/install_roots/namespace_admin.py` 24; `agent_runtime/install_roots/namespace_seed/instances.py` 36; `agent_runtime/install_roots/namespace_seed/seed.py` 36; `agent_runtime/store_epoch.py` 449
+- to **install-and-update** (L5, 44): `agent_runtime/install_roots/bundle_profiles/model_downloads.py` 47; `agent_runtime/install_roots/machine_identity.py` 24; `agent_runtime/install_roots/namespace.py` 22; `agent_runtime/install_roots/namespace_admin.py` 24; `agent_runtime/install_roots/namespace_seed/instances.py` 36; `agent_runtime/install_roots/namespace_seed/seed.py` 36; `agent_runtime/store_epoch.py` 460
 - to **work** (L2, 22): `agent_runtime/install_roots/brain_paths.py` 90, 97, 108, 123; `agent_runtime/install_roots/brain_remote.py` 119, 175, 222, 245, 246, 286, 340, 341, 380, 415
 - to **workspaces** (L2, 10): `agent_runtime/install_roots/brain_paths.py` 109; `agent_runtime/install_roots/brain_remote.py` 339, 378, 379, 433
 - to **serve** (L4, 6): `agent_runtime/install_roots/namespace_admin.py` 70, 76
@@ -84,4 +84,4 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/run_provenance.py` | edition | 60 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/runtime_resolution.py` | roots | 216 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/install_roots/worktree_age.py` | roots | 13 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
-| `agent_runtime/store_epoch.py` | namespaces | 487 | dead | delete-dead: legacy → nothing: an older edition just does not open a newer namespace | Keeps an older-edition guard and a migration registry so two editions can open one namespace, which the no-legacy rule replaces with the old edition just not opening. | harness-cli, install-and-update |  |
+| `agent_runtime/store_epoch.py` | namespaces | 498 | dead | delete-dead: legacy → nothing: an older edition just does not open a newer namespace | Keeps an older-edition guard and a migration registry so two editions can open one namespace, which the no-legacy rule replaces with the old edition just not opening. | harness-cli, install-and-update |  |

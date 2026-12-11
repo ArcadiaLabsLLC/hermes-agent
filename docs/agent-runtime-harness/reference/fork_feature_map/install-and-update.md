@@ -15,7 +15,7 @@ Extraction: held: row closed, 6 files outside its home (`RT-PKG-THE-FORKS-INSTAL
 - Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: devices, harness-cli.
 - Uses (links): install-roots (5), store (5), upstream-doors (3), chat-tools (1), vocabulary (1).
-- Used by (links): install-roots (44, up), harness-cli (31), providers (13, up), agents (5, up), messaging (3, up), snapshot (3, up), devices (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
+- Used by (links): install-roots (44, up), harness-cli (30), providers (13, up), agents (5, up), messaging (3, up), snapshot (3, up), devices (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
 
 ### Upward edges it owns
 

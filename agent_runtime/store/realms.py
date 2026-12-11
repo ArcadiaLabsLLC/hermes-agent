@@ -1,5 +1,5 @@
 """``RealmStore`` — create / save / archive / bind_server, the agent publish
-selection, the skill tombstone and its restore, and set_active.
+selection, and set_active.
 """
 
 from __future__ import annotations
@@ -9,11 +9,10 @@ import uuid
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from agent_runtime.vocabulary import AlreadyExists, SkillTombstoneRefused
+from agent_runtime.vocabulary import AlreadyExists
 from agent_runtime.store.events import EventLog
 from agent_runtime.vocabulary import (
     Realm,
-    SkillTombstone,
     validate_agent_publish_mode,
 )
 from agent_runtime.vocabulary import safe_id
@@ -29,9 +28,6 @@ from .base import (
 )
 from .ledgers import (
     _normalize_agent_selection,
-    _prune_skill_tombstones,
-    active_skill_tombstones,
-    validate_skill_slug,
 )
 
 __layer__ = "stores"
@@ -142,123 +138,6 @@ class RealmStore:
             self.event_log,
             "realm.updated",
             {"realm_id": item.id, "change": "server_bound", "server_id": item.server_id},
-            domain="store",
-        )
-        return item
-
-    def tombstone_skill(
-        self,
-        realm_id: str,
-        slug: str,
-        *,
-        deleted_hash: str | None = None,
-        dry_run: bool = False,
-    ) -> Realm:
-        """Single write chokepoint for a realm's shared-skill delete ledger.
-
-        Records realm-wide intent: "this skill is deleted, not merely
-        unpublished here".
-
-        Refusals are typed (:class:`~.errors.SkillTombstoneRefused`) and raised
-        BEFORE any mutation:
-
-        - ``skill_slug_invalid`` — shape refusal from the promotion door's own
-          validator, so a delete and a promotion share one alphabet.
-        - ``skill_installer_owned`` — ``CANONICAL_SHARED_SKILL_IDS`` are
-          reinstalled from repo source on every pull; a ledger entry for one
-          would lose that argument forever, so the door names the real delete
-          lane instead of minting a tombstone that does nothing.
-
-        Re-tombstoning an already-listed slug REPLACES the entry (one entry per
-        slug), which refreshes ``deleted_at`` and clears any ``restored_at``
-        from an earlier lift — the register records the CURRENT state, never a
-        delete stamp sitting beside a stale restore stamp. The list is bounded
-        through :func:`prune_settled_ledger`, so settled (restored) history is
-        evicted before any live block.
-
-        ``dry_run`` runs the full validation and returns the WOULD-BE realm
-        (in-memory only) without saving and without emitting the store event.
-        """
-        from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
-
-        clean = str(slug or "").strip()
-        reason = validate_skill_slug(clean)
-        if reason is not None:
-            raise SkillTombstoneRefused(
-                "skill_slug_invalid",
-                f"{clean!r} is not a valid skill slug: {reason}",
-                safe_details={"slug": clean},
-            )
-        if clean in CANONICAL_SHARED_SKILL_IDS:
-            raise SkillTombstoneRefused(
-                "skill_installer_owned",
-                (
-                    f"{clean!r} is a hermes-installed harness skill: every realm pull "
-                    "reinstalls it from repo source, so a realm tombstone can never "
-                    "hold. Delete it from agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS "
-                    "and docs/agent-runtime-harness/harness-skills/ instead."
-                ),
-                safe_details={"slug": clean},
-            )
-
-        item = self.get(realm_id)
-        ledger = [
-            entry for entry in (item.skill_tombstones or []) if entry.slug != clean
-        ]
-        ledger.append(SkillTombstone(slug=clean, deleted_at=now(), deleted_hash=deleted_hash))
-        item.skill_tombstones = _prune_skill_tombstones(ledger)
-        if dry_run:
-            return item
-        item = self.save(item, emit_event=False)
-        emit_store_event(
-            self.event_log,
-            "realm.updated",
-            {"realm_id": item.id, "change": "skill_tombstoned", "slug": clean},
-            domain="store",
-        )
-        return item
-
-    def restore_skill(self, realm_id: str, slug: str, *, dry_run: bool = False) -> Realm:
-        """Lift ONE ledger entry — the explicit door out of a skill tombstone.
-
-        Names a LEDGER ENTRY, not a package: the entry whose ``slug`` matches
-        exactly is lifted. (A
-        categorized package blocked by a bare-name tombstone is restored by
-        naming that bare name.) Restoring content is the separate, existing
-        lane — ``skills promote --from-path shared/skills/.archive/<ts>/<slug>``,
-        or a fresh publish from a member who still holds it.
-
-        The lift STAMPS ``restored_at`` rather than removing the entry (RD-11).
-        A removal is an absence, and the pull-time union merge cannot tell an
-        absence that means "restored here" from one that means "this member
-        never heard about the delete" — so under a union every restore would be
-        undone by the next pull from a member who still held the tombstone. The
-        marker is a fact that can win the merge on its own timestamp. The entry
-        stops blocking the moment it is stamped (:func:`active_skill_tombstones`),
-        which is what every enforcement point and receipt reads.
-
-        Idempotent: an absent entry — or one already lifted — is not an error
-        and writes nothing (a no-op mutation must not emit an event either — the
-        watermark advances only for real writes). Callers report ``restored`` by
-        asking the ACTIVE ledger first.
-        """
-        clean = str(slug or "").strip()
-        item = self.get(realm_id)
-        lifted = next(
-            (entry for entry in active_skill_tombstones(item) if entry.slug == clean),
-            None,
-        )
-        if lifted is None:
-            return item
-        lifted.restored_at = now()
-        item.skill_tombstones = _prune_skill_tombstones(item.skill_tombstones or [])
-        if dry_run:
-            return item
-        item = self.save(item, emit_event=False)
-        emit_store_event(
-            self.event_log,
-            "realm.updated",
-            {"realm_id": item.id, "change": "skill_tombstone_restored", "slug": clean},
             domain="store",
         )
         return item

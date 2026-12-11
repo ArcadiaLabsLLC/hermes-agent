@@ -1,8 +1,7 @@
 """The resurrection-guard ledgers: how two members' realm JSON ledgers merge on pull.
 
-Pure policy over rows (RD-11): the skill-tombstone and workspace-lift registers
-merge newest-transition-wins, the deleted-workspace ids as a set union minus live
-lifts; plus the ledger's receipt rows for the status envelope.
+Pure policy over rows (RD-11): the workspace-lift register merges
+newest-transition-wins, the deleted-workspace ids as a set union minus live lifts.
 """
 
 from __future__ import annotations
@@ -11,11 +10,8 @@ from collections.abc import Callable, Iterable
 from datetime import datetime, timezone, UTC
 from typing import Any
 
-from agent_runtime.vocabulary import Realm
 from ..store.ledgers import (
     DELETED_WORKSPACE_LEDGER_CAP,
-    SKILL_TOMBSTONE_LEDGER_CAP,
-    active_skill_tombstones,
     # One body, this lane's spelling. The definition lives in `store` (its
     # docstring says why); the local name stays because every call site below
     # reads as a ledger-merge step, and one of them is a mutation claim's
@@ -31,43 +27,13 @@ __all__ = [
     "_UNIONED_REALM_LEDGERS",
     "_merge_state_register",
     "_newer_tombstone_row",
-    "_skill_tombstone_rows",
     "_tombstone_transition_at",
     "drop_left_workspace_ids",
     "forget_leaves_the_team_never_held",
     "merge_deleted_workspace_ledgers",
-    "merge_skill_tombstone_ledgers",
     "merge_workspace_lift_ledgers",
-    "skill_tombstone_rows",
     "team_workspace_ids",
 ]
-
-
-def skill_tombstone_rows(realm: Realm) -> list[dict[str, Any]]:
-    """The ledger as receipt rows for the status envelope and the sidecar.
-
-    Public because ``hermes harness skills restore`` renders the SAME rows
-    (plan §4): a second rendering in the CLI is how one ledger ends up with two
-    receipt shapes that drift.
-
-    ACTIVE entries only, and the row shape is unchanged by RD-11: the register's
-    restored entries are bookkeeping the merge needs, not deletes an operator
-    can act on, and a "deleted from realm" sheet that listed them would offer a
-    restore affordance for a skill that is not blocked.
-    """
-
-    return [
-        {
-            "slug": entry.slug,
-            "deleted_at": entry.deleted_at.astimezone(UTC).isoformat(),
-            "deleted_hash": entry.deleted_hash,
-        }
-        for entry in sorted(active_skill_tombstones(realm), key=lambda item: item.slug)
-    ]
-
-
-#: Historical private name, kept for this module's own call sites.
-_skill_tombstone_rows = skill_tombstone_rows
 
 
 #: Fields a server-bound realm owns from backend adoption. An older repo
@@ -91,13 +57,13 @@ _REALM_AUTHORITY_FIELDS = (
 #: ORDER IS LOAD-BEARING: ``workspace_lifts`` is merged before
 #: ``deleted_workspace_ids`` because the deleted-id union SUBTRACTS the ids the
 #: merged lift register says are live (w13/h2).
-_UNIONED_REALM_LEDGERS = ("skill_tombstones", "workspace_lifts", "deleted_workspace_ids")
+_UNIONED_REALM_LEDGERS = ("workspace_lifts", "deleted_workspace_ids")
 
 
 def _tombstone_transition_at(row: dict[str, Any]) -> datetime | None:
     """When this entry last CHANGED STATE — the union merge's comparison key.
 
-    Not ``deleted_at``: after RD-11 an entry is a per-slug state register, and a
+    Not ``deleted_at``: after RD-11 an entry is a per-key state register, and a
     restore is a NEWER fact about the same ``deleted_at``. Ranking by the later
     of the two stamps is what makes "restore beats a stale delete" and "a fresh
     re-delete beats an older restore" the same comparison rather than two rules.
@@ -112,7 +78,7 @@ def _tombstone_transition_at(row: dict[str, Any]) -> datetime | None:
 
 
 def _newer_tombstone_row(held: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
-    """Pick the entry that describes the more recent state of one slug.
+    """Pick the entry that describes the more recent state of one key.
 
     ``held`` is seeded from the LOCAL ledger, so every tie resolves to this
     member's own record. Two ties are decided deliberately:
@@ -122,7 +88,7 @@ def _newer_tombstone_row(held: dict[str, Any], candidate: dict[str, Any]) -> dic
     - Equal transition times with DIFFERENT states resolve to the DELETE. This
       ledger exists to stop a silent resurrection; a restore that loses a
       microsecond tie is one explicit verb away from being re-run, while a
-      block that loses one is a deleted skill quietly publishable again.
+      block that loses one is a deleted workspace quietly back.
     """
 
     held_at = _tombstone_transition_at(held)
@@ -140,47 +106,12 @@ def _newer_tombstone_row(held: dict[str, Any], candidate: dict[str, Any]) -> dic
     return held
 
 
-def merge_skill_tombstone_ledgers(
-    local: Any, incoming: Any
-) -> list[dict[str, Any]]:
-    """Per-slug newest-transition-wins UNION of two skill-tombstone ledgers.
-
-    The gap this closes (RD-11, upgrading R-D from "LWW acceptable"): the realm
-    JSON used to be adopted wholesale on pull, so two members publishing
-    concurrently silently dropped each other's tombstone entries and a deleted
-    skill became publishable again. A union cannot drop an entry — the worst a
-    concurrent publish can now do is delay one.
-
-    Keyed on the EXACT slug, because that is the key ``tombstone_skill`` dedupes
-    on; the bare-name-covers-categorized rule is a MATCH rule
-    (``store.skill_tombstoned``) and applying it here would silently fold two
-    distinct entries into one. Rows that are not dicts, or carry no usable slug,
-    are dropped: ``skill_tombstoned`` reads ``entry.slug``, so such a row blocks
-    nothing, and carrying it forward only risks breaking the next realm load.
-
-    Output is oldest-transition-first (the append order every ledger chokepoint
-    keeps) and bounded by the shared settled-first rule.
-    """
-
-
-    return _merge_state_register(
-        local,
-        incoming,
-        key="slug",
-        cap=SKILL_TOMBSTONE_LEDGER_CAP,
-        settled=lambda row: _ledger_time(row.get("restored_at")) is not None,
-    )
-
-
 def _merge_state_register(
     local: Any, incoming: Any, *, key: str, cap: int, settled: Callable[[dict[str, Any]], bool]
 ) -> list[dict[str, Any]]:
-    """The ONE body behind both per-key state-register ledgers (skill tombstones,
-    workspace lifts): newest-transition-wins per ``row[key]``, rows that are not
-    dicts or carry no usable key dropped, output oldest-transition-first and
-    bounded by the shared settled-first rule. The two ledgers differ only in the
-    key, the cap and what "settled" means, so those are the parameters — and the
-    tie rule cannot drift between them."""
+    """The per-key state-register merge (the workspace lifts): newest-transition-wins per ``row[key]``,
+    rows that are not dicts or carry no usable key dropped, output oldest-transition-first and bounded by
+    the shared settled-first rule; the key, the cap and what "settled" means are the parameters."""
 
     merged: dict[str, dict[str, Any]] = {}
     for rows in (local, incoming):
@@ -206,11 +137,9 @@ def merge_workspace_lift_ledgers(local: Any, incoming: Any) -> list[dict[str, An
     """Per-workspace newest-transition-wins UNION of two lift registers.
 
     The propagating half of a workspace-delete lift (RULED 2026-09-04; see
-    :class:`models.WorkspaceLift` for why a bare removal could not travel). The
-    comparison is the SKILL ledger's, reused rather than restated — both are
-    per-key state registers over the same ``restored_at``/``deleted_at`` pair,
-    and the tie rule (equal stamps resolve to the DELETE) has to be the same in
-    both or the two ledgers disagree about the same instant.
+    :class:`models.WorkspaceLift` for why a bare removal could not travel): a
+    per-key state register over the ``restored_at``/``deleted_at`` pair, equal
+    stamps resolving to the DELETE.
 
     Rows that are not dicts, or carry no ``workspace_id``, are dropped: nothing
     downstream can key on them, and carrying one forward only risks breaking the
@@ -240,7 +169,7 @@ def merge_deleted_workspace_ledgers(
     The union half is unchanged and stays a plain set union with no state
     register of its own: these are freshly-minted ids, never re-creatable names,
     so an id that stays on the ledger forever can never block a legitimate
-    re-creation (``models`` :class:`SkillTombstone` spells the asymmetry out).
+    re-creation.
 
     MEASURED BOUNDARY (2026-08-31, W2-H5), and what closed it. The plan called
     the union safe because the ledger has "no restore verb", and that is not

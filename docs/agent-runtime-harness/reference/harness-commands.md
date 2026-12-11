@@ -94,7 +94,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness skills publishable](#hermes-harness-skills-publishable)
 - [hermes harness skills promote](#hermes-harness-skills-promote)
 - [hermes harness skills delete](#hermes-harness-skills-delete)
-- [hermes harness skills restore](#hermes-harness-skills-restore)
 - [hermes harness skills pending](#hermes-harness-skills-pending)
 - [hermes harness skills pending list](#hermes-harness-skills-pending-list)
 - [hermes harness skills pending approve](#hermes-harness-skills-pending-approve)
@@ -1771,10 +1770,10 @@ options:
 
 ```text
 usage: hermes harness skills [-h]
-                             {inventory,link-external,catalog,publishable,promote,delete,restore,pending} ...
+                             {inventory,link-external,catalog,publishable,promote,delete,pending} ...
 
 positional arguments:
-  {inventory,link-external,catalog,publishable,promote,delete,restore,pending}
+  {inventory,link-external,catalog,publishable,promote,delete,pending}
     inventory           Typed snapshot of the shared skill catalog, per-persona grants, and per-
                         realm publish/drift state
     link-external       Link the shared skills root into external harnesses (~/.claude, ~/.codex)
@@ -1784,10 +1783,9 @@ positional arguments:
                         the typed reason (read-only)
     promote             Promote a held / authored / profile-local skill package into the canonical
                         shared root (hash-guarded, never-delete)
-    delete              Delete a shared skill realm-wide: archive the local canonical package and
-                        record a tombstone so a member's surviving copy cannot republish it
-    restore             Lift ONE realm's skill tombstone (un-tombstone only — re-admitting the BYTES
-                        is `skills promote`, and the receipt names the archived copy)
+    delete              Delete a skill from this machine's shared skills folder (archives its
+                        package); a realm skill is deleted by deleting its folder in the realm's
+                        skills folder and publishing
     pending             Staged skill writes (a background review's write to a SHARED skill) across
                         every profile: list, approve, reject
 
@@ -1880,8 +1878,8 @@ options:
 ## hermes harness skills delete
 
 ```text
-usage: hermes harness skills delete [-h] [--realm REALMS] [-o {json,table,yaml,wide}] [--json] [-q]
-                                    [--no-color] [--fields FIELDS] [--dry-run]
+usage: hermes harness skills delete [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
+                                    [--fields FIELDS] [--dry-run]
                                     skill
 
 positional arguments:
@@ -1889,37 +1887,12 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --realm REALMS        Narrow the delete to this realm id (repeatable). Default (R-E): every non-
-                        archived realm that currently publishes the slug — one canonical root serves
-                        all realms, so leaving one un-tombstoned resurrects the copy on that realm's
-                        next pull
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet
   --no-color
   --fields FIELDS
   --dry-run
-```
-
-## hermes harness skills restore
-
-```text
-usage: hermes harness skills restore [-h] --realm REALM [-o {json,table,yaml,wide}] [--json] [-q]
-                                     [--no-color] [--fields FIELDS]
-                                     skill
-
-positional arguments:
-  skill                 Canonical skill slug named by the ledger entry to lift
-
-options:
-  -h, --help            show this help message and exit
-  --realm REALM         Realm id whose ledger entry is lifted (a tombstone is per-realm truth; there
-                        is no all-realms restore)
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
 ```
 
 ## hermes harness skills pending

@@ -147,27 +147,11 @@ def add_skills(subs) -> None:
 
     skills_delete_cmd = skills_subs.add_parser(
         "delete",
-        help="Delete a shared skill realm-wide: archive the local canonical package and record a tombstone so a member's surviving copy cannot republish it",
+        help="Delete a skill from this machine's shared skills folder (archives its package); a realm skill is deleted by deleting its folder in the realm's skills folder and publishing",
     )
     skills_delete_cmd.add_argument("skill", help="Canonical skill slug (bare name or <category>/<name>)")
-    skills_delete_cmd.add_argument(
-        "--realm",
-        dest="realms",
-        action="append",
-        default=None,
-        help="Narrow the delete to this realm id (repeatable). Default (R-E): every non-archived realm that currently publishes the slug — one canonical root serves all realms, so leaving one un-tombstoned resurrects the copy on that realm's next pull",
-    )
     _add_stage42_global_args(skills_delete_cmd, controls=frozenset({"dry_run"}))
     skills_delete_cmd.set_defaults(func=skills_promotion_commands._cmd_skills_delete)
-
-    skills_restore_cmd = skills_subs.add_parser(
-        "restore",
-        help="Lift ONE realm's skill tombstone (un-tombstone only — re-admitting the BYTES is `skills promote`, and the receipt names the archived copy)",
-    )
-    skills_restore_cmd.add_argument("skill", help="Canonical skill slug named by the ledger entry to lift")
-    skills_restore_cmd.add_argument("--realm", dest="realm", required=True, help="Realm id whose ledger entry is lifted (a tombstone is per-realm truth; there is no all-realms restore)")
-    _add_stage42_global_args(skills_restore_cmd)
-    skills_restore_cmd.set_defaults(func=skills_promotion_commands._cmd_skills_restore)
 
     # RT-REVIEW-STAGED-SKILL-DOOR: argv twin of runtime.skills.pending.*.
     skills_pending_cmd = skills_subs.add_parser(

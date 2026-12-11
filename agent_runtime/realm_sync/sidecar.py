@@ -20,7 +20,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from .families import REALM_MANIFEST_FILENAME
 from .models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path
-from .ledgers import _skill_tombstone_rows
 from .git import _realm_subtree, _sync_state
 from .artifacts import (
     _distinct_skill_package_count,
@@ -103,9 +102,6 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
         "state": raw.get("state"),
         "ahead": raw.get("ahead"),
         "behind": raw.get("behind"),
-        # Additive + absent-tolerant, like ``profile_artifacts_held`` below: a
-        # sidecar written before the skill-delete ledger existed reports none.
-        "skill_tombstones": raw.get("skill_tombstones") or [],
         "skills_published": raw.get("skills_published") or 0,
         "agent_publish_mode": raw.get("agent_publish_mode") or "workspace",
         "agent_selection": raw.get("agent_selection") or [],
@@ -192,7 +188,6 @@ def _write_sync_sidecar(
         "state": _sync_state(git),
         "ahead": git["ahead"],
         "behind": git["behind"],
-        "skill_tombstones": _skill_tombstone_rows(realm),
         "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
         "agent_publish_mode": agent_state["mode"],
         "agent_selection": agent_state["selection"],
