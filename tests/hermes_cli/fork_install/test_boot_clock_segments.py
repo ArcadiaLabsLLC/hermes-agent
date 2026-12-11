@@ -283,7 +283,7 @@ def test_the_real_process_sets_all_three_module_anchors():
     assert _boot_clock.MAIN_IMPORT_STARTED is not None
     assert _boot_clock.MAIN_IMPORT_COMPLETED is not None
     assert _boot_clock.MAIN_ENTERED is None
-    # The module's `_boot_clock` name must BE this module, not a copy — a
-    # separate instance would make every anchor main.py writes invisible here
-    # and to the serve child's frame.
-    assert module._boot_clock is _boot_clock
+    # main.py's `_boot_clock` is the feature's door; what it marks must be THIS
+    # module's anchors, not a copy's — a separate instance would make every
+    # anchor main.py writes invisible here and to the serve child's frame.
+    assert module._boot_clock.mark_main_import_started is _boot_clock.mark_main_import_started

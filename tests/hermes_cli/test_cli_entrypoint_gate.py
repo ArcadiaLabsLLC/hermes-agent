@@ -57,7 +57,7 @@ from hermes_cli.fork_install.profile_bootstrap import (
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BOOTSTRAP_SOURCE = PROJECT_ROOT / "hermes_cli" / "_profile_bootstrap.py"
+BOOTSTRAP_SOURCE = PROJECT_ROOT / "hermes_cli" / "fork_install" / "profile_bootstrap.py"
 MAIN_SOURCE = PROJECT_ROOT / "hermes_cli" / "main.py"
 
 

@@ -40,79 +40,92 @@ A name is looked up on its module at each access, so a test patches the module t
 
 import importlib
 
-# public name -> (module, attribute): the single source of truth for __all__ and __getattr__.
-_SURFACE: dict[str, tuple[str, str]] = {
-    "DEFAULT_EXTRAS": ("default_extras", "DEFAULT_EXTRAS"),
-    "GatewayWrapperNotPinned": ("gateway_windows_launcher", "GatewayWrapperNotPinned"),
-    "PM_EXTRA_FOR_DISTRIBUTION": ("runtime_environment", "_PM_EXTRA_FOR_DISTRIBUTION"),
-    "PROVIDER_MODE_PACKAGE_REQUIREMENTS": ("runtime_environment", "_PROVIDER_MODE_PACKAGE_REQUIREMENTS"),
-    "PROVIDER_PACKAGE_REQUIREMENTS": ("runtime_environment", "_PROVIDER_PACKAGE_REQUIREMENTS"),
-    "add_postinstall_arguments": ("postinstall_flags", "add_postinstall_arguments"),
-    "assert_named_profile_wrapper_is_pinned": ("gateway_windows_launcher", "_assert_named_profile_wrapper_is_pinned"),
-    "borrowed_checkout": ("dependency_borrow", "borrowed_checkout"),
-    "borrowed_dependency_root": ("dependency_borrow", "borrowed_dependency_root"),
-    "borrowed_home_environment": ("borrowed_home", "borrowed_home_environment"),
-    "canonical_distribution": ("venv_integrity", "canonical_distribution"),
-    "checkout_launcher": ("kept_launcher_refresh", "checkout_launcher"),
-    "child_python_argv": ("child_interpreter", "child_python_argv"),
-    "cmd_postinstall": ("downstream_cli", "cmd_postinstall"),
-    "declared_command_parser": ("main_declared_parser", "declared_command_parser"),
-    "declared_cli_manifest_fingerprint": ("plugins_declared_cli_cache", "manifest_fingerprint"),
-    "extend_environment": ("extra_install", "extend_environment"),
-    "flavor_python_downloads": ("python_flavor", "flavor_python_downloads"),
-    "guard_fork_history": ("update_history", "guard_fork_history"),
-    "has_fork_ancestry": ("update_history", "has_fork_ancestry"),
-    "import_tax_segments": ("boot_clock", "import_tax_segments"),
-    "install_gettext_find_memo": ("gettext_find_memo", "install_gettext_find_memo"),
-    "install_registry_write_fence": ("registry_write_fence", "install"),
-    "install_registry_write_fence_if_requested": ("registry_write_fence", "install_if_requested"),
-    "installed_launcher_interpreter": ("gateway_windows_launcher", "installed_launcher_interpreter"),
-    "inventory_history": ("update_inventory_history", "inventory_history"),
-    "is_hermes_cli_entrypoint": ("profile_bootstrap", "is_hermes_cli_entrypoint"),
-    "launcher_interpreter": ("gateway_windows_launcher", "launcher_interpreter"),
-    "lender_install_state_dir": ("dependency_borrow", "lender_install_state_dir"),
-    "list_flag_or_absent": ("flag_binding", "list_flag_or_absent"),
-    "list_flag_or_empty": ("flag_binding", "list_flag_or_empty"),
-    "make_release_version": ("version_info_cache", "make_release_version"),
-    "mark_main_entered": ("boot_clock", "mark_main_entered"),
-    "mark_main_import_completed": ("boot_clock", "mark_main_import_completed"),
-    "mark_main_import_started": ("boot_clock", "mark_main_import_started"),
-    "memoize_run_git": ("version_info_cache", "memoize_run_git"),
-    "missing_runtime_packages_for": ("runtime_environment", "missing_runtime_packages_for"),
-    "print_inventory_history": ("update_inventory_history", "print_inventory_history"),
-    "project_readonly_config": ("config_read_scope", "project_readonly_config"),
-    "read_declared_cli_cache": ("plugins_declared_cli_cache", "read_cache"),
-    "readonly_config_scope": ("config_read_scope", "readonly_config_scope"),
-    "readonly_section_scope": ("config_read_scope", "readonly_section_scope"),
-    "record_bytecode_sweep_ms": ("boot_clock", "record_bytecode_sweep_ms"),
-    "record_harness_parser_ms": ("boot_clock", "record_harness_parser_ms"),
-    "record_release": ("version_info_cache", "record_release"),
-    "refuse_sync_while_borrowing": ("dependency_borrow", "refuse_sync_while_borrowing"),
-    "relaunch_if_needed": ("launch_relaunch", "relaunch_if_needed"),
-    "remember_last_good_refs": ("config_read_scope", "remember_last_good_refs"),
-    "required_packages_for": ("runtime_environment", "required_packages_for"),
-    "retry_sync_on_sharing_violation": ("uv_retry", "retry_sync_on_sharing_violation"),
-    "roster_names": ("update_fleet_roster", "roster_names"),
-    "runtime_environment_status": ("runtime_environment", "runtime_environment_status"),
-    "runtime_environment_status_scope": ("runtime_environment", "runtime_environment_status_scope"),
-    "utf8_stdout": ("utf8_console", "utf8_stdout"),
-    "wait_for_slow_exit": ("worker_exit", "wait_for_slow_exit"),
-    "widen_target_selection": ("default_extras", "widen_target_selection"),
-    "write_declared_cli_cache": ("plugins_declared_cli_cache", "write_cache"),
-    "write_task_script_or_warn": ("gateway_windows_launcher", "write_task_script_or_warn"),
-    "write_tty_windows": ("windows_console", "write_tty_windows"),
+# public name -> the module that owns it: the single source of truth for __all__ and __getattr__
+# (``scripts/bundle_profile_closure.py`` follows this table).
+_EXPORTS: dict[str, str] = {
+    "DEFAULT_EXTRAS": "default_extras",
+    "GatewayWrapperNotPinned": "gateway_windows_launcher",
+    "PM_EXTRA_FOR_DISTRIBUTION": "runtime_environment",
+    "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "runtime_environment",
+    "PROVIDER_PACKAGE_REQUIREMENTS": "runtime_environment",
+    "add_postinstall_arguments": "postinstall_flags",
+    "assert_named_profile_wrapper_is_pinned": "gateway_windows_launcher",
+    "borrowed_checkout": "dependency_borrow",
+    "borrowed_dependency_root": "dependency_borrow",
+    "borrowed_home_environment": "borrowed_home",
+    "canonical_distribution": "venv_integrity",
+    "checkout_launcher": "kept_launcher_refresh",
+    "child_python_argv": "child_interpreter",
+    "cmd_postinstall": "downstream_cli",
+    "declared_command_parser": "main_declared_parser",
+    "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
+    "extend_environment": "extra_install",
+    "flavor_python_downloads": "python_flavor",
+    "guard_fork_history": "update_history",
+    "has_fork_ancestry": "update_history",
+    "import_tax_segments": "boot_clock",
+    "install_gettext_find_memo": "gettext_find_memo",
+    "install_registry_write_fence": "registry_write_fence",
+    "install_registry_write_fence_if_requested": "registry_write_fence",
+    "installed_launcher_interpreter": "gateway_windows_launcher",
+    "inventory_history": "update_inventory_history",
+    "is_hermes_cli_entrypoint": "profile_bootstrap",
+    "launcher_interpreter": "gateway_windows_launcher",
+    "lender_install_state_dir": "dependency_borrow",
+    "list_flag_or_absent": "flag_binding",
+    "list_flag_or_empty": "flag_binding",
+    "make_release_version": "version_info_cache",
+    "mark_main_entered": "boot_clock",
+    "mark_main_import_completed": "boot_clock",
+    "mark_main_import_started": "boot_clock",
+    "memoize_run_git": "version_info_cache",
+    "missing_runtime_packages_for": "runtime_environment",
+    "print_inventory_history": "update_inventory_history",
+    "project_readonly_config": "config_read_scope",
+    "read_declared_cli_cache": "plugins_declared_cli_cache",
+    "readonly_config_scope": "config_read_scope",
+    "readonly_section_scope": "config_read_scope",
+    "record_bytecode_sweep_ms": "boot_clock",
+    "record_harness_parser_ms": "boot_clock",
+    "record_release": "version_info_cache",
+    "refuse_sync_while_borrowing": "dependency_borrow",
+    "relaunch_if_needed": "launch_relaunch",
+    "remember_last_good_refs": "config_read_scope",
+    "required_packages_for": "runtime_environment",
+    "retry_sync_on_sharing_violation": "uv_retry",
+    "roster_names": "update_fleet_roster",
+    "runtime_environment_status": "runtime_environment",
+    "runtime_environment_status_scope": "runtime_environment",
+    "utf8_stdout": "utf8_console",
+    "wait_for_slow_exit": "worker_exit",
+    "widen_target_selection": "default_extras",
+    "write_declared_cli_cache": "plugins_declared_cli_cache",
+    "write_task_script_or_warn": "gateway_windows_launcher",
+    "write_tty_windows": "windows_console",
 }
 
-__all__ = sorted(_SURFACE)
+# public name -> the owning module's own name for it, where the door names it differently.
+_RENAMED: dict[str, str] = {
+    "PM_EXTRA_FOR_DISTRIBUTION": "_PM_EXTRA_FOR_DISTRIBUTION",
+    "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "_PROVIDER_MODE_PACKAGE_REQUIREMENTS",
+    "PROVIDER_PACKAGE_REQUIREMENTS": "_PROVIDER_PACKAGE_REQUIREMENTS",
+    "assert_named_profile_wrapper_is_pinned": "_assert_named_profile_wrapper_is_pinned",
+    "declared_cli_manifest_fingerprint": "manifest_fingerprint",
+    "install_registry_write_fence": "install",
+    "install_registry_write_fence_if_requested": "install_if_requested",
+    "read_declared_cli_cache": "read_cache",
+    "write_declared_cli_cache": "write_cache",
+}
+
+__all__ = sorted(_EXPORTS)
 
 
 def __getattr__(name: str):
     """Resolve a public name on its owning module at each access (PEP 562)."""
-    owner = _SURFACE.get(name)
-    if owner is None:
+    module = _EXPORTS.get(name)
+    if module is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    module, attribute = owner
-    return getattr(importlib.import_module(f"{__name__}.{module}"), attribute)
+    return getattr(importlib.import_module(f"{__name__}.{module}"), _RENAMED.get(name, name))
 
 
 def __dir__() -> list[str]:

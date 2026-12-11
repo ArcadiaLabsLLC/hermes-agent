@@ -429,8 +429,8 @@ def is_private_upstream_import(root: Path, upstream: frozenset[str], module: str
     """``from <module> import <name>`` reaches a ``_private`` NAME of an upstream module.
 
     Not when ``<module>.<name>`` is itself a module — upstream's or the fork's
-    (``from hermes_cli import _boot_clock`` imports the fork file
-    ``hermes_cli/fork_install/boot_clock.py``; the underscore is its filename, not a private
+    (``from hermes_cli import _bytecode_sweep`` imports the fork file
+    ``hermes_cli/_bytecode_sweep.py``; the underscore is its filename, not a private
     upstream name).
     """
     if not (name and name.startswith("_") and not name.startswith("__")):
