@@ -116,14 +116,6 @@ groups:
     goes:
       - 'agent_runtime/devices/serve_gateway_peers_rpc.py: PeerDirectorySubscriptions'
     rec: The peer directory becomes a WorkspaceSubscriptions with one fixed key, as the Lens push already does.
-  - id: dial-retry
-    side: fork
-    sort: overlap
-    job: Keep redialing a peer in the background with doubling backoff until stopped.
-    keeps: agent_runtime/devices/pair_call/dialer.py (CallDialer, which takes dial_once)
-    goes:
-      - 'agent_runtime/devices/reverse_lane/dialer.py: ReverseDialer''s loop, start, stop, join and status'
-    rec: The reverse lane passes its one round to CallDialer.
   - id: raw-git
     side: fork
     sort: overlap

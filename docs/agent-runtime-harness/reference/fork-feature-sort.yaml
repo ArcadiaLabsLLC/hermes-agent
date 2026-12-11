@@ -2341,12 +2341,6 @@ sorts:
       its docstring says; it becomes one WorkspaceSubscriptions with a fixed key (fork-same-jobs.yaml subscription-fanout).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/devices/reverse_lane/dialer.py
-    kind: needs rewrite
-    why: Its redial thread, stop convention and doubling backoff repeat pair_call/dialer.py's CallDialer, which
-      already takes one dial round as an argument (fork-same-jobs.yaml dial-retry).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/work_store/tasks.py
       - agent_runtime/turn_outcome.py
       - agent_runtime/workspace_slot_recipe_store.py
