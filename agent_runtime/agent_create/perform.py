@@ -739,7 +739,7 @@ class AgentCreate:
         # S2c: tell every paired install our roster moved. Off-thread and
         # swallowed inside ``announce_roster_changed`` — a slow install on the
         # far side of a LAN must never be the reason a create takes five seconds.
-        from agent_runtime.devices.gateway_announce import announce_roster_changed
+        from agent_runtime.devices import announce_roster_changed
 
         announce_roster_changed()
         return AgentCreateOutcome(result={**result, "idempotent_replay": False})
@@ -769,7 +769,7 @@ class AgentCreate:
         if self.request.correlation_id:
             result["correlation_id"] = self.request.correlation_id
         self.reservation.mark_done(result, skills=None)
-        from agent_runtime.devices.gateway_announce import announce_roster_changed
+        from agent_runtime.devices import announce_roster_changed
 
         announce_roster_changed()
         return AgentCreateOutcome(result={**result, "idempotent_replay": False})

@@ -276,7 +276,7 @@ def _peer_agent_chat_cancel(
             {"reason": RpcRefusal.CONTROL_UNAVAILABLE},
         )
 
-    from agent_runtime.devices.peer_chat_cancel import cancel_peer_turn
+    from agent_runtime.devices import cancel_peer_turn
 
     answer = cancel_peer_turn(dispatch_id, peer_install_id=peer_install_id, interrupt=interrupt)
     reason = _text_param(params, "reason")
@@ -486,8 +486,8 @@ def _peer_announce(rid: Any, params: dict, context: RpcContext | None = None) ->
     somebody actually wants it.
     """
 
-    from agent_runtime.devices.gateway_peers import apply_peer_announce
-    from agent_runtime.devices.gateway_targets import peer_store_root
+    from agent_runtime.devices import apply_peer_announce
+    from agent_runtime.devices import peer_store_root
 
     caller = None if context is None else context.caller
     peer_install_id = None if caller is None else caller.peer_install_id
@@ -610,7 +610,7 @@ def _peer_roster_list(rid: Any, params: dict, context: RpcContext | None = None)
     is the allowlist, as always.
     """
 
-    from agent_runtime.devices.peer_directory import (
+    from agent_runtime.devices import (
         peer_roster_projection,
         resolve_far_target_scope,
     )
@@ -689,7 +689,7 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
     scope refuses, the refusal travels.
     """
 
-    from agent_runtime.devices.peer_directory import PEER_THREAD_CONTRACT, read_chat_lane_tail
+    from agent_runtime.devices import PEER_THREAD_CONTRACT, read_chat_lane_tail
 
     caller = None if context is None else context.caller
     peer_install_id = None if caller is None else caller.peer_install_id

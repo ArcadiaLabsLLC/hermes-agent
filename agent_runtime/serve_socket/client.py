@@ -18,7 +18,7 @@ from agent_runtime.serve_socket.hello import (
     hello_proof,
 )
 from agent_runtime.serve_socket.wire import _LineReader, _parse_object
-from agent_runtime.devices.hello_address import hello_fields
+from agent_runtime.devices import hello_fields
 
 __layer__ = "lanes"
 
@@ -91,7 +91,7 @@ class ServeSocketClient:
 
         import ssl
 
-        from agent_runtime.devices.gateway_tls import stdlib_ssl_context
+        from agent_runtime.devices import stdlib_ssl_context
 
         def configure(context: ssl.SSLContext) -> None:
             context.check_hostname = False
@@ -201,7 +201,7 @@ class ServeSocketClient:
         ``serve_gateway_auth``'s docstring for the honest limit of that.
         """
 
-        from agent_runtime.devices.serve_gateway_auth import device_proof
+        from agent_runtime.devices import device_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         self.send(
@@ -240,7 +240,7 @@ class ServeSocketClient:
         port this client dialled is the computer's own loopback, which the phone never sees.
         """
 
-        from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
+        from agent_runtime.devices import reverse_lane_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         self.send(
@@ -272,7 +272,7 @@ class ServeSocketClient:
         (``serve_gateway_auth.proof.grant_dial_proof``). The reply is ``pair_call_accepted``.
         """
 
-        from agent_runtime.devices.serve_gateway_auth.proof import grant_dial_proof
+        from agent_runtime.devices import grant_dial_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         self.send(
@@ -331,7 +331,7 @@ class ServeSocketClient:
         still names exactly one.
         """
 
-        from agent_runtime.devices.gateway_peers import peer_proof
+        from agent_runtime.devices import peer_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         frame: dict[str, Any] = {

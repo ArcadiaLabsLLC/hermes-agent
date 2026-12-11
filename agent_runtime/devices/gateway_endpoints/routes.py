@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Final
 
-from .addresses import _WILDCARD_HOSTS, _ipv4
+from .addresses import WILDCARD_HOSTS, _ipv4
 
 __layer__ = "stores"
 
@@ -90,7 +90,7 @@ def windows_default_route_address(text: str) -> str | None:
         destination, netmask, _gateway, interface, metric = fields
         if destination != "0.0.0.0" or netmask != "0.0.0.0":
             continue
-        if _ipv4(interface) is None or interface in _WILDCARD_HOSTS:
+        if _ipv4(interface) is None or interface in WILDCARD_HOSTS:
             continue
         try:
             cost = int(metric)

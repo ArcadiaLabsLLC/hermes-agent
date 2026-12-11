@@ -27,8 +27,8 @@ def installs_block() -> list[dict[str, Any]]:
     """
 
     try:
-        from agent_runtime.devices.gateway_targets import peer_store_root
-        from agent_runtime.devices.peer_directory import installs_hud_block
+        from agent_runtime.devices import peer_store_root
+        from agent_runtime.devices import installs_hud_block
 
         return installs_hud_block(peer_store_root())
     except Exception:

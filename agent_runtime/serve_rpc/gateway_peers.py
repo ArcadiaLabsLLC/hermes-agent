@@ -91,9 +91,9 @@ def _runtime_gateway_peers_subscribe(
     has no word for a KIND.
     """
 
-    from agent_runtime.devices.gateway_peers import peer_store_revision
-    from agent_runtime.devices.gateway_targets import peer_store_root
-    from agent_runtime.devices.serve_gateway_peers_rpc import (
+    from agent_runtime.devices import peer_store_revision
+    from agent_runtime.devices import peer_store_root
+    from agent_runtime.devices import (
         PEER_DIRECTORY_CONTRACT,
         PEER_DIRECTORY_SUBSCRIPTIONS,
         peer_directory_rows,
@@ -139,9 +139,9 @@ def _runtime_gateway_peers_list(
     which is how a registry fills with sinks nothing will ever write to.
     """
 
-    from agent_runtime.devices.gateway_peers import peer_store_revision
-    from agent_runtime.devices.gateway_targets import peer_store_root
-    from agent_runtime.devices.serve_gateway_peers_rpc import (
+    from agent_runtime.devices import peer_store_revision
+    from agent_runtime.devices import peer_store_root
+    from agent_runtime.devices import (
         PEER_DIRECTORY_CONTRACT,
         peer_directory_rows,
     )
@@ -194,13 +194,13 @@ def _runtime_gateway_peers_roster(
     misleading answer available.
     """
 
-    from agent_runtime.devices.gateway_peers import cache_peer_roster
-    from agent_runtime.devices.gateway_targets import (
+    from agent_runtime.devices import cache_peer_roster
+    from agent_runtime.devices import (
         TargetRefusal,
         peer_store_root,
         resolve_install_ref,
     )
-    from agent_runtime.devices.serve_gateway_peers_rpc import PEER_DIRECTORY_CONTRACT
+    from agent_runtime.devices import PEER_DIRECTORY_CONTRACT
     from tools.agent_chat_remote import call_peer_method
 
     try:
@@ -281,7 +281,7 @@ def _runtime_gateway_listen_set(rid: Any, params: dict, context: RpcContext | No
     Takes effect when the serve respawns. Refusals: ``invalid_request`` (+ ``field``) -32602,
     ``config_managed`` / ``config_unreadable`` / ``config_write_failed`` 4090. Local console only.
     """
-    from agent_runtime.devices.gateway_listen_setting import GatewayListenRefused, set_gateway_listen
+    from agent_runtime.devices import GatewayListenRefused, set_gateway_listen
 
     if not isinstance(params, dict) or "listen" not in params or not set(params) <= {"listen", "port"}:
         return err(rid, ERR_INVALID_PARAMS, "listen is required; port is optional.", {"reason": "invalid_request"})
@@ -304,7 +304,7 @@ def _runtime_gateway_access_set(rid: Any, params: dict, context: RpcContext | No
     how many. Refusals: ``invalid_request`` (+ ``field``) -32602, ``config_managed`` / ``config_unreadable`` /
     ``config_write_failed`` 4090. Local console only.
     """
-    from agent_runtime.devices.gateway_listen_setting import GatewayListenRefused, set_gateway_access
+    from agent_runtime.devices import GatewayListenRefused, set_gateway_access
 
     if not isinstance(params, dict) or set(params) != {"allow"}:
         return err(rid, ERR_INVALID_PARAMS, "allow is required, and nothing else.", {"reason": "invalid_request"})

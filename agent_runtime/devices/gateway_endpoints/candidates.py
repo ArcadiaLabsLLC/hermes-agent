@@ -18,7 +18,7 @@ from .addresses import (
     _UNOFFERABLE_PREFIXES,
     _V6_LINK_LOCAL,
     _V6_UNIQUE_LOCAL,
-    _WILDCARD_HOSTS,
+    WILDCARD_HOSTS,
     _WSAEHOSTUNREACH,
     _address_rank,
     _in_network,
@@ -189,7 +189,7 @@ def machine_addresses() -> list[str]:
         # meaningless to the machine we would hand it to, and the prefix test
         # below has to see the address rather than the interface name.
         host = str(value or "").strip().lower().split("%", 1)[0]
-        if not host or host in _WILDCARD_HOSTS or host == "::1":
+        if not host or host in WILDCARD_HOSTS or host == "::1":
             return None
         if host.startswith(_UNOFFERABLE_PREFIXES):
             return None
@@ -334,7 +334,7 @@ def candidate_endpoints(store_root) -> list[dict]:
     if not host or not port:
         return []
     port = int(port)
-    if str(host).strip().lower() in _WILDCARD_HOSTS:
+    if str(host).strip().lower() in WILDCARD_HOSTS:
         return [{"host": address, "port": port} for address in machine_addresses()]
     # A listener pinned to loopback is kept as a row rather than filtered: the
     # two-roots lane is exactly that shape — two installs on one box, pairing

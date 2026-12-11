@@ -153,7 +153,7 @@ def install_id() -> str:
     one shared clone, so their branch names must differ, which the machine id would not give.
     """
 
-    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.devices import ensure_install_identity
 
     identity = ensure_install_identity(paths.store_root())
     if not identity.ok or not identity.install_id:
@@ -164,7 +164,7 @@ def install_id() -> str:
 def legacy_machine_key() -> str | None:
     """The pre-RT-MACHINE-ID ``machines`` key this namespace reported under (its install id), unminted."""
 
-    from agent_runtime.devices.gateway_identity import read_install_identity
+    from agent_runtime.devices import read_install_identity
 
     identity = read_install_identity(paths.store_root())
     return str(identity.install_id) if identity.ok and identity.install_id else None

@@ -98,8 +98,8 @@ def _device_identity(device_id: str) -> tuple[str, str | None]:
     """
 
     try:
-        from agent_runtime.devices.gateway_targets import peer_store_root
-        from agent_runtime.devices.serve_gateway_auth import lookup_device
+        from agent_runtime.devices import peer_store_root
+        from agent_runtime.devices import lookup_device
 
         record = lookup_device(peer_store_root(), device_id)
     except Exception:

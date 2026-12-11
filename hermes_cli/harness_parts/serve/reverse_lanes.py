@@ -30,7 +30,7 @@ def open_reverse_lanes(session: Any) -> Any:
     store_root = getattr(session, "store_root_path", None)
     if store_root is None:
         return None
-    from agent_runtime.devices.reverse_lane.lanes import ReverseLanes, lane_authenticator
+    from agent_runtime.devices import ReverseLanes, lane_authenticator
 
     def admitter() -> Any:
         from agent_runtime.serve_socket.admit import ConnectionAdmitter
@@ -50,7 +50,7 @@ def open_reverse_lanes(session: Any) -> Any:
         )
 
     def call_admitter() -> Any:
-        from agent_runtime.devices.pair_call.calls import call_lane_authenticator
+        from agent_runtime.devices import call_lane_authenticator
         from agent_runtime.serve_socket.admit import ConnectionAdmitter
 
         # A lane of a call (``agent_runtime.devices.pair_call``): its caller proves its own credential, bound to
@@ -81,7 +81,7 @@ def reverse_handoff(session: Any) -> Any:
     """The listeners' hello hook, bound to *session*'s lanes as they are when a hello arrives."""
 
     def hook(admitter: Any, connection: Any, reader: Any, message: dict[str, Any]) -> bool:
-        from agent_runtime.devices.reverse_lane.lanes import handoff
+        from agent_runtime.devices import handoff
 
         return handoff(getattr(session, "reverse_lanes", None), admitter, connection, reader, message)
 

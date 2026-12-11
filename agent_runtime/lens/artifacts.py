@@ -133,7 +133,7 @@ def write_reply_report(episode_id: str, reply_text: Any) -> bool:
 def collect(episode_id: str, reply_text: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """``(artifact_handles, files)`` for the receipt. Never raises: a turn's output is not lost to a hash."""
 
-    from agent_runtime.devices.media_handles import mint_reply_media
+    from agent_runtime.devices import mint_reply_media
 
     try:
         handles = mint_reply_media(reply_text or "")

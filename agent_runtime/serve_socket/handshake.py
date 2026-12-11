@@ -240,13 +240,13 @@ def authenticate_hello(
 
 
 def _own_namespace() -> str:
-    from agent_runtime.devices.hello_address import own_namespace
+    from agent_runtime.devices import own_namespace
 
     return own_namespace()
 
 
 def _own_machine_id() -> str | None:
-    from agent_runtime.devices.hello_address import install_address
+    from agent_runtime.devices import install_address
 
     return install_address().get("machine_id")
 

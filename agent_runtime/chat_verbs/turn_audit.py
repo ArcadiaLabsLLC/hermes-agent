@@ -193,7 +193,7 @@ def audit_namespace() -> dict[str, Any]:
     PC's machine id (``None`` when hermes has never minted one — this read never mints)."""
 
     from agent_runtime import paths
-    from agent_runtime.devices.gateway_identity import read_install_identity
+    from agent_runtime.devices import read_install_identity
     from agent_runtime.machine_identity import read_machine_id
     from agent_runtime.namespace import namespace_kind, namespace_stamp
 

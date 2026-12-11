@@ -873,7 +873,7 @@ class MessageHandling:
         # pool (``lanes.ArgvLanes``); each is bound to THIS frame's sink and
         # connection, which is what the closures they replaced captured.
         from agent_runtime.call_authorization import caller_for_connection
-        from agent_runtime.devices.gateway_access import drop_session_remote_callers
+        from agent_runtime.devices import drop_session_remote_callers
         from agent_runtime.serve_rpc.dispatch import handle_request
         from agent_runtime.serve_rpc.protocol import RpcContext, is_deferred
         from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
@@ -1141,7 +1141,7 @@ class MessageHandling:
         # against.
         if self.store_root_path is not None:
             try:
-                from agent_runtime.devices.gateway_peers import note_peer_store_read
+                from agent_runtime.devices import note_peer_store_read
 
                 note_peer_store_read(self.store_root_path)
             except Exception:

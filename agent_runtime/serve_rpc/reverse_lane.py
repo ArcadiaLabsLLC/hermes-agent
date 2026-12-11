@@ -173,8 +173,8 @@ def _runtime_gateway_reverse_lanes(rid: Any, params: dict, context: RpcContext |
 def _grant_params(params: Any) -> tuple[dict, str]:
     """``grant``'s and ``reoffer``'s params: the way to the computer, its ``level`` and ``machine_id``."""
 
-    from agent_runtime.devices.hello_address import clean_machine_id
-    from agent_runtime.devices.reverse_lane.grants import GRANT_LEVELS
+    from agent_runtime.devices import clean_machine_id
+    from agent_runtime.devices import GRANT_LEVELS
 
     texts = _computer_params(params)
     if (params or {}).get("level") not in GRANT_LEVELS:
@@ -190,8 +190,8 @@ def _grant_params(params: Any) -> tuple[dict, str]:
 def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The phone's switch, on: grant one paired computer at ``level`` (``account``) and offer it its credential."""
 
-    from agent_runtime.devices.gateway_identity import read_install_identity
-    from agent_runtime.devices.reverse_lane.offer import grant_and_offer
+    from agent_runtime.devices import read_install_identity
+    from agent_runtime.devices import grant_and_offer
 
     try:
         texts, machine_id = _grant_params(params)
@@ -223,8 +223,8 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
 def _runtime_gateway_reverse_reoffer(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Offer one paired computer this phone's grant again, only when it no longer holds it (``offer.reoffer``)."""
 
-    from agent_runtime.devices.gateway_identity import read_install_identity
-    from agent_runtime.devices.reverse_lane.offer import reoffer
+    from agent_runtime.devices import read_install_identity
+    from agent_runtime.devices import reoffer
 
     try:
         texts, machine_id = _grant_params(params)
@@ -255,8 +255,8 @@ def _runtime_gateway_reverse_revoke(rid: Any, params: dict, context: RpcContext 
     """The phone's switch, off (or the phone unpaired that computer): its grant goes, its lane closes,
     and the computer is told to forget its accept (``withdraw``) when this serve knows the way to it."""
 
-    from agent_runtime.devices.reverse_lane.grants import revoke_install_grants
-    from agent_runtime.devices.reverse_lane.offer import withdraw_accept
+    from agent_runtime.devices import revoke_install_grants
+    from agent_runtime.devices import withdraw_accept
 
     try:
         install = read_text(params if isinstance(params, dict) else {}, "computer_install_id", refuse=_refuse,
@@ -327,7 +327,7 @@ def _runtime_gateway_reverse_held(rid: Any, params: dict, context: RpcContext | 
     device the transport authenticated, never a param; the accept is read through ``list_accepts``, so an
     unpaired or retired row is never named; the offer only while it is live (``OFFER_TTL_SECONDS``)."""
 
-    from agent_runtime.devices.reverse_lane.accepts import list_accepts
+    from agent_runtime.devices import list_accepts
 
     device_id = _offering_device(context)
     # MUTATION: accept any caller here and test_reverse_grant's held-callers test answers the stdio owner.
@@ -367,7 +367,7 @@ def _runtime_gateway_reverse_withdraw(rid: Any, params: dict, context: RpcContex
     ``RT-FU-YOUR-PHONE-OFFERS-AGAIN-TO-A-COMPUTER-THAT-NO-LONGER-HOLDS-ITS-GRANT``): a withdraw that lands
     after a newer offer, or after the new accept, leaves them. Naming none drops nothing (no fallback)."""
 
-    from agent_runtime.devices.reverse_lane.accepts import forget_accept
+    from agent_runtime.devices import forget_accept
 
     device_id = _offering_device(context)
     # MUTATION: accept any caller here and the owner-withdraw test forgets an accept nobody withdrew.
@@ -400,8 +400,8 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
     """This computer's Eternia takes a phone's offer, with no press for a phone on its own account (owner
     2026-11-23: "No, drop Accept"): the token, once, for Eternia's credential store."""
 
-    from agent_runtime.devices.reverse_lane.accepts import record_accept
-    from agent_runtime.devices.serve_gateway_auth import lookup_device
+    from agent_runtime.devices import record_accept
+    from agent_runtime.devices import lookup_device
 
     try:
         device_id = _device_param(params)
@@ -424,7 +424,7 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
 def _runtime_gateway_reverse_decline(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """This computer's owner declines a phone's offer, or forgets one it accepted."""
 
-    from agent_runtime.devices.reverse_lane.accepts import forget_accept
+    from agent_runtime.devices import forget_accept
 
     try:
         device_id = _device_param(params)
@@ -457,8 +457,8 @@ def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | Non
     call to connect is the call.
     """
 
-    from agent_runtime.devices.hello_address import clean_machine_id
-    from agent_runtime.devices.pair_call.calls import CallWay
+    from agent_runtime.devices import clean_machine_id
+    from agent_runtime.devices import CallWay
 
     params = params if isinstance(params, dict) else {}
     try:

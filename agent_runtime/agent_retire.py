@@ -488,7 +488,7 @@ def perform_agent_retire(
 
     # S2c: the roster moved, so every paired install's cached copy is stale.
     # Off-thread and swallowed inside ``announce_roster_changed``.
-    from agent_runtime.devices.gateway_announce import announce_roster_changed
+    from agent_runtime.devices import announce_roster_changed
 
     announce_roster_changed()
     return AgentRetireOutcome(

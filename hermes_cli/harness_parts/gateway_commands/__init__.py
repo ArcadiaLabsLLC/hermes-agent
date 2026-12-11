@@ -107,7 +107,7 @@ from here.
 
 from __future__ import annotations
 
-from agent_runtime.devices.gateway_endpoints import (
+from agent_runtime.devices import (
     DIAL_LOCAL_POLICY,
     DIAL_UNREACHABLE,
     classify_dial_error,

@@ -66,6 +66,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SOURCE_UNKNOWN": "agent_runtime.devices.gateway_endpoints",
     "StoreRefusal": "agent_runtime.devices.serve_gateway_auth",
     "TargetRefusal": "agent_runtime.devices.gateway_targets",
+    "WILDCARD_HOSTS": "agent_runtime.devices.gateway_endpoints.addresses",
     "announce_in_background": "agent_runtime.devices.gateway_announce",
     "announce_roster_changed": "agent_runtime.devices.gateway_announce",
     "announce_to_peers": "agent_runtime.devices.gateway_announce",

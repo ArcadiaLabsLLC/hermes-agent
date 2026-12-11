@@ -815,7 +815,7 @@ def _access_arm(resolved: RpcCaller, name: str, tier: str) -> CallAuthorization 
     machine-owner arm and before the channel, peer and read arms, so nothing they admit escapes it.
     """
 
-    from agent_runtime.devices.gateway_access import REASON_ACCESS_OFF, gateway_access_allowed, is_remote_user
+    from agent_runtime.devices import REASON_ACCESS_OFF, gateway_access_allowed, is_remote_user
 
     # MUTATION: answer every kind here (drop ``is_remote_user``) and
     # test_access_off_leaves_the_console_and_a_computer_answered reddens.

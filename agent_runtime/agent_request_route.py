@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from .address import AddressError, Kind, here, parse
 from agent_runtime.devices import gateway_targets
-from agent_runtime.devices.gateway_targets import REASON_MACHINE_NOT_PAIRED, REASON_UNKNOWN_INSTALL, TargetRefusal, resolve_install_ref
+from agent_runtime.devices import REASON_MACHINE_NOT_PAIRED, REASON_UNKNOWN_INSTALL, TargetRefusal, resolve_install_ref
 
 __layer__ = "stores"
 

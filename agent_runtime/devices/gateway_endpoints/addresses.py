@@ -25,7 +25,7 @@ MAX_CANDIDATE_ENDPOINTS = 4
 #: strings the stdlib handed us, and half an address library here would be a
 #: second address model to keep true.
 _UNOFFERABLE_PREFIXES = ("127.", "169.254.", "fe80:")
-_WILDCARD_HOSTS = {"0.0.0.0", "::", "*", ""}
+WILDCARD_HOSTS = {"0.0.0.0", "::", "*", ""}
 
 #: RFC1918, written out. The filter above is deliberately prefix-based ("half an
 #: address library here would be a second address model to keep true") but the
