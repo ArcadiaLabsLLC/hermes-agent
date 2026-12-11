@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
-from .vocabulary import MCP_DENIAL_CODES, machine_root_issue_codes, MCP_ADMISSION_BUDGET_EXHAUSTED, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN
+from .vocabulary import MCP_OPERATING_SKILL_STALE, MCP_DENIAL_CODES, machine_root_issue_codes, MCP_ADMISSION_BUDGET_EXHAUSTED, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN
 
 __layer__ = "models"
 
@@ -411,3 +411,17 @@ def _admitted_clause(
     # Facts only (owner ruling L2.12, 2026-10-10): how to reach a deferred tool is
     # the capability block's deferred line, not a second copy here.
     return f" Admitted on this turn: {listed}."
+
+
+def render_stale_manual_clause(stale: Iterable[Any]) -> str:
+    """One agent-visible sentence per stale operating manual (``agent_runtime.skills.StaleSkill``), ``""`` when
+    none is stale. It rides the admission line's voice (RT-SKILL-FRESHNESS-CHECK)."""
+
+    return "".join(
+        f" Operating manual {item.skill} is stale ({MCP_OPERATING_SKILL_STALE}): your copy is "
+        f"version {item.live_version or 'unversioned'}, the shipped source ({item.source}) is "
+        f"version {item.shipped_version}. Where the manual and the surface disagree, trust the "
+        "surface, and say in your reply that the manual was stale; only an operator can promote "
+        "the new copy (`hermes harness skills promote`)."
+        for item in stale
+    )
