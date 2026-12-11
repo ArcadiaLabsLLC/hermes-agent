@@ -21,7 +21,7 @@ from hermes_cli import update_cmd_fleet as fleet
 from hermes_cli import update_cmd_fleet_verify as fleet_verify
 from hermes_cli import update_receipt
 from hermes_cli import update_restart_recovery
-from hermes_cli import update_restart_truth as truth
+from hermes_cli.fork_install import update_restart_truth as truth
 from hermes_cli.update_inventory import UpdatePlan
 
 

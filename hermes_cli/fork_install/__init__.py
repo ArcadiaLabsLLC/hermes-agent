@@ -31,6 +31,7 @@ Modules:
 - ``update_history`` / ``update_inventory_history`` / ``update_fleet_roster`` /
   ``version_info_cache``: the updater's fork-history guard and plan block, the receipt's roster
   reading, and the per-commit version-info cache.
+- ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
 
 The surface is served lazily (PEP 562) because ``hermes_bootstrap`` imports this package before
 the dependency environment is verified: an eager import would pull every module above (and the
@@ -94,6 +95,7 @@ _EXPORTS: dict[str, str] = {
     "required_packages_for": "runtime_environment",
     "retry_sync_on_sharing_violation": "uv_retry",
     "roster_names": "update_fleet_roster",
+    "settle_owed_restart": "update_restart_truth",
     "runtime_environment_status": "runtime_environment",
     "runtime_environment_status_scope": "runtime_environment",
     "utf8_stdout": "utf8_console",

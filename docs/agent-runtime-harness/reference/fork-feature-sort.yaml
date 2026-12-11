@@ -2206,7 +2206,7 @@ sorts:
     why: "Imports upward into hermes_cli.main and main_web_build (three baselined import-layer offenders) and restates a lock-release body that paths.unlink_quietly already has (duplicate-body baseline)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/update_restart_truth.py
+      - hermes_cli/fork_install/update_restart_truth.py
     kind: needs rewrite
     why: "Imports five private names from hermes_cli.update_restart_recovery (five baselined import-layer offenders), so the receipt truth sits on another module's internals."
     by: design sweep (w1127m-hmsort1)
