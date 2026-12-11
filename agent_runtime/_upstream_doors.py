@@ -19,6 +19,7 @@ upward import (W0-G6).
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
 
 __layer__ = "models"
@@ -61,6 +62,7 @@ __all__ = [
     "pid_exists",
     "piper_engine_importable",
     "piper_voice_for_config",
+    "plugin_config_write_lock",
     "pool_source_is_manual",
     "profiles_root",
     "reasoning_caps_disk_load",
@@ -404,6 +406,18 @@ def iter_named_profile_dirs():
     from hermes_cli.profiles import _iter_named_profile_dirs
 
     return _iter_named_profile_dirs()
+
+
+@contextmanager
+def plugin_config_write_lock(config_path: Path):
+    """``hermes_cli.plugins_state._locked_plugin_state(config_path)`` with ``hermes_cli.config._CONFIG_LOCK``
+    held inside it: upstream's cross-process plugin-state writer lock plus its in-process config lock, in
+    upstream's own order (``save_plugin_setting``) — read by ``console_suggestions.settings``."""
+    from hermes_cli.config import _CONFIG_LOCK
+    from hermes_cli.plugins_state import _locked_plugin_state
+
+    with _locked_plugin_state(config_path), _CONFIG_LOCK:
+        yield
 
 
 def skills_sync_primitives():

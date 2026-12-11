@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-09",
+  "measured_at": "2026-12-10",
   "base": "a6d60eda2a",
-  "files": 239,
-  "deleted_lines": 987,
+  "files": 236,
+  "deleted_lines": 986,
   "heavy": 2,
   "reasons": [
     {
@@ -1705,6 +1705,21 @@
       },
       "reason": "Route the inline session search to the fork's workspace recall door after Hermes resolves the agent's local store and authorizes the call. Retire when upstream inline session search dispatches through the registered handler with persistence and lineage intact.",
       "owner_ruling": "2026-12-09 \u00b7 RT-FU-AN-AGENTS-SESSION-SEARCH-READS-THE-WORKSPACE-SHARED-CHATS, reviewed 2026-12-04 and authorized for this wave"
+    },
+    {
+      "change": "RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES slice 1 (lane w1127m-hmfoot1): three upstream files back to upstream bytes",
+      "before": {
+        "files": 239,
+        "deleted_lines": 987,
+        "heavy": 2
+      },
+      "after": {
+        "files": 236,
+        "deleted_lines": 986,
+        "heavy": 2
+      },
+      "reason": "hermes_cli/plugins_state.py: update_plugin_configuration moves to its one caller, agent_runtime/console_suggestions/settings.py, through the door agent_runtime._upstream_doors.plugin_config_write_lock (same locks, same order). hermes_cli/worktree_ops.py: a docstring-only edit dropped (PR #121640 still offers it upstream). tests/gateway/test_media_path_hardening.py: the fork-added case is already tests/gateway/test_platform_base_downstream.py::TestExtractMedia.",
+      "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner to the coordinator: remove our modifications to upstream unless there is no other way)"
     }
   ]
 }

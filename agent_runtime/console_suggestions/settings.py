@@ -92,7 +92,6 @@ class SuggestionSettings:
                 return {**policy_snapshot({}), "enabled": False, "writable": False, "reason": "config_unreadable"}
 
     def write(self, params: dict) -> dict:
-        from hermes_cli.plugins_state import update_plugin_configuration
         changes = {key: value for key, value in params.items() if key in FIELDS or key == "auxiliary_override"}
         if not changes:
             raise SuggestionRefused("changes_required")
@@ -124,7 +123,7 @@ class SuggestionSettings:
 
         with suggestion_home(self.home):
             try:
-                update_plugin_configuration(update, paths=paths)
+                _write_plugin_configuration(update, paths=paths)
             except PermissionError as exc:
                 raise SuggestionRefused("config_managed") from exc
         return self.read()
@@ -156,3 +155,20 @@ def _validate_suggestion_route(value):
     endpoint = urlsplit(value.get("base_url", ""))
     if endpoint.username or endpoint.password or endpoint.query or endpoint.fragment:
         raise SuggestionRefused("invalid_auxiliary_override")
+
+
+def _write_plugin_configuration(update, *, paths: set[tuple[str, ...]]) -> None:
+    """One atomic config transaction for plugin settings and registered task routing.
+
+    The callback runs under upstream's cross-process plugin-state writer lock, so revision
+    checks and multi-field changes cannot lose another setting writer's update.
+    """
+    from agent_runtime._upstream_doors import plugin_config_write_lock
+    from hermes_cli import config as config_mod, managed_scope
+
+    if config_mod.is_managed() or any(managed_scope.is_key_managed(".".join(path)) for path in paths):
+        raise PermissionError("Plugin configuration is managed")
+    with plugin_config_write_lock(config_mod.get_config_path()):
+        raw = config_mod.read_user_config_raw()
+        update(raw)
+        config_mod.save_config(raw, preserve_keys=paths)

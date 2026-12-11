@@ -294,7 +294,9 @@ features:
     parts:
       - id: chats.sessions
         name: Chat sessions
-        does: Which session a chat is, its title and model, and opening, moving or listing it.
+        does: >-
+          Which session a chat is, its title and model, opening or moving it, and the lean list of
+          an agent's recent chats.
         calls:
           - runtime.persona.chat.*
           - runtime.persona.instance.open_chat
@@ -339,7 +341,7 @@ features:
         name: The Agent Console's chats
         does: >-
           The Agent Console's view of each agent's chat: its channel, its settings and
-          models, approvals and what it may do.
+          models, approvals and what it may do, and the paged history of all its chats.
         calls:
           - runtime.operator.*
           - runtime.channel.*
@@ -560,8 +562,11 @@ features:
     parts:
       - id: providers.accounts
         name: Provider accounts
-        does: Signs in and out, stores keys, picks which credential a provider spends, reads usage.
+        does: >-
+          Signs in and out, stores keys, picks which credential a provider spends, reads usage,
+          and answers whether each agent's provider is healthy.
         calls:
+          - runtime.health
           - runtime.provider.*
         paths:
           - agent_runtime/provider_*.py
@@ -778,7 +783,9 @@ features:
     parts:
       - id: work.dispatch
         name: Agent-to-agent dispatch
-        does: Sends a task to another agent, routes it, delivers it later and relays its answer.
+        does: >-
+          Sends a task to another agent, routes it, and lands its answer in the sender's chat once
+          that chat is idle.
         calls:
           - peer.agent_chat.*
         paths:
@@ -1038,13 +1045,12 @@ features:
     name: Console helpers
     does: >-
       The Mission Control runtime strip, draft suggestions, one-shot text summaries, the
-      health report and Eternia's app functions as agent tools.
+      diagnostics census (the harness doctor) and Eternia's app functions as agent tools.
     layer: L3
     home: agent_runtime/console/
     door: agent_runtime/console/__init__.py
     truth: none
     calls:
-      - runtime.health
       - runtime.client.*
     paths:
       - agent_runtime/runtime_hud/

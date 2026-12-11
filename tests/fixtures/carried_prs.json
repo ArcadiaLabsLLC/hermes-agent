@@ -96,9 +96,6 @@
         },
         "hermes_cli/uninstall.py": {
           "mode": "hunks"
-        },
-        "hermes_cli/worktree_ops.py": {
-          "mode": "hunks"
         }
       },
       "reviewed_base": "e017fe5ceb4dc3fb8cc09cc03cf935627aafb9a1"

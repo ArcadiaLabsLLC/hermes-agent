@@ -4,7 +4,10 @@ Row ``RT-PKG-ONE-MAP-SAYS-WHAT-EACH-FORK-FEATURE-DOES-WHERE-IT-WILL-LIVE-AND-WHI
 (task ``TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES``). Reads the hand-written source
 ``docs/agent-runtime-harness/reference/fork-features.yaml`` (its header says what each field
 means), the sort ``fork-feature-sort.yaml`` beside it and the tree, and writes the index
-``fork-feature-map.md`` and one file table per feature under ``fork_feature_map/``.
+``fork-feature-map.md`` and one file table per feature under ``fork_feature_map/``. Upstream's own
+areas come from the hand-written ``upstream-areas.yaml`` beside them: the index draws one row per area
+(what it does, its door, the fork features it calls and that call it, the fork's edits in its files from
+the footprint ledger, the fork's copies of its code), and every upstream file is held to one area.
 
 The import graph is the plan's §2 walk (``planned/hermes-knots-and-layered-packages-2026-12-03.md``):
 every import that can run, module-level and function-body alike, ``TYPE_CHECKING`` left out
@@ -34,10 +37,14 @@ if str(ROOT) not in sys.path:
 from agent_runtime import yaml_io
 from scripts.god_file_domain_layers import run_imports
 from scripts.god_file_scope import module_name, resolve_from
+from scripts.upstream_footprint import ledger_rows
 
 REFERENCE = "docs/agent-runtime-harness/reference"
 SOURCE = f"{REFERENCE}/fork-features.yaml"
 SORT = f"{REFERENCE}/fork-feature-sort.yaml"
+AREAS = f"{REFERENCE}/upstream-areas.yaml"
+SAME_JOBS = f"{REFERENCE}/fork-same-jobs.yaml"
+LEDGER = "docs/agent-runtime-harness/planned/upstream-footprint-ledger.md"
 INDEX = f"{REFERENCE}/fork-feature-map.md"
 TABLES = f"{REFERENCE}/fork_feature_map"
 MANIFEST = "tests/fixtures/upstream_manifest.txt"
@@ -55,6 +62,10 @@ TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
 LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
 FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts"}
 PART_KEYS = {"id", "name", "does", "paths", "calls", "rows"}
+AREA_KEYS = {"id", "name", "does", "door", "paths"}
+GROUP_KEYS = {"id", "side", "sort", "job", "keeps", "goes", "rec", "waits"}
+GROUP_SIDES = ("fork", "upstream", "eternia")
+GROUP_SORTS = ("twice", "overlap", "legacy", "read-alike")
 #: Production Python outside these is a node of the import graph.
 NOT_PRODUCTION = ("tests/", "scripts/", "website/", "docs/", "evals/", "skills/", "optional-skills/",
                   "Harness_Brain/", "apps/", "ui-tui/", "web/", "nix/", "docker/")
@@ -130,6 +141,59 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
             seen.add(unit)
         features.append(feature)
     return data, features, problems
+
+
+@dataclass
+class Area:
+    """One upstream area: what it does and its door; it owns upstream paths as an Owner does."""
+
+    owner: Owner
+    door: str
+
+
+def load_areas(text: str) -> tuple[list[Area], list[str]]:
+    """The upstream areas and every problem with their shape."""
+    data = yaml_io.load(text) or {}
+    areas, problems, seen = [], [], set()
+    for raw in data.get("areas") or []:
+        problems += _shape(raw, AREA_KEYS, ("id", "name", "does", "door", "paths"))
+        area = Area(_owner(raw, "upstream"), str(raw.get("door", "")))
+        if area.owner.id in seen:
+            problems.append(f"{area.owner.id}: the area id is used twice")
+        seen.add(area.owner.id)
+        areas.append(area)
+    return areas, problems
+
+
+def load_same_jobs(text: str, files: Iterable[str]) -> tuple[list[dict], list[str]]:
+    """The same-job groups and their problems: a bad side or sort, or a hermes path in ``goes`` that names no
+    tracked file or folder (an Eternia path, ``EterniaLauncher/...``, is not checked here)."""
+    data = yaml_io.load(text) or {}
+    tracked = set(files)
+    groups, problems = list(data.get("groups") or []), []
+    for g in groups:
+        problems += _shape(g, GROUP_KEYS, ("id", "side", "sort", "job", "keeps", "rec"))
+        if g.get("side") not in GROUP_SIDES:
+            problems.append(f"same job {g.get('id')}: side {g.get('side')!r} is not one of {', '.join(GROUP_SIDES)}")
+        if g.get("sort") not in GROUP_SORTS:
+            problems.append(f"same job {g.get('id')}: sort {g.get('sort')!r} is not one of {', '.join(GROUP_SORTS)}")
+        for goes in g.get("goes") or []:
+            path = str(goes).split(":")[0].strip()
+            if path.startswith("EterniaLauncher/"):
+                continue
+            if path not in tracked and not (path.endswith("/") and any(f.startswith(path) for f in tracked)):
+                problems.append(f"same job {g.get('id')}: {path!r} names no tracked file")
+    return groups, problems
+
+
+def assign_areas(upstream: list[str], areas: list[Area]) -> tuple[dict[str, Owner], list[str]]:
+    """Each upstream file's area, and the problems: a file two areas own, a file no area owns, a path that
+    owns nothing."""
+    area_of, problems, used = assign(upstream, [a.owner for a in areas])
+    problems += [f"{key.split('|')[0]}: path {key.split('|')[1]!r} owns no upstream file"
+                 for key, n in used.items() if not n]
+    problems += [f"{p}: an upstream file no area owns" for p in upstream if p not in area_of]
+    return area_of, problems
 
 
 def _shape(raw: dict, allowed: set[str], required: Iterable[str]) -> list[str]:
@@ -411,6 +475,9 @@ class Map:
     tree: Tree
     calls: dict[str, Owner]
     problems: list[str]
+    areas: list[Area] = field(default_factory=list)
+    area_of: dict[str, Owner] = field(default_factory=dict)  # upstream file -> its area
+    same_jobs: list[dict] = field(default_factory=list)
 
     def kind(self, path: str) -> str:
         return self.verdict[path].kind if path in self.verdict else NOT_SORTED
@@ -446,7 +513,20 @@ def draw(root: Path = ROOT) -> Map:
     for path, v in verdict.items():
         if v.kind == "dead" and v.dead == "unreached" and path in graph.reached:
             problems.append(f"{path}: sorted dead but the import graph reaches it")
-    return Map(features, files, owner, verdict, graph, tree, calls, problems)
+    areas, area_of = [], {}
+    if (root / AREAS).is_file():
+        areas, area_problems = load_areas((root / AREAS).read_text(encoding="utf-8"))
+        problems += area_problems
+        carried = list(data.get("carried") or [])
+        upstream = [p for p in tree.files if p in tree.upstream and "/__pycache__/" not in p
+                    and not any(p.startswith(c) for c in carried)]
+        area_of, area_problems = assign_areas(upstream, areas)
+        problems += area_problems
+    same_jobs = []
+    if (root / SAME_JOBS).is_file():
+        same_jobs, group_problems = load_same_jobs((root / SAME_JOBS).read_text(encoding="utf-8"), tree.files)
+        problems += group_problems
+    return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs)
 
 
 def _feature_of(m: Map, path: str) -> str | None:
@@ -471,17 +551,44 @@ def _lines(m: Map, paths: Iterable[str]) -> int:
     return sum(m.tree.lines.get(p) or 0 for p in paths)
 
 
-def upstream_reach(m: Map) -> dict[str, dict[str, Counter]]:
-    """``{upstream area: {fork feature: Counter(fork file reached)}}``."""
-    out: dict[str, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
+_PATHISH = re.compile(r"[A-Za-z_.][\w.-]*(?:/[\w.-]+)+/?")
+
+
+def area_rows(m: Map) -> dict[str, dict]:
+    """Per upstream area: the fork features its files import, the fork features importing its files, the
+    fork's edits in its files (from the footprint ledger) and the fork files sorted as copies of its code."""
+    rows = {a.owner.id: {"calls": Counter(), "called_by": Counter(), "edits": [0, 0, 0], "copies": []}
+            for a in m.areas}
     mapped = set(m.files)
     for src, targets in m.graph.edges.items():
-        if src not in m.tree.upstream:
-            continue
         for t in targets:
-            if t in mapped and t not in m.tree.upstream:
-                out[_area(src)][_feature_of(m, t) or "(unowned)"][t] += 1
-    return out
+            if src in m.area_of and t in mapped and t not in m.tree.upstream:
+                rows[m.area_of[src].id]["calls"][_feature_of(m, t) or "(unowned)"] += 1
+            if src in mapped and t in m.area_of:
+                rows[m.area_of[t].id]["called_by"][_feature_of(m, src) or "(unowned)"] += 1
+    ledger = ROOT / LEDGER
+    for path, cells in (ledger_rows(ledger.read_text(encoding="utf-8")) if ledger.is_file() else {}).items():
+        if path in m.area_of:
+            edits = rows[m.area_of[path].id]["edits"]
+            edits[0] += 1
+            edits[1] += int(cells.get("added") or 0)
+            edits[2] += int(cells.get("deleted") or 0)
+    for path, v in sorted(m.verdict.items()):
+        if v.kind != "copy":
+            continue
+        hit = set()
+        for token in _PATHISH.findall(v.into):
+            if token in m.area_of:
+                hit.add(m.area_of[token].id)
+            elif token.endswith("/"):
+                hit.update(o.id for p, o in m.area_of.items() if p.startswith(token))
+        for aid in sorted(hit):
+            rows[aid]["copies"].append(path)
+    return rows
+
+
+def _links(counts: Counter) -> str:
+    return ", ".join(f"{k} ({n})" for k, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
 
 
 def _cell(text: str) -> str:
@@ -572,25 +679,39 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
                    f"`{f.home}`, door `{f.door}` ({door_state}) | {f.truth} | {len(mine)} / {_lines(m, mine):,} | "
                    + " | ".join(_fl(counts[c]) for c in COLUMNS)
                    + f" | {m.legacy(mine)} | {ncalls} | {', '.join(f'`{r}`' for r in f.rows)} |")
-    out += ["", "## Upstream areas that reach the fork", "",
-            "Fork lines inside upstream files are not features. These are the upstream files that import a fork "
-            "module today, per upstream area, and the features they reach (a link is one upstream file importing one fork file; function-body imports counted): each is a door that feature's facade "
-            "must offer once its code moves.", "",
-            "| upstream area | upstream files | links | features reached (links) | most-reached fork files |",
-            "|---|---:|---:|---|---|"]
-    reach = upstream_reach(m)
-    mapped = set(m.files)
-    for area in sorted(reach, key=lambda a: -sum(sum(c.values()) for c in reach[a].values())):
-        feats = reach[area]
-        sites = sum(sum(c.values()) for c in feats.values())
-        srcs = {s for s, ts in m.graph.edges.items() if s in m.tree.upstream and _area(s) == area
-                and any(t in mapped and t not in m.tree.upstream for t in ts)}
-        files = Counter()
-        for c in feats.values():
-            files.update(c)
-        out.append(f"| `{area}` | {len(srcs)} | {sites} | "
-                   + ", ".join(f"{fid} ({sum(c.values())})" for fid, c in sorted(feats.items(), key=lambda kv: (-sum(kv[1].values()), kv[0])))
-                   + " | " + ", ".join(f"`{p}` ({n})" for p, n in sorted(files.items(), key=lambda kv: (-kv[1], kv[0]))[:4]) + " |")
+    out += ["", "## Upstream areas", "",
+            "Upstream's own code, one row per area, from the hand-written [`upstream-areas.yaml`](upstream-areas.yaml): "
+            "area level only, since the fork neither owns nor sorts upstream code and each area's `AGENTS.md` is the "
+            "authority on its layout. Fork lines inside upstream files are not features. *Calls* counts the links "
+            "from the area's files to fork files, per fork feature (a link is one file importing one file; "
+            "function-body imports counted): each is a door that feature's facade must offer once its code moves. "
+            "*Called by* counts the links from fork features into the area. *Fork edits* are the upstream files the "
+            "fork still edits, from the [footprint ledger](../planned/upstream-footprint-ledger.md) (`[up-fp]`). "
+            "*Our copies* are fork files sorted `delete-copy` into one of the area's files.", "",
+            "| area | does | door | calls fork features (links) | called by fork features (links) | fork edits "
+            "(files, +/-) | our copies (files) |",
+            "|---|---|---|---|---|---|---|"]
+    out += ["", "## Same job twice", "",
+            "Jobs the fork does twice (fork), does again beside upstream (upstream) or that Hermes and Eternia both do "
+            "(eternia), from the hand-written [`fork-same-jobs.yaml`](fork-same-jobs.yaml): *twice* is the same job "
+            "with both sides live, *overlap* one side could be built on the other, *legacy* an old way kept beside a "
+            "newer one, *read-alike* different jobs whose words read alike (their `does` lines are fixed). *Goes* is "
+            "the losing side; whole losing files are also marked in the sort, and Eternia's losers are listed for "
+            "Eternia's own lanes.", "",
+            "| group | side | sort | job | keeps | goes | recommendation |", "|---|---|---|---|---|---|---|"]
+    for g in m.same_jobs:
+        goes = "<br>".join(_cell(str(x)) for x in g.get("goes") or [])
+        rec = " ".join(str(g.get("rec", "")).split()) + (f" Waits: {' '.join(str(g['waits']).split())}." if g.get("waits") else "")
+        out.append(f"| `{g.get('id')}` | {g.get('side')} | {g.get('sort')} | {_cell(' '.join(str(g.get('job', '')).split()))} | "
+                   f"{_cell(' '.join(str(g.get('keeps', '')).split()))} | {goes} | {_cell(rec)} |")
+    rows = area_rows(m)
+    for area in m.areas:
+        row = rows[area.owner.id]
+        out.append(f"| <a id=\"up-{area.owner.id}\"></a>{area.owner.name} `{area.owner.id}` | {_cell(area.owner.does)} | "
+                   f"{', '.join(f'`{d.strip()}`' for d in area.door.split(','))} | {_links(row['calls'])} | "
+                   f"{_links(row['called_by'])} | "
+                   + (f"{row['edits'][0]} (+{row['edits'][1]:,} / -{row['edits'][2]:,})" if row['edits'][0] else "")
+                   + " | " + ", ".join(f"`{p}`" for p in row["copies"]) + " |")
     unclaimed = sorted(set(m.graph.methods) - set(m.calls))
     out += ["", "## Calls no feature claims", "",
             (", ".join(f"`{x}`" for x in unclaimed) if unclaimed else "None.") , "",

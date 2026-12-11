@@ -90,22 +90,6 @@ def save_plugin_setting(plugin_id: str, segments: tuple[str, ...], value: Any) -
         config_mod.save_config(partial, preserve_keys={full_path}, merge_existing=True)
 
 
-def update_plugin_configuration(update, *, paths: set[tuple[str, ...]]) -> None:
-    """One atomic config transaction for plugin settings and registered task routing.
-
-    The callback runs under the existing cross-process writer lock, so revision
-    checks and multi-field changes cannot lose another setting writer's update.
-    """
-    from hermes_cli import config as config_mod, managed_scope
-
-    if config_mod.is_managed() or any(managed_scope.is_key_managed(".".join(path)) for path in paths):
-        raise PermissionError("Plugin configuration is managed")
-    with _locked_plugin_state(config_mod.get_config_path()), config_mod._CONFIG_LOCK:
-        raw = config_mod.read_user_config_raw()
-        update(raw)
-        config_mod.save_config(raw, preserve_keys=paths)
-
-
 def _plugin_data_namespace(plugin_id: str, data_namespace: str) -> str:
     """Return one Windows-safe directory component for plugin-owned data. Portable Agent Plugins already
     receive this exact PLUGIN_DATA path; otherwise the fixed prefix avoids Windows reserved device names and

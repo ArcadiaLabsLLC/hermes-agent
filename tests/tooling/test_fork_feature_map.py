@@ -50,3 +50,30 @@ def test_the_worse_kind_wins_and_dead_says_why():
 
 def test_the_map_inputs_check_clean():
     assert fmap.draw().problems == []
+
+
+def test_every_upstream_file_has_one_area():
+    areas, shape = fmap.load_areas(
+        "areas:\n"
+        "  - {id: agent, name: Agent, does: runs turns, door: agent/__init__.py, paths: [agent/, run_agent.py]}\n"
+        "  - {id: tools, name: Tools, does: model tools, door: tools/__init__.py, paths: [tools/, toolsets.py]}\n")
+
+    area_of, problems = fmap.assign_areas(["agent/loop.py", "run_agent.py", "tools/x.py", "cli.py"], areas)
+
+    assert shape == []
+    assert {p: o.id for p, o in area_of.items()} == {"agent/loop.py": "agent", "run_agent.py": "agent",
+                                                      "tools/x.py": "tools"}
+    assert problems == ["tools: path 'toolsets.py' owns no upstream file", "cli.py: an upstream file no area owns"]
+
+
+def test_a_same_job_group_names_only_real_hermes_losers():
+    groups, problems = fmap.load_same_jobs(
+        "groups:\n"
+        "  - id: g\n    side: fork\n    sort: twice\n    job: j\n    keeps: pkg/a.py\n    rec: r\n"
+        "    goes: ['pkg/b.py: f', 'pkg/gone.py: f', pkg/dir/, 'EterniaLauncher/lib/x.dart']\n"
+        "  - {id: h, side: elsewhere, sort: twice, job: j, keeps: k, rec: r}\n",
+        ["pkg/a.py", "pkg/b.py", "pkg/dir/c.py"])
+
+    assert [g["id"] for g in groups] == ["g", "h"]
+    assert problems == ["same job g: 'pkg/gone.py' names no tracked file",
+                        "same job h: side 'elsewhere' is not one of fork, upstream, eternia"]

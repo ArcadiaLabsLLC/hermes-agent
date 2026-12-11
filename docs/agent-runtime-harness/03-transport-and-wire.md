@@ -2650,8 +2650,8 @@ Settings require `install_id`; writes use `expected_revision` and only changed f
 `mode` (`off`, `manual`, `auto`), legacy `enabled`, `max_context_messages`,
 `cooldown_seconds`, `auxiliary_override` (null resets
 provider/model/base_url while preserving the host's other task policy). The sole writer
-is `hermes_cli.plugins_state.update_plugin_configuration`, with managed-key enforcement
-and atomic config locking. Defaults are false / 4 / 3. Missing, malformed or invalid
+is `agent_runtime.console_suggestions.settings._write_plugin_configuration`, with managed-key
+enforcement and upstream's plugin-state and config locks (`_upstream_doors.plugin_config_write_lock`). Defaults are false / 4 / 3. Missing, malformed or invalid
 configuration never enables generation; invalid optional tuning remains repairable.
 With no saved mode, legacy enabled false/absent maps to Off and true maps to Auto,
 without writing on read. A mode write also sets the legacy flag true only for Auto,

@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log): Appends, rotates and reads back the runtime's own event log after a saved cursor.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 7 / 3,468; good 23 / 2,901; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,533; good 22 / 2,836; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
@@ -25,7 +25,7 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 7 / 3,468; good 2
 | `agent_runtime/event_rotation.py` | events | 393 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli, serve, snapshot |  |
 | `agent_runtime/events.py` | events | 790 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | agents, chat-turn, chats, console, devices, harness-cli, lens, places, providers, realms, serve, skills, snapshot, store, work |  |
 | `agent_runtime/file_locks.py` | process | 93 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, install-roots, serve |  |
-| `agent_runtime/git_cmd.py` | process | 65 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, chat-turn, harness-cli, install-roots, realms, work, workspaces |  |
+| `agent_runtime/git_cmd.py` | process | 65 | needs rewrite | rewrite | Builds git's -c pairs and -C folder itself where upstream's utils/git.py already runs one git command; it keeps its typed failures on top of utils/git.py (fork-same-jobs.yaml git-on-upstream). | chat-tools, chat-turn, harness-cli, install-roots, realms, work, workspaces |  |
 | `agent_runtime/host_tools.py` | process | 162 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, harness-cli, install-and-update, install-roots, realms, store, work, workspaces |  |
 | `agent_runtime/locks.py` | process | 359 | copy | delete-copy → agent_runtime/file_locks.py | Its private platform-split byte-0 lock (msvcrt.locking on Windows, flock elsewhere, same contended-errno sets and one-byte padding) does the same job as agent_runtime/file_locks.py, which was made the one owner of that split. | agents, chat-turn, chats, devices, places, realms, serve, store, work, workspaces |  |
 | `agent_runtime/models.py` | words | 810 | needs rewrite | rewrite | 810 lines holding workspace, realm, board, office, persona, run, event and incident records in one file, with v1 legacy back-fill branches inside PersonaInstance. | agents, chat-tools, chat-turn, chats, console, harness-cli, install-roots, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces |  |

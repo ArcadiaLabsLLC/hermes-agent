@@ -175,15 +175,3 @@ def test_quoted_tilde_nul_tag_is_removed_from_the_caption():
         media, cleaned = BasePlatformAdapter.extract_media(text)
         assert media == []
         assert cleaned == "ok"
-
-
-# FORK-RESIDUAL quoted path: a closing quote already terminates a quoted Windows path, so a
-# glued escaped ``\n`` before prose must not keep the tag (fork 1d3a752e00; also
-# tests/gateway/test_platform_base_downstream.py::TestExtractMedia).
-def test_quoted_windows_path_ends_at_its_closing_quote():
-    content = "Here" + BS + "nMEDIA:'X:" + BS + "Hermes Cache" + BS + "images" + BS + "alice cat.png'" + BS + "nDone"
-    media, cleaned = BasePlatformAdapter.extract_media(content)
-    assert media == [("X:" + BS + "Hermes Cache" + BS + "images" + BS + "alice cat.png", False)]
-    assert "Here" in cleaned
-    assert "Done" in cleaned
-    assert "MEDIA:" not in cleaned
