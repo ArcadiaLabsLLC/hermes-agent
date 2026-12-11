@@ -340,11 +340,13 @@ def time_provider_dispatch(**kwargs):
 
     It runs in the turn's thread, so it also names the bound persona agent for the
     stream observers below, which run on upstream's hook dispatcher thread."""
-    from agent_runtime.plugin_doors.harness import remember_stream_agent
+    from agent_runtime.plugin_doors.harness import current_persona_turn_agent, remember_stream_agent, request_effort
     from agent_runtime.plugin_doors.harness import time_provider_dispatch as _time
 
-    remember_stream_agent()
-    return _time(**kwargs)
+    agent = current_persona_turn_agent()
+    effort = request_effort(kwargs.get("request"))
+    remember_stream_agent(agent)
+    return _time(agent=agent, effort=effort, **kwargs)
 
 
 def skill_view_result(**kwargs):
@@ -414,6 +416,9 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import register_summary_tasks
 
     register_summary_tasks(ctx)  # runtime.text.summarize's auxiliary slots (message_digest)
+    from agent_runtime.plugin_doors.harness import arm_summary_usage
+
+    arm_summary_usage()  # RT-ITERATION-SUMMARY-CALL-UNCOUNTED: the summary call's usage, read where a turn's client is traced
     from agent_runtime.plugin_doors.fork_tools import import_fork_tool_modules
 
     import_fork_tool_modules()  # agent chat, board and course tools: upstream's builtin list names only its own

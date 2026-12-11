@@ -144,15 +144,12 @@ def _key(session_id: Any, turn_id: Any, iteration: Any) -> tuple:
     return (str(session_id or ""), str(turn_id or ""), str(iteration or 0))
 
 
-def remember_stream_agent(agent: Any = None) -> None:
+def remember_stream_agent(agent: Any) -> None:
     """Name the persona agent for its session, so the observers can reach its sink.
 
-    Called in the turn's thread (``llm_execution``) before the provider call; with no
-    argument it reads the turn's binding. Weakly held: a finished agent drops out."""
-    if agent is None:
-        from agent_runtime.persona_turn_binding import current_persona_turn_agent
-
-        agent = current_persona_turn_agent()
+    Called in the turn's thread (``llm_execution``) before the provider call with the
+    turn's bound agent (None when unbound: nothing is named). Weakly held: a finished
+    agent drops out."""
     session_id = str(getattr(agent, "session_id", "") or "") if agent is not None else ""
     if not session_id:
         return

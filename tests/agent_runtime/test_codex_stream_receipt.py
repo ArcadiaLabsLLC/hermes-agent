@@ -34,8 +34,7 @@ def _by_step(events):
 def test_start_delta_end_write_first_delta_and_consume():
     events: list = []
     agent = _agent(events)
-    with bind_persona_turn_agent(agent):
-        receipt.remember_stream_agent()
+    receipt.remember_stream_agent(agent)
     ids = {"session_id": "s1", "turn_id": "t1", "iteration": 1}
     receipt.on_stream_start(**ids)
     receipt.on_stream_delta(**ids, delta="hel", kind="text")
@@ -132,7 +131,7 @@ def test_a_delta_after_the_receipt_opens_nothing():
 
 
 def test_an_unbound_turn_names_no_agent():
-    receipt.remember_stream_agent()
+    receipt.remember_stream_agent(None)
     receipt.on_stream_start(session_id="", turn_id="t", iteration=1)
     assert not receipt._STREAMS
 

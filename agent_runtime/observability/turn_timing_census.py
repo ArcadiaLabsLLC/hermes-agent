@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_runtime.snapshot_build_census import log_files, read_lines
+from agent_runtime.observability.snapshot_build_census import log_files, read_lines
 
 __layer__ = "wiring"
 
@@ -230,16 +230,3 @@ def default_launcher_log() -> Path | None:
     found = sorted(Path(tempfile.gettempdir()).glob("eternia_launcher_diag*.log"),
                    key=lambda path: path.stat().st_mtime, reverse=True)
     return found[0] if found else None
-
-
-def live_serve_home(store_root: Path) -> tuple[Path | None, int | None]:
-    """The home the LIVE serve registered (``serve_instances/<pid>.json``), newest first."""
-
-    from agent_runtime.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
-
-    live = [row for row in list_serve_instances(store_root)
-            if row.get("classification") == CLASSIFICATION_LIVE and row.get("hermes_home")]
-    if not live:
-        return None, None
-    row = max(live, key=lambda item: str(item.get("started_at") or ""))
-    return Path(row["hermes_home"]), row.get("pid")

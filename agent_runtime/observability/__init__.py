@@ -20,6 +20,7 @@ Transport traces
 - ``transport_dispatch_evidence``: Per-attempt transport evidence for one chat turn.
 
 Checks over the logs
+- ``snapshot_build_census``: Every snapshot build in a window, from its receipts.
 - ``turn_timing_census``: Every chat turn in a window, span by span, against a committed baseline.
 - ``turn_latency_check``: The last N live chat turns against the committed latency budgets
   (``turn_latency_budgets.json``).
@@ -46,6 +47,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_emit_phase_marker": "agent_runtime.observability.conversation",
     "_emit_tool_defs_receipt": "agent_runtime.observability.agent_init",
     "_tool_defs_cache_misses": "agent_runtime.observability.agent_init",
+    "agent_log_path": "agent_runtime.observability.snapshot_build_census:default_log_path",
     "agent_logs": "agent_runtime.observability.turn_latency_check",
     "agent_receipt_callback": "agent_runtime.observability.receipt_sink",
     "AttemptFact": "agent_runtime.observability.transport_dispatch_evidence",
@@ -53,6 +55,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bind_turn_reasoning": "agent_runtime.observability.stream_gap_receipt",
     "build_observability": "agent_runtime.observability.health",
     "census_turn_timing": "agent_runtime.observability.turn_timing_census",
+    "census_builds": "agent_runtime.observability.snapshot_build_census",
     "check": "agent_runtime.observability.turn_latency_check",
     "COMPACTION_PHASE": "agent_runtime.observability.conversation",
     "compaction_progress_payload": "agent_runtime.observability.conversation",
@@ -73,6 +76,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_launcher_log": "agent_runtime.observability.turn_timing_census",
     "emit_send_prep_receipt": "agent_runtime.observability.send_prep_receipt",
     "format_check": "agent_runtime.observability.turn_latency_check",
+    "format_census": "agent_runtime.observability.snapshot_build_census",
     "format_report": "agent_runtime.observability.turn_timing_census",
     "init_timing_callback": "agent_runtime.observability.agent_init",
     "install_stream_observers": "agent_runtime.observability.codex_stream",
@@ -80,17 +84,22 @@ _LAZY_EXPORTS: dict[str, str] = {
     "install_transport_phase_trace": "agent_runtime.observability.transport_phase_trace",
     "join_token": "agent_runtime.observability.correlation_acceptance",
     "join_turns": "agent_runtime.observability.turn_timing_census",
-    "live_serve_home": "agent_runtime.observability.turn_timing_census",
     "load_budgets": "agent_runtime.observability.turn_latency_check",
+    "log_files": "agent_runtime.observability.snapshot_build_census",
     "note_turn_context_part": "agent_runtime.observability.turn_context_timing",
     "observe_stream_event": "agent_runtime.observability.stream_gap_receipt",
+    "on_client_traced": "agent_runtime.observability.transport_phase_trace",
+    "on_request_sent": "agent_runtime.observability.transport_phase_trace",
     "open_attempt": "agent_runtime.observability.transport_dispatch_evidence",
     "parse_local": "agent_runtime.observability.turn_latency_check",
+    "parse_build_line": "agent_runtime.observability.snapshot_build_census",
+    "parse_duration": "agent_runtime.observability.snapshot_build_census",
     "phase_trace_for": "agent_runtime.observability.transport_phase_trace",
     "preconnect_checkout": "agent_runtime.observability.transport_phase_trace",
     "prep_segments": "agent_runtime.observability.send_prep_receipt",
     "PROVIDER_SPANS": "agent_runtime.observability.turn_timing_census",
     "read_hops": "agent_runtime.observability.correlation_acceptance",
+    "read_lines": "agent_runtime.observability.snapshot_build_census",
     "read_turn_records": "agent_runtime.observability.turn_timing_census",
     "REASONING_USAGE_STEP": "agent_runtime.observability.stream_gap_receipt",
     "receipt_callback": "agent_runtime.observability.receipt_sink",

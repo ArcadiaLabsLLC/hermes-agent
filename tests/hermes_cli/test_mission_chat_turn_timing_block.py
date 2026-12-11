@@ -535,7 +535,7 @@ def test_the_provider_span_rides_from_the_dispatch_middleware_to_the_block():
     with bind_persona_turn_agent(agent):
         assert conversation_observability.time_provider_dispatch(
             None, lambda: "reply", api_call_count=1, api_mode="codex_responses",
-            provider="openai-codex", model="gpt-5",
+            provider="openai-codex", model="gpt-5", agent=agent,
         ) == "reply"
 
     block = turn_timing_block(phases={}, profile_timing=timing)

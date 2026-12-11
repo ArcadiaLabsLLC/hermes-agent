@@ -26,7 +26,7 @@ from agent_runtime import turn_activity
 from agent_runtime.core_cache.shadow import compare_cores
 from agent_runtime.install_roots import resolve_runtime, runtime_resolution_scope
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.snapshot_build_census import census_builds, parse_duration
+from agent_runtime.observability import census_builds, parse_duration
 from agent_runtime.snapshot_worker import executor as executor_mod
 from agent_runtime.snapshot_worker.peer import BUILD_METHOD, WorkerLoss, WorkerLost
 from agent_runtime.store import WorkspaceStore

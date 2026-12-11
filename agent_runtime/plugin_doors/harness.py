@@ -81,9 +81,11 @@ DOOR: dict[str, str] = {
     "on_post_api_request": "agent_runtime.usage_ledger",
     "answer_queue_status": "agent_runtime.gateway_queue_status",
     "classify_challenge_refusal": "agent_runtime.providers",
+    "request_effort": "agent_runtime.providers",
     # registration
     "register_suggestion_task": "agent_runtime.console_suggestions.generation",
     "register_summary_tasks": "agent_runtime.text_summary",
+    "arm_summary_usage": "agent_runtime.summary_call_usage",
 }
 
 __all__ = sorted(DOOR)

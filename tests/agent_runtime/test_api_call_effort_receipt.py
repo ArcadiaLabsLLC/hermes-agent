@@ -33,8 +33,9 @@ def test_the_request_names_its_effort(request_payload, effort):
 def test_a_dispatch_logs_the_effort_its_request_carried(caplog):
     caplog.set_level(logging.INFO, logger="agent_runtime.observability.conversation")
 
+    request_payload = {"model": "gpt-5", "reasoning": {"effort": "low"}}
     result = time_provider_dispatch(
-        {"model": "gpt-5", "reasoning": {"effort": "low"}}, lambda: "reply",
+        request_payload, lambda: "reply", effort=request_effort(request_payload),
         api_call_count=3, api_mode="codex_responses", provider="openai-codex", model="gpt-5")
 
     assert result == "reply"
