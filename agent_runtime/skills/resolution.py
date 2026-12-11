@@ -630,6 +630,11 @@ def _package_entry_kind(entry: os.DirEntry) -> str:
         return "skip"
 
 
+def package_files(skill_dir: Path) -> list[Path]:
+    """The files a skill package publishes and hashes, in hash order (dotfiles and ``EXCLUDED_SKILL_DIRS`` dropped)."""
+    return [source for _relative, source, _mtime, _size in _package_file_stamps(skill_dir)]
+
+
 def skill_package_content_hash(skill_dir: Path | None, skill_md: Path) -> str:
     """Stable content hash for the exact skill package the resolver selected.
 

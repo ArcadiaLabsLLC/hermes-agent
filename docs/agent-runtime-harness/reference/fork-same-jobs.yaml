@@ -35,16 +35,15 @@ groups:
     side: fork
     sort: twice
     job: Read and write a realm family's sync baseline file (entries by id, schema 1, atomic write).
-    keeps: agent_runtime/realm_sync/document_family.py (read_document_baseline, write_document_baseline)
+    keeps: agent_runtime/store/json_document.py (read_sync_baseline, write_sync_baseline; moved down from realm_sync/document_family.py by w1127m-hmdoors-skills so skills, below realms, can reach it)
     goes:
       - 'agent_runtime/board_sync.py: read_board_baseline, write_board_baseline'
       - 'agent_runtime/office_sync.py: its baseline read and write'
       - 'agent_runtime/flow_graph_sync.py: its baseline read and write'
       - 'agent_runtime/persona_config_sync.py: its baseline read and write'
-      - 'agent_runtime/skills/sync.py: its baseline read and write'
       - 'agent_runtime/profile_artifact_sync.py: its baseline read and write'
       - 'agent_runtime/persona_instance_sync/sidecars.py: its baseline read and write'
-    rec: Each family passes its baseline path to document_family's helpers; the seven private bodies go (map, level, prefab and Lens already do).
+    rec: Each family passes its baseline path to the store's read_sync_baseline and write_sync_baseline; the six private bodies left go (map, level, prefab and Lens already do through document_family, skills since 2026-12-11).
   - id: conflict-sidecars
     side: fork
     sort: twice

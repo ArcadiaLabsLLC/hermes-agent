@@ -1361,9 +1361,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/skills/inventory.py
-    kind: needs rewrite
-    why: "Keeps its own _content_hash and _CONTENT_HASH_CACHE (allowlist) beside skill_resolution.skill_package_content_hash, so one skill-package hash is computed and cached twice."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt 2026-12-11: hashes and lists a package through resolution's one skill_package_content_hash and package_files; no cache of its own."
+    by: w1127m-hmdoors-skills
   - paths:
       - agent_runtime/skills/external_links.py
       - agent_runtime/skills/queued.py
@@ -2362,7 +2362,6 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/persona_config_sync.py
-      - agent_runtime/skills/sync.py
       - agent_runtime/profile_artifact_sync.py
       - agent_runtime/persona_instance_sync/sidecars.py
     kind: needs rewrite

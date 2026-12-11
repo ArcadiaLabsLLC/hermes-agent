@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from agent_runtime.store import read_sync_baseline, write_sync_baseline
+
 from .models import RealmSyncArtifact
 
 __layer__ = "stores"
@@ -286,26 +288,11 @@ class DocumentStore:
 
 
 def read_document_baseline(family: DocumentFamily, realm_id: str) -> dict[str, str]:
-    path = family.baseline_path(realm_id)
-    if not path.exists():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    entries = raw.get("entries") if isinstance(raw, dict) else None
-    return {str(k): str(v) for k, v in entries.items()} if isinstance(entries, dict) else {}
+    return read_sync_baseline(family.baseline_path(realm_id))
 
 
 def write_document_baseline(family: DocumentFamily, realm_id: str, entries: dict[str, str]) -> None:
-    from utils import atomic_json_write
-
-    atomic_json_write(
-        family.baseline_path(realm_id),
-        {"schema_version": 1, "entries": entries},
-        indent=2,
-        sort_keys=True,
-    )
+    write_sync_baseline(family.baseline_path(realm_id), entries)
 
 
 def update_document_baseline_after_publish(family: DocumentFamily, realm_id: str, hashes: dict[str, str]) -> None:
