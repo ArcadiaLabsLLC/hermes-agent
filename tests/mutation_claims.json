@@ -95,8 +95,8 @@
       "path": "agent_runtime/tool_visibility.py",
       "symbol": "module scope/model_tools",
       "operator": "restore-eager-import",
-      "find": "from tools.registry import registry\n\nfrom .chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
-      "replace": "from model_tools import get_toolset_for_tool as _eager_lookup\nfrom tools.registry import registry\n\nfrom .chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
+      "find": "from tools.registry import registry\n\nfrom agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
+      "replace": "from model_tools import get_toolset_for_tool as _eager_lookup\nfrom tools.registry import registry\n\nfrom agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
       "test": [
         "{python}",
         "-m",
