@@ -79,10 +79,6 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/providers/pool_rotation.py|PoolRotationMixin._strategy_pick|ladder|self._strategy"
-  },
-  {
-   "arms": 3,
    "site": "agent_runtime/profile_artifact_sync.py|_legacy_destination|ladder|segment"
   },
   {
