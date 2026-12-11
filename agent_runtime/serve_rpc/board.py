@@ -3,7 +3,7 @@
 
 Each method calls the one ``BoardStore`` verb its argv twin
 (``hermes_cli/harness_parts/board.py``) calls, and answers
-``{"card": _card_row(card, full=True)}`` built from the card the STORE
+``{"card": card_row(card, full=True)}`` built from the card the STORE
 returned — never from the request (``board-surface-rpc-lane.md`` rule 2: the
 ack echoes store truth). ``resolve_conflict`` whose outcome archived the card
 answers ``{"card": null, "card_id", "state": "archived", "take"}``, as the CLI
@@ -237,7 +237,7 @@ def _card_write(
     """
 
     from agent_runtime.board import BoardStore
-    from agent_runtime.board import _card_row
+    from agent_runtime.board import card_row
 
     honoured = BOARD_METHOD_PARAMS[op]
     named = {
@@ -255,7 +255,7 @@ def _card_write(
         card = call(BoardStore())
     except (AgentRuntimeError, ValueError) as exc:
         return translate(exc, table, OfficeWriteScope(rid, workspace_id, named))
-    result = answer(card, params) if answer is not None else {"card": _card_row(card, full=True)}
+    result = answer(card, params) if answer is not None else {"card": card_row(card, full=True)}
     logger.info(
         "board_write op=%s corr=%s card=%s board=%s revision=%s",
         op,
@@ -351,12 +351,12 @@ def _runtime_board_card_restore(rid: Any, params: dict, context: RpcContext | No
 
 
 def _resolve_answer(card: Any, params: dict) -> dict:
-    from agent_runtime.board import _card_row
+    from agent_runtime.board import card_row
 
     take = _take_param(params)
     if card is None:
         return {"card": None, "card_id": params["card_id"].strip(), "state": "archived", "take": take}
-    return {"card": _card_row(card, full=True), "take": take}
+    return {"card": card_row(card, full=True), "take": take}
 
 
 @method(RESOLVE_CONFLICT, tier=TIER_CONSOLE)

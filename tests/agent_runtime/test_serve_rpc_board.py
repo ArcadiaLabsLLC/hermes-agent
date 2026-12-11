@@ -5,7 +5,7 @@ What the twins must prove:
 
 1. **The ack is the STORE's row**, never the request echoed: fed unnormalized
    input (padded title, duplicate and blank labels), the ack equals
-   ``_card_row`` of the card re-read from disk.
+   ``card_row`` of the card re-read from disk.
 2. **``expect_revision`` passes through**: a stale guard is ``stale_revision``
    and the card on disk is unchanged.
 3. **``idempotency_key`` passes through**: the same key twice is one card.
@@ -23,7 +23,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
-from agent_runtime.board.rows import _card_row
+from agent_runtime.board.rows import card_row
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_rpc.board import BOARD_METHOD_PARAMS
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
@@ -45,7 +45,7 @@ def _card(ws: str, title: str = "Seed"):
 
 
 def _on_disk(card_id: str) -> dict:
-    return _card_row(BoardStore().get_card(card_id), full=True)
+    return card_row(BoardStore().get_card(card_id), full=True)
 
 
 # ── the ack is the store's row ───────────────────────────────────────────────

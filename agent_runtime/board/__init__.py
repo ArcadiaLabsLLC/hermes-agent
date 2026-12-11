@@ -58,8 +58,8 @@ adopt           stores  the realm-pull arms: ``adopt_remote_board``,
 summary         stores  the board and card wire rows and the board list
                         (``boards_summary``, ``read_board_list``, ``read_board``): the frame's
                         ``boards`` and ``runtime.board.list`` answer from it
-rows            stores  the CLI / method-twin row projections (``_card_row``,
-                        ``_board_row``) — re-keys of ``summary``'s builders
+rows            stores  the CLI / method-twin row projections (``card_row``,
+                        ``board_row``) — re-keys of ``summary``'s builders
 store           stores  ``BoardStore`` — the verbs; nothing imports it but the map
 patches         stores  the ``state.patched`` producer: one ``board_card`` row per card write, emitted inside the board lock
 flow_graph      stores  the authored agent map (the flow chart), ingested whole and kept per owner agent
@@ -80,20 +80,10 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_board_active_card_count": "agent_runtime.board.rows",
-    "_board_row": "agent_runtime.board.rows",
-    "_card_row": "agent_runtime.board.rows",
-    "_column_kind": "agent_runtime.board.rows",
-    "_order_key_of": "agent_runtime.board.models",
-    "_safe_actor": "agent_runtime.board.models",
-    "_safe_checklist": "agent_runtime.board.models",
-    "_safe_idempotency_key": "agent_runtime.board.models",
-    "_safe_labels": "agent_runtime.board.models",
-    "_safe_text": "agent_runtime.board.models",
-    "_safe_title": "agent_runtime.board.models",
-    "_sort_cards": "agent_runtime.board.models",
-    "_write_board": "agent_runtime.board.files",
-    "_write_card": "agent_runtime.board.files",
+    "board_active_card_count": "agent_runtime.board.rows",
+    "board_row": "agent_runtime.board.rows",
+    "card_row": "agent_runtime.board.rows",
+    "column_kind": "agent_runtime.board.rows",
     "adopt_remote_board": "agent_runtime.board.adopt",
     "adopt_remote_card": "agent_runtime.board.adopt",
     "archive_card_locked": "agent_runtime.board.files",

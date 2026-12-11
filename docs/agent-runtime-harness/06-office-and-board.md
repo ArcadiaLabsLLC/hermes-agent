@@ -1351,7 +1351,7 @@ journey. Since 2026-10-10 (D2.11) each of the six board writes has a
 console-tier method twin — `runtime.board.card.add`, `.edit`, `.move`,
 `.archive`, `.restore` and `runtime.board.resolve_conflict`
 (`agent_runtime/serve_rpc/board.py`) — over the same `BoardStore` verb its argv
-twin calls. The ack is `{"card": _card_row(card, full=True)}` built from the
+twin calls. The ack is `{"card": card_row(card, full=True)}` built from the
 card the STORE returned (`agent_runtime/board/rows.py`, which the CLI
 shares); a refusal is translated by `BOARD_WRITE_ERRORS` and is terminal;
 `expect_revision` and `idempotency_key` pass through unchanged; the honoured
