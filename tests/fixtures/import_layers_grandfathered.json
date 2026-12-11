@@ -249,8 +249,7 @@
   "agent_runtime/providers/browser_login.py|hermes_cli.auth|_auth_file_path",
   "agent_runtime/providers/browser_login.py|hermes_cli.auth|_persist_provider_state_to_store",
   "hermes_cli/fork_install/update_restart_truth.py|hermes_cli.update_cmd_fleet_verify|_is_serve_unit",
-  "scripts/verify_harness_skill_install.py|hermes_constants|_get_platform_default_hermes_home",
-  "tools/tool_full_descriptions.py|tools.skill_manager_tool|_skill_manage_description"
+  "scripts/verify_harness_skill_install.py|hermes_constants|_get_platform_default_hermes_home"
  ],
  "undeclared": []
 }

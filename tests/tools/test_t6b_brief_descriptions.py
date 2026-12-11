@@ -62,7 +62,7 @@ def _full(name):
     return full_tool_description(name) or _schema(name).get("description", "")
 
 
-def test_mirror_and_briefs_cover_twenty_four_tools():
+def test_mirror_and_briefs_cover_twenty_three_tools():
     """Every tool whose wire description the fork hand-wrote has a row (mirror or table).
 
     34 was T6b's count after ``mission_goal_create`` retired; 33 since lane REDS3
@@ -73,10 +73,11 @@ def test_mirror_and_briefs_cover_twenty_four_tools():
     ``tool_describe`` serves) and a wire line; every other tool is collapsed to its first
     sentence by the middleware and needs no row. 24 since the v0.23.1 merge: upstream
     deleted the ten built-in ``browser_navigate``/``snapshot``/``click``/... tools
-    (68500d9ff9), and their rows went with them.
+    (68500d9ff9), and their rows went with them. 23 since ``skill_manage``'s row went (lane hmdoors-chat-tools-3):
+    it re-read upstream's own description, which the registry already serves with the profile's limit.
     """
     assert set(FULL_TOOL_DESCRIPTIONS) & set(BRIEF_DESCRIPTIONS) == {"skill_view"}
-    assert len(TRIMMED_TOOLS) == 24
+    assert len(TRIMMED_TOOLS) == 23
     assert "mission_goal_create" not in TRIMMED_TOOLS
 
 
@@ -131,19 +132,6 @@ def test_tool_describe_returns_full_docs_and_live_params():
         assert len(described["description"]) > len(_wire(name)), name
         # Parameters are never trimmed — live registry schema comes back.
         assert described["parameters"] == schema.get("parameters", {})
-
-
-def test_skill_manage_full_docs_stay_profile_aware():
-    """skill_manage's full docs name the profile-aware skills home.
-
-    Upstream stopped interpolating the resolved directory at the 2026-09-25
-    merge (``_skill_manage_description()`` takes no argument and says "the
-    profile's skills directory or configured skills.create_dir"); the full doc
-    follows upstream's live text rather than a path literal.
-    """
-    full = full_tool_description("skill_manage")
-    assert "profile's skills directory" in full
-    assert "skills.create_dir" in full
 
 
 def test_shell_policy_left_the_terminal_wire_but_stays_upstreams():
