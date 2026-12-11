@@ -68,7 +68,9 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
+
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 
@@ -201,6 +203,8 @@ def _sync_primitives():
 
 
 # ── Caches (identity + mtime + size keyed, same contract as _RAW_CONFIG_CACHE) ──
+# One per process on purpose: each key is a file's (or a package's files') path and stamps, so the same bytes
+# parse or hash once whichever profile asks, and an edit misses. Each is cleared whole at ``_CACHE_MAX``.
 
 _MANIFEST_CACHE: dict[tuple[str, int, int], dict[str, str]] = {}
 _DIR_HASH_CACHE: dict[tuple[Any, ...], str] = {}
@@ -208,10 +212,13 @@ _CACHE_MAX = 2048
 
 
 def cache_clear() -> None:
-    """Test hook — drop the manifest / directory-hash caches."""
+    """Drop the manifest / directory-hash caches; the next ask re-reads."""
 
     _MANIFEST_CACHE.clear()
     _DIR_HASH_CACHE.clear()
+
+
+register_process_state(__name__, cache_clear, holds=("_MANIFEST_CACHE", "_DIR_HASH_CACHE"))
 
 
 def read_bundled_manifest(manifest_path: Path) -> dict[str, str]:
@@ -442,54 +449,47 @@ def classify_installer_ownership(package_dir: Path) -> PromotionRefusal | None:
         return None
 
     profile = profile_label_for_skills_root(skills_root)
-    origin_hash = manifest.get(name) or ""
     current_hash = _cached_dir_hash(package_dir)
+    code = _installer_state(manifest.get(name) or "", current_hash)
+    unknown_because = ("no recorded origin hash" if current_hash is not None
+                       else "the bundled-manifest hash primitive is unavailable")
+    return PromotionRefusal(code=code, message=_INSTALLER_REFUSAL_TEXT[code](name, profile, unknown_because),
+                            manifest_name=name, profile=profile)
+
+
+def _installer_state(origin_hash: str, current_hash: str | None) -> str:
+    """Which installer-owned state a tracked package is in: unknown without both hashes, else pristine or edited."""
 
     if current_hash is None or not origin_hash:
-        detail = (
-            "no recorded origin hash"
-            if current_hash is not None
-            else "the bundled-manifest hash primitive is unavailable"
-        )
-        return PromotionRefusal(
-            code=BLOCK_INSTALLER_STATE_UNKNOWN,
-            message=(
-                f"{name!r} is tracked by profile {profile!r}'s bundled manifest but "
-                f"its installer state cannot be determined ({detail}). Refusing to "
-                "promote rather than risk forking the installer's catalog. "
-                + _ESCAPE_HATCH
-            ),
-            manifest_name=name,
-            profile=profile,
-        )
+        return BLOCK_INSTALLER_STATE_UNKNOWN
+    return BLOCK_INSTALLER_OWNED_PRISTINE if current_hash == origin_hash else BLOCK_INSTALLER_OWNED_EDITED
 
-    if current_hash == origin_hash:
-        return PromotionRefusal(
-            code=BLOCK_INSTALLER_OWNED_PRISTINE,
-            message=(
-                f"{name!r} is an unmodified installer-owned skill (bundled with "
-                f"hermes, materialized into profile {profile!r}). Promoting it "
-                "would fork the installer's catalog — every member already "
-                "receives this package from the installer, and the promoted copy "
-                "would collide with theirs at resolver index 0 and go stale at "
-                "the next hermes upgrade."
-            ),
-            manifest_name=name,
-            profile=profile,
-        )
 
-    return PromotionRefusal(
-        code=BLOCK_INSTALLER_OWNED_EDITED,
-        message=(
-            f"{name!r} is an installer-owned skill (bundled with hermes) that you "
-            f"have edited locally in profile {profile!r}. Promoting it under the "
-            "installer's own name would fork the catalog and guarantee a "
-            "skill_collision on every machine that still receives the installer's "
-            "copy. " + _ESCAPE_HATCH
-        ),
-        manifest_name=name,
-        profile=profile,
-    )
+#: code -> the operator-facing refusal for a package tracked as ``name`` in ``profile``'s bundled manifest
+#: (``unknown_because`` says why the state cannot be told; only the unknown refusal names it).
+_INSTALLER_REFUSAL_TEXT: dict[str, Callable[[str, str, str], str]] = {
+    BLOCK_INSTALLER_STATE_UNKNOWN: lambda name, profile, unknown_because: (
+        f"{name!r} is tracked by profile {profile!r}'s bundled manifest but "
+        f"its installer state cannot be determined ({unknown_because}). Refusing to "
+        "promote rather than risk forking the installer's catalog. "
+        + _ESCAPE_HATCH
+    ),
+    BLOCK_INSTALLER_OWNED_PRISTINE: lambda name, profile, _unknown_because: (
+        f"{name!r} is an unmodified installer-owned skill (bundled with "
+        f"hermes, materialized into profile {profile!r}). Promoting it "
+        "would fork the installer's catalog — every member already "
+        "receives this package from the installer, and the promoted copy "
+        "would collide with theirs at resolver index 0 and go stale at "
+        "the next hermes upgrade."
+    ),
+    BLOCK_INSTALLER_OWNED_EDITED: lambda name, profile, _unknown_because: (
+        f"{name!r} is an installer-owned skill (bundled with hermes) that you "
+        f"have edited locally in profile {profile!r}. Promoting it under the "
+        "installer's own name would fork the catalog and guarantee a "
+        "skill_collision on every machine that still receives the installer's "
+        "copy. " + _ESCAPE_HATCH
+    ),
+}
 
 
 def promotion_refusal(skill: str, source_dir: Path | None) -> PromotionRefusal | None:
@@ -517,6 +517,11 @@ def promotion_refusal(skill: str, source_dir: Path | None) -> PromotionRefusal |
         owned = classify_installer_ownership(Path(source_dir))
         if owned is not None:
             return owned
+    return reserved_slug_refusal(skill)
+
+
+def reserved_slug_refusal(skill: str) -> PromotionRefusal | None:
+    """Rule 2 of :func:`promotion_refusal` alone: the target slug is a name the installer manages."""
 
     slug = str(skill or "").strip()
     if not slug:
@@ -609,7 +614,7 @@ def classify_publishability(
         owned: PromotionRefusal | None = None
     else:
         owned = classify_installer_ownership(package_dir)
-        refusal = owned or promotion_refusal(skill, package_dir)
+        refusal = owned or reserved_slug_refusal(skill)
 
     return SkillPublishability(
         skill=skill,

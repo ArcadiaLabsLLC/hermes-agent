@@ -1356,9 +1356,9 @@ sorts:
     by: w1127m-hmdoors-skills-2
   - paths:
       - agent_runtime/skills/publishability.py
-    kind: needs rewrite
-    why: "679 lines with module-level _DIR_HASH_CACHE and _MANIFEST_CACHE (process-globals allowlist, reason owed) and a kind ladder."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt 2026-12-11: its manifest and dir-hash caches declared with their reason; the installer-state ladder is one state function and a code -> refusal-text table; a package's installer ownership is classified once (the slug rule stands alone as reserved_slug_refusal)."
+    by: w1127m-hmdoors-skills-2
   - paths:
       - agent_runtime/skills/root_freshness.py
     kind: good
