@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional
 
+from agent_runtime import read_only_snapshot
 from agent_runtime.host_store import binding as _binding
 from agent_runtime.host_store import desktop as _desktop
 from agent_runtime.host_store.binding import HostStoreError, OutsideStoreRoot
@@ -195,7 +196,12 @@ def bind_desktop_host_store(
 
 
 def bind_desktop_host_store_or_exit() -> None:
-    """The entry points' call: bind when switched on; a refusal ends the process (exit 2), never plaintext."""
+    """The entry points' call: bind when switched on; a refusal ends the process (exit 2), never plaintext.
+
+    Every process start also lets the store reader open an unwritable, checkpointed home
+    (RT-SESSIONS-EXPORT-HOME-WRITES), whatever the switch says.
+    """
+    read_only_snapshot.install()
     try:
         bind_desktop_host_store()
     except HostStoreError as exc:
