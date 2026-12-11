@@ -9,7 +9,7 @@ Fork additions the PR does not carry: the transient load in :func:`_materialize_
 the ``setup:`` row that skips it (:func:`_run_declared_setup`)
 and the fingerprint cache plus single readonly config read in :func:`discover_declared_cli_commands`
 (``RT-HARNESS-ARGV-MANIFEST-SCAN``). The manifest field's parser stays fork-owned in
-``hermes_cli/plugins_manifest_cli_commands.py``.
+``hermes_cli/fork_install/plugins_manifest_cli_commands.py``.
 """
 
 from __future__ import annotations
@@ -144,7 +144,7 @@ def discover_declared_cli_commands() -> list[dict[str, Any]]:
     import time
 
     from hermes_cli import plugins as _plugins
-    from hermes_cli import fork_install as _cache
+    from hermes_cli.fork_install import plugins_declared_cli_cache as _cache
     from hermes_constants import get_hermes_home
     from utils import env_var_enabled
 
@@ -152,16 +152,16 @@ def discover_declared_cli_commands() -> list[dict[str, Any]]:
         return []
     started = time.perf_counter()
     home, roots = get_hermes_home(), _manifest_roots()
-    fingerprint = _cache.declared_cli_manifest_fingerprint(
+    fingerprint = _cache.manifest_fingerprint(
         roots, env=[("HERMES_ENABLE_PROJECT_PLUGINS", str(env_var_enabled("HERMES_ENABLE_PROJECT_PLUGINS")))])
-    cached = _cache.read_declared_cli_cache(home)
+    cached = _cache.read_cache(home)
     declaring = _cached_winners(cached.rows) if cached is not None and cached.digest == fingerprint.digest() else None
     outcome = "hit"
     if declaring is None:
         winners = {_plugins.manifest_key(m): m for m in _plugins.collect_directory_manifests()}
         declaring = [(k, m) for k, m in winners.items() if m.cli_commands]
         rows = [_winner_row(m, k, dict(roots)) for k, m in declaring]
-        written = None not in rows and _cache.write_declared_cli_cache(home, fingerprint, rows)
+        written = None not in rows and _cache.write_cache(home, fingerprint, rows)
         outcome = "miss" if written else "unwritable"
     config = _plugins.load_config_readonly()  # one read serves both lists
     disabled, enabled = _plugins._get_disabled_plugins(config), _plugins._get_enabled_plugins(config)

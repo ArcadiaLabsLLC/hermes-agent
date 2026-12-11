@@ -15,7 +15,7 @@ import pytest
 
 import hermes_cli.main as main_mod
 from hermes_cli import plugins as plugins_mod
-from hermes_cli import plugins_declared_cli as declared_mod
+from hermes_cli.fork_install import plugins_declared_cli as declared_mod
 
 
 def _write_plugin(root, name, marker_dir, parent=""):

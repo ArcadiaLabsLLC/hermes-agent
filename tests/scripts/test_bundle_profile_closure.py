@@ -406,9 +406,14 @@ def test_a_handler_the_harness_parser_binds_by_name_is_an_import(tmp_path):
 
 
 def test_a_builtin_dunder_import_with_a_literal_name_is_an_import(tmp_path):
-    """The ``# fork seam`` lines in upstream files spell ``__import__("hermes_read_only_invocation")``
+    """The ``# fork seam`` lines in upstream files spell
+    ``__import__("hermes_cli.fork_install", fromlist=["is_read_only_invocation"])``
     (RT-SESSIONS-EXPORT-HOME-WRITES); a walk blind to it left the module out of the phone wheel and
-    every ``save_env_value`` raised ModuleNotFoundError (RT-WINDOWS-BASELINE-REGRESSIONS)."""
+    every ``save_env_value`` raised ModuleNotFoundError (RT-WINDOWS-BASELINE-REGRESSIONS). A literal
+    ``fromlist`` name is a ``from pkg import name``, so a facade's table resolves it to its module.
+
+    Killing mutation: drop the ``_literal_fromlist`` loop in ``_parse_imports`` -> the door name's row
+    ``pkg.door.is_read_only`` is missing, red."""
     from scripts.bundle_profile_closure import _imports
 
     path = tmp_path / "config.py"
@@ -416,11 +421,13 @@ def test_a_builtin_dunder_import_with_a_literal_name_is_an_import(tmp_path):
         'def ensure():\n'
         '    if __import__("pkg.read_only").is_read_only():\n'
         '        return\n'
-        'other = __widget__("pkg.not_an_import")\n',  # positive control: another dunder call is not an import
+        'other = __widget__("pkg.not_an_import")\n'  # positive control: another dunder call is not an import
+        'def door():\n'
+        '    return __import__("pkg.door", fromlist=["is_read_only"]).is_read_only()\n',
         encoding="utf-8",
     )
     reached = {(dotted, eager) for dotted, eager, _guarded, _line in _imports(path, "pkg.config", False)}
-    assert reached == {("pkg.read_only", False)}
+    assert reached == {("pkg.read_only", False), ("pkg.door", False), ("pkg.door.is_read_only", False)}
 
 
 def test_planning_the_core_and_every_pack_over_two_site_sets_is_one_walk_and_one_parse_per_file(tmp_path):
