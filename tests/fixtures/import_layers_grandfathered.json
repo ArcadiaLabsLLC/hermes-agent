@@ -37,7 +37,6 @@
   "places|snapshot": 18,
   "providers|harness-cli": 1,
   "providers|install-and-update": 13,
-  "providers|snapshot": 1,
   "realms|serve": 3,
   "realms|snapshot": 2,
   "serve|harness-cli": 15,
