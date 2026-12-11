@@ -76,6 +76,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SOURCE_LIVE": "agent_runtime.devices.gateway_endpoints",
     "SOURCE_NOT_LISTENING": "agent_runtime.devices.gateway_endpoints",
     "SOURCE_UNKNOWN": "agent_runtime.devices.gateway_endpoints",
+    "stored_peer_verifier": "agent_runtime.devices.gateway_peers",
     "StoreRefusal": "agent_runtime.devices.serve_gateway_auth",
     "TargetRefusal": "agent_runtime.devices.gateway_targets",
     "WILDCARD_HOSTS": "agent_runtime.devices.gateway_endpoints.addresses",

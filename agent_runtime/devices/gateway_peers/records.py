@@ -44,6 +44,14 @@ def lookup_peer(store_root: Path | str, peer_install_id: str) -> PeerRecord | No
     return _decode_peer(row) if isinstance(row, dict) else None
 
 
+def stored_peer_verifier(store_root: Path | str, peer_install_id: str) -> str | None:
+    """The verifier this install stored for one peer, or ``None``: what a dial proves itself with."""
+
+    row = _read_peers(store_root).get(peer_install_id)
+    verifier = row.get("secret_verifier") if isinstance(row, dict) else None
+    return str(verifier) if verifier else None
+
+
 def _decode_peer(row: Any) -> PeerRecord | None:
     if not isinstance(row, dict):
         return None

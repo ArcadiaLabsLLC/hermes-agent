@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .cache import note_dial_result, read_peer_cache
-from .records import _read_peers, lookup_peer
+from .records import lookup_peer, stored_peer_verifier
 
 __layer__ = "lanes"
 
@@ -142,7 +142,7 @@ class Dial:
         # install can dial the other with the row it holds. The plaintext secret
         # exists only for the length of the one frame that delivered it, and neither
         # store has ever held it.
-        verifier = _read_peers(root).get(record.peer_install_id, {}).get("secret_verifier")
+        verifier = stored_peer_verifier(root, record.peer_install_id)
         if not verifier:
             raise ConnectionError(f"the peer row for {peer_install_id!r} holds no credential")
         if not record.endpoints:
