@@ -128,7 +128,7 @@ def collect(root: Path) -> dict[str, Any]:
 
     import model_tools  # importing IS what populates the registry
     from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
-    from agent_runtime.tool_visibility import _estimate_model_tool_tokens, _mutating_tools
+    from agent_runtime.chat_tools.tool_visibility import _estimate_model_tool_tokens, _mutating_tools
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
 

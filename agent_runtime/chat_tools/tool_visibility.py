@@ -11,28 +11,28 @@ from typing import Any
 from tools.registry import registry
 
 from agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows
-from .mcp_admission.resolve import (
+from agent_runtime.mcp_admission.resolve import (
     admission_enabled,
     admission_requirement_failures,
     resolve_mcp_admission,
 )
-from .mcp_admission.vocabulary import LANE_MISSION_CHAT
-from .mcp_lane import current_entry_point_lane, mcp_lane_requirement_failures
-from .mission_chat_workdir import MissionChatWorkdir
-from .models import AgentPersona
-from .permission_modes import permission_mode_is_unbounded
-from .personas import (
+from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
+from agent_runtime.mcp_lane import current_entry_point_lane, mcp_lane_requirement_failures
+from agent_runtime.mission_chat_workdir import MissionChatWorkdir
+from agent_runtime.models import AgentPersona
+from agent_runtime.permission_modes import permission_mode_is_unbounded
+from agent_runtime.personas import (
     PERSONA_BLOCKED_TOOLS,
     REGISTRY_HYGIENE_BLOCKED_TOOLS,
     ToolsetDeclaration,
     blocked_tool_names,
     role_from_persona,
 )
-from .persona_profiles import declared_lane_toolsets, effective_toolsets
-from .profile_readiness import declared_mcp_server_names, profile_readiness_for_persona
-from .serde import unique_texts
+from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets
+from agent_runtime.profile_readiness import declared_mcp_server_names, profile_readiness_for_persona
+from agent_runtime.serde import unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
-from .tool_turn_history import load_tool_turn_history
+from agent_runtime.tool_turn_history import load_tool_turn_history
 
 # The committed toolset manifest. Importing it imports NO registrar module and no
 # ``model_tools`` — it is a JSON reader (``agent_runtime/chat_tools/toolset_manifest.py``), and that
@@ -185,7 +185,7 @@ def _mutating_tools() -> frozenset[str]:
     cached: the app-function half is the LIVE registration, which a Launcher
     connection changes at any time."""
 
-    from .launcher_app_functions import mutating_app_function_tools
+    from agent_runtime.launcher_app_functions import mutating_app_function_tools
 
     return _read_only_blocks() | mutating_app_function_tools()
 
@@ -205,7 +205,7 @@ def _default_permission_mode_for_options() -> str:
 
         return default_permission_mode()
     except Exception:  # pragma: no cover - defensive; never fail a preview
-        from .permission_modes import FALLBACK_DEFAULT_PERMISSION_MODE
+        from agent_runtime.permission_modes import FALLBACK_DEFAULT_PERMISSION_MODE
 
         return FALLBACK_DEFAULT_PERMISSION_MODE
 

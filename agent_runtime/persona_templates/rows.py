@@ -19,7 +19,7 @@ from agent_runtime.persona_profiles import effective_toolsets
 from agent_runtime.process_state import register_process_state
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.readiness_demand import READINESS_NOT_CHECKED
-from agent_runtime.tool_visibility import (
+from agent_runtime.chat_tools.tool_visibility import (
     _profile_readiness_for_visibility,
     resolve_tool_visibility,
 )

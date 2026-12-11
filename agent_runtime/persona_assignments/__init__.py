@@ -62,7 +62,7 @@ from agent_runtime.states import (
     TERMINAL_ASSIGNMENT_STATES,
 )
 
-from agent_runtime.tool_visibility import (
+from agent_runtime.chat_tools.tool_visibility import (
     resolve_tool_visibility,
 )
 

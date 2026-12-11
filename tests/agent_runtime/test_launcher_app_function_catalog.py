@@ -483,7 +483,7 @@ def test_read_only_blocks_and_labels_by_the_launchers_read_only_mark():
 
     from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY
     from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
-    from agent_runtime.tool_visibility import _mutating_tools
+    from agent_runtime.chat_tools.tool_visibility import _mutating_tools
 
     silent_write = {**_TOOLS[0], "name": "launcher_queue_clear", "method": "launcher.queue.clear",
                     "requires_confirmation": False, "read_only": False}

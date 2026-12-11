@@ -39,7 +39,7 @@ from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.persona_instance_identity import classify_orphan_persona_instances
 from agent_runtime.resolution import suspect_default_root
 from agent_runtime.store import AgentStore
-from agent_runtime.tool_visibility import _profile_readiness_for_visibility
+from agent_runtime.chat_tools.tool_visibility import _profile_readiness_for_visibility
 from agent_runtime.snapshot import (  # every family, in the original definition order
     context,
     receipts,

@@ -30,7 +30,7 @@ import pytest
 
 from agent_runtime.parse_cache import clear_parse_cache
 from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets
-from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from tests.agent_runtime.persona_samples import sample_personas
 
 pytestmark = pytest.mark.gate
@@ -381,7 +381,7 @@ def test_a_denied_server_still_reports_its_denial(admission_enabled_root, monkey
     """ANTI-VACUITY: the zero above must come from admission, not from a
     requirement-failure lane that stopped speaking."""
 
-    from agent_runtime import tool_visibility as TV
+    from agent_runtime.chat_tools import tool_visibility as TV
     from agent_runtime.mcp_admission import McpAdmissionDenial
 
     real = TV.resolve_mcp_admission

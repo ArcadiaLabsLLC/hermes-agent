@@ -92,7 +92,7 @@
     },
     {
       "id": "bwh3-deferred-model-tools-import-returns-to-module-scope",
-      "path": "agent_runtime/tool_visibility.py",
+      "path": "agent_runtime/chat_tools/tool_visibility.py",
       "symbol": "module scope/model_tools",
       "operator": "restore-eager-import",
       "find": "from tools.registry import registry\n\nfrom agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows",
@@ -107,7 +107,7 @@
     },
     {
       "id": "r135-4-plugin-discovery-barrier-dropped-from-the-name-union",
-      "path": "agent_runtime/tool_visibility.py",
+      "path": "agent_runtime/chat_tools/tool_visibility.py",
       "symbol": "_cached_tool_names_for_toolsets/ordering",
       "operator": "drop-the-plugin-discovery-barrier",
       "find": "    _ensure_plugin_tools_registered()\n    toolset_for = registry.get_toolset_for_tool",

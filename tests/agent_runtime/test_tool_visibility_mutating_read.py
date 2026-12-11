@@ -7,7 +7,7 @@ frozenset; it used to be called once per callable and once per blocked tool.
 
 from __future__ import annotations
 
-from agent_runtime import tool_visibility as tv
+from agent_runtime.chat_tools import tool_visibility as tv
 from agent_runtime.models import AgentPersona
 
 

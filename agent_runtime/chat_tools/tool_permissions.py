@@ -50,7 +50,7 @@ from agent_runtime.permission_modes import (
     is_profile_subject,
     PROFILE_SUBJECT_PREFIX,
 )
-from agent_runtime.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
+from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
 __layer__ = "stores"
 

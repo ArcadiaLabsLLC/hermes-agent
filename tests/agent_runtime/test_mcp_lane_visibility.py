@@ -31,7 +31,7 @@ from agent_runtime.mcp_lane import (
     mcp_lane_requirement_failures,
 )
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 

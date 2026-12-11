@@ -553,7 +553,7 @@ def test_unbounded_chat_lane_resolution_is_scoped_end_to_end(
     # `unbounded`: a persona with no admission sees no MCP toolset at all.
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import chat_lane_scope
-    from agent_runtime.tool_visibility import ToolVisibilityOptions
+    from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions
 
     monkeypatch.setattr(
         chat_lane_scope,
@@ -1086,7 +1086,7 @@ def test_tool_visibility_stops_reporting_the_drop_once_admission_works(
 ):
     # The operator-facing surface, end to end: with the flag on, the persona
     # admitted, and the server actually registered, the R0 row is gone.
-    from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+    from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
     _enable_root_admission(monkeypatch)
 
@@ -1100,7 +1100,7 @@ def test_tool_visibility_stops_reporting_the_drop_once_admission_works(
 def test_tool_visibility_keeps_reporting_the_drop_with_the_flag_off(qa_profile):
     # The default deployment: admission off, nothing registered, R0's answer
     # unchanged. Adding admission must not quiet the honest row it was built on.
-    from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+    from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
     visibility = resolve_tool_visibility(
         _persona("qa"), ToolVisibilityOptions(entry_point_lane="harness")
@@ -1119,7 +1119,7 @@ def test_with_the_flag_off_the_registry_still_answers_r0_verbatim(
     # the row. That can only happen on a lane that ran discovery — which R0
     # short-circuits anyway — so it is not a hole; pinning it here keeps the
     # flag-off path provably identical to pre-admission behavior.
-    from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+    from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
     visibility = resolve_tool_visibility(
         _persona("qa"), ToolVisibilityOptions(entry_point_lane="harness")
@@ -1131,7 +1131,7 @@ def test_with_the_flag_off_the_registry_still_answers_r0_verbatim(
 def test_tool_visibility_accepts_a_profile_declared_server_for_any_role(
     tmp_path, monkeypatch, fake_registered_launcher_qa
 ):
-    from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+    from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
     _bind_profile(monkeypatch, _profile_home(tmp_path, _LAUNCHER_QA_CONFIG))
     _enable_root_admission(monkeypatch)

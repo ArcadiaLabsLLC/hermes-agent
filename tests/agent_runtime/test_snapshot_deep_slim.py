@@ -184,7 +184,7 @@ def test_a_persona_id_detail_rebuilds_the_evicted_tool_payloads(monkeypatch):
 
     from types import SimpleNamespace
 
-    from agent_runtime import tool_visibility
+    from agent_runtime.chat_tools import tool_visibility
     from agent_runtime.persona_assignments import detail as details
 
     resolution = {"blocked_tools": ["terminal"], "marker": "one-resolution"}

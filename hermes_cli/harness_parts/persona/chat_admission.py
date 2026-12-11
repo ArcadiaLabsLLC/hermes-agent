@@ -564,7 +564,7 @@ def _discover_plugin_tools_before_the_bundle() -> None:
     """
 
     try:
-        from agent_runtime.tool_visibility import _ensure_plugin_tools_registered
+        from agent_runtime.chat_tools.tool_visibility import _ensure_plugin_tools_registered
 
         _ensure_plugin_tools_registered()
     except Exception:

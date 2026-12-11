@@ -29,7 +29,7 @@ from agent_runtime.chat_tools import (
     permission_state_for_subject,
     profile_subject_name,
 )
-from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from hermes_cli.harness_support import emit_harness_error
 from .chat_target import _persona_by_id
 

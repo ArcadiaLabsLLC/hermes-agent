@@ -264,7 +264,7 @@ def warm_persona_memos(persona: Any) -> None:
 
     from agent_runtime.chat_tools import apply_chat_lane_tool_scope
     from agent_runtime.chat_tools import permission_options_for_chat
-    from .tool_visibility import resolve_tool_visibility
+    from agent_runtime.chat_tools.tool_visibility import resolve_tool_visibility
 
     options = permission_options_for_chat(persona, session_id=None)
     # The same chat-lane scoping ``persona_instance_summary`` applies before it

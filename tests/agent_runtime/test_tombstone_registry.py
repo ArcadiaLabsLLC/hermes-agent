@@ -1385,7 +1385,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "_profile_readiness_cache_clear",
-        scope=("agent_runtime.tool_visibility",),
+        scope=("agent_runtime.chat_tools.tool_visibility",),
     ),
     # -- S44 — the role-envelope / role-checklist store family --------------
     *rows(

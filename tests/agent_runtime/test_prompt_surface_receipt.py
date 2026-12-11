@@ -124,7 +124,7 @@ def test_the_safe_view_keeps_names_and_counts():
 
 def test_the_visibility_token_figure_is_measured_from_the_schema():
     """The names-only envelope (~12 tokens a tool) read 1,149 for a ~16.6k request."""
-    from agent_runtime.tool_visibility import _estimate_model_tool_tokens, _ensure_tool_registry_populated
+    from agent_runtime.chat_tools.tool_visibility import _estimate_model_tool_tokens, _ensure_tool_registry_populated
     from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
     from tools.registry import registry
 

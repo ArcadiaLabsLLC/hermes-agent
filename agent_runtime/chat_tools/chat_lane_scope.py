@@ -43,7 +43,7 @@ from agent_runtime.chat_tools.tool_permissions import (
 )
 
 if TYPE_CHECKING:
-    from agent_runtime.tool_visibility import ToolVisibilityOptions
+    from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions
 
 __layer__ = "stores"
 

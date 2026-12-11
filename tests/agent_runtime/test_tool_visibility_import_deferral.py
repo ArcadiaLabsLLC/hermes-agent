@@ -1,6 +1,6 @@
 """BW-H3: no hermes process pays a tool/plugin discovery walk it did not ask for.
 
-``agent_runtime/tool_visibility.py`` used to carry a module-scope
+``agent_runtime/chat_tools/tool_visibility.py`` used to carry a module-scope
 ``from model_tools import get_toolset_for_tool``, and that one line was the most
 expensive statement in a hermes boot. ``model_tools`` is not a passive module: its
 module scope runs ``discover_builtin_tools()`` (importing every module under
@@ -86,7 +86,7 @@ def test_registering_the_harness_parser_does_not_run_tool_discovery(tmp_path):
     """The chain that actually cost the boot, broken.
 
     Anti-vacuity. *Mutation:* restore the module-scope ``from model_tools import
-    get_toolset_for_tool`` in ``agent_runtime/tool_visibility.py``. *Probed
+    get_toolset_for_tool`` in ``agent_runtime/chat_tools/tool_visibility.py``. *Probed
     field:* ``model_tools`` and ``hermes_cli.plugins`` absent from a FRESH
     interpreter's ``sys.modules`` after the harness parser has been built. *Why
     the mutation cannot also satisfy it:* the module cannot be in ``sys.modules``
@@ -129,7 +129,7 @@ def test_tool_visibility_has_no_module_scope_model_tools_import():
     the same cost arriving through a different module.
     """
 
-    source = (PROJECT_ROOT / "agent_runtime" / "tool_visibility.py").read_bytes()
+    source = (PROJECT_ROOT / "agent_runtime" / "chat_tools" / "tool_visibility.py").read_bytes()
     tree = ast.parse(source.decode("utf-8"))
     offenders = [
         node.module or ""
@@ -145,7 +145,7 @@ def test_tool_visibility_has_no_module_scope_model_tools_import():
         )
     ]
     assert offenders == [], (
-        "agent_runtime/tool_visibility.py imports model_tools at module scope; "
+        "agent_runtime/chat_tools/tool_visibility.py imports model_tools at module scope; "
         "that import runs discover_builtin_tools() + discover_plugins() and is "
         "reachable from hermes_cli.main's parser build (BW-H3)"
     )
@@ -185,7 +185,7 @@ def test_the_first_visibility_resolve_answers_real_tools_without_the_import(
     """
 
     result = _run_probe(
-        "from agent_runtime import tool_visibility\n"
+        "from agent_runtime.chat_tools import tool_visibility\n"
         "before = [m for m in ('model_tools',) if m in sys.modules]\n"
         "names = tool_visibility._cached_tool_names_for_toolsets(\n"
         "    ('file',), ()\n"
@@ -230,7 +230,7 @@ def test_the_name_answer_never_imports_a_registrar_module(tmp_path):
     """
 
     result = _run_probe(
-        "from agent_runtime import tool_visibility\n"
+        "from agent_runtime.chat_tools import tool_visibility\n"
         "names = tool_visibility._cached_tool_names_for_toolsets(('file',), ())\n"
         "probe_name = sorted(names)[0]\n"
         "toolset = tool_visibility.get_toolset_for_tool(probe_name)\n"
@@ -276,7 +276,7 @@ def test_a_plugin_tool_is_still_in_the_union_the_manifest_cannot_see(tmp_path):
         "                          schema={}, handler=lambda **kw: '',\n"
         "                          check_fn=None)\n"
         "plugins.discover_plugins = _fake_discover\n"
-        "from agent_runtime import tool_visibility\n"
+        "from agent_runtime.chat_tools import tool_visibility\n"
         "names = tool_visibility._cached_tool_names_for_toolsets(('file',), ())\n"
         "print(json.dumps({'probe': 'plugin_union',\n"
         "  'loaded': [m for m in ('model_tools',) if m in sys.modules],\n"
@@ -303,7 +303,7 @@ def test_the_toolset_lookup_shim_keeps_its_module_attribute_name(tmp_path):
     """
 
     result = _run_probe(
-        "from agent_runtime import tool_visibility\n"
+        "from agent_runtime.chat_tools import tool_visibility\n"
         "from model_tools import get_toolset_for_tool as direct\n"
         "names = tool_visibility._cached_tool_names_for_toolsets(('file',), ())\n"
         "probe_name = sorted(names)[0]\n"

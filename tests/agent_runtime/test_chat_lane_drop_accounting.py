@@ -40,7 +40,7 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
 from agent_runtime.mcp_lane import HARNESS_LANE, mcp_lane_requirement_failures
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_tools.tool_permissions import PERMISSION_MODE_UNBOUNDED
-from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
+from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
 
 def _persona(persona_id: str):
@@ -215,7 +215,7 @@ def test_the_hint_names_the_default_actually_in_force():
 def test_the_resolver_threads_the_configured_default_into_the_hint(monkeypatch):
     """The join: ``tool_visibility`` reads the default and hands it to the row."""
 
-    from agent_runtime import tool_visibility
+    from agent_runtime.chat_tools import tool_visibility
 
     monkeypatch.setattr(tool_visibility, "_default_permission_mode_for_options", lambda: "read_only")
     drop = ChatLaneDrop(

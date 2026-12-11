@@ -1209,7 +1209,7 @@ sorts:
     why: "A 1,126-line file holding the caller vocabulary, route proving and the authorization arms together, under a layer named models."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/tool_visibility.py
+      - agent_runtime/chat_tools/tool_visibility.py
     kind: needs rewrite
     why: "A 794-line file mixing registry population, visibility resolve, token estimates and a process-global readiness memo (_profile_readiness_memo, baselined)."
     by: design sweep (w1127m-hmsort1)
