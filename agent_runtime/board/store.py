@@ -13,7 +13,8 @@ from typing import Any
 
 from hermes_time import now
 
-from .. import board_models, realm_held
+from agent_runtime import realm_held
+import agent_runtime.board.defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AlreadyExists, NotFound
 from agent_runtime.store import EventLog
@@ -22,38 +23,11 @@ from agent_runtime.vocabulary import Board, BoardCard, BoardColumn
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store import check_revision
 from agent_runtime.store import emit_store_event
-from . import adopt
-from .card_mechanics import CardOrdering, IdempotencyReceipts
-from .patches import (
-    board_flag,
-    emit_card_patch,
-    emit_card_remove,
-    emit_card_restore,
-    emit_rebalance_patches,
-)
-from .files import (
-    _write_board,
-    _write_card,
-    archive_card_locked,
-    board_id_of_archived_card,
-    guard_card_conflict,
-    locate_card,
-    scan_active_cards,
-    scan_archived_cards,
-)
-from .models import (
-    VERB_ADD_CARD,
-    VERB_EDIT_CARD,
-    VERB_MOVE_CARD,
-    BoardScan,
-    CardScan,
-    _safe_actor,
-    _safe_checklist,
-    _safe_labels,
-    _safe_text,
-    _safe_title,
-    _sort_cards,
-)
+import agent_runtime.board.adopt as adopt
+from agent_runtime.board.card_mechanics import CardOrdering, IdempotencyReceipts
+from agent_runtime.board.patches import board_flag, emit_card_patch, emit_card_remove, emit_card_restore, emit_rebalance_patches
+from agent_runtime.board.files import _write_board, _write_card, archive_card_locked, board_id_of_archived_card, guard_card_conflict, locate_card, scan_active_cards, scan_archived_cards
+from agent_runtime.board.models import VERB_ADD_CARD, VERB_EDIT_CARD, VERB_MOVE_CARD, BoardScan, CardScan, _safe_actor, _safe_checklist, _safe_labels, _safe_text, _safe_title, _sort_cards
 
 __layer__ = "stores"
 

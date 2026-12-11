@@ -16,12 +16,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.board_store.rows import (  # the S48 gate reads the four here
-    _board_active_card_count,
-    _board_row,
-    _card_row,
-    _column_kind,
-)
+from agent_runtime.board import _board_active_card_count, _board_row, _card_row, _column_kind
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _list_envelope,
@@ -50,7 +45,7 @@ __all__ = [
 
 
 def _board_store():
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
 
     return BoardStore()
 
@@ -75,7 +70,7 @@ def _cmd_board_show(args) -> int:
 def _cmd_board_create(args) -> int:
     store = _board_store()
     if getattr(args, "dry_run", False):
-        from agent_runtime import board_models
+        from agent_runtime.board import defaults as board_models
 
         row = {"id": f"board_dry_{args.workspace}", "workspace_id": args.workspace, "title": args.title or board_models.DEFAULT_BOARD_TITLE, "columns": 4, "active_cards": 0, "updated_at": now()}
         _print_stage42(_object_envelope("board", row), args=args, default_output="json")
@@ -90,7 +85,7 @@ def _cmd_board_update(args) -> int:
     columns = None
     if getattr(args, "columns_json", None):
         from agent_runtime.vocabulary import BoardColumn
-        from agent_runtime import board_models
+        from agent_runtime.board import defaults as board_models
 
         raw = _load_request_json(args.columns_json)
         if not isinstance(raw, list):

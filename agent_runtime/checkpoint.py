@@ -59,7 +59,7 @@ CHECKPOINT_VERSION = 1
 
 def _flow_graphs_dir() -> Path:
     # FlowGraphStore persists one JSON file per graph id under this dir
-    # (agent_runtime/flow_graph.py); there is no paths.py helper for it, so it
+    # (agent_runtime/board/flow_graph.py); there is no paths.py helper for it, so it
     # is resolved here off the same store root as every other class.
     return paths.store_root() / "flow_graphs"
 

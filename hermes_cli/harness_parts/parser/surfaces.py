@@ -6,7 +6,7 @@ contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
 
 from __future__ import annotations
 
-from agent_runtime.board_models import CARD_PRIORITIES
+from agent_runtime.board import CARD_PRIORITIES
 
 from .common_args import _add_stage42_global_args
 from .lazy import lazy_module

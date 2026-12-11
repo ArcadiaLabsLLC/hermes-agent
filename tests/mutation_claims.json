@@ -819,7 +819,7 @@
     },
     {
       "id": "c1-board-pull-adopts-the-peer-ledger-wholesale",
-      "path": "agent_runtime/board_store/adopt.py",
+      "path": "agent_runtime/board/adopt.py",
       "symbol": "adopt_remote_board",
       "operator": "drop-archived-ledger-union",
       "find": "        board.archived_card_ids, held = merge_archived_ledgers_by_origin(\n            board.archived_card_ids,\n            store.get(bid).archived_card_ids if existed else (),\n            realm_held.read_realm_held(held_path),\n            cap=ARCHIVED_LEDGER_CAP,\n        )",
@@ -2037,7 +2037,7 @@
     },
     {
       "id": "board-archive-card-honours-the-diagnostic-lane",
-      "path": "agent_runtime/board_store/files.py",
+      "path": "agent_runtime/board/files.py",
       "symbol": "archive_card_locked",
       "operator": "ignore-record-tombstone",
       "find": "    if record_tombstone and card.card_id not in board.archived_card_ids:\n",
@@ -3270,7 +3270,7 @@
     },
     {
       "id": "bipv-the-receipt-records-the-verb-that-wrote-it",
-      "path": "agent_runtime/board_store/card_mechanics.py",
+      "path": "agent_runtime/board/card_mechanics.py",
       "symbol": "IdempotencyReceipts.record",
       "operator": "blank-the-recorded-verb",
       "find": "                \"verb\": str(verb),",
@@ -3285,7 +3285,7 @@
     },
     {
       "id": "bipv-a-key-crossing-verbs-is-refused-not-replayed",
-      "path": "agent_runtime/board_store/card_mechanics.py",
+      "path": "agent_runtime/board/card_mechanics.py",
       "symbol": "IdempotencyReceipts.replay",
       "operator": "drop-the-recorded-verb",
       "find": "        recorded_verb = str(record.get(\"verb\") or \"\").strip()",
@@ -3600,7 +3600,7 @@
     },
     {
       "id": "sh-card-adopt-calls-every-arrival-an-edit",
-      "path": "agent_runtime/board_store/adopt.py",
+      "path": "agent_runtime/board/adopt.py",
       "symbol": "adopt_remote_card",
       "operator": "assume-the-row-was-already-here",
       "find": "        existed = card_path_active(bid, cid)",
@@ -3615,7 +3615,7 @@
     },
     {
       "id": "sh-board-adopt-calls-every-rewrite-a-create",
-      "path": "agent_runtime/board_store/adopt.py",
+      "path": "agent_runtime/board/adopt.py",
       "symbol": "adopt_remote_board",
       "operator": "assume-the-board-is-new",
       "find": "        existed = store.exists(bid)",

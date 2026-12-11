@@ -59,7 +59,7 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import BoardStore
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import RealmStore, WorkspaceStore
 from hermes_cli.harness_parts import board as board_commands
@@ -204,7 +204,7 @@ def test_the_board_row_cards_are_masked_too(fixture_store):
 
 
 def test_description_cap_is_marked(fixture_store):
-    from agent_runtime.board_store.summary import BOARD_CARD_DESC_LIMIT
+    from agent_runtime.board import BOARD_CARD_DESC_LIMIT
 
     row = board_commands._card_row(fixture_store["card"], full=True)
     assert row["description_truncated"] is True
@@ -214,7 +214,7 @@ def test_description_cap_is_marked(fixture_store):
 def test_board_full_row_accounts_its_card_bound(fixture_store, monkeypatch):
     """A board past the projection bound reports the remainder count."""
 
-    from agent_runtime.board_store import summary as board_summary
+    from agent_runtime.board import summary as board_summary
 
     monkeypatch.setattr(board_summary, "MAX_BOARD_CARDS_PROJECTED", 1)
     boards, board = fixture_store["boards"], fixture_store["board"]
@@ -543,7 +543,7 @@ def test_realm_row_delegates_to_the_snapshot_builder(fixture_store, monkeypatch)
 
 
 def test_board_and_card_rows_delegate_to_the_snapshot_builders(fixture_store, monkeypatch):
-    from agent_runtime.board_store import summary as board_summary
+    from agent_runtime.board import summary as board_summary
 
     real_board = board_summary.board_summary_row
     real_card = board_summary.board_card_row

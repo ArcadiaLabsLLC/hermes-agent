@@ -192,7 +192,7 @@ def preview_default_scope_migration() -> dict:
     the full blast radius visible.
     """
 
-    from .board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from .office_store import OfficeStore
     from .persona_assignments import PersonaInstanceStore
     from .workspace_scope import exact_scoped_instance_ids
@@ -386,7 +386,7 @@ def reconcile_default_scope_to_legacy(
     Every touched store file is copied to a timestamped backup before writes.
     """
 
-    from .board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from .office_store import OfficeStore
     from .persona_assignments import PersonaInstanceStore
     from .workspace_scope import exact_scoped_instance_ids

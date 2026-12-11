@@ -114,7 +114,7 @@ from datetime import UTC
 #: module set ``test_every_touched_module_still_imports`` walks, and as the
 #: wave's written record of which name left which module.
 REMOVED = {
-    "agent_runtime.board_order": ("needs_rebalance",),
+    "agent_runtime.board.order": ("needs_rebalance",),
     "agent_runtime.checkpoint": ("discover_classes",),
     "agent_runtime.vocabulary.event_contracts": (
         "all_decision_contracts",
@@ -130,7 +130,7 @@ REMOVED = {
         "_safe_event_task_filename",
         "_line_is_compacted_event",
     ),
-    "agent_runtime.flow_graph": ("desired_parents_by_agent",),
+    "agent_runtime.board.flow_graph": ("desired_parents_by_agent",),
     "agent_runtime.observability.incidents": (
         "classify_exception",
         "IncidentClassification",
@@ -158,7 +158,7 @@ REMOVED = {
 
 #: module -> names on the SAME module (often the same line) that must survive.
 KEPT = {
-    "agent_runtime.board_order": ("rebalance", "MAX_KEY_LENGTH"),
+    "agent_runtime.board.order": ("rebalance", "MAX_KEY_LENGTH"),
     "agent_runtime.checkpoint": ("ENTITY_CLASSES", "ENTITY_CLASS_NAMES", "build_checkpoint"),
     "agent_runtime.vocabulary.event_contracts": (
         "contract_manifest",

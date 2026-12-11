@@ -506,7 +506,7 @@ def _flow_graph_store_drift_items(
     function — so this is a naming property, no longer a reachability one.)
     """
 
-    from ..flow_graph import owner_instance_id_of
+    from agent_runtime.board import owner_instance_id_of
     from ..flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
     projection = _flow_graph_projection(flow_graph_walk_scope(workspaces))
@@ -640,8 +640,8 @@ def _board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list
     """The per-row half of :func:`_board_store_drift` — see that docstring for
     the semantics; this function IS the walk it counts."""
 
-    from .. import board_models
-    from ..board_store import BoardStore
+    from agent_runtime.board import defaults as board_models
+    from agent_runtime.board import BoardStore
     from ..board_sync import read_board_baseline
 
     workspace_ids = {ws.id for ws in workspaces}

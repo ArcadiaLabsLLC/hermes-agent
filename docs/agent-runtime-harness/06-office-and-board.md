@@ -1352,12 +1352,12 @@ console-tier method twin — `runtime.board.card.add`, `.edit`, `.move`,
 `.archive`, `.restore` and `runtime.board.resolve_conflict`
 (`agent_runtime/serve_rpc/board.py`) — over the same `BoardStore` verb its argv
 twin calls. The ack is `{"card": _card_row(card, full=True)}` built from the
-card the STORE returned (`agent_runtime/board_store/rows.py`, which the CLI
+card the STORE returned (`agent_runtime/board/rows.py`, which the CLI
 shares); a refusal is translated by `BOARD_WRITE_ERRORS` and is terminal;
 `expect_revision` and `idempotency_key` pass through unchanged; the honoured
 keys ride the manifest's `params` block (`BOARD_METHOD_PARAMS`). Card writes
 fold as `board_card` rows produced inside `board_lock`
-(`agent_runtime/board_store/patches.py`, plan
+(`agent_runtime/board/patches.py`, plan
 [`board-card-fold-2026-10-15.md`](planned/board-card-fold-2026-10-15.md)):
 create / edit / move and a move's column rebalance under the `board_card`
 entity, archive (a `remove`) and restore (a `created` upsert) under the
@@ -1376,7 +1376,7 @@ the verb reaches that board's copy or answers `unknown_card`. Named by
 `card_id` alone, it reaches the card's only board; when more than one board
 holds that id — live, archived or as a conflict sidecar — it is refused
 `card_ambiguous` (`-32602`, `data.board_ids`; CLI exit family 2) and nothing
-is written (`board_store/files.py` `boards_holding_card`). One install holds
+is written (`board/files.py` `boards_holding_card`). One install holds
 one id twice after a re-join: a card adopted from a Work row keeps the row's
 id, a leave's re-key renames only board-minted cards, and the team's board
 comes back fresh beside the local copy

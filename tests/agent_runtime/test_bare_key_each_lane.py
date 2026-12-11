@@ -16,7 +16,7 @@ from agent_runtime.vocabulary import BoardCard
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_history import persona_chat_session_messages
 from agent_runtime.progress import ChatProgressSink
-from agent_runtime.board_store.summary import board_card_row
+from agent_runtime.board import board_card_row
 from agent_runtime.stream.frames import delta_frame
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

@@ -237,7 +237,7 @@ arrives whole as one JSON document (`hermes harness flow set --graph`), is
 stored verbatim, and its owner edges are applied to instances that **already
 exist**: "Ingest never creates, starts, or deletes an instance, and it never
 touches goal membership: a chart states who steers whom, nothing else"
-(`agent_runtime/flow_graph.py:9-17`). A parsed doc carries only node id →
+(`agent_runtime/board/flow_graph.py:9-17`). A parsed doc carries only node id →
 optional bound instance, plus an ordered edge list (`FlowGraphDoc`, `:82-93`).
 There is no node type in the runtime — a grep for `node_type` across
 `agent_runtime/` returns nothing.
@@ -246,7 +246,7 @@ There is no node type in the runtime — a grep for `node_type` across
 a map is that one instance's blueprint and may only set or clear *itself* as a
 parent in each referenced child. Parents set by another lead's map are
 preserved, so two leads' maps compose into fan-in instead of clobbering each
-other (`flow_graph.py:19-31`). Non-owner edges drawn on a lead's canvas are
+other (`board/flow_graph.py:19-31`). Non-owner edges drawn on a lead's canvas are
 reported, never applied.
 
 How the launcher renders and clicks that map is launcher truth, not this doc's.
@@ -281,7 +281,7 @@ Because graph identity is the owner's id, a stored doc outlives its owner. The
 persona-instance reconciler's last phase archives owner-less canvases into
 `flow_graphs_stale/` — never deletes — strictly on owner liveness, since an
 empty canvas whose owner is live is intended, not garbage
-(`flow_graph.py:33-39`, `:446`).
+(`board/flow_graph.py:33-39`, `:446`).
 
 What the graph does *not* do: schedule, gate, or execute. It feeds the agent's
 `## Runtime Situation` block, whose declared field roster
@@ -742,7 +742,7 @@ instance family's pattern rather than beside it:
 The **Mission Board**, one per realm workspace, and **planning state only** (it is not
 upstream's `kanban.db`, which keeps its own name; naming map ruling 8): "Cards are planning
 state. They do not carry or mutate mission records"
-(`agent_runtime/board_store/__init__.py:3-7`). `Board` / `BoardColumn` / `BoardCard`
+(`agent_runtime/board/__init__.py:3-7`). `Board` / `BoardColumn` / `BoardCard`
 are at `models.py:135` / `:92` / `:108`. `BoardStore` is the single write
 chokepoint and emits a typed event on every mutation.
 
@@ -770,7 +770,7 @@ cannot be a field one side may overwrite.
 
 Three properties make it converge across machines without a merge engine: the
 default board id is deterministic (`board_default_<workspace_id>`,
-`board_models.py:39`) with default columns on fixed ids and behaviour keyed on
+`board/defaults.py:39`) with default columns on fixed ids and behaviour keyed on
 `kind`, never `title` (`models.py:92-105`); archive-never-delete, with an
 `archived_card_ids` ledger blocking a pulled remote copy from resurrecting a
 locally archived card — a ledger the pull UNIONS rather than overwrites, so a
@@ -1071,7 +1071,7 @@ and the final acceptance are in
   (`persona_assignments._durable_chat_root`). The ordering is structural — the pointer
   cannot be bound without the durability call having returned.
 - **Graph ingest never creates, starts, or deletes an instance**
-  (`flow_graph.py:9-17`). A map states who steers whom, and only its own owner's
+  (`board/flow_graph.py:9-17`). A map states who steers whom, and only its own owner's
   edges, so two leads' maps compose into fan-in instead of fighting.
 - **Only an instance can be a steering parent** (`models.py:18`). A principal is
   provenance, not a parent.

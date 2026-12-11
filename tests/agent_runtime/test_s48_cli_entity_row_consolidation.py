@@ -271,7 +271,7 @@ def test_the_new_snapshot_seams_are_extractions_not_a_second_lane():
     stage retired, one level up."""
 
     from agent_runtime import snapshot
-    from agent_runtime.board_store import summary as board_summary
+    from agent_runtime.board import summary as board_summary
 
     boards = _code_without_prose(inspect.getsource(board_summary.boards_summary))
     offices = _code_without_prose(inspect.getsource(snapshot._offices_summary))
@@ -284,7 +284,7 @@ def test_the_new_snapshot_seams_are_extractions_not_a_second_lane():
 
 def test_the_projection_bounds_live_in_exactly_one_place():
     from agent_runtime import snapshot
-    from agent_runtime.board_store import summary as board_summary
+    from agent_runtime.board import summary as board_summary
 
     board_row = _code_without_prose(inspect.getsource(board_summary.board_summary_row))
     office_row = _code_without_prose(inspect.getsource(snapshot.office_summary_row))

@@ -9,8 +9,8 @@ import json
 
 import pytest
 
-from agent_runtime import board_models
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import defaults as board_models
+from agent_runtime.board import BoardStore
 from agent_runtime.chat_tools.chat_lane_bundle import _CHAT_CAPABILITY_TOOLSETS
 from agent_runtime.runtime_hud import render_situational_hud_block
 from agent_runtime.runtime_hud.ambient import _board_digest_for_workspace

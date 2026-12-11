@@ -12,7 +12,7 @@ Creates, copies, places and retires your agents, and keeps who each agent is: it
 - **characters** (Agent looks): Draws and keeps each agent's character, portrait and pet sprites.
 - **subagents** (Agents an agent starts): Tracks the child agents a running agent starts, and the skills lent to them.
 
-Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 20 / 10,285; good 107 / 20,610; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 20 / 10,279; good 107 / 20,610; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -185,7 +185,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/persona_assignments/vocabulary.py` | identity | 49 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | chats |  |
 | `agent_runtime/persona_instance_adoption.py` | identity | 559 | dead | delete-dead: legacy → nothing: the old data or layout stops working and is redone (no legacy rule) | One-way converters that carry old data or old layouts (process-head chats, machine-local paths, Projects, class-keyed offices, retired profile conversations and groups, per-home character stores) into the new shape, which the owner's rule says should simply stop working and be redone. | harness-cli, realms |  |
 | `agent_runtime/persona_instance_changes.py` | identity | 85 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | chat-turn, chats, other |  |
-| `agent_runtime/persona_instance_identity.py` | identity | 1006 | needs rewrite | rewrite | God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, archiving and event emission in single bodies. | chats, harness-cli, install-roots, snapshot |  |
+| `agent_runtime/persona_instance_identity.py` | identity | 1000 | needs rewrite | rewrite | God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, archiving and event emission in single bodies. | chats, harness-cli, install-roots, snapshot |  |
 | `agent_runtime/persona_instance_push.py` | identity | 66 | needs rewrite | rewrite | A module-level _ANNOUNCED dict holds the last pushed state of every agent in the process, so a per-agent fact is a process global. | serve |  |
 | `agent_runtime/persona_lifecycle.py` | identity | 57 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | chat-turn, discussions, harness-cli, snapshot |  |
 | `agent_runtime/persona_profile_binding.py` | profiles | 888 | needs rewrite | rewrite | God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, archiving and event emission in single bodies. | console, harness-cli |  |

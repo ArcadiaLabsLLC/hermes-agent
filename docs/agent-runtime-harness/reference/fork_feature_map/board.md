@@ -9,7 +9,7 @@ The Mission Board's cards, their order and the board tool agents use, and the ag
 - **cards** (The Mission Board): The board's cards, their order and the board tool agents use.
 - **flow** (Flow charts): The agent flow charts you draw, read back whole.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 304; good 12 / 2,837; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 304; good 12 / 2,862; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.board.card.add`: no Eternia caller
@@ -30,29 +30,29 @@ Extraction: in progress (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHA
 
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (42), snapshot (10, up), store (10), install-roots (6), realms (6), agents (3).
+- Uses (links): vocabulary (43), snapshot (10, up), store (10), install-roots (6), realms (6), agents (3).
 - Used by (links): realms (24), harness-cli (12), serve (10), agents (6), snapshot (6), workspaces (3), chat-turn (2), console (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **snapshot** (L3, 10): `agent_runtime/board_store/patches.py` 55, 83, 119, 149, 175
+- to **snapshot** (L3, 10): `agent_runtime/board/patches.py` 55, 83, 119, 149, 175
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/board_models.py` | cards | 114 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | console, harness-cli, realms, serve, snapshot, workspaces |  |
-| `agent_runtime/board_order.py` | cards | 98 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board_store/__init__.py` | cards | 92 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | chat-turn, console, harness-cli, realms, serve, snapshot, workspaces |  |
-| `agent_runtime/board_store/adopt.py` | cards | 246 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board_store/card_mechanics.py` | cards | 249 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board_store/files.py` | cards | 186 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board_store/models.py` | cards | 121 | needs rewrite | rewrite | ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and resident_core/fold.py, so one fact is kept in three places. |  |  |
-| `agent_runtime/board_store/patches.py` | cards | 183 | needs rewrite | rewrite | Domain store code imports the upward state_patches layer to emit wire patches from inside the store, a grandfathered layer violation. |  |  |
-| `agent_runtime/board_store/rows.py` | cards | 131 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | harness-cli, serve |  |
-| `agent_runtime/board_store/store.py` | cards | 534 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board_store/summary.py` | cards | 308 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | serve, snapshot |  |
-| `agent_runtime/flow_graph.py` | flow | 600 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, harness-cli, realms, serve |  |
-| `agent_runtime/flow_graph_reads.py` | flow | 91 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, serve |  |
+| `agent_runtime/board/__init__.py` | cards | 157 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, chat-turn, console, harness-cli, realms, serve, snapshot, workspaces |  |
+| `agent_runtime/board/adopt.py` | cards | 239 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/card_mechanics.py` | cards | 249 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/defaults.py` | cards | 114 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | console, harness-cli, realms, workspaces |  |
+| `agent_runtime/board/files.py` | cards | 186 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/flow_graph.py` | flow | 600 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/flow_graph_reads.py` | flow | 84 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/models.py` | cards | 121 | needs rewrite | rewrite | ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and resident_core/fold.py, so one fact is kept in three places. |  |  |
+| `agent_runtime/board/order.py` | cards | 98 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/patches.py` | cards | 183 | needs rewrite | rewrite | Domain store code imports the upward state_patches layer to emit wire patches from inside the store, a grandfathered layer violation. |  |  |
+| `agent_runtime/board/rows.py` | cards | 131 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/store.py` | cards | 508 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/summary.py` | cards | 308 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `tools/board_tool.py` | cards | 188 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | mcp |  |

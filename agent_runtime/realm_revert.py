@@ -601,7 +601,7 @@ def revert_realm_sync(
     outside the store is the checked-out subtree already on disk.
     """
 
-    from .board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from .office_store import OfficeStore
 
     requested = [spec for spec in (item_specs or []) if str(spec).strip()]

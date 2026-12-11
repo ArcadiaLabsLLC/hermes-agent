@@ -603,7 +603,7 @@ def test_unrelated_runtime_activity_no_longer_resyncs_this_lane(live_hub):
     pass against a sink that dropped everything.
     """
 
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
 
     _seed_office()
     hub = live_hub(fold_entities=OFFICE_FOLD_ENTITIES)

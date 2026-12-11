@@ -476,7 +476,7 @@ def _runtime_board_list(rid: Any, params: dict, context: RpcContext | None = Non
         return _bad_param(rid, "workspace_id")
 
     def read() -> dict:
-        from agent_runtime.board_store.summary import read_board_list
+        from agent_runtime.board import read_board_list
 
         listing = read_board_list(workspace_id=workspace_id)
         return {"boards": listing.boards, "boards_unreadable": listing.unreadable}
@@ -497,7 +497,7 @@ def _runtime_board_get(rid: Any, params: dict, context: RpcContext | None = None
         return _bad_param(rid, "board_id")
 
     def read() -> dict | None:
-        from agent_runtime.board_store.summary import read_board
+        from agent_runtime.board import read_board
 
         return read_board(board_id)
 

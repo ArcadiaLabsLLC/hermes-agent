@@ -506,7 +506,7 @@ def test_workspace_delete_refuses_when_a_board_cannot_be_attributed(
     exactly as found.
     """
 
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspace_manage import remove_workspace
 
@@ -539,7 +539,7 @@ def test_workspace_delete_refuses_when_a_board_cannot_be_attributed(
 def test_workspace_delete_still_cascades_on_a_clean_store(isolate_agent_runtime_root):
     """The fence is not a disabled verb: a readable store still cascades."""
 
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspace_manage import remove_workspace
 

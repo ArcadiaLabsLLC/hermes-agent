@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _ours() -> list[Path]:
     runtime = ROOT / "agent_runtime"
-    return sorted({*runtime.glob("board_*.py"), *(runtime / "board_store").rglob("*.py"),
+    return sorted({*runtime.glob("board_*.py"), *(runtime / "board").rglob("*.py"),
                    runtime / "workspace_template.py"})
 
 

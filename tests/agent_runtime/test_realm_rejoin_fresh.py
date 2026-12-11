@@ -12,8 +12,8 @@ import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import realm_membership, serve_rpc, turn_activity
-from agent_runtime.board_models import default_board_id
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import default_board_id
+from agent_runtime.board import BoardStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_instance_sync.sidecars import instance_conflict_path
 from agent_runtime.realm_rekey import OWED_HANDLERS, RekeyState, read_rekey_journal, rekeyed_from

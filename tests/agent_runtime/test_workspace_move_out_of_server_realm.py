@@ -12,9 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import board_models, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import BoardStore
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore

@@ -175,7 +175,7 @@ def _board_id_param(params: dict) -> str | None:
 
 
 def _priority_param(params: dict) -> str | None:
-    from agent_runtime.board_models import CARD_PRIORITIES
+    from agent_runtime.board import CARD_PRIORITIES
 
     value = _str_param(params, "priority")
     if value is not None and value.strip().lower() not in CARD_PRIORITIES:
@@ -236,8 +236,8 @@ def _card_write(
     refused request writes nothing.
     """
 
-    from agent_runtime.board_store import BoardStore
-    from agent_runtime.board_store.rows import _card_row
+    from agent_runtime.board import BoardStore
+    from agent_runtime.board import _card_row
 
     honoured = BOARD_METHOD_PARAMS[op]
     named = {
@@ -351,7 +351,7 @@ def _runtime_board_card_restore(rid: Any, params: dict, context: RpcContext | No
 
 
 def _resolve_answer(card: Any, params: dict) -> dict:
-    from agent_runtime.board_store.rows import _card_row
+    from agent_runtime.board import _card_row
 
     take = _take_param(params)
     if card is None:

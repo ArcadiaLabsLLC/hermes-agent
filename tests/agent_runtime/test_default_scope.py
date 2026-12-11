@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import BoardStore
 from agent_runtime.default_scope import (
     DEFAULT_REALM_ID,
     DEFAULT_WORKSPACE_ID,

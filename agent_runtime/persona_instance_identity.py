@@ -37,13 +37,7 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
-from .flow_graph import (
-    GRAPH_HELD_REASON_OWNER_ALIASED,
-    FlowGraphStore,
-    bound_agent_ids_of_stored,
-    classify_graph_owner_liveness,
-    reconcile_departed_agents,
-)
+from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, FlowGraphStore, bound_agent_ids_of_stored, classify_graph_owner_liveness, reconcile_departed_agents
 from agent_runtime.vocabulary import Event, PersonaInstance
 from .persona_lifecycle import is_runtime_persona
 from .persona_assignments import (
