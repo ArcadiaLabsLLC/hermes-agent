@@ -36,7 +36,7 @@ _REFUSAL_KEYS = ("missing", "engine", "model_type", "voice_family", "presets")
 class Slot:
     kind: str
     holder: str
-    state: str = "unloaded"  # unloaded | loading | loaded
+    state: str = "unloaded"  # unloaded | loading | loaded | unloading
     path: Path | None = None
     model: Any = None
     reserved: int = 0
@@ -132,7 +132,7 @@ class SpeechModels:
 
     def _slot_view(self, slot: Slot, params: dict) -> dict:
         engine = slot.engine or (stt_engines.WHISPER if slot.kind == "stt" else "onnxruntime")
-        if slot.state in ("loaded", "loading"):
+        if slot.state in ("loaded", "loading", "unloading"):
             view = {"state": slot.state, "reason": None, "model_path": str(slot.path)}
             if slot.kind == "tts":
                 view.update(preset=slot.preset, presets=list(slot.presets))
@@ -173,9 +173,13 @@ class SpeechModels:
         with self.lock:
             if slot.state == "loading":
                 return {"state": "loading", "reason": "load_in_progress"}
+            if slot.state == "unloading":
+                return {"state": "refused", "reason": "unload_in_progress"}
             already_loaded = slot.state == "loaded"
             if already_loaded and slot.path == path and preset in (None, slot.preset):
                 return {"state": "loaded", "reason": None}
+            if already_loaded and self._busy(slot.kind):
+                return {"state": "refused", "reason": "model_in_use"}
             view = self._inspect(slot, path, note, preset)
             if view["state"] != "available":
                 return {"state": "unavailable", "reason": view["reason"],
@@ -229,16 +233,28 @@ class SpeechModels:
     def _evict(self, slot: Slot) -> None:
         """The admission authority's evictor: unload an IDLE model, refuse a busy one."""
         with self.lock:
-            if self._busy(slot.kind):
+            if slot.state == "unloading" or self._busy(slot.kind):
                 raise RuntimeError(f"speech {slot.kind} model is in use")
             if slot.state == "loaded":
                 self._drop(slot, "evicted")
 
-    def unload(self, slot: Slot) -> None:
-        """Unload one model and clear its error (caller holds the lock)."""
-        if slot.state == "loaded":
-            self._drop(slot, "unloaded")
-        slot.error = None
+    def begin_unload(self, which: str) -> tuple[Slot, ...]:
+        """Stop new work on the selected slots before waiting for the workers."""
+        slots = self.slots(which)
+        for slot in slots:
+            if slot.state in ("loading", "unloading"):
+                action = "load" if slot.state == "loading" else "unload"
+                raise SpeechRefused(f"{action}_in_progress", "conflict", model=slot.kind)
+        loaded = tuple(slot for slot in slots if slot.state == "loaded")
+        for slot in slots:
+            slot.error = None
+        for slot in loaded:
+            slot.state = "unloading"
+        return loaded
+
+    def finish_unload(self, slot: Slot) -> None:
+        """Release the reservation after the corresponding worker has drained."""
+        self._drop(slot, "unloaded")
 
     def close(self) -> None:
         """Drop every loaded model (caller holds the lock)."""

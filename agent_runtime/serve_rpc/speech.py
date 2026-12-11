@@ -44,6 +44,7 @@ __all__ = [
     "_runtime_speech_recognize_push",
     "_runtime_speech_status",
     "_runtime_speech_synthesize",
+    "_runtime_speech_synthesize_cancel",
     "_runtime_speech_unload",
 ]
 
@@ -132,7 +133,10 @@ def _runtime_speech_load(rid: Any, params: dict, context: RpcContext | None = No
 @method("runtime.speech.unload", tier=TIER_CONSOLE)
 def _runtime_speech_unload(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Unload and release the reservation. Params: ``which`` (``stt`` | ``tts`` | ``both``)."""
-    return _speech_answer(rid, "runtime.speech.unload", lambda: _service(context).unload(_params(params)))
+    context = context or RpcContext()
+    return defer_or_inline(rid, "runtime.speech.unload", context,
+                           lambda: _speech_answer(rid, "runtime.speech.unload",
+                                                  lambda: _service(context).unload(_params(params))))
 
 
 @method("runtime.speech.recognize.begin", tier=TIER_CONSOLE)
@@ -169,10 +173,19 @@ def _runtime_speech_recognize_cancel(rid: Any, params: dict, context: RpcContext
 
 @method("runtime.speech.synthesize", tier=TIER_CONSOLE)
 def _runtime_speech_synthesize(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Text in; audio out as ``runtime.speech.synthesize.chunk`` events, then this reply. Params: ``text``."""
+    """Text in; attributed chunks and a final receipt. Params: ``text``, optional ``synth_id``."""
     context = context or RpcContext()
     if context.emit is None:
         return err(rid, ERR_INVALID_PARAMS, "runtime.speech.synthesize refused: push_channel_required",
                    {"reason": "push_channel_required"})
     return _deferred(rid, "runtime.speech.synthesize", context,
-                     lambda: _service(context).synthesize(_params(params), emit=context.push))
+                     lambda: _service(context).synthesize(
+                         _params(params), connection_key=context.connection_key, emit=context.push))
+
+
+@method("runtime.speech.synthesize.cancel", tier=TIER_CONSOLE)
+def _runtime_speech_synthesize_cancel(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Stop this connection's synthesis. Params: ``synth_id``."""
+    context = context or RpcContext()
+    return _speech_answer(rid, "runtime.speech.synthesize.cancel", lambda: _service(context).cancel_synthesis(
+        _params(params), connection_key=context.connection_key))

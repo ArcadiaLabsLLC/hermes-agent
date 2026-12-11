@@ -5939,6 +5939,14 @@
           "required": false,
           "type": null
         },
+        "--prepare-spoken-reply": {
+          "action": "store_true",
+          "canonical": "--prepare-spoken-reply",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
         "--provider": {
           "action": "store",
           "canonical": "--provider",
