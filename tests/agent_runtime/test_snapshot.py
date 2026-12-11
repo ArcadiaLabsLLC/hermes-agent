@@ -10,7 +10,7 @@ from agent_runtime.snapshot import (
     SNAPSHOT_CONTRACT_VERSION,
     build_snapshot,
 )
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 
 
 def _task() -> Task:

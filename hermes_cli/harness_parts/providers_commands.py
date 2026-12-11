@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.providers import build_provider_visibility
 
 __layer__ = "lanes"

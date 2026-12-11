@@ -16,7 +16,7 @@ from utils import atomic_json_write
 
 from .. import board_order
 from agent_runtime.install_roots import paths
-from ..errors import (
+from agent_runtime.vocabulary import (
     CardsUnreadable,
     IdempotencyKeyVerbMismatch,
     IdempotentReplayUnresolved,

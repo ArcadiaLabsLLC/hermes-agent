@@ -97,7 +97,7 @@ def test_leave_then_rejoin_the_local_copy_keeps_your_changes_and_the_servers_rea
     projection = clone / "realms" / realm.id / "store" / "persona_instances.yaml"
     text = projection.read_text(encoding="utf-8")
     assert LEAD in text and HELPER in text
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     document = yaml_io.load(text)
     rows = document["instances"] if "instances" in document else document

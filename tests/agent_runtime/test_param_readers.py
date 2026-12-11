@@ -1,6 +1,6 @@
 """D1.08 S1 — one refusing params reader, three lanes, three envelopes.
 
-``agent_runtime.param_readers`` owns the validation; each lane injects the
+``agent_runtime.vocabulary.param_readers`` owns the validation; each lane injects the
 exception it has always raised, so its error envelope does not move. The lane
 halves below pin that: realm's ``_Refused("invalid_request")`` (-32602 through
 ``handle_request``), chat-turn's ``ChatTurnInvalid("<key>_invalid")`` and the
@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
-from agent_runtime.param_readers import read_flag, read_strings, read_text
+from agent_runtime.vocabulary import read_flag, read_strings, read_text
 from agent_runtime.serve_rpc import console_operations, realm
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
 

@@ -17,7 +17,7 @@ Autouse conftest fixtures isolate the runtime root.
 
 from __future__ import annotations
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
 from agent_runtime.events import EventLog
@@ -49,7 +49,7 @@ from agent_runtime.realm_sync import (
     _persona_instance_store_drift_items,
     store_drift_items,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"

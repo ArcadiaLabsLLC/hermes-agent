@@ -32,7 +32,7 @@ from agent_runtime.profile_avatar import (
     AVATAR_EXTENSIONS, AVATAR_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused,
     read_profile_avatar, replace_profile_avatar,
 )
-from agent_runtime.param_readers import read_text
+from agent_runtime.vocabulary import read_text
 from agent_runtime.serve_rpc.params import ParamRefused
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, err, ok
 from agent_runtime.serve_rpc.reasons import RpcRefusal
@@ -55,7 +55,7 @@ REASON_UNAVAILABLE = "unavailable"
 
 
 def _param_refused(key: str, sentence: str) -> ParamRefused:
-    """The :data:`agent_runtime.param_readers.Refuse` this lane hands ``read_text``."""
+    """The :data:`agent_runtime.vocabulary.param_readers.Refuse` this lane hands ``read_text``."""
 
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
 

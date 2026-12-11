@@ -166,7 +166,7 @@ def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_sh
 def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_root):
     from agent_runtime import seat_follow
     from agent_runtime.agent_duplicate import duplicate_agent
-    from agent_runtime.errors import WorkspaceUnresolved
+    from agent_runtime.vocabulary import WorkspaceUnresolved
 
     def refused(office, actor, instance):
         raise WorkspaceUnresolved("held", safe_details={"workspace_id": actor.workspace_id})

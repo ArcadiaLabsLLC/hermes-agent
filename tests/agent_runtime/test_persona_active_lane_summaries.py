@@ -22,7 +22,7 @@ from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     active_persona_instance_agent_summaries,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 ACTIVE_LANE = (
     WorkerSessionState.ASSIGNED,

@@ -50,7 +50,7 @@ from agent_runtime.state_patches import (
     delta_patches_enabled,
     emit_state_patch,
 )
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import AgentStore
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 

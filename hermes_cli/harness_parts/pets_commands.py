@@ -9,8 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime.cli_format import emit_json
-from agent_runtime.operation_result import emit_operation_result
+from agent_runtime.vocabulary import emit_json
+from agent_runtime.vocabulary import emit_operation_result
 
 __layer__ = "lanes"
 __all__ = [

@@ -7,10 +7,7 @@ from agent_runtime.chat_tools.tool_visibility import (
     resolve_tool_visibility,
     turn_tool_context_for_persona,
 )
-from agent_runtime.permission_modes import (
-    PERMISSION_MODE_PROFILE_DEFAULT,
-    PERMISSION_MODE_UNBOUNDED,
-)
+from agent_runtime.vocabulary import PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_UNBOUNDED
 from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore, permission_options_for_chat
 from agent_runtime.tool_turn_history import persist_tool_turn_actual

@@ -12,7 +12,7 @@ import json
 import sys
 
 from agent_runtime.install_roots import paths
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.decision_contract_registry import (
     contract_manifest,

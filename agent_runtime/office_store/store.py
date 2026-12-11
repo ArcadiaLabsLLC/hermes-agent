@@ -42,7 +42,7 @@ from typing import Any
 
 from agent_runtime import realm_held
 from agent_runtime.install_roots import paths
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from agent_runtime.events import EventLog
 from agent_runtime.models import OfficeActor, OfficeSurface
 from agent_runtime.office_store import (

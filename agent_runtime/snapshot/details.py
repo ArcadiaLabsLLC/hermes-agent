@@ -116,7 +116,7 @@ def _prompt_observability_section(*, roster, only_instance_id=None, catalog_sink
 
     from agent_runtime.persona_lifecycle import is_runtime_persona
     from agent_runtime.prompt_observability import snapshot_prompt_observability
-    from agent_runtime.resolution import runtime_resolution_scope
+    from agent_runtime.vocabulary import runtime_resolution_scope
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]

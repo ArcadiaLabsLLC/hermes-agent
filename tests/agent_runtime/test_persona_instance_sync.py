@@ -19,7 +19,7 @@ import dataclasses
 from datetime import datetime, timezone, UTC
 
 import pytest
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_instance_sync import (
@@ -43,7 +43,7 @@ from agent_runtime.persona_instance_sync import (
     refuse_persona_instance,
     valid_persona_instance_id,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 
 def _placement_instance(**overrides) -> PersonaInstance:

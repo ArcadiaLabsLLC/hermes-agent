@@ -88,7 +88,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from agent_runtime.permission_modes import normalize_permission_mode, permission_mode_is_unbounded
+from agent_runtime.vocabulary import normalize_permission_mode, permission_mode_is_unbounded
 
 __layer__ = "policy"
 

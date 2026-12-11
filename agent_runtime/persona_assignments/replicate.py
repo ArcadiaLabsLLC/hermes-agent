@@ -33,7 +33,7 @@ from agent_runtime.state_patches.persona_instance import (
     emit_persona_instance_patch,
     emit_persona_instance_remove,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 if TYPE_CHECKING:
     from agent_runtime.persona_assignments.store import PersonaInstanceStore

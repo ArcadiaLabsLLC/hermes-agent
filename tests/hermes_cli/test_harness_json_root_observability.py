@@ -34,8 +34,8 @@ _REPO_ROOT = _HARNESS_PY.parent.parent
 # the two packages below. ``_print_stage42`` and ``emit_operation_result`` emit
 # because their bodies reach ``emit_json``, not because a name list says so.
 _EMIT_ROOTS = {
-    ("agent_runtime.cli_format", "emit_json"),
-    ("agent_runtime.cli_format", "emit_json_line"),
+    ("agent_runtime.vocabulary.cli_format", "emit_json"),
+    ("agent_runtime.vocabulary.cli_format", "emit_json_line"),
 }
 _GRAPH_PACKAGES = ("hermes_cli", "agent_runtime")
 # The one attach chokepoint (agent_runtime/install_roots/root_observability.py).
@@ -223,7 +223,7 @@ def _handlers() -> dict[str, dict]:
     """Map handler name → {emits, attaches, chat_scope} for every ``_cmd_*``.
 
     ``emits`` is a REACHABILITY answer (D3.17): the handler's body reaches
-    ``agent_runtime.cli_format.emit_json`` / ``emit_json_line`` through the
+    ``agent_runtime.vocabulary.cli_format.emit_json`` / ``emit_json_line`` through the
     calls the AST and each file's imports resolve, to a fixpoint over
     ``hermes_cli`` and ``agent_runtime`` (``tests/_downstream/call_graph.py``).
     A seam of any name — ``_print_stage42``, ``emit_operation_result``,

@@ -14,7 +14,7 @@ from utils import atomic_json_write
 
 from .. import realm_held
 from agent_runtime.install_roots import paths
-from ..errors import CardAmbiguous, NotFound
+from agent_runtime.vocabulary import CardAmbiguous, NotFound
 from ..models import Board, BoardCard
 from ..serde import from_jsonable, read_json, to_jsonable
 from ..store_conflicts import guard_no_conflict

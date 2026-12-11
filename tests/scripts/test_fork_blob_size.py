@@ -149,7 +149,7 @@ def test_upstreams_guard_and_its_allowlist_name_no_fork_wheel():
 def test_the_forks_ci_runs_the_fork_guard_on_the_judged_commits():
     """KILLING MUTATION: drop the ``blob-size`` job from fork-gates.yml (or point it at upstream's script)
     -> red. Recorded red 2026-11-22, w1118a-blob."""
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     workflow = yaml_io.load((REPO / ".github" / "workflows" / "fork-gates.yml").read_text(encoding="utf-8"))
     runs = [step.get("run", "") for step in workflow["jobs"]["blob-size"]["steps"]]

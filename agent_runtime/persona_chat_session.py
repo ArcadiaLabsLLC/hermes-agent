@@ -10,7 +10,7 @@ import hashlib
 import json
 import logging
 import re
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     canonical_persona_instance_id,

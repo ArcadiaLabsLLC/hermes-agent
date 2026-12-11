@@ -27,7 +27,7 @@ from typing import Any, Callable
 
 from hermes_time import now
 
-from .errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from .events import EventLog
 from .models import Event, Realm
 from .realm_sync.models import MembershipDecision, RealmMembershipProvider, RealmSyncError

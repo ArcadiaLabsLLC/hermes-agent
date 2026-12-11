@@ -6,7 +6,7 @@ Separate because these act on a turn after the fact, never start one.
 from __future__ import annotations
 
 import time
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.config import mission_chat_clarify_token_binding
 from agent_runtime.persona_assignments import (
     safe_assignment_text,

@@ -796,7 +796,7 @@ def test_an_unreadable_archive_surfaces_the_shared_typed_reason_not_a_crash():
     """
 
     from agent_runtime import office_store as office_store_module
-    from agent_runtime.errors import ArchiveUnreadable
+    from agent_runtime.vocabulary import ArchiveUnreadable
 
     _seed()
     _seed_conflict()
@@ -1044,7 +1044,7 @@ def test_an_unreadable_actor_directory_names_the_actor_file_not_the_archive(monk
     sent to the actor file that failed, not to the archive copy."""
 
     from agent_runtime import office_store as office_store_module
-    from agent_runtime.errors import ActorsUnreadable
+    from agent_runtime.vocabulary import ActorsUnreadable
 
     _seed()
     _seed_conflict()

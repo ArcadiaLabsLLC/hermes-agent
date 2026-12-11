@@ -34,7 +34,7 @@ call. **CARRY**: cannot be adopted; the reason and the retiring event are named.
 | 11 | `hermes_cli/local_runtime/bootstrap.py:311` `ensure_local_runtime` binary pick (`engine.binary` → `LlamaServerSupervisor`) | `engine.py:79` serves `config["executable_path"]` | bring-your-own `llama-server` | 0 | PR-F |
 | 12 | `bootstrap.py:44` `models_dir` / `:123` `staged_models` | `engine.py:254` `scan` over `config["model_roots"]` | extra read-only model roots | 0 | PR-F |
 | 13 | `tools/environments/base_output.py:397` `_drain_fd_select`, `:425` `_drain_fd_windows` | `agent_runtime/subprocess_pumps.py` `_pump_fd` (226-line module; deleted 2026-12-10, nothing reached it) | poll-before-read pump for BOTH pipes, one line per sink append, explicit release | 0 | PR-G |
-| 14 | `hermes_yaml.py:28` `safe_load` (YAML 1.1: bare `y`/`n` → bool, `1e3` → float) | `agent_runtime/yaml_io.py` `load` (111-line module; `dump`/`YAMLError` ARE upstream's) | reads pyyaml-written artifacts whose flow-graph `y:` keys are unquoted | 0 | CARRY |
+| 14 | `hermes_yaml.py:28` `safe_load` (YAML 1.1: bare `y`/`n` → bool, `1e3` → float) | `agent_runtime/vocabulary/yaml_io.py` `load` (111-line module; `dump`/`YAMLError` ARE upstream's) | reads pyyaml-written artifacts whose flow-graph `y:` keys are unquoted | 0 | CARRY |
 
 ## 2. Evidence per verb
 

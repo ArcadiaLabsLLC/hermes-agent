@@ -6,7 +6,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.store import AgentStore, WorkspaceStore
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli import profiles
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

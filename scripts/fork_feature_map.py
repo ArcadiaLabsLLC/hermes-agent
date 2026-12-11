@@ -49,7 +49,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 from scripts import god_file_domain_layers as domain
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
 from scripts.fork_feature_deps import Deps, cut_cycles, render_dependencies, render_feature_deps, render_order, strong_components, waves_of

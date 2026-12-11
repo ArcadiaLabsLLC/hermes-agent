@@ -122,7 +122,7 @@ def test_members_serialize_as_their_bare_string(value):
     encoders the chat lane uses (``emit_json`` for the CLI envelope, raw
     ``json.dumps`` for the streamed ``chat.final`` frame)."""
 
-    from agent_runtime.cli_format import emit_json
+    from agent_runtime.vocabulary import emit_json
 
     member = next(
         item

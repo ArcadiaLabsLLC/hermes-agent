@@ -8,7 +8,7 @@ anything is written. The plan and the rules: ``agent_runtime.bundled_agents.sort
 from __future__ import annotations
 
 from agent_runtime.bundled_agents.sort_existing import apply_sort, plan_sort
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.seat_follow import follow_seat, stray_seats
 

@@ -1,4 +1,4 @@
-"""No fork-owned module imports ``yaml`` (pyyaml) — YAML goes through ``agent_runtime.yaml_io``.
+"""No fork-owned module imports ``yaml`` (pyyaml) — YAML goes through ``agent_runtime.vocabulary.yaml_io``.
 
 Upstream's core dependencies carry only ``ruamel.yaml`` on Python 3.14, so the
 pm-committed environment ``hermes update`` builds has no ``pyyaml``, and a fork

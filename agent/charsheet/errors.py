@@ -1,7 +1,7 @@
 """The typed refusals the charsheet lane raises — the two a caller can act on.
 
 Pure stdlib, and deliberately **not** subclasses of
-:class:`agent_runtime.errors.AgentRuntimeError`. This package is fork-owned but
+:class:`agent_runtime.vocabulary.errors.AgentRuntimeError`. This package is fork-owned but
 lives inside the upstream ``agent`` namespace so it ships with the plain hermes
 wheel, and ``agent_runtime`` does not: it is absent from
 ``[tool.setuptools.packages.find].include`` in ``pyproject.toml``, which is the
@@ -11,7 +11,7 @@ class that could not be imported by an installed wheel is not a refusal, it is
 an ``ImportError`` at the worst possible moment.
 
 What IS borrowed is the *convention*: a class-level :attr:`code`, spelled the
-same way ``agent_runtime/errors.py`` spells one, and a ``safe_details`` dict for
+same way ``agent_runtime/vocabulary/errors.py`` spells one, and a ``safe_details`` dict for
 the facts a consumer may render. So the refusal reads identically on either
 side of the boundary without the import crossing it.
 

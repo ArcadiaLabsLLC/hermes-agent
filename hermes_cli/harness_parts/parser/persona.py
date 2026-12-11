@@ -6,7 +6,7 @@ contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
 
 from __future__ import annotations
 
-from agent_runtime.permission_modes import PERMISSION_MODES
+from agent_runtime.vocabulary import PERMISSION_MODES
 
 from hermes_cli.harness_parts.chat_turn_argv import add_mission_chat_message_args, add_mission_chat_steer_args
 

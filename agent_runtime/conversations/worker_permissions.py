@@ -102,7 +102,7 @@ def turn_permission(session: dict) -> TurnPermission:
     """This turn's mode. A turn the serve did not admit (no execution id) or whose mode
     never arrived is ``read_only`` and logged — read-only unless allowed."""
 
-    from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
 
     execution = (session or {}).get("native_execution") or {}
     execution_id = str(execution.get("id") or "").strip()

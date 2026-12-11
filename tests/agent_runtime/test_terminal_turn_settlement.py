@@ -35,7 +35,7 @@ from agent_runtime.persona_chat_history import (
 from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.persona_chat_history.markers import _terminal_turn_marker_rows
 from agent_runtime.persona_chat_history.vocabulary import TERMINAL_TURN_MARKERS
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.transcript_order import TURN_SEQ_TERMINAL
 
 

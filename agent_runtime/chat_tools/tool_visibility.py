@@ -17,7 +17,7 @@ from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
 from agent_runtime.mcp_lane import current_entry_point_lane, mcp_lane_requirement_failures
 from agent_runtime.mission_chat_workdir import MissionChatWorkdir
 from agent_runtime.models import AgentPersona
-from agent_runtime.permission_modes import permission_mode_is_unbounded
+from agent_runtime.vocabulary import permission_mode_is_unbounded
 from agent_runtime.personas import (
     PERSONA_BLOCKED_TOOLS,
     REGISTRY_HYGIENE_BLOCKED_TOOLS,
@@ -60,7 +60,7 @@ def _default_permission_mode_for_options() -> str:
 
         return default_permission_mode()
     except Exception:  # pragma: no cover - defensive; never fail a preview
-        from agent_runtime.permission_modes import FALLBACK_DEFAULT_PERMISSION_MODE
+        from agent_runtime.vocabulary import FALLBACK_DEFAULT_PERMISSION_MODE
 
         return FALLBACK_DEFAULT_PERMISSION_MODE
 

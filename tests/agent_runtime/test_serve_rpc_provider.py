@@ -602,7 +602,7 @@ def test_configure_writes_auth_mode_and_selects_the_provider_on_the_bound_home(m
         "entra_id", False, "https://x.services.ai.azure.com/models")
     text = (home / "config.yaml").read_text(encoding="utf-8")
     assert "# keep me" in text
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
     model = yaml_io.load(text)["model"]
     assert model == {"default": "gpt-5.5", "provider": "azure-foundry", "auth_mode": "entra_id",
                      "base_url": "https://x.services.ai.azure.com/models"}

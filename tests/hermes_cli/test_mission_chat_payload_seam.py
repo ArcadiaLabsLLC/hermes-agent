@@ -19,7 +19,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from hermes_cli.harness_parts.persona import chat_admission, chat_delete, chat_events
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 

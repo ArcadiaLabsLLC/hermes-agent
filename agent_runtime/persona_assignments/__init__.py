@@ -35,7 +35,7 @@ lookups         stores  identity answers that read the roster
 ==============  ======  ========================================================
 
 The assignment state sets and ``ACTIVE_LANE_STATES`` live in
-``agent_runtime.states``, beside the worker states they overlap.
+``agent_runtime.vocabulary.states``, beside the worker states they overlap.
 
 Stores written: ``paths.persona_instances_dir()`` (instance rows), the ``*_retire`` archive
 batches and their receipts, and the event log.
@@ -57,10 +57,7 @@ from agent_runtime.serde import (
     safe_optional_token,
 )
 
-from agent_runtime.states import (
-    ACTIVE_ASSIGNMENT_STATES,
-    TERMINAL_ASSIGNMENT_STATES,
-)
+from agent_runtime.vocabulary import ACTIVE_ASSIGNMENT_STATES, TERMINAL_ASSIGNMENT_STATES
 
 from agent_runtime.chat_tools import resolve_tool_visibility
 

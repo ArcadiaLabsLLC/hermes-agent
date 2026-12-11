@@ -21,7 +21,7 @@ from agent_runtime.snapshot import (
     build_snapshot,
 )
 from tests.agent_runtime.snapshot_bytes import audit_snapshot, snapshot_size_budget
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 import agent_runtime.snapshot as snapshot_mod
 
 

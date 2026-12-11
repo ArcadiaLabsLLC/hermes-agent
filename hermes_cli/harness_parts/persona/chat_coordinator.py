@@ -10,7 +10,7 @@ from agent_runtime.operator_message import normalize_operator_message
 
 from dataclasses import asdict
 from agent_runtime.install_roots import paths
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.chat_tools import CoordinatorPermissionScope, review_coordinator_budget
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.persona_assignments import (

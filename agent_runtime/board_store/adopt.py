@@ -11,7 +11,7 @@ from hermes_time import now
 
 from .. import realm_held
 from agent_runtime.install_roots import paths
-from ..errors import NotFound, SyncConflict
+from agent_runtime.vocabulary import NotFound, SyncConflict
 from ..locks import board_lock
 from ..models import Board, BoardCard
 from ..serde import from_jsonable, read_json, safe_id

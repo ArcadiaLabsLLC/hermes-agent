@@ -5,7 +5,7 @@ from hermes_time import now
 import agent_runtime.models as runtime_models
 from agent_runtime.models import AgentPersona, AgentRun, Event, Incident
 from agent_runtime.serde import from_jsonable, to_jsonable
-from agent_runtime.states import RunState, TaskState
+from agent_runtime.vocabulary import RunState, TaskState
 
 
 def test_task_model_round_trips_through_strict_jsonable_shape():

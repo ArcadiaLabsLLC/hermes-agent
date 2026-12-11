@@ -485,7 +485,7 @@ def perform_scope_activation(params: dict, *, verb: str) -> ScopeActivationOutco
     ``NotFound``.
     """
 
-    from .errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from .serde import safe_id, to_jsonable
     from .serve_rpc import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 

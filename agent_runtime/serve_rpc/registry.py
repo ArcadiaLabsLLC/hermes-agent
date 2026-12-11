@@ -253,7 +253,7 @@ def manifest() -> dict[str, Any]:
     from ..instance_history import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS
     from ..operator_files import files_limits
     from ..operator_images import images_limits
-    from ..permission_modes import PERMISSION_MODES
+    from agent_runtime.vocabulary import PERMISSION_MODES
     from ..operator_message import operator_text_admission
     from ..persona_open_chat import (OPEN_CHAT_METHOD, OPEN_CHAT_METHOD_PARAMS,
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)

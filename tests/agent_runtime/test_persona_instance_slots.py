@@ -13,7 +13,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slots import declare
 

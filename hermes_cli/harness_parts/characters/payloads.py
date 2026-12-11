@@ -6,7 +6,7 @@ build one shape from one place.
 
 from __future__ import annotations
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent.charsheet.errors import CharsheetRefusal, DraftBusy
 
 __layer__ = "lanes"

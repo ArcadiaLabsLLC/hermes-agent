@@ -108,7 +108,7 @@ def realm_folder(realm_id: str | None, display_name: str) -> str:
 
 
 def _realm_of(workspace_id: str) -> tuple[str | None, str]:
-    from .errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from .store import RealmStore, WorkspaceStore
 
     realm_id = WorkspaceStore().get(workspace_id).realm_id

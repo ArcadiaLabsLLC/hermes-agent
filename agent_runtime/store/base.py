@@ -19,11 +19,11 @@ from agent_runtime.install_roots import paths
 from ..bundled_agents import prepare_save, resolve_record
 from ..character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from ..locks import agent_record_write_lock
-from ..errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from ..events import EventLog
 from ..models import AgentPersona, AgentRun, Incident
 from ..serde import from_jsonable, read_json, safe_id, to_jsonable
-from ..states import RunState
+from agent_runtime.vocabulary import RunState
 from ..store_events import emit_store_event
 
 __layer__ = "stores"
@@ -54,7 +54,7 @@ def _dedupe_ids(values: list[str]) -> list[str]:
 
 def read_model_json(path: Path) -> dict:
     """``serde.read_json`` with the store's missing-file contract: a model file
-    that is not there is :class:`~agent_runtime.errors.NotFound`, the exception
+    that is not there is :class:`~agent_runtime.vocabulary.errors.NotFound`, the exception
     every store caller already catches."""
 
     try:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from agent_runtime.models import PersonaInstance, apply_instance_model_overrides
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.skill_promotion import realm_inbox_dir

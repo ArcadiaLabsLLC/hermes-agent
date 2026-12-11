@@ -451,7 +451,7 @@ def test_no_launcher_on_the_turn_is_a_typed_refusal():
 
 def test_read_only_blocks_the_confirm_entries_through_the_one_chokepoint():
     from agent_runtime.chat_tools.chat_lane_bundle import _blocked_tool_names_for_chat
-    from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
     from agent_runtime.chat_tools.tool_permissions import (
         READ_ONLY_BLOCKS,
         ChatToolPermissionStore,
@@ -481,7 +481,7 @@ def test_read_only_blocks_and_labels_by_the_launchers_read_only_mark():
     entry the Launcher marks read-only is not. Positive control: an entry with no mark
     falls back to ``requires_confirmation``."""
 
-    from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
     from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
     from agent_runtime.chat_tools.tool_names import mutating_tools
 

@@ -31,7 +31,7 @@ import pytest
 
 from agent_runtime.config import load_agent_runtime_config, load_root_runtime_config
 from agent_runtime.models import AgentPersona
-from agent_runtime.permission_modes import (
+from agent_runtime.vocabulary import (
     PERMISSION_MODE_BOUNDED,
     PERMISSION_MODE_PROFILE_DEFAULT,
     PERMISSION_MODE_READ_ONLY,

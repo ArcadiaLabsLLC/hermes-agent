@@ -13,7 +13,7 @@ Task = SimpleNamespace
 from agent_runtime.persona_runtime import GPTPersonaRuntime
 from agent_runtime.providers.health import provider_health_for_personas
 from agent_runtime.status import build_status
-from agent_runtime.states import RunState
+from agent_runtime.vocabulary import RunState
 from hermes_time import now
 
 

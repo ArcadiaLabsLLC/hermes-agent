@@ -14,7 +14,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Iterator
 
-from agent_runtime.permission_modes import permission_mode_is_unbounded
+from agent_runtime.vocabulary import permission_mode_is_unbounded
 from agent_runtime.personas import canonical_persona_id
 
 from agent_runtime.chat_tools.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT

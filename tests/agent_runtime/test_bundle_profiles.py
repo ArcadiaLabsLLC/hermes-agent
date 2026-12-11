@@ -302,7 +302,7 @@ def _downloads(value):
     import os
     from pathlib import Path
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     home = Path(os.environ["HERMES_HOME"])
     home.mkdir(parents=True, exist_ok=True)

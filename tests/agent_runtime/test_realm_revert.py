@@ -816,7 +816,7 @@ def test_a_remote_canvas_the_pull_would_reject_is_refused_here_too(tmp_path):
     writes what a pull could not have written nor refuses what it would have
     admitted."""
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     realm_id, _, subtree = _desk_with_instance(tmp_path)
     _store_canvas(x=7)

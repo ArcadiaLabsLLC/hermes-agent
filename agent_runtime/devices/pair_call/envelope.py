@@ -6,7 +6,7 @@ ip addresses and ports work"). After the call's hello, every frame either side w
 
     {"lane": "<32 hex>", "to": "machine:<id>/namespace:<id>", "install": "<install id>", ...}
 
-``to`` is the receiver's address in ``agent_runtime.address``'s grammar and order; ``install`` is the
+``to`` is the receiver's address in ``agent_runtime.vocabulary.address``'s grammar and order; ``install`` is the
 receiver's install id. The receiver reads them in that order — the machine segment, then the namespace
 segment, then the install id — and a mismatch at any step drops the frame there: nothing after it is
 read, the namespace included when the machine is wrong (:func:`address_refusal`). The typed word goes on

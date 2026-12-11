@@ -11,7 +11,7 @@ from types import SimpleNamespace
 Task = SimpleNamespace
 from agent_runtime.observability import build_observability
 from agent_runtime.snapshot import build_snapshot
-from agent_runtime.states import RunState, TaskState
+from agent_runtime.vocabulary import RunState, TaskState
 
 
 class Store:

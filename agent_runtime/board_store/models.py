@@ -48,7 +48,7 @@ class CardScan(NamedTuple):
     The count is load-bearing in two different ways, which is why it may not be
     dropped at either seam: a READER that renders the short list under-reports
     the column, and the order-key ALLOCATOR that reads it computes neighbour
-    keys against rows it cannot see (see :class:`~agent_runtime.errors.
+    keys against rows it cannot see (see :class:`~agent_runtime.vocabulary.errors.
     CardsUnreadable`).
     """
 

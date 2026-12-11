@@ -17,7 +17,7 @@ used to be one:
   ``profile_default`` is NOT a restriction — it is the no-opinion sentinel the
   expiry writeback has been writing for months, and reading it as a pin would
   freeze every session that ever held a lapsed grant into the old bounded tier.
-  See :mod:`agent_runtime.permission_modes`.
+  See :mod:`agent_runtime.vocabulary.permission_modes`.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from agent_runtime.models import AgentPersona
-from agent_runtime.permission_modes import (
+from agent_runtime.vocabulary import (
     FALLBACK_DEFAULT_PERMISSION_MODE,
     PERMISSION_MODE_BOUNDED,
     PERMISSION_MODE_PROFILE_DEFAULT,
@@ -441,7 +441,7 @@ def _permission_expired(record: ChatToolPermission) -> bool:
     return expires_at <= datetime.now(UTC)
 
 
-#: Re-exported from :mod:`agent_runtime.permission_modes` so this module's public
+#: Re-exported from :mod:`agent_runtime.vocabulary.permission_modes` so this module's public
 #: API is unchanged for the CLI, the runtime lanes and the tests that already
 #: import the mode vocabulary from here. The SPELLING lives in that leaf because
 #: ``config`` / ``runtime_config`` / ``terminal_envelope`` also need it and none

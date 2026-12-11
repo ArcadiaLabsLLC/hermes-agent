@@ -526,7 +526,7 @@ untouched, which is what the lane result asked for.
 **Stages** (one lane, three CHANGE-sized steps; one MOVE commit if the helpers are relocated
 rather than deleted).
 1. **S1 params readers.** BUILT ed5c5d165f (owner: the leaf
-   `agent_runtime/param_readers.py`, not `serve_rpc/params.py` — importing that package from
+   `agent_runtime/vocabulary/param_readers.py`, not `serve_rpc/params.py` — importing that package from
    `chat_turn` cycles through `serve_rpc/operator_conversation.py`). The three lanes delete their local readers and call the shared ones
    with their constructor. Tests: each lane's existing refusal tests stay green (the envelope
    is unchanged by construction); `tests/agent_runtime/test_duplicate_helper_bodies.py` loses

@@ -137,7 +137,7 @@ def running_work_listing(*, kind: str = "", limit: int | None = None, sort: str 
     Raises :class:`UnknownWorkKind` for a kind no lane produces.
     """
 
-    from ..cli_format import list_envelope, sort_rows
+    from agent_runtime.vocabulary import list_envelope, sort_rows
 
     kind = str(kind or "").strip()
     if kind and kind not in RUNNING_WORK_KINDS:

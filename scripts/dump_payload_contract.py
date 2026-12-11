@@ -26,7 +26,7 @@ same-repo artifact instead of a hand run against a personal checkout.
 CONTRACT
 --------
 stdout is exactly one JSON object; every diagnostic goes to stderr. The encoder
-is the house one (`agent_runtime.cli_format.emit_json`: sorted keys, two-space
+is the house one (`agent_runtime.vocabulary.cli_format.emit_json`: sorted keys, two-space
 indent), so a hand run of the verb and a run of this script are the same bytes.
 Writing is byte-explicit (through `.buffer`, and `newline="\\n"` for the
 fixture), because Python's text-mode writes flip LF->CRLF on Windows and the
@@ -93,7 +93,7 @@ def render(document: dict[str, Any]) -> str:
     artifact is a byte comparison — against the previous commit's, and against
     the launcher's vendored copy of the same document.
     """
-    from agent_runtime.cli_format import emit_json
+    from agent_runtime.vocabulary import emit_json
 
     return emit_json(document) + "\n"
 

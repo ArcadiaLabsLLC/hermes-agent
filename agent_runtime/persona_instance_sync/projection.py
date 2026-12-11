@@ -12,7 +12,7 @@ from datetime import datetime
 from functools import singledispatch
 from typing import Any
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from ..models import looks_like_persona_instance_id
 from .contract import (

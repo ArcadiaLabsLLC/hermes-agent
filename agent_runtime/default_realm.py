@@ -16,7 +16,7 @@ from enum import StrEnum
 from typing import Any
 
 from .default_scope import DEFAULT_REALM_ID
-from .errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from .models import Realm
 from .store import RealmStore
 

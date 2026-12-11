@@ -32,7 +32,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Mapping
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 __layer__ = "policy"
 

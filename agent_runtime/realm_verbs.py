@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .cli_format import list_envelope, object_envelope, sort_rows
+from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
 from agent_runtime.install_roots import attach_root_observability
 
 __layer__ = "lanes"
@@ -328,7 +328,7 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
 
 def _leave(realm_id: str, reason: Any, server_name: str | None) -> dict:
     """The member-access arm of ``realm_mark_revoked``: make the realm local, then try its re-key now."""
-    from .errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from .realm_leave import make_realm_local
     from .realm_rekey_journal import RekeyState, read_rekey_journal
     from .realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
@@ -368,7 +368,7 @@ def _older_than_binding(realm_id: str, reason: Any, occurred_at: Any) -> dict | 
     notice is to be taken (no time given, no such realm, a realm no longer bound, or a notice since the bind)."""
     from datetime import UTC
 
-    from .errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from .realm_sync.revocation import read_realm_revocation
     from .store import RealmStore
 

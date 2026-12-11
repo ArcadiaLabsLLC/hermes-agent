@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import ISSUE_MCP_TEMPLATE_DRIFT, machine_roots_cache_clear
 from agent_runtime.mcp_server_templates import (

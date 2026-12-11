@@ -15,10 +15,7 @@ from hermes_time import now
 
 from .. import board_models, realm_held
 from agent_runtime.install_roots import paths
-from ..errors import (
-    AlreadyExists,
-    NotFound,
-)
+from agent_runtime.vocabulary import AlreadyExists, NotFound
 from ..events import EventLog
 from ..locks import board_lock
 from ..models import Board, BoardCard, BoardColumn

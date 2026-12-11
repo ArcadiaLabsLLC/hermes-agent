@@ -14,7 +14,7 @@ store.
 
 from __future__ import annotations
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
 from agent_runtime.office_store import OfficeStore
@@ -73,7 +73,7 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
 
     from agent_runtime.models import PersonaInstance
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     base = dict(
         id=instance_id,

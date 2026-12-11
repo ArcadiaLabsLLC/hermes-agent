@@ -6,7 +6,7 @@ import hashlib
 from dataclasses import asdict, is_dataclass
 from typing import Any
 
-from .cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 
 __layer__ = "policy"
 

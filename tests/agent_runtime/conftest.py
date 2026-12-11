@@ -104,7 +104,7 @@ def bounded_chat_session():
     than monkeypatching a mode into place.
     """
 
-    from agent_runtime.permission_modes import PERMISSION_MODE_BOUNDED
+    from agent_runtime.vocabulary import PERMISSION_MODE_BOUNDED
     from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 
     def _pin(persona_id: str, session_id: str = "bounded-session") -> str:

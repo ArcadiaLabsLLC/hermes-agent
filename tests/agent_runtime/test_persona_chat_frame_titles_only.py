@@ -17,7 +17,7 @@ from agent_runtime.persona_chat_history import curation, persona_chat_frame_hist
 from agent_runtime.persona_chat_history.deliveries import chat_dispatch_deliveries
 from agent_runtime.relay_policy import build_harness_delivery_marker
 from agent_runtime.operator_channels.listing import operator_channel_rows
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from hermes_state import SessionDB
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 

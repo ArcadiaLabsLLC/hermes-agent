@@ -280,7 +280,7 @@ def test_an_unreadable_actor_directory_names_the_actor_file_not_the_archive(monk
     still answers ``archive_unreadable`` through the same row."""
 
     from agent_runtime import office_store as office_store_module
-    from agent_runtime.errors import ActorsUnreadable
+    from agent_runtime.vocabulary import ActorsUnreadable
 
     _seed()
 

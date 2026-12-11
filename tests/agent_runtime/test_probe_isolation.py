@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.errors import ProbeIsolationViolation
-from agent_runtime.resolution import (
+from agent_runtime.vocabulary import ProbeIsolationViolation
+from agent_runtime.vocabulary import (
     PROBE_ISOLATION_ENV,
     assert_probe_isolation,
     probe_isolation_required,

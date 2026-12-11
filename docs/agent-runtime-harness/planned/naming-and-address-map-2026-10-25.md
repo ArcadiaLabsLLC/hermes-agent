@@ -136,11 +136,11 @@ its slots and hermes stores its record at `store/projects/<id>.json` (family `pr
 Project declares; `slot-folder` is a Project's slot's folder on one machine in one namespace. The address becomes
 `project:<id>/repo-slot:<name>` (shared) and `machine:<id>/namespace:<id>/slot-folder:<project>/<slot>` (the join);
 `realm:/realm-workspace:/repo-slot:` stays parseable for old turn records and is never printed again. Rows:
-`RT-PROJECT-RECORD-STORE`, `RT-PROJECT-SLOT-REKEY` (lands this amendment in `agent_runtime/address.py`),
+`RT-PROJECT-RECORD-STORE`, `RT-PROJECT-SLOT-REKEY` (lands this amendment in `agent_runtime/vocabulary/address.py`),
 `RT-PROJECT-SLOTS-FOR-AGENTS`, `RT-PROJECT-CATEGORY-FOLDERS`, `RT-PROJECT-CHAT-TURN-LOGS`, `RT-PROJECT-CHAT-SHARED-FOLD`,
 `RT-PROJECT-CHAT-RECALL-ACROSS-STORES`.
 
-Built 2026-10-29 (`RT-PROJECT-SLOT-REKEY`, lane w1029a-h-proj): `agent_runtime/address.py` carries `Kind.PROJECT`
+Built 2026-10-29 (`RT-PROJECT-SLOT-REKEY`, lane w1029a-h-proj): `agent_runtime/vocabulary/address.py` carries `Kind.PROJECT`
 and the chain `project:<id>/repo-slot:<name>`; `slot-folder`'s pair reads `<project>/<slot>` (a workspace document
 not yet migrated still prints its workspace id there); the `realm:/realm-workspace:/repo-slot:` chain parses. The fill
 is `machine_roots.json` schema 4 `project_roots.<project>.<slot>` (one per Project per machine); every workspace

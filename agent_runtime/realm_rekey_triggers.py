@@ -234,7 +234,7 @@ def make_way_for_rejoin(realm_ids: list[str]) -> list[str]:
     install still holds as a LOCAL realm takes its own ids first, so the adopt creates the server's realm
     fresh beside it. Refuses ``realm_busy`` — before anything is adopted — when one cannot run now. Returns
     the granted ids whose local copy was re-keyed in this call."""
-    from .errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from .realm_rekey import owe_rekey, restore_team_catalogues
     from .store import RealmStore
 

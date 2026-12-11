@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime import office_models, sync_merge
 from agent_runtime.install_roots import paths
-from agent_runtime.errors import (
+from agent_runtime.vocabulary import (
     ActorsUnreadable,
     ArchiveUnreadable,
     NotFound,
@@ -679,7 +679,7 @@ def test_the_tombstone_fence_still_holds_for_furniture():
     archived desk key is re-added -> red.
     """
 
-    from agent_runtime.errors import ActorArchived
+    from agent_runtime.vocabulary import ActorArchived
 
     ws = _make_workspace()
     store = OfficeStore()
@@ -2035,7 +2035,7 @@ def test_the_office_archive_keeps_the_newest_twenty_and_the_ledger_still_fences(
 
     import os
 
-    from agent_runtime.errors import ActorArchived
+    from agent_runtime.vocabulary import ActorArchived
     from agent_runtime.office_store.models import ARCHIVED_ACTOR_FILES_RETAIN
 
     ws = _make_workspace()

@@ -744,7 +744,7 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path):
             "address",
         }
         # B stamps its OWN address on its row: B's machine, the shared namespace, B's instance.
-        from agent_runtime import address
+        from agent_runtime.vocabulary import address
 
         far = address.parse(row["address"])
         assert far.get(address.Kind.PERSONA_INSTANCE) == row["handle"]
@@ -860,7 +860,7 @@ def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(two_install
         """
 import json
 from agent_runtime.install_roots import paths
-from agent_runtime.address import Kind, here
+from agent_runtime.vocabulary.address import Kind, here
 from agent_runtime.agent_request_route import route
 from agent_runtime.devices.gateway_peers import list_peers
 machine = [p.machine_id for p in list_peers(paths.store_root())][0]

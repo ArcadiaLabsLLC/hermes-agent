@@ -56,7 +56,7 @@ class KeyMerge:
 def merge_keys(config_path: Path, values: Mapping[str, str]) -> dict[str, KeyMerge]:
     """Write every absent ``agent_runtime.<key>: <value>`` in ONE pass; one result per key, always."""
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     def every(outcome: MergeOutcome, detail: str = "") -> dict[str, KeyMerge]:
         return {key: KeyMerge(outcome, detail) for key in values}
@@ -153,7 +153,7 @@ def same_path(left: Path, right: Path) -> bool:
 def _recorded_values(config_path: Path, keys: Mapping[str, str]) -> dict[str, str]:
     """The ``agent_runtime`` values re-read from DISK after our rename (never memoized)."""
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     try:
         parsed = yaml_io.load(config_path.read_bytes().decode("utf-8"))

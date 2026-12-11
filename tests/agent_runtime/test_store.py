@@ -9,7 +9,7 @@ from agent_runtime.models import AgentPersona, AgentRun, Event, Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.states import RunState, TaskState
+from agent_runtime.vocabulary import RunState, TaskState
 from agent_runtime.store import AgentStore, IncidentStore, RunStore
 from agent_runtime.snapshot import build_snapshot
 

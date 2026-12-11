@@ -143,7 +143,7 @@ from agent_runtime.chat_tools.chat_lane_scope import (  # re-exported: the scope
     mission_chat_admission_line,
     mission_chat_operating_skills,
 )
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.mcp_admission.resolve import resolve_mcp_admission
 from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
 from agent_runtime.process_state import register_process_state

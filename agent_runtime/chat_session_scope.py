@@ -912,7 +912,7 @@ def declared_chat_head_home() -> Path | None:
     into the platform-default ``config.yaml`` — the one file a process with no
     hermes environment at all still opens. Read here from
     ``RuntimeResolution.config_path``, i.e. the very config
-    :func:`agent_runtime.resolution.resolve_runtime` consulted, so the
+    :func:`agent_runtime.vocabulary.resolution.resolve_runtime` consulted, so the
     declaration and the store root it sits beside always come from the same
     document; an operator may equally hand-declare a head in a pinned
     ``HERMES_HOME``'s config.
@@ -937,7 +937,7 @@ def declared_chat_head_home() -> Path | None:
 
     try:
         from .parse_cache import cached_yaml_file
-        from .resolution import resolve_runtime
+        from agent_runtime.vocabulary import resolve_runtime
 
         item = resolve_runtime()
         if item.layer == "env":

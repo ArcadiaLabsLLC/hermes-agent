@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import _list_envelope, _print_stage42
 

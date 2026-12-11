@@ -10,11 +10,11 @@ from agent_runtime.default_scope import (
     preview_default_scope_migration,
     reconcile_default_scope_to_legacy,
 )
-from agent_runtime.errors import DefaultScopeReconciliationRequired, StoreCorrupt
+from agent_runtime.vocabulary import DefaultScopeReconciliationRequired, StoreCorrupt
 from agent_runtime.models import PersonaInstance
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

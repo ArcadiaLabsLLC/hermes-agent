@@ -35,7 +35,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.param_readers import read_flag, read_text
+from agent_runtime.vocabulary import read_flag, read_text
 from agent_runtime.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
@@ -97,7 +97,7 @@ def _payload(data: dict) -> dict:
 
 
 def _invalid_param(key: str, sentence: str) -> _Invalid:
-    """The :data:`agent_runtime.param_readers.Refuse` this lane hands the shared readers."""
+    """The :data:`agent_runtime.vocabulary.param_readers.Refuse` this lane hands the shared readers."""
 
     return _Invalid(sentence)
 

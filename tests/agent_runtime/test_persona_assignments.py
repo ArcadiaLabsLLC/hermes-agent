@@ -23,7 +23,7 @@ from agent_runtime.persona_assignments import (
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from agent_runtime.persona_instance_identity import reconcile_persona_instances
 from agent_runtime.snapshot import build_snapshot
-from agent_runtime.states import RunState, WorkerSessionState
+from agent_runtime.vocabulary import RunState, WorkerSessionState
 from agent_runtime.status import build_status
 from agent_runtime.store import RunStore
 from agent_runtime.upstream_doors import session_store

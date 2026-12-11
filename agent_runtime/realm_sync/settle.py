@@ -45,7 +45,7 @@ def settle_office_actor(workspace_id: str, actor_key: str, actor: OfficeActor | 
     re-baselining the workspace would bless the member's other unpublished office edits. A workspace with no
     realm has no baseline. Returns the realm settled, or ``None``."""
 
-    from ..errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from ..office_sync import _actor_key, read_office_baseline, write_office_baseline
     from ..store import WorkspaceStore
 
@@ -107,7 +107,7 @@ def settle_flow_graph_scope_for_workspace(workspace_id: str) -> list[str]:
     """:func:`settle_flow_graph_scope` for the realm a workspace is published into (the take-remote resolve
     holds only a workspace). No realm, nothing to settle."""
 
-    from ..errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from ..store import RealmStore, WorkspaceStore
 
     try:

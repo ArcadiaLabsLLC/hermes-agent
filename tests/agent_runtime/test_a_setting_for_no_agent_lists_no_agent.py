@@ -16,7 +16,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import instance_catalog, yaml_io
+from agent_runtime import instance_catalog
+from agent_runtime.vocabulary import yaml_io
 from agent_runtime.config import (
     AgentRuntimeConfig,
     chat_lane_restore_toolsets,

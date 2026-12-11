@@ -4,7 +4,7 @@ from agent_runtime.chat_tools.coordinator_permissions import (
     scope_for_persona,
 )
 from agent_runtime.models import AgentPersona, PersonaInstance
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 
 def _instance(spawned_by: str | None) -> PersonaInstance:

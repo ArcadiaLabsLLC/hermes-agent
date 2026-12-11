@@ -11,7 +11,7 @@ from agent_runtime.character_assignment import (
 )
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore
 
 

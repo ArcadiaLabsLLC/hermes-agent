@@ -457,7 +457,7 @@ def _live_records():
     """
 
     from agent_runtime.models import AgentPersona, PersonaInstance
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     persona = AgentPersona(
         id="dev",
@@ -499,7 +499,7 @@ def test_the_reuse_key_survives_a_turn_of_row_liveness():
 
     from datetime import datetime, timedelta, timezone
 
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     persona, instance = _live_records()
     instance.state = WorkerSessionState.RUNNING
@@ -824,7 +824,7 @@ def test_two_consecutive_turn_builds_of_one_chat_move_no_component(tmp_path):
     from datetime import datetime, timedelta, timezone
 
     from agent_runtime.prompt_observability import load_workspace_agents_context
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     agents_file = tmp_path / "AGENTS.md"
     agents_file.write_text("# Workspace\nBuild the launcher.\n", encoding="utf-8")

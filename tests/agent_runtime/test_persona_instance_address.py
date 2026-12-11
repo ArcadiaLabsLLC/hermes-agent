@@ -13,7 +13,8 @@ import json
 
 import pytest
 
-from agent_runtime import address, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.vocabulary import address
 from agent_runtime.vocabulary import RpcCaller
 from tests.agent_runtime.test_frame_list_reads import seeded  # noqa: F401 -- the shared seeded install
 from tests.agent_runtime.test_serve_rpc_agent_create import dev_persona, qa_persona  # noqa: F401

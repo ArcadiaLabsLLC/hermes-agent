@@ -11,7 +11,7 @@ import uuid
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from ..errors import AlreadyExists, NotFound, WorkspaceDeleteBlocked
+from agent_runtime.vocabulary import AlreadyExists, NotFound, WorkspaceDeleteBlocked
 from ..events import EventLog
 from ..locks import _file_lock
 from ..models import Realm, Workspace

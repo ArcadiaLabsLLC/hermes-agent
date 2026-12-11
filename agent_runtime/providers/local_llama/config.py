@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 import uuid
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.providers.local_llama import PROVIDER_ID
 

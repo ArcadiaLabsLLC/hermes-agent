@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 _PROFILE_CONFIG = """# operator comment that must survive
 model:

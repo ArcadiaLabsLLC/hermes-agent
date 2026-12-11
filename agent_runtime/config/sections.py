@@ -7,10 +7,10 @@ from __future__ import annotations
 
 from typing import Any, Callable, Mapping
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from ..dispatch_session_policy import normalize_dispatch_session_policy
-from ..permission_modes import (
+from agent_runtime.vocabulary import (
     FALLBACK_DEFAULT_PERMISSION_MODE,
     SHIPPED_DEFAULT_PERMISSION_MODE,
     SUPPORTED_PERMISSION_MODES,

@@ -130,7 +130,7 @@ def test_overlay_none_instance_returns_persona():
 
 def test_overlay_empty_override_returns_persona():
     from agent_runtime.models import PersonaInstance
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()
 
@@ -156,7 +156,7 @@ def test_overlay_empty_override_returns_persona():
 )
 def test_overlay_partial_and_full(model, provider, api_mode, expected_model, expected_provider, expected_api_mode):
     from agent_runtime.models import PersonaInstance
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()
     instance = PersonaInstance(
@@ -185,7 +185,7 @@ def test_overlay_partial_and_full(model, provider, api_mode, expected_model, exp
 
 def test_overlay_instance_skill_assignment_matches_execution_persona():
     from agent_runtime.models import PersonaInstance
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()
     persona.skills = ["harness-dev-delivery"]

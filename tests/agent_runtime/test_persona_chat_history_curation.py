@@ -27,7 +27,7 @@ from agent_runtime.persona_chat_history import (
 )
 from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.clock import iso_timestamp
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 
 class FakeSessionDB:

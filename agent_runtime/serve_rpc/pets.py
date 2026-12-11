@@ -28,7 +28,7 @@ import base64
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.param_readers import read_flag, read_text
+from agent_runtime.vocabulary import read_flag, read_text
 from agent_runtime.serve_rpc.params import ParamRefused
 from agent_runtime.serve_rpc.protocol import RpcContext, defer_or_inline, ok
 from agent_runtime.serve_rpc.reasons import RpcRefusal
@@ -52,7 +52,7 @@ REASON_UNAVAILABLE = "unavailable"
 
 
 def _param_refused(key: str, sentence: str) -> ParamRefused:
-    """The :data:`agent_runtime.param_readers.Refuse` this lane hands ``read_text``."""
+    """The :data:`agent_runtime.vocabulary.param_readers.Refuse` this lane hands ``read_text``."""
 
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
 

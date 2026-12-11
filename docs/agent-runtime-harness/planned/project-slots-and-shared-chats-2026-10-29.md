@@ -56,7 +56,7 @@ Built, read 2026-10-29 on `main`:
   `runtime.persona.instance.slots.show/set` (`serve_rpc/workspace_slots.py`), all `TIER_CONSOLE`.
 - Per-slot machine state: worktrees `store/slot_worktrees/<ws>/<slot>.json` (`paths.slot_worktrees_path`,
   `agent_runtime/slot_worktrees.py`), Work's own worktree `work_worktree_dir(ws, slot, token)`, the address
-  `slot-folder:<workspace>/<slot>` and `realm:/realm-workspace:/repo-slot:` (`agent_runtime/address.py`).
+  `slot-folder:<workspace>/<slot>` and `realm:/realm-workspace:/repo-slot:` (`agent_runtime/vocabulary/address.py`).
 - Chats: one `state.db` per chat head (`chat_session_scope.py`; `per_profile` records own their profile's
   `state.db`), `messages.message_uid` is a stable per-message id (`hermes_state_common.py:558`,
   `hermes_state_messages.py::stamp_message_uid`), `SessionDB.export_session` / `import_sessions`

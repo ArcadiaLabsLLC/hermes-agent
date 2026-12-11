@@ -11,7 +11,7 @@ Task = SimpleNamespace
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
 )
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import WorkspaceStore, RealmStore
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 

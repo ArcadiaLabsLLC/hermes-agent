@@ -48,7 +48,7 @@ def installed_profile_name() -> str:
 @functools.lru_cache(maxsize=4)
 def switched_off_modules(profile: str) -> tuple[str, ...]:
     """``packaging.switched_off_modules`` of ``<profile>.yaml``; ``()`` when it names none."""
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     document = yaml_io.load((PROFILES_DIR / f"{profile}.yaml").read_text(encoding="utf-8")) or {}
     modules = (document.get("packaging") or {}).get("switched_off_modules") or ()

@@ -273,7 +273,7 @@ def cached_yaml_file(path: Path, *, default: Any = None) -> Any:
     """mtime-cached ``yaml_io.load`` of a file. Returns ``default`` if absent/bad."""
 
     def _load(p: Path) -> Any:
-        from agent_runtime import yaml_io
+        from agent_runtime.vocabulary import yaml_io
 
         return yaml_io.load(p.read_text(encoding="utf-8"))
 

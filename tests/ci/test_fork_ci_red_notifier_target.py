@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 

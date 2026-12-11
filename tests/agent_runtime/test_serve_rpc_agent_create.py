@@ -415,7 +415,7 @@ def _refuse_placement(monkeypatch, exc: Exception):
 
 
 def test_a_refused_placement_retires_the_instance_and_says_so(qa_persona, monkeypatch):
-    from agent_runtime.errors import SyncConflict
+    from agent_runtime.vocabulary import SyncConflict
     from agent_runtime.store import AgentStore
     from hermes_cli.profiles import list_profiles
 
@@ -502,7 +502,7 @@ def test_a_rolled_back_key_refuses_its_own_replay(qa_persona):
     never complete. Answering the recorded refusal is the only honest option —
     a resume would have to invent an id the client never predicted."""
 
-    from agent_runtime.errors import SyncConflict
+    from agent_runtime.vocabulary import SyncConflict
 
     _seed_workspace()
     with pytest.MonkeyPatch.context() as refused:
@@ -524,7 +524,7 @@ def test_a_compensation_that_itself_fails_is_reported_honestly(
     """The §6 worst case. It must NEVER report ``rolled_back: true`` — a claimed
     rollback that did not happen is R#37 with a lie on top."""
 
-    from agent_runtime.errors import SyncConflict
+    from agent_runtime.vocabulary import SyncConflict
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     _seed_workspace()

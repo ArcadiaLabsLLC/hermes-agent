@@ -6,7 +6,7 @@ verb family of its own.
 
 from __future__ import annotations
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from hermes_cli.harness_support import emit_harness_error
 
 __layer__ = "lanes"

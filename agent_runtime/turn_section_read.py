@@ -112,7 +112,7 @@ def read_turn_sections(
     from .persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
     from .persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
     from .persona_lifecycle import is_runtime_persona
-    from .resolution import runtime_resolution_scope
+    from agent_runtime.vocabulary import runtime_resolution_scope
     from .snapshot.details import persona_session_db_scope
     from .operator_channels.listing import operator_channel_rows
     from .persona_chat_history.chat_list import chat_list_rows

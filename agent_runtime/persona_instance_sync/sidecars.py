@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from .contract import PROJECTION_RELATIVE_PATH
 from .projection import PersonaInstanceProjection, read_projection_document

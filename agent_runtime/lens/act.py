@@ -235,7 +235,7 @@ def _current() -> ActTurn | None:
 
 
 def _mutating() -> frozenset[str]:
-    from ..permission_modes import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
     from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode
 
     return frozenset(extra_blocked_tools_for_permission_mode(PERMISSION_MODE_READ_ONLY))

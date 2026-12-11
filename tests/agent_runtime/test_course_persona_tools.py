@@ -169,7 +169,7 @@ def test_a_read_only_turn_refuses_every_course_tool():
 
     from pathlib import Path
 
-    from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
     from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
     from agent_runtime.chat_tools.tool_names import mutating_tools
 

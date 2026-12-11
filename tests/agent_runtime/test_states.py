@@ -1,4 +1,4 @@
-from agent_runtime.states import RunState, TaskState
+from agent_runtime.vocabulary import RunState, TaskState
 
 
 def test_task_state_values_are_workflow_positional():

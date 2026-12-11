@@ -112,7 +112,7 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
     from agent_runtime.agent_duplicate import _check_instance
     from agent_runtime.models import PersonaInstance
     from agent_runtime.serde import to_jsonable
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
     from agent_runtime.store import AgentStore
 
     legacy_id = persona_instance_id_for("dev")

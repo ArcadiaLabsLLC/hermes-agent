@@ -413,7 +413,7 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
 
 def test_persona_chat_history_summary_ignores_task_bound_worker_sessions(isolate_agent_runtime_root):
     from agent_runtime.models import PersonaInstance
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     task_bound = PersonaInstance(
         id="personainst_dev_agent_1",
@@ -450,7 +450,7 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
     isolate_agent_runtime_root,
 ):
     from agent_runtime.models import PersonaInstance
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     task_bound = PersonaInstance(
         id="personainst_qa_agent_1",

@@ -1836,7 +1836,7 @@ def test_a_rolled_back_key_replays_its_recorded_refusal_and_writes_nothing(
 
     from agent_runtime.agent_create import ERR_CONFLICT
     from agent_runtime.agent_create_reservations import STATE_ROLLED_BACK
-    from agent_runtime.errors import StaleRevision
+    from agent_runtime.vocabulary import StaleRevision
     from agent_runtime.office_store import OfficeStore
 
     _seed_workspace()

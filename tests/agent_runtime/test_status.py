@@ -8,7 +8,7 @@ import agent_runtime.store as store_module
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.states import RunState, TaskState
+from agent_runtime.vocabulary import RunState, TaskState
 from agent_runtime.status import build_status
 from agent_runtime.store import IncidentStore, RunStore
 

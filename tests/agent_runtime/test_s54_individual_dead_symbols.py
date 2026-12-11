@@ -122,7 +122,7 @@ REMOVED = {
         "object_contract",
     ),
     "agent_runtime.dirty_state": ("no_product_edit_dirty_check",),
-    "agent_runtime.errors": ("LegacyOrchestratorRemoved",),
+    "agent_runtime.vocabulary.errors": ("LegacyOrchestratorRemoved",),
     "agent_runtime.event_rotation": ("live_base_offset",),
     "agent_runtime.events": (
         "archive_task_events",
@@ -151,7 +151,7 @@ REMOVED = {
     ),
     "agent_runtime.prompt_observability.context_files": ("_mission_chat_template_prompt_chars",),
     "agent_runtime.prompt_observability.context_store": ("load_final_model_input_for_context",),
-    "agent_runtime.resolution": ("assert_pinned", "_normalized_path"),
+    "agent_runtime.vocabulary.resolution": ("assert_pinned", "_normalized_path"),
     "agent_runtime.skill_promotion": ("promotion_provenance",),
     "agent_runtime.state_patches": ("emit_task_refresh",),
 }
@@ -172,7 +172,7 @@ KEPT = {
     "agent_runtime.install_roots.paths": ("store_root",),
     "agent_runtime.profile_readiness": ("_missing_skill_ids", "_resolve_skill_names"),
     "agent_runtime.prompt_observability": ("load_persisted_context_row", "snapshot_prompt_observability"),
-    "agent_runtime.resolution": ("RuntimeResolution",),
+    "agent_runtime.vocabulary.resolution": ("RuntimeResolution",),
 }
 
 

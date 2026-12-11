@@ -5,7 +5,7 @@ from agent_runtime.profile_readiness import profile_readiness_for_persona
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 from hermes_time import now
 
 

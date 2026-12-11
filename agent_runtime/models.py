@@ -8,7 +8,7 @@ import re
 from typing import Any
 
 from .serde import to_jsonable
-from .states import RunState, WorkerSessionState
+from agent_runtime.vocabulary.states import RunState, WorkerSessionState
 
 __layer__ = "models"
 

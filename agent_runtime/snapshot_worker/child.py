@@ -111,7 +111,7 @@ def _resolution_scope(raw: Any):
 
     if not isinstance(raw, dict) or not raw.get("store_root"):
         return nullcontext()
-    from agent_runtime.resolution import RuntimeResolution, runtime_resolution_scope
+    from agent_runtime.vocabulary import RuntimeResolution, runtime_resolution_scope
 
     return runtime_resolution_scope(RuntimeResolution(
         store_root=Path(str(raw["store_root"])),

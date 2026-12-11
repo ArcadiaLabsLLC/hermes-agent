@@ -235,7 +235,7 @@ class RpcCaller:
         (``RT-FU-A-PHONE-AND-THE-LOCAL-APP-ON-THE-SAME-CONNECTION-NUMBER-GET-EACH-OTHERS-ANSWERS``).
         Nothing else writes this format; a reader is handed the string and never rebuilds it.
 
-        The segments follow the address order of ``agent_runtime.address`` (``machine:…`` first)
+        The segments follow the address order of ``agent_runtime.vocabulary.address`` (``machine:…`` first)
         because the owner ruled that routing checks both the machine id and the namespace
         (2026-11-23: "right it should be both"), machine first (2026-11-23: "starting with machine
         id"). The machine segment is the one the credential row bound the caller to (hermes
@@ -288,7 +288,7 @@ _ROUTE_PROVEN_ID: dict[str, str] = {
 #: The route owner of the in-process stdio pipe, which has no connection to key.
 ROUTE_OWNER_STDIO = "stdio"
 #: The caller-machine segment of :meth:`RpcCaller.route_owner` for a caller whose hello proves no
-#: machine id (a channel; an unauthenticated connection). ``machine`` is ``agent_runtime.address.Kind.MACHINE``, spelled here because this
+#: machine id (a channel; an unauthenticated connection). ``machine`` is ``agent_runtime.vocabulary.address.Kind.MACHINE``, spelled here because this
 #: models-layer module may not import a store (a test pins the two equal); ``unproven`` is never a
 #: minted machine id, which always opens with ``machine_identity.MACHINE_ID_PREFIX``.
 ROUTE_MACHINE_KIND = "machine"
@@ -298,7 +298,7 @@ ROUTE_MACHINE_UNPROVEN = f"{ROUTE_MACHINE_KIND}:unproven"
 #: that proves no machine simply did not prove one.
 ROUTE_MACHINE_OUTSIDE_SPEC = f"{ROUTE_MACHINE_UNPROVEN}:outside_spec"
 ROUTE_MACHINE_NOT_PROVEN = f"{ROUTE_MACHINE_UNPROVEN}:not_proven"
-#: ``agent_runtime.address.Kind.NAMESPACE``, spelled here for the same reason. The marker is for a
+#: ``agent_runtime.vocabulary.address.Kind.NAMESPACE``, spelled here for the same reason. The marker is for a
 #: caller no handshake stamped; ``unproven`` is neither an ``acct-`` stamp nor ``base``.
 ROUTE_NAMESPACE_KIND = "namespace"
 ROUTE_NAMESPACE_UNPROVEN = f"{ROUTE_NAMESPACE_KIND}:unproven"

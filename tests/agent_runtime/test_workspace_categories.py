@@ -9,7 +9,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_slots import CategoryContext, load_category_context, set_instance_slots
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work_store.board import declared_boards, preferred
 from agent_runtime.workspace_categories import set_category, set_guidance

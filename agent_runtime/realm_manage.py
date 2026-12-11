@@ -19,7 +19,7 @@ from enum import StrEnum
 from typing import Any
 
 from .default_realm import default_realm_id
-from .errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from .locks import workspace_realm_assign_lock
 from .models import Realm
 from .scope_activation import realm_row

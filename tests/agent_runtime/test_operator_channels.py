@@ -11,7 +11,7 @@ from agent_runtime.persona_chat_history import (
     PERSONA_PRE_TRACE_ACK_KIND,
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from hermes_time import now
 
 

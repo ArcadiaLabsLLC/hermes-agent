@@ -100,7 +100,7 @@ def _where_it_runs(target_instance_id, remote_target) -> dict[str, str]:
 
     if remote_target is not None:
         return {"target_address": remote_target.address, "target_machine_name": remote_target.display_name}
-    from agent_runtime.address import persona_instance_address
+    from agent_runtime.vocabulary import persona_instance_address
 
     address = persona_instance_address(target_instance_id)
     return {"target_address": "" if address is None else str(address), "target_machine_name": ""}

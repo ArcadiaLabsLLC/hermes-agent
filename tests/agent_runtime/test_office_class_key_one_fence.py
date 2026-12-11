@@ -1023,7 +1023,7 @@ def test_an_unreadable_sibling_makes_the_fence_refuse_typed_instead_of_guessing(
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.errors import ActorsUnreadable
+    from agent_runtime.vocabulary import ActorsUnreadable
 
     workspace = _duplicate_only_workspace("Blinded Fence Office")
     blinded = _blind_the_sibling(workspace)

@@ -15,7 +15,7 @@ from agent_runtime.mission_chat_turns import persist_mission_chat_turn
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_chat_history import persona_chat_frame_history
 from agent_runtime.persona_chat_history.vocabulary import FRAME_RECENT_CHATS
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 from tests.agent_runtime.test_stream_turn_section import home
 

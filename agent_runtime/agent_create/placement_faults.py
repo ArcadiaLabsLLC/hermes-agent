@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Any, Final
 
-from ..errors import StaleRevision, SyncConflict
+from agent_runtime.vocabulary import StaleRevision, SyncConflict
 from ..office_class_key_guard import ClassKeyedPlacementRefused
 from .outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, PHASE_PLACEMENT, AgentCreateOutcome, refused
 from .phases import compensate_failed_placement

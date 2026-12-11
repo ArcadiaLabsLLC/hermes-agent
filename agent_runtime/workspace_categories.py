@@ -240,7 +240,7 @@ def list_folder(folder: Path | None) -> dict[str, Any]:
 
 
 def _category_label(workspace_id: str) -> str:
-    from .errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from .store import WorkspaceStore
 
     try:

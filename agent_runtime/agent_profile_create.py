@@ -39,7 +39,7 @@ from typing import Any
 from hermes_cli.profiles import create_profile, get_profile_dir, validate_profile_name
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-from . import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 __layer__ = "stores"
 

@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Mapping
 
-from .parse_cache import cached_yaml_file
-from .errors import ProbeIsolationViolation
-from . import host_tools  # the root is read through the module, so the test seal can point it at the sandbox
+from agent_runtime.parse_cache import cached_yaml_file
+from agent_runtime.vocabulary.errors import ProbeIsolationViolation
+from agent_runtime import host_tools  # the root is read through the module, so the test seal can point it at the sandbox
 
 __layer__ = "models"
 

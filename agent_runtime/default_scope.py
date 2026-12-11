@@ -11,7 +11,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from .errors import DefaultScopeReconciliationRequired, NotFound, StoreCorrupt
+from agent_runtime.vocabulary import DefaultScopeReconciliationRequired, NotFound, StoreCorrupt
 from .locks import archive_lock
 from .models import Realm, Workspace
 from .store import RealmStore, WorkspaceStore, lift_deleted_workspace

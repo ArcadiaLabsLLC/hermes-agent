@@ -5,7 +5,7 @@ from tests._downstream._seams import repo_execution_context_for_task
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 from hermes_time import now
 
 

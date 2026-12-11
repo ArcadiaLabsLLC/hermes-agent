@@ -118,7 +118,7 @@ def test_portrait_write_preserves_real_persona_and_instance_records(home, isolat
     from agent_runtime.character_assignment import CharacterAssignmentChange, resolve_character_assignment
     from agent_runtime.models import AgentPersona, PersonaInstance
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
     from agent_runtime.store import AgentStore
 
     personas, instances = AgentStore(), PersonaInstanceStore()

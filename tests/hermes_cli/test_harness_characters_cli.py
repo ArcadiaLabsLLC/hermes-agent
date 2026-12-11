@@ -2386,7 +2386,7 @@ def test_every_autopilot_receipt_is_exactly_one_line(fake, base_image, capsys):
     # And a payload value that DOES carry a newline — a compose refusal spells
     # its findings in blocks — is escaped rather than emitted, which is what
     # makes framing this stream on the newline safe at all.
-    from agent_runtime.cli_format import emit_json_line
+    from agent_runtime.vocabulary import emit_json_line
 
     framed = emit_json_line({"error": "first line\n\nsecond block"})
     assert "\n" not in framed

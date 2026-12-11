@@ -182,9 +182,11 @@ def _open_episode_chat(persona_id: str, episode: Episode, turn_key: str, mode: s
 
     from ..persona_open_chat import perform_persona_instance_open_chat
     from agent_runtime.chat_tools import ChatToolPermissionStore
-    from ..permission_modes import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.vocabulary import (
 
     # Titled BY the mint (one door), never re-titled after it; owned by the account that sealed the
+        PERMISSION_MODE_READ_ONLY,
+    )
     # monitor, else the operator's current-chat client, so its conversation directory lists it
     # (RT-LENS-EPISODE-CHAT-OWNED-BY-THE-MONITORS-ACCOUNT, RT-LENS-ALERT-CHAT-NO-CLIENT-SCOPE).
     owner = _monitor_client_scope(episode.monitor_id) or _operator_client_scope(persona_id)

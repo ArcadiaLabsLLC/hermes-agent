@@ -20,7 +20,7 @@ import json
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.param_readers import read_text
+from agent_runtime.vocabulary import read_text
 from agent_runtime.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,

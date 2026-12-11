@@ -41,7 +41,7 @@ from agent_runtime.office_store.files import read_actor_dir
 from ..paths import safe_path_token
 from agent_runtime.persona_instance_identity import actor_bound_instance_id
 from agent_runtime.serde import from_jsonable, to_jsonable
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 __layer__ = "lanes"
 

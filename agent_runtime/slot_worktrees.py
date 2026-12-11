@@ -8,7 +8,7 @@ each one against that slot's folder, so an audit lists it without reading termin
 How it is seen, not guessed: a turn OBSERVES each repo slot its realm workspace binds on this machine, at its
 start and at its end (``git worktree list --porcelain`` on the slot folder). A worktree first seen at a turn's
 END was cut during that turn and records ``created_by_turn`` = the turn's address
-(:mod:`agent_runtime.address`); one first seen at a START was cut outside any turn (by the operator) and
+(:mod:`agent_runtime.vocabulary.address`); one first seen at a START was cut outside any turn (by the operator) and
 records ``created_by_turn: null``. A recorded worktree that is gone records ``removed_at`` and the turn that
 saw it gone. Two turns running at once on one slot share the window, so ``created_by_turn`` names the turn
 whose end FIRST saw the worktree — the honest bound of what one observation can say.
@@ -174,7 +174,7 @@ class TurnObservation:
 
 def start_turn_observation(workspace_id: str | None, *, persona_instance_id: str | None, chat_id: str | None,
                            turn_id: str | None) -> TurnObservation:
-    from .address import turn_address
+    from agent_runtime.vocabulary import turn_address
 
     address = turn_address(persona_instance_id=persona_instance_id, chat_id=chat_id, turn_id=turn_id)
     return TurnObservation(workspace_id, str(address) if address is not None else None)

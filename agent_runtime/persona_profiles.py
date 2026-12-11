@@ -220,7 +220,7 @@ def _read_config_or_raise(path) -> object:
     """The uncached read, run only when the cached one already failed on a file
     that exists — so the fault's exception CLASS reaches the declaration."""
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     return yaml_io.load(path.read_text(encoding="utf-8"))
 

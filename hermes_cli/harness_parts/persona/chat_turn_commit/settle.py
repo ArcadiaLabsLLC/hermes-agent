@@ -46,7 +46,7 @@ from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
 from agent_runtime.prompt_observability import slim_chat_final_observability
 from agent_runtime.reply_cut_off import CUT_OFF_KEY, reply_cut_off
 from agent_runtime.run_budget import turn_run_budget_metadata
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.turn_outcome import VERDICT_FAILED
 from agent_runtime.turn_visibility import printable_reply_text
 from agent_runtime.turn_usage import TURN_USAGE_KEY, turn_usage_block

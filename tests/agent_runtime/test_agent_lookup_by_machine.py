@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime import address
+from agent_runtime.vocabulary import address
 from agent_runtime.install_roots import MACHINE_ID_PREFIX
 from tools.agent_chat_tool import agent_chat_installs, agent_chat_threads
 

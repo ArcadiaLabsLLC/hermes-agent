@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from hermes_cli.fork_install import list_flag_or_empty
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.realm_sync import skill_tombstone_rows
 from agent_runtime.store import RealmStore
@@ -561,7 +561,7 @@ def _skill_package_hashes(covered) -> dict[str, str | None]:
 
 def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bool, args) -> tuple[list[dict], int | None]:
     """One tombstone per realm, and its receipt row; a store refusal stops the verb."""
-    from agent_runtime.errors import SkillTombstoneRefused
+    from agent_runtime.vocabulary import SkillTombstoneRefused
     from agent_runtime.store import active_skill_tombstones
 
     realm_rows: list[dict] = []

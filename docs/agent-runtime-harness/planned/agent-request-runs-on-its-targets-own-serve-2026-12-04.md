@@ -2,7 +2,7 @@
 
 **Owner domain:** agent chat (`tools/agent_chat/`, `tools/agent_chat_dispatch/`), the gateway peer tier
 (`agent_runtime/devices/gateway_targets.py`, `agent_runtime/devices/gateway_peers/`, `agent_runtime/devices/peer_directory.py`), the typed
-address (`agent_runtime/address.py`), the roster reads (`agent_runtime/persona_assignments/roster.py`,
+address (`agent_runtime/vocabulary/address.py`), the roster reads (`agent_runtime/persona_assignments/roster.py`,
 `summary.py`), running work (`agent_runtime/running_work/lanes_chat.py`). Parent plan for the address:
 [naming-and-address-map-2026-10-25.md](naming-and-address-map-2026-10-25.md) § The address.
 **Row:** `RT-FU-AN-AGENT-REQUEST-RUNS-ON-ITS-TARGETS-OWN-SERVE-FOUND-BY-THE-FULL-ADDRESS-ITS-INSTANCE-CARRIES`
@@ -50,7 +50,7 @@ request"). Never "helper" or "worker" for either.
   `resolve_install_ref` match the install ref against `gateway_peers.cache.usable_peers` (id, then display name).
   The same text parse opens `agent_chat_threads(persona_id="@x/…")`, `agent_chat_open` and
   `agent_chat_installs(install=…)` (`tools/agent_chat/remote.py`). Nothing looks up where an instance lives.
-- **The address already exists.** `agent_runtime/address.py` is the one typed address
+- **The address already exists.** `agent_runtime/vocabulary/address.py` is the one typed address
   (`machine:<id>/namespace:<id>/persona-instance:<id>/chat:<id>/turn:<id>`); `here()` gives this process's
   `machine:/namespace:` prefix; every turn record prints `turn_address`. The machine id is per PC
   (`agent_runtime/install_roots/machine_identity.py`); the namespace is the data root (`hermes_cli/_namespace_bootstrap.py`);
@@ -74,7 +74,7 @@ request"). Never "helper" or "worker" for either.
 ## 2. Decisions
 
 **D1 — The address.** An instance's address is `machine:<machine-id>/namespace:<namespace-id>/persona-instance:<id>`,
-the first three segments of the existing turn-address chain, printed and parsed by `agent_runtime/address.py`
+the first three segments of the existing turn-address chain, printed and parsed by `agent_runtime/vocabulary/address.py`
 only. The owner's "install" is the namespace on that machine: a paired install is reached through its machine id
 and the shared namespace, and its gateway `install_id` is shown beside the address (it names the peer edge) but is
 not a segment, because a reseed re-mints it (naming map, ruling 3). Rests on: `address.Kind`/`CHAINS`,
@@ -82,7 +82,7 @@ not a segment, because a reseed re-mints it (naming map, ruling 3). Rests on: `a
 
 **D2 — One owner, derived where the instance is placed.** Placement writes the instance record into
 `<namespace>/agent-runtime/persona_instances/<id>.json` on one machine: that location IS the address's prefix. The
-one owner is a new `agent_runtime.address.persona_instance_address(instance_id)` = `here()` + `persona-instance:`;
+one owner is a new `agent_runtime.vocabulary.address.persona_instance_address(instance_id)` = `here()` + `persona-instance:`;
 no record stores a copy (a stored copy drifts the first time a namespace is reseeded or a record is copied).
 Every row that names an instance carries it as `address`: `persona_instance_list_row`, the detail row,
 `agent_chat_threads` rows, and `peer_directory.peer_roster_projection` rows (the far serve stamps its OWN

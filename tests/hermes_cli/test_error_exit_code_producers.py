@@ -331,7 +331,7 @@ def test_every_archive_unreadable_subclass_inherits_the_exit_family_it_claims():
 
     import inspect
 
-    from agent_runtime import errors as errors_mod
+    from agent_runtime.vocabulary import errors as errors_mod
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     subclasses = []
@@ -382,7 +382,7 @@ def test_every_archive_unreadable_code_is_in_the_retryable_set():
 
     import inspect
 
-    from agent_runtime import errors as errors_mod
+    from agent_runtime.vocabulary import errors as errors_mod
     from hermes_cli import harness_support
 
     source = inspect.getsource(harness_support.emit_harness_error)
@@ -422,9 +422,11 @@ def _declared_code_classes() -> dict[str, str]:
     import pkgutil
 
     import agent_runtime
-    from agent_runtime import errors as errors_mod
+    from agent_runtime.vocabulary import (
 
     # ``__subclasses__`` only sees classes whose module has been IMPORTED, so an
+        errors as errors_mod,
+    )
     # enumeration that skips this silently drops every subclass defined outside
     # ``errors.py`` — ``ClassKeyedPlacementRefused`` (office_class_key_guard)
     # and the persona_assignments errors. Measured when it was written: 8
@@ -471,7 +473,7 @@ def test_a_class_that_declares_its_code_is_the_code_the_mapping_spends():
     day a sixth one lands.
     """
 
-    from agent_runtime import errors as errors_mod
+    from agent_runtime.vocabulary import errors as errors_mod
     from hermes_cli.harness_support import _error_code_for_exception
 
     declared = _declared_code_classes()
@@ -535,7 +537,7 @@ def test_an_undeclared_subclass_still_falls_to_internal_error():
     name for itself must not invent one. ``ProbeIsolationViolation`` and the
     two persona-assignment errors have no ``code`` and are still exit 1."""
 
-    from agent_runtime import errors as errors_mod
+    from agent_runtime.vocabulary import errors as errors_mod
     from hermes_cli.harness_support import _error_code_for_exception
 
     exc = errors_mod.ProbeIsolationViolation.__new__(

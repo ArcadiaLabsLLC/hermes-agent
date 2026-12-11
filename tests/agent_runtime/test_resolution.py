@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from agent_runtime.resolution import (
+from agent_runtime.vocabulary import (
     resolution_table,
     resolve_runtime,
     runtime_resolution_scope,

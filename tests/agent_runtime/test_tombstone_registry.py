@@ -1216,7 +1216,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "lane; their absence is asserted directly rather than through a grep",
         "human_task_line",
         "task_summary",
-        scope=("agent_runtime.cli_format",),
+        scope=("agent_runtime.vocabulary.cli_format",),
     ),
     # -- S42 — scope_control + harness part helpers ------------------------
     *rows(
@@ -1500,7 +1500,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "StageStatus went with stage_intent; importing it from the package "
         "must raise rather than resolve",
         "StageStatus",
-        scope=("agent_runtime.states", "agent_runtime"),
+        scope=("agent_runtime.vocabulary.states", "agent_runtime"),
     ),
     # -- S46 — the incremental projection lane ------------------------------
     *rows(
@@ -1810,7 +1810,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "LegacyOrchestratorRemoved",
-        scope=("agent_runtime.errors",),
+        scope=("agent_runtime.vocabulary.errors",),
     ),
     *rows(
         "s54",
@@ -1922,7 +1922,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "individually dead at the cut",
         "assert_pinned",
         "_normalized_path",
-        scope=("agent_runtime.resolution",),
+        scope=("agent_runtime.vocabulary.resolution",),
     ),
     *rows(
         "s54",
@@ -2234,7 +2234,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the enum's last models import was itself unused; WorkerSessionState remains live",
         "PossessionState",
-        scope=("agent_runtime.states",),
+        scope=("agent_runtime.vocabulary.states",),
     ),
     *rows(
         "s58",
@@ -3279,7 +3279,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "StaleRun",
         "ProofMissing",
         "RuntimeRootMismatch",
-        scope=("agent_runtime.errors",),
+        scope=("agent_runtime.vocabulary.errors",),
     ),
     # -- S72 stage H-CLI-3 — two uninvoked verbs. -------------------------
     # `persona instance resolve-chat-turn` was a second parser binding the SAME

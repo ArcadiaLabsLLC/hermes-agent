@@ -34,7 +34,7 @@ from functools import partial
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.param_readers import read_flag, read_strings, read_text
+from agent_runtime.vocabulary import read_flag, read_strings, read_text
 
 from agent_runtime.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -96,7 +96,7 @@ def _refusal(rid: Any, reason: str, message: str, details: dict | None = None, r
 
 def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     """Run one verb and render its typed refusal; anything untyped propagates."""
-    from agent_runtime.errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.realm_verbs import RealmSelectionInvalid
@@ -117,7 +117,7 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
         return _refusal(rid, "not_found", "Realm not found.")
 
 
-# ── param readers: ``agent_runtime.param_readers``, refusing _Refused("invalid_request") ──
+# ── param readers: ``agent_runtime.vocabulary.param_readers``, refusing _Refused("invalid_request") ──
 
 
 def _params(params: Any) -> dict:

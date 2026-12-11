@@ -22,7 +22,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.persona_config_sync import (
     PROJECTION_KIND,

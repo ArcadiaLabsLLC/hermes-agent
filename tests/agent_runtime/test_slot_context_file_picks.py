@@ -18,7 +18,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_slots import load_slot_context
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 T1 = "2026-11-01T13:00:00+00:00"
 T2 = "2026-11-01T14:00:00+00:00"

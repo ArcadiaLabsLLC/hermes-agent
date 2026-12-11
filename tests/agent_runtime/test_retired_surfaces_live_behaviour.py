@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime import migrations, persona_profile_binding, snapshot, status
 from agent_runtime.install_roots import paths

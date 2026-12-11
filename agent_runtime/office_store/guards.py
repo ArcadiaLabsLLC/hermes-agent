@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.errors import ActorArchived
+from agent_runtime.vocabulary import ActorArchived
 from agent_runtime.models import OfficeActor
 from agent_runtime.office_store.normalize import _normalize_actor_persona_ref
 

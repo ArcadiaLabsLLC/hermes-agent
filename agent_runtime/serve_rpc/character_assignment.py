@@ -7,7 +7,7 @@ owner of its character: an agent with no record has none until a choice is saved
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.character_assignment import CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.character_assignment_service import read_character_assignment, restore_character_assignment, write_character_assignment
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
 

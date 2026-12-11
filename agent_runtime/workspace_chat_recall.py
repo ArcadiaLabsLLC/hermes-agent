@@ -64,7 +64,7 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
 
     if not persona_instance_id:
         return []
-    from .errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from .persona_assignments import PersonaInstanceStore
     from .workspace_chat_export import ChatHome
     from .workspace_chat_fold import shared_store_reader

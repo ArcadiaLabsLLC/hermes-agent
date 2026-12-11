@@ -67,7 +67,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .errors import ActorsUnreadable, AgentRuntimeError
+from agent_runtime.vocabulary import ActorsUnreadable, AgentRuntimeError
 
 __layer__ = "policy"
 

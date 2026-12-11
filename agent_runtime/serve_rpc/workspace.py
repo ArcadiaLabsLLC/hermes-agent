@@ -79,7 +79,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
     plus its outcome flags, or the typed refusal on ``error.data`` (``reason`` and the refusal's details). A
     realm-sync refusal (the publish gate of a move out of a shared realm) answers the same shape, with
     ``RealmSyncError.code`` as the reason."""
-    from agent_runtime.errors import WorkspaceDeleteBlocked
+    from agent_runtime.vocabulary import WorkspaceDeleteBlocked
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.serde import to_jsonable
     from agent_runtime.workspace_manage import WorkspaceManageRefused

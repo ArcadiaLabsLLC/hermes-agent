@@ -83,7 +83,7 @@ def peer_store_root() -> Path:
 
     from agent_runtime.install_roots import get_hermes_background_work_home
 
-    from agent_runtime.resolution import resolve_runtime
+    from agent_runtime.vocabulary import resolve_runtime
 
     env = dict(os.environ)
     env["HERMES_HOME"] = str(get_hermes_background_work_home())

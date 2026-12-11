@@ -15,7 +15,7 @@ import pytest
 from agent_runtime import board_models, board_order
 from agent_runtime.install_roots import paths
 from agent_runtime.board_store import BoardStore
-from agent_runtime.errors import NotFound, StaleRevision, SyncConflict
+from agent_runtime.vocabulary import NotFound, StaleRevision, SyncConflict
 from agent_runtime.events import EventLog
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import WorkspaceStore
@@ -383,7 +383,7 @@ def _blind_card(board_id: str, card_id: str):
 def _seeded_board(n: int = 3):
     """A workspace + default board carrying ``n`` cards in one column."""
 
-    from agent_runtime.errors import CardsUnreadable  # import proof
+    from agent_runtime.vocabulary import CardsUnreadable  # import proof
 
     ws = _make_workspace("Boards")
     store = BoardStore()
@@ -409,7 +409,7 @@ def test_an_unreadable_card_file_refuses_order_key_allocation_typed():
     probes red.
     """
 
-    from agent_runtime.errors import CardsUnreadable
+    from agent_runtime.vocabulary import CardsUnreadable
 
     store, board_id, cards = _seeded_board(3)
     cards_dir = paths.board_cards_dir(board_id)
@@ -442,7 +442,7 @@ def test_a_readable_board_still_allocates_beside_an_unreadable_one():
     would freeze every board in the root — a worse failure than the one being
     prevented."""
 
-    from agent_runtime.errors import CardsUnreadable
+    from agent_runtime.vocabulary import CardsUnreadable
 
     store, blinded_board, cards = _seeded_board(2)
     other_ws = _make_workspace("Boards Two")
@@ -550,7 +550,7 @@ def _one_card_board(title: str = "Idem", key: str = "k-dup"):
 
 
 def test_a_receipt_that_cannot_be_decoded_refuses_instead_of_minting_a_twin():
-    from agent_runtime.errors import IdempotentReplayUnresolved
+    from agent_runtime.vocabulary import IdempotentReplayUnresolved
 
     ws, store, card = _one_card_board()
     board_id = store.get_card(card.card_id).board_id
@@ -565,7 +565,7 @@ def test_a_receipt_that_cannot_be_decoded_refuses_instead_of_minting_a_twin():
 
 
 def test_a_receipt_naming_no_card_refuses_instead_of_minting_a_twin():
-    from agent_runtime.errors import IdempotentReplayUnresolved
+    from agent_runtime.vocabulary import IdempotentReplayUnresolved
 
     ws, store, card = _one_card_board()
     board_id = store.get_card(card.card_id).board_id
@@ -588,7 +588,7 @@ def test_a_receipt_naming_a_card_that_is_neither_live_nor_archived_refuses():
     recorded write is never the right answer, and this is precisely the branch
     that used to do it.
     """
-    from agent_runtime.errors import IdempotentReplayUnresolved
+    from agent_runtime.vocabulary import IdempotentReplayUnresolved
 
     ws, store, card = _one_card_board()
     board_id = store.get_card(card.card_id).board_id
@@ -630,7 +630,7 @@ def test_a_key_reused_across_verbs_refuses_instead_of_silently_skipping_the_writ
     tell from a real move. The move never happened and nothing said so.
     """
 
-    from agent_runtime.errors import IdempotencyKeyVerbMismatch
+    from agent_runtime.vocabulary import IdempotencyKeyVerbMismatch
 
     _ws, store, card = _one_card_board(title="Cross", key="k-cross")
     board_id = store.get_card(card.card_id).board_id
@@ -670,7 +670,7 @@ def test_the_same_key_on_the_same_verb_still_replays():
 def test_edit_cannot_borrow_adds_key_either():
     """All three verbs share the namespace; the fence is not add/move-only."""
 
-    from agent_runtime.errors import IdempotencyKeyVerbMismatch
+    from agent_runtime.vocabulary import IdempotencyKeyVerbMismatch
 
     _ws, store, card = _one_card_board(title="Borrow", key="k-borrow")
     board_id = store.get_card(card.card_id).board_id
@@ -734,7 +734,7 @@ def test_the_cross_verb_refusal_is_its_own_exit_family_not_the_unresolved_one():
     the envelope lie about half the calls carrying it.
     """
 
-    from agent_runtime.errors import IdempotencyKeyVerbMismatch
+    from agent_runtime.vocabulary import IdempotencyKeyVerbMismatch
     from hermes_cli.harness_support import (
         ERROR_EXIT_CODES,
         _error_code_for_exception,

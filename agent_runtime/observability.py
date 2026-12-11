@@ -8,7 +8,7 @@ from hermes_time import now
 from .incidents import CRITICAL_INCIDENT_KINDS, MODEL_INVALID_OUTPUT
 from .models import Event, Incident
 from .redaction import safe_file_labels, scrub_display_text
-from .states import RunState
+from agent_runtime.vocabulary import RunState
 from .store import ACTIVE_RUN_STATES
 
 __layer__ = "stores"

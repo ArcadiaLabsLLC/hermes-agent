@@ -72,7 +72,7 @@ def test_attach_stamps_chat_scope_on_request(tmp_path, monkeypatch):
 
 
 def test_attach_reports_a_failed_resolution_as_typed_data(monkeypatch):
-    import agent_runtime.resolution as resolution_module
+    from agent_runtime.vocabulary import resolution as resolution_module
 
     def boom(resolution=None):
         raise RuntimeError("resolver exploded")

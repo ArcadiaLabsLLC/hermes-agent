@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
-from agent_runtime.cli_format import emit_json_line
+from agent_runtime.vocabulary import emit_json_line
 from agent.charsheet.errors import CharsheetRefusal
 
 from .payloads import _CHARACTERS_EXPECTED, _characters_next

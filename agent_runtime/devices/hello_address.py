@@ -3,7 +3,7 @@
 Row ``RT-ACCOUNT-ONLY-A-CONNECTION-FROM-ANOTHER-MACHINE-THAN-THE-ONE-YOUR-DEVICE-PAIRED-WITH-IS-DROPPED-FIRST``
 (owner 2026-11-23: "there are namespaces so it should use the namespaces to confirm the connection is going
 to the right device" / "right it should be both" / "starting with machine id"). A connection between two of
-your devices is checked against the other side's address in ADDRESS ORDER (``agent_runtime.address``):
+your devices is checked against the other side's address in ADDRESS ORDER (``agent_runtime.vocabulary.address``):
 the machine id first, then the namespace, and only then the install and the proof.
 
 * **The server side** (:func:`hello_address_refusal`): every credential row that proves a caller — a

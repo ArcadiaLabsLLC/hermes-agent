@@ -40,7 +40,7 @@ def qa_namespace_paths(raw: str | None) -> tuple[Path, Path] | None:
 
 
 def _cmd_observe_snapshot_builds(args) -> int:
-    from agent_runtime.cli_format import emit_json
+    from agent_runtime.vocabulary import emit_json
     from agent_runtime.snapshot_build_census import (
         census_builds, default_log_path, format_census, log_files, parse_duration, read_lines,
     )
@@ -91,7 +91,7 @@ def _cmd_observe_turn_timing(args) -> int:
     from datetime import timezone
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.cli_format import emit_json
+    from agent_runtime.vocabulary import emit_json
     from agent_runtime.snapshot_build_census import default_log_path, parse_duration
     from agent_runtime.turn_timing_census import (
         census_turn_timing, default_baseline_path, default_launcher_log, format_report, live_serve_home,
@@ -141,7 +141,7 @@ def _cmd_observe_turn_check(args) -> int:
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.cli_format import emit_json
+    from agent_runtime.vocabulary import emit_json
     from agent_runtime.snapshot_build_census import default_log_path, read_lines
     from agent_runtime.turn_latency_check import (
         agent_logs, check, format_check, load_budgets, parse_local, serve_boots,

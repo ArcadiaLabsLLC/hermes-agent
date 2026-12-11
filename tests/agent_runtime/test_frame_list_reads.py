@@ -46,7 +46,7 @@ def seeded(qa_persona, dev_persona):
     archived), a placed agent, a busy instance and an instance whose profile is gone (stored, never offered)."""
 
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
     from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
 
     qa_persona.model, qa_persona.provider = "anthropic/claude-test", "openrouter"
@@ -162,7 +162,7 @@ def _named_once(seeded):
 
 
 def _instance_of_address(row: dict) -> str:
-    from agent_runtime import address
+    from agent_runtime.vocabulary import address
 
     return address.parse(row["address"]).get(address.Kind.PERSONA_INSTANCE)
 

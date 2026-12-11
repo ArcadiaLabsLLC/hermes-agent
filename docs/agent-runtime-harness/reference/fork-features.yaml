@@ -71,19 +71,19 @@ features:
         does: Typed addresses, ids, states, errors and the serialization every reply uses.
         paths:
           - agent_runtime/__init__.py
-          - agent_runtime/address.py
+          - agent_runtime/vocabulary/address.py
           - agent_runtime/serde.py
-          - agent_runtime/errors.py
-          - agent_runtime/states.py
+          - agent_runtime/vocabulary/errors.py
+          - agent_runtime/vocabulary/states.py
           - agent_runtime/status.py
           - agent_runtime/models.py
-          - agent_runtime/permission_modes.py
-          - agent_runtime/operation_result.py
-          - agent_runtime/param_readers.py
-          - agent_runtime/yaml_io.py
-          - agent_runtime/cli_format.py
+          - agent_runtime/vocabulary/permission_modes.py
+          - agent_runtime/vocabulary/operation_result.py
+          - agent_runtime/vocabulary/param_readers.py
+          - agent_runtime/vocabulary/yaml_io.py
+          - agent_runtime/vocabulary/cli_format.py
           - agent_runtime/progress.py
-          - agent_runtime/resolution.py
+          - agent_runtime/vocabulary/resolution.py
           - agent_runtime/continuity.py
           - agent_runtime/vocabulary/__init__.py
           - agent_runtime/vocabulary/callers.py

@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import asdict
 
 from agent_runtime.bundled_agents import sync_shipped_agents
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.default_scope import ensure_default_scope
-from agent_runtime.errors import DefaultScopeReconciliationRequired
+from agent_runtime.vocabulary import DefaultScopeReconciliationRequired
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
 from agent_runtime.skill_install import install_harness_skills, install_harness_skills_for_personas
 from hermes_cli.harness_support import emit_harness_error

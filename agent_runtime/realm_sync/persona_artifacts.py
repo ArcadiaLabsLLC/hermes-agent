@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from hermes_constants import get_config_path, get_hermes_home
 

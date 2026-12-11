@@ -67,7 +67,7 @@ def test_audit_lists_one_instances_turns_with_every_tool_call(isolate_agent_runt
 # reads None; drop ``machine_id`` from ``audit_namespace`` -> KeyError; mint in the read -> the
 # id-less read below stops reading None.
 def test_audit_carries_each_turns_address_and_the_machine_id_beside_the_install_id(isolate_agent_runtime_root):
-    from agent_runtime import address as addr
+    from agent_runtime.vocabulary import address as addr
     from agent_runtime.install_roots import read_machine_id
 
     _seed("chat_m", "turn_m", instance="inst_m", elements=[])

@@ -28,7 +28,7 @@ from agent_runtime.events import EventLog
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.serde import to_jsonable
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness import build_parser
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")

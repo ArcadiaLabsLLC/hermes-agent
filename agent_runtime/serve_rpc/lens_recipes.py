@@ -105,7 +105,7 @@ def _parked_recipes(workspace_id: str) -> list[str]:
     """The recipes of ``workspace_id`` its realm's last pull parked; none for a workspace this PC
     has no record of, or one in no realm."""
 
-    from agent_runtime.errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from agent_runtime.lens.recipe_shelf import held_recipe_ids
     from agent_runtime.store import WorkspaceStore
 

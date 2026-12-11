@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
 from agent_runtime.character_assignment import (
@@ -41,7 +41,7 @@ from agent_runtime.persona_instance_sync import (
     read_persona_instance_baseline,
     write_persona_instance_baseline,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"

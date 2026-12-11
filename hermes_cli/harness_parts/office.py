@@ -16,7 +16,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
@@ -201,7 +201,7 @@ def _office_actor_upsert_class_key_consent(args, exc, write, resurrect: bool, wa
     own override parameter.
     """
 
-    from agent_runtime.errors import ActorArchived
+    from agent_runtime.vocabulary import ActorArchived
     from agent_runtime.office_class_key_guard import CLASS_KEY_REFUSAL_CODE
 
     collision = exc.safe_details
@@ -292,7 +292,7 @@ def _cmd_office_actor_upsert(args) -> int:
     store found, and it means the flag cannot suppress a refusal nobody saw.
     """
 
-    from agent_runtime.errors import ActorArchived, ActorsUnreadable
+    from agent_runtime.vocabulary import ActorArchived, ActorsUnreadable
     from agent_runtime.office_class_key_guard import ClassKeyedPlacementRefused
     from agent_runtime.office_store.models import ActorKindInvalid, ActorKindMismatch
     store = _office_store()
@@ -518,7 +518,7 @@ def _cmd_office_archive_surface(args) -> int:
     error: the operator named the wrong workspace.
     """
 
-    from agent_runtime.errors import NotFound
+    from agent_runtime.vocabulary import NotFound
 
     store = _office_store()
     workspace = _office_workspace_for(args)

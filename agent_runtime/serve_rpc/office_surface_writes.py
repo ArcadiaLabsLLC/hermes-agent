@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.errors import (
+from agent_runtime.vocabulary import (
     AgentRuntimeError,
     ArchiveUnreadable,
     NotFound,

@@ -65,7 +65,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from hermes_constants import get_config_path
 

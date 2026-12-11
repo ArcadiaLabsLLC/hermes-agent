@@ -1,6 +1,6 @@
 """The persona-assignment vocabulary: the chat modes an instance holds only while
 a chat is open, and the typed reasons the lane spends. (The assignment state sets
-live beside the worker states they overlap, in ``agent_runtime.states``.)
+live beside the worker states they overlap, in ``agent_runtime.vocabulary.states``.)
 
 Separate because every other module of the package reads these words and none
 of them may own them.

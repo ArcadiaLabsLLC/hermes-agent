@@ -22,7 +22,7 @@ import json
 
 import pytest
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from hermes_cli import charsheet_payload_contract as contract
 
 

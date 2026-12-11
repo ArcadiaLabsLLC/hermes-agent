@@ -27,14 +27,14 @@ import sys
 import uuid
 from pathlib import Path
 
-from agent_runtime.cli_format import (
+from agent_runtime.vocabulary import (
     STAGE42_SCHEMA_VERSION,
     emit_json,
     list_envelope as _list_envelope,
     object_envelope as _object_envelope,
     sort_rows as _sort_rows,
 )
-from agent_runtime.errors import (
+from agent_runtime.vocabulary import (
     AgentRuntimeError,
     AlreadyExists,
     DefaultScopeReconciliationRequired,
@@ -566,7 +566,7 @@ def _print_stage42(data: dict, *, args, default_output: str | None = None) -> No
     if output == "json":
         print(emit_json(data))
     elif output == "yaml":
-        from agent_runtime import yaml_io
+        from agent_runtime.vocabulary import yaml_io
 
         print(yaml_io.dump(json.loads(emit_json(data)), sort_keys=False, allow_unicode=True))
     else:

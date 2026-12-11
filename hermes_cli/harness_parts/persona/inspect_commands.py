@@ -6,9 +6,9 @@ Separate because nothing here writes a chat or starts a turn; the one write
 
 from __future__ import annotations
 
-from agent_runtime.operation_result import emit_operation_result
+from agent_runtime.vocabulary import emit_operation_result
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.harness_query import resolve_instance
 from agent_runtime.persona_assignments import (

@@ -45,7 +45,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from .flow_graph import owner_instance_id_of
 

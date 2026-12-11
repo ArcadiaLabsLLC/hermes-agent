@@ -79,7 +79,7 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
     (the retire goes unheard)."""
 
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.states import WorkerSessionState
+    from agent_runtime.vocabulary import WorkerSessionState
 
     store = PersonaInstanceStore()
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _):

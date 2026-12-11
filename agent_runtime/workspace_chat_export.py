@@ -202,7 +202,7 @@ def _author(session_db: Any, session_id: str, persona_instance_id: str | None) -
 
 
 def _address(author: dict[str, Any], session_id: str) -> str | None:
-    from .address import Address, AddressError, Kind
+    from agent_runtime.vocabulary import Address, AddressError, Kind
 
     try:
         chain = Address.of((Kind.MACHINE, author["machine_id"]), (Kind.NAMESPACE, author["namespace"]))

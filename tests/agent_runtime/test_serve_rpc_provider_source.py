@@ -53,7 +53,7 @@ def _frame(params: dict) -> dict:
 
 
 def _config(root) -> dict:
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     return yaml_io.load((root / "config.yaml").read_text(encoding="utf-8"))
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from agent_runtime.models import Workspace
 from agent_runtime.skills.refusals import SkillGrantReason, SkillGrantRefused
 from agent_runtime.store import RealmStore, WorkspaceStore, _normalize_skill_selection

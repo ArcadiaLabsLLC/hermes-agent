@@ -20,7 +20,7 @@ import json
 
 import pytest
 
-from agent_runtime.resolution import PROBE_ISOLATION_ENV, resolve_runtime
+from agent_runtime.vocabulary import PROBE_ISOLATION_ENV, resolve_runtime
 from agent_runtime.install_roots import RootAnchorOutcome, RootAnchorReport, publish_store_root_anchor
 
 
@@ -94,7 +94,7 @@ def test_operator_value_is_never_overwritten(anchor_env):
 
 
 def test_append_preserves_an_existing_config_without_the_block(anchor_env):
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     env, real_root, config_path = anchor_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -113,7 +113,7 @@ def test_append_preserves_an_existing_config_without_the_block(anchor_env):
 
 
 def test_insertion_into_an_existing_agent_runtime_block(anchor_env):
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     env, real_root, config_path = anchor_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -143,7 +143,7 @@ def test_insertion_into_an_existing_agent_runtime_block(anchor_env):
 
 
 def test_crlf_config_is_extended_without_flipping_line_endings(anchor_env):
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     env, real_root, config_path = anchor_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -248,7 +248,7 @@ def _declared_head(config_path):
     search: pytest's tmp dir is named after the test, so a test with
     ``head_home`` in its own name matches its own path inside the config."""
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     if not config_path.exists():
         return None
@@ -287,7 +287,7 @@ def test_the_declared_head_wins_the_config_rung_for_an_ambient_process(
 ):
     """THE rung verification, and the reason this slice exists."""
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     from agent_runtime.chat_session_scope import (
         ChatHeadSource,
@@ -397,7 +397,7 @@ def test_probe_isolation_refuses_to_declare_a_head(head_env):
 def test_both_declarations_share_one_agent_runtime_block(head_env):
     """The merge is exactly the old document plus the two anchor keys."""
 
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     env, head_home, config_path = head_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -554,7 +554,7 @@ def test_the_two_key_names_match_the_readers(head_env):
     assert HEAD_HOME_KEY == DECLARED_HEAD_HOME_KEY
     env, head_home, config_path = head_env
     publish_store_root_anchor(env, chat_scope=_explicit_scope(head_home))
-    from agent_runtime import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     block = yaml_io.load(config_path.read_bytes().decode("utf-8"))["agent_runtime"]
     assert set(block) == {STORE_ROOT_KEY, HEAD_HOME_KEY}

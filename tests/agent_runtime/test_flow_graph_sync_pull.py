@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
 from agent_runtime.flow_graph import FlowGraphStore, parse_flow_graph_doc

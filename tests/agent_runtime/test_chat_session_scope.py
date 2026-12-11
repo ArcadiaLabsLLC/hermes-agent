@@ -45,7 +45,7 @@ from agent_runtime.persona_chat_history import (
     persona_chat_history_summary,
 )
 from agent_runtime.projection_accountant import ProjectionAccountant
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 
 @pytest.fixture

@@ -9,7 +9,7 @@ from agent_runtime.dirty_state import build_dirty_state
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 
 
 def test_dirty_state_reports_runtime_temp_state(monkeypatch):

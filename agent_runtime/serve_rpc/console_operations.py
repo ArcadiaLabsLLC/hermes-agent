@@ -4,8 +4,8 @@ from functools import partial
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from .protocol import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
 from .registry import method
-from agent_runtime.param_readers import read_text
-from agent_runtime.permission_modes import SUPPORTED_PERMISSION_MODES
+from agent_runtime.vocabulary import read_text
+from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
 __layer__ = "lanes"
 
 

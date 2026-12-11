@@ -8,7 +8,7 @@ operator's way to skip the dial. The reply is the core's small typed answer plus
 
 from __future__ import annotations
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 
 __layer__ = "lanes"
 __all__ = ["_cmd_query"]

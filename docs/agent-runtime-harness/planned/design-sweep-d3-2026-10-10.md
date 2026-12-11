@@ -868,7 +868,7 @@ walks `hermes_cli/harness.py` and `harness_parts/**`, marks a `_cmd_*` as emitti
 calls a name in `_EMIT_CALLS = {"emit_json", "_print_stage42", "emit_operation_result"}`,
 and follows only `_emit_*` seams to a fixpoint. Its own docstring records the hole: following
 every local callee adds thirty handlers, twenty of them neither classified nor attaching.
-The root is one function, `agent_runtime/cli_format.py::emit_json` (and `emit_json_line`);
+The root is one function, `agent_runtime/vocabulary/cli_format.py::emit_json` (and `emit_json_line`);
 every emitter reaches it. The positive guarantee the gate wants — "this verb prints a JSON
 root" — is a reachability question on resolved calls, which the AST plus the file's imports
 answers without executing anything: resolve each called name to its defining module through
@@ -886,7 +886,7 @@ remembered to list it.
   fixpoint with a visited set (cycles terminate). Pure functions over `ast`; unit-tested on
   fixture modules under `tests/fixtures/call_graph/`.
 - `tests/hermes_cli/test_harness_json_root_observability.py`: `_handlers` builds `emits`
-  from `reaches("agent_runtime.cli_format", "emit_json", …)` (and `emit_json_line`);
+  from `reaches("agent_runtime.vocabulary.cli_format", "emit_json", …)` (and `emit_json_line`);
   `attaches` / `chat_scope` keep today's `_ATTACH_CALL` and `ATTACHING_DELEGATES` rules
   (those are runtime-proven, not graph-proven — unchanged). `_EMIT_CALLS` deleted;
   `_print_stage42` is reached or it is not. The classified ledger gains rows for the ~20

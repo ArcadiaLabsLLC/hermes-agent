@@ -19,7 +19,7 @@ from agent_runtime.install_roots import store_root
 
 from . import store
 from agent_runtime.chat_goal import MAX_PASSES
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 
 from .model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, Reason, WorkRefused, WorkScope, text
 

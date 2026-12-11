@@ -1,4 +1,4 @@
-"""``agent_runtime.yaml_io`` reads with upstream's reader and writes what that reader reads back.
+"""``agent_runtime.vocabulary.yaml_io`` reads with upstream's reader and writes what that reader reads back.
 
 The private pyyaml-compatible resolver ``load`` carried until 2026-09-30 retired once a sweep of
 every store, realm checkout and the tree found no artifact the two readers disagree on (lane
@@ -13,7 +13,7 @@ import inspect
 
 import hermes_yaml
 
-from agent_runtime import yaml_io
+from agent_runtime.vocabulary import yaml_io
 
 
 def test_load_is_upstreams_reader():

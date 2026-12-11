@@ -69,7 +69,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.address import persona_instance_address_field
+from agent_runtime.vocabulary import persona_instance_address_field
 
 __layer__ = "lanes"
 

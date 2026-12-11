@@ -620,28 +620,28 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/__init__.py
-      - agent_runtime/address.py
-      - agent_runtime/cli_format.py
+      - agent_runtime/vocabulary/address.py
+      - agent_runtime/vocabulary/cli_format.py
       - agent_runtime/clock.py
-      - agent_runtime/errors.py
+      - agent_runtime/vocabulary/errors.py
       - agent_runtime/event_cursor.py
       - agent_runtime/event_record.py
       - agent_runtime/event_rotation.py
       - agent_runtime/file_locks.py
       - agent_runtime/git_cmd.py
       - agent_runtime/host_tools.py
-      - agent_runtime/operation_result.py
-      - agent_runtime/param_readers.py
-      - agent_runtime/permission_modes.py
+      - agent_runtime/vocabulary/operation_result.py
+      - agent_runtime/vocabulary/param_readers.py
+      - agent_runtime/vocabulary/permission_modes.py
       - agent_runtime/process_env_defaults.py
       - agent_runtime/process_notifications.py
       - agent_runtime/process_start.py
       - agent_runtime/process_state.py
-      - agent_runtime/resolution.py
-      - agent_runtime/states.py
+      - agent_runtime/vocabulary/resolution.py
+      - agent_runtime/vocabulary/states.py
       - agent_runtime/store_events.py
       - agent_runtime/windows_system_path.py
-      - agent_runtime/yaml_io.py
+      - agent_runtime/vocabulary/yaml_io.py
     kind: good
     why: "Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import."
     by: sort sweep (w1127m-hmsort1)

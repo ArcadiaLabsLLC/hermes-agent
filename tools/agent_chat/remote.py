@@ -61,7 +61,7 @@ def _peer_owns(row, *, machine_id, namespace):
     namespace here, or an address that will not parse drops the row.
     """
 
-    from agent_runtime.address import AddressError, Kind, parse
+    from agent_runtime.vocabulary import AddressError, Kind, parse
 
     handle = str(row.get("handle") or "")
     if not (machine_id and namespace and handle):
@@ -99,7 +99,7 @@ def far_agent_rows(peer, rows, *, wanted=""):
     an agent here too. ``has_thread`` is ``null`` because this install does not know.
     """
 
-    from agent_runtime.address import Kind, here
+    from agent_runtime.vocabulary import Kind, here
 
     root = here()
     namespace = root.get(Kind.NAMESPACE) if root is not None else None

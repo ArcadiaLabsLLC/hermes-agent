@@ -32,7 +32,7 @@ from pathlib import Path
 from hermes_cli.profiles import get_profile_dir
 from hermes_cli.profiles_initialization import finish_profile_layout
 
-from . import yaml_io
+from agent_runtime.vocabulary import yaml_io
 from .bundled_agents import shipped_agent
 from .config import ensure_persisted_personas
 from .config.schema import AgentRuntimeConfig

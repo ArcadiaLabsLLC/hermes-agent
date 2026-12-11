@@ -35,7 +35,7 @@ from agent_runtime.persona_instance_identity import (
 )
 from agent_runtime.serde import to_jsonable
 from agent_runtime.snapshot import build_snapshot
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 
 def _runtime_config() -> AgentRuntimeConfig:

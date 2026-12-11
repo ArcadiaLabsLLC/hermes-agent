@@ -234,7 +234,7 @@ def _leave_realms_a_pull_rehomed_from(rehomed: list[tuple[str, str]]) -> bool:
     (RT-WORKSPACE-RESTORED-IN-SOURCE-AFTER-A-MOVE-SITS-IN-TWO-REALMS)."""
     if not rehomed:
         return False
-    from ..errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from ..locks import workspace_realm_assign_lock
     from ..store import record_deleted_workspace
 
@@ -650,7 +650,7 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
     ledger = list(getattr(realm, "deleted_workspace_ids", None) or [])
     if not ledger:
         return summary
-    from ..errors import WorkspaceDeleteBlocked
+    from agent_runtime.vocabulary import WorkspaceDeleteBlocked
     from ..store import WorkspaceStore as _WorkspaceStore
 
     store = _WorkspaceStore()

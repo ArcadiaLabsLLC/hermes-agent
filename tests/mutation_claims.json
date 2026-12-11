@@ -3300,7 +3300,7 @@
     },
     {
       "id": "bipv-the-crossing-refusal-carries-its-own-code",
-      "path": "agent_runtime/errors.py",
+      "path": "agent_runtime/vocabulary/errors.py",
       "symbol": "IdempotencyKeyVerbMismatch",
       "operator": "share-the-unresolved-code",
       "find": "    code = \"idempotency_key_verb_mismatch\"",

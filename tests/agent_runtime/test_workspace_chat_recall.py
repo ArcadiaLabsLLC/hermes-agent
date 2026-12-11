@@ -20,7 +20,7 @@ from agent_runtime.launcher_invocation import launcher_invocation
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.workspace_chat_fold import fold
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_chat_recall import recall_session_search
 from agent_runtime.workspace_categories import set_category

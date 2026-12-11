@@ -35,7 +35,7 @@ from agent_runtime.persona_profile_binding import (
     rebind_persona_profile,
     resolve_effective_binding,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
 from hermes_time import now
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

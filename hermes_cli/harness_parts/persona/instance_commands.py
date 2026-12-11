@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
-from agent_runtime.cli_format import emit_json
-from agent_runtime.operation_result import emit_operation_result
+from agent_runtime.vocabulary import emit_json
+from agent_runtime.vocabulary import emit_operation_result
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.continuity import return_summary_to_parent_session
 from agent_runtime.chat_tools import review_coordinator_budget

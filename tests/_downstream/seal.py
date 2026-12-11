@@ -8,7 +8,7 @@ Eternia half is ``EterniaLauncher/test/support/test_seal.dart``, the same four p
 (b) Home: ``HERMES_HOME`` is a per-test folder (``_hermetic_environment``) and the upstream
     platform default is pinned there too. The fork's one resolver for the platform root,
     ``agent_runtime.host_tools.platform_default_root``, read ``Path.home()`` straight through, so
-    ``agent_runtime.resolution`` handed every test the real ``~/.hermes`` (seen 2026-11-16). The
+    ``agent_runtime.vocabulary.resolution`` handed every test the real ``~/.hermes`` (seen 2026-11-16). The
     seal points it at the test's own folder by the same rule as the upstream pin: a root under
     the native parent moves to ``tmp_path``; a test that moves ``HOME`` or ``LOCALAPPDATA`` itself
     still gets its own layout. Fork modules read it through the module, never a bound name, so

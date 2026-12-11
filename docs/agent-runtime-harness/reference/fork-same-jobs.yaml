@@ -189,7 +189,7 @@ groups:
     side: eternia
     sort: twice
     job: Say whether an agent is working.
-    keeps: agent_runtime/states.py (ACTIVE_ASSIGNMENT_STATES)
+    keeps: agent_runtime/vocabulary/states.py (ACTIVE_ASSIGNMENT_STATES)
     goes:
       - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/harness/runtime/data/snapshot/harness_agent_status.dart'
     rec: Hermes sends a status bucket; Eternia's fromWire fold (which disagrees on needs_input, queued and waits) goes.

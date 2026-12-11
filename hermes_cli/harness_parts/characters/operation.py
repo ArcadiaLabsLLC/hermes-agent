@@ -12,7 +12,7 @@ import json
 from types import SimpleNamespace
 from typing import Any
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 
 __layer__ = "lanes"
 __all__ = ["CHARACTER_VERBS", "characters_operation_result"]

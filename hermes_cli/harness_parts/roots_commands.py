@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 from hermes_cli.harness_support import (
     _object_envelope,
     _print_stage42,

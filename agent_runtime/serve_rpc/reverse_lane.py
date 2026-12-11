@@ -58,7 +58,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TIER_READ
-from agent_runtime.param_readers import read_text
+from agent_runtime.vocabulary import read_text
 from agent_runtime.serve_rpc.params import ParamRefused
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, RpcContext, defer_or_inline, err, ok
 from agent_runtime.serve_rpc.reasons import RpcRefusal

@@ -693,7 +693,7 @@ def test_an_unreadable_evidence_read_on_the_replay_reaches_the_ack(
     it means.
     """
 
-    from agent_runtime.errors import ActorsUnreadable
+    from agent_runtime.vocabulary import ActorsUnreadable
     from agent_runtime.office_store import OfficeStore
 
     placed = _place(placement_id="qa_replay_evidence_agent_2")

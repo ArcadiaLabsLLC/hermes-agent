@@ -24,7 +24,7 @@ import pytest
 
 from agent_runtime.chat_tools import chat_lane_bundle as CLB
 from agent_runtime.models import AgentPersona
-from agent_runtime.permission_modes import (
+from agent_runtime.vocabulary import (
     PERMISSION_MODE_BOUNDED,
     PERMISSION_MODE_PROFILE_DEFAULT,
     PERMISSION_MODE_UNBOUNDED,
@@ -203,7 +203,7 @@ def test_an_unbounded_bundle_is_never_served_to_a_bounded_turn(bounded_chat_sess
     assert narrow.key != wide.key
     # ``bounded`` is the STORED spelling of the restriction;
     # ``effective_permission_mode`` collapses it onto the enforced
-    # ``profile_default`` tier (see ``agent_runtime.permission_modes``).
+    # ``profile_default`` tier (see ``agent_runtime.vocabulary.permission_modes``).
     assert narrow.permission_mode == PERMISSION_MODE_PROFILE_DEFAULT
     # The chat-lane cost policy applies only on the bounded tier, so this is the
     # observable proof the narrow answer is not the wide one re-served.

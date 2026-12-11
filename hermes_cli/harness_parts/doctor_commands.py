@@ -11,7 +11,7 @@ from enum import Enum, auto
 from types import MappingProxyType
 from typing import Final
 
-from agent_runtime.cli_format import emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.harness_doctor import (
     DEFAULT_WORKTREE_MIN_AGE_SECONDS,
     HEALTH_UNKNOWN,
@@ -19,7 +19,7 @@ from agent_runtime.harness_doctor import (
     run_harness_doctor,
 )
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.resolution import resolution_table, resolve_runtime
+from agent_runtime.vocabulary import resolution_table, resolve_runtime
 from hermes_cli.harness_support import ERROR_EXIT_CODES
 
 __layer__ = "lanes"

@@ -105,7 +105,7 @@ def _runtime_agent_duplicate(rid: Any, params: dict, context: RpcContext | None 
     ``canonical_instance_stays``.
     """
     from agent_runtime.agent_duplicate import AgentDuplicateRefused, duplicate_agent
-    from agent_runtime.errors import NotFound
+    from agent_runtime.vocabulary import NotFound
     from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     unknown = set(params) - {"persona_id", "name", "instance_id"}

@@ -15,7 +15,7 @@ from agent_runtime.core_cache import read as cache_read
 from agent_runtime.core_cache import shadow as cache_shadow
 from agent_runtime.core_cache import write_queue as cache_write_queue
 from agent_runtime.core_cache.vocabulary import CORE_SOURCE_REBUILT
-from agent_runtime.resolution import runtime_resolution_scope
+from agent_runtime.vocabulary import runtime_resolution_scope
 
 from agent_runtime.snapshot.receipts import (
     BUILD_ROLE_CACHE,

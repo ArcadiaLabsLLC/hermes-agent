@@ -2013,7 +2013,7 @@ No code changed; this section is the receipt and what running it taught.
 
 - **[READ — it matters to anyone capturing a payload as a fixture] `--json` output is
   already `ensure_ascii=False`, pretty-printed and key-sorted at source.**
-  `agent_runtime.cli_format.emit_json` is
+  `agent_runtime.vocabulary.cli_format.emit_json` is
   `json.dumps(..., indent=2, ensure_ascii=False, sort_keys=True)`, so an em dash in a QA
   note is emitted as the literal character and never as a `\uXXXX` escape.
   **Consequence:** a captured payload needs no post-processing at all, and any capture

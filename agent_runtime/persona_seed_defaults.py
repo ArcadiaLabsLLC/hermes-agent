@@ -78,7 +78,7 @@ def _escape(segment: str) -> str:
 
 
 def _read_config(path: Path) -> dict[str, Any]:
-    from . import yaml_io
+    from agent_runtime.vocabulary import yaml_io
 
     if not path.is_file():
         return {}

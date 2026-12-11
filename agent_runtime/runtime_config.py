@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from agent_runtime.permission_modes import SHIPPED_DEFAULT_PERMISSION_MODE
+from agent_runtime.vocabulary import SHIPPED_DEFAULT_PERMISSION_MODE
 
 __layer__ = "models"
 

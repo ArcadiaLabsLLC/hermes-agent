@@ -90,7 +90,7 @@ def _runtime_params() -> dict[str, Any] | None:
 
 
 def _resolution_params() -> dict[str, Any]:
-    from agent_runtime.resolution import resolve_runtime
+    from agent_runtime.vocabulary import resolve_runtime
 
     resolution = resolve_runtime()
     return {

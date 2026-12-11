@@ -7,5 +7,5 @@ def emit_operation_result(args, payload: dict, human: str | None = None) -> None
     if sink is not None:
         sink(payload)
         return
-    from agent_runtime.cli_format import emit_json
+    from agent_runtime.vocabulary.cli_format import emit_json
     print(emit_json(payload) if args.json else (human or payload.get("error") or str(payload)))

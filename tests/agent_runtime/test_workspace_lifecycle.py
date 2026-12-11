@@ -11,14 +11,14 @@ from hermes_time import now
 from agent_runtime import board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board_store import BoardStore
-from agent_runtime.errors import WorkspaceDeleteBlocked
+from agent_runtime.vocabulary import WorkspaceDeleteBlocked
 from agent_runtime.events import EventLog
 from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.realm_sync import _apply_workspace_tombstones, resolve_realm_sync_artifacts
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_template import copy_workspace_content, normalize_copy_scopes
 

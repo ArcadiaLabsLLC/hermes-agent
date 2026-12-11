@@ -34,7 +34,7 @@ from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_slots import set_instance_slots
 from agent_runtime.serve_rpc.protocol import RpcContext
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slots import bind, declare
 

@@ -33,7 +33,7 @@ from hermes_cli._namespace_bootstrap import (
     validate_id,
 )
 
-from agent_runtime.errors import AgentRuntimeError
+from agent_runtime.vocabulary import AgentRuntimeError
 
 __layer__ = "models"
 

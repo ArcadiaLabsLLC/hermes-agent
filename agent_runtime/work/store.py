@@ -32,7 +32,7 @@ from agent_runtime.work_store.tasks import (
 )
 from agent_runtime.work_store.writer import OPERATOR, Writer, RowOp, checkout_token, work_worktree_for
 
-from agent_runtime.errors import NotFound
+from agent_runtime.vocabulary import NotFound
 
 from .model import Reason, WorkRefused, fingerprint, text
 

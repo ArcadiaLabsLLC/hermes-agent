@@ -17,7 +17,7 @@ from types import SimpleNamespace
 from hermes_cli.harness_parts.persona import chat_target, chat_turn_message, inspect_commands
 
 Task = SimpleNamespace
-from agent_runtime.states import RunState, TaskState
+from agent_runtime.vocabulary import RunState, TaskState
 from agent_runtime.store import (
     IncidentStore,
     RealmStore,

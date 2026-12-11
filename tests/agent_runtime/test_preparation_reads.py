@@ -10,7 +10,7 @@ import pytest
 from agent_runtime.preparation_reads import InstanceReadEpoch, SkillPreparationEpoch
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.serde import to_jsonable
 from agent_runtime.skill_resolution import SkillResolutionCandidate, skill_runtime_compatibility
 
@@ -57,7 +57,7 @@ def test_256_row_epoch_reuses_decodes_but_authority_reads_fresh(instances, monke
     seed(instances, "owner", default_chat_session_id="claimed")
     assert store._session_owned_by_other_instance("claimed", "i0")
     (instances / "i1.json").write_text("broken", encoding="utf-8")
-    from agent_runtime.errors import PersonaInstancesUnreadable
+    from agent_runtime.vocabulary import PersonaInstancesUnreadable
     with pytest.raises(PersonaInstancesUnreadable): store._session_owned_by_other_instance("claimed", "i0")
     print("INSTANCE: two projection scans 512->256 JSON reads; admission scans remain fresh")
 

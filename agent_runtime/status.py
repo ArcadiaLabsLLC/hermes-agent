@@ -19,10 +19,10 @@ from .persona_lifecycle import is_runtime_persona
 from .profile_readiness import profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_personas
 from .migrations import effective_config_summary
-from .states import RunState
+from agent_runtime.vocabulary.states import RunState
 from .store import ACTIVE_RUN_STATES, AgentStore, IncidentStore, RunStore
 from .snapshot import parity_envelope, persona_session_db_scope
-from .resolution import runtime_resolution_scope
+from agent_runtime.vocabulary.resolution import runtime_resolution_scope
 
 __layer__ = "lanes"
 

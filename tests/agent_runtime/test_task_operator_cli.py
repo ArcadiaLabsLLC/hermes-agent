@@ -7,7 +7,7 @@ from agent_runtime.models import Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.states import TaskState
+from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import IncidentStore
 from hermes_cli import harness as harness_cli
 

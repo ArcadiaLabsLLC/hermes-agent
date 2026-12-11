@@ -36,7 +36,7 @@ from agent_runtime.persona_assignments import (
     persona_instance_id_for,
     safe_assignment_token,
 )
-from agent_runtime.states import WorkerSessionState
+from agent_runtime.vocabulary import WorkerSessionState
 
 
 def free_floating_identity(

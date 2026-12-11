@@ -119,7 +119,7 @@ import pytest
 #: module -> names on the SAME module (often the same line) that must survive.
 KEPT = {
     "agent_runtime.board_models": ("default_board_id",),
-    "agent_runtime.cli_format": ("emit_json",),
+    "agent_runtime.vocabulary.cli_format": ("emit_json",),
     # The trio moved to the test seam as one unit (owner ruling 2026-09-25,
     # lane SEAM); the keep holds there.
     "tests._downstream._seams": (

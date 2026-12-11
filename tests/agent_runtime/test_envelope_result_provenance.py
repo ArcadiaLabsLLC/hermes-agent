@@ -34,7 +34,7 @@ import types
 
 import pytest
 
-from agent_runtime.permission_modes import PERMISSION_MODE_UNBOUNDED
+from agent_runtime.vocabulary import PERMISSION_MODE_UNBOUNDED
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 from agent_runtime.chat_tools.terminal_envelope import (
     ENVELOPE_DECISION_LOG,

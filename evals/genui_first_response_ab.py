@@ -85,7 +85,7 @@ _SETTLED_STATES = frozenset({"completed", "failed", "interrupted", "projected", 
 def _home_scope(home: str | os.PathLike[str], runtime_root: str | os.PathLike[str] | None) -> Iterator[None]:
     """Resolve the runtime store for *home* (resolved at call time, never module scope)."""
 
-    from agent_runtime.resolution import runtime_resolution_scope
+    from agent_runtime.vocabulary import runtime_resolution_scope
 
     env = dict(os.environ)
     env["HERMES_HOME"] = str(home)

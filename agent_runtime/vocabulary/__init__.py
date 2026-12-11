@@ -1,70 +1,152 @@
-"""The shared words every fork feature speaks: its door (fork feature map, feature ``vocabulary``, L0).
+"""The words and small helpers every fork feature speaks: the door of the fork feature ``vocabulary`` (L0).
 
-- ``callers``: who is calling an RPC method: the tiers a verb declares, the caller kinds a transport proves, the
-  device kinds and computer grant a credential row holds, and :class:`RpcCaller` with its routing key.
+Upstream code, the serve's RPC methods and every other fork feature import only the names in ``__all__``;
+the modules here import one another, never this door. Its modules, by part:
 
-The rest of the feature's words (addresses, errors, serialization, the event log) still sit flat under
-``agent_runtime/`` until the feature's own extraction moves them here behind this door.
+Words
+- ``callers``: Who is calling: the caller words every RPC feature speaks.
+- ``address``: The one typed address: every segment carries its kind, so no bare id names anything (row
+  ``RT-NAMING-ADDRESS-VALUE``).
+- ``errors``: The runtime's typed errors, each carrying the reason a reply names.
+- ``states``: The task, run, worker-session and lane states, as string enums.
+- ``resolution``: Which runtime root and store this process resolved, and the probe-isolation check.
+- ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
+- ``operation_result``: Result delivery shared by local CLI and direct native operation adapters.
+- ``param_readers``: Refusing params readers: one validation body, each lane's own exception (D1.08).
+- ``cli_format``: The JSON a CLI command prints: one-object and list envelopes, sorted rows, one-line JSON.
+- ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
+
+The surface is served lazily (PEP 562): modules here reach the install roots and the store, which import this
+door back, so eager submodule imports would close an import cycle; a name is imported on first read.
 """
 
-from agent_runtime.vocabulary.callers import (
-    CALLER_COMPUTER,
-    CALLER_DEVICE,
-    CALLER_LOCAL_CONSOLE,
-    CALLER_PEER,
-    CALLER_STDIO_OWNER,
-    CALLER_UNKNOWN,
-    CLI_CONSOLE,
-    COMPUTER_GRANTS,
-    COMPUTER_GRANT_ACCOUNT,
-    DEVICE_KINDS,
-    DEVICE_KIND_CHANNEL,
-    DEVICE_KIND_DEVICE,
-    LOCAL_CONSOLE,
-    ROUTE_MACHINE_KIND,
-    ROUTE_MACHINE_NOT_PROVEN,
-    ROUTE_MACHINE_OUTSIDE_SPEC,
-    ROUTE_MACHINE_UNPROVEN,
-    ROUTE_NAMESPACE_KIND,
-    ROUTE_NAMESPACE_UNPROVEN,
-    ROUTE_OWNER_STDIO,
-    RpcCaller,
-    STDIO_OWNER,
-    TIERS,
-    TIER_CONSOLE,
-    TIER_READ,
-    TRANSPORT_GATEWAY,
-    UNKNOWN_CALLER,
-)
+from agent_runtime.lazy_door import lazy_door
 
-__layer__ = "models"
+__layer__ = "models"  # holds no code and imports nothing at load; each name's own module carries its layer
 
-__all__ = [
-    "CALLER_COMPUTER",
-    "CALLER_DEVICE",
-    "CALLER_LOCAL_CONSOLE",
-    "CALLER_PEER",
-    "CALLER_STDIO_OWNER",
-    "CALLER_UNKNOWN",
-    "CLI_CONSOLE",
-    "COMPUTER_GRANTS",
-    "COMPUTER_GRANT_ACCOUNT",
-    "DEVICE_KINDS",
-    "DEVICE_KIND_CHANNEL",
-    "DEVICE_KIND_DEVICE",
-    "LOCAL_CONSOLE",
-    "ROUTE_MACHINE_KIND",
-    "ROUTE_MACHINE_NOT_PROVEN",
-    "ROUTE_MACHINE_OUTSIDE_SPEC",
-    "ROUTE_MACHINE_UNPROVEN",
-    "ROUTE_NAMESPACE_KIND",
-    "ROUTE_NAMESPACE_UNPROVEN",
-    "ROUTE_OWNER_STDIO",
-    "STDIO_OWNER",
-    "TIERS",
-    "TIER_CONSOLE",
-    "TIER_READ",
-    "TRANSPORT_GATEWAY",
-    "UNKNOWN_CALLER",
-    "RpcCaller",
-]
+# name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
+# last segment exports the module itself.
+_LAZY_EXPORTS: dict[str, str] = {
+    "ACTIVE_ASSIGNMENT_STATES": "agent_runtime.vocabulary.states",
+    "ACTIVE_LANE_STATES": "agent_runtime.vocabulary.states",
+    "ActorArchived": "agent_runtime.vocabulary.errors",
+    "ActorsUnreadable": "agent_runtime.vocabulary.errors",
+    "Address": "agent_runtime.vocabulary.address",
+    "address": "agent_runtime.vocabulary.address",
+    "AddressError": "agent_runtime.vocabulary.address",
+    "AgentRuntimeError": "agent_runtime.vocabulary.errors",
+    "AlreadyExists": "agent_runtime.vocabulary.errors",
+    "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
+    "assert_probe_isolation": "agent_runtime.vocabulary.resolution",
+    "CALLER_COMPUTER": "agent_runtime.vocabulary.callers",
+    "CALLER_DEVICE": "agent_runtime.vocabulary.callers",
+    "CALLER_LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
+    "CALLER_PEER": "agent_runtime.vocabulary.callers",
+    "CALLER_STDIO_OWNER": "agent_runtime.vocabulary.callers",
+    "CALLER_UNKNOWN": "agent_runtime.vocabulary.callers",
+    "callers": "agent_runtime.vocabulary.callers",
+    "CardAmbiguous": "agent_runtime.vocabulary.errors",
+    "CardsUnreadable": "agent_runtime.vocabulary.errors",
+    "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
+    "cli_format": "agent_runtime.vocabulary.cli_format",
+    "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
+    "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",
+    "DefaultScopeReconciliationRequired": "agent_runtime.vocabulary.errors",
+    "DEVICE_KIND_CHANNEL": "agent_runtime.vocabulary.callers",
+    "DEVICE_KIND_DEVICE": "agent_runtime.vocabulary.callers",
+    "DEVICE_KINDS": "agent_runtime.vocabulary.callers",
+    "dump": "agent_runtime.vocabulary.yaml_io",
+    "dump_to": "agent_runtime.vocabulary.yaml_io",
+    "effective_permission_mode": "agent_runtime.vocabulary.permission_modes",
+    "emit_json": "agent_runtime.vocabulary.cli_format",
+    "emit_json_line": "agent_runtime.vocabulary.cli_format",
+    "emit_operation_result": "agent_runtime.vocabulary.operation_result",
+    "errors": "agent_runtime.vocabulary.errors",
+    "EventPayloadTooLarge": "agent_runtime.vocabulary.errors",
+    "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "here": "agent_runtime.vocabulary.address",
+    "IdempotencyKeyVerbMismatch": "agent_runtime.vocabulary.errors",
+    "IdempotentReplayUnresolved": "agent_runtime.vocabulary.errors",
+    "is_profile_subject": "agent_runtime.vocabulary.permission_modes",
+    "Kind": "agent_runtime.vocabulary.address",
+    "list_envelope": "agent_runtime.vocabulary.cli_format",
+    "load": "agent_runtime.vocabulary.yaml_io",
+    "LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
+    "normalize_permission_mode": "agent_runtime.vocabulary.permission_modes",
+    "NotFound": "agent_runtime.vocabulary.errors",
+    "object_envelope": "agent_runtime.vocabulary.cli_format",
+    "operation_result": "agent_runtime.vocabulary.operation_result",
+    "param_readers": "agent_runtime.vocabulary.param_readers",
+    "parse": "agent_runtime.vocabulary.address",
+    "PERMISSION_MODE_BOUNDED": "agent_runtime.vocabulary.permission_modes",
+    "permission_mode_is_restriction": "agent_runtime.vocabulary.permission_modes",
+    "permission_mode_is_unbounded": "agent_runtime.vocabulary.permission_modes",
+    "PERMISSION_MODE_PROFILE_DEFAULT": "agent_runtime.vocabulary.permission_modes",
+    "PERMISSION_MODE_READ_ONLY": "agent_runtime.vocabulary.permission_modes",
+    "PERMISSION_MODE_UNBOUNDED": "agent_runtime.vocabulary.permission_modes",
+    "PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
+    "permission_modes": "agent_runtime.vocabulary.permission_modes",
+    "persona_instance_address": "agent_runtime.vocabulary.address",
+    "persona_instance_address_field": "agent_runtime.vocabulary.address",
+    "PersonaInstancesUnreadable": "agent_runtime.vocabulary.errors",
+    "PROBE_ISOLATION_ENV": "agent_runtime.vocabulary.resolution",
+    "probe_isolation_required": "agent_runtime.vocabulary.resolution",
+    "PROBE_ROOT_PREFIX": "agent_runtime.vocabulary.resolution",
+    "ProbeIsolationViolation": "agent_runtime.vocabulary.errors",
+    "profile_permission_subject": "agent_runtime.vocabulary.permission_modes",
+    "profile_subject_name": "agent_runtime.vocabulary.permission_modes",
+    "PROFILE_SUBJECT_PREFIX": "agent_runtime.vocabulary.permission_modes",
+    "read_flag": "agent_runtime.vocabulary.param_readers",
+    "read_strings": "agent_runtime.vocabulary.param_readers",
+    "read_text": "agent_runtime.vocabulary.param_readers",
+    "Refuse": "agent_runtime.vocabulary.param_readers",
+    "resolution": "agent_runtime.vocabulary.resolution",
+    "resolution_payload": "agent_runtime.vocabulary.resolution",
+    "resolution_table": "agent_runtime.vocabulary.resolution",
+    "resolve_runtime": "agent_runtime.vocabulary.resolution",
+    "RESTRICTION_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
+    "ROUTE_MACHINE_KIND": "agent_runtime.vocabulary.callers",
+    "ROUTE_MACHINE_NOT_PROVEN": "agent_runtime.vocabulary.callers",
+    "ROUTE_MACHINE_OUTSIDE_SPEC": "agent_runtime.vocabulary.callers",
+    "ROUTE_MACHINE_UNPROVEN": "agent_runtime.vocabulary.callers",
+    "ROUTE_NAMESPACE_KIND": "agent_runtime.vocabulary.callers",
+    "ROUTE_NAMESPACE_UNPROVEN": "agent_runtime.vocabulary.callers",
+    "ROUTE_OWNER_STDIO": "agent_runtime.vocabulary.callers",
+    "RpcCaller": "agent_runtime.vocabulary.callers",
+    "RunState": "agent_runtime.vocabulary.states",
+    "runtime_resolution_scope": "agent_runtime.vocabulary.resolution",
+    "RuntimeResolution": "agent_runtime.vocabulary.resolution",
+    "SHIPPED_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "SkillTombstoneRefused": "agent_runtime.vocabulary.errors",
+    "sort_rows": "agent_runtime.vocabulary.cli_format",
+    "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.cli_format",
+    "StaleRevision": "agent_runtime.vocabulary.errors",
+    "states": "agent_runtime.vocabulary.states",
+    "STDIO_OWNER": "agent_runtime.vocabulary.callers",
+    "STORE_MARKER_DIRS": "agent_runtime.vocabulary.resolution",
+    "StoreCorrupt": "agent_runtime.vocabulary.errors",
+    "SUPPORTED_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
+    "suspect_default_root": "agent_runtime.vocabulary.resolution",
+    "SyncConflict": "agent_runtime.vocabulary.errors",
+    "TaskState": "agent_runtime.vocabulary.states",
+    "TERMINAL_ASSIGNMENT_STATES": "agent_runtime.vocabulary.states",
+    "TIER_CONSOLE": "agent_runtime.vocabulary.callers",
+    "TIER_READ": "agent_runtime.vocabulary.callers",
+    "TIERS": "agent_runtime.vocabulary.callers",
+    "TRANSPORT_GATEWAY": "agent_runtime.vocabulary.callers",
+    "turn_address": "agent_runtime.vocabulary.address",
+    "UNKNOWN_CALLER": "agent_runtime.vocabulary.callers",
+    "WorkerSessionState": "agent_runtime.vocabulary.states",
+    "WorkspaceDeleteBlocked": "agent_runtime.vocabulary.errors",
+    "WorkspaceUnresolved": "agent_runtime.vocabulary.errors",
+    "yaml_io": "agent_runtime.vocabulary.yaml_io",
+    "YAMLError": "agent_runtime.vocabulary.yaml_io",
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
+
+
+def __dir__() -> list[str]:
+    return __all__

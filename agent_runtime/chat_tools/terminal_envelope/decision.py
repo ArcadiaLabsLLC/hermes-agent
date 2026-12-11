@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.permission_modes import permission_mode_is_unbounded
+from agent_runtime.vocabulary import permission_mode_is_unbounded
 
 from agent_runtime.chat_tools.terminal_envelope.classes import (
     CLASS_SUMMARY,

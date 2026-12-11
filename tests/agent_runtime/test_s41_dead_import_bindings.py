@@ -112,7 +112,7 @@ REMOVED_BINDINGS = {
     # silently vanishing; the module's absence is asserted in
     # ``test_every_source_symbol_the_bindings_pointed_at_is_untouched`` below and
     # owned by tests/agent_runtime/test_s56_worker_session_lane_removal.py (deleted 2026-09-24).
-    # The ``agent_runtime.states`` line moved with the settle phase (lane H3).
+    # The ``agent_runtime.vocabulary.states`` line moved with the settle phase (lane H3).
     "hermes_cli/harness_parts/persona/chat_turn_commit/settle.py": {"_relay_time"},
 }
 
@@ -120,7 +120,7 @@ REMOVED_BINDINGS = {
 #: source symbols the aliases pointed at. A cut that took these too would be a
 #: behavior change, not a binding removal.
 RETAINED_BINDINGS = {
-    # harness.py's shared ``agent_runtime.cli_format`` line moved with the verb
+    # harness.py's shared ``agent_runtime.vocabulary.cli_format`` line moved with the verb
     # bodies that read it (lane H2); the usage verb is its first reader.
     "hermes_cli/harness_parts/usage/commands.py": {"emit_json"},
     # Its only reader is the turn commit's settle phase, which imports it itself
@@ -221,7 +221,7 @@ def test_every_source_symbol_the_bindings_pointed_at_is_untouched():
 
     from importlib.util import find_spec
 
-    from agent_runtime import cli_format, states
+    from agent_runtime.vocabulary import cli_format, states
     from agent_runtime.chat_tools import terminal_envelope
     from agent_runtime.profile_runner import RunBudgetExceeded
 
