@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.conversations import worker_app_functions, worker_permissions
 from agent_runtime.tool_blocks import blocked_tools_for
-from agent_runtime.tool_permissions import extra_blocked_tools_for_permission_mode
+from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
 
 
 class _Server:

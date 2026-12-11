@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.approval_surface_policy import scoped_approval_policy
+from agent_runtime.chat_tools.approval_surface_policy import scoped_approval_policy
 from approval.detection.patterns import detect_dangerous_command
 
 #: The helper's own check, byte for byte as ``command_full`` recorded it on 2026-11-20

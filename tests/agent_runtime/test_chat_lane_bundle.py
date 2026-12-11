@@ -29,7 +29,7 @@ from agent_runtime.permission_modes import (
     PERMISSION_MODE_PROFILE_DEFAULT,
     PERMISSION_MODE_UNBOUNDED,
 )
-from agent_runtime.tool_permissions import ChatToolPermissionStore
+from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 
 
 @pytest.fixture(autouse=True)
@@ -89,7 +89,7 @@ def test_the_same_identity_is_resolved_once_and_served_the_same_object():
     equality assertion while paying the exact cost this exists to remove.
     """
 
-    from agent_runtime.tool_permissions import permission_options_for_chat
+    from agent_runtime.chat_tools.tool_permissions import permission_options_for_chat
 
     persona = _persona()
     _warm_the_lane(persona)
@@ -556,7 +556,7 @@ def test_a_hard_component_fault_still_fails_the_turn(monkeypatch):
     did before the bundle existed. Swallowing one here would hand the runner a
     capability answer nobody resolved."""
 
-    from agent_runtime import tool_permissions
+    from agent_runtime.chat_tools import tool_permissions
 
     def _boom(*args, **kwargs):
         raise RuntimeError("permission state unavailable")

@@ -19,7 +19,7 @@ from agent_runtime.profile_runner import AgentRunResult
 from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.persona_profiles import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.tool_permissions import ChatToolPermissionStore
+from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 from agent_runtime.states import RunState, TaskState
 
 

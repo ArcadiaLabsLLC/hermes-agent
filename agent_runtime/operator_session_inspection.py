@@ -66,7 +66,7 @@ def _inspection_persona(instance: PersonaInstance, config: AgentRuntimeConfig) -
 
 def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
     """Read the existing permission authority without activating a chat or consuming a grant."""
-    from .tool_permissions import permission_state_for_chat
+    from agent_runtime.chat_tools import permission_state_for_chat
 
     with operator_session_read(params) as (instance, session):
         persona = _inspection_persona(instance, load_agent_runtime_config())
@@ -105,7 +105,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
     from agent.runtime_cwd import reset_session_cwd, set_session_cwd
     from .chat_lane_scope import apply_chat_lane_tool_scope
     from .skill_inspection import skill_inspection_reader
-    from .tool_permissions import permission_options_for_chat
+    from agent_runtime.chat_tools import permission_options_for_chat
     from .tool_visibility import resolve_tool_visibility
 
     binding = resolve_persona_profile(persona)

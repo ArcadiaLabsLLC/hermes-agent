@@ -11,7 +11,7 @@ from agent_runtime.cli_format import emit_json
 from agent_runtime.operation_result import emit_operation_result
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.continuity import return_summary_to_parent_session
-from agent_runtime.coordinator_permissions import review_coordinator_budget
+from agent_runtime.chat_tools import review_coordinator_budget
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     persona_instance_summary,

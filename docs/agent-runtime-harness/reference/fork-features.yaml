@@ -500,13 +500,13 @@ features:
         calls:
           - runtime.persona.permission.*
         paths:
-          - agent_runtime/tool_permissions.py
+          - agent_runtime/chat_tools/tool_permissions.py
           - agent_runtime/tool_blocks.py
-          - agent_runtime/approval_surface_policy.py
-          - agent_runtime/coordinator_permissions.py
+          - agent_runtime/chat_tools/approval_surface_policy.py
+          - agent_runtime/chat_tools/coordinator_permissions.py
           - agent_runtime/call_authorization.py
-          - tools/approval_read_only_code.py
-          - tools/self_repo_guard_vars.py
+          - agent_runtime/chat_tools/approval_read_only_code.py
+          - agent_runtime/chat_tools/self_repo_guard_vars.py
       - id: chat-tools.terminal
         name: The agent's terminal
         does: The terminal safety envelope, its timeouts, and guards against risky commands.

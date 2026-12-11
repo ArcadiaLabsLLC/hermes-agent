@@ -452,7 +452,7 @@ def test_no_launcher_on_the_turn_is_a_typed_refusal():
 def test_read_only_blocks_the_confirm_entries_through_the_one_chokepoint():
     from agent_runtime.chat_lane_bundle import _blocked_tool_names_for_chat
     from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
-    from agent_runtime.tool_permissions import (
+    from agent_runtime.chat_tools.tool_permissions import (
         READ_ONLY_BLOCKS,
         ChatToolPermissionStore,
         extra_blocked_tools_for_permission_mode,
@@ -482,7 +482,7 @@ def test_read_only_blocks_and_labels_by_the_launchers_read_only_mark():
     falls back to ``requires_confirmation``."""
 
     from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY
-    from agent_runtime.tool_permissions import extra_blocked_tools_for_permission_mode
+    from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
     from agent_runtime.tool_visibility import _mutating_tools
 
     silent_write = {**_TOOLS[0], "name": "launcher_queue_clear", "method": "launcher.queue.clear",

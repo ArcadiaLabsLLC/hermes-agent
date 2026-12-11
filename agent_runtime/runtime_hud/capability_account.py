@@ -59,7 +59,7 @@ def capability_block_for_persona(
     source = ""
     if not mode:
         try:
-            from ..tool_permissions import permission_options_for_chat
+            from agent_runtime.chat_tools import permission_options_for_chat
 
             resolved = permission_options_for_chat(persona, session_id=session_id)
             mode = str(resolved.permission_mode or "")
