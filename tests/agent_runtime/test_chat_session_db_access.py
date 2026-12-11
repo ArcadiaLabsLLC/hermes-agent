@@ -54,7 +54,7 @@ def test_a_bound_session_in_an_absent_store_is_a_typed_drop(scope, isolate_agent
     """*Killing mutation:* drop ``summary.account_absent_store()`` — the bound
     session vanishes from the projection with no reason recorded."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     bound = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
     accountant = ProjectionAccountant("persona_chat_history")
@@ -71,7 +71,7 @@ def test_a_bound_session_in_an_absent_store_is_a_typed_drop(scope, isolate_agent
 def test_a_present_store_missing_the_row_is_still_session_not_in_db(scope, isolate_agent_runtime_root):
     """Positive control: the absent-store drop is not the only drop the capture sees."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     open_chat_session_db(scope, access=SessionDbAccess.WRITE).close()
     bound = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
@@ -91,7 +91,7 @@ def test_a_store_file_with_no_sessions_table_reads_as_absent(scope, isolate_agen
     "no such table: sessions").
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     scope.db_path.touch()  # what a writer leaves before its schema
     assert open_chat_session_db(scope, access=SessionDbAccess.READ) is None

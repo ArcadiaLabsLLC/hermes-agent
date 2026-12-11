@@ -202,7 +202,7 @@ class SkillsPhase:
     def gate_spelling(self) -> None:
         """Gate 0 — the spelling, asked before any root is walked."""
 
-        from ..persona_assignments import safe_assignment_token
+        from agent_runtime.agents import safe_assignment_token
         from agent_runtime.vocabulary import safe_id
 
         for identifier in self.ids:
@@ -308,7 +308,7 @@ class SkillsPhase:
         has ever done that (D5, F12/F13).
         """
 
-        from ..persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         try:
             updated = PersonaInstanceStore().update_profile(
@@ -415,7 +415,7 @@ def _observed_skills(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     if not instance_id:
         return recorded, False
     try:
-        from ..persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         instance = PersonaInstanceStore().get(str(instance_id))
         refreshed = dict(recorded)
@@ -567,8 +567,8 @@ def compensate_failed_placement(
     is the half-state this sequence exists to abolish, now with a lie on top.
     """
 
-    from ..persona_assignments import PersonaInstanceStore
-    from ..persona_assignments.independent import archive_failed_placement_identity
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import archive_failed_placement_identity
 
     try:
         store = PersonaInstanceStore()

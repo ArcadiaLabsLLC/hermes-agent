@@ -93,8 +93,8 @@ def test_flow_reads_refuse_bad_params_and_sit_on_the_manifest():
 
 def test_steering_answers_each_agents_parents_as_the_frame_row_carries_them(qa_persona, dev_persona):
     """Mutation: answer ``parents`` in reverse order, or drop the ``flow_graph_id`` lookup -> red."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_assignments.roster import read_persona_instance
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import read_persona_instance
 
     _seed_workspace()
     lead, second, dev, qa = (_agent("qa", "Lead"), _agent("qa", "Second"), _agent("dev", "Dev"),

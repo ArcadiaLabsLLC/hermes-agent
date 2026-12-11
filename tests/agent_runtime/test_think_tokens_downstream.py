@@ -132,7 +132,7 @@ def _instance():
 
 
 def _run_persona_turn(reasoning_window):
-    from agent_runtime.persona_runtime import GPTPersonaRuntime
+    from agent_runtime.agents import GPTPersonaRuntime
 
     persona = {p.id: p for p in sample_personas()}["neko_supervisor"]
     runtime = GPTPersonaRuntime(default_provider="openai-codex", default_model="gpt-5.5",

@@ -16,7 +16,7 @@ from agent_runtime.chat_session_scope import (
 )
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.install_roots import record_hermes_head_home_if_unset, reset_hermes_head_home
 
 TARGET_ROOT = "persona_chat_personainst_qa_agent_1_0123456789ab"

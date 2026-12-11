@@ -44,8 +44,8 @@ def read_prompt_revision(instance_id: str) -> dict[str, Any] | None:
     (its canonical id; *instance_id* may be an alias); ``None`` when no offered agent has that id. An agent
     with no chat yet answers ``session_id`` and both facts null."""
 
-    from agent_runtime.persona_assignments.identity_lookup import instance_for_id
-    from agent_runtime.persona_assignments.roster import offered_persona_instances
+    from agent_runtime.agents import instance_for_id
+    from agent_runtime.agents import offered_persona_instances
 
     found = instance_for_id(instance_id, offered_persona_instances())
     if found is None:

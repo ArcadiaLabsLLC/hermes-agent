@@ -20,19 +20,8 @@ from agent_runtime.install_roots import paths
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    canonical_persona_instance_id,
-    persona_instance_id_for,
-)
-from agent_runtime.persona_instance_identity import (
-    backed_persona_identity,
-    classify_orphan_persona_instances,
-    duplicate_persona_instance_groups,
-    identity_aliases_for_rows,
-    load_persona_instance_aliases,
-    reconcile_persona_instances,
-)
+from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, persona_instance_id_for
+from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, duplicate_persona_instance_groups, identity_aliases_for_rows, load_persona_instance_aliases, reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.vocabulary import WorkerSessionState
@@ -504,7 +493,7 @@ def test_classify_legacy_role_still_seeded_is_prunable():
 
 def test_reconcile_prunes_orphans_holds_and_is_idempotent(monkeypatch):
     monkeypatch.setattr(
-        "agent_runtime.persona_instance_identity._profile_template_names",
+        "agent_runtime.agents.identity.persona_instance_identity._profile_template_names",
         lambda: ["alice", "base", "backend-dev"],
     )
     # Two true orphans (weeks stale), one held orphan (fresh), and real agents kept.
@@ -567,13 +556,13 @@ def test_snapshot_emits_orphan_and_no_warning_for_real_agent(monkeypatch):
     # Provide an authoritative (non-empty) profile catalog so the profile_* orphan lane
     # engages; ``codex_create_probe`` is absent from it and must be flagged.
     monkeypatch.setattr(
-        "agent_runtime.persona_templates.rows.available_profile_templates",
+        "agent_runtime.agents.identity.persona_templates.rows.available_profile_templates",
         lambda: [_FakeTemplate("alice"), _FakeTemplate("base")],
     )
     # The reconcile prune lane reads the catalog through _profile_template_names; keep it
     # authoritative there too so the heal step actually archives the flagged orphan.
     monkeypatch.setattr(
-        "agent_runtime.persona_instance_identity._profile_template_names",
+        "agent_runtime.agents.identity.persona_instance_identity._profile_template_names",
         lambda: ["alice", "base"],
     )
     _seed_row(
@@ -613,7 +602,7 @@ def test_hidden_orphan_stays_off_the_roster_and_is_flagged_for_reconcile(monkeyp
     monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(
-        "agent_runtime.persona_templates.rows.available_profile_templates",
+        "agent_runtime.agents.identity.persona_templates.rows.available_profile_templates",
         lambda: [_FakeTemplate("alice"), _FakeTemplate("base")],
     )
     _seed_row(

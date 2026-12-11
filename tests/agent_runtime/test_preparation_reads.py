@@ -10,7 +10,7 @@ import pytest
 from agent_runtime.preparation_reads import InstanceReadEpoch
 from agent_runtime.skills import SkillPreparationEpoch
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments.store import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.skills import SkillResolutionCandidate, skill_runtime_compatibility
@@ -180,7 +180,7 @@ def test_the_actual_target_reads_one_projection_scan(instances, monkeypatch):
     # The roster ensure that once shared this scan is gone with the hidden copies
     # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT); the target decision still reads the
     # instance directory exactly once per epoch.
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
     from hermes_cli.harness_parts.persona.chat_target import _mission_chat_target_decision
     epoch = InstanceReadEpoch(); store = PersonaInstanceStore(preparation_epoch=epoch)
     monkeypatch.setattr(persona_assignments, "sender_scope_workspace_id", lambda *args, **kwargs: None)
@@ -254,7 +254,7 @@ def test_actual_preload_and_catalog_share_request_manifest_epoch(tmp_path, monke
 
 
 def test_retirement_explicitly_invalidates_preparation_rows(instances, monkeypatch, tmp_path):
-    from agent_runtime.persona_assignments.retire import _archive_instance_row
+    from agent_runtime.agents import _archive_instance_row
     epoch = InstanceReadEpoch(); store = PersonaInstanceStore(preparation_epoch=epoch)
     epoch.scan(store)
     monkeypatch.setattr(store, "_release_parent_references", lambda instance_id: None)

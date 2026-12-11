@@ -35,7 +35,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
     profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
-    from agent_runtime.instance_catalog import prepare_instance_catalog, InstanceCatalogUnavailable
+    from agent_runtime.agents import prepare_instance_catalog, InstanceCatalogUnavailable
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
 
     if params:
@@ -140,7 +140,7 @@ def _runtime_agent_delete(rid: Any, params: dict, context: RpcContext | None = N
     ``instances_unreadable`` (conflict). A refusal writes nothing.
     """
     from agent_runtime.agent_copy_delete import AgentDeleteRefused, delete_agent_copy
-    from agent_runtime.request_actor import request_actor
+    from agent_runtime.agents import request_actor
     from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     persona_id, correlation_id = params.get("persona_id"), params.get("correlation_id")

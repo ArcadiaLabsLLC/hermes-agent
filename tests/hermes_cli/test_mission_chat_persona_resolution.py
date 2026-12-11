@@ -121,7 +121,7 @@ def _seed_qa_placement(monkeypatch, tmp_path, placement_id="qa_agent_f24601ba"):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
     from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
     from tests.agent_runtime.persona_samples import sample_persona
 
@@ -145,7 +145,7 @@ def _send_capturing_bind(monkeypatch, capsys, *extra):
     path); only the SEND's bind carries ``default_display_name``, so that is the
     call the sentinel ends on.
     """
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     captured: dict = {"binds": []}
     real_open_chat = PersonaInstanceStore.open_chat
@@ -173,7 +173,7 @@ def _send_capturing_bind(monkeypatch, capsys, *extra):
 
 def _assert_bound_the_session_owner(captured):
     """The bound instance IS the minted session's owner — one identity."""
-    from agent_runtime.persona_assignments import chat_session_owner_instance_id
+    from agent_runtime.agents import chat_session_owner_instance_id
 
     assert "cannot be bound onto" not in captured["out"], captured["out"]
     assert captured["exit_code"] is None, captured["out"]
@@ -243,7 +243,7 @@ def test_explicit_sibling_owned_session_is_still_refused(tmp_path, monkeypatch, 
 
 
 def _ensure_hidden_copies(store, personas, **_):
-    from agent_runtime.persona_lifecycle import is_independent_agent_persona, is_runtime_persona
+    from agent_runtime.agents import is_independent_agent_persona, is_runtime_persona
 
     for persona in personas:
         if is_runtime_persona(persona) and not is_independent_agent_persona(persona):

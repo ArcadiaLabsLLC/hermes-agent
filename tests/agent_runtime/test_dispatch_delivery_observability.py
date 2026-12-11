@@ -634,10 +634,7 @@ def test_a_bound_spawn_becomes_a_delivered_turn_in_the_senders_own_thread(
         TERMINAL_TURN_STATES,
         mission_chat_turn_records,
     )
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceStore,
-        persona_chat_session_id_for,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
     from agent_runtime.store import AgentStore
     from tests.agent_runtime.test_persona_assignments import (
         _assignment_config,

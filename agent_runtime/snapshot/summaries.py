@@ -2,12 +2,12 @@
 
 The workspace and realm rows live in ``agent_runtime.workspace_rows``; the persona
 (agent template) rows, the profile-template memo and the label sanitizers in
-``agent_runtime.persona_templates.rows``.
+``agent_runtime.agents.identity.persona_templates.rows``.
 """
 
 from __future__ import annotations
 
-from agent_runtime.persona_templates.rows import _safe_repo_scope_label
+from agent_runtime.agents import _safe_repo_scope_label
 from agent_runtime.repo_context import resolve_affected_repo_workdir
 
 __layer__ = "stores"

@@ -5,7 +5,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
 from agent_runtime.vocabulary import WorkerSessionState

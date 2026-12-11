@@ -368,7 +368,7 @@ def test_the_registered_toolset_names_cost_no_availability_probe(tmp_path):
 
     result = _run_probe(
         "from tools import registry as _registry\n"
-        "from agent_runtime.personas import all_registered_toolsets\n"
+        "from agent_runtime.agents.identity.personas import all_registered_toolsets\n"
         "before = _registry.probe_rounds_this_thread()\n"
         "names = all_registered_toolsets()\n"
         "after = _registry.probe_rounds_this_thread()\n"

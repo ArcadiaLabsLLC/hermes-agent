@@ -17,7 +17,7 @@ from argparse import Namespace
 import pytest
 
 from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_state import SessionDB

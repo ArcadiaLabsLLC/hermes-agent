@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
-from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_persona_samples")
 
@@ -55,7 +55,7 @@ def test_an_operator_bare_send_places_in_the_default_workspace():
 
 def test_an_operator_bare_send_continues_the_adopted_copy():
     """With the adoption landed, the reuse-idle pick finds the adopted copy (review w1118a.78)."""
-    from agent_runtime.persona_instance_adoption import adopt_global_rows
+    from agent_runtime.agents import adopt_global_rows
     from tests.agent_runtime.test_global_row_adoption import _seed
 
     ensure_default_scope(seed_active_pointers=False)
@@ -193,7 +193,7 @@ def test_a_refused_open_places_nothing():
 def _discovered_profile_agent(name: str) -> str:
     """Profile discovery's record for hermes profile ``name`` (``reconcile_profile_personas``)."""
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.personas import AutonomyLevel
+    from agent_runtime.agents import AutonomyLevel
     from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
     from agent_runtime.store import AgentStore
 

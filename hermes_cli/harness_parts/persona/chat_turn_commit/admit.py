@@ -34,11 +34,7 @@ from agent_runtime.mission_chat_turns.states import (
     TURN_STATE_PROVIDER_REFUSED,
 )
 from agent_runtime.vocabulary import apply_instance_model_overrides
-from agent_runtime.persona_assignments import (
-    RetiredPersonaInstanceError,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import RetiredPersonaInstanceError, safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import (
     PersonaChatPersistenceError,
     ensure_persona_chat_session as _ensure_persona_chat_session,
@@ -367,7 +363,7 @@ class _AdmitPhases:
         """Pasted images: resolve the references, and refuse a model without vision before any token."""
 
         from agent_runtime.operator_images import OperatorImagesInvalid, resolve_refs, vision_supported
-        from agent_runtime.persona_runtime import turn_provider_model
+        from agent_runtime.agents import turn_provider_model
 
         self.user_image_paths = ()
         refs = getattr(self.args, "images", None) or ()

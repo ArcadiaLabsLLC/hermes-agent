@@ -511,7 +511,7 @@ class ChatTurnLane(LanePass):
         if not instance_id:
             return ""
         if instance_id not in self.names:
-            from ..persona_assignments import persona_instance_display_name
+            from agent_runtime.agents import persona_instance_display_name
 
             self.names[instance_id] = persona_instance_display_name(instance_id)
         return self.names[instance_id]
@@ -808,7 +808,7 @@ class DispatchLane(LanePass):
     def named(self, record: dict[str, Any]) -> str:
         """The target's display name, else its persona id, else ``""``."""
 
-        from ..persona_assignments import persona_instance_display_name
+        from agent_runtime.agents import persona_instance_display_name
 
         persona = bounded_operator_text(record.get("target_persona"), limit=120)
         handle = bounded_operator_text(record.get("target_instance_id"), limit=200)

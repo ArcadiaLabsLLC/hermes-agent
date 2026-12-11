@@ -13,7 +13,7 @@ import logging
 
 import pytest
 
-from agent_runtime.personas import TOOLSET_SOURCE_PROFILE_CONFIG, ToolsetDeclaration
+from agent_runtime.agents import TOOLSET_SOURCE_PROFILE_CONFIG, ToolsetDeclaration
 from agent_runtime.chat_tools.toolset_census import (
     log_serve_toolset_census,
     toolset_census,

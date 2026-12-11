@@ -13,7 +13,7 @@ import json
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 

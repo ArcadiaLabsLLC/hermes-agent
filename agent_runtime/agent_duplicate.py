@@ -32,9 +32,9 @@ from .bundled_agents import SHIPPED_AGENTS, shipped_soul_for_turn
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
-from .persona_assignments import PersonaInstanceStore
-from .persona_assignments.independent import _carried_model_config
-from .seat_follow import follow_seat
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import _carried_model_config
+from agent_runtime.agents import follow_seat
 from .store import AgentStore
 
 __layer__ = "stores"

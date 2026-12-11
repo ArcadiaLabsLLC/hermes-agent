@@ -100,7 +100,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
 
     from agent_runtime import chat_session_scope, persona_chat_durability
     from agent_runtime.store import config as config_module
-    from agent_runtime.harness_query import core
+    from agent_runtime.agents import core
     from tests._downstream.split_package_source import patch_where_bound
 
     db = Sessions(console=chose("openai-codex", "gpt-6.2-sol"))

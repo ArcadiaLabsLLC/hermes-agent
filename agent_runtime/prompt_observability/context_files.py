@@ -134,7 +134,7 @@ def _soul_overlay_prompt_chars(persona: Any) -> int | None:
     SOUL.md row's in-prompt number is exact, not a re-derivation."""
 
     try:
-        from ..account_name import fill_user
+        from agent_runtime.agents import fill_user
         from ..mission_chat_prompts import _mission_chat_soul_overlay
 
         soul = fill_user(_mission_chat_soul_overlay(persona))

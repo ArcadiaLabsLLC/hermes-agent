@@ -180,7 +180,7 @@ def test_no_hygiene_name_is_even_a_candidate_any_more():
     """Before A1 these 17 were withheld on EVERY turn — resolved as candidates by
     ``all_registered_toolsets()`` and then blocked. Now they are not declared."""
 
-    from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 
     preview = _preview(_persona("qa"))
 
@@ -214,7 +214,7 @@ def test_a_declaration_that_names_the_hygiene_toolsets_brings_the_17_back(
     declaration.
     """
 
-    from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 
     declaring_profile(
         """

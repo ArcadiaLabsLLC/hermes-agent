@@ -11,7 +11,7 @@ from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentR
 from agent_runtime.agents import write_character_assignment
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import ProfileAvatarRefused
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.vocabulary import WorkerSessionState

@@ -46,16 +46,11 @@ import logging
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from .persona_assignments import (
-    chat_session_owner_instance_id,
-    normalize_persona_or_template_id,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import chat_session_owner_instance_id, normalize_persona_or_template_id, safe_assignment_text, safe_assignment_token
 from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .conversation_owner import client_scope as validate_client_scope, require_session_owner
 from agent_runtime.upstream_doors import session_store
-from .persona_instance_changes import chat_listed
+from agent_runtime.agents import chat_listed
 
 logger = logging.getLogger(__name__)
 

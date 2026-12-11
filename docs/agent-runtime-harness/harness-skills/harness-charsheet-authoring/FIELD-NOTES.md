@@ -473,7 +473,7 @@ pre-push gate compares, so a file here is a file the gate reinstalls.)
   moved, and say in prose when a verb failed and left the stage where it was.
 
 - **[READ] The operator trace truncates a command at 500 characters.**
-  `agent_runtime/progress._OPERATOR_COMMAND_FULL_MAX` is 500, and a `characters start` carrying
+  `agent_runtime/agents/identity/progress.py` `_OPERATOR_COMMAND_FULL_MAX` is 500, and a `characters start` carrying
   a concept, a style and an absolute `--base-image` is longer — live, it was cut mid-path in
   the console's own trace row.
   *Consequence:* the trace is not a record of what you ran. Put the draft id, the slug and the

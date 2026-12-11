@@ -51,7 +51,7 @@ def instance_with_two_overrides():
     """
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
     AgentStore().save(
@@ -94,7 +94,7 @@ def _dispatch(argv: list[str]) -> int:
 
 
 def _overrides(instance_id: str):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return PersonaInstanceStore().get(instance_id).skill_overrides
 
@@ -126,7 +126,7 @@ def test_a_display_name_edit_leaves_both_skill_overrides_in_place(
     assert code == 0
     assert data["ok"] is True
     # The edit the operator ASKED for happened...
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert (
         PersonaInstanceStore().get(instance_with_two_overrides).display_name
@@ -237,7 +237,7 @@ def test_inherit_skills_hands_the_agent_back_to_its_persona_default(
     """
 
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
     code = _dispatch(
@@ -271,7 +271,7 @@ def test_inherit_is_not_the_same_write_as_clear(
     """
 
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
     assert _dispatch(

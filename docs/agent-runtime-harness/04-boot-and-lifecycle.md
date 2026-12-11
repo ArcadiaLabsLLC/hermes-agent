@@ -454,7 +454,7 @@ queues the steers a dead turn had accepted as their root's next turn
 nothing of the chat lane for it.
 
 **Stored `task_bound` rows** (`task_bound_retire_ms`,
-`agent_runtime/persona_assignments/repair.py::retire_task_bound_rows`). Reconcile phase 0 and
+`agent_runtime/agents/identity/persona_assignments/repair.py::retire_task_bound_rows`). Reconcile phase 0 and
 only phase 0 — the merge / rename / prune phases stay operator decisions behind
 `harness persona-instance reconcile --dry-run`. Steer-shaped rows are normalised, mission-shaped
 rows archived, once per row ever; fail-open, and `task_bound_retired` rides the ready frame when

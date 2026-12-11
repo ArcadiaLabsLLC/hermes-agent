@@ -9,7 +9,7 @@ from typing import Any
 
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused, validate_character_record
 from agent_runtime.store import ensure_persisted_personas
-from agent_runtime.persona_assignments.store import PersonaInstanceStore
+from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.store import AgentStore
 
 __layer__ = "stores"

@@ -789,7 +789,7 @@ class BootPhases:
         # archived — without an operator reconcile. Idempotent and fail-open.
         task_bound_retired = 0
         try:
-            from agent_runtime.persona_assignments import PersonaInstanceStore
+            from agent_runtime.agents import PersonaInstanceStore
 
             retired = PersonaInstanceStore().retire_task_bound_rows(apply=True)
             task_bound_retired = len(retired["normalised"]) + len(retired["archived"])
@@ -802,7 +802,7 @@ class BootPhases:
         # Before the drain, so no turn is mid-flight; a no-op once settled; each row's fate is logged.
         # Fail-open: a held row is retried at the next boot.
         try:
-            from agent_runtime.persona_instance_adoption import adopt_global_rows, clean_up_chat_only_copies
+            from agent_runtime.agents import adopt_global_rows, clean_up_chat_only_copies
 
             adopt_global_rows(apply=True)
             # Phase 8: an adopted copy holding only saved chats is retired, its chats staying with the agent
@@ -813,7 +813,7 @@ class BootPhases:
 
             _adopt_logging.getLogger(__name__).warning("persona_instance_adoption failed at boot", exc_info=True)
             try:  # the security gate holds even then: no hidden copy is left unstamped
-                from agent_runtime.persona_instance_adoption import hold_unstamped_hidden_copies
+                from agent_runtime.agents import hold_unstamped_hidden_copies
 
                 hold_unstamped_hidden_copies()
             except Exception:

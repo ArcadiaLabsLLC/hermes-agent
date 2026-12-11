@@ -260,7 +260,7 @@ def _agent_reach(install, token):
     hidden copies (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT). A bare persona id (no instance
     of that id) still sees every owner here: it names the persona's instances wherever they stand.
     """
-    from agent_runtime.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.workspace_scope import effective_workspace_id
 
     try:

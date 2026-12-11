@@ -18,7 +18,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.bundled_agents import catalog
 from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import AgentStore
 from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

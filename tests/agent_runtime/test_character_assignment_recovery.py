@@ -16,7 +16,7 @@ from agent_runtime.agents import CharacterAssignmentRefused, resolve_character_a
 from agent_runtime.agents import read_character_assignment, write_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore, WorkspaceStore
 from agent_runtime.serve_rpc import handle_request

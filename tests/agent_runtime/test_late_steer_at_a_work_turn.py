@@ -41,7 +41,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY, normalize_chat_message
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.mission_chat_workdir import RUN_WORKDIR_ARG
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work.vocabulary import KIND_CHAT_TURN
 from agent_runtime.work_store.executor import Assignment, Brief

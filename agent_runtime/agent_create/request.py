@@ -17,10 +17,7 @@ from agent_runtime.vocabulary import (
     looks_like_deliberate_placement,
     placement_id_not_discriminable_message,
 )
-from ..persona_assignments.identity import (
-    _display_name_for_template,
-    _normalize_instance_source_persona,
-)
+from agent_runtime.agents import _display_name_for_template, _normalize_instance_source_persona
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .outcome import (
     AgentCreateInvalid,
@@ -88,7 +85,7 @@ class AgentCreateRequest:
 
     @property
     def persona_instance_id(self) -> str:
-        from ..persona_assignments.identity import persona_instance_id_for_placement
+        from agent_runtime.agents import persona_instance_id_for_placement
 
         return persona_instance_id_for_placement(self.placement_id)
 
@@ -173,7 +170,7 @@ def placed_instance_display_names(persona_id: str) -> list[str]:
     keeps the plain name. An unreadable store counts nothing.
     """
 
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     persona = _normalize_instance_source_persona(persona_id)
     try:

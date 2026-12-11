@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import mission_chat_workdir as workdir_module
-from agent_runtime import persona_runtime
+from agent_runtime.agents import persona_runtime
 from agent_runtime.mission_chat_workdir import (
     WORKDIR_SOURCE_PERSONA_CONFIG,
     WORKDIR_SOURCE_PRIMARY_SLOT,

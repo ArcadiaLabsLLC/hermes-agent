@@ -548,10 +548,7 @@ def test_clarify_token_with_new_session_is_a_typed_refusal(monkeypatch):
 
 
 def test_threads_lists_default_thread_without_minting_for_never_chatted(isolate_agent_runtime_root):
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceStore,
-        resolve_default_chat_session_id_for_instance,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
@@ -672,7 +669,7 @@ def test_send_forwards_a_personainst_handle_as_the_target_instance(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     # A real sibling placement: admission asks the turn's own resolver, which refuses an
     # instance no row backs (``unknown persona qa_agent_2``), as the turn itself would.
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     PersonaInstanceStore().add_instance(persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
 
@@ -689,7 +686,7 @@ def test_threads_lists_each_placement_distinctly_and_shadows_canonical(isolate_a
     # Placements shadow canonical: two in-scope placements are listed distinctly,
     # each by its own handle + own thread, and the plumbing canonical row is NOT
     # advertised (the agent addresses the deliberate placements on its level).
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     sib2 = store.add_instance(persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
@@ -722,8 +719,8 @@ def test_threads_never_lists_a_held_hidden_copy(isolate_agent_runtime_root):
     # RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW), and a legacy held copy that
     # survives with a chat is machine-local, which no roster advertises; a persona with no placement is a
     # template, not a teammate to address.
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_assignments.errors import AgentNotPlacedError
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import AgentNotPlacedError
 
     with pytest.raises(AgentNotPlacedError):
         _seed_persona_chat("qa", [("primary hi", "primary ack")])
@@ -743,7 +740,7 @@ def test_open_bare_persona_routes_to_the_in_scope_placement(
     # Explicit head for the same reason as the bounded-tail test above: the
     # subject is placement routing; a headless read now refuses by design.
     monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     sibling = PersonaInstanceStore().add_instance(
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2"
@@ -794,12 +791,7 @@ def _seed_persona_chat(persona_id: str, turns, *, persona_instance_id=None):
     through the chokepoint (optionally for a SPECIFIC instance), bind it via
     open_chat, and write the SessionDB row + messages the projection keys on.
     Mirrors test_relay_session_lifecycle's end-to-end helper."""
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceStore,
-        canonical_chat_instance_id,
-        persona_chat_session_id_for,
-        resolve_default_chat_session_id_for_instance,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_chat_session_id_for, resolve_default_chat_session_id_for_instance
     from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
     from hermes_state import SessionDB
 

@@ -39,7 +39,7 @@ from utils import atomic_json_write
 from agent_runtime.vocabulary import PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.office import read_actor_dir
 from ..paths import safe_path_token
-from agent_runtime.persona_instance_identity import actor_bound_instance_id
+from agent_runtime.agents import actor_bound_instance_id
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 

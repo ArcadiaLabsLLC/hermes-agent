@@ -423,7 +423,7 @@ def _build_stale_first_convergence_pair() -> tuple[dict, dict]:
     from agent_runtime.core_cache.write_queue import drain_write_backs
     from tests._downstream import _seams
     from agent_runtime.parity import events_position
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.stream import hydrate_frame
 
@@ -516,7 +516,7 @@ def _seed_running_work_owner() -> None:
     NULL ``owner_started_at`` — see below.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent.subagents import background as async_delegation
 
     store = PersonaInstanceStore()
@@ -611,7 +611,7 @@ def _seed_fixture_qa_channel() -> None:
 
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
-    from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
+    from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
     from agent_runtime.store import AgentStore
     from hermes_time import now
 
@@ -720,13 +720,13 @@ def _build_agent_create_frames() -> tuple[dict, dict]:
     pins their offsets and stamps.
     """
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
     from agent_runtime.install_roots import paths
     from agent_runtime.agent_create import perform_agent_create
     from agent_runtime.store import EventLog
     from agent_runtime.parity import events_position
     from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES
-    from agent_runtime.persona_assignments import persona_instance_id_for_placement
+    from agent_runtime.agents import persona_instance_id_for_placement
     from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
     assert FIXTURE_NARROW_FOLD_ENTITIES == HISTORICAL_FOLD_ENTITIES, (

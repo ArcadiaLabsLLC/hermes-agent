@@ -22,7 +22,7 @@ from agent_runtime.board import BoardStore
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.realm_rekey_agents import parked_agents_dir, restore_parked_agents
 from agent_runtime.realm_rekey import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
@@ -361,7 +361,7 @@ def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
     (``boot_phases._run_boot_sweeps``), the chat-receipt repair and the persona-instance reconcile, for real."""
     from agent_runtime.chat_turn_reservations import repair_orphaned_chat_receipts
     from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
-    from agent_runtime.persona_instance_identity import reconcile_persona_instances
+    from agent_runtime.agents import reconcile_persona_instances
 
     repair_orphaned_chat_turns()
     repair_orphaned_chat_receipts()

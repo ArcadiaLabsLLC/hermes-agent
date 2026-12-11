@@ -84,7 +84,7 @@ def _assert_display_name_publishable(name: str) -> None:
 
 def _canonical_actor_key(persona_id: str, persona_instance_id: str | None) -> str:
     if persona_instance_id:
-        from agent_runtime.persona_assignments.identity import canonical_persona_instance_id  # single derivation authority
+        from agent_runtime.agents import canonical_persona_instance_id  # single derivation authority
 
         canonical = canonical_persona_instance_id(persona_instance_id, persona_id=persona_id)
         if canonical:

@@ -25,7 +25,8 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime import live_turns, persona_assignments
+from agent_runtime import live_turns
+from agent_runtime.agents import persona_assignments
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
     KIND_TOOL_CALL,

@@ -13,7 +13,7 @@ from agent_runtime.default_scope import (
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired, StoreCorrupt
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 

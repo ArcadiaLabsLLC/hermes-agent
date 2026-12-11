@@ -267,7 +267,7 @@ def _instance_rows_for_persona(persona_id: str, *, event_log: EventLog | None = 
     one row ``ensure_for_persona`` used to heal.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
     from agent_runtime.vocabulary import to_jsonable
 
     store = PersonaInstanceStore(event_log=event_log)
@@ -730,7 +730,7 @@ def _cascade_instance_profiles(
     success rather than claiming a clean one.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 
     store = PersonaInstanceStore(event_log=event_log)
     moved: list[dict[str, Any]] = []

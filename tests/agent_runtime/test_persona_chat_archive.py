@@ -19,7 +19,7 @@ from agent_runtime.upstream_doors import session_db_execute_write
 from contextlib import closing
 
 from agent_runtime import serve_rpc
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity import persona_chat_root_lease
 from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, create, default_persona_session_db, read_history

@@ -213,7 +213,7 @@ def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     The mode is the lead chat's saved ``approval_mode``, else the lead profile's ``approvals.mode`` read in
     the lead's profile home; the lead profile's ``approvals.deny`` globs come with it. Nothing is read
     from the dispatch request but the chat id it names."""
-    from .persona_assignments.lookups import chat_session_owner_persona
+    from agent_runtime.agents import chat_session_owner_persona
 
     owner = chat_session_owner_persona(lead_root)
     if owner is None:

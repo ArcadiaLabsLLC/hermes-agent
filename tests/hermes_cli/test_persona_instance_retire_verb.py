@@ -163,7 +163,7 @@ def test_a_second_retire_is_answered_not_refused(qa_persona, seeded_workspace, c
 
 def test_an_old_hidden_copy_retires_through_the_verb(qa_persona, capsys):
     """No canonical guard (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): it retires like any instance."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     canonical = mint_hidden_copy(store=PersonaInstanceStore(), persona=qa_persona)
 

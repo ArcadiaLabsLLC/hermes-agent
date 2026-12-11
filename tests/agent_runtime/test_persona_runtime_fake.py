@@ -14,9 +14,9 @@ from agent_runtime.vocabulary import AgentRun, Event
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.persona_runtime import GPTPersonaRuntime
+from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.profile_runner import AgentRunResult
-from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
@@ -243,7 +243,7 @@ def test_reasoning_summary_does_not_fire_pre_trace_ack(tmp_path, monkeypatch):
     # Agent Console at snapshot reconcile). The ack hook fires on the first
     # run.tool.started only.
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    from agent_runtime.progress import ChatProgressSink
+    from agent_runtime.agents import ChatProgressSink
 
     fired = []
     sink = ChatProgressSink(
@@ -284,7 +284,7 @@ def test_clarify_enabled_and_unblocked_on_chat_lane_but_blocked_on_runs():
         _blocked_tool_names_for_chat,
         _enabled_toolsets_for_chat,
     )
-    from agent_runtime.personas import blocked_tool_names
+    from agent_runtime.agents import blocked_tool_names
 
     personas = {p.id: p for p in sample_personas()}
     for pid in ("neko_supervisor", "dev", "qa"):
@@ -302,7 +302,7 @@ def test_mission_chat_surface_message_always_carries_operative_rules():
         _mission_chat_identity_prompt,
         _mission_chat_operative_rules,
     )
-    from agent_runtime.persona_runtime import _mission_chat_surface_message
+    from agent_runtime.agents import _mission_chat_surface_message
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
 
@@ -466,7 +466,7 @@ def test_workspace_agents_may_not_redefine_operator_channel_policy():
         MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE,
         _mission_chat_operative_rules,
     )
-    from agent_runtime.persona_runtime import _mission_chat_surface_message
+    from agent_runtime.agents import _mission_chat_surface_message
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
 
@@ -670,7 +670,7 @@ def test_persona_soul_overlay_layers_between_identity_and_rules(tmp_path, monkey
     from dataclasses import replace
 
     import agent_runtime.mission_chat_prompts as prompts
-    import agent_runtime.persona_runtime as pr
+    from agent_runtime.agents import persona_runtime as pr
 
     profile_home = tmp_path / "profiles" / "neko"
     profile_home.mkdir(parents=True)
@@ -716,7 +716,7 @@ def test_profile_backed_soul_never_falls_through_to_operator_home(tmp_path, monk
     from dataclasses import replace
 
     import agent_runtime.mission_chat_prompts as prompts
-    import agent_runtime.persona_runtime as pr
+    from agent_runtime.agents import persona_runtime as pr
 
     operator_home = tmp_path / "profiles" / "alice"
     operator_home.mkdir(parents=True)
@@ -764,7 +764,7 @@ def test_mission_chat_behavior_is_role_agnostic_and_profile_owned():
 
     from dataclasses import replace
 
-    from agent_runtime.persona_runtime import _mission_chat_surface_message
+    from agent_runtime.agents import _mission_chat_surface_message
 
     base = next(persona for persona in sample_personas() if persona.id == "qa")
     custom = replace(base, role="operator_authored_custom_role")
@@ -875,7 +875,7 @@ def test_mission_chat_user_message_orders_skill_then_hud_after_message():
     # T9a placement unit: the operator message leads, then the queued-skill
     # preload, then the live Runtime HUD (HUD stays last). Backward-compatible
     # shapes (no skill / no HUD / HUD-only) match the T5 behaviour exactly.
-    from agent_runtime.persona_runtime import _mission_chat_user_message
+    from agent_runtime.agents import _mission_chat_user_message
 
     body = "operator message with baked history"
     skill = "Loaded skill: deep-audit\nFollow this procedure."
@@ -1003,7 +1003,7 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
     # A synthetic operator-channel persona built from a raw Hermes profile carries
     # the "profile" role sentinel. It must resolve (not raise 'profile' is not a
     # valid AgentRole) and intersect down to its own configured toolsets.
-    from agent_runtime.personas import AgentRole, coerce_agent_role, role_from_persona
+    from agent_runtime.agents import AgentRole, coerce_agent_role, role_from_persona
     from agent_runtime.agents import effective_toolsets
     from agent_runtime.vocabulary import AgentPersona
 

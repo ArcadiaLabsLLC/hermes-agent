@@ -49,7 +49,7 @@ def _now() -> str:
 
 def _instance_known(instance_id: str) -> bool:
     try:
-        from ..persona_assignments.store import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         return PersonaInstanceStore().get(instance_id) is not None
     except Exception:

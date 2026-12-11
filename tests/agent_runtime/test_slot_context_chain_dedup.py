@@ -19,7 +19,7 @@ import pytest
 
 from agent.prompt_builder import CONTEXT_FILE_MAX_CHARS, build_context_files_prompt
 from agent_runtime import persona_slots
-from agent_runtime.persona_runtime import _mission_chat_surface_message
+from agent_runtime.agents import _mission_chat_surface_message
 from tests.agent_runtime.test_mission_chat_turn_context import (
     BOTH,
     _Persona,

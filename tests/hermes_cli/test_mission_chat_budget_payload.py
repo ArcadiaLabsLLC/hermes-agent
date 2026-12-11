@@ -131,7 +131,7 @@ def _seed(monkeypatch, provider):
     """Wire the handler onto a hermetic store plus the given provider."""
 
     from agent_runtime.store import AgentRuntimeConfig
-    from agent_runtime.personas import AgentPersona
+    from agent_runtime.agents import AgentPersona
     from agent_runtime.store import AgentStore
     from hermes_cli import harness
 

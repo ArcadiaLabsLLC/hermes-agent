@@ -252,7 +252,7 @@ def test_mission_chat_surface_message_never_carries_runtime_situation_block():
     # longer even accepts a situational_hud argument.
     import inspect
 
-    from agent_runtime.persona_runtime import _mission_chat_surface_message
+    from agent_runtime.agents import _mission_chat_surface_message
 
     message = _mission_chat_surface_message(_chat_persona(), "")
     assert "## Runtime Situation" not in message
@@ -269,10 +269,7 @@ def test_mission_chat_system_prompt_is_byte_stable_across_hud_and_roster_state()
     # prompt_cache_key = sha256(instructions + tools) does not rotate turn to
     # turn. The HUD content that used to poison the prefix is exercised through
     # the real renderer to make the guard honest.
-    from agent_runtime.persona_runtime import (
-        _mission_chat_surface_message,
-        _mission_chat_user_message,
-    )
+    from agent_runtime.agents import _mission_chat_surface_message, _mission_chat_user_message
 
     persona = _chat_persona()
 
@@ -316,7 +313,7 @@ def test_mission_chat_user_message_rides_hud_after_the_operator_message():
     # already carries the rolling chat history), so it sits AFTER chat history,
     # adjacent to the current operator message — the append-only ordering the
     # caching design requires.
-    from agent_runtime.persona_runtime import _mission_chat_user_message
+    from agent_runtime.agents import _mission_chat_user_message
 
     baked = (
         "Prior persona chat context (oldest to newest):\n"
@@ -336,7 +333,7 @@ def test_mission_chat_user_message_rides_hud_after_the_operator_message():
 def test_mission_chat_user_message_is_bare_message_without_hud():
     # No HUD resolved (best-effort {}/'' from situational_hud_for_instance) -> the
     # operator turn is exactly the message, no dangling separators.
-    from agent_runtime.persona_runtime import _mission_chat_user_message
+    from agent_runtime.agents import _mission_chat_user_message
 
     assert _mission_chat_user_message("just this", "") == "just this"
     assert _mission_chat_user_message("just this", None) == "just this"

@@ -118,7 +118,7 @@ def test_the_instance_row_keeps_the_assignment_pointer_the_launcher_parses():
     pruner from cutting it on a stale justification.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_persona()
     instance = PersonaInstanceStore().add_instance(

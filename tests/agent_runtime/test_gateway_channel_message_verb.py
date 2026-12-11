@@ -83,7 +83,7 @@ def test_one_channel_key_lands_in_one_session_and_a_second_key_opens_a_second(pl
     turn_id, argv = spawned[0]
     assert turn_id == "t-1" and first["session_id"] in argv and "Ada: hello" in argv
     # An independent conversation: the instance's own selected chat did not move.
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get(instance).session_id not in {first["session_id"], other["session_id"]}
 

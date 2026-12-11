@@ -113,7 +113,7 @@ def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str
     """Mint-or-replay the (device, channel_key) root through open-chat's own ``new_session`` door."""
 
     from agent_runtime.gateway_channel import channel_session_key
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_open_chat import perform_persona_instance_open_chat
 
     try:

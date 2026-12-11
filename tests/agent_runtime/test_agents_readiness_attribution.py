@@ -41,7 +41,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import snapshot as snapshot_module
-from agent_runtime.persona_templates import rows as template_rows
+from agent_runtime.agents import rows as template_rows
 from agent_runtime.snapshot import build_snapshot
 
 #: Controlled clock advance: incidental provider discovery must not be charged

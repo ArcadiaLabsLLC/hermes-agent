@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping
 
 from .mission_chat_turns.states import TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED
-from .persona_assignments import safe_assignment_text
+from agent_runtime.agents import safe_assignment_text
 
 __layer__ = "policy"
 

@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.persona_lifecycle import DISABLED_ROLE_TOKENS
+from agent_runtime.agents import DISABLED_ROLE_TOKENS
 
 _ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "profile_roots" / "live-2026-10"
 _PROFILES = ("base", "neko", "launcher-qa", "gpt-launcher")

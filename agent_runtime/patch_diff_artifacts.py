@@ -173,7 +173,7 @@ def record_patch_diff(result: Any) -> dict[str, Any] | None:
     store that will not take a write — and the tile simply renders without the
     affordance. The whole function is bounded: observability must never be able
     to break a turn, which is the same doctrine
-    :class:`agent_runtime.progress.ChatProgressSink` runs on.
+    :class:`agent_runtime.agents.identity.progress.ChatProgressSink` runs on.
     """
 
     try:

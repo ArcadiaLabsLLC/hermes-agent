@@ -454,7 +454,7 @@ def _provider_warm_steps() -> None:
 def _home_agent_toolsets() -> list[str]:
     """The toolsets Home's agent declares (``readiness_demand``'s one ordering); none without one."""
 
-    from agent_runtime.persona_lifecycle import is_runtime_persona
+    from agent_runtime.agents import is_runtime_persona
     from agent_runtime.agents import effective_toolsets
     from agent_runtime.readiness_demand import home_agent_persona_id
     from agent_runtime.store import AgentStore

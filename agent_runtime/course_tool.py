@@ -119,7 +119,7 @@ def _course_turn_persona() -> tuple[str, str | None]:
     """``(persona_id, display_name)`` of the persona whose live turn is calling, read from the turn binding."""
 
     from .live_turns import persona_instance_of
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import current_persona_turn_agent
 
     agent = current_persona_turn_agent()

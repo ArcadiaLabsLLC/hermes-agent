@@ -311,7 +311,7 @@ def test_an_old_hidden_copy_retires_like_any_instance(qa_persona):
     an old one retires like any instance, and the archive keeps it retired."""
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     canonical = mint_hidden_copy(store=PersonaInstanceStore(), persona=qa_persona)
 
@@ -877,7 +877,7 @@ def test_the_receipt_is_not_read_as_a_retirement_tombstone(
     this one reds on the id set.
     """
 
-    from agent_runtime.persona_assignments import retired_persona_instance_ids
+    from agent_runtime.agents import retired_persona_instance_ids
 
     placed = _place(placement_id="qa_receipt_tombstone_agent_2")
     instance_id = placed["persona_instance_id"]
@@ -908,7 +908,7 @@ def test_the_conflict_vocabulary_is_the_stores_own_raise_sites():
     import textwrap
 
     from agent_runtime.agent_retire import CONFLICT_REASONS
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     tree = ast.parse(textwrap.dedent(inspect.getsource(PersonaInstanceStore.retire)))
     raised = {
@@ -938,10 +938,7 @@ def test_every_conflict_reason_reaches_the_caller_as_4090_and_its_own_word(
     """
 
     from agent_runtime.agent_retire import ERR_CONFLICT
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceRetireError,
-        PersonaInstanceStore,
-    )
+    from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     placed = _place(placement_id=f"qa_conflict_{reason}_agent_3")
     instance_id = placed["persona_instance_id"]
@@ -972,10 +969,7 @@ def test_a_store_code_nobody_listed_is_not_silently_a_conflict(
     """
 
     from agent_runtime.agent_retire import CONFLICT_REASONS, ERR_HANDLER_FAILED
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceRetireError,
-        PersonaInstanceStore,
-    )
+    from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     assert "guard_nobody_listed" not in CONFLICT_REASONS
     placed = _place(placement_id="qa_conflict_unlisted_agent_3")

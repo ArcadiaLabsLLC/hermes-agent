@@ -145,7 +145,7 @@ def test_the_attribute_arm_sees_an_alias_a_package_member_and_a_class_but_not_a_
         "import tools.skills_tool as st\n"
         "from hermes_cli import auth\n"
         "from hermes_state import SessionDB\n"
-        "import agent_runtime.persona_assignments as fork_mod\n"
+        "import agent_runtime.agents.identity.persona_assignments as fork_mod\n"
         "st._find_all_skills\n"
         "auth._auth_file_path()\n"
         "SessionDB._read_all = None\n"

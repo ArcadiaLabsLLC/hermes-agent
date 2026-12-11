@@ -8,7 +8,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 
 from agent_runtime.store import CachedEventLog
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import AgentStore
 
 from agent_runtime.snapshot.context import logger
@@ -114,7 +114,7 @@ def _prompt_observability_section(*, roster, only_instance_id=None, catalog_sink
     chat store, under one runtime resolution, so a row is the row the frame built
     before the section left it (owner ruling 2026-11-22)."""
 
-    from agent_runtime.persona_lifecycle import is_runtime_persona
+    from agent_runtime.agents import is_runtime_persona
     from agent_runtime.prompt_observability import snapshot_prompt_observability
     from agent_runtime.install_roots import runtime_resolution_scope
     from agent_runtime.store import RealmStore, WorkspaceStore
@@ -140,7 +140,7 @@ def _prompt_observability_section(*, roster, only_instance_id=None, catalog_sink
 
 
 def _offered_roster(event_log=None) -> list:
-    from agent_runtime.roster_reach import offered
+    from agent_runtime.agents import offered
 
     return offered(PersonaInstanceStore(event_log=event_log or CachedEventLog()).list_all())
 

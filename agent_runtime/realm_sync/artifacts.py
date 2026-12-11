@@ -312,7 +312,7 @@ def _persona_instance_projection(instance_ids: list[str]):
     reason this arm does not have to refuse the way the office scan does.
     """
 
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from ..persona_instance_sync import project_persona_instances
 
     wanted = [str(item) for item in (instance_ids or [])]

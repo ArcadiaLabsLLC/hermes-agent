@@ -189,7 +189,7 @@ def _reset_stale_seats(shipped: ShippedAgent) -> None:
     """Clear a changed seat's skills, character and name; its model lane stays (owner answer 2)."""
 
     from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentMode
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     for seat in store.scan_all().instances:

@@ -66,7 +66,7 @@ def _seed_skill_roots() -> None:
 
 
 def _seed_persona() -> None:
-    from agent_runtime.personas import AgentPersona
+    from agent_runtime.agents import AgentPersona
     from agent_runtime.store import AgentStore
 
     AgentStore().save(AgentPersona(

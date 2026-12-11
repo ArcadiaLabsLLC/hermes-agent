@@ -10,7 +10,7 @@ import logging
 
 import pytest
 
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.snapshot import build_snapshot
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -29,9 +29,9 @@ def test_an_agent_whose_profile_is_gone_is_not_offered_and_one_whose_profile_exi
 ):
     """Mutation: drop ``offered`` around ``ensure_for_personas`` in the snapshot -> the orphan is listed, red;
     drop it around the HUD's ``identity_roster`` -> ``test_the_hud_roster...`` red."""
-    from agent_runtime.roster_reach import offered
+    from agent_runtime.agents import offered
 
-    caplog.set_level(logging.INFO, logger="agent_runtime.roster_reach")
+    caplog.set_level(logging.INFO, logger="agent_runtime.agents.identity.roster_reach")
     orphan = _profile_instance("orphan_agent_1", "base_agent_gone")
     live = _profile_instance("live_agent_1", "default")
     listed = build_snapshot()["persona_instances"]

@@ -6,7 +6,7 @@ import pytest
 
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentRefused, resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore
 

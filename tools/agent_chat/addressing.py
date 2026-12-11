@@ -46,9 +46,7 @@ def _folded(text) -> str:
 def _addressable(requested_by_session):
     from agent_runtime import workspace_scope
     from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceStore, sender_scope_workspace_id,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, sender_scope_workspace_id
 
     cfg = load_agent_runtime_config()  # the CLI lane's own read (``chat_turn_message``): one answer
     personas = list(ensure_persisted_personas(cfg))
@@ -78,7 +76,7 @@ def resolve_send_target(persona_id: str, *, requested_by_session=None) -> tuple[
         if why is None:
             return handle, None
         return persona_id, _no_teammate(persona_id, _addressable(requested_by_session)[2], why)
-    from agent_runtime.persona_assignments import safe_assignment_token
+    from agent_runtime.agents import safe_assignment_token
     from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
 
     cfg, personas, roster = _addressable(requested_by_session)
@@ -168,8 +166,8 @@ def _unreachable_handle(handle: str) -> str | None:
     The same rule the roster offer uses (``roster_reach.profile_missing``), asked at admission, so a
     send is refused in the turn that made it instead of being accepted and failing in the background.
     """
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.roster_reach import profile_missing
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import profile_missing
 
     try:
         instance = PersonaInstanceStore().get(handle)

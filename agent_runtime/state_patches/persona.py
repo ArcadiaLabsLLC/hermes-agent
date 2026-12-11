@@ -71,7 +71,7 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
     from hermes_cli.fork_install import runtime_environment_status_scope
 
     from agent_runtime.agents import profile_readiness_for_persona
-    from ..persona_templates.rows import _agent_summary
+    from agent_runtime.agents import _agent_summary
 
     with runtime_environment_status_scope():
         readiness = profile_readiness_for_persona(persona)
@@ -83,7 +83,7 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
 def _is_home_agent(persona: Any) -> bool:
     """Whether ``persona`` is Home's agent, by the one ordering the core's build uses."""
 
-    from ..persona_lifecycle import is_runtime_persona
+    from agent_runtime.agents import is_runtime_persona
     from ..readiness_demand import home_agent_persona_id
     from ..store import AgentStore
 
@@ -124,7 +124,7 @@ def persona_create_is_foldable(persona: Any) -> bool:
     (``is_runtime_persona``) — a row the core does not carry must not be inserted.
     """
 
-    from ..persona_lifecycle import is_agent_copy, is_runtime_persona
+    from agent_runtime.agents import is_agent_copy, is_runtime_persona
 
     return is_agent_copy(persona) and is_runtime_persona(persona)
 

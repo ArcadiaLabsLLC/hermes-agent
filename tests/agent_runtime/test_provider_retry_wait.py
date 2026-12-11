@@ -19,7 +19,7 @@ from agent.turn_api_error import settle_unrecovered_error
 from agent.turn_retry_state import TurnRetryState
 from agent_runtime.store import EventLog
 from agent_runtime.profile_runner.status import StatusEmitter
-from agent_runtime.progress import ChatProgressSink
+from agent_runtime.agents import ChatProgressSink
 from agent_runtime.providers.retry_wait import (
     PROVIDER_RETRY_WAIT_PHASE,
     emit_provider_retry_wait,

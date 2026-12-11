@@ -25,7 +25,7 @@ to end a canonical row (`:2516-2519`), workspace scoping excludes global
 canonicals from a real workspace scope and lets placements shadow them
 (`agent_runtime/workspace_scope.py:191` `exclude_global_canonicals` and `:150`
 `shadow_canonical_by_placement`), and the identity reconciler folds legacy id
-schemes onto the canonical id (`agent_runtime/persona_instance_identity.py`).
+schemes onto the canonical id (`agent_runtime/agents/identity/persona_instance_identity.py`).
 
 ## What the redesign would change
 

@@ -9,7 +9,7 @@ import pytest
 import json
 
 from agent_runtime.install_roots import paths
-from agent_runtime.progress import _safe_progress_payload
+from agent_runtime.agents import _safe_progress_payload
 from agent_runtime.profile_runner import (
     AgentRunRequest,
     ProfileAgentRunner,
@@ -126,7 +126,7 @@ def test_runner_passes_toolsets_and_blocked_tools_to_ai_agent(monkeypatch):
     # (kanban + feishu) is unioned in at agent construction, so no lane can resolve
     # those toolsets. delegate_task / memory are deliberately NOT force-blocked
     # here (operator ruling: keep them registered).
-    from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 
     passed_blocked = FakeAgent.last_kwargs["blocked_tool_names"]
     assert "send_message" in passed_blocked

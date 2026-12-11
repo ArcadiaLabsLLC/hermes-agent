@@ -217,7 +217,7 @@ def _adopt_from_upstream(
         # patch and the ``persona_instance.replicated`` receipt. ``entity`` here
         # is the projected BODY (a dict), not a record: this family's upstream
         # artifact is one document for the whole realm.
-        from .persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         store = PersonaInstanceStore()
         try:
@@ -273,7 +273,7 @@ def _archive_local_only(item: StoreDriftItem, *, office_store, board_store) -> N
         # is structural here rather than a parameter: ``retire_replica`` archives
         # the row and deliberately runs no office half, which is the only place
         # this lane could have minted a ledger entry.
-        from .persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         PersonaInstanceStore().retire_replica(item.item_key, reason="revert_local_only")
         return
@@ -381,7 +381,7 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
             project_flow_graph(FlowGraphStore().get(item.item_key), dropped=[])
         )
     if item.family == DRIFT_FAMILY_PERSONA_INSTANCE:
-        from .persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
         from .persona_instance_sync import persona_instance_def_hash, project_persona_instance
 
         return persona_instance_def_hash(
@@ -406,7 +406,7 @@ def instance_baseline_after_revert(item: Any, realm_id: str | None) -> str:
     MUTATION: answer ``local`` alone and
     test_a_real_edit_reverted_leaves_the_baseline_the_next_pull_agrees_with reddens."""
 
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from .persona_instance_sync import (
         persona_instance_def_hash,
         project_persona_instance,

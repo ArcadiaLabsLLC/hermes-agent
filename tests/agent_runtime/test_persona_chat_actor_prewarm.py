@@ -33,7 +33,8 @@ from tests._downstream.split_package_source import patch_where_bound
 
 from agent_runtime import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.store import config as runtime_config
-from agent_runtime import persona_assignments, persona_chat_continuity, profile_runner
+from agent_runtime import persona_chat_continuity, profile_runner
+from agent_runtime.agents import persona_assignments
 from agent_runtime.persona_chat_actor_prewarm import (
     OUTCOME_ALREADY_RESIDENT,
     OUTCOME_REGISTRY_OFF,
@@ -310,7 +311,7 @@ def _live_chat_root(persona_id: str = "dev") -> tuple[str, object, object]:
     the prewarm reads the SAME state the send path reads.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import (
         default_persona_session_db,
         ensure_persona_chat_session,
@@ -414,7 +415,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
     # h-turn1 A3: the system message the prewarm builds the first turn's prompt
     # from is the one that turn passes (``persona_runtime.mission_chat_reply``):
     # the turn adopts the prewarmed prompt only on a byte-equal message.
-    from agent_runtime.persona_runtime import _mission_chat_surface_message
+    from agent_runtime.agents import _mission_chat_surface_message
 
     assert request.system_message == _mission_chat_surface_message(
         persona, "", workspace_agents_content=context.workspace_agents_content
@@ -653,7 +654,7 @@ def test_the_assembly_folds_the_instance_model_override_into_the_persona(
     would produce the right answer with the fold removed.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     root, instance, _session_db = _live_chat_root()
     instance.api_mode = "chat_completions"
@@ -675,7 +676,7 @@ def test_a_chat_override_onto_another_provider_warms_on_that_providers_api_mode(
     ``openai-codex``. The warmed actor must speak Responses — an actor built on the instance's
     ``anthropic_messages`` POSTs ``…/codex/v1/messages`` and every turn on it is a 403."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_session import _persist_chat_model_override
 
     root, instance, session_db = _live_chat_root()
@@ -699,7 +700,7 @@ def test_the_signature_tracks_an_instance_model_override(
     the SAME way, or an override leaves the operator on a prewarmed actor built
     for the previous model."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     root, instance, _session_db = _live_chat_root()
     before, _ = prewarm_module._prepare(root, None)
@@ -1246,7 +1247,7 @@ def test_the_send_path_seam_never_queues_a_prewarm():
 
     import pathlib
 
-    import agent_runtime.persona_assignments as assignments
+    from agent_runtime.agents import persona_assignments as assignments
 
     source = "\n".join(
         path.read_text(encoding="utf-8")
@@ -1637,7 +1638,7 @@ def test_one_prepare_resolves_the_turn_workspace_once(
 
 
 def _ensure_hidden_copies(store, personas, **_):
-    from agent_runtime.persona_lifecycle import is_independent_agent_persona, is_runtime_persona
+    from agent_runtime.agents import is_independent_agent_persona, is_runtime_persona
 
     for persona in personas:
         if is_runtime_persona(persona) and not is_independent_agent_persona(persona):

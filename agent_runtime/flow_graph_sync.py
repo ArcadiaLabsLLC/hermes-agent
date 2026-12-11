@@ -619,7 +619,7 @@ def _live_instance_ids() -> set[str]:
     """
 
     try:
-        from .persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         return {instance.id for instance in PersonaInstanceStore().scan_all().instances}
     except Exception:  # accounting, never a failed pull

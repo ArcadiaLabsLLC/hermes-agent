@@ -46,13 +46,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
         persona_id = routed.name
 
     from agent_runtime import workspace_scope
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceStore,
-        canonical_persona_instance_id,
-            resolve_default_chat_session_id_for_instance,
-        safe_assignment_text,
-        sender_scope_workspace_id,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, resolve_default_chat_session_id_for_instance, safe_assignment_text, sender_scope_workspace_id
     from agent_runtime.persona_chat_history import persona_chat_history_summary
     from hermes_cli.harness_parts.persona import chat_target as _chat_target
 
@@ -168,13 +162,7 @@ def resolve_chat_lane_target(persona_id, *, requested_by_session=None, verb="age
     """
 
     from agent_runtime import workspace_scope
-    from agent_runtime.persona_assignments import (
-        PersonaInstanceStore,
-        canonical_chat_instance_id,
-            resolve_default_chat_session_id_for_instance,
-        safe_assignment_text,
-        sender_scope_workspace_id,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, resolve_default_chat_session_id_for_instance, safe_assignment_text, sender_scope_workspace_id
     from hermes_cli.harness_parts.persona import chat_target as _chat_target
 
     target = str(persona_id or "").strip()

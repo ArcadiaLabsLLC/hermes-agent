@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office.files import _free_surface_archive_dir, _prune_archived_actor_files, _write_archived_actor, _write_surface
 from agent_runtime.office.models import ARCHIVED_LEDGER_CAP, OfficeActorOutcome
 from agent_runtime.office.normalize import _safe_actor_ref
-from agent_runtime.request_actor import request_actor
+from agent_runtime.agents import request_actor
 from agent_runtime.vocabulary import safe_id
 
 if TYPE_CHECKING:
@@ -179,7 +179,7 @@ def _instance_bound_actor(store: OfficeStore, actor, canonical: str) -> bool:
     and survive instance churn by design.
     """
 
-    from agent_runtime.persona_assignments import canonical_persona_instance_id
+    from agent_runtime.agents import canonical_persona_instance_id
 
     bound = actor.persona_instance_id
     if not bound:
@@ -242,7 +242,7 @@ def archive_actors_for_instance(
     target = str(persona_instance_id or "").strip()
     if not target:
         return {"archived": 0, "failed": 0, "archived_actor_keys": [], "failures": []}
-    from agent_runtime.persona_assignments import canonical_persona_instance_id
+    from agent_runtime.agents import canonical_persona_instance_id
 
     canonical = canonical_persona_instance_id(target) or target
     outcomes: list[OfficeActorOutcome] = []
@@ -316,7 +316,7 @@ def archived_actor_keys_for_instance(store: OfficeStore, persona_instance_id: st
     target = str(persona_instance_id or "").strip()
     if not target:
         return []
-    from agent_runtime.persona_assignments import canonical_persona_instance_id
+    from agent_runtime.agents import canonical_persona_instance_id
 
     canonical = canonical_persona_instance_id(target) or target
     keys: list[str] = []

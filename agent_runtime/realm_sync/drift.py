@@ -559,10 +559,7 @@ def _persona_instance_store_drift_items(
       simply does not produce a row for it.
     """
 
-    from ..persona_assignments import (
-        PersonaInstanceStore,
-        is_adopted_local_instance,
-    )
+    from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance
     from ..persona_instance_sync import (
         instance_baseline_key,
         persona_instance_def_hash,
@@ -732,7 +729,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
     from agent_runtime.office import OfficeStore
     from ..office_sync import _actor_key, _surface_key, read_office_baseline
 
-    from ..persona_instance_adoption import adopted_local_instance_ids
+    from agent_runtime.agents import adopted_local_instance_ids
 
     baseline = read_office_baseline(realm_id)
     store = OfficeStore()

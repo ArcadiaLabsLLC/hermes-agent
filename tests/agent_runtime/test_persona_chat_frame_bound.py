@@ -115,7 +115,7 @@ def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root
     ``turn_section_read.read_turn_sections`` -> the overlay carries the chats the core cut.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.turn_section_read import read_turn_sections

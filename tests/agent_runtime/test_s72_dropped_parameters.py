@@ -51,7 +51,7 @@ import pytest
 
 from agent_runtime import snapshot as snapshot_mod, state_patches
 import agent_runtime.observability.health as observability
-from agent_runtime import persona_assignments
+from agent_runtime.agents import persona_assignments
 
 
 _SNAPSHOT_BUILDERS = (

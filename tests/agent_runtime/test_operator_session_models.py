@@ -9,7 +9,7 @@ import pytest
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.chat_turn_reservations import reserve_chat_turn
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from agent_runtime.persona_chat_durability import default_persona_session_db

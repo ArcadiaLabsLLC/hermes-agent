@@ -255,7 +255,7 @@ def test_a_deletion_only_hunk_now_contributes_its_surrounding_lines(monkeypatch)
     left of it.
     """
 
-    _diff_returning("@@ -32 +31,0 @@ from agent_runtime.persona_assignments import (\n", monkeypatch)
+    _diff_returning("@@ -32 +31,0 @@ from agent_runtime.agents.identity.persona_assignments import (\n", monkeypatch)
 
     assert gate._changed_lines("BASE", "any.py") == {31, 32}
 

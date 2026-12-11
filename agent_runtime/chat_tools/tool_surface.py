@@ -218,7 +218,7 @@ class ToolSurface:
     ) -> ToolSurface:
         """This surface with the run's block applied: a blocked name leaves every other state."""
 
-        from agent_runtime.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS
+        from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS
 
         block = frozenset(str(n) for n in blocked_tool_names or () if n)
         rows = [

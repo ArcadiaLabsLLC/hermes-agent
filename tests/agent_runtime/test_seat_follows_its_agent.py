@@ -25,7 +25,7 @@ from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.instance_history import list_instance_conversations
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
 from agent_runtime.store import AgentStore
 from hermes_cli.profiles import get_profile_dir
@@ -164,7 +164,7 @@ def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_sh
 
 
 def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_root):
-    from agent_runtime import seat_follow
+    from agent_runtime.agents import seat_follow
     from agent_runtime.agent_duplicate import duplicate_agent
     from agent_runtime.vocabulary import WorkspaceUnresolved
 

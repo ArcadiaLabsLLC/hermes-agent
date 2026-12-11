@@ -67,7 +67,7 @@ def _persona_for_session(session_id):
     if not session_id:
         return "agent"
     try:
-        from agent_runtime.persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         for instance in PersonaInstanceStore().list_all():
             if getattr(instance, "session_id", None) == session_id:

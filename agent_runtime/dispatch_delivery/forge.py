@@ -45,7 +45,7 @@ def dispatch_target_name(row: dict[str, Any]) -> str:
     (fail-safe: see :func:`persona_assignments.persona_instance_display_name`).
     The typed delivery marker carries this beside the target thread."""
 
-    from ..persona_assignments import persona_instance_display_name
+    from agent_runtime.agents import persona_instance_display_name
 
     return persona_instance_display_name(str(row.get("target_instance_id") or "")) or ""
 
@@ -61,7 +61,7 @@ def format_dispatch_delivery(row: dict[str, Any]) -> str:
     the result or re-dispatch because the world moved on.
     """
 
-    from ..persona_assignments import persona_instance_display_name
+    from agent_runtime.agents import persona_instance_display_name
 
     result = row.get("result") or {}
     status = str(row.get("state") or "unknown")
@@ -319,14 +319,14 @@ def _sender_persona(root_session_id: str) -> tuple[str, str] | None:
     runtime. Absence of the instance is not "deliver anyway", it is "do not".
 
     The derivation itself lives in
-    :func:`agent_runtime.persona_assignments.chat_session_owner_persona`, the
+    :func:`agent_runtime.agents.identity.persona_assignments.chat_session_owner_persona`, the
     runtime's ONE answer to "whose work is this" — shared with the running-work
     projection, which used to ship a null owner on every delegation row rather
     than reach for it. This name stays as the delivery lane's local vocabulary
     and must never grow a second derivation.
     """
 
-    from ..persona_assignments import chat_session_owner_persona
+    from agent_runtime.agents import chat_session_owner_persona
 
     return chat_session_owner_persona(root_session_id)
 

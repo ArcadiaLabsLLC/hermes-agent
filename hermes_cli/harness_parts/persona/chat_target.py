@@ -11,17 +11,11 @@ import threading
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, AutonomyLevel
-from agent_runtime.persona_assignments import (
-    PERSONA_INSTANCE_ID_PREFIX,
-    PersonaInstanceStore,
-    normalize_persona_id as _normalize_cli_persona_id,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import PERSONA_INSTANCE_ID_PREFIX, PersonaInstanceStore, normalize_persona_id as _normalize_cli_persona_id, safe_assignment_text, safe_assignment_token
 from agent_runtime.mission_chat_persona import (
     resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id,
 )
-from agent_runtime.personas import profile_persona_resolution
+from agent_runtime.agents import profile_persona_resolution
 
 __layer__ = "stores"
 __all__ = [
@@ -179,9 +173,7 @@ def _mission_chat_target_decision(
     unchanged.
     """
     from agent_runtime import target_policy, workspace_scope
-    from agent_runtime.persona_assignments import (
-            sender_scope_workspace_id,
-    )
+    from agent_runtime.agents import sender_scope_workspace_id
 
     is_profile = normalized_persona.startswith("profile_")
     raw_token = safe_assignment_token(raw_persona_id)
@@ -245,9 +237,7 @@ def _mission_chat_bare_persona_target(
     have refused two-or-more in-scope placements.
     """
     from agent_runtime import workspace_scope
-    from agent_runtime.persona_assignments import (
-            sender_scope_workspace_id,
-    )
+    from agent_runtime.agents import sender_scope_workspace_id
 
     scope_workspace_id = sender_scope_workspace_id(
         requested_by_session, instance_store=instance_store
@@ -274,7 +264,7 @@ def _mission_chat_bare_persona_target(
 
 # ``_normalize_cli_persona_id``, ``_persona_id_from_instance_id`` and
 # ``_normalize_cli_persona_or_template_id`` were defined here. They are pure
-# functions of ``agent_runtime.persona_assignments`` primitives and moved into
+# functions of ``agent_runtime.agents.identity.persona_assignments`` primitives and moved into
 # that module (aliased back to these names in this part's import header) so the
 # chat-root durability step, which normalizes the persona id it stamps on the
 # session row, could stop being reachable only from a CLI part.

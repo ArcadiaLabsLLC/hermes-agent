@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
-from agent_runtime.persona_assignments import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_persona_samples")
@@ -64,7 +64,7 @@ def test_a_bind_on_an_agents_bare_name_is_refused():
     bare id (its old hidden copy) refuses ``agent_not_placed`` and writes nothing; a profile's own channel
     keeps its id and is made HELD machine-local as before. Kill-mutations: drop the refusal in
     ``chat_binding._load_or_mint_chat_instance`` → red (a held row is made); drop the profile stamp → red."""
-    from agent_runtime.persona_assignments import AgentNotPlacedError
+    from agent_runtime.agents import AgentNotPlacedError
 
     copy = persona_instance_id_for("dev")
     with pytest.raises(AgentNotPlacedError) as refused:

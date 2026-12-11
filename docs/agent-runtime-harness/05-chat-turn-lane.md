@@ -667,7 +667,7 @@ Every consumer reads one answer, from `permission_options_for_chat` (`:285-301`)
 does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
 
 - `_blocked_tool_names_for_chat` returns `[]` outright (`:583-586`), so the pre-ruling
-  `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
+  `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/agents/identity/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
   `memory`, `send_message`, `cronjob`, plus registry hygiene) does not apply to the default posture. Registry-hygiene names are still
   unioned at agent construction on every lane — hygiene is junk removal, not a permission tier
   (`:594-597`).
@@ -773,7 +773,7 @@ The harness lane admits by the persona's BOUND PROFILE `toolsets:` key, read by
 `agent_runtime/agents/profiles/persona_profiles.py::declared_lane_toolsets` and handed to every caller through
 `agent_runtime/agents/profiles/persona_profiles.py::effective_toolsets`. A profile that declares nothing — or only the upstream default
 `["hermes-cli"]` that `hermes_cli/config_defaults.py` writes for an unset key — resolves
-`agent_runtime/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
+`agent_runtime/agents/identity/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
 `toolset_declaration.source: lane_default`; any other list is honored verbatim as `profile_config`;
 an unresolvable profile home resolves the same default as `profile_unresolved`. A YAML fault
 resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into

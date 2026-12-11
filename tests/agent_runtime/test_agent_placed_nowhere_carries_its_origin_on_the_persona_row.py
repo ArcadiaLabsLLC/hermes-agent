@@ -14,7 +14,7 @@ from dataclasses import replace
 from agent_runtime.bundled_agents import catalog
 from agent_runtime.bundled_agents.resolve import reference_record
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.persona_templates.rows import _agent_summary
+from agent_runtime.agents import _agent_summary
 
 NEKO = "neko_supervisor"
 

@@ -23,14 +23,7 @@ from agent_runtime.dispatch_session_policy import (
     resolve_dispatch_session_decision,
     session_established_payload,
 )
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    RetiredPersonaInstanceError,
-    personas_equal,
-    resolve_default_chat_session_id_for_instance,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal, resolve_default_chat_session_id_for_instance, safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_continuity import (
     PersonaChatBusyError,
     mint_chat_root,

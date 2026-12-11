@@ -756,7 +756,7 @@ def _seed_rebind_fixture(tmp_path, monkeypatch):
     """A store-persisted agent bound to `alpha`, with two real profile homes."""
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
     home = tmp_path / "hermes-home"
@@ -814,7 +814,7 @@ def test_agent_set_profile_dry_run_writes_nothing(tmp_path, monkeypatch, capsys)
 
 
 def test_agent_set_profile_applies_and_cascades(tmp_path, monkeypatch, capsys):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
     _seed_rebind_fixture(tmp_path, monkeypatch)

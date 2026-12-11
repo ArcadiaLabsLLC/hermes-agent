@@ -10,12 +10,7 @@ from datetime import datetime, timezone, UTC
 from agent_runtime.store import event_summary_missing
 from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.persona_chat_history.vocabulary import canonical_chat_persona_id
-from agent_runtime.persona_instance_identity import (
-    backed_persona_identity,
-    classify_orphan_persona_instances,
-    classify_unplaced_persona_instances,
-    duplicate_persona_instance_groups,
-)
+from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, classify_unplaced_persona_instances, duplicate_persona_instance_groups
 from agent_runtime.vocabulary import section_rows
 
 from agent_runtime.snapshot.boards import _board_parity_warnings
@@ -360,7 +355,7 @@ def _unplaced_instance_warnings(frame: _WarningFrame) -> list[dict]:
     could hide the live placement that makes a row NOT a ghost.
     """
 
-    from agent_runtime.persona_assignments import canonical_persona_instance_id
+    from agent_runtime.agents import canonical_persona_instance_id
 
     evidence = frame.office_evidence
     if not evidence or any(value is None for value in evidence.values()):

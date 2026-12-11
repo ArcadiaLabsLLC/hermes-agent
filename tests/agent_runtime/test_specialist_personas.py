@@ -5,9 +5,9 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.store import persona_records_from_config
-from agent_runtime.personas import blocked_tool_names
+from agent_runtime.agents import blocked_tool_names
 from agent_runtime.agents import effective_toolsets
-from agent_runtime.persona_templates.rows import _agent_summary
+from agent_runtime.agents import _agent_summary
 
 
 def _personas_by_id():
@@ -62,7 +62,7 @@ def test_snapshot_agent_summaries_are_collection_based_and_redaction_safe(monkey
     # profile_readiness_for_visibility seam (one compute per agent per build),
     # so stub that rather than the raw profile_readiness_for_persona.
     monkeypatch.setattr(
-        "agent_runtime.persona_templates.rows.profile_readiness_for_visibility",
+        "agent_runtime.agents.identity.persona_templates.rows.profile_readiness_for_visibility",
         lambda persona: {
             "readiness": "ready",
             "summary": "ready",

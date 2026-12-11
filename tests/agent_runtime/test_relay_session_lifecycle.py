@@ -30,12 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    canonical_chat_instance_id,
-    persona_chat_session_id_for,
-    resolve_default_chat_session_id_for_instance,
-)
+from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_chat_session_id_for, resolve_default_chat_session_id_for_instance
 from agent_runtime.persona_chat_history import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_history_summary,
@@ -901,7 +896,7 @@ def test_the_chat_lane_resolves_the_sender_and_hands_it_to_the_runtime():
 
 def test_mission_chat_reply_puts_the_marker_on_the_run_request(monkeypatch):
     # Hop 2: the runtime request carries the marker to the runner.
-    from agent_runtime import persona_runtime
+    from agent_runtime.agents import persona_runtime
     from agent_runtime.store import AgentStore
 
     persona = next(item for item in AgentStore().list_all() if item.id == "qa")

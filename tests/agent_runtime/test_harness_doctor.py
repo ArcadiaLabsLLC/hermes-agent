@@ -601,7 +601,7 @@ def test_the_doctor_names_the_repairs_that_clear_an_unplaced_row(isolate_agent_r
 
     from agent_runtime.agent_create.seat import REFUSED, seat_unseated
     from agent_runtime.harness_doctor.census import CENSUS_REMEDIATION
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert "`harness persona seat-unseated`" in CENSUS_REMEDIATION
     assert "actor_archived" in CENSUS_REMEDIATION and "`harness office actor-restore" in CENSUS_REMEDIATION
@@ -729,7 +729,7 @@ def test_a_row_in_no_workspace_is_never_an_unplaced_row(
     reds with the row listed.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     persona = _qa_persona_saved()
     _seed_office("ws_census_canonical")

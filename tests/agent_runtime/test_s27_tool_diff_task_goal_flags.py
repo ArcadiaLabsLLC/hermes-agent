@@ -133,7 +133,7 @@ def test_the_live_task_goal_threading_is_kept():
     """ABSOLUTE KEEP: the persona-instance row feeds these, and the Launcher
     reads them off ``turn_tool_context``. Only the hand-typed flags were dead."""
 
-    from agent_runtime import persona_assignments
+    from agent_runtime.agents import persona_assignments
     from agent_runtime.chat_tools import tool_visibility
     from agent_runtime.chat_tools import tool_permissions
 

@@ -121,7 +121,7 @@ def test_a_build_walks_only_homes_agent_and_the_readied_ones(three_agents, walke
 
 def test_a_not_checked_agent_resolves_no_tools(three_agents, monkeypatch):
     from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.persona_templates import rows as summaries
+    from agent_runtime.agents import rows as summaries
 
     resolved: list[str] = []
     real = summaries.resolve_tool_visibility

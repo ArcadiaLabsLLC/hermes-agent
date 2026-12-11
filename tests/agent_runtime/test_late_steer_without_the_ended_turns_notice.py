@@ -27,7 +27,7 @@ from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime import chat_root_send_runner, turn_budget
 from agent_runtime.install_roots import paths
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.profile_runner.budget import WallBudgetCheckpoint
 from agent_runtime.work_store.persona_turn import _turn_args
 from tests.agent_runtime.held_model_turn import Running

@@ -40,7 +40,7 @@ def _persona_for(target: AgentProviderTarget) -> Any:
 
     persona_id = target.persona_id
     if target.persona_instance_id:
-        from agent_runtime.persona_assignments.store import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         try:
             instance = PersonaInstanceStore().get(target.persona_instance_id)

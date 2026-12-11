@@ -132,7 +132,7 @@ def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
     assert replay.refusal is None
     assert replay.result["idempotent_replay"] is True
     # The recorded reply, verbatim — and no override was written.
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert (
         PersonaInstanceStore().get(replay.result["persona_instance_id"]).skill_overrides

@@ -106,7 +106,7 @@ def read_persona_chat_list(
     """
 
     if persona_instances is None:
-        from ..persona_assignments.roster import offered_persona_instances
+        from agent_runtime.agents import offered_persona_instances
 
         persona_instances = offered_persona_instances()
     # MUTATION: pass no ``only_instance_ids`` and test_one_agents_chat_list_is_its_own_chats reddens.

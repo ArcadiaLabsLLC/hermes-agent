@@ -12,15 +12,7 @@ coverage so a future regression is caught.
 
 from __future__ import annotations
 
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    canonical_persona_instance_id,
-    chat_session_is_foreign_to_instance,
-    chat_session_owner_instance_id,
-    persona_chat_session_id_for,
-    persona_instance_id_for,
-    persona_instance_id_for_placement,
-)
+from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, chat_session_is_foreign_to_instance, chat_session_owner_instance_id, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement
 
 HEX = "a1b2c3d4"
 PLACEMENT_TOKEN = f"qa_agent_{HEX}"

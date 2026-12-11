@@ -55,8 +55,8 @@ def parse_revision(text: str) -> tuple[float, str] | None:
 def _senders() -> dict[str, str]:
     """Each offered agent's bound chat root -> its canonical id (a chat whose id names no owner)."""
 
-    from agent_runtime.persona_assignments.identity_lookup import instances_by_identity
-    from agent_runtime.persona_assignments.roster import offered_persona_instances
+    from agent_runtime.agents import instances_by_identity
+    from agent_runtime.agents import offered_persona_instances
 
     return {str(instance.session_id): agent_id for agent_id, instance in instances_by_identity(offered_persona_instances())
             if getattr(instance, "session_id", None)}
@@ -67,7 +67,7 @@ def read_settled_dispatches(*, persona_instance_id: str | None = None,
     """``{rows, revision}``: the settled dispatches (newest first) of one sender, or the newest of all."""
 
     from agent_runtime import dispatch_store
-    from agent_runtime.persona_assignments.identity import chat_session_owner_instance_id
+    from agent_runtime.agents import chat_session_owner_instance_id
 
     # A second's margin: the revision's stamp is rounded, so the cursor below is the one cut.
     records = dispatch_store.settled_dispatches(since=since[0] - 1.0 if since else 0.0, limit=_STORE_WINDOW)

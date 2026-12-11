@@ -14,7 +14,7 @@ import json
 import pytest
 
 from agent_runtime.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload
-from agent_runtime.progress import _safe_progress_payload
+from agent_runtime.agents import _safe_progress_payload
 from agent_runtime.vocabulary import REDACTED_VALUE, is_secret_field_name, scrub_secret_value_tree
 
 _TOOL = "mcp__launcher_qa__mcp_launcher_qa_open_app_tab"
@@ -174,7 +174,7 @@ def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
     assert started["target_label"] == "agent_runtime/token_budget.py"
 
     from agent_runtime.profile_runner.operator_redaction import _safe_operator_paths
-    from agent_runtime.progress import _safe_operator_path_list
+    from agent_runtime.agents import _safe_operator_path_list
 
     paths = ["agent_runtime/token_budget.py", "docs/password-policy.md"]
     assert _safe_operator_paths(paths) == paths

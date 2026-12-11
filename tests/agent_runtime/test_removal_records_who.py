@@ -4,7 +4,7 @@ Row ``RT-RETIRED-AGENT-RECORD-SAYS-WHO-REMOVED-IT`` (review w1118a.53 D9). Seen 
 removed Base Agent from the testv4 level; the retire receipt read ``requested_by: null``, the
 ``persona_instance.retired`` event named no actor and ``office.actor.removed`` said only
 ``instance_reaped``. Every retire and removal verb now records an actor through ONE helper
-(``agent_runtime.request_actor``): the person behind Eternia's authenticated call, the agent instance
+(``agent_runtime.agents.identity.request_actor``): the person behind Eternia's authenticated call, the agent instance
 that asked, or ``unknown``. Each witness is what the store and the event log persisted.
 """
 

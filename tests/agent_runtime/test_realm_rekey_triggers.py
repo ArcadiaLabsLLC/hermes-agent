@@ -162,7 +162,7 @@ def test_a_lens_database_held_by_its_poller_holds_the_rekey_and_no_watch_keeps_t
 
 def test_an_agent_with_a_live_run_holds_the_rekey_as_a_turn(tmp_path, monkeypatch):
     """Mutation: raise the untyped ``RuntimeError`` in ``step_agents`` again -> it escapes ``try_rekey``, red."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     realm, _first, _second, _extra, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")

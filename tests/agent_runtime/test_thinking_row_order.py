@@ -30,7 +30,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.operator_channels import operator_channel_summary
 from agent_runtime.persona_chat_history import persona_chat_trace_summary
-from agent_runtime.progress import ChatProgressSink
+from agent_runtime.agents import ChatProgressSink
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona import chat_events
 

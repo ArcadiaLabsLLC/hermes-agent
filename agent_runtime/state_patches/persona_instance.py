@@ -131,7 +131,7 @@ def _resolve_persona_for(instance: Any) -> Any:
         personas = AgentStore().list_all()
         persona = {p.id: p for p in personas}.get(persona_id)
         if persona is None:
-            from ..persona_assignments.summary import _profile_visibility_persona
+            from agent_runtime.agents import _profile_visibility_persona
             persona = _profile_visibility_persona(instance, lambda: personas)
         return persona
     except Exception:
@@ -215,7 +215,7 @@ def project_persona_instance_full_wire_row(instance: Any) -> dict[str, Any]:
     """
 
     from ..agent_create_phases import timed_create_subphase
-    from ..persona_assignments import persona_instance_summary
+    from agent_runtime.agents import persona_instance_summary
 
     # W3-H1: the projection alone, so the create receipt can separate it from
     # the ``state.patched`` append that ``emit_persona_instance_create`` performs

@@ -86,7 +86,7 @@ def read_operator_channels(
     from ..persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
 
     if persona_instances is None:
-        from ..persona_assignments.roster import offered_persona_instances
+        from agent_runtime.agents import offered_persona_instances
 
         persona_instances = offered_persona_instances()
     instances = list(persona_instances)

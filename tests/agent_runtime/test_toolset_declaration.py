@@ -31,14 +31,7 @@ import pytest
 
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import clear_parse_cache
-from agent_runtime.personas import (
-    HARNESS_LANE_DEFAULT_TOOLSETS,
-    TOOLSET_SOURCE_LANE_DEFAULT,
-    TOOLSET_SOURCE_PROFILE_CONFIG,
-    TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE,
-    TOOLSET_SOURCE_PROFILE_UNRESOLVED,
-    DeclarationIssueKind,
-)
+from agent_runtime.agents import HARNESS_LANE_DEFAULT_TOOLSETS, TOOLSET_SOURCE_LANE_DEFAULT, TOOLSET_SOURCE_PROFILE_CONFIG, TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE, TOOLSET_SOURCE_PROFILE_UNRESOLVED, DeclarationIssueKind
 from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
 
 

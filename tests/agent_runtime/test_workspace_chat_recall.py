@@ -18,7 +18,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.launcher_invocation import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.workspace_chat_fold import fold
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
@@ -149,7 +149,7 @@ def test_operator_turn_recalls_only_the_instances_enabled_workspace(world, tmp_p
         # Run it in its own process, inheriting this test's isolated home and runtime root.
         subprocess.run([sys.executable, "-c", textwrap.dedent("""\
             from agent_runtime.vocabulary import AgentPersona
-            from agent_runtime.persona_runtime import GPTPersonaRuntime
+            from agent_runtime.agents.identity.persona_runtime import GPTPersonaRuntime
 
             persona = AgentPersona(id="dev", role="dev", display_name="Me", provider="custom",
                                    model="fake-model", api_mode="chat_completions", system_prompt_path="")

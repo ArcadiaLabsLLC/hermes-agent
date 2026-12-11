@@ -21,7 +21,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
-from agent_runtime.persona_runtime import GPTPersonaRuntime
+from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.surface_prompt_note import NOTE_OPEN
 from agent_runtime.turn_interruption_note import with_interruption_note
 from tests.agent_runtime.persona_samples import sample_personas

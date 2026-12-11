@@ -399,7 +399,7 @@ def test_unbounded_still_never_widens_after_a_teardown(clean_registry, warm_laun
     assert "mcp-launcher_qa" not in scoped
     assert clean_registry.get_toolset_alias_target("launcher_qa") is None
     assert clean_registry.get_tool_names_for_toolset("mcp-launcher_qa") == []
-    from agent_runtime.personas import all_registered_toolsets
+    from agent_runtime.agents import all_registered_toolsets
 
     assert "mcp-launcher_qa" not in all_registered_toolsets()
 

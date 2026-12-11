@@ -52,7 +52,7 @@ def _differences(record: AgentPersona, shipped: ShippedAgent) -> list[str]:
 def _instances_of(persona_id: str) -> tuple[list[str], list[str]]:
     """(placed instance ids, held instance ids) of ``persona_id``: a row standing in no workspace is held."""
 
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     placed, held = [], []
     for instance in PersonaInstanceStore().scan_all().instances:

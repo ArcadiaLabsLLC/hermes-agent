@@ -112,7 +112,7 @@ def _never_bound(instance: Any) -> bool:
 def _derived_owner(session_id: str | None) -> str:
     if not session_id:
         return ""
-    from .persona_assignments.identity import chat_session_owner_instance_id
+    from agent_runtime.agents import chat_session_owner_instance_id
 
     return chat_session_owner_instance_id(session_id) or ""
 
@@ -134,7 +134,7 @@ def _load_instance(instance_id: str, instance_store: Any) -> Any:
         return None
     try:
         if instance_store is None:
-            from .persona_assignments import PersonaInstanceStore
+            from agent_runtime.agents import PersonaInstanceStore
 
             instance_store = PersonaInstanceStore()
         live = instance_store.get(instance_id)
@@ -145,7 +145,7 @@ def _load_instance(instance_id: str, instance_store: Any) -> Any:
     # MUTATION: return None here and the retired per_profile holder's chat move reddens
     # (``unknown_chat_session``, the store answered is the process scope).
     try:
-        from .persona_assignments.retire import retired_instance_row
+        from agent_runtime.agents import retired_instance_row
 
         return retired_instance_row(instance_store, instance_id)
     except Exception:
@@ -315,7 +315,7 @@ class RetiredHolders:
         """Every instance id the retirement archive names (``retired_persona_instance_ids``)."""
 
         if self._ids is None:
-            from agent_runtime.persona_assignments import retire
+            from agent_runtime.agents import retire
 
             self._ids = retire.retired_persona_instance_ids()
         return self._ids
@@ -326,7 +326,7 @@ class RetiredHolders:
         if not instance_id or instance_id not in self.ids():
             return None
         if instance_id not in self._rows:
-            from agent_runtime.persona_assignments import PersonaInstanceStore, retire
+            from agent_runtime.agents import PersonaInstanceStore, retire
 
             try:
                 self._rows[instance_id] = retire.retired_instance_row(PersonaInstanceStore(), instance_id)

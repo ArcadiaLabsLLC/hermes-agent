@@ -8,7 +8,7 @@ from hermes_time import now
 
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
-from agent_runtime.persona_assignments import safe_assignment_text
+from agent_runtime.agents.identity.persona_assignments import safe_assignment_text
 from agent_runtime.vocabulary import scrub_display_text
 
 __layer__ = "stores"

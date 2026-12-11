@@ -8,7 +8,7 @@ that the 2026-08-09 unbounded-default ruling did NOT close, re-checked against H
 
 The gap audit's tool-surface rows (G1/G2/G9's tool half, G11/G12/G13) are resolved for
 the default posture: `_blocked_tool_names_for_chat` returns `[]` under `unbounded`
-(`agent_runtime/persona_runtime.py:583-586`) and `_enabled_toolsets_for_chat` bypasses
+(`agent_runtime/agents/identity/persona_runtime.py:583-586`) and `_enabled_toolsets_for_chat` bypasses
 the cost policy (`:639-660`). What remains open is everything the ruling did not touch —
 context, memory injection, and operator affordances.
 

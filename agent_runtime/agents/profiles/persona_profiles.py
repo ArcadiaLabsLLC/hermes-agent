@@ -1,7 +1,7 @@
 """Persona <-> profile resolution that READS: the bound profile's toolset declaration
 and the profile -> persona promotion.
 
-Split out of ``agent_runtime.personas`` (lane LAYERS L4): ``personas`` keeps the
+Split out of ``agent_runtime.agents.identity.personas`` (lane LAYERS L4): ``personas`` keeps the
 persona vocabulary (roles, aliases, blocked-tool sets, ``ToolsetDeclaration``) and
 declares ``models``; the functions here read profile YAML, the roster and the
 store, so they are ``stores``.
@@ -15,19 +15,7 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, AgentPersona
-from agent_runtime.personas import (
-    _UPSTREAM_DEFAULT_TOOLSETS,
-    HARNESS_LANE_DEFAULT_TOOLSETS,
-    TOOLSET_SOURCE_LANE_DEFAULT,
-    TOOLSET_SOURCE_PROFILE_CONFIG,
-    TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE,
-    TOOLSET_SOURCE_PROFILE_UNRESOLVED,
-    AutonomyLevel,
-    DeclarationIssue,
-    DeclarationIssueKind,
-    ToolsetDeclaration,
-    validate_toolsets,
-)
+from agent_runtime.agents.identity.personas import _UPSTREAM_DEFAULT_TOOLSETS, HARNESS_LANE_DEFAULT_TOOLSETS, TOOLSET_SOURCE_LANE_DEFAULT, TOOLSET_SOURCE_PROFILE_CONFIG, TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE, TOOLSET_SOURCE_PROFILE_UNRESOLVED, AutonomyLevel, DeclarationIssue, DeclarationIssueKind, ToolsetDeclaration, validate_toolsets
 
 __layer__ = "stores"
 

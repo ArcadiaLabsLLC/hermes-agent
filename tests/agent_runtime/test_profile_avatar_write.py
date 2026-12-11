@@ -117,7 +117,7 @@ def test_write_is_console_only_and_discovery_is_explicit(home):
 def test_portrait_write_preserves_real_persona_and_instance_records(home, isolate_agent_runtime_root):
     from agent_runtime.agents import CharacterAssignmentChange, resolve_character_assignment
     from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
     from agent_runtime.store import AgentStore
 

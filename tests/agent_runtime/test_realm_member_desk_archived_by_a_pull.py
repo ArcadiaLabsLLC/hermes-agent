@@ -28,7 +28,7 @@ from agent_runtime.agent_retire import perform_agent_retire
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import AgentStore, WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team

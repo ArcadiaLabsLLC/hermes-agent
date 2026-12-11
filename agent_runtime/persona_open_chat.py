@@ -290,7 +290,7 @@ def perform_persona_instance_open_chat(
     from agent_runtime.vocabulary import to_jsonable
     from .serve_rpc import ERR_INVALID_PARAMS
     from .conversation_owner import request_client_scope, ConversationOwnerError
-    from .instance_selection import verify_instance_install, opened_instance_identity, InstanceSelectionError
+    from agent_runtime.agents import verify_instance_install, opened_instance_identity, InstanceSelectionError
 
     if not isinstance(params, dict):
         params = {}

@@ -24,7 +24,7 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from agent_runtime.personas import ToolsetDeclaration
+from agent_runtime.agents import ToolsetDeclaration
 from agent_runtime.chat_tools.toolset_names import MCP_TOOLSET_PREFIX
 
 __layer__ = "stores"

@@ -630,7 +630,8 @@ def test_each_allowlisted_type_is_witnessed_on_the_dynamic_dispatch_path():
     resolver above always was; this witness now matches it.
     """
 
-    from agent_runtime import profile_runner, progress
+    from agent_runtime import profile_runner
+    from agent_runtime.agents import progress
     from tests._downstream.split_package_source import package_tree
 
     # --- 1. The sink dispatches on payload DATA, not on a literal. -----------

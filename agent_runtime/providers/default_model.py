@@ -123,7 +123,7 @@ def runtime_default_summary(cfg) -> dict:
     differ. Pinned by ``tests/agent_runtime/test_runtime_default_model.py`` and the stream goldens
     (``tests/agent_runtime/test_stream_contract_fixture.py``)."""
 
-    from agent_runtime.persona_templates.rows import _safe_model_label
+    from agent_runtime.agents import _safe_model_label
 
     return {
         "model": _safe_model_label(cfg.default_model),

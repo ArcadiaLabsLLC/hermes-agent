@@ -13,7 +13,7 @@ So each row carries ``persona_spellings``: the spellings ``--persona`` actually
 accepts, routed through that authority rather than re-derived here.
 """
 
-from agent_runtime.persona_templates import rows as template_rows
+from agent_runtime.agents import rows as template_rows
 
 
 class _Template:

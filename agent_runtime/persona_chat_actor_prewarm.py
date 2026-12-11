@@ -554,7 +554,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from .chat_session_scope import resolve_instance_chat_scope
     from .persona_chat_durability import persona_session_db_for
-    from .persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
+    from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
     from .persona_chat_continuity import persona_chat_runtime_registry
     from agent_runtime.agents import resolve_persona_profile
     from .profile_runner import AgentRunRequest, ProfileAgentRunner
@@ -709,8 +709,8 @@ def _instance_as_the_send_path_stamps_it(persona: Any, instance: Any, root: str)
     """
 
     from .auxiliary_chat import is_auxiliary_chat
-    from .persona_assignments import PersonaInstanceStore
-    from .persona_lifecycle import is_runtime_persona
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import is_runtime_persona
 
     instance_id = str(getattr(instance, "id", "") or "")
     if not instance_id or is_auxiliary_chat(instance_id, root) or not is_runtime_persona(persona):
@@ -731,8 +731,8 @@ def _instance_for_root(root: str) -> Any:
     2026-11-23: every first message rebuilt its agent, ``resident_actor_reused=0``). A minted
     chat id names its owner (``persona_chat_<instance>_<12 hex>``)."""
 
-    from .persona_assignments import PersonaInstanceStore
-    from .persona_assignments.identity import chat_session_owner_instance_id
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import chat_session_owner_instance_id
 
     try:
         instances = PersonaInstanceStore().list_all()
@@ -978,7 +978,7 @@ def prewarm_chat_actors_on_boot() -> dict[str, int]:
 def _home_agent_id() -> str | None:
     """Home's agent: ``readiness_demand.home_agent_persona_id`` over the runtime personas."""
 
-    from .persona_lifecycle import is_runtime_persona
+    from agent_runtime.agents import is_runtime_persona
     from .readiness_demand import home_agent_persona_id
     from .store import AgentStore
 
@@ -1010,7 +1010,7 @@ def _boot_candidates() -> list[str]:
     # MUTATION: drop this return and test_the_boot_pass_warms_homes_ready_chat_first reddens.
     if ready:
         return ready[:1]
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     try:
         instances = list(PersonaInstanceStore().list_all())
@@ -1112,7 +1112,7 @@ def _first_turn_system_message(
     The prompt the prewarm builds from it is the one that turn adopts, and it adopts
     only on a byte-equal message -- so this is the turn's builder, never a copy."""
 
-    from .persona_runtime import _mission_chat_surface_message
+    from agent_runtime.agents import _mission_chat_surface_message
 
     content = (workspace or _first_turn_workspace(persona, instance)).content
     return _mission_chat_surface_message(persona, "", workspace_agents_content=content)

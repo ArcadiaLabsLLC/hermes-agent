@@ -5,9 +5,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from agent_runtime.devices import read_install_identity
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore, resolve_default_chat_session_id_for_instance,
-)
+from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.persona_chat_history.messages import existing_persona_chat_messages
 from agent_runtime.mission_chat_turns.reads import mission_chat_turn_records
 from agent_runtime.mission_chat_turns.states import (

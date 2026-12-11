@@ -66,7 +66,7 @@ def agents_of(realm_id: str, workspace_ids: set[str]) -> dict[str, str]:
     """``{agent id: persona id}`` for every agent the realm holds. A machine-local row (an adopted or held
     hidden copy, stamped ``adopted_from_global``) is this install's and belongs to no realm: it never parks
     and keeps its id, which its chats, gateway bindings and Work assignees name."""
-    from .persona_assignments import PersonaInstanceStore, is_adopted_local_instance
+    from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance
 
     return {
         item.id: item.persona_id for item in PersonaInstanceStore().list_all()
@@ -93,7 +93,7 @@ def agent_name_forms(agents: dict[str, str]) -> dict[str, str]:
 
 
 def _read_row(path: Path):
-    from .persona_assignments.store import _decode_stored_instance
+    from agent_runtime.agents import _decode_stored_instance
 
     return _decode_stored_instance(json.loads(path.read_text(encoding="utf-8")))
 
@@ -102,7 +102,7 @@ def step_agents(root: Path, mapping: Any) -> None:
     """Mint the local copy's agents, then park the team's. Runs FIRST, before any id is rewritten: once the
     team's rows are out of ``persona_instances/`` the generic steps can treat that folder as the local copy's.
     Re-run after a kill it mints only what is missing and parks only what is still in place."""
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from .persona_instance_sync.projection import project_persona_instance
     from .state_patches.persona_instance import emit_persona_instance_remove
 
@@ -145,7 +145,7 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
     baseline (the old one went with the local copy), and without one a row the team changed while the member
     was away would read as "both sides added it" and be held as a conflict. With it the team's body is adopted.
     Returns the ids restored."""
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from .persona_instance_sync.pull import _local_projection_hash
     from .persona_instance_sync.sidecars import (
         instance_baseline_key,

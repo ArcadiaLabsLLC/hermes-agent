@@ -57,7 +57,7 @@ def home(tmp_path, monkeypatch):
 def _seed_chat(root: str = ROOT, *, messages: int = 2):
     """A real instance bound to a real, durable chat root with real messages."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import (
         default_persona_session_db,
         ensure_persona_chat_session,

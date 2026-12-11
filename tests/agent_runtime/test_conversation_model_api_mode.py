@@ -53,7 +53,7 @@ class _CapturingRunner:
 
 
 def test_the_turn_request_runs_a_chat_override_on_the_selected_providers_api_mode(tmp_path, monkeypatch):
-    from agent_runtime.persona_runtime import GPTPersonaRuntime
+    from agent_runtime.agents import GPTPersonaRuntime
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     neko = {persona.id: persona for persona in sample_personas()}["neko_supervisor"]

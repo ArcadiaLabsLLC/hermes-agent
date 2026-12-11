@@ -26,7 +26,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness import build_parser
@@ -191,7 +191,7 @@ def test_a_question_it_cannot_answer_is_not_reported_as_a_clean_store(monkeypatc
     """
 
     monkeypatch.setattr(
-        "agent_runtime.persona_assignments.PersonaInstanceStore"
+        "agent_runtime.agents.identity.persona_assignments.PersonaInstanceStore"
         ".repair_missing_chat_session_bindings",
         lambda self, **kwargs: {
             "applied": False,

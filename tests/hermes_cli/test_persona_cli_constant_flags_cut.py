@@ -57,7 +57,7 @@ def persona_home(tmp_path, monkeypatch):
     """One persona in a hermetic store, with a real profile home behind it."""
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
     home = tmp_path / "hermes-home"

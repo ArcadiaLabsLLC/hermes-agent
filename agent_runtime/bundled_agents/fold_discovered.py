@@ -95,7 +95,7 @@ def fold_discovered(shipped: ShippedAgent, record: AgentPersona, store) -> dict[
     """Make ``shipped`` the one agent over ``record``'s profile; returns the fold's receipt."""
 
     from ..agent_duplicate import _repoint
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     held = next((persona for persona in store.list_all() if persona.id == shipped.id), None)
     if held is not None and shipped_reference(held) is not None:

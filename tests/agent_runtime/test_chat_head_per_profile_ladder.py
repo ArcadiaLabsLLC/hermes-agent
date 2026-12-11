@@ -21,7 +21,7 @@ from agent_runtime.chat_session_scope import (
 )
 from agent_runtime.chat_heads import chat_head_for
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 
 SESSION_ID = "persona_chat_personainst_qa_agent_c0ffee00"
 

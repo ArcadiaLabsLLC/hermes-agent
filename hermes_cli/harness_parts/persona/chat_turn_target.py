@@ -36,12 +36,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    canonical_chat_instance_id,
-    safe_assignment_text,
-    safe_assignment_token,
-)
+from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, safe_assignment_text, safe_assignment_token
 
 from .chat_target import (
     _mission_chat_bare_persona_target,
@@ -107,11 +102,7 @@ def _session_target(args, persona_instance_id: str | None, normalized_persona: s
     """
 
     from agent_runtime.operator_channels.instances import split_operator_channel_id
-    from agent_runtime.persona_assignments import (
-        PERSONA_INSTANCE_ID_PREFIX,
-        canonical_persona_instance_id,
-        personas_equal,
-    )
+    from agent_runtime.agents import PERSONA_INSTANCE_ID_PREFIX, canonical_persona_instance_id, personas_equal
 
     session_id = safe_assignment_text(getattr(args, "session_id", None), limit=200)
     channel = split_operator_channel_id(session_id)
@@ -133,10 +124,7 @@ def _session_target(args, persona_instance_id: str | None, normalized_persona: s
 
 def caller_instance_pin(args, normalized_persona: str) -> str | None:
     """The canonical instance id the caller pinned, recovered from either slot."""
-    from agent_runtime.persona_assignments import (
-        PERSONA_INSTANCE_ID_PREFIX,
-        canonical_persona_instance_id,
-    )
+    from agent_runtime.agents import PERSONA_INSTANCE_ID_PREFIX, canonical_persona_instance_id
 
     # Canonicalize a caller-supplied instance id at THIS boundary (the same
     # chokepoint open_chat uses), so an instance-shaped target can never mint a

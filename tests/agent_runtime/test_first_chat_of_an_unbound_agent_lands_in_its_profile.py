@@ -27,8 +27,8 @@ from agent_runtime.chat_session_scope import (
     resolve_chat_session_scope,
 )
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
-from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.persona_assignments.identity import persona_chat_session_id_for
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import persona_chat_session_id_for
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 

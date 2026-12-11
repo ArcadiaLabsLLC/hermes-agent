@@ -504,7 +504,7 @@ def phase_timing_marker_step(payload: Any) -> str | None:
     by two callers that must never disagree:
 
     * :func:`mark_from_trace_payload` — the consumer that converts it;
-    * :meth:`agent_runtime.progress.ChatProgressSink.emit` — the redaction
+    * :meth:`agent_runtime.agents.identity.progress.ChatProgressSink.emit` — the redaction
       boundary the marker has to cross to REACH that consumer.
 
     The second caller is here because of a live defect (2026-08-23): the sink

@@ -50,7 +50,7 @@ def test_the_prune_roster_lists_live_profiles_only(profiles_root):
     so a persona bound to it was never prunable. ``alice`` is the positive
     control: the same walk that must drop the other two must list her.
     """
-    from agent_runtime.persona_instance_identity import _profile_template_names
+    from agent_runtime.agents import _profile_template_names
 
     _live(profiles_root, "alice")
     mark_named_profile_deleted(_live(profiles_root, "ghost"))
@@ -65,7 +65,7 @@ def test_the_prune_roster_never_carries_default(profiles_root):
     An always-non-empty roster would make ``profile_catalog_authoritative``
     true on a machine with no named profiles at all.
     """
-    from agent_runtime.persona_instance_identity import _profile_template_names
+    from agent_runtime.agents import _profile_template_names
 
     assert _profile_template_names() == []
 

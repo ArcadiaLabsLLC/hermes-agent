@@ -1,4 +1,4 @@
-from agent_runtime.progress import _safe_progress_payload
+from agent_runtime.agents import _safe_progress_payload
 
 
 def test_observe_mode_keeps_suppressed_progress_payload_with_marker(monkeypatch):

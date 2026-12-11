@@ -20,11 +20,7 @@ from agent_runtime.mission_chat_turns import (
     transition_mission_chat_turn,
 )
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    persona_instance_summary,
-    persona_instance_tool_detail,
-)
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary, persona_instance_tool_detail
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore
@@ -1428,10 +1424,7 @@ def test_profile_persona_resolution_does_not_borrow_role_skills(monkeypatch, iso
 def test_profile_persona_resolution_prefers_exact_id_over_profile_owner(
     monkeypatch, isolate_agent_runtime_root
 ):
-    from agent_runtime.personas import (
-        PROFILE_CHAT_TOOLSET_MATCHED_EXACT,
-        profile_persona_resolution,
-    )
+    from agent_runtime.agents import PROFILE_CHAT_TOOLSET_MATCHED_EXACT, profile_persona_resolution
 
     exact = _persona("profile_shared")
     exact.hermes_profile = "different"
@@ -1448,10 +1441,7 @@ def test_profile_persona_resolution_prefers_exact_id_over_profile_owner(
 def test_ambiguous_profile_owners_do_not_supply_arbitrary_defaults(
     monkeypatch, isolate_agent_runtime_root
 ):
-    from agent_runtime.personas import (
-        PROFILE_CHAT_TOOLSET_AMBIGUOUS,
-        profile_persona_resolution,
-    )
+    from agent_runtime.agents import PROFILE_CHAT_TOOLSET_AMBIGUOUS, profile_persona_resolution
 
     first = _persona("first")
     first.hermes_profile = "shared"
@@ -1867,7 +1857,7 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
 
 
 def test_profile_visibility_preserves_custom_instance_role_without_config(monkeypatch):
-    from agent_runtime.persona_assignments import _profile_visibility_persona
+    from agent_runtime.agents import _profile_visibility_persona
 
     instance = PersonaInstance(
         id="personainst_profile_researcher",
@@ -1887,7 +1877,7 @@ def test_profile_visibility_preserves_custom_instance_role_without_config(monkey
 
 
 def test_profile_visibility_uses_configured_custom_role_without_rewriting_raw_id(monkeypatch):
-    from agent_runtime.persona_assignments import _profile_visibility_persona
+    from agent_runtime.agents import _profile_visibility_persona
 
     configured = AgentPersona(
         id="configured_researcher",

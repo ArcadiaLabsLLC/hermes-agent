@@ -80,7 +80,7 @@ def _reconcile_report() -> dict:
 
 def test_reconcile_human_render_carries_the_graph_prune_phase(monkeypatch, capsys):
     monkeypatch.setattr(
-        "agent_runtime.persona_instance_identity.reconcile_persona_instances",
+        "agent_runtime.agents.identity.persona_instance_identity.reconcile_persona_instances",
         lambda **kwargs: _reconcile_report(),
     )
     args = _parser().parse_args(["harness", "persona-instance", "reconcile", "--dry-run"])
@@ -111,7 +111,7 @@ def test_reconcile_human_render_stays_quiet_when_the_graph_phase_did_nothing(mon
         graph_departed_steering_count=0,
     )
     monkeypatch.setattr(
-        "agent_runtime.persona_instance_identity.reconcile_persona_instances",
+        "agent_runtime.agents.identity.persona_instance_identity.reconcile_persona_instances",
         lambda **kwargs: report,
     )
     args = _parser().parse_args(["harness", "persona-instance", "reconcile", "--dry-run"])
@@ -141,7 +141,7 @@ def test_a_departure_that_changed_nothing_is_not_reported_as_a_repair(monkeypatc
     ]
     report["graph_departed_steering_count"] = 0
     monkeypatch.setattr(
-        "agent_runtime.persona_instance_identity.reconcile_persona_instances",
+        "agent_runtime.agents.identity.persona_instance_identity.reconcile_persona_instances",
         lambda **kwargs: report,
     )
     args = _parser().parse_args(["harness", "persona-instance", "reconcile", "--dry-run"])

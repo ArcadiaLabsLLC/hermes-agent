@@ -11,14 +11,8 @@ import json
 import logging
 import re
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    canonical_persona_instance_id,
-    chat_session_owner_instance_id,
-    safe_assignment_text,
-    safe_assignment_token,
-)
-from agent_runtime.persona_assignments.chat_moves import load_chat_moves
+from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, chat_session_owner_instance_id, safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import load_chat_moves
 from agent_runtime.persona_chat_continuity import native_history_revision
 from agent_runtime.persona_chat_continuity.wire import (
     native_history_revision_of,
@@ -146,7 +140,7 @@ def _persona_chat_session_owner(session_db, session_id: str | None) -> str | Non
     # persona-instance reconciliation.  Resolve those aliases here so history,
     # open and send all name the same current instance authority.
     try:
-        from agent_runtime.persona_instance_identity import load_persona_instance_aliases
+        from agent_runtime.agents import load_persona_instance_aliases
 
         aliases = load_persona_instance_aliases()
     except Exception:
@@ -245,7 +239,7 @@ def _chat_reasoning_effort(value) -> str | None:
 
     if not isinstance(value, str):
         return None
-    from agent_runtime.persona_assignments.profile import _normalize_reasoning_effort_override
+    from agent_runtime.agents import _normalize_reasoning_effort_override
 
     try:
         return _normalize_reasoning_effort_override(value)

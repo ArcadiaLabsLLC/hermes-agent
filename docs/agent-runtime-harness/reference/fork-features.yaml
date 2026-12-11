@@ -244,27 +244,27 @@ features:
           - runtime.persona.*
           - runtime.admission.*
         paths:
-          - agent_runtime/persona_templates/
-          - agent_runtime/persona_assignments/
-          - agent_runtime/personas.py
-          - agent_runtime/persona_instance_identity.py
-          - agent_runtime/persona_instance_adoption.py
-          - agent_runtime/docs/persona_instance_orphan_prune.md
-          - agent_runtime/docs/persona_instance_retirement_id_reuse.md
-          - agent_runtime/persona_instance_changes.py
-          - agent_runtime/persona_instance_push.py
-          - agent_runtime/persona_lifecycle.py
-          - agent_runtime/persona_runtime.py
+          - agent_runtime/agents/identity/persona_templates/
+          - agent_runtime/agents/identity/persona_assignments/
+          - agent_runtime/agents/identity/personas.py
+          - agent_runtime/agents/identity/persona_instance_identity.py
+          - agent_runtime/agents/identity/persona_instance_adoption.py
+          - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
+          - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
+          - agent_runtime/agents/identity/persona_instance_changes.py
+          - agent_runtime/agents/identity/persona_instance_push.py
+          - agent_runtime/agents/identity/persona_lifecycle.py
+          - agent_runtime/agents/identity/persona_runtime.py
           # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
           # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
-          - agent_runtime/progress.py
-          - agent_runtime/instance_catalog.py
-          - agent_runtime/instance_selection.py
-          - agent_runtime/request_actor.py
-          - agent_runtime/account_name.py
-          - agent_runtime/seat_follow.py
-          - agent_runtime/roster_reach.py
-          - agent_runtime/harness_query/
+          - agent_runtime/agents/identity/progress.py
+          - agent_runtime/agents/identity/instance_catalog.py
+          - agent_runtime/agents/identity/instance_selection.py
+          - agent_runtime/agents/identity/request_actor.py
+          - agent_runtime/agents/identity/account_name.py
+          - agent_runtime/agents/identity/seat_follow.py
+          - agent_runtime/agents/identity/roster_reach.py
+          - agent_runtime/agents/identity/harness_query/
       - id: agents.profiles
         name: Agent profiles
         does: >-

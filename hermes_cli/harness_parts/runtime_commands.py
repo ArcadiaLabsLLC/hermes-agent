@@ -93,7 +93,7 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
     A zero for "I could not tell" is the silent drop this runtime keeps refusing.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.install_roots import attach_root_observability
 
     report = PersonaInstanceStore().repair_missing_chat_session_bindings(apply=False)
@@ -159,7 +159,7 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
 
 
 def _cmd_persona_instance_reconcile(args) -> int:
-    from agent_runtime.persona_instance_identity import reconcile_persona_instances
+    from agent_runtime.agents import reconcile_persona_instances
 
     data = reconcile_persona_instances(apply=not bool(getattr(args, "dry_run", False)))
     if getattr(args, "json", False):

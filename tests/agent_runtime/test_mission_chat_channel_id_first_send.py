@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.operator_channels.instances import split_operator_channel_id
 from hermes_cli.harness_parts.persona import chat_turn_message
 from tests.agent_runtime.test_mission_chat_send_refused_guard_events import (

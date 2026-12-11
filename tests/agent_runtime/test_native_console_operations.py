@@ -6,7 +6,7 @@ from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
 
 
 def test_native_instance_model_persists_and_refuses_malformed_params(placed_agent, capsys):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     identifier = placed_agent["persona_instance_id"]
     reply = rpc.instance_model("write", {"persona_instance_id":identifier,
                                         "model":"paired-model", "reasoning_effort":"high"})
@@ -21,7 +21,7 @@ def test_native_instance_model_persists_and_refuses_malformed_params(placed_agen
 
 
 def test_permission_one_turn_uses_native_store(placed_agent, capsys):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     instance = PersonaInstanceStore().get(placed_agent["persona_instance_id"])
     params = {"persona_id":instance.persona_id, "session_id":"paired-session", "mode":"unbounded",
               "reason":"operator once", "turns":1}
@@ -42,7 +42,7 @@ def test_permission_one_turn_uses_native_store(placed_agent, capsys):
 
 def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
     from agent_runtime import prompt_observability
-    from agent_runtime.persona_assignments import detail as details
+    from agent_runtime.agents import detail as details
     monkeypatch.setattr(prompt_observability, "load_persisted_context_row", lambda key: None)
     monkeypatch.setattr(details, "persona_instance_detail_for_id", lambda key: None)
     monkeypatch.setattr(prompt_observability, "skills_catalog_by_hash", lambda key, materialize: [{"name":"safe"}])

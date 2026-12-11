@@ -83,7 +83,7 @@ class RowContext:
 
     def _read_workspace(self, handle: str) -> tuple[str | None, str | None]:
         try:
-            from ..persona_assignments import PersonaInstanceStore
+            from agent_runtime.agents import PersonaInstanceStore
             from ..runtime_hud.ambient import lane_workspace_for_instance
 
             instance = PersonaInstanceStore().get(handle)
@@ -100,7 +100,7 @@ class RowContext:
         if not instance:
             return ""
         if instance not in self._names:
-            from ..persona_assignments import persona_instance_display_name
+            from agent_runtime.agents import persona_instance_display_name
 
             self._names[instance] = persona_instance_display_name(instance)
         return self._names[instance]

@@ -24,10 +24,10 @@ from types import SimpleNamespace
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from agent_runtime.harness_query import core
+from agent_runtime.agents import core
 from agent_runtime.lens import trigger
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore, placed_instance_for
+from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
 from agent_runtime.persona_chat_history import messages
 from agent_runtime.persona_chat_history.history_rows import _history_row
 from agent_runtime.vocabulary import WorkerSessionState

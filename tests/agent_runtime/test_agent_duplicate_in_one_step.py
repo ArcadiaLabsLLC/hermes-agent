@@ -22,7 +22,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import AgentStore
 from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

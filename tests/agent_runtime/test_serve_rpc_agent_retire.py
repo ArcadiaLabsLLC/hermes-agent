@@ -256,7 +256,7 @@ def test_an_unknown_id_is_a_typed_not_found_frame(qa_persona):
 
 def test_an_old_hidden_copy_retires_over_the_wire(qa_persona):
     """No canonical guard (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): it retires like any instance."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     canonical = mint_hidden_copy(store=PersonaInstanceStore(), persona=qa_persona)
 

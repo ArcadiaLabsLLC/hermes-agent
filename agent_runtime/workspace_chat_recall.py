@@ -65,7 +65,7 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
     if not persona_instance_id:
         return []
     from agent_runtime.vocabulary import NotFound
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from .workspace_chat_export import ChatHome
     from .workspace_chat_fold import shared_store_reader
     from .store import WorkspaceStore
@@ -107,7 +107,7 @@ def _author_label(db: Any, session_id: str) -> tuple[str | None, str | None]:
     instance_id = (config or {}).get("persona_instance_id")
     author = None
     if instance_id:
-        from .persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         try:
             author = PersonaInstanceStore().get(instance_id).display_name

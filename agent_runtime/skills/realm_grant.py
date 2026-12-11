@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.vocabulary import PersonaInstance, apply_instance_model_overrides
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.skills.promotion import realm_inbox_dir
 from agent_runtime.skills.resolution import resolve_skills
 from agent_runtime.skills.sync import SkillResolveError, resolve_held_skill, skill_baseline_key

@@ -164,7 +164,7 @@ def test_an_unselected_ready_chat_is_prewarmed_for_its_owner(placed_agent, prewa
     """Read live on the QA serve: the ready chat is minted unselected, so no instance had it bound and
     its prewarm answered ``skipped_no_chat_root``; every first message rebuilt its agent."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_actor_prewarm import _instance_for_root
 
     instance_id = placed_agent["persona_instance_id"]

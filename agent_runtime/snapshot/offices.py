@@ -284,7 +284,7 @@ def _archived_placement_instance_ids(office_store, workspace_token, live_actors)
     (owner ruling 2026-10-15).
     """
 
-    from ..persona_instance_identity import actor_bound_instance_id
+    from agent_runtime.agents import actor_bound_instance_id
 
     try:
         scan = office_store.scan_actors(workspace_token, include_archived=True)

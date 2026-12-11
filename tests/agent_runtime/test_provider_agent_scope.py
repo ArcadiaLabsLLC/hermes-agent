@@ -22,7 +22,7 @@ from tests._downstream.split_package_source import patch_where_bound
 def agents(tmp_path, monkeypatch):
     """Two personas: ``neko`` bound to profile ``neko``, ``plain`` bound to none; one instance of neko."""
     from agent_runtime.store import config as runtime_config
-    from agent_runtime.persona_assignments import store
+    from agent_runtime.agents import store
 
     root = tmp_path / "hermes"
     homes = {name: root / "profiles" / name for name in ("base", "neko")}

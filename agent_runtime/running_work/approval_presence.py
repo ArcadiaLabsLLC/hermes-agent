@@ -87,7 +87,7 @@ def approval_raised(session_id: str, data: dict[str, Any]) -> bool:
     """One raised approval of ``session_id``'s queue: observe its settle, append the raise. Never raises."""
 
     try:
-        from ..persona_assignments import safe_assignment_text
+        from agent_runtime.agents import safe_assignment_text
 
         root = safe_assignment_text(session_id, limit=_ID_LIMIT)
         request_id = safe_assignment_text(data.get("request_id"), limit=_ID_LIMIT)

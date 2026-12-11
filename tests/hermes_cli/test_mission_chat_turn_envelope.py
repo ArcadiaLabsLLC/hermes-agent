@@ -146,7 +146,7 @@ def test_no_turn_phase_state_is_smuggled_on_the_args_namespace():
 def lease_witness(monkeypatch, isolate_agent_runtime_root):
     """Record, for each durable write, whether the chat-root lease was held."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     harness_module = _seed(monkeypatch, _ReplyProvider)
     depth: list[int] = []
@@ -215,7 +215,7 @@ def test_the_two_writes_that_cannot_be_leased_are_named_not_hidden(
 
     # The instance derive-from-workers write is gone with the hidden copies
     # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): a turn writes no roster before the lease.
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert not hasattr(PersonaInstanceStore, "ensure_for_personas")
 
@@ -225,7 +225,7 @@ def test_each_leasable_write_happens_exactly_once_per_turn(
 ):
     """The re-entry ran them twice. Count them."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed(monkeypatch, _ReplyProvider)
     calls: dict[str, int] = {}
@@ -276,7 +276,7 @@ def test_a_failed_instance_state_commit_is_reported_not_swallowed(
     typed warning on an otherwise-``ok`` envelope.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     state = {"armed": False}
 

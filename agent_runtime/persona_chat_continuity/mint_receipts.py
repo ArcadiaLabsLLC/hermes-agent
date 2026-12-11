@@ -27,7 +27,7 @@ from typing import Any
 from agent_runtime.install_roots import paths
 from ..conversation_owner import ConversationOwnerError, require_session_owner
 from ..dispatch_session_policy import superseded_session_id
-from ..persona_assignments import PersonaInstanceStore, persona_chat_session_id_for
+from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
 from ..persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 

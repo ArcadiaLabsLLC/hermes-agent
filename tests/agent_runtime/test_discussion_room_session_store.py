@@ -18,7 +18,7 @@ from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_
 from agent_runtime.discussions.native_context import NativeContext
 from agent_runtime.discussions.run_values import DiscussionError
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from hermes_state import SessionDB
 
 FIRST_ROOT = "persona_chat_personainst_qa_agent_1_0123456789ab"

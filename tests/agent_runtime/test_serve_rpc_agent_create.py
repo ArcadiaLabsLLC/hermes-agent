@@ -77,7 +77,7 @@ def _params(**overrides) -> dict:
 
 
 def _instances() -> dict:
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return {instance.id: instance for instance in PersonaInstanceStore().list_all()}
 
@@ -436,7 +436,7 @@ def test_a_refused_placement_retires_the_instance_and_says_so(qa_persona, monkey
     # directory and a retirement tombstone exists. `rolled_back: true` is the
     # handler's own claim about itself and proves nothing on its own.
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     assert "personainst_qa_rollback_agent_2" not in _instances()
     assert not paths.persona_instance_path("personainst_qa_rollback_agent_2").exists()
@@ -525,7 +525,7 @@ def test_a_compensation_that_itself_fails_is_reported_honestly(
     rollback that did not happen is R#37 with a lie on top."""
 
     from agent_runtime.vocabulary import SyncConflict
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     _refuse_placement(monkeypatch, SyncConflict("unresolved realm sync sidecar"))
@@ -716,14 +716,14 @@ def test_the_emitted_events_equal_the_two_call_flow(qa_persona):
     """
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
 
     # Flow A — what the launcher does today: the argv lane's store calls, then
     # the office lane's, with the client-side gap in between.
     marker = _event_count()
-    from agent_runtime.persona_assignments.independent import create_independent_agent
+    from agent_runtime.agents import create_independent_agent
 
     instance = create_independent_agent(
         PersonaInstanceStore(),
@@ -1082,7 +1082,7 @@ def _minted_but_unplaceable(placement_id: str, idempotency_key: str) -> None:
     """
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(
@@ -1140,7 +1140,7 @@ def test_the_unknown_workspace_refusal_touches_no_path_at_all(qa_persona):
 
 
 def test_the_retired_placement_refusal_says_nothing_survives_it(qa_persona):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     _call(_params(placement_id="qa_ret_agent_2"))
@@ -1170,7 +1170,7 @@ def test_the_retired_placement_refusal_leaves_only_the_lock_it_took(qa_persona):
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     _call(_params(placement_id="qa_ret_agent_2"))
@@ -1262,7 +1262,7 @@ def test_the_missing_reserved_instance_refusal_admits_what_it_leaves(qa_persona)
     instead of merely asserting one exists.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     _minted_but_unplaceable("qa_resv_agent_2", "gesture-resv")
@@ -1311,7 +1311,7 @@ def test_the_missing_reserved_instance_refusal_really_does_leave_a_receipt(
     import json as _json
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     _minted_but_unplaceable("qa_resv_agent_2", "gesture-resv")
@@ -1504,7 +1504,7 @@ def test_each_refusal_names_the_half_it_failed_in(
     from agent_runtime import agent_create_reservations
     from agent_runtime.vocabulary import HarnessLockUnavailable
     from agent_runtime.office import OfficeStore
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
 
@@ -1765,7 +1765,7 @@ def test_the_skills_param_is_assigned_to_the_new_instance(qa_persona, isolated_s
     list is asserted non-empty — a door that ignored skills answers ``[]``.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     result = _call(

@@ -16,7 +16,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from agent_runtime.persona_runtime import GPTPersonaRuntime
+from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.profile_runner import AgentRunResult
 from agent_runtime.surface_prompt_note import NOTE_OPEN
 from agent.agent_init_session import stand_in_interface

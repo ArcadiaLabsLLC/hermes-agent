@@ -19,7 +19,7 @@ import textwrap
 from agent_runtime.store import AgentRuntimeConfig, merge_persisted_personas, persona_records_from_config
 from agent_runtime.agents import legacy_persona_toolsets_issues
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.personas import DeclarationIssueKind
+from agent_runtime.agents import DeclarationIssueKind
 
 
 _LEGACY_PROFILE_CONFIG = """# operator comment that must survive

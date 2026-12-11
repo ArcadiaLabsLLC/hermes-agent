@@ -41,7 +41,7 @@ from agent_runtime.mission_chat_turns.states import (
     TURN_STATE_PROJECTED,
     TURN_STATE_PROVIDER_REFUSED,
 )
-from agent_runtime.persona_assignments import safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
 from agent_runtime.prompt_observability import slim_chat_final_observability
 from agent_runtime.reply_cut_off import CUT_OFF_KEY, reply_cut_off

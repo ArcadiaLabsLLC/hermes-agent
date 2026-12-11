@@ -18,13 +18,7 @@ from agent_runtime.mcp_lane import current_entry_point_lane, mcp_lane_requiremen
 from agent_runtime.mission_chat_workdir import MissionChatWorkdir
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import permission_mode_is_unbounded
-from agent_runtime.personas import (
-    PERSONA_BLOCKED_TOOLS,
-    REGISTRY_HYGIENE_BLOCKED_TOOLS,
-    ToolsetDeclaration,
-    blocked_tool_names,
-    role_from_persona,
-)
+from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names, role_from_persona
 from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
 from agent_runtime.agents import declared_mcp_server_names
 from agent_runtime.vocabulary import unique_texts

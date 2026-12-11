@@ -16,7 +16,7 @@ from ..agent_create_reservations import (
     STATE_PLACED,
     STATE_ROLLED_BACK,
 )
-from ..persona_assignments import RetiredPersonaInstanceError
+from agent_runtime.agents import RetiredPersonaInstanceError
 from ..persona_chat_durability import PersonaChatPersistenceError
 from .outcome import (
     _RESERVATION_ROLLED_BACK,
@@ -479,7 +479,7 @@ class AgentCreate:
         # prevent.
         from dataclasses import replace as _replace
 
-        from ..persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         self.request = _replace(
             self.request, placement_id=record.placement_id or self.request.placement_id
@@ -546,7 +546,7 @@ class AgentCreate:
             timed_create_subphase,
             using_create_subphases,
         )
-        from ..persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         request = self.request
         if not request.seated:
@@ -597,7 +597,7 @@ class AgentCreate:
         crash before it leaves no receipt, and the same key's retry finds its own
         agent (``create_agent_template``)."""
 
-        from ..persona_assignments import PersonaInstanceStore
+        from agent_runtime.agents import PersonaInstanceStore
 
         request = self.request
         started = time.monotonic()
@@ -792,7 +792,7 @@ def mint_new_agent(store: Any, **identity: Any) -> Any:
 
     from ..agent_duplicate import AGENT_NAME_LOCK
     from agent_runtime.store import agent_create_lock
-    from ..persona_assignments.independent import create_agent_template, create_independent_agent
+    from agent_runtime.agents import create_agent_template, create_independent_agent
 
     with agent_create_lock(AGENT_NAME_LOCK):
         if not identity.get("workspace_id"):

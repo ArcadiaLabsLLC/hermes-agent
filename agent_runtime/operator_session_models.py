@@ -17,7 +17,7 @@ from .operator_conversation import OperatorConversationRefused
 from .operator_session_inspection import (
     _inspection_persona, inspect_operator_settings, operator_session_read,
 )
-from .persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from .clarify_waiting import waiting_clarify_ticket
 from .persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from .persona_chat_session import (

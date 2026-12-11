@@ -22,7 +22,7 @@ def test_the_runtime_notes_describe_the_session_id_and_history_the_caller_passes
 
     caller = _text("hermes_cli/harness_parts/persona/chat_turn_commit/run.py")
     assert "session_id=self.active_session_id," in caller and "conversation_history=self.native_history," in caller
-    for relative in ("agent_runtime/persona_runtime.py", "agent_runtime/profile_runner/models.py"):
+    for relative in ("agent_runtime/agents/identity/persona_runtime.py", "agent_runtime/profile_runner/models.py"):
         notes = _text(relative)
         assert "session_id=None" not in notes, relative
         assert "baked into the" not in notes and "baked in by" not in notes, relative

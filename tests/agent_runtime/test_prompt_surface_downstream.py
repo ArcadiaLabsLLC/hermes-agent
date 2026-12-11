@@ -28,7 +28,7 @@ from agent_runtime.chat_tools.chat_lane_skill_index import (
     compact_skill_categories,
 )
 from agent_runtime.mission_chat_prompts import LEAN_OPERATIVE_RULES, _mission_chat_operative_rules
-from agent_runtime.persona_runtime import GPTPersonaRuntime
+from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.profile_runner import AgentRunResult
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.persona_samples import sample_personas
@@ -142,7 +142,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.persona_runtime import _mission_chat_surface_message
+    from agent_runtime.agents import _mission_chat_surface_message
     from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
     from tests.agent_runtime.test_persona_chat_actor_prewarm import _live_chat_root
 

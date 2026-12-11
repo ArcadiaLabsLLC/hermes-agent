@@ -18,10 +18,7 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    active_persona_instance_agent_summaries,
-)
+from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries
 from agent_runtime.vocabulary import WorkerSessionState
 
 ACTIVE_LANE = (

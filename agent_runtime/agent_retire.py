@@ -74,7 +74,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from .request_actor import request_actor
+from agent_runtime.agents import request_actor
 
 __layer__ = "lanes"
 
@@ -135,7 +135,7 @@ def _refused(code: int, message: Any, data: dict[str, Any]) -> AgentRetireOutcom
 
 
 def _canonical_instance_id(raw: Any) -> str | None:
-    from .persona_assignments import canonical_persona_instance_id, safe_assignment_token
+    from agent_runtime.agents import canonical_persona_instance_id, safe_assignment_token
 
     token = safe_assignment_token(raw)
     if not token:
@@ -159,7 +159,7 @@ def _correlation_id(raw: Any) -> str | None:
     echoes.
     """
 
-    from .persona_assignments import safe_assignment_text
+    from agent_runtime.agents import safe_assignment_text
 
     if raw is None:
         return None
@@ -278,7 +278,7 @@ def _already_retired_ack(
 
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.office import OfficeStore
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import from_jsonable
 
     persona_id: str | None = None
@@ -404,7 +404,7 @@ def perform_agent_retire(
     """
 
     from .call_authorization import service_backstop
-    from .persona_assignments import PersonaInstanceRetireError, PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     # FIRST — before the id is even normalised. This refusal reads nothing and
     # writes nothing, which is the only honest place for a scope refusal to sit:

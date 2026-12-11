@@ -132,7 +132,7 @@ def idle_instances(
     from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
     from ..mission_chat_turns import last_turn_started_by_instance
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     candidates = [
@@ -183,7 +183,7 @@ def reuse_or_place(
 
 
 def _resolve_agent(agent: str) -> Any:
-    from ..persona_assignments import PersonaInstanceStore, safe_assignment_text
+    from agent_runtime.agents import PersonaInstanceStore, safe_assignment_text
     from .request import persona_roster
 
     wanted = safe_assignment_text(agent, limit=160)
@@ -213,7 +213,7 @@ def _resolve_agent(agent: str) -> Any:
 
 
 def _resolve_workspace(workspace: str | None, *, asking_session: str | None) -> str:
-    from ..persona_assignments import safe_assignment_text, sender_scope_workspace_id
+    from agent_runtime.agents import safe_assignment_text, sender_scope_workspace_id
     from ..store import WorkspaceStore
 
     wanted = safe_assignment_text(workspace, limit=160) if workspace else ""
@@ -273,7 +273,7 @@ def _budget_refusal(review: Any, asker: str, *, wanted: int, have: int) -> dict[
 
 def _asker_autonomy(asker: str) -> Any:
     from agent_runtime.vocabulary import AutonomyLevel
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from .request import resolve_persona
 
     try:
@@ -296,7 +296,7 @@ def coordinator_scope(asker: str) -> Any:
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.chat_tools import coordinator_scope_for_persona as scope_for_persona
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from .request import resolve_persona
 
     try:
@@ -341,7 +341,7 @@ def staff_agent_instances(
 
     ``agent`` is an agent id, its name, or one of its instance handles; ``workspace`` an id or a
     name, else the asking session's own. ``requested_by`` is the asking agent instance
-    (``agent_runtime.request_actor``). The answer lists every instance handed back (``reused`` true
+    (``agent_runtime.agents.identity.request_actor``). The answer lists every instance handed back (``reused`` true
     for an idle one), and ``stopped`` when the budget or a placement refused before ``count`` was met.
     Raises :class:`StaffRefused` before anything is read for a bad agent, workspace or count.
     """
@@ -391,7 +391,7 @@ def _row(instance: Any, *, reused: bool) -> dict[str, Any]:
 
 
 def _placed_row(result: dict[str, Any]) -> dict[str, Any]:
-    from ..persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     instance = PersonaInstanceStore().get(result["persona_instance_id"])
     return _row(instance, reused=False)

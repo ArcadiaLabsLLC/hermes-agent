@@ -211,7 +211,7 @@ def test_agent_create_refuses_before_writing_anything(
     the operator would have been told it did not."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _agent_create(
         capsys, idempotency_key="r1-create-clean", placement_id=INCIDENT_ID

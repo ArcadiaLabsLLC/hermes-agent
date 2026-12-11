@@ -124,7 +124,7 @@ def workspace_row(workspace, *, full: bool = False) -> dict:
     exactly one live definition and it is ``workspace_rows``'s.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.workspace_rows import workspace_summary
 
     summary = workspace_summary(workspace, persona_instances=PersonaInstanceStore().list_all())

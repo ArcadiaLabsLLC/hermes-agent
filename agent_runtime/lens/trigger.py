@@ -141,7 +141,7 @@ def _operator_client_scope(persona_id: str) -> str | None:
     current chat, an unscoped one, or any read failure: ``None``, minted unscoped as before.
     """
 
-    from ..persona_assignments import placed_instance_for
+    from agent_runtime.agents import placed_instance_for
     from ..persona_chat_history.messages import existing_chat_session
 
     try:

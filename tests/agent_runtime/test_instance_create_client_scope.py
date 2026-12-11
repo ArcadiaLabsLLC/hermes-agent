@@ -65,7 +65,7 @@ def _make(**params) -> dict:
 def _owner_of(row: dict) -> str | None:
     """The owner stamped on the chat, read from the instance's own chat head
     (an independent copy keeps its chat in its own profile's head)."""
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from hermes_cli.harness_parts.persona.lifecycle_commands import _instance_session_db
 
     instance = PersonaInstanceStore().get(row["persona_instance_id"])

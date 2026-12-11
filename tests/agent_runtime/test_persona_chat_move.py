@@ -26,11 +26,8 @@ from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.mission_chat_outcome import ChatErrorKind
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    resolve_default_chat_session_id_for_instance,
-)
-from agent_runtime.persona_assignments.chat_moves import load_chat_moves
+from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+from agent_runtime.agents import load_chat_moves
 from agent_runtime.persona_chat_continuity import persona_chat_root_lease
 from agent_runtime.persona_chat_durability import (
     default_persona_session_db,

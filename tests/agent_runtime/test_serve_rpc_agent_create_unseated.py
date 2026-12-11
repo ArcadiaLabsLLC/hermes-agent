@@ -142,8 +142,8 @@ def test_an_independent_agent_instance_is_never_made_in_no_workspace(qa_persona)
     KILLING MUTATION (run 2026-11-22): drop the ``not workspace_id`` refusal in
     ``create_independent_agent`` -> red (an instance with no workspace is written)."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_assignments.independent import create_independent_agent
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import create_independent_agent
 
     before = set(_instances())
     with pytest.raises(ValueError, match="needs a workspace"):

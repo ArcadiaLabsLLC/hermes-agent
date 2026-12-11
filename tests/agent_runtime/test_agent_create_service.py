@@ -965,7 +965,7 @@ def test_an_idempotent_replay_re_reads_the_skills_block_instead_of_echoing_the_r
     from the receipt rather than coincidentally agreeing with it.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     key = "skills-replay"
@@ -1035,7 +1035,7 @@ def test_a_replay_whose_instance_is_gone_returns_the_recorded_skills_unchanged(
     KILLING MUTATION: stamp ``skills_fresh: True`` unconditionally and this reds.
     """
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     key = "skills-replay-gone"
@@ -1140,7 +1140,7 @@ def isolated_shared_skills(tmp_path, monkeypatch):
 
 
 def _overrides(instance_id: str):
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return PersonaInstanceStore().get(instance_id).skill_overrides
 
@@ -1925,7 +1925,7 @@ def test_the_instance_numbering_rule():
 def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
     from hermes_cli.profiles import get_profile_dir
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
     _seed_workspace()
@@ -1970,7 +1970,7 @@ def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
 
 
 def _ensure_hidden_copies(store, personas, **_):
-    from agent_runtime.persona_lifecycle import is_independent_agent_persona, is_runtime_persona
+    from agent_runtime.agents import is_independent_agent_persona, is_runtime_persona
 
     for persona in personas:
         if is_runtime_persona(persona) and not is_independent_agent_persona(persona):

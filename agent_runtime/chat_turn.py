@@ -733,7 +733,7 @@ def normalize_peer_chat_execute(
                 "invalid params: max_seconds must be greater than zero",
             )
 
-    from .persona_assignments import safe_assignment_token
+    from agent_runtime.agents import safe_assignment_token
     from .devices import PEER_REQUESTED_BY_PREFIX
 
     instance_id = target if safe_assignment_token(target).startswith("personainst_") else ""

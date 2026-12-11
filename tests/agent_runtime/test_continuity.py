@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from agent_runtime.continuity import REF_LIMIT, REF_TEXT_LIMIT, SUMMARY_LIMIT, return_summary_to_parent_session
 from agent_runtime.store import EventLog
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_samples import sample_personas
 from hermes_cli.harness_parts.persona import instance_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

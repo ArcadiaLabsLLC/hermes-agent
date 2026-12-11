@@ -12,12 +12,7 @@ from datetime import datetime, timezone, UTC
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import mission_chat_clarify_token_binding
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    RetiredPersonaInstanceError,
-    canonical_chat_instance_id,
-    safe_assignment_text,
-)
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, canonical_chat_instance_id, safe_assignment_text
 from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
 from agent_runtime.persona_chat_session import _safe_chat_model_override_value
 

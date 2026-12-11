@@ -228,7 +228,7 @@ def project_persona_instances(
       an authored ``display_name`` is this one's.
     """
 
-    from ..persona_assignments.identity import is_adopted_local_instance
+    from agent_runtime.agents import is_adopted_local_instance
     from ..sync_admission import find_nonportable_values
 
     records = records or {}
@@ -371,7 +371,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
     pulling.
     """
 
-    from ..persona_assignments.identity import persona_instance_id_for
+    from agent_runtime.agents import persona_instance_id_for
     from ..sync_admission import Refusal, refuse_entity
 
     if not valid_persona_instance_id(instance_id):

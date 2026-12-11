@@ -45,7 +45,7 @@ def seeded(qa_persona, dev_persona):
     """Two personas (``qa`` with its own model), three workspaces (one archived), two realms (one
     archived), a placed agent, a busy instance and an instance whose profile is gone (stored, never offered)."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
     from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
 
@@ -121,7 +121,7 @@ def test_an_instance_list_row_is_the_frames_row_for_that_id(seeded):
 def test_an_unscoped_instance_list_is_the_five_newest(seeded):
     """KILLING MUTATION (seen red): ``read_persona_instance_list`` keeping every instance when unscoped."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     for n in range(4):
@@ -213,7 +213,7 @@ def test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record(seeded):
     KILLING MUTATION (lane w1127m-hmid, seen red): ``_resolve_stored_instance_id`` returning ``None`` after
     the alias candidates (the canonical id is not found)."""
 
-    from agent_runtime.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     ids = _named_once(seeded)
     for asked, name in ((ids["solo"], "Solo Renamed"), (ids["solo_alias"], "Solo Again")):
@@ -468,11 +468,11 @@ def _imported_modules(path: Path) -> set[str]:
     "relative",
     [
         "agent_runtime/serve_rpc/reads.py",
-        "agent_runtime/persona_assignments/roster.py",
-        "agent_runtime/persona_assignments/summary.py",
-        "agent_runtime/persona_assignments/detail.py",
-        "agent_runtime/persona_templates/listing.py",
-        "agent_runtime/persona_templates/rows.py",
+        "agent_runtime/agents/identity/persona_assignments/roster.py",
+        "agent_runtime/agents/identity/persona_assignments/summary.py",
+        "agent_runtime/agents/identity/persona_assignments/detail.py",
+        "agent_runtime/agents/identity/persona_templates/listing.py",
+        "agent_runtime/agents/identity/persona_templates/rows.py",
         "agent_runtime/workspace_lists.py",
         "agent_runtime/workspace_rows.py",
     ],

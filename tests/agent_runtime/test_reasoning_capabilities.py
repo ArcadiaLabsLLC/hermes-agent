@@ -5,7 +5,7 @@ import pytest
 
 from agent.reasoning_effort import route_supported_efforts
 from agent_runtime.providers.reasoning import reasoning_capabilities
-from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.persona_chat_session import _chat_effective_model_payload
 from agent_runtime.state_patches.persona_instance import project_persona_instance_wire_fields
 from agent_runtime.providers.reasoning_control_catalog import cached_control_capabilities, record_control_catalog

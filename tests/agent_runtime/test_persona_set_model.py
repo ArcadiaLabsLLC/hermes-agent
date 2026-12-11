@@ -33,11 +33,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from agent_runtime.install_roots import paths
 from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
-from agent_runtime.persona_assignments import (
-    PersonaInstanceStore,
-    StaleModelOverrideWrite,
-    persona_instance_summary,
-)
+from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite, persona_instance_summary
 from agent_runtime.store import AgentStore
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..persona_assignments import safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import safe_assignment_text, safe_assignment_token
 from .skills_resolver import (
     _SkillObservabilityResolver,
     _installed_skill_catalog,

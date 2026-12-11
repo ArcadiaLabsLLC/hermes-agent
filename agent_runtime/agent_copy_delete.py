@@ -49,11 +49,11 @@ from agent_runtime.store import persona_records_from_config
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from .persona_assignments import PersonaInstanceStore
-from .persona_assignments.independent import _OWNER_FILE
-from .persona_lifecycle import is_agent_copy
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import _OWNER_FILE
+from agent_runtime.agents import is_agent_copy
 from agent_runtime.install_roots import active_profile_name
-from .request_actor import request_actor
+from agent_runtime.agents import request_actor
 from .store import RealmStore, WorkspaceStore
 
 __layer__ = "stores"
@@ -209,7 +209,7 @@ def delete_agent_copy(
 ) -> dict[str, Any]:
     """Delete the copy ``persona_id``; the answer names everything it moved and what it kept.
 
-    ``requested_by`` is who asked (``agent_runtime.request_actor``; ``unknown`` when nobody is named), on
+    ``requested_by`` is who asked (``agent_runtime.agents.identity.request_actor``; ``unknown`` when nobody is named), on
     every retired instance's record and the delete's own receipt."""
 
     actor = request_actor(requested_by)

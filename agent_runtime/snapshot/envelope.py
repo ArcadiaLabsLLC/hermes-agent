@@ -22,7 +22,7 @@ from agent_runtime.snapshot.warnings import (
     _parity_warnings,
     _redaction_observed,
 )
-from agent_runtime.persona_templates.rows import _safe_repo_scope_label
+from agent_runtime.agents import _safe_repo_scope_label
 from agent_runtime.install_roots import runtime_profile_identity
 
 __layer__ = "stores"

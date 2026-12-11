@@ -8,7 +8,7 @@ __layer__ = "lanes"
 
 def rename_persona_chat(params: dict) -> dict:
     from ..conversation_owner import ConversationOwnerError, request_client_scope
-    from ..persona_assignments import safe_assignment_text, safe_assignment_token
+    from agent_runtime.agents import safe_assignment_text, safe_assignment_token
 
     session_id = safe_assignment_text(params.get("session_id"), limit=200)
     instance_id = safe_assignment_token(params.get("persona_instance_id"))

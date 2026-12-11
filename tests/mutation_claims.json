@@ -273,7 +273,7 @@
     },
     {
       "id": "inherit-skills-is-just-another-clear",
-      "path": "agent_runtime/persona_assignments/profile_writes.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/profile_writes.py",
       "symbol": "_apply_skills_lane",
       "operator": "collapse-the-tri-state-third-value",
       "find": "            value = None if inherit_skills else ([] if clear_skills else _safe_skill_overrides(skills or []))",
@@ -288,7 +288,7 @@
     },
     {
       "id": "the-patch-snapshot-collapses-none-onto-empty",
-      "path": "agent_runtime/persona_assignments/store.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/store.py",
       "symbol": "PersonaInstanceStore._profile_patch_snapshot",
       "operator": "collapse-the-tri-state-third-value",
       "find": "            \"skill_overrides\": (\n                list(instance.skill_overrides) if instance.skill_overrides is not None else None\n            ),",
@@ -363,7 +363,7 @@
     },
     {
       "id": "s5-retire-drops-the-office-half",
-      "path": "agent_runtime/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
       "symbol": "retire",
       "operator": "drop-the-office-half",
       "find": "    office = store._archive_office_placements(\n        instance, correlation_id=correlation_id, requested_by=normalized_requested_by\n    )",
@@ -528,7 +528,7 @@
     },
     {
       "id": "s8b-retire-store-drops-the-token-before-the-office-half",
-      "path": "agent_runtime/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
       "symbol": "retire",
       "operator": "drop-correlation-thread",
       "find": "    office = store._archive_office_placements(\n        instance, correlation_id=correlation_id, requested_by=normalized_requested_by\n    )",
@@ -1269,7 +1269,7 @@
     },
     {
       "id": "hh5-the-retire-receipt-is-never-written",
-      "path": "agent_runtime/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
       "symbol": "_write_retire_receipt",
       "operator": "skip-receipt-write",
       "find": "        path = retire_receipt_path(archive_dir, result[\"persona_instance_id\"])\n        try:",
@@ -1284,7 +1284,7 @@
     },
     {
       "id": "hh5-a-missing-receipt-is-read-as-an-empty-one",
-      "path": "agent_runtime/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
       "symbol": "read_retire_receipt",
       "operator": "degrade-absence-to-empty",
       "find": "        except Exception:  # absent, unreadable, or not JSON\n            return None",
@@ -1299,7 +1299,7 @@
     },
     {
       "id": "hh5-the-receipt-lands-where-tombstones-are-counted",
-      "path": "agent_runtime/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
       "symbol": "retire_receipt_path",
       "operator": "flatten-receipt-into-the-batch",
       "find": "    return archive_dir / RETIRE_RECEIPTS_DIRNAME / f\"{persona_instance_id}.json\"",
@@ -2247,7 +2247,7 @@
     },
     {
       "id": "ir-h3-a-replication-mint-poses-as-an-authored-create",
-      "path": "agent_runtime/persona_assignments/replicate.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "replicate_instance",
       "operator": "reuse-the-authored-create-event",
       "find": "            \"persona_instance.replicated\",\n            instance,\n            {\n                \"source\": \"realm_sync\",",
@@ -2262,7 +2262,7 @@
     },
     {
       "id": "ir-h3-the-mint-reaches-no-live-consumer",
-      "path": "agent_runtime/persona_assignments/replicate.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "replicate_instance",
       "operator": "drop-the-delta-patch",
       "find": "        if created:\n            emit_persona_instance_create(store.event_log, instance)\n        else:\n            emit_persona_instance_patch(",
@@ -2277,7 +2277,7 @@
     },
     {
       "id": "ir-h3-the-store-door-writes-the-whole-remote-body",
-      "path": "agent_runtime/persona_assignments/replicate.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "replicate_instance",
       "operator": "ignore-the-travel-allowlist",
       "find": "    for name in sorted(PERSONA_INSTANCE_TRAVEL_FIELDS - {\"id\", \"persona_id\", \"steered_by\", \"character_assignment\"}):",
@@ -2307,7 +2307,7 @@
     },
     {
       "id": "ir-h3-a-remote-graph-installs-a-cycle",
-      "path": "agent_runtime/persona_assignments/replicate.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "apply_replicated_steering",
       "operator": "skip-the-cycle-validator",
       "find": "                store._validate_no_steering_cycle(persona_instance_id, parent)\n",
@@ -2397,7 +2397,7 @@
     },
     {
       "id": "ir-h4-a-working-agent-is-archived",
-      "path": "agent_runtime/persona_assignments/replicate.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "retire_replica",
       "operator": "drop-the-live-binding-guard",
       "find": "        if store._has_live_binding(instance):\n            raise PersonaInstanceRetireError(\n                \"instance_active\",",
@@ -2442,7 +2442,7 @@
     },
     {
       "id": "ir-h4-the-replica-retire-mints-a-realm-visible-ledger-entry",
-      "path": "agent_runtime/persona_assignments/replicate.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "retire_replica",
       "operator": "run-the-office-half",
       "find": "        store._event(\"persona_instance.retired\", instance, payload)\n        emit_persona_instance_remove(store.event_log, instance)\n        return {\n            \"persona_instance_id\": instance.id,\n            \"persona_id\": instance.persona_id,\n            \"archive_path\": str(archived_path),",
@@ -4140,7 +4140,7 @@
     },
     {
       "id": "w5-toolset-names-probe-every-check-fn-again",
-      "path": "agent_runtime/personas.py",
+      "path": "agent_runtime/agents/identity/personas.py",
       "symbol": "all_registered_toolsets",
       "operator": "restore-availability-probe",
       "find": "    return [str(name) for name in registry.get_registered_toolset_names()]\n",
@@ -5114,7 +5114,7 @@
     },
     {
       "id": "hscope-operator-chat-stamped-with-its-maker",
-      "path": "agent_runtime/persona_assignments/chat_binding.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/chat_binding.py",
       "symbol": "create_operator_chat",
       "operator": "drop-scope-on-operator-chat",
       "find": "            display_name=display_name,\n            client_scope=client_scope,\n        ),",

@@ -24,9 +24,9 @@ import json
 
 import pytest
 
-from agent_runtime import harness_query
-from agent_runtime.harness_query import core
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import harness_query
+from agent_runtime.agents import core
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity import runtime_registry
 from tools.registry import discover_builtin_tools, registry
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance

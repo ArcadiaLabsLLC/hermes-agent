@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona import (
@@ -156,7 +156,7 @@ def test_cycle_guard_rejects_but_allows_diamond():
 
 
 def test_get_resolves_actor_token_drift_to_the_real_row():
-    from agent_runtime.persona_assignments import canonical_persona_instance_id
+    from agent_runtime.agents import canonical_persona_instance_id
 
     store = PersonaInstanceStore()
     inst = _make(store, "backend_dev")
