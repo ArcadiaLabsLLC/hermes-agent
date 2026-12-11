@@ -85,11 +85,7 @@ def placement_slot_for(
     because it cannot know which row is "mine"; this lane can, and does.
     """
 
-    from ..office_layout_policy import (
-        lane_offset_for_kind,
-        next_free_slot,
-        occupied_positions,
-    )
+    from agent_runtime.office import lane_offset_for_kind, next_free_slot, occupied_positions
 
     mine = request.persona_instance_id
     others = [
@@ -444,7 +440,7 @@ def _live_actor(result: dict[str, Any]) -> Any | None:
     why this never raises and never guesses a lookup key.
     """
 
-    from ..office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     workspace_id = result.get("workspace_id")
     actor_key = result.get("actor_key")
@@ -518,7 +514,7 @@ def _reply(result: dict[str, Any], *, observed: Any | None = None) -> dict[str, 
     every reply rather than having to infer one from a missing key.
     """
 
-    from ..office_models import office_actor_wire_row
+    from agent_runtime.office import office_actor_wire_row
 
     result = dict(result)
     if "skills" in result:

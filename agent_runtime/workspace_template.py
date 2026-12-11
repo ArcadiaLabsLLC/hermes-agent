@@ -74,7 +74,7 @@ def _copy_office(
     copied: dict[str, int],
     warnings: list[dict[str, Any]],
 ) -> None:
-    from .office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = OfficeStore()
     if not store.surface_exists(source_workspace_id):

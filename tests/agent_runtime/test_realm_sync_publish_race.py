@@ -275,7 +275,7 @@ def test_a_push_refused_with_cannot_lock_ref_tells_the_member_to_pull(team, monk
 
 
 def _desk(workspace_id: str, x: float) -> None:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     OfficeStore().upsert_actor(workspace_id, {"persona_id": "dev", "items": [
         {"item_id": "dev", "persona_id": "dev", "kind": "agent", "position": [x, -2.0], "folder": "Agents"}]})
@@ -295,7 +295,7 @@ def test_a_committed_edit_meeting_a_teammates_delete_takes_the_team_copy(team, m
     _settle_modify_delete`` a no-op -> that arm reds at ``sync_conflict``; answer ``[]`` for
     ``DROPPED_LOCAL_CHANGES_KEY`` in ``pull._pull_realm_sync`` -> red at the dropped list."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.realm_sync.pull import DROPPED_LOCAL_CHANGES_KEY
 
     shared, workspace = _shared_workspace(team, members=("bob", "carol"))
@@ -328,7 +328,7 @@ def test_revert_all_frees_a_clone_stuck_in_a_conflict(team, monkeypatch):
 
     Mutation: skip the reset in ``git._reset_clone_to_team_copy`` -> red at the pull after the revert."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.realm_revert import revert_realm_sync
 
     shared, workspace = _shared_workspace(team, members=("bob", "carol"))

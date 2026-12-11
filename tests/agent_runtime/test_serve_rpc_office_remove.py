@@ -57,7 +57,7 @@ QA_INSTANCE = "personainst_qa_agent_9c8a382f"
 
 
 def _store():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore()
 
@@ -279,7 +279,7 @@ def test_an_unreadable_actor_directory_names_the_actor_file_not_the_archive(monk
     failed was a live actor file. Positive control: the archive twin above
     still answers ``archive_unreadable`` through the same row."""
 
-    from agent_runtime import office_store as office_store_module
+    import agent_runtime.office as office_store_module
     from agent_runtime.vocabulary import ActorsUnreadable
 
     _seed()

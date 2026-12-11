@@ -628,7 +628,7 @@ def _seed_agent_create_fixture() -> None:
     """S0's arrangement 2: the persona, the QA channel and the workspace with its office, seeded first."""
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.store import AgentStore, WorkspaceStore
 
     AgentStore().save(

@@ -47,7 +47,7 @@ def qa_persona():
 
 @pytest.fixture
 def seeded_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")

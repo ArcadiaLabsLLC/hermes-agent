@@ -12,14 +12,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.prefab_store import (
-    PrefabStore,
-    apply_prefab_pull,
-    prefab_document_hash,
-    prefab_token,
-    read_prefab_baseline,
-    update_prefab_baseline_after_publish,
-)
+from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
 from agent_runtime.realm_sync.publish_scans import _prefab_publish_scan
 from agent_runtime.realm_sync.status import _prefab_status_row
 

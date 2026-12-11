@@ -18,7 +18,7 @@ import pytest
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.status import realm_sync_status
 from agent_runtime.store import WorkspaceStore

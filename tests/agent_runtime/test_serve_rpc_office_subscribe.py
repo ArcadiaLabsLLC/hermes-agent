@@ -239,7 +239,7 @@ def _sink(baseline: int = 10):
 
 
 def _seed_office(workspace_id: str = WORKSPACE) -> None:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = OfficeStore()
     seed_workspace_record(workspace_id)

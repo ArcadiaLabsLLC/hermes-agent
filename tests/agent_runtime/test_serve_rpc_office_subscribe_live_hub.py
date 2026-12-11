@@ -238,7 +238,7 @@ def _wait_for(predicate, *, what: str, timeout: float = _DEADLINE_SECONDS):
 
 
 def _store():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore()
 

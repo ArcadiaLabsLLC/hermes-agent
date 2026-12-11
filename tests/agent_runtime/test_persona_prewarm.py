@@ -99,7 +99,7 @@ def _drained(timeout: float = 20.0) -> None:
 
 @pytest.fixture
 def seeded_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = OfficeStore()
     seed_workspace_record(WORKSPACE)
@@ -399,7 +399,7 @@ def test_the_prewarm_writes_no_store_state_and_emits_no_event(
     """
 
     from agent_runtime.store import EventLog
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     persona_factory("prewarm_no_writes")

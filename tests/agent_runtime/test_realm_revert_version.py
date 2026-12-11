@@ -17,9 +17,9 @@ import pytest
 
 from utils import atomic_json_write
 
-from agent_runtime import office_models
+from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.office_sync import read_office_baseline, update_office_baseline_after_sync
 from agent_runtime.realm_revert_version import (
     OUTCOME_ALREADY_AT_VERSION,

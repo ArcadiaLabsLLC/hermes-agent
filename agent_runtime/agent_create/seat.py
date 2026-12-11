@@ -157,7 +157,7 @@ def seat_added_instance(
     rather than raised, so the mint it follows stays and the refusal is named.
     """
 
-    from ..office_store.store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     workspace_id = getattr(instance, "workspace_id", None) or None
 
@@ -190,7 +190,7 @@ def seat_added_instance(
 def unseated_instances() -> list[SeatOutcome]:
     """Read only: every live placed instance whose workspace's level does not show it."""
 
-    from ..office_store.store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from ..persona_assignments import PersonaInstanceStore
 
     office = OfficeStore()

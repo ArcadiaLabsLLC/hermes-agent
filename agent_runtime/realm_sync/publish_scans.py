@@ -150,7 +150,7 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
     the office directories the subtree actually contains.
     """
 
-    from ..office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from ..office_sync import OfficeSyncRefusal
 
     from ..persona_instance_adoption import adopted_local_instance_ids
@@ -309,7 +309,7 @@ def _prefab_publish_scan() -> DocumentPublishScan:
     the map catalogue's reason — a shelf belongs to a profile NAME, which nothing
     smaller than the install scopes (owner ruling 2026-10-10, D2.12)."""
 
-    from ..prefab_store import PREFAB_FAMILY
+    from agent_runtime.office import PREFAB_FAMILY
 
     return document_publish_scan(PREFAB_FAMILY)
 

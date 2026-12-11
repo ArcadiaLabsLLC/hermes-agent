@@ -136,7 +136,7 @@ def seat_drift(instance: Any, *, office: Any = None) -> SeatDrift:
     office actor naming another agent, and the chats stamped with the agent it was moved
     away from (its copy's ``based_on``)."""
 
-    from .office_store.store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     actors = _stale_actors(office or OfficeStore(), instance)
     chats = [chat for _, ids in _stale_chats(instance, _moved_from(instance)) for chat in ids]
@@ -147,7 +147,7 @@ def seat_drift(instance: Any, *, office: Any = None) -> SeatDrift:
 def stray_seats() -> list[SeatDrift]:
     """Read only: every seat whose office actor or chats name another agent than its record."""
 
-    from .office_store.store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from .persona_assignments import PersonaInstanceStore
 
     office = OfficeStore()
@@ -187,7 +187,7 @@ def follow_seat(instance_id: str, *, moved_from: str | None = None) -> SeatDrift
     whose write is refused is named under ``office_failed`` and the rest still move.
     """
 
-    from .office_store.store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from .persona_assignments import PersonaInstanceStore
 
     instance = PersonaInstanceStore().get(instance_id)

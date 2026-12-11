@@ -36,7 +36,7 @@ from tests.hermes_cli.test_placement_id_discriminability import (  # the module'
 
 @pytest.fixture(autouse=True)
 def workspaces(hermetic_runtime_root):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     for workspace in ("ws_a", "ws_b", "ws_c"):
         seed_workspace_record(workspace)

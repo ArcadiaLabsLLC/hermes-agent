@@ -135,15 +135,15 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/board/patches.py
-      - agent_runtime/office_store/patches.py
-      - agent_runtime/office_store/store.py
+      - agent_runtime/office/patches.py
+      - agent_runtime/office/store.py
     kind: needs rewrite
     why: Domain store code imports the upward state_patches layer to emit wire patches from inside the store, 
       a grandfathered layer violation.
     by: full sort
   - paths:
       - agent_runtime/board/models.py
-      - agent_runtime/office_store/models.py
+      - agent_runtime/office/models.py
     kind: needs rewrite
     why: ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and 
       resident_core/fold.py, so one fact is kept in three places.
@@ -160,19 +160,19 @@ sorts:
       - agent_runtime/board/summary.py
       - agent_runtime/board/flow_graph.py
       - agent_runtime/board/flow_graph_reads.py
-      - agent_runtime/office_layout_policy.py
-      - agent_runtime/office_models.py
-      - agent_runtime/office_store/__init__.py
-      - agent_runtime/office_store/actor_writes.py
-      - agent_runtime/office_store/adoption.py
-      - agent_runtime/office_store/archive.py
-      - agent_runtime/office_store/conflicts.py
-      - agent_runtime/office_store/files.py
-      - agent_runtime/office_store/guards.py
-      - agent_runtime/office_store/noop.py
-      - agent_runtime/office_store/normalize.py
-      - agent_runtime/office_store/surface_writes.py
-      - agent_runtime/prefab_store.py
+      - agent_runtime/office/layout_policy.py
+      - agent_runtime/office/defaults.py
+      - agent_runtime/office/__init__.py
+      - agent_runtime/office/actor_writes.py
+      - agent_runtime/office/adoption.py
+      - agent_runtime/office/archive.py
+      - agent_runtime/office/conflicts.py
+      - agent_runtime/office/files.py
+      - agent_runtime/office/guards.py
+      - agent_runtime/office/noop.py
+      - agent_runtime/office/normalize.py
+      - agent_runtime/office/surface_writes.py
+      - agent_runtime/office/prefabs.py
       - tools/board_tool.py
     kind: good
     why: Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable 
@@ -547,8 +547,8 @@ sorts:
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/board/patches.py
-      - agent_runtime/office_store/patches.py
-      - agent_runtime/office_store/store.py
+      - agent_runtime/office/patches.py
+      - agent_runtime/office/store.py
       - agent_runtime/patch_coverage.py
       - agent_runtime/resident_core/fold.py
       - agent_runtime/persona_assignments/chat_binding.py

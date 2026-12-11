@@ -70,7 +70,7 @@ TOKEN = "g-office-1755400000123456-a1b2"
 
 
 def _store():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore()
 

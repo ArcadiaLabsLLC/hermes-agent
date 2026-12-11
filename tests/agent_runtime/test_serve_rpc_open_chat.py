@@ -125,7 +125,7 @@ def qa_persona(isolate_agent_runtime_root):
 def placed_agent(qa_persona):
     """A legacy placement whose persona and chat binding must still work."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")

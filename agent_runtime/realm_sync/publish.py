@@ -438,7 +438,7 @@ def _record_map_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
 
 def _record_prefab_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # The map family's discipline: a held shelf over the bytes just shipped.
-    from ..prefab_store import update_prefab_baseline_after_publish
+    from agent_runtime.office import update_prefab_baseline_after_publish
 
     if resolved.prefab_hashes:
         update_prefab_baseline_after_publish(realm.id, dict(resolved.prefab_hashes))
