@@ -1,20 +1,18 @@
 """``WorkspaceStore`` — create / save / set_active / add-remove agent / rename /
-archive, and the delete cascade (office subtree, owned boards, realm membership
-and the resurrection-guard ledger).
+archive. The delete cascade is ``workspace_manage.remove_workspace``.
 """
 
 from __future__ import annotations
 
-import shutil
 import uuid
 
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from agent_runtime.vocabulary import AlreadyExists, NotFound, WorkspaceDeleteBlocked
+from agent_runtime.vocabulary import AlreadyExists
 from agent_runtime.store.events import EventLog
 from agent_runtime.store.locks import _file_lock
-from agent_runtime.vocabulary import Realm, Workspace
+from agent_runtime.vocabulary import Workspace
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.store.store_events import emit_store_event
 from .base import (
@@ -28,8 +26,6 @@ from .base import (
     read_model_json,
     read_pointer,
 )
-from .ledgers import record_deleted_workspace
-from .realms import RealmStore
 
 __layer__ = "stores"
 
@@ -226,116 +222,3 @@ class WorkspaceStore:
             domain="store",
         )
         return item
-
-    def delete(self, workspace_id: str, *, reason: str = "operator_delete") -> dict:
-        """Hard-delete a workspace and cascade its scoped content stores.
-
-        The single write chokepoint for workspace deletion (archive stays the
-        reversible path). Guards, in order:
-
-        - ``realm_default_workspace`` — a SERVER-bound realm's default pointer
-          is backend-adoption authority; promote another default first. A
-          local realm's default pointer is local truth and is cleared here.
-
-        Cascade: the workspace JSON, its Mission Office subtree, and every
-        board owned by the workspace. A realm-bound delete also rewrites realm
-        membership and records the id in the realm's ``deleted_workspace_ids``
-        resurrection-guard ledger, so realm sync propagates the removal
-        instead of letting another member's surviving copy republish it.
-        Emits ``workspace.deleted`` (Stage 12: the mutation must ride its own
-        event or stay invisible to the watermark-gated consumers).
-        """
-        item = self.get(workspace_id)
-        realm: Realm | None = None
-        if item.realm_id:
-            try:
-                realm = RealmStore(event_log=self.event_log).get(item.realm_id)
-            except NotFound:
-                realm = None
-        if realm is not None and realm.server_id and realm.default_workspace_id == item.id:
-            raise WorkspaceDeleteBlocked(
-                "realm_default_workspace",
-                "This workspace is the realm's default; promote another default workspace first.",
-                safe_details={"realm_id": realm.id},
-            )
-
-        # Cascade content stores under their own write locks so a concurrent
-        # office/board write cannot interleave with the removal.
-        from ..board_store import BoardStore
-        from agent_runtime.store.locks import (
-            board_lock,
-            office_lock,
-        )
-
-        # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
-        # rather than run short. ``list_all`` drops a board whose ``board.json``
-        # will not decode, and the loop below deletes by MATCHING
-        # ``board.workspace_id`` — a board it cannot decode is a board it cannot
-        # attribute, so it silently survives a workspace that no longer exists.
-        # That is worse than either outcome the operator chose between: an orphan
-        # directory owned by a deleted workspace, which no workspace-scoped verb
-        # will list again and no later delete can re-reach, because the row that
-        # named it is gone.
-        #
-        # Refused BEFORE the office subtree is removed — before the cascade takes
-        # its first irreversible step — so the store is left exactly as found. A
-        # half-done cascade is worse than a refused one: the refusal is repairable
-        # by fixing one file; the half-done state is not repairable at all once
-        # the workspace row is unlinked.
-        board_scan = BoardStore(event_log=self.event_log).scan_all()
-        if board_scan.unreadable:
-            raise WorkspaceDeleteBlocked(
-                "workspace_boards_unreadable",
-                (
-                    f"{board_scan.unreadable} board definition(s) will not decode, so the "
-                    "cascade cannot tell which boards this workspace owns; repair or "
-                    "remove them before deleting the workspace."
-                ),
-                safe_details={"unreadable": board_scan.unreadable, "workspace_id": item.id},
-            )
-
-        with office_lock(item.id):
-            shutil.rmtree(paths.office_dir(item.id), ignore_errors=True)
-        for board in board_scan.boards:
-            if board.workspace_id != item.id:
-                continue
-            with board_lock(board.board_id):
-                shutil.rmtree(paths.board_dir(board.board_id), ignore_errors=True)
-
-        if realm is not None:
-            record_deleted_workspace(realm, item.id)
-            if realm.default_workspace_id == item.id:
-                # Only reachable for local realms — the server-bound case is
-                # guarded above.
-                realm.default_workspace_id = None
-            RealmStore(event_log=self.event_log).save(realm, emit_event=False)
-            emit_store_event(
-                self.event_log,
-                "realm.updated",
-                {"realm_id": realm.id, "change": "workspace_deleted"},
-                domain="store",
-            )
-
-        paths.workspace_path(item.id).unlink(missing_ok=True)
-        _brain_paths_changed("workspace.deleted")
-        if self.active_id() == item.id:
-            # Clear the dangling pointer; verb-layer callers may re-reconcile
-            # to the realm's default afterwards.
-            self.set_active(None)
-        emit_store_event(
-            self.event_log,
-            "workspace.deleted",
-            {
-                "workspace_id": item.id,
-                "name": item.name,
-                "realm_id": item.realm_id,
-                "reason": reason,
-            },
-            domain="store",
-        )
-        return {
-            "id": item.id,
-            "name": item.name,
-            "realm_id": item.realm_id,
-            "deleted": True,
-        }

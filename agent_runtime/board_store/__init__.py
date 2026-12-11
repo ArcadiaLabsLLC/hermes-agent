@@ -12,7 +12,7 @@ Entry points and the modules to open, at most three:
   → ``store`` → ``card_mechanics`` → ``files``.
 * ``archive_card`` / ``restore_card`` → ``store`` → ``files``.
 * ``scan_all`` / ``scan_cards`` (``realm_sync``, ``summary``,
-  ``store.WorkspaceStore.delete``) → ``store`` → ``files``.
+  ``workspace_manage.remove_workspace``) → ``store`` → ``files``.
 * ``read_board_list`` / ``read_board`` (``runtime.board.list`` / ``.get``) → ``summary`` → ``store``.
 * ``adopt_remote_*`` / ``resolve_conflict`` (``board_sync``, the CLI) →
   ``adopt`` → ``files`` (the one-line delegation on ``BoardStore`` is not a hop).

@@ -652,6 +652,7 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
         return summary
     from agent_runtime.vocabulary import WorkspaceDeleteBlocked
     from ..store import WorkspaceStore as _WorkspaceStore
+    from ..workspace_manage import remove_workspace
 
     store = _WorkspaceStore()
     for workspace_id in ledger:
@@ -662,7 +663,7 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
             # "gone from THIS realm", and the workspace this machine holds belongs to the other.
             continue
         try:
-            store.delete(workspace_id, reason="realm_sync_tombstone")
+            remove_workspace(workspace_id, reason="realm_sync_tombstone", event_log=store.event_log)
             summary["deleted"].append(workspace_id)
         except WorkspaceDeleteBlocked as exc:
             try:

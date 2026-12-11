@@ -119,7 +119,7 @@ class Realm:
     # bump would refuse every older member's realm load, so the compat cost is
     # instead an old member's save stripping the field — which degrades a lift
     # to exactly the local-until-age-out behaviour it replaces, never worse.
-    # Written only at store.lift_deleted_workspace / WorkspaceStore.delete;
+    # Written only at store.lift_deleted_workspace / workspace_manage.remove_workspace;
     # merged only by realm_sync.merge_workspace_lift_ledgers.
     workspace_lifts: list[WorkspaceLift] = field(default_factory=list)
     # The same resurrection guard for shared SKILLS, at record granularity (see

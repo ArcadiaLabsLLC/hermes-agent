@@ -263,7 +263,7 @@ def record_deleted_workspace(realm: Realm, workspace_id: str) -> None:
     """Take ``workspace_id`` out of the realm and put it on the delete ledger.
 
     The single write for "this workspace left this realm for every member":
-    ``WorkspaceStore.delete`` (it is gone) and ``move_workspace_realm`` out of a
+    ``workspace_manage.remove_workspace`` (it is gone) and ``move_workspace_realm`` out of a
     server-bound realm (it lives in another realm now) both call it. Mutates
     ``realm`` IN MEMORY; the caller saves.
 

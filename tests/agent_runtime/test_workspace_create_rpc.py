@@ -5,6 +5,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_create import create_workspace, WorkspaceCreationRefused
+from agent_runtime.workspace_manage import remove_workspace
 
 
 def test_concurrent_replay_uses_existing_store_and_never_changes_selection():
@@ -27,7 +28,7 @@ def test_concurrent_replay_uses_existing_store_and_never_changes_selection():
 def test_deleted_workspace_is_never_recreated_by_a_late_retry():
     store = WorkspaceStore()
     created, _row, _warnings = create_workspace("Temporary", "old-request")
-    store.delete(created.id)
+    remove_workspace(created.id)
     with pytest.raises(WorkspaceCreationRefused, match="workspace_creation_unresolved"):
         create_workspace("Temporary", "old-request")
     assert store.list_all() == []

@@ -66,7 +66,7 @@ def ensure_surface(store: OfficeStore, workspace_id: str, *, created_by: str = "
        above this line would make the live orphan unarchivable by the verb
        that exists to archive it.
     3. the refusal THIRD — before ``office_lock`` and before any write. The
-       same discipline ``store.WorkspaceStore.delete``'s cascade follows:
+       same discipline ``workspace_manage.remove_workspace``'s cascade follows:
        refused before the first irreversible step, so a refused call leaves
        the store exactly as it found it. Nothing is created, no lock is
        taken, no event is emitted — which is what makes "it refused" and "it

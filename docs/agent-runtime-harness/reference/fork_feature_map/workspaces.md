@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads a project folder directly, with a native matcher where one is built.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,670; good 39 / 7,164; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,670; good 39 / 7,287; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.instance.slots.set`: workspace-slots
@@ -47,8 +47,8 @@ Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md
 
 - Waits on: agents, install-roots, places, store, vocabulary.
 - Waited on by: chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (27), store (26), realms (21), install-roots (19), work (10), places (5), chats (4), agents (3), prompt-observability (3, up), chat-turn (2), install-and-update (2, up), serve (2, up).
-- Used by (links): serve (70), work (50), harness-cli (42), realms (39), phone (23), chats (20), install-roots (10, up), chat-turn (8), agents (3), console (3), snapshot (3), devices (2), discussions (2), messaging (1), prompt-observability (1).
+- Uses (links): store (30), vocabulary (29), install-roots (21), realms (21), work (10), places (6), chats (4), agents (3), prompt-observability (3, up), chat-turn (2), install-and-update (2, up), serve (2, up).
+- Used by (links): serve (70), work (50), harness-cli (42), realms (40), phone (23), chats (20), install-roots (10, up), chat-turn (8), agents (3), console (3), snapshot (3), devices (2), discussions (2), messaging (1), prompt-observability (1).
 
 ### Upward edges it owns
 
@@ -81,7 +81,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/workspace_categories.py` | manage | 325 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | chats, realms, serve, work |  |
 | `agent_runtime/workspace_create.py` | manage | 349 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli, serve |  |
 | `agent_runtime/workspace_lists.py` | manage | 147 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). | serve, snapshot |  |
-| `agent_runtime/workspace_manage.py` | manage | 273 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli, serve |  |
+| `agent_runtime/workspace_manage.py` | manage | 396 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli, realms, serve |  |
 | `agent_runtime/workspace_rows.py` | manage | 105 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). | snapshot |  |
 | `agent_runtime/workspace_scope.py` | manage | 197 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | agents, chat-turn, chats, console, devices, discussions, harness-cli, messaging, prompt-observability, work |  |
 | `agent_runtime/workspace_slot_clone_home.py` | slots | 228 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |

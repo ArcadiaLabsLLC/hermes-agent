@@ -15,6 +15,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.workspace_manage import remove_workspace
 from tests.agent_runtime.test_workspace_move_leaves_every_realm import _own_realm
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _gone, _move, _shared_workspace
 
@@ -94,7 +95,7 @@ def test_a_delete_a_move_and_an_arrival_between_your_own_realms_are_each_named(t
     assert _changes(home.id) == (False, []) and _changes(studio.id) == (False, [])
 
     _move(workspace_id=roadmap.id, realm_id=studio.id)
-    WorkspaceStore().delete(notes.id)
+    remove_workspace(notes.id)
     pull_realm_sync(home.id)  # a sync run that is not the publish: the rows stay
     home_rows = {row["workspace_id"]: row for row in _status(home.id)["workspace_changes"]}
     assert {key: (row["change"], row["name"], row["to_realm_name"]) for key, row in home_rows.items()} == {

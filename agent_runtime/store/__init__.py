@@ -5,8 +5,8 @@ Entry points and the modules to open, at most three:
 
 * ``WorkspaceStore.set_active`` (``scope_activation``, the CLI) → ``workspaces``
   → ``base`` (the compare-and-set, the pointer write, the scope patch).
-* ``WorkspaceStore.delete`` → ``workspaces`` → ``realms`` (membership + ledger
-  save) → ``base``; ``board_store`` is an inbound package.
+* A workspace delete is ``workspace_manage.remove_workspace`` (the workspaces
+  feature): it writes through ``WorkspaceStore``, ``RealmStore`` and ``ledgers``.
 * ``RealmStore.tombstone_skill`` (``skills delete``) → ``realms`` → ``ledgers``
   → ``base``.
 * ``AgentStore.save`` (``ensure_persisted_personas``, ``agent create``) → ``base``.
@@ -35,7 +35,7 @@ base        stores  the model files (``_write_model`` — the ONE writer), the
                     compare-and-set + its scope patch, ``AgentStore``,
                     ``RunStore``, ``IncidentStore``, ``ACTIVE_RUN_STATES``
 realms      stores  ``RealmStore``
-workspaces  stores  ``WorkspaceStore`` (imports ``realms`` for the delete cascade)
+workspaces  stores  ``WorkspaceStore``
 runtime_config models  the typed ``agent_runtime.*`` config sections (``RuntimeConfig``
                     and its section dataclasses)
 json_document models  the versioned JSON document reader: a store file read as

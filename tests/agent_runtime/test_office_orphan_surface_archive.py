@@ -94,7 +94,7 @@ def _seed_orphan(workspace_id: str = GHOST) -> OfficeStore:
     The replacement is also the more faithful model. An orphan does not arise in
     the field from an office authored out of nothing — that path is closed now —
     but from a workspace record that went away while its office stayed, which is
-    literally what these two steps do. ``WorkspaceStore.delete`` is deliberately
+    literally what these two steps do. ``workspace_manage.remove_workspace`` is deliberately
     NOT used: its cascade ``rmtree``s the office subtree, so driving it would
     destroy the surface this file exists to examine.
     """
@@ -137,7 +137,7 @@ def _warning_ids(code: str = "orphaned_office") -> list[str]:
 def _tombstone(workspace_id: str, *, realm_name: str = "Ledger Realm"):
     """A realm whose delete ledger already holds ``workspace_id``.
 
-    Written directly rather than by driving ``WorkspaceStore.delete``, because
+    Written directly rather than by driving ``workspace_manage.remove_workspace``, because
     that cascade ``rmtree``s the office subtree — driving it would destroy the
     very surface under test. This reproduces the state that ACTUALLY reaches the
     classifier in the field: a tombstone in the ledger beside a surface the

@@ -18,6 +18,7 @@ import pytest
 from agent_runtime.install_roots import brain_paths
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
+from agent_runtime.workspace_manage import remove_workspace
 from agent_runtime.work_store.board import PERSONAL_BOARD_ID
 from agent_runtime.work_store.default_brain import ensure_default_brain
 from agent_runtime.workspace_slots import bind, declare
@@ -155,9 +156,9 @@ def test_saving_a_workspace_rewrites_the_list():
 
 
 def test_deleting_a_workspace_rewrites_the_list():
-    """Mutation: drop it from ``WorkspaceStore.delete`` -> red."""
+    """Mutation: drop it from ``remove_workspace`` -> red."""
     WorkspaceStore().create(name="Gamma", workspace_id="ws-gamma")
-    WorkspaceStore().delete("ws-gamma")
+    remove_workspace("ws-gamma")
     assert "ws-gamma" not in _listed()["workspaces"]
 
 

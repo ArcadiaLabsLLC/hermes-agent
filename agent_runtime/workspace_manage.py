@@ -10,19 +10,27 @@ Pinned by ``tests/agent_runtime/test_workspace_manage.py``.
 """
 from __future__ import annotations
 
+import shutil
 from enum import StrEnum
 from typing import Any
 
 from .default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
-from agent_runtime.vocabulary import NotFound
-from agent_runtime.store import workspace_realm_assign_lock
+from agent_runtime.install_roots import paths
+from agent_runtime.vocabulary import NotFound, Realm, WorkspaceDeleteBlocked
+from agent_runtime.store import (
+    EventLog,
+    board_lock,
+    emit_store_event,
+    office_lock,
+    workspace_realm_assign_lock,
+)
 from .scope_activation import reconcile_active_workspace_to_realm, workspace_row
 from .store import RealmStore, WorkspaceStore, lift_deleted_workspace, record_deleted_workspace
 
 __layer__ = "lanes"
 __all__ = [
     "WorkspaceManageReason", "WorkspaceManageRefused", "archive_workspace", "delete_workspace",
-    "move_workspace_realm", "rename_workspace", "unarchive_workspace",
+    "move_workspace_realm", "remove_workspace", "rename_workspace", "unarchive_workspace",
 ]
 
 
@@ -33,7 +41,7 @@ class WorkspaceManageReason(StrEnum):
     REALM_NOT_FOUND = "realm_not_found"
     WORKSPACE_ARCHIVED = "workspace_archived"
     #: The workspace is its realm's default (or the reserved ``ws_default``): it stays — the word
-    #: ``WorkspaceStore.delete`` refuses with.
+    #: :func:`remove_workspace` refuses with.
     REALM_DEFAULT = "realm_default_workspace"
     #: The realm that owns it is server-bound: its workspaces are shared through realm sync, and a
     #: move out removes the workspace for every member of that realm who is not in the target. The
@@ -84,10 +92,125 @@ def archive_workspace(workspace_id: Any) -> tuple[dict, dict]:
     return workspace_row(workspaces.archive(workspace.id), full=True), {}
 
 
+def remove_workspace(
+    workspace_id: str, *, reason: str = "operator_delete", event_log: EventLog | None = None
+) -> dict:
+    """Hard-delete a workspace and cascade its scoped content stores.
+
+    The single write chokepoint for workspace deletion (archive stays the
+    reversible path). Guards, in order:
+
+    - ``realm_default_workspace`` — a SERVER-bound realm's default pointer
+      is backend-adoption authority; promote another default first. A
+      local realm's default pointer is local truth and is cleared here.
+
+    Cascade: the workspace JSON, its Mission Office subtree, and every
+    board owned by the workspace. A realm-bound delete also rewrites realm
+    membership and records the id in the realm's ``deleted_workspace_ids``
+    resurrection-guard ledger, so realm sync propagates the removal
+    instead of letting another member's surviving copy republish it.
+    Emits ``workspace.deleted`` (Stage 12: the mutation must ride its own
+    event or stay invisible to the watermark-gated consumers).
+    """
+    workspaces = WorkspaceStore(event_log=event_log)
+    item = workspaces.get(workspace_id)
+    realm: Realm | None = None
+    if item.realm_id:
+        try:
+            realm = RealmStore(event_log=workspaces.event_log).get(item.realm_id)
+        except NotFound:
+            realm = None
+    if realm is not None and realm.server_id and realm.default_workspace_id == item.id:
+        raise WorkspaceDeleteBlocked(
+            "realm_default_workspace",
+            "This workspace is the realm's default; promote another default workspace first.",
+            safe_details={"realm_id": realm.id},
+        )
+
+    # Cascade content stores under their own write locks so a concurrent
+    # office/board write cannot interleave with the removal.
+    from agent_runtime.install_roots import changed
+
+    from .board_store import BoardStore
+
+    # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
+    # rather than run short. ``list_all`` drops a board whose ``board.json``
+    # will not decode, and the loop below deletes by MATCHING
+    # ``board.workspace_id`` — a board it cannot decode is a board it cannot
+    # attribute, so it silently survives a workspace that no longer exists.
+    # That is worse than either outcome the operator chose between: an orphan
+    # directory owned by a deleted workspace, which no workspace-scoped verb
+    # will list again and no later delete can re-reach, because the row that
+    # named it is gone.
+    #
+    # Refused BEFORE the office subtree is removed — before the cascade takes
+    # its first irreversible step — so the store is left exactly as found. A
+    # half-done cascade is worse than a refused one: the refusal is repairable
+    # by fixing one file; the half-done state is not repairable at all once
+    # the workspace row is unlinked.
+    board_scan = BoardStore(event_log=workspaces.event_log).scan_all()
+    if board_scan.unreadable:
+        raise WorkspaceDeleteBlocked(
+            "workspace_boards_unreadable",
+            (
+                f"{board_scan.unreadable} board definition(s) will not decode, so the "
+                "cascade cannot tell which boards this workspace owns; repair or "
+                "remove them before deleting the workspace."
+            ),
+            safe_details={"unreadable": board_scan.unreadable, "workspace_id": item.id},
+        )
+
+    with office_lock(item.id):
+        shutil.rmtree(paths.office_dir(item.id), ignore_errors=True)
+    for board in board_scan.boards:
+        if board.workspace_id != item.id:
+            continue
+        with board_lock(board.board_id):
+            shutil.rmtree(paths.board_dir(board.board_id), ignore_errors=True)
+
+    if realm is not None:
+        record_deleted_workspace(realm, item.id)
+        if realm.default_workspace_id == item.id:
+            # Only reachable for local realms — the server-bound case is
+            # guarded above.
+            realm.default_workspace_id = None
+        RealmStore(event_log=workspaces.event_log).save(realm, emit_event=False)
+        emit_store_event(
+            workspaces.event_log,
+            "realm.updated",
+            {"realm_id": realm.id, "change": "workspace_deleted"},
+            domain="store",
+        )
+
+    paths.workspace_path(item.id).unlink(missing_ok=True)
+    changed("workspace.deleted")
+    if workspaces.active_id() == item.id:
+        # Clear the dangling pointer; verb-layer callers may re-reconcile
+        # to the realm's default afterwards.
+        workspaces.set_active(None)
+    emit_store_event(
+        workspaces.event_log,
+        "workspace.deleted",
+        {
+            "workspace_id": item.id,
+            "name": item.name,
+            "realm_id": item.realm_id,
+            "reason": reason,
+        },
+        domain="store",
+    )
+    return {
+        "id": item.id,
+        "name": item.name,
+        "realm_id": item.realm_id,
+        "deleted": True,
+    }
+
+
 def delete_workspace(workspace_id: Any) -> tuple[dict, dict]:
     """``harness workspace delete`` / ``runtime.workspace.delete``: ``(deleted_row, {})``.
 
-    The store's cascade (``WorkspaceStore.delete``; its guards raise
+    The cascade (:func:`remove_workspace`; its guards raise
     ``WorkspaceDeleteBlocked`` with a typed ``code``), then the active pointer:
     deleting the ACTIVE workspace falls back to its realm's default (the realm
     switch's reconcile) instead of leaving a cleared pointer. The reconcile is
@@ -96,7 +219,7 @@ def delete_workspace(workspace_id: Any) -> tuple[dict, dict]:
     workspaces = WorkspaceStore()
     workspace = _managed_workspace(workspaces, workspace_id)
     was_active = workspaces.active_id() == workspace.id
-    row = workspaces.delete(workspace.id)
+    row = remove_workspace(workspace.id)
     if was_active and workspace.realm_id:
         try:
             reconcile_active_workspace_to_realm(RealmStore().get(workspace.realm_id))
@@ -179,7 +302,7 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
         with ``owner_realm_id`` and ``owner_realm_name``.
 
     * EVERY move out writes the LEAVE into the realm it left (``record_deleted_workspace`` — what
-      ``WorkspaceStore.delete`` writes: off ``workspace_ids``, onto ``deleted_workspace_ids``, a
+      :func:`remove_workspace` writes: off ``workspace_ids``, onto ``deleted_workspace_ids``, a
       live lift superseded), server-bound or not, so realm sync carries it whenever that realm
       syncs — now or later. A local realm reaches other machines too: through the player's
       personal repo (``sync_manifest_ref`` is set by its first sync, so "does it sync" cannot be

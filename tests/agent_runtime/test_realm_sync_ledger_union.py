@@ -482,7 +482,7 @@ def test_a_delete_after_a_lift_supersedes_the_marker_end_to_end(tmp_path):
     lift_deleted_workspace(item, "ws_default")
     RealmStore().save(item)
 
-    # The re-delete's supersede stamp, written the way WorkspaceStore.delete
+    # The re-delete's supersede stamp, written the way workspace_manage.remove_workspace
     # writes it (the workspace row itself is long gone in this fixture).
     item = RealmStore().get(realm.id)
     item.workspace_lifts[0].deleted_at = datetime.now(UTC)

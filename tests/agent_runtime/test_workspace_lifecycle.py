@@ -20,6 +20,7 @@ from agent_runtime.office_store import OfficeStore
 from agent_runtime.realm_sync import _apply_workspace_tombstones, resolve_realm_sync_artifacts
 from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.workspace_manage import remove_workspace
 from agent_runtime.workspace_template import copy_workspace_content, normalize_copy_scopes
 
 
@@ -79,7 +80,7 @@ def test_delete_cascades_office_board_and_records_tombstone():
     assert paths.office_dir(workspace.id).exists()
     assert paths.board_dir(board_id).exists()
 
-    row = WorkspaceStore().delete(workspace.id)
+    row = remove_workspace(workspace.id)
 
     assert row == {"id": workspace.id, "name": "Doomed", "realm_id": realm.id, "deleted": True}
     assert not paths.workspace_path(workspace.id).exists()
@@ -96,13 +97,13 @@ def test_delete_clears_active_pointer():
     realm = RealmStore().create(name="Active Realm")
     workspace = WorkspaceStore().create(name="Active WS", realm_id=realm.id)
     WorkspaceStore().set_active(workspace.id)
-    WorkspaceStore().delete(workspace.id)
+    remove_workspace(workspace.id)
     assert WorkspaceStore().active_id() is None
 
 
 def test_delete_no_longer_checks_retired_goals():
     workspace = WorkspaceStore().create(name="Busy")
-    deleted = WorkspaceStore().delete(workspace.id)
+    deleted = remove_workspace(workspace.id)
     assert deleted["deleted"] is True
     assert not paths.workspace_path(workspace.id).exists()
 
@@ -114,7 +115,7 @@ def test_delete_refuses_server_realm_default_workspace():
     realm.default_workspace_id = workspace.id
     RealmStore().save(realm)
     with pytest.raises(WorkspaceDeleteBlocked) as excinfo:
-        WorkspaceStore().delete(workspace.id)
+        remove_workspace(workspace.id)
     assert excinfo.value.code == "realm_default_workspace"
 
 
@@ -124,7 +125,7 @@ def test_delete_clears_local_realm_default_pointer():
     realm.workspace_ids.append(workspace.id)
     realm.default_workspace_id = workspace.id
     RealmStore().save(realm)
-    WorkspaceStore().delete(workspace.id)
+    remove_workspace(workspace.id)
     assert RealmStore().get(realm.id).default_workspace_id is None
 
 

@@ -21,6 +21,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.workspace_manage import remove_workspace
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _shared_workspace, _Team
 
 
@@ -42,7 +43,7 @@ def _pass_through(shared_id: str) -> str:
     _call("runtime.workspace.move_realm", {"workspace_id": probe.id, "realm_id": shared_id})
     _call("runtime.workspace.move_realm",
           {"workspace_id": probe.id, "realm_id": private.id, "confirm_leave_realm": shared_id})
-    WorkspaceStore().delete(probe.id)
+    remove_workspace(probe.id)
     return probe.id
 
 
@@ -87,7 +88,7 @@ def test_a_workspace_that_only_passed_through_is_never_published(team):
     the published ledger lacks it."""
     shared, workspace = _shared_workspace(team)
     probe = _pass_through(shared.id)
-    WorkspaceStore().delete(workspace.id)
+    remove_workspace(workspace.id)
     assert _call("runtime.realm.sync.status", {"realm_id": shared.id})["unpublished_changes"] is True
 
     publish_realm_sync(shared.id)

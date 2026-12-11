@@ -76,7 +76,7 @@ def classify_orphaned_office_workspace(
     none.
 
     ``deleted_ledgers`` is every realm's ``deleted_workspace_ids`` — the bounded
-    resurrection-guard ledger ``store.WorkspaceStore.delete`` appends to, capped
+    resurrection-guard ledger ``workspace_manage.remove_workspace`` appends to, capped
     at ``ledger_cap`` (``store.DELETED_WORKSPACE_LEDGER_CAP``) with the OLDEST
     entries falling off first. Passed as data rather than read here so this stays
     a pure function this module can own, and so the caller derives it from the
@@ -102,7 +102,7 @@ def classify_orphaned_office_workspace(
         borrowing the confident sentence next to it.
 
     NAMED RESIDUAL — the one shape a ledger answer cannot see, stated rather than
-    left for the next reader to discover. ``WorkspaceStore.delete`` appends the
+    left for the next reader to discover. ``workspace_manage.remove_workspace`` appends the
     tombstone under ``if realm is not None``, so a workspace deleted while bound
     to NO realm — or to a realm row that had already gone — is deleted with no
     ledger entry written anywhere, and would read here as

@@ -50,7 +50,7 @@ Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, work, workspaces.
 - Uses (links): vocabulary (95), realms (23), store (22), snapshot (18, up), install-roots (13), agents (8).
-- Used by (links): realms (41), serve (34), agents (23), harness-cli (20), snapshot (15), workspaces (5), chat-turn (4), install-roots (4, up), console (3), store (1, up), work (1).
+- Used by (links): realms (41), serve (34), agents (23), harness-cli (20), snapshot (15), workspaces (6), chat-turn (4), install-roots (4, up), console (3), work (1).
 
 ### Upward edges it owns
 
@@ -63,7 +63,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/board_models.py` | board | 114 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | console, harness-cli, realms, serve, snapshot, workspaces |  |
 | `agent_runtime/board_order.py` | board | 98 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board_store/__init__.py` | board | 92 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | chat-turn, console, harness-cli, realms, serve, snapshot, store, workspaces |  |
+| `agent_runtime/board_store/__init__.py` | board | 92 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | chat-turn, console, harness-cli, realms, serve, snapshot, workspaces |  |
 | `agent_runtime/board_store/adopt.py` | board | 246 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board_store/card_mechanics.py` | board | 249 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board_store/files.py` | board | 186 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |

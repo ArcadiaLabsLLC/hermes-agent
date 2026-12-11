@@ -76,7 +76,7 @@ def unlink_workspace_record(workspace_id: str) -> None:
     reproduces the state that actually reaches the projection in the field — a
     surface whose workspace row is gone — without depending on the lazy-mint hole
     the fixtures used to lean on, and without going through
-    ``WorkspaceStore.delete``, whose cascade ``rmtree``s the very office subtree
+    ``workspace_manage.remove_workspace``, whose cascade ``rmtree``s the very office subtree
     the test needs.
 
     Writes NO realm tombstone, matching a delete that never reached a realm
