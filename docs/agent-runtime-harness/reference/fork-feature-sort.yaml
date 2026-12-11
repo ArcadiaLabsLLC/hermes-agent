@@ -63,6 +63,8 @@ sorts:
       - agent_runtime/patch_coverage.py
       - agent_runtime/state_patches/board.py
       - agent_runtime/state_patches/office.py
+      - agent_runtime/board/patches.py
+      - agent_runtime/office/patches.py
       - agent_runtime/state_patches/persona.py
       - agent_runtime/state_patches/persona_instance.py
     kind: dead
@@ -134,13 +136,12 @@ sorts:
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:
-      - agent_runtime/board/patches.py
-      - agent_runtime/office/patches.py
       - agent_runtime/office/store.py
-    kind: needs rewrite
-    why: Domain store code imports the upward state_patches layer to emit wire patches from inside the store, 
-      a grandfathered layer violation.
-    by: full sort
+    kind: good
+    why: The office store's reads, event append and class, with each verb family bound on from its lane module;
+      it imports no state_patches itself (re-read by w1127m-hmdoors-places). Its five patch-lane bindings go
+      with office/patches.py when the whole frame retires.
+    by: w1127m-hmdoors-places
   - paths:
       - agent_runtime/board/models.py
       - agent_runtime/office/models.py
@@ -546,9 +547,6 @@ sorts:
     why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back, so the cycle is gone (the six W0-G6 rows went stale). Their transport edges (dial, pair_call, reverse_lane, candidates -> serve_socket) wait on RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/board/patches.py
-      - agent_runtime/office/patches.py
-      - agent_runtime/office/store.py
       - agent_runtime/patch_coverage.py
       - agent_runtime/resident_core/fold.py
       - agent_runtime/persona_assignments/chat_binding.py
