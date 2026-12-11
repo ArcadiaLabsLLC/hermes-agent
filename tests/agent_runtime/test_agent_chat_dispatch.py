@@ -18,7 +18,7 @@ from hermes_cli.harness_parts.persona import chat_turn_message
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from tests._downstream.split_package_source import patch_where_bound
-from agent_runtime import dispatch_delivery, subprocess_pumps
+from agent_runtime import dispatch_delivery
 from agent_runtime.dispatch_store import (
     DELIVERY_PENDING,
     STATE_ERROR,
@@ -993,115 +993,6 @@ def test_a_turn_that_handed_back_no_payload_records_no_verdict(store_home, monke
     agent_chat_dispatch._run_dispatch(dispatch_id, _spec())
 
     assert "visibility" not in get_dispatch(dispatch_id)["result"]
-
-
-class _Sink:
-    """A pump sink: one ``append`` per line."""
-
-    def __init__(self):
-        self.lines: list[str] = []
-
-    def append(self, text):
-        self.lines.append(text)
-
-    def text(self):
-        return "".join(self.lines)
-
-
-class _QuickJoin:
-    """A pump thread whose joins are capped at 0.2 s, so the release's own
-    10 s/2 s joins cost a test a fraction of a second."""
-
-    def __init__(self, thread):
-        self.thread = thread
-        self.stop = thread.stop
-
-    def join(self, timeout=None):
-        self.thread.join(min(timeout or 0.2, 0.2))
-
-    def is_alive(self):
-        return self.thread.is_alive()
-
-
-def _piped_pumps():
-    out_r, out_w = os.pipe()
-    err_r, err_w = os.pipe()
-    proc = type("Proc", (), {})()
-    proc.stdout = os.fdopen(out_r, "r", encoding="utf-8")
-    proc.stderr = os.fdopen(err_r, "r", encoding="utf-8")
-    tail = _Sink()
-    threads = [
-        subprocess_pumps.drain(proc.stdout, tail),
-        subprocess_pumps.drain(proc.stderr, _Sink()),
-    ]
-    return proc, tail, threads, out_w, err_w
-
-
-def test_a_pump_hands_the_sink_whole_lines_across_split_writes():
-    """The sink contract: one append per line even when a line arrives in two
-    writes, CRLF folded to LF as the text-mode stream did, and an unterminated
-    tail flushed at EOF."""
-
-    import time
-
-    out_r, out_w = os.pipe()
-    stream = os.fdopen(out_r, "r", encoding="utf-8")
-    sink: list[str] = []
-    pump = subprocess_pumps.drain(stream, sink)
-    os.write(out_w, b'{"capability_')
-    time.sleep(0.2)
-    os.write(out_w, b'id": "x"}\r\nlast')
-    os.close(out_w)
-    subprocess_pumps.release_pumps(None, [_QuickJoin(pump)])
-    assert not pump.is_alive()
-    assert sink == ['{"capability_id": "x"}\n', "last"]
-
-
-def test_the_pumps_release_when_the_writers_close():
-    """Positive control for the pump pair (sheet agent_chat_dispatch.md §6.3),
-    the cooperative arm: every writer closes, both pumps end inside the join
-    bound, and nothing the writer wrote is lost."""
-
-    import time
-
-    proc, tail, threads, out_w, err_w = _piped_pumps()
-    os.write(out_w, b'{"capability_id": "x"}\n')
-    os.close(out_w)
-    os.close(err_w)
-    started = time.monotonic()
-    subprocess_pumps.release_pumps(proc, [_QuickJoin(t) for t in threads])
-    assert time.monotonic() - started < 12
-    assert not any(t.is_alive() for t in threads)
-    assert tail.text() == '{"capability_id": "x"}\n'
-
-
-def test_the_pumps_are_forced_loose_when_a_survivor_holds_the_pipe():
-    """The forced arm: a grandchild still holds both write ends, so readline
-    never sees EOF; closing the parent's read handles must free both pumps."""
-
-    import time
-
-    import threading
-
-    proc, _tail, threads, out_w, err_w = _piped_pumps()
-    try:
-        # The release runs on its own daemon thread under a deadline, so a
-        # release that parks (the Windows close-under-a-blocked-reader hang)
-        # reds this case instead of wedging the run that holds it.
-        releaser = threading.Thread(
-            target=subprocess_pumps.release_pumps,
-            args=(proc, [_QuickJoin(t) for t in threads]),
-            daemon=True,
-        )
-        started = time.monotonic()
-        releaser.start()
-        releaser.join(15)
-        assert not releaser.is_alive(), "release_pumps parked on a pipe a survivor holds"
-        assert time.monotonic() - started < 12
-        assert not any(t.is_alive() for t in threads)
-    finally:
-        os.close(out_w)
-        os.close(err_w)
 
 
 # --------------------------------------------------------------------------

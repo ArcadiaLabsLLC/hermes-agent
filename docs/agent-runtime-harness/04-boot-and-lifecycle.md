@@ -30,12 +30,8 @@ The profile-scoped conversation owner the serve used to bind beside the discussi
 (`ConversationService` and its binding) is retired with its turn path (owner 2026-11-21
 "yea retire the old path"); the serve binds only the discussion service
 (`boot_phases._bind_discussion_owner`), and neither the drain, the idle claim nor the `busy` frame
-counts a conversation owner any more. At the discussion service's start every saved profile-group
-room is adopted into an agent room (`discussions/group_migration.py::adopt_legacy_groups`): paused,
-and — when each member's profile names exactly one agent — moved into the Conversations workspace
-with its room log, member ids and receipts, each member's transcript imported into its agent's chat
-(`conversations/legacy_routes.py`). A group it cannot place stays paused and whole, its `error`
-`no_single_agent_for_profile`, for an explicit `run.migrate_group`.
+counts a conversation owner any more. A saved profile-group room is no longer adopted into an agent
+room (no-legacy rule, 2026-12-10): it runs nothing and refuses work (`profile_group_retired`).
 
 ---
 
@@ -65,7 +61,7 @@ before any hermes module imports:
   and is exported to every child; schema 1 keeps the base-sibling default (RT-NAMESPACE-ACTIVE-RECORD-DIR).
 - **Stamp.** The owner record, the `serve_instances` row, the `ready` frame, every service-log line and
   receipt line carry `namespace` (`""` for the base root).
-- **`hermes namespace probe | list | seed | reset | delete | import-sessions`** (`hermes_cli.namespace_cmd`,
+- **`hermes namespace probe | list | seed | reset | delete`** (`hermes_cli.namespace_cmd`,
   `agent_runtime.namespace_admin`, `agent_runtime.namespace_seed`): `probe` is the launcher's pre-spawn
   capability check (exit 0 + JSON); `seed` copies the allowlist once, at creation, and accounts every
   source entry as copied, skipped with a reason, or borrowed (`seed --dry-run` prints that plan and
@@ -75,12 +71,10 @@ before any hermes module imports:
   registry REBASED — source-root paths re-rooted under the namespace, session/run/heartbeat bindings
   cleared, `state: idle` — refusing `namespace_instance_not_rebased` if a value still names the source,
   and lists each office placement as resolved or "placed but no source instance"
-  (`namespace_seed.instances`); `reset`/`delete` refuse a busy namespace; `import-sessions <id>
-  <export.jsonl>` writes a `hermes sessions export` into a named namespace, rebinding each chat to one
-  of its persona instances (`agent_runtime.own_session_import`; never `base`, idempotent, every skip
-  reasoned). **`seed` and `import-sessions` are Developer Edition only** (owner 2026-10-19): on the
-  bundled edition (build stamp `payload: bundled`, `hermes_cli.steward.is_bundled_payload`) they refuse
-  `namespace_dev_only` before importing anything, and both bundled profiles switch their modules off;
+  (`namespace_seed.instances`); `reset`/`delete` refuse a busy namespace. **`seed` is Developer Edition
+  only** (owner 2026-10-19): on the bundled edition (build stamp `payload: bundled`,
+  `hermes_cli.steward.is_bundled_payload`) it refuses `namespace_dev_only` before importing anything,
+  and both bundled profiles switch its modules off;
   `probe`, `list`, `reset` and `delete` ship everywhere.
 - **The store epoch** (`agent_runtime/store_epoch.py`; 02 § "The namespace manifest and the store
   epoch"). Both editions open one shared namespace, so a build refuses a store shaped by a newer one.
@@ -100,8 +94,8 @@ before any hermes module imports:
   The consent env is the launcher's alone: its early-pull disclaimer grants it. The conversation worker
   entry runs the same check without stamping (its serve stamped this boot). `hermes namespace probe <id>`
   prints `epoch {stored, mine, verdict}` (a `newer` verdict also rides `refusal`; `consent_required`
-  does not — the launcher decides whether to ask), and `seed` (from a newer source) and
-  `import-sessions` refuse a store this build cannot read; `reset`, `seed` and a new namespace stamp
+  does not — the launcher decides whether to ask), and `seed` (from a newer source) refuses a store
+  this build cannot read; `reset`, `seed` and a new namespace stamp
   this build's epoch.
 
 ---

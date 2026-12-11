@@ -145,7 +145,7 @@ def chat_goal_park_path(root_session_id: str) -> Path:
 CHAT_FOLDERS_DIRNAME = "chat_folders"
 
 #: Owner segment for a native route no persona instance has adopted yet
-#: (``chat_folders/profile-<profile>/<route_id>``) until ``migrate_conversation`` binds it.
+#: (``chat_folders/profile-<profile>/<route_id>``).
 NATIVE_ROUTE_CHAT_FOLDER_PREFIX = "profile-"
 
 

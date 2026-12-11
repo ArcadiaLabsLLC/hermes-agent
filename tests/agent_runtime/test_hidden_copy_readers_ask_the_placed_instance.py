@@ -13,8 +13,6 @@ Killing mutations (each applied alone, red recorded, reverted — see the commit
                                                                -> harness-query test red
   M4 ``lens.trigger._operator_client_scope`` reads ``persona_instance_id_for`` again
                                                                -> lens test red
-  M5 ``own_session_import`` binds every agent's ``persona_instance_id_for`` (profile test dropped)
-                                                               -> import test red
   M6 ``history_rows._history_row`` falls back to ``persona_instance_id_for`` -> history-row test red
 """
 
@@ -29,7 +27,6 @@ from agent_runtime import paths
 from agent_runtime.harness_query import core
 from agent_runtime.lens import trigger
 from agent_runtime.models import PersonaInstance
-from agent_runtime.own_session_import import BoundBy, Targets
 from agent_runtime.persona_assignments import PersonaInstanceStore, placed_instance_for
 from agent_runtime.persona_chat_history import messages
 from agent_runtime.persona_chat_history.history_rows import _history_row
@@ -100,28 +97,6 @@ def test_a_lens_episode_takes_the_owner_of_the_placed_instances_chat(monkeypatch
 
     assert trigger._operator_client_scope("base") == "account:42"
     assert read == ["persona_chat_personainst_base_agent_1_root"]
-
-
-def test_an_imported_chat_never_binds_to_an_agents_hidden_copy_name():
-    # The target still holds an old hidden copy AND a placed instance: the chat binds as the agent's
-    # instances say (two here: ambiguous), never through the hidden-copy name.
-    hidden = _row("personainst_base", "base")
-    placed = mint_placed_instance("base", placement="agent_1", workspace_id="ws_default")
-    targets = Targets([hidden, placed])
-    session = {"id": "s1", "source": "persona_chat", "model_config": {"persona_id": "base"}}
-
-    bound = targets.resolve(session, {})
-
-    assert bound[1] is not BoundBy.PERSONA_CHANNEL
-    assert bound[0] != "personainst_base"
-
-
-def test_a_profile_chat_still_binds_to_its_profiles_channel():
-    channel = _row("personainst_profile_alice", "profile_alice")
-    targets = Targets([channel])
-    session = {"id": "s2", "source": "persona_chat", "model_config": {"persona_id": "profile_alice"}}
-
-    assert targets.resolve(session, {})[:2] == ("personainst_profile_alice", BoundBy.PERSONA_CHANNEL)
 
 
 def test_a_history_row_with_no_instance_names_no_hidden_copy():

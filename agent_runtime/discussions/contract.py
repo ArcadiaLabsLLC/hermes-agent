@@ -5,8 +5,6 @@ from typing import Any, Mapping
 from .definitions import CAPACITIES, TableStyle, DefinitionError, ParticipantRef, identifier, revision
 from .run_store import text
 from .room_definition import RoomSpec, ROOM_MEMBER_LIMIT
-from .group_migration_values import member_targets
-from .compare_archive import compare_source
 import json
 from gateway.hosted_room_message_intent import MessageResponse
 
@@ -40,11 +38,6 @@ METHODS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "model_id"), ("save_default",)),
     "run.start": ("console", ("workspace_id", "table_id", "expect_revision", "idempotency_key", "topic"), ()),
     "run.start_room": ("console", ("workspace_id", "spec", "idempotency_key", "topic"), ()),
-    "run.prepare_compare": ("console", ("workspace_id", "client_scope", "source"), ()),
-    "run.resolve_compare": ("console", ("workspace_id", "client_scope", "source_id"), ()),
-    "run.append_compare": ("console", ("workspace_id", "client_scope", "run_id", "index", "data"), ()),
-    "run.finish_compare": ("console", ("workspace_id", "client_scope", "run_id"), ()),
-    "run.migrate_group": ("console", ("workspace_id", "run_id", "client_scope", "expect_revision", "target_workspace_id", "members"), ()),
     "run.respond": ("console", ("workspace_id", "run_id", "expect_revision", "idempotency_key",
                                  "task_id", "generation", "native_id", "request_id", "result"), ()),
 }
@@ -120,7 +113,7 @@ def _answer(value):
 
 
 _FIELD_READERS = {"participant": lambda v: ParticipantRef.parse(v).to_dict(),
-                  "response": _response, "result": _answer, "members": member_targets, "source": compare_source}
+                  "response": _response, "result": _answer}
 _SPEC_READERS = {"run.start_room": RoomSpec.parse}
 
 
@@ -142,8 +135,8 @@ def contract_descriptor() -> dict[str, Any]:
         "features": {"local_instances": True, "same_profile_instances": True, "presets": True,
                      "message_response_policy": True,
                      # A profile group is retired (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT):
-                     # none starts or runs; a saved one is adopted into an agent room (``group_migration``).
-                     "profile_groups": False, "group_migration": True, "compare_import": True,
+                     # none starts or runs, and a saved group or Compare is no longer converted (no-legacy rule).
+                     "profile_groups": False, "group_migration": False, "compare_import": False,
                      "group_models": False,
                      "instance_models": True,
                      "scheduled_conclusion": True,

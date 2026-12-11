@@ -9,8 +9,6 @@ from typing import Any
 
 __layer__ = "models"
 
-MIGRATE_PARAMS = ("install_id", "client_scope", "profile", "session_id", "persona_id", "persona_instance_id")
-
 
 class Refusal(StrEnum):
     INVALID_REQUEST = "invalid_request"
@@ -96,14 +94,6 @@ class ConversationRoute:
     native_id: str
     worker_pid: int = 0
     worker_created: float = 0
-
-
-def permission_subject(route: ConversationRoute) -> str:
-    """The permission store's subject for this conversation (design D2.07 decision 2): its
-    profile's ``profile:<name>`` today; an instance-owned route returns its persona id later."""
-    from agent_runtime.permission_modes import profile_permission_subject
-
-    return profile_permission_subject(route.profile)
 
 
 @dataclass(frozen=True, slots=True)

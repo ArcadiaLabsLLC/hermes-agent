@@ -189,7 +189,7 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     assert _state(realm.id) == RekeyState.DONE.value
     held = {item.id for item in RealmStore().list_all(include_archived=True)}
     assert owed["map"]["realm_new"] in held and realm.id not in held
-    assert marks.index("project_migration_ms") < marks.index("realm_rekey_ms")
+    assert "realm_rekey_ms" in marks
 
 
 def test_the_serve_runs_it_when_its_last_turn_ends_and_on_its_tick(tmp_path):

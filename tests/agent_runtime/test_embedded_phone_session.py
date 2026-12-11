@@ -40,8 +40,19 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.host_store import binding
-from agent_runtime.host_store.fake import FakeHostSecureStore
 from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, app_folder_environment
+
+if __name__ == "phone_turn_scenario":
+    # The child (:data:`_CHILD`): the host's secure store is the app's, not the wheel's, and the wheel
+    # ships no ``tests`` package, so the CI fake is loaded by its file beside this one.
+    import importlib.util as _importlib_util
+
+    _fake_spec = _importlib_util.spec_from_file_location("host_store_fake", Path(__file__).with_name("host_store_fake.py"))
+    _fake = _importlib_util.module_from_spec(_fake_spec)
+    _fake_spec.loader.exec_module(_fake)
+    FakeHostSecureStore = _fake.FakeHostSecureStore
+else:
+    from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 
 pytestmark = [pytest.mark.timeout(180), pytest.mark.e2e_child]
 
@@ -505,8 +516,6 @@ def _stage_phone_wheel_uncached(dest: Path) -> tuple[str, ...]:
             (base / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO_ROOT / rel, base / rel)
     (dest / BUILD_SHA_FILE).write_text("0" * 39 + "1\n", encoding="utf-8")
-    # The host's secure store is the app's, not the wheel's: the CI fake stands in for it.
-    shutil.copyfile(REPO_ROOT / "agent_runtime/host_store/fake.py", dest / "agent_runtime/host_store/fake.py")
     # The wheel ships its bytecode baked (``--bake-with``). Unbaked, every import of the turn compiles,
     # and a daemon thread still compiling at exit holds the import lock that ``SessionDB.__del__``'s
     # lazy import then waits on forever (a runtime-queue row).

@@ -6,9 +6,8 @@ desktop, so it owns the one GPU/RAM budget. Every load RESERVES here before it
 touches memory and RELEASES after it unloads; a reservation that does not fit is
 refused, or makes room by evicting an IDLE model that registered an evictor.
 When full Hermes is the active install it still loads its own LLMs — it admits
-them through bundled Hermes's ``runtime.admission.*`` methods
-(:mod:`agent_runtime.model_admission_client`), so two processes never both say
-yes to the same bytes.
+them through bundled Hermes's ``runtime.admission.*`` methods, so two
+processes never both say yes to the same bytes.
 
 Budgets come from upstream's hardware probe
 (``hermes_cli.local_runtime.hardware.probe_budget(planning=True)``): a discrete

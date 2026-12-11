@@ -22,7 +22,7 @@ def test_blueprint_save_command_is_removed_with_stage_graph():
 
 
 def test_blueprint_catalog_store_is_removed_with_stage_graph():
-    assert importlib.util.find_spec("agent_runtime.blueprints.store") is None
+    assert importlib.util.find_spec("agent_runtime.blueprints") is None
 
 
 # ── Slice B1: emission lives at the STORE chokepoint, not the CLI verb ──────

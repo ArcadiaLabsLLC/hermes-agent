@@ -16,17 +16,9 @@ owner 2026-11-21 "yea retire the old path"): every chat with an agent is an oper
 called them. The methods are gone from the manifest, as is `runtime.discussion.run.start_group`, and a
 Work `conversation` reference of kind `native` is refused `invalid`.
 
-What those conversations left stays readable and adoptable, never runnable:
-`conversations/legacy_routes.py::LegacyRoutes` keeps the route and turn receipts
-(`native_conversation_routes.db`, `ConversationStore`) and imports a route's transcript into an agent's
-chat (`conversations/migration.py::migrate_conversation`) for a group adoption or a compare import.
-`hermes harness conversation chat-folder migrate [--apply] --json`
-(`conversations/chat_folder_migration.py`, plan
-[chat-folder-in-namespace](archive/chat-folder-in-namespace-2026-10-26.md) §2.4) still moves saved
-routes off the launcher's `eternia_launcher/agents/workspaces/<hash>` folders: dry run by default, an
-empty folder removed, a non-empty one moved, the route's `cwd` rewritten — or, for a route
-`migrate_conversation` bound, the folder moved to the persona chat's and the route row deleted. A route
-with unsettled work or a live worker is skipped.
+What those conversations left is no longer adopted, imported or moved (no-legacy rule, 2026-12-10): the
+route adoption, the group adoption, the compare import and the `conversation chat-folder migrate` verb
+are deleted, and a retired conversation's routes and transcripts stay where they were, unread.
 
 `agent_runtime/discussions/rpc.py` exposes the same discussion service to both
 consumers. Non-spatial room admission uses explicit workspace and persona-instance

@@ -116,24 +116,8 @@ that stores a plain absolute path keeps working byte-identically — see
 hermes harness roots list
 hermes harness roots set eternia_launcher "X:\Unreal Engine\Engine\Launcher\EterniaLauncher" --yes
 hermes harness roots unset eternia_launcher --yes
-hermes harness roots migrate --dry-run          # preview; writes NOTHING
-hermes harness roots migrate --yes              # apply
 ```
 
-`migrate` rewrites existing absolute paths into token form as a **text** edit
-(the live configs carry hand-written comments that a YAML round-trip would
-erase). Safety is by verification, not by trust: every planned file is re-parsed,
-its tokens re-expanded through the same chokepoint, and compared structurally
-against the original. A plan whose verification is non-empty is reported
-`migration_verification_failed` and is never written. `--dry-run` is honoured at
-the store chokepoint (`write_machine_roots` / `apply_config_migration`), not in
-the CLI handler, so a verb that forgets to thread `args.dry_run` cannot mutate
-on a preview.
-
-## Applying the migration to a live runtime
-
-Token-form configs are only understood by a process running this code. A live
-`hermes serve` (or any long-running agent) started before the change holds the
-OLD resolver in memory and would spawn the literal `${roots.…}` token. Sequence
-an apply as: land the code → restart `serve` / respawn agents → `roots migrate
---yes`.
+The one-way `roots migrate` verb (absolute paths rewritten into token form) was
+deleted 2026-12-10 (no-legacy rule): a config that still carries an absolute path
+keeps resolving as written, and a token is written into a config by hand.

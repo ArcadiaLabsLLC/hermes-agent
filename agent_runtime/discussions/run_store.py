@@ -148,7 +148,7 @@ class RunStore:
                 return False
             _expect_run(run, expect_revision)
             if any(run["initial"].get(key, {}).get("state") == "pending"
-                   for key in ("group_migration", "compare_import")):
+                   for key in ("group_migration",)):
                 raise DiscussionError("migration_in_progress")
             if run["phase"] in {"ended", "failed"} or (run["phase"] == "initializing" and operation != "end"):
                 raise DiscussionError("run_not_editable", phase=run["phase"])

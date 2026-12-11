@@ -362,12 +362,10 @@ def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
     from agent_runtime.chat_turn_reservations import repair_orphaned_chat_receipts
     from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
     from agent_runtime.persona_instance_identity import reconcile_persona_instances
-    from agent_runtime.project_migration import migrate_namespace
 
     repair_orphaned_chat_turns()
     repair_orphaned_chat_receipts()
     PersonaInstanceStore().retire_task_bound_rows(apply=True)
-    migrate_namespace()
     reconcile_persona_instances(apply=True)
 
 

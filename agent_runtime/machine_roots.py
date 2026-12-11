@@ -63,9 +63,9 @@ MACHINE_ROOTS_FILENAME = "machine_roots.json"
 #: writing ``roots`` / ``workspace_roots`` as mirrors for an edition that reads schema 2. Readers prefer
 #: the new keys and fall back to the old.
 MACHINE_ROOTS_SCHEMA_VERSION = 3
-#: The Project edition wrote schema 4 (``project_roots`` beside ``slot_folders``); the workspace merge
-#: (``project_migration``, RT-WS-ABSORB-MIGRATION) moves those fills into ``slot_folders`` and the file is
-#: written as schema 3 again — every fill is a workspace's (RT-WS-ABSORB-RETIRE-PROJECT).
+#: The Project edition wrote schema 4 (``project_roots`` beside ``slot_folders``); those fills are no
+#: longer moved (no-legacy rule) and the file is written as schema 3 — every fill is a workspace's
+#: (RT-WS-ABSORB-RETIRE-PROJECT).
 #: A registry whose ``roots`` may still hold slot mirrors (the retired ``setdefault``): upgraded once by
 #: ``workspace_slots.scoped_roots`` to schema 3, dropping each mirror of a single slot binding.
 MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION = 2

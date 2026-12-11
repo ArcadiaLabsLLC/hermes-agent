@@ -11,7 +11,7 @@ Connects agents to model providers: sign-in, keys and credentials, usage, health
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **local** (Models on this device): Runs and admits local models (llama, embeddings, image tags) within this device's budget.
 
-Kinds (files / lines): dead 1 / 112; copy 6 / 2,082; needs rewrite 11 / 3,611; good 46 / 5,812; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 6 / 2,082; needs rewrite 11 / 3,611; good 46 / 5,811; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
@@ -43,8 +43,7 @@ Kinds (files / lines): dead 1 / 112; copy 6 / 2,082; needs rewrite 11 / 3,611; g
 | `agent_runtime/local_llama_adapter/rpc.py` | local | 74 | needs rewrite | rewrite | Operation dispatch is a six-arm and five-arm if-ladder on kind and operation instead of a handler table. | serve |  |
 | `agent_runtime/local_llama_adapter/setup.py` | local | 466 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/managed_local_floor.py` | local | 66 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | upstream | agent/ (2) |
-| `agent_runtime/model_admission.py` | local | 258 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | serve, speech |  |
-| `agent_runtime/model_admission_client.py` | local | 112 | dead | delete-dead: unreached | Only tests/agent_runtime/test_runtime_speech.py imports BundledAdmissionClient; production modules mention it in docstrings only. |  |  |
+| `agent_runtime/model_admission.py` | local | 257 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | serve, speech |  |
 | `agent_runtime/model_api_mode.py` | models | 79 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | agents, chats, harness-cli |  |
 | `agent_runtime/model_route.py` | models | 34 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | chat-turn, harness-cli, observability, work |  |
 | `agent_runtime/pool_rotation.py` | accounts | 219 | needs rewrite | rewrite | Store and policy code routes on operation or outcome strings with if-ladders and re-spelled vocabulary members instead of a table over the shared vocabulary. | upstream | agent/ (1) |
