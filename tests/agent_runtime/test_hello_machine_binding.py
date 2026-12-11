@@ -305,13 +305,13 @@ def test_a_grant_naming_no_machine_is_refused(phone, computer):
 def test_dial_peer_sends_nothing_to_an_install_that_answers_from_another_machine(gateway_on, monkeypatch):
     """The far install accepts the peer hello, but its ``hello_ok`` names another machine than the row's.
 
-    MUTATION: drop the ``answer_address_refusal`` check in ``peer_calls.dial.Dial.attempt`` ->
+    MUTATION: drop the ``answer_address_refusal`` check in ``gateway_peers.dial.Dial.attempt`` ->
     the dial answers a connection, red."""
 
     from agent_runtime.devices import hello_address
     from agent_runtime.devices.gateway_identity import ensure_install_identity
     from agent_runtime.devices.gateway_peers import record_peer
-    from agent_runtime.peer_calls import dial_peer
+    from agent_runtime.devices import dial_peer
     from tests.agent_runtime.test_serve_gateway_peer_lane import pair_peer
 
     mine = install_address()

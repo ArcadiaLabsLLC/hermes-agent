@@ -580,7 +580,7 @@ Revocation is likewise one-sided; reaching across would be one install writing
 into another's credential store.
 
 **Peer dialling reads endpoints from the PAIRING RECORD and never from a
-registry file** (`peer_calls.dial_peer`): the serve registry names ports on
+registry file** (`gateway_peers.dial_peer`): the serve registry names ports on
 the local machine, so a cross-machine read of it is not stale but impossible.
 Staleness is R8's retry posture, built in Stage 7. Acceptance:
 `tests/agent_runtime/test_gateway_peer_two_roots_e2e.py` — two real serve

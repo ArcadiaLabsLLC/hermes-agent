@@ -76,7 +76,7 @@ def _dial_with(monkeypatch, *connections, on_dial=None):
             raise ConnectionError("no endpoint answered")
         return queue.pop(0), {"event": "hello_ok"}
 
-    monkeypatch.setattr("agent_runtime.peer_calls.dial.dial_peer", dial)
+    monkeypatch.setattr("agent_runtime.devices.gateway_peers.dial_peer", dial)
     return dials
 
 

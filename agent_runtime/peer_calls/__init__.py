@@ -1,9 +1,8 @@
-"""Calls between your devices: dialling a paired install, the pair call, reverse lanes and the gateway hello's credential check.
+"""Calls between your devices: the pair call, reverse lanes and the gateway hello's credential check.
 
 The door of the fork feature ``peer_calls``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import the ``devices`` door, never its modules. Its modules:
 
-- ``dial``: one outbound handshake to a paired install (``dial_peer``).
 - ``serve_gateway_credentials``: the gateway hello's credential kinds, as a table.
 - ``pair_call/``: the one call two of your devices keep between their engines.
 - ``reverse_lane/``: a computer driving a phone's engine over a lane the phone dials.
@@ -26,7 +25,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ReverseLanes": "agent_runtime.peer_calls.reverse_lane.lanes",
     "authenticate_hello": "agent_runtime.peer_calls.serve_gateway_credentials",
     "call_lane_authenticator": "agent_runtime.peer_calls.pair_call.calls",
-    "dial_peer": "agent_runtime.peer_calls.dial",
     "forget_accept": "agent_runtime.peer_calls.reverse_lane.accepts",
     "grant_and_offer": "agent_runtime.peer_calls.reverse_lane.offer",
     "handoff": "agent_runtime.peer_calls.reverse_lane.lanes",

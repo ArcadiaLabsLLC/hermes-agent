@@ -605,12 +605,12 @@ def test_a_peer_that_never_answers_no_longer_delays_the_next_request(
     parked = threading.Event()
     release = threading.Event()
 
-    def _never_answers(_store_root, peer_install_id: str, **_kwargs):
+    def _never_answers(peer_install_id: str):
         parked.set()
         release.wait(WAIT)
         raise ConnectionError("the peer is switched off")
 
-    monkeypatch.setattr("agent_runtime.peer_calls.dial.dial_peer", _never_answers)
+    monkeypatch.setattr(media_proxy, "_dial_peer", _never_answers)
 
     with running_serve() as handle:
         with client(handle) as (connection, _hello):

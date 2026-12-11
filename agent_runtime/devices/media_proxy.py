@@ -67,7 +67,7 @@ from __future__ import annotations
 
 import base64
 import logging
-from typing import Any, Callable
+from typing import Any
 
 from . import media_cache
 from .media_handles import grammar
@@ -84,7 +84,6 @@ __all__ = [
     "REASON_PEER_REFUSED",
     "REASON_PEER_UNREACHABLE",
     "fetch_remote_artifact",
-    "media_dialler",
 ]
 
 #: The verb this module spends on the far install. One name, one place.
@@ -121,12 +120,11 @@ def fetch_remote_artifact(
     artifact: RemoteMediaArtifact,
     *,
     store_root: Any = None,
-    dial: Callable[[str], Any],
+    dial: Any = None,
 ) -> bytes | MediaRefusal:
     """The bytes behind a remote handle: cache, else one dial, verified.
 
-    ``dial`` is the caller's (:func:`media_dialler` over ``agent_runtime.peer_calls.dial_peer``);
-    ``dial`` and ``store_root`` are also the test seams, not configuration. A test
+    ``dial`` and ``store_root`` are injection seams, not configuration. A test
     that had to stand up a second TLS listener to prove "a mismatched digest is
     refused" would be proving the listener; the wire itself is proven by the
     two-roots acceptance, once, against real serves.
@@ -148,8 +146,9 @@ def fetch_remote_artifact(
     if cached is not None:
         return cached
 
+    dialler = dial if dial is not None else _dial_peer
     try:
-        connection, _hello = dial(artifact.peer_install_id)
+        connection, _hello = dialler(artifact.peer_install_id)
     except Exception as exc:  # every dial failure is transport
         logger.info(
             "media proxy: %s is unreachable (%s)",
@@ -207,25 +206,18 @@ def fetch_remote_artifact(
 # ── internals ────────────────────────────────────────────────────────────────
 
 
-def media_dialler(dial_peer: Callable[..., Any]) -> Callable[[str], Any]:
-    """The proxy's dial (its client name and two timeouts) over the transport's ``dial_peer``.
+def _dial_peer(peer_install_id: str):
+    from .gateway_peers import dial_peer
+    from .gateway_targets import peer_store_root
 
-    The transport is the caller's to hand in (``agent_runtime.peer_calls``): devices sits below it.
-    """
-
-    def dial(peer_install_id: str):
-        from .gateway_targets import peer_store_root
-
-        connection, hello = dial_peer(
-            peer_store_root(),
-            peer_install_id,
-            client="hermes-media-proxy",
-            timeout_seconds=PEER_DIAL_TIMEOUT_SECONDS,
-        )
-        connection.set_timeout(PEER_READ_TIMEOUT_SECONDS)
-        return connection, hello
-
-    return dial
+    connection, hello = dial_peer(
+        peer_store_root(),
+        peer_install_id,
+        client="hermes-media-proxy",
+        timeout_seconds=PEER_DIAL_TIMEOUT_SECONDS,
+    )
+    connection.set_timeout(PEER_READ_TIMEOUT_SECONDS)
+    return connection, hello
 
 
 def _ask(connection: Any, handle: str) -> bytes | MediaRefusal:

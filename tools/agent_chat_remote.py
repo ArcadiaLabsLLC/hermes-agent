@@ -102,7 +102,7 @@ def call_peer_method(
     length of every persona turn.
     """
 
-    from agent_runtime.peer_calls import dial_peer
+    from agent_runtime.devices import dial_peer
 
     request_id = f"peer-{method}-1"
     connection = None

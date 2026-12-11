@@ -11,8 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.devices import note_dial_result, read_peer_cache
-from agent_runtime.devices import lookup_peer, stored_peer_verifier
+from .cache import note_dial_result, read_peer_cache
+from .records import lookup_peer, stored_peer_verifier
 
 __layer__ = "lanes"
 
@@ -44,7 +44,7 @@ def _dial_failure_word(exc: BaseException, host: str) -> str:
     """
 
     try:
-        from agent_runtime.devices import DIAL_LOCAL_POLICY, classify_dial_error
+        from ..gateway_endpoints import DIAL_LOCAL_POLICY, classify_dial_error
 
         if classify_dial_error(exc, host) == DIAL_LOCAL_POLICY:
             return LOCAL_POLICY
@@ -150,7 +150,7 @@ class Dial:
                 f"the peer row for {peer_install_id!r} names no endpoint to dial"
             )
 
-        from agent_runtime.devices import read_install_identity
+        from ..gateway_identity import read_install_identity
 
         identity = read_install_identity(root)
         if not identity.ok or not identity.install_id:
@@ -171,14 +171,14 @@ class Dial:
         """
 
         try:
-            from agent_runtime.devices import read_certificate
+            from ..gateway_tls import read_certificate
 
             certificate = read_certificate(self.root)
             self.self_fingerprint = certificate.fingerprint if certificate.ok else None
         except Exception:
             self.self_fingerprint = None
         try:
-            from agent_runtime.devices import candidate_endpoints
+            from ..gateway_endpoints import candidate_endpoints
 
             self.self_endpoints = candidate_endpoints(self.root)
         except Exception:
@@ -261,7 +261,7 @@ class Dial:
             self.failures.append(f"{address} {(reply or {}).get('reason') or 'no hello_ok'}")
             connection.close()
             return None
-        from agent_runtime.devices import answer_address_refusal
+        from ..hello_address import answer_address_refusal
 
         # After the pin, before any request: the far install answers from the machine its row was
         # bound to at pairing, in this namespace (machine first). Another machine holding the pin

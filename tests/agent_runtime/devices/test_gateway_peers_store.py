@@ -30,7 +30,7 @@ import time
 import pytest
 
 from agent_runtime.devices.gateway_peers.events import PEER_EVENTS
-from agent_runtime.peer_calls import dial_peer
+from agent_runtime.devices import dial_peer
 
 from agent_runtime.devices.gateway_pairing_codes import (
     CODE_LENGTH,

@@ -166,7 +166,7 @@ def request_remote_cancel(row: dict[str, Any], *, reason: str) -> dict[str, Any]
 
     from agent_runtime import dispatch_store
     from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD
-    from agent_runtime.peer_calls import dial_peer
+    from agent_runtime.devices import dial_peer
     from agent_runtime.devices import peer_store_root
     from agent_runtime.devices import PEER_CANCEL_OUTCOMES
 
@@ -276,7 +276,7 @@ class RemoteDispatch:
         """Attempt until one settles the row, or the cap does."""
 
         from agent_runtime import dispatch_store
-        from agent_runtime.peer_calls import dial_peer
+        from agent_runtime.devices import dial_peer
 
         while self.attempts < dispatch_store.MAX_DELIVERY_ATTEMPTS:
             if self._settle_if_cancelled():

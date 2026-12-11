@@ -209,7 +209,7 @@ row and the join ack (D12, 03 §2). Acceptance for the runtime half:
 - **Published** — `harness gateway id --json` enumerates the interfaces behind
   a wildcard bind at CLI time and never hands out `0.0.0.0` (R-D1); the
   launcher publishes that list to the account.
-- **Dialled** — `peer_calls.dial_peer` walks the pairing record's ordered
+- **Dialled** — `gateway_peers.dial_peer` walks the pairing record's ordered
   list; a refusal is classified, and on macOS an on-link `EHOSTUNREACH` with
   a resolved neighbour is `local_policy` (the Local Network privacy gate, D6)
   rather than `no_route`, because the two send an operator to different

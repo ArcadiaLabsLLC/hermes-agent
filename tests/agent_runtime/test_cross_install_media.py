@@ -388,7 +388,7 @@ def test_the_remote_leg_puts_the_far_installs_map_on_the_row(store_home, monkeyp
     ]
     frames.append({"id": "chat-1", "event": "exit", "code": 0})
     monkeypatch.setattr(
-        "agent_runtime.peer_calls.dial.dial_peer",
+        "agent_runtime.devices.gateway_peers.dial_peer",
         lambda *_a, **_k: (_Connection(frames), {"event": "hello_ok"}),
     )
 

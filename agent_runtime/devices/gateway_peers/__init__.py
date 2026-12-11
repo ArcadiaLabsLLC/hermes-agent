@@ -167,7 +167,7 @@ cache        stores  ``peers_cache.json``: every cache writer beside
 trust_store  stores  ``peers.json``: the HMAC, ``record_peer`` / ``revoke_peer`` /
                      ``note_peer_seen`` beside ``_write_peers`` (its one write door)
 ceremony     lanes   ``mint_peer_code`` / ``redeem_peer_code`` over ``pairing.json``
-dial         lanes   moved: the dial now lives in ``agent_runtime.peer_calls``
+dial         lanes   ``dial_peer`` — one outbound handshake
 ===========  ======  ==========================================================
 
 Entry points and the modules an agent opens to follow each: ``dial_peer`` —
@@ -206,6 +206,10 @@ from .cache import (
 from .ceremony import (
     mint_peer_code,
     redeem_peer_code,
+)
+from .dial import (
+    LOCAL_POLICY,
+    dial_peer,
 )
 from .models import (
     MAX_ENDPOINTS,
@@ -274,6 +278,7 @@ from .trust_store import (
 __layer__ = "lanes"
 
 __all__ = [
+    "LOCAL_POLICY",
     "MAX_ENDPOINTS",
     "PEER_AUTH_BAD_PROOF",
     "PEER_AUTH_EXPIRED",
@@ -312,6 +317,7 @@ __all__ = [
     "cache_peer_hello",
     "cache_peer_roster",
     "clean_endpoints",
+    "dial_peer",
     "list_peers",
     "lookup_peer",
     "stored_peer_verifier",

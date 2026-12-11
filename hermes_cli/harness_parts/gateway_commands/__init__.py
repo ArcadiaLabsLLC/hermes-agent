@@ -73,7 +73,7 @@ The package map (program rule 16; layout sheet ``gateway_commands.md`` §1)
 The file was two things and the split is the sheet: the seven operator verbs
 stay here, and the address & dial POLICY moved DOWN to
 ``agent_runtime.devices.gateway_endpoints`` — which is what deletes the runtime's
-upward import (``peer_calls.dial`` reached up into this module for the
+upward import (``gateway_peers.dial`` reached up into this module for the
 candidate list and the R-D20 classifier).
 
 ============  ======  ========================================================

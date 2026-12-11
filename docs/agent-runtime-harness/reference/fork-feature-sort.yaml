@@ -537,7 +537,7 @@ sorts:
       - agent_runtime/peer_calls/serve_gateway_credentials.py
       - agent_runtime/devices/serve_gateway_peers_rpc.py
     kind: good
-    why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (dial, pair_call, reverse_lane and the hello's credential check) moved to peer_calls (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT)."
+    why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT)."
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/board_store/patches.py
@@ -1836,7 +1836,7 @@ sorts:
       - agent_runtime/devices/gateway_peers/__init__.py
       - agent_runtime/devices/gateway_peers/cache.py
       - agent_runtime/devices/gateway_peers/ceremony.py
-      - agent_runtime/peer_calls/dial.py
+      - agent_runtime/devices/gateway_peers/dial.py
       - agent_runtime/devices/gateway_peers/models.py
       - agent_runtime/devices/gateway_tls.py
       - agent_runtime/devices/hello_address.py
