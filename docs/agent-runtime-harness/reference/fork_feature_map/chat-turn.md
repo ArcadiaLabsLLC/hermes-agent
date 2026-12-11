@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,379; good 84 / 16,324; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,382; good 84 / 16,324; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -77,7 +77,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/gateway/session_recovery.py` | engine | 96 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | messaging, upstream | tui_gateway/ (1) |
 | `agent_runtime/gateway/session_retirement.py` | engine | 69 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | messaging |  |
 | `agent_runtime/gateway/ssh_remote_cwd.py` | engine | 29 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | messaging |  |
-| `agent_runtime/idle_turn_keeper.py` | warmup | 260 | needs rewrite | rewrite | Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed). | chats, harness-cli, prompt-observability |  |
+| `agent_runtime/idle_turn_keeper.py` | warmup | 263 | needs rewrite | rewrite | Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed). | chats, harness-cli, prompt-observability |  |
 | `agent_runtime/launcher_link_prewarm.py` | warmup | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/live_turns.py` | engine | 498 | needs rewrite | rewrite | Module-level _turns registry is a process global holding per-chat turn state (allowlisted, reason owed). | chat-tools, harness-cli, lens, work |  |
 | `agent_runtime/mission_chat_clarify.py` | engine | 145 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents |  |

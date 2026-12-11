@@ -152,8 +152,8 @@ def merge_archived_ledgers(peer_keys, local_keys, *, cap: int) -> list[str]:
       witness to.
 
     ``cap`` is a required argument rather than a constant here: each family owns
-    its own ledger bound (``office_store.ARCHIVED_LEDGER_CAP``,
-    ``board_store.ARCHIVED_LEDGER_CAP``), and a third copy in this module would
+    its own ledger bound (``office.ARCHIVED_LEDGER_CAP``,
+    ``board.ARCHIVED_LEDGER_CAP``), and a third copy in this module would
     be the same duplication this lift exists to remove.
 
     Deduplicated on first occurrence: neither family's local archive arm can

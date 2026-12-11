@@ -62,12 +62,10 @@ def _address_or_error(rid: Any, params: dict) -> tuple[tuple[str, str] | None, d
     return (profile, prefab_id), None
 
 
-def _conflict(rid: Any, profile: str, prefab_id: str, stored: bytes | None) -> dict:
-    from agent_runtime.office import stored_prefab_sha256
-
+def _conflict(rid: Any, profile: str, prefab_id: str, current_sha256: str | None) -> dict:
     return err(rid, ERR_CONFLICT, "the stored prefab is not the one this write was based on", {
         "reason": RpcRefusal.SHA256_MISMATCH, "profile": profile, "prefab_id": prefab_id,
-        "current_sha256": stored_prefab_sha256(stored) if stored is not None else None,
+        "current_sha256": current_sha256,
     })
 
 
@@ -124,7 +122,14 @@ def _runtime_prefab_set(rid: Any, params: dict, context=None) -> dict:
     ``label_taken`` (``held_by``); ``4090`` ``sha256_mismatch``.
     """
 
-    from agent_runtime.office import REFUSAL_LABEL_TAKEN, PrefabDocumentError, PrefabStore, prefab_document_row, prefab_expectation_matches, validate_prefab_document
+    from agent_runtime.office import (
+        REFUSAL_LABEL_TAKEN,
+        PrefabDocumentError,
+        PrefabLabelTaken,
+        PrefabShaMismatch,
+        PrefabStore,
+        prefab_document_row,
+    )
 
     address, refusal = _address_or_error(rid, params)
     if refusal is not None:
@@ -139,27 +144,20 @@ def _runtime_prefab_set(rid: Any, params: dict, context=None) -> dict:
         correlation_id = _correlation_id_param(params)
     except ParamRefused as bad:
         return bad.frame(rid, profile=profile, prefab_id=prefab_id)
-
     raw = document.encode("utf-8")
     try:
-        validate_prefab_document(raw)
+        outcome = PrefabStore(profile).save(prefab_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided)
     except PrefabDocumentError as refused:
         return err(rid, ERR_INVALID_PARAMS, str(refused),
                    {"reason": refused.code, "profile": profile, "prefab_id": prefab_id})
-    store = PrefabStore(profile)
-    holder = store.label_holder(prefab_id, raw)
-    if holder is not None:
-        return err(rid, ERR_INVALID_PARAMS, f"another prefab on this shelf already holds this label: {holder}",
-                   {"reason": REFUSAL_LABEL_TAKEN, "profile": profile, "prefab_id": prefab_id, "held_by": holder})
-    stored = store.read(prefab_id)
-    if not prefab_expectation_matches(stored, expect_sha256, provided=expect_provided):
-        return _conflict(rid, profile, prefab_id, stored)
-    try:
-        outcome = store.write(prefab_id, raw)
+    except PrefabLabelTaken as taken:
+        return err(rid, ERR_INVALID_PARAMS, str(taken),
+                   {"reason": REFUSAL_LABEL_TAKEN, "profile": profile, "prefab_id": prefab_id, "held_by": taken.held_by})
+    except PrefabShaMismatch as mismatch:
+        return _conflict(rid, profile, prefab_id, mismatch.current_sha256)
     except OSError as failed:
         return err(rid, ERR_HANDLER_FAILED, str(failed),
                    {"reason": "runtime_unavailable", "profile": profile, "prefab_id": prefab_id})
-
     row = prefab_document_row(profile, prefab_id, raw)
     row["changed"] = bool(outcome["changed"])
     log_office_write(op="runtime.prefab.set", correlation_id=correlation_id, profile=profile,
@@ -177,7 +175,7 @@ def _runtime_prefab_clear(rid: Any, params: dict, context=None) -> dict:
     was stored, an accepted no-op so a retry converges.
     """
 
-    from agent_runtime.office import PrefabStore, prefab_expectation_matches
+    from agent_runtime.office import PrefabShaMismatch, PrefabStore
 
     address, refusal = _address_or_error(rid, params)
     if refusal is not None:
@@ -188,12 +186,10 @@ def _runtime_prefab_clear(rid: Any, params: dict, context=None) -> dict:
         correlation_id = _correlation_id_param(params)
     except ParamRefused as bad:
         return bad.frame(rid, profile=profile, prefab_id=prefab_id)
-    store = PrefabStore(profile)
-    stored = store.read(prefab_id)
-    if not prefab_expectation_matches(stored, expect_sha256, provided=expect_provided):
-        return _conflict(rid, profile, prefab_id, stored)
     try:
-        outcome = store.clear(prefab_id)
+        outcome = PrefabStore(profile).remove(prefab_id, expect_sha256=expect_sha256, expect_provided=expect_provided)
+    except PrefabShaMismatch as mismatch:
+        return _conflict(rid, profile, prefab_id, mismatch.current_sha256)
     except OSError as failed:
         return err(rid, ERR_HANDLER_FAILED, str(failed),
                    {"reason": "runtime_unavailable", "profile": profile, "prefab_id": prefab_id})
