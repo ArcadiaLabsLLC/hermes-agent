@@ -20,7 +20,7 @@ milliseconds. Neither replaces the other, and the e2e file says so too.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices.hello_address import hello_fields
 
 import json
 import os
@@ -548,7 +548,7 @@ def test_a_boot_prunes_revoked_device_rows_past_their_retention(tmp_path):
     import time as _time
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         list_devices,
         mint_pairing_code,
         redeem_pairing_code,

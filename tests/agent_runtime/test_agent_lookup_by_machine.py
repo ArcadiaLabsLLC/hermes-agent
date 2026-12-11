@@ -54,7 +54,7 @@ def _row(handle: str = HANDLE, **overrides) -> dict:
 
 
 def _pair(tmp_path, monkeypatch, *, machine_id=FAR_MACHINE, install_id="inst_mac", name="mac"):
-    from agent_runtime.gateway_peers import record_peer
+    from agent_runtime.devices.gateway_peers import record_peer
 
     record_peer(
         tmp_path,
@@ -65,7 +65,7 @@ def _pair(tmp_path, monkeypatch, *, machine_id=FAR_MACHINE, install_id="inst_mac
         cert_fingerprint="ab" * 32,
         machine_id=machine_id,
     )
-    monkeypatch.setattr("agent_runtime.gateway_targets.peer_store_root", lambda: tmp_path)
+    monkeypatch.setattr("agent_runtime.devices.gateway_targets.peer_store_root", lambda: tmp_path)
 
 
 def _dials(monkeypatch, rows):
@@ -181,7 +181,7 @@ def test_a_far_row_naming_another_machine_or_namespace_is_dropped(tmp_path, monk
     ],
 )
 def test_a_cut_edges_agents_are_gone(tmp_path, monkeypatch, cut, reason):
-    from agent_runtime.gateway_peers import apply_peer_announce, revoke_peer
+    from agent_runtime.devices.gateway_peers import apply_peer_announce, revoke_peer
 
     _pair(tmp_path, monkeypatch)
     calls = _dials(monkeypatch, [_row()])

@@ -15,7 +15,7 @@ from __future__ import annotations
 from agent_runtime.call_authorization import (
     CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, TIER_CONSOLE, authorize_call,
 )
-from agent_runtime.gateway_identity import read_install_identity
+from agent_runtime.devices import read_install_identity
 from agent_runtime.install_roots import store_root
 
 from . import store

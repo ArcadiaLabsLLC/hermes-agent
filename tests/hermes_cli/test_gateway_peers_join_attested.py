@@ -16,7 +16,7 @@ ordering rather than trusting a comment.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 
 import argparse
 import json
@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone, UTC
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
 @pytest.fixture(autouse=True)
@@ -123,7 +123,7 @@ def test_join_with_expect_fingerprint_refuses_a_mismatch_before_any_dial(
     assert "tls_fingerprint_mismatch" in text
     # …and nothing was written. A row recorded on a payload we just refused
     # would be a credential pinned to a machine we declined to talk to.
-    from agent_runtime.gateway_peers import list_peers
+    from agent_runtime.devices.gateway_peers import list_peers
 
     assert list_peers(paths.store_root()) == []
 

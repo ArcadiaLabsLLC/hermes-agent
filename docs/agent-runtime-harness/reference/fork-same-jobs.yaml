@@ -114,15 +114,15 @@ groups:
     job: Keep a set of subscribers and push a change to each, dropping dead ones.
     keeps: agent_runtime/serve_workspace_subscriptions.py (WorkspaceSubscriptions)
     goes:
-      - 'agent_runtime/serve_gateway_peers_rpc.py: PeerDirectorySubscriptions'
+      - 'agent_runtime/devices/serve_gateway_peers_rpc.py: PeerDirectorySubscriptions'
     rec: The peer directory becomes a WorkspaceSubscriptions with one fixed key, as the Lens push already does.
   - id: dial-retry
     side: fork
     sort: overlap
     job: Keep redialing a peer in the background with doubling backoff until stopped.
-    keeps: agent_runtime/pair_call/dialer.py (CallDialer, which takes dial_once)
+    keeps: agent_runtime/devices/pair_call/dialer.py (CallDialer, which takes dial_once)
     goes:
-      - 'agent_runtime/reverse_lane/dialer.py: ReverseDialer''s loop, start, stop, join and status'
+      - 'agent_runtime/devices/reverse_lane/dialer.py: ReverseDialer''s loop, start, stop, join and status'
     rec: The reverse lane passes its one round to CallDialer.
   - id: raw-git
     side: fork
@@ -233,11 +233,11 @@ groups:
     side: fork
     sort: legacy
     job: Keep old import paths answering after a move.
-    keeps: agent_runtime/sync_merge.py, agent_runtime/work_store/reasons.py, agent_runtime/media_cache.py
+    keeps: agent_runtime/sync_merge.py, agent_runtime/work_store/reasons.py, agent_runtime/devices/media_cache.py
     goes:
       - 'agent_runtime/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases'
       - 'agent_runtime/work/model.py: the Reason and WorkRefused re-export'
-      - 'agent_runtime/media_handles.py: the __getattr__ forwarder'
+      - 'agent_runtime/devices/media_handles.py: the __getattr__ forwarder'
     rec: Repoint the callers and tests and delete the aliases (no re-export shims).
   - id: health-wording
     side: fork

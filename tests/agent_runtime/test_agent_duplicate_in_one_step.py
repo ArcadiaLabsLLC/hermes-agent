@@ -20,7 +20,7 @@ from agent_runtime.bundled_agents import catalog
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.events import EventLog
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
-from agent_runtime.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.store import AgentStore

@@ -14,7 +14,7 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,534; good 2
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/__init__.py` | words | 24 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, lens, store |  |
+| `agent_runtime/__init__.py` | words | 24 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, lens, store |  |
 | `agent_runtime/address.py` | words | 182 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, chats, devices, work, workspaces |  |
 | `agent_runtime/cli_format.py` | words | 66 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, chats, harness-cli, realms, work |  |
 | `agent_runtime/clock.py` | process | 243 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, console, devices, harness-cli, providers, realms, serve, work |  |

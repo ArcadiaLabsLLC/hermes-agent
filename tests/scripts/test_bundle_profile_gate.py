@@ -383,7 +383,7 @@ def test_the_phones_kept_cryptography_import_sites_are_guarded():
     from scripts.bundle_profile_closure import _imports
 
     root = Path(__file__).resolve().parents[2]
-    for rel in ("agent_runtime/gateway_tls.py", "agent/secret_sources/bitwarden.py"):
+    for rel in ("agent_runtime/devices/gateway_tls.py", "agent/secret_sources/bitwarden.py"):
         module = rel[:-3].replace("/", ".")
         sites = [(line, guarded) for dotted, _eager, guarded, line in _imports(root / rel, module, False)
                  if dotted.split(".")[0] == "cryptography"]

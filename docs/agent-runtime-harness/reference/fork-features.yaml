@@ -433,6 +433,7 @@ features:
           - agent_runtime/agent_commit_attribution.py
           - agent_runtime/background_completion.py
           - agent_runtime/voice_call_rules.py
+          - agent_runtime/gateway/
       - id: chat-turn.warmup
         name: Warming a chat before it starts
         does: >-
@@ -501,13 +502,13 @@ features:
         calls:
           - runtime.persona.permission.*
         paths:
-          - agent_runtime/tool_permissions.py
+          - agent_runtime/chat_tools/tool_permissions.py
           - agent_runtime/tool_blocks.py
-          - agent_runtime/approval_surface_policy.py
-          - agent_runtime/coordinator_permissions.py
+          - agent_runtime/chat_tools/approval_surface_policy.py
+          - agent_runtime/chat_tools/coordinator_permissions.py
           - agent_runtime/call_authorization.py
-          - tools/approval_read_only_code.py
-          - tools/self_repo_guard_vars.py
+          - agent_runtime/chat_tools/approval_read_only_code.py
+          - agent_runtime/chat_tools/self_repo_guard_vars.py
       - id: chat-tools.terminal
         name: The agent's terminal
         does: The terminal safety envelope, its timeouts, and guards against risky commands.
@@ -888,15 +889,15 @@ features:
         calls:
           - runtime.gateway.*
         paths:
-          - agent_runtime/serve_gateway_auth/
-          - agent_runtime/serve_gateway_credentials.py
-          - agent_runtime/gateway_pairing_codes.py
-          - agent_runtime/gateway_identity.py
-          - agent_runtime/gateway_tls.py
-          - agent_runtime/gateway_access.py
-          - agent_runtime/gateway_listen_setting.py
-          - agent_runtime/gateway_endpoints/
-          - agent_runtime/hello_address.py
+          - agent_runtime/devices/serve_gateway_auth/
+          - agent_runtime/devices/serve_gateway_credentials.py
+          - agent_runtime/devices/gateway_pairing_codes.py
+          - agent_runtime/devices/gateway_identity.py
+          - agent_runtime/devices/gateway_tls.py
+          - agent_runtime/devices/gateway_access.py
+          - agent_runtime/devices/gateway_listen_setting.py
+          - agent_runtime/devices/gateway_endpoints/
+          - agent_runtime/devices/hello_address.py
       - id: devices.peers
         name: Paired installs
         does: What a paired install may see here, telling it what changed, and calls between them.
@@ -906,23 +907,22 @@ features:
           - runtime.gateway.call.*
           - runtime.gateway.reverse.*
         paths:
-          - agent_runtime/gateway_peers/
-          - agent_runtime/serve_gateway_peers_rpc.py
-          - agent_runtime/peer_directory.py
-          - agent_runtime/peer_chat_cancel.py
-          - agent_runtime/gateway_announce.py
-          - agent_runtime/gateway_targets.py
-          - agent_runtime/gateway_capabilities.py
-          - agent_runtime/pair_call/
-          - agent_runtime/reverse_lane/
-          - agent_runtime/gateway/
+          - agent_runtime/devices/gateway_peers/
+          - agent_runtime/devices/serve_gateway_peers_rpc.py
+          - agent_runtime/devices/peer_directory.py
+          - agent_runtime/devices/peer_chat_cancel.py
+          - agent_runtime/devices/gateway_announce.py
+          - agent_runtime/devices/gateway_targets.py
+          - agent_runtime/devices/gateway_capabilities.py
+          - agent_runtime/devices/pair_call/
+          - agent_runtime/devices/reverse_lane/
       - id: devices.media
         name: Media across devices
         does: Chat media as handles, fetched and cached from a paired install.
         calls:
           - runtime.media.*
         paths:
-          - agent_runtime/media_*.py
+          - agent_runtime/devices/media_*.py
 
   - id: phone
     name: Hermes on a phone
@@ -1087,6 +1087,10 @@ features:
         does: The registry of named calls and one handler file per area.
         paths:
           - agent_runtime/serve_rpc/
+          - agent_runtime/gateway/contract_catalog.py
+          - agent_runtime/gateway/contract_catalog_data.py
+          - agent_runtime/gateway/contract_seam.py
+          - agent_runtime/gateway/rendered_contracts.py
       - id: serve.socket
         name: The socket and its stream
         does: One durable socket per runtime root, its stream hub and resume, and its pushes.
@@ -1156,7 +1160,6 @@ features:
     truth: machine
     paths:
       - hermes_cli/fork_install/
-      - hermes_cli/_bytecode_sweep.py
       - hermes_cli/_namespace_bootstrap.py
       - hermes_cli/config_switches.py
       - hermes_cli/main_plugin_cli.py

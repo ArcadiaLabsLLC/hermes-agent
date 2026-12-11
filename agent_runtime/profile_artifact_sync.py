@@ -185,7 +185,7 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
     """Admit shared profile content, including immutable agent portrait bytes."""
     import base64
 
-    from .media_handles import handle_for_bytes
+    from agent_runtime.devices import handle_for_bytes
     from .profile_avatar import ProfileAvatarRefused, _portrait_png
     from .sync_admission import content_refusal
 

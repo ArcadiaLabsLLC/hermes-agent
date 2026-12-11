@@ -20,7 +20,7 @@ Killing mutations, each seen red:
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields, install_address
+from agent_runtime.devices.hello_address import hello_fields, install_address
 
 import argparse
 import json
@@ -38,7 +38,7 @@ from agent_runtime.call_authorization import (
     RpcCaller,
     authorize_call,
 )
-from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 PEER = "inst_aaaaaaaaaaaa"
 METHODS = (
@@ -90,7 +90,7 @@ def _without_volatile(envelope: dict) -> dict:
 
 
 def test_gateway_id_answers_the_verbs_own_envelope(root, capsys):
-    from agent_runtime.gateway_identity import ensure_install_identity
+    from agent_runtime.devices.gateway_identity import ensure_install_identity
 
     ensure_install_identity(root)
     reply = _rpc("runtime.gateway.id")
@@ -129,15 +129,15 @@ def test_introduce_with_nobody_to_scope_to_is_the_verbs_refusal(root):
 
 
 def _paired(root):
-    from agent_runtime.gateway_peers import record_peer
+    from agent_runtime.devices.gateway_peers import record_peer
 
     record_peer(root, peer_install_id=PEER, secret="f" * 64, display_name="mac",
                 endpoints=[{"host": "10.0.0.9", "port": 9000}], cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"])
 
 
 def test_revoke_revokes_this_installs_edge_through_the_verb(root, monkeypatch):
-    from agent_runtime import gateway_announce
-    from agent_runtime.gateway_peers import lookup_peer
+    from agent_runtime.devices import gateway_announce
+    from agent_runtime.devices.gateway_peers import lookup_peer
 
     told = []
     monkeypatch.setattr(gateway_announce, "announce_to_peers",
@@ -152,7 +152,7 @@ def test_revoke_revokes_this_installs_edge_through_the_verb(root, monkeypatch):
 
 
 def test_revoking_an_install_nobody_paired_is_not_found(root, monkeypatch):
-    from agent_runtime import gateway_announce
+    from agent_runtime.devices import gateway_announce
 
     monkeypatch.setattr(gateway_announce, "announce_to_peers", lambda store, payload, only=None: [])
     reply = _rpc("runtime.gateway.peers.revoke", peer_install_id="inst_zzzzzzzzzzzz")
@@ -161,7 +161,7 @@ def test_revoking_an_install_nobody_paired_is_not_found(root, monkeypatch):
 
 
 def test_devices_list_answers_the_verbs_own_envelope(root, capsys):
-    from agent_runtime.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+    from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 
     redeem_pairing_code(root, mint_pairing_code(root, name="phone").code, device_name="phone", **hello_fields())
     result = _rpc("runtime.gateway.devices.list")["result"]

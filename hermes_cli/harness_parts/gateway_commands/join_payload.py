@@ -7,9 +7,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.gateway_endpoints.addresses import (
+from agent_runtime.devices import (
     MAX_CANDIDATE_ENDPOINTS,
-    _WILDCARD_HOSTS,
+    WILDCARD_HOSTS,
 )
 from hermes_cli.harness_support import emit_harness_error
 
@@ -146,7 +146,7 @@ def _clean_candidates(raw: Any) -> list[dict]:
             port = int(item.get("port") or 0)
         except (TypeError, ValueError):
             continue
-        if not host or host.lower() in _WILDCARD_HOSTS or not port:
+        if not host or host.lower() in WILDCARD_HOSTS or not port:
             continue
         row = {"host": host, "port": port}
         if row not in rows:

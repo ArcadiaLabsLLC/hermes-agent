@@ -1,7 +1,6 @@
 ---
 type: cross-brain
 target: Launcher_Brain
-relative_path: "../../../../Unreal Engine/Engine/Launcher/EterniaLauncher/Launcher_Brain/"
 tags: [cross-brain, sibling, launcher]
 ---
 
@@ -15,16 +14,16 @@ Sibling launcher/frontend child brain. Source-of-truth for the Mission Control S
 - Obsidian: `obsidian://open?vault=Launcher_Brain`
 
 ```text
-../../../../Unreal Engine/Engine/Launcher/EterniaLauncher/Launcher_Brain
+EterniaLauncher/Launcher_Brain/
 ```
 
-(from this vault's root: `../../../Unreal Engine/Engine/Launcher/EterniaLauncher/Launcher_Brain`; the launcher repo itself is `X:/Unreal Engine/Engine/Launcher/EterniaLauncher` — NOT a sibling of hermes-agent.)
+(The Eternia repo, `EterniaLauncher`, is its own clone, not inside this repo.)
 
 ## When to read it
 
 - Before any Mission Control work: `10 — Programs/Mission Control.md`, then `docs/mission_control/00-index.md` and `10-multi-device-architecture.md`.
 - To file or claim work on the SURFACE: `20 — Active Initiatives/mission-control-queue.md`. Runtime work whose fix is in this repository is [[runtime-queue]] here.
-- For the refactor method: `docs/archive/mission_control/refactor-program-2026-09/mission-control-refactor-program.md`, `EterniaLauncher/docs/mission_control/EXEC_CARD.md`, `docs/tooling/SUBAGENT_DEPLOYMENT_PLAYBOOK_2026-09-21.md`, `docs/tooling/AGENT_WALL_TIME_2026-09-18.md`.
+- For the refactor method: `docs/archive/mission_control/refactor-program-2026-09/mission-control-refactor-program.md`, `EterniaLauncher/docs/mission_control/EXEC_CARD.md`, `EterniaLauncher/docs/agent_context/ORCHESTRATION.md`, `docs/tooling/AGENT_WALL_TIME_2026-09-18.md`.
 - For the launcher's heavy-command discipline (slot wrapper, bundled tier): its `CLAUDE.md` § Commands.
 
 ## When to write to it (vs. here)
@@ -35,7 +34,3 @@ Sibling launcher/frontend child brain. Source-of-truth for the Mission Control S
 | runtime program cursors, hermes-side handoffs, Mission Control rows whose fix is in hermes ([[runtime-queue]]) | Mission Control rows whose fix is in the launcher |
 | ADRs about how the hermes repo is worked | ADRs about the surface, the vault network, work tracking (ADR 0025 is theirs; we adopt it) |
 | open questions FOR the launcher ([[Open Questions for Launcher]]) | the launcher's open questions for backend/parent |
-
-## Owed
-
-The launcher's `40 — Cross-Brain/` has no pointer back to this vault yet (row in [[fork-hygiene-queue]]).

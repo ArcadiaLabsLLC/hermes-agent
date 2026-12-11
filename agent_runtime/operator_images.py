@@ -22,7 +22,7 @@ Row ``RT-OPERATOR-CHAT-SEND-PERSONA`` (hermes ``runtime-queue.md``; the launcher
    ``build_native_content_parts`` turns the composed user text plus the paths into OpenAI-style
    content parts. The live mirror and saved transcript projection both display one
    ``MEDIA:<path>`` line per image (:func:`media_lines`). The mirror also puts the file in
-   ``runtime.media.get``'s derived scope (``agent_runtime/media_handles.py``).
+   ``runtime.media.get``'s derived scope (``agent_runtime/devices/media_handles.py``).
 """
 
 from __future__ import annotations

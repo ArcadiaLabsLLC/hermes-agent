@@ -89,12 +89,12 @@ _REAL_CHILD_SPAWN = pytest.mark.live_system_guard_bypass
 _PING_SOURCE = """
 import json, sys
 from agent_runtime import paths
-from agent_runtime.gateway_peers import dial_peer
+from agent_runtime.devices.gateway_peers import dial_peer
 
 target = sys.argv[1] if len(sys.argv) > 1 else None
 root = paths.store_root()
 target = target or [p.peer_install_id for p in __import__(
-    "agent_runtime.gateway_peers", fromlist=["list_peers"]).list_peers(root)][0]
+    "agent_runtime.devices.gateway_peers", fromlist=["list_peers"]).list_peers(root)][0]
 connection, hello = dial_peer(root, target, timeout_seconds=30.0)
 try:
     connection.send({"jsonrpc": "2.0", "id": "ping-1", "method": "peer.ping",
@@ -507,7 +507,7 @@ PersonaInstanceStore().add_instance(persona_id="dev", placement_id="dev_agent_1"
 _PEER_CALL_SOURCE = """
 import json, sys
 from agent_runtime import paths
-from agent_runtime.gateway_peers import list_peers
+from agent_runtime.devices.gateway_peers import list_peers
 from tools.agent_chat_remote import call_peer_method
 
 root = paths.store_root()
@@ -530,7 +530,7 @@ print(agent_chat_installs())
 _CACHE_SOURCE = """
 import json
 from agent_runtime import paths
-from agent_runtime.gateway_peers import read_peer_cache
+from agent_runtime.devices.gateway_peers import read_peer_cache
 print(json.dumps({k: v.payload() for k, v in read_peer_cache(paths.store_root()).items()}))
 """
 
@@ -862,7 +862,7 @@ import json
 from agent_runtime import paths
 from agent_runtime.address import Kind, here
 from agent_runtime.agent_request_route import route
-from agent_runtime.gateway_peers import list_peers
+from agent_runtime.devices.gateway_peers import list_peers
 machine = [p.machine_id for p in list_peers(paths.store_root())][0]
 outcome = route(f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev")
 print(json.dumps({"reason": getattr(outcome, "reason", None)}))

@@ -18,7 +18,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.bundled_agents import catalog, sync_shipped_agents
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
-from agent_runtime.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
 from agent_runtime.models import AgentPersona
 from agent_runtime.store import AgentStore

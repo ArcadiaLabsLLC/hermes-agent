@@ -389,7 +389,7 @@ def _office_remove_coordinator_refusal(store, workspace: str, args) -> dict | No
     ``RT-FU-AN-AGENTS-TERMINAL-OFFICE-REMOVE-SKIPS-THE-COORDINATOR-REVIEW``, review w1118a.63).
     """
 
-    from agent_runtime.coordinator_permissions import OFFICE_ACTOR_REMOVE_ACTION
+    from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
     from hermes_cli.harness_parts.persona.chat_coordinator import _coordinator_removal_refusal
 
     def _removals():

@@ -24,7 +24,7 @@ from .mission_chat_workdir import MissionChatWorkdir, chat_folder_path_for, miss
 from .mission_chat_workdir_words import TURN_WORKDIR_KEY
 from .profile_context import resolve_persona_profile
 from .provider_health import assert_provider_health_for_persona
-from agent_runtime.chat_tools import TerminalEnvelopeScope, scope_for_persona as terminal_envelope_scope_for_persona
+from agent_runtime.chat_tools import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
 from .profile_runner import (
     AgentRunRequest,
     AgentRunResult,
@@ -33,7 +33,7 @@ from .profile_runner import (
 from .progress import ChatProgressSink
 from .surface_prompt_note import with_surface_prompt_note
 from .turn_interruption_note import with_interruption_note
-from .tool_permissions import ChatToolPermissionStore
+from agent_runtime.chat_tools import ChatToolPermissionStore
 
 __layer__ = "lanes"
 

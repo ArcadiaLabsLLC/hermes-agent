@@ -94,7 +94,7 @@ def _stamp_reply_media(data: dict, reply_text, args) -> dict:
 
         if not requested_by.startswith(PEER_REQUESTED_BY_PREFIX):
             return data
-        from agent_runtime.media_handles import mint_reply_media
+        from agent_runtime.devices import mint_reply_media
 
         minted = mint_reply_media(reply_text)
         if minted:

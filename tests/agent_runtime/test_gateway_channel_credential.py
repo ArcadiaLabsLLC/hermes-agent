@@ -10,7 +10,7 @@ decision is made; a test that called a handler directly would prove nothing abou
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices.hello_address import hello_fields
 
 import json
 from pathlib import Path
@@ -27,7 +27,7 @@ from agent_runtime.call_authorization import (
     RpcCaller,
     caller_for_connection,
 )
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
     StoreRefusal,

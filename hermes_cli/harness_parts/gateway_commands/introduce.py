@@ -7,8 +7,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.hello_address import install_address
-from agent_runtime.gateway_endpoints import SOURCE_CONFIG, SOURCE_LIVE, SOURCE_UNKNOWN, listener_endpoint
+from agent_runtime.devices import install_address
+from agent_runtime.devices import SOURCE_CONFIG, SOURCE_LIVE, SOURCE_UNKNOWN, listener_endpoint
 from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import (
     _object_envelope,
@@ -44,8 +44,8 @@ def cmd_gateway_peers_pair(args) -> int:
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.gateway_peers import mint_peer_code
-    from agent_runtime.serve_gateway_auth import StoreRefusal, pairing_store_path
+    from agent_runtime.devices import mint_peer_code
+    from agent_runtime.devices import StoreRefusal, pairing_store_path
 
     root = paths.store_root()
     resolved, code_or_error = _install_and_certificate(args)
@@ -210,7 +210,7 @@ class Introduce:
         return self.row()
 
     def flags(self) -> None:
-        from agent_runtime.hello_address import clean_machine_id
+        from agent_runtime.devices import clean_machine_id
 
         if self.for_machine_id and clean_machine_id(self.for_machine_id) is None:
             raise PhaseStop(
@@ -294,7 +294,7 @@ class Introduce:
     def mint_halves(self) -> None:
         """Two mints, not one atomic pair — see the verb's docstring."""
 
-        from agent_runtime.serve_gateway_auth import pairing_store_path
+        from agent_runtime.devices import pairing_store_path
 
         for wanted, mint in (
             (self.for_install_id, self._mint_peer_half),
@@ -320,8 +320,8 @@ class Introduce:
         self.first_refusal = self.first_refusal or refusal
 
     def _mint_peer_half(self) -> None:
-        from agent_runtime.gateway_peers import mint_peer_code
-        from agent_runtime.serve_gateway_auth import (
+        from agent_runtime.devices import mint_peer_code
+        from agent_runtime.devices import (
             CREDENTIAL_TTL_SECONDS_INTRODUCED,
             StoreRefusal,
         )
@@ -344,7 +344,7 @@ class Introduce:
         }
 
     def _mint_device_half(self) -> None:
-        from agent_runtime.serve_gateway_auth import (
+        from agent_runtime.devices import (
             CREDENTIAL_TTL_SECONDS_INTRODUCED,
             StoreRefusal,
             mint_pairing_code,
@@ -403,8 +403,8 @@ class Introduce:
         )
 
     def row(self) -> dict[str, Any]:
-        from agent_runtime.gateway_capabilities import GATEWAY_CAPABILITIES
-        from agent_runtime.serve_gateway_auth import CREDENTIAL_TTL_SECONDS_INTRODUCED
+        from agent_runtime.devices import GATEWAY_CAPABILITIES
+        from agent_runtime.devices import CREDENTIAL_TTL_SECONDS_INTRODUCED
 
         row = {
             "install_id": self.install.install_id,

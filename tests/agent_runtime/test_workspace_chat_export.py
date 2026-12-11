@@ -112,7 +112,7 @@ def test_an_attachment_leaves_as_its_handle_never_its_path(tmp_path):
     """
     from hermes_state import SessionDB
 
-    from agent_runtime.media_handles import handle_for_bytes
+    from agent_runtime.devices.media_handles import handle_for_bytes
 
     image = tmp_path / "shots" / "screen.png"
     image.parent.mkdir()

@@ -6,7 +6,7 @@ carry for the same reason: a handler nothing routes to is a verb no operator can
 run, and registration is exactly the half a handler test cannot see.
 
 The store's own rules — the shared cap, the shared lockout, the kind split, the
-proof — are tested at ``tests/agent_runtime/test_gateway_peers_store.py``, and
+proof — are tested at ``tests/agent_runtime/devices/test_gateway_peers_store.py``, and
 the ceremony against a real listener is
 ``tests/agent_runtime/test_gateway_peer_two_roots_e2e.py``. What is tested HERE
 is the part neither can see: that argparse routes to these handlers, that R3's
@@ -22,7 +22,7 @@ happen. That proof belongs to the two-roots acceptance and is left there.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 
 import argparse
 import json
@@ -30,7 +30,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
 @pytest.fixture(autouse=True)
@@ -140,7 +140,7 @@ def test_a_wildcard_bind_in_the_live_sidecar_still_yields_a_dialable_payload(
         },
     )
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses",
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
         lambda: ["192.168.1.203", "10.97.7.100"],
     )
 
@@ -166,15 +166,15 @@ def test_peers_pair_refuses_when_a_wildcard_bind_enumerates_no_address(
     nothing minted — a code burned on a refusal is one of the three the operator
     is allowed."""
 
-    from agent_runtime.gateway_peers import list_peers
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.gateway_peers import list_peers
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
     from hermes_cli.harness_parts.gateway_commands import NO_DIAL_HOST_SENTENCE
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(_home, "gateway_listen_config", lambda: ("::", 8765))
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.machine_addresses", list)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", list)
 
     code = _dispatch(["harness", "gateway", "peers", "pair", "--json"])
     out = capsys.readouterr()
@@ -202,7 +202,7 @@ def test_the_payload_names_peer_code_so_the_two_ceremonies_cannot_be_confused(ca
 
 
 def test_pair_writes_no_peer_row_because_a_code_is_only_an_invitation(capsys):
-    from agent_runtime.gateway_peers import list_peers, peer_store_path
+    from agent_runtime.devices.gateway_peers import list_peers, peer_store_path
 
     _run(capsys, "pair")
 
@@ -237,7 +237,7 @@ def test_pair_mints_the_identity_and_certificate_the_payload_has_to_name(capsys)
     where the trust decision goes."""
 
     from agent_runtime.install_roots import install_record_path
-    from agent_runtime.gateway_tls import certificate_path
+    from agent_runtime.devices.gateway_tls import certificate_path
 
     assert not certificate_path(paths.store_root()).exists()
     assert not install_record_path(paths.store_root()).exists()
@@ -442,7 +442,7 @@ def test_the_join_dials_the_payloads_candidates_in_order_until_one_answers(
     row — a stored address the loop already walked past would make every later
     dial start with a failure this run had proved."""
 
-    from agent_runtime.gateway_peers import list_peers
+    from agent_runtime.devices.gateway_peers import list_peers
 
     fake_dials.outcomes = {("192.0.2.1", 8765): TimeoutError("no route"),
                            ("10.0.0.9", 8765): None}
@@ -478,7 +478,7 @@ def test_a_certificate_mismatch_stops_the_loop_instead_of_trying_the_next_addres
     refusal — so the loop stops on the first one, with R-IP17's reason word
     leading the sentence exactly as the pre-dial check spells it."""
 
-    from agent_runtime.gateway_peers import list_peers
+    from agent_runtime.devices.gateway_peers import list_peers
     from agent_runtime.serve_socket import ServeCertificatePinMismatch
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
@@ -679,7 +679,7 @@ def test_a_parse_refusal_names_its_reason_and_a_caller_with_none_omits_the_key(
 
 
 def test_a_failed_join_writes_no_row(capsys):
-    from agent_runtime.gateway_peers import list_peers
+    from agent_runtime.devices.gateway_peers import list_peers
 
     _join(
         capsys,
@@ -740,7 +740,7 @@ def test_a_store_this_machine_cannot_write_is_not_the_networks_fault(
     that span — so a raise really can reach this verb, and it must land on the
     same word as the refusal below."""
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     fake_dials.outcomes = {("10.0.0.9", 8765): None}
@@ -772,8 +772,8 @@ def test_the_write_refusal_names_the_file_and_the_os_error(
     verb knows which store it was writing, so it is the one place that can put
     the absolute path in front of them."""
 
-    from agent_runtime import gateway_peers
-    from agent_runtime.gateway_peers import peer_store_path
+    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.gateway_peers import peer_store_path
 
     fake_dials.outcomes = {("10.0.0.9", 8765): None}
     monkeypatch.setattr(
@@ -800,8 +800,8 @@ def test_the_stores_own_refusal_door_gives_the_identical_answer(
     than raising; an operator must not get "unreachable" from one line of the
     store and "could not save" from another."""
 
-    from agent_runtime import gateway_peers
-    from agent_runtime.serve_gateway_auth import StoreRefusal
+    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.serve_gateway_auth import StoreRefusal
 
     fake_dials.outcomes = {("10.0.0.9", 8765): None}
     monkeypatch.setattr(
@@ -854,8 +854,8 @@ def test_every_peer_write_verb_reports_an_unwritable_store_the_same_way(
     so both had the same defect waiting and both take the same classification.
     """
 
-    from agent_runtime import gateway_peers
-    from agent_runtime.serve_gateway_auth import StoreRefusal, pairing_store_path
+    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.serve_gateway_auth import StoreRefusal, pairing_store_path
 
     monkeypatch.setattr(
         gateway_peers,
@@ -896,7 +896,7 @@ def test_every_peer_write_verb_reports_an_unwritable_store_the_same_way(
 def _seeded_unreachable(peer_install_id: str = "inst_far") -> None:
     """The operator's live cache: a peer written off by an earlier dial."""
 
-    from agent_runtime.gateway_peers import note_dial_result
+    from agent_runtime.devices.gateway_peers import note_dial_result
 
     note_dial_result(
         paths.store_root(), peer_install_id, ok=False, error="18:03 said no"
@@ -904,7 +904,7 @@ def _seeded_unreachable(peer_install_id: str = "inst_far") -> None:
 
 
 def _cached(peer_install_id: str = "inst_far"):
-    from agent_runtime.gateway_peers import read_peer_cache
+    from agent_runtime.devices.gateway_peers import read_peer_cache
 
     return read_peer_cache(paths.store_root()).get(peer_install_id)
 
@@ -915,7 +915,7 @@ def test_a_completed_join_marks_the_peer_reachable(capsys, fake_dials):
     cache afterwards and seeing ``unreachable`` is being told the opposite of
     what the process it is reading just measured."""
 
-    from agent_runtime.gateway_peers import REACHABILITY_REACHABLE
+    from agent_runtime.devices.gateway_peers import REACHABILITY_REACHABLE
 
     _seeded_unreachable()
     assert _cached().reachability != REACHABILITY_REACHABLE
@@ -935,7 +935,7 @@ def test_a_completed_join_marks_the_peer_reachable(capsys, fake_dials):
 def _reachability_events(monkeypatch) -> list:
     """Every ``gateway.peer.reachability`` payload this test's writes emit."""
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
 
     seen: list = []
     for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):
@@ -954,7 +954,7 @@ def test_a_join_that_reached_nothing_marks_the_peer_unreachable(
     refusal named, so the event and the operator's sentence cannot disagree
     about what was tried."""
 
-    from agent_runtime.gateway_peers import REACHABILITY_UNREACHABLE
+    from agent_runtime.devices.gateway_peers import REACHABILITY_UNREACHABLE
 
     seen = _reachability_events(monkeypatch)
     fake_dials.outcomes = {("10.0.0.9", 8765): TimeoutError("no route")}
@@ -1000,7 +1000,7 @@ def test_the_reachability_word_lands_in_the_cache_and_not_the_trust_store(
     carry it — the split is a boundary only while the two writer sets are
     disjoint."""
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         REACHABILITY_REACHABLE,
         peer_cache_path,
         peer_store_path,
@@ -1060,7 +1060,7 @@ def _this_machine_is_on(monkeypatch, *addresses: str) -> None:
 
 
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses", lambda: list(addresses)
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: list(addresses)
     )
 
 
@@ -1162,7 +1162,7 @@ def test_one_candidate_that_answers_leaves_the_policy_word_unsaid(
     a successful join — and telling that operator to grant a permission would
     be advice for a problem they do not have."""
 
-    from agent_runtime.gateway_peers import REACHABILITY_REACHABLE, list_peers
+    from agent_runtime.devices.gateway_peers import REACHABILITY_REACHABLE, list_peers
 
     _this_machine_is_on(monkeypatch, "192.168.1.39")
     fake_dials.outcomes = {
@@ -1199,7 +1199,7 @@ def test_the_reachability_event_leads_with_the_policy_word_so_a_reader_can_see_i
     sentence, and a word buried behind an address list is a word a prefix match
     cannot find."""
 
-    from agent_runtime.gateway_peers import REACHABILITY_UNREACHABLE
+    from agent_runtime.devices.gateway_peers import REACHABILITY_UNREACHABLE
 
     _this_machine_is_on(monkeypatch, "192.168.1.39")
     seen = _reachability_events(monkeypatch)
@@ -1219,7 +1219,7 @@ def test_the_reachability_event_leads_with_the_policy_word_so_a_reader_can_see_i
 
 
 def test_the_classifier_calls_an_on_link_ehostunreach_a_policy():
-    from agent_runtime.gateway_endpoints import classify_dial_error
+    from agent_runtime.devices.gateway_endpoints import classify_dial_error
 
     assert (
         classify_dial_error(
@@ -1235,7 +1235,7 @@ def test_the_classifier_reads_the_linux_number_too():
     """113 on Linux, 65 on Darwin/BSD, and the exception can arrive from either
     — a fixture, a proxied dial, a log replayed on the other platform."""
 
-    from agent_runtime.gateway_endpoints import classify_dial_error
+    from agent_runtime.devices.gateway_endpoints import classify_dial_error
 
     assert (
         classify_dial_error(
@@ -1252,7 +1252,7 @@ def test_the_classifier_reads_the_windows_winerror_rather_than_the_errno():
     to the CRT's own ``EHOSTUNREACH``, which is a different number from either
     POSIX one. Reading only ``errno`` would miss the Windows case entirely."""
 
-    from agent_runtime.gateway_endpoints import classify_dial_error
+    from agent_runtime.devices.gateway_endpoints import classify_dial_error
 
     exc = OSError(110, "No route to host")
     exc.winerror = 10065
@@ -1264,7 +1264,7 @@ def test_the_classifier_reads_the_windows_winerror_rather_than_the_errno():
 
 
 def test_the_classifier_needs_the_host_to_be_on_one_of_our_own_subnets():
-    from agent_runtime.gateway_endpoints import classify_dial_error
+    from agent_runtime.devices.gateway_endpoints import classify_dial_error
 
     unreachable = OSError(_EHOSTUNREACH_DARWIN, "No route to host")
 
@@ -1285,7 +1285,7 @@ def test_the_classifier_only_ever_looks_at_a_host_unreachable_errno():
     claim like that spent on a listener that is merely down is worse than no
     claim at all."""
 
-    from agent_runtime.gateway_endpoints import classify_dial_error
+    from agent_runtime.devices.gateway_endpoints import classify_dial_error
 
     mine = ["192.168.1.39"]
     for exc in (
@@ -1305,7 +1305,7 @@ def test_a_v6_link_local_host_is_on_link_by_definition_and_a_global_one_is_not()
     is this machine refusing itself; a GLOBAL v6 address carries no prefix
     length here, so it is never called on-link."""
 
-    from agent_runtime.gateway_endpoints import classify_dial_error
+    from agent_runtime.devices.gateway_endpoints import classify_dial_error
 
     unreachable = OSError(_EHOSTUNREACH_DARWIN, "No route to host")
 
@@ -1334,7 +1334,7 @@ def test_the_classifier_asks_this_machine_when_it_is_given_no_address_list(
     refused connection would pay for a routing-table read (two subprocesses on
     macOS, one on Windows, each with a two-second ceiling)."""
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     asked: list[int] = []
 
@@ -1342,7 +1342,7 @@ def test_the_classifier_asks_this_machine_when_it_is_given_no_address_list(
         asked.append(1)
         return ["192.168.1.39"]
 
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.machine_addresses", _addresses)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", _addresses)
 
     assert (
         gateway_endpoints.classify_dial_error(
@@ -1380,7 +1380,7 @@ def test_list_shows_revoked_rows_and_never_a_credential(capsys):
     credential has no field on the record type, so its absence here is
     structural rather than a filter somebody could remove."""
 
-    from agent_runtime.gateway_peers import record_peer, revoke_peer
+    from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
 
     record_peer(
         paths.store_root(),
@@ -1409,7 +1409,7 @@ def test_list_shows_revoked_rows_and_never_a_credential(capsys):
 
 
 def _seed_peer(install_id: str = "inst_far") -> None:
-    from agent_runtime.gateway_peers import record_peer
+    from agent_runtime.devices.gateway_peers import record_peer
 
     record_peer(
         paths.store_root(),
@@ -1437,7 +1437,7 @@ def test_revoke_says_it_is_one_sided_because_the_edge_has_two_credentials(capsys
 
 
 def test_revoke_previews_a_real_row_before_cutting_an_install_off(capsys):
-    from agent_runtime.gateway_peers import lookup_peer
+    from agent_runtime.devices.gateway_peers import lookup_peer
 
     _seed_peer()
 
@@ -1571,7 +1571,7 @@ def test_each_hello_validation_refuses_with_its_own_word_and_writes_no_row(
 ):
     """The three hello validations of ``peers join``, each reached for real."""
 
-    from agent_runtime.gateway_peers import list_peers
+    from agent_runtime.devices.gateway_peers import list_peers
 
     monkeypatch.setattr(
         fake_dials, "peer_join_hello", lambda self, **_kw: dict(_HELLO_ANSWERS[answer])
@@ -1621,7 +1621,7 @@ def test_a_broken_identity_or_certificate_refuses_with_its_state(
 ):
     """``pair``'s certificate arm and both arms of ``_install_and_certificate``."""
 
-    from agent_runtime import gateway_identity, gateway_tls
+    from agent_runtime.devices import gateway_identity, gateway_tls
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     if broken == "identity":

@@ -513,7 +513,7 @@ def chat_lane_bundle(persona: Any, *, session_id: str | None) -> ChatLaneBundle:
     incomplete so it is not stored.
     """
 
-    from .tool_permissions import permission_options_for_chat
+    from agent_runtime.chat_tools.tool_permissions import permission_options_for_chat
 
     permission = permission_options_for_chat(persona, session_id=session_id)
     # Composed once and kept: the key IS this dict's digest, and CP-7 needs the
@@ -548,7 +548,7 @@ def _build_bundle(
     persona: Any, *, session_id: str | None, permission: Any, key: str
 ) -> ChatLaneBundle:
     from .runtime_hud.capability_account import capability_block_for_persona
-    from .tool_permissions import permission_state_for_chat
+    from agent_runtime.chat_tools.tool_permissions import permission_state_for_chat
 
     _note_bundle_build()
     mode = str(getattr(permission, "permission_mode", "") or "")

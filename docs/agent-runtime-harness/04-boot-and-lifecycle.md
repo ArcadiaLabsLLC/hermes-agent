@@ -213,9 +213,9 @@ inside the thing measured (`boot_clock.py:29-31`).
 Two segments have had work aimed at them, and both landed. **`bytecode_sweep_ms`** — two hermes
 processes booting against one checkout is a REAL concurrency, so the sweep is claimed with
 `O_EXCL` and the loser waits rather than overwriting the winner's claim
-(`hermes_cli/main.py:5079-5097`, `:5120`, stale-lock break
-`_break_stale_bytecode_sweep_lock` `:5056`;
-`tests/hermes_cli/test_bytecode_sweep_lock.py`). **`harness_parser_ms`** — the
+(`hermes_cli/fork_install/bytecode_sweep.py::single_winner_sweep`, wrapping upstream's
+`main_web_build._sweep_stale_bytecode_if_checkout_changed` in one fork line;
+`tests/hermes_cli/fork_install/test_bytecode_sweep.py`). **`harness_parser_ms`** — the
 `hermes_cli.harness` import used to drag a full plugin-discovery walk in through
 `tool_visibility` → `model_tools`; it is now function-local (`agent_runtime/tool_visibility.py::_ensure_tool_registry_populated`), guarded
 by `tests/agent_runtime/test_tool_visibility_import_deferral.py`, which drives the real chain

@@ -39,7 +39,7 @@ from agent_runtime.chat_lane_toolsets import (
 )
 from agent_runtime.mcp_lane import HARNESS_LANE, mcp_lane_requirement_failures
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.tool_permissions import PERMISSION_MODE_UNBOUNDED
+from agent_runtime.chat_tools.tool_permissions import PERMISSION_MODE_UNBOUNDED
 from agent_runtime.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
 

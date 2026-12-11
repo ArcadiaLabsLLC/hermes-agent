@@ -106,7 +106,7 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         # Deferred: ``tool_permissions`` imports ``tool_visibility``, which this
         # module already imports at load time; keeping the reader local avoids
         # widening the module-load graph for one scalar fallback.
-        from ..tool_permissions import default_permission_mode
+        from agent_runtime.chat_tools import default_permission_mode
 
         # Residue-slim R2: same tool-detail eviction as persona_instance_summary.
         # The heavy payloads (tool_resolution / turn_tool_context /

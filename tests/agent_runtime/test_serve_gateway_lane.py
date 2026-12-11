@@ -35,13 +35,13 @@ from contextlib import contextmanager
 
 import pytest
 
-from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
-from agent_runtime.gateway_capabilities import GATEWAY_CAPABILITIES
-from agent_runtime.gateway_tls import certificate_path, read_certificate
-from agent_runtime.hello_address import hello_fields
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.gateway_capabilities import GATEWAY_CAPABILITIES
+from agent_runtime.devices.gateway_tls import certificate_path, read_certificate
+from agent_runtime.devices.hello_address import hello_fields
+from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
     device_proof,
@@ -703,7 +703,7 @@ def test_a_boot_whose_gateway_bind_fails_publishes_the_outcome_so_pairing_refuse
 
     import socket as _socket
 
-    from agent_runtime.gateway_endpoints import SOURCE_NOT_LISTENING, listener_endpoint
+    from agent_runtime.devices.gateway_endpoints import SOURCE_NOT_LISTENING, listener_endpoint
     from agent_runtime.serve_socket import read_socket_owner
 
     holder = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
@@ -900,7 +900,7 @@ def test_a_stored_device_that_is_not_full_control_is_refused_at_the_hello(gatewa
     Killing mutation (red seen 2026-11-23): in ``store.decode_device`` decode a non-console row as
     ``read`` (the old least-privilege rule), and the hello is answered ``hello_ok``."""
 
-    from agent_runtime.serve_gateway_auth import device_store_path
+    from agent_runtime.devices.serve_gateway_auth import device_store_path
 
     credential = pair_device()
     path = device_store_path(_store_root())
@@ -1339,7 +1339,7 @@ def test_the_local_app_leaving_its_connection_number_keeps_the_devices_stream(ga
     ``getattr(connection, "key", None)`` -> the leaver's peer-directory subscription is filed
     under the bare key and outlives it, red (both recorded in the landing commit)."""
 
-    from agent_runtime.serve_gateway_peers_rpc import PEER_DIRECTORY_SUBSCRIPTIONS
+    from agent_runtime.devices.serve_gateway_peers_rpc import PEER_DIRECTORY_SUBSCRIPTIONS
 
     _replay_connection_keys(monkeypatch, "conn-1", "conn-1", "conn-2")
     credential = pair_device()

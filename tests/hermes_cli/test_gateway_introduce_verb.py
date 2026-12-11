@@ -21,7 +21,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
 @pytest.fixture(autouse=True)
@@ -156,7 +156,7 @@ def test_both_nested_payloads_carry_the_candidate_list_and_a_dialable_first_row(
             _home, "gateway_listen_config", lambda: ("0.0.0.0", 8765)
         )
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses",
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
         lambda: ["192.168.1.203", "10.97.7.100"],
     )
 
@@ -188,7 +188,7 @@ def test_introduce_refuses_a_wildcard_bind_that_enumerates_no_address(
     address the requester should use. A launcher that got the listener-off
     sentence here would send an operator to a config key that is already set."""
 
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
     from hermes_cli.harness_parts.gateway_commands import (
         LISTENER_OFF_SENTENCE,
@@ -200,7 +200,7 @@ def test_introduce_refuses_a_wildcard_bind_that_enumerates_no_address(
         monkeypatch.setattr(
             _home, "gateway_listen_config", lambda: ("0.0.0.0", 8765)
         )
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.machine_addresses", list)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", list)
 
     code = _dispatch(
         ["harness", "gateway", "introduce", "--for-install", "install-a", "--json"]
@@ -310,7 +310,7 @@ def test_introduce_refuses_when_the_listener_is_off_with_peers_pairs_sentence(
     assert LISTENER_OFF_SENTENCE in (out.out + out.err)
     # Nothing was minted: a refusal that had already written a pending entry
     # would burn one of the three the operator is allowed.
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
 
     assert not pairing_store_path(paths.store_root()).exists()
 
@@ -325,7 +325,7 @@ def test_introduce_refuses_before_minting_when_the_running_serves_pairing_door_f
     import os
 
     from agent_runtime.serde import write_json_atomic
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from agent_runtime.serve_socket import socket_owner_path
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
@@ -407,8 +407,8 @@ def test_three_introduces_for_one_requester_leave_one_pending_row_per_half(capsy
     with both machines healthy. Retrying is now free.
     """
 
-    from agent_runtime.gateway_pairing_codes import KIND_DEVICE, KIND_PEER
-    from agent_runtime.serve_gateway_auth import read_pairing
+    from agent_runtime.devices.gateway_pairing_codes import KIND_DEVICE, KIND_PEER
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     for _ in range(3):
         code, payload = _introduce(
@@ -467,7 +467,7 @@ def test_the_codes_appear_in_the_envelope_and_nowhere_else(capsys):
     holds a salted digest; no event, no row and no stderr line carries one — and
     that is the reason the ten-minute TTL is allowed to be short."""
 
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
 
     code, payload = _introduce(
         capsys, "--for-install", "install-a", "--for-device", "dev-acct-1"
@@ -494,7 +494,7 @@ def test_the_credential_ttl_rides_the_envelope_so_a_launcher_can_show_when_it_la
     sheet can render "expires in N days" without the launcher hardcoding a
     number this repo owns."""
 
-    from agent_runtime.serve_gateway_auth import CREDENTIAL_TTL_SECONDS_INTRODUCED
+    from agent_runtime.devices.serve_gateway_auth import CREDENTIAL_TTL_SECONDS_INTRODUCED
 
     _code, payload = _introduce(capsys, "--for-install", "install-a")
 
@@ -526,7 +526,7 @@ def test_gateway_id_prints_candidate_endpoints_without_loopback_and_the_capabili
     CLI process — which is what lets S3's request loop feature-detect over the
     loopback argv lane against a serve that may not be listening at all."""
 
-    from agent_runtime.gateway_capabilities import GATEWAY_CAPABILITIES
+    from agent_runtime.devices.gateway_capabilities import GATEWAY_CAPABILITIES
 
     code, payload = _run(capsys, "id")
 
@@ -566,7 +566,7 @@ def test_gateway_id_names_the_dial_host_and_keeps_the_listener_block_on_the_bind
             _home, "gateway_listen_config", lambda: ("0.0.0.0", 8765)
         )
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses",
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
         lambda: ["192.168.1.203", "10.97.7.100"],
     )
 
@@ -591,7 +591,7 @@ def test_gateway_id_says_null_rather_than_a_bind_when_there_is_nothing_to_dial(
         monkeypatch.setattr(
             _home, "gateway_listen_config", lambda: ("0.0.0.0", 8765)
         )
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.machine_addresses", list)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", list)
 
     code, payload = _run(capsys, "id")
 
@@ -621,7 +621,7 @@ def test_a_wildcard_bind_enumerates_interfaces_and_a_concrete_host_is_one_row(
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(_home, "gateway_listen_config", lambda: ("0.0.0.0", 8765))
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses", lambda: ["10.0.0.4", "10.0.0.5"]
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: ["10.0.0.4", "10.0.0.5"]
     )
 
     _code, payload = _run(capsys, "id")
@@ -663,7 +663,7 @@ def test_the_enumerator_drops_loopback_link_local_and_wildcards(monkeypatch):
 
     import socket
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     def _fake_getaddrinfo(host, port, family=0, *args, **kwargs):
         rows = {
@@ -688,7 +688,7 @@ def test_the_enumerator_drops_loopback_link_local_and_wildcards(monkeypatch):
     monkeypatch.setattr(
         socket, "socket", lambda *a, **k: (_ for _ in ()).throw(OSError("no socket"))
     )
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.default_route_address", lambda: None)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.default_route_address", lambda: None)
 
     assert gateway_endpoints.machine_addresses() == ["10.0.0.4", "2001:db8::5"]
 
@@ -714,7 +714,7 @@ def test_the_default_route_probe_asks_the_internet_and_its_answer_is_offered_fir
 
     import socket
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     asked: list[tuple] = []
 
@@ -745,7 +745,7 @@ def test_the_default_route_probe_asks_the_internet_and_its_answer_is_offered_fir
     monkeypatch.setattr(socket, "socket", lambda *a, **k: _Probe())
     # D1b: with the routing table silent this is still exactly D1's answer, so
     # the probe's own contract keeps being asserted on its own terms.
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.default_route_address", lambda: None)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.default_route_address", lambda: None)
 
     assert gateway_endpoints.machine_addresses() == [
         "192.168.1.203",
@@ -770,7 +770,7 @@ def test_a_second_address_on_the_default_routes_own_subnet_outranks_other_privat
 
     import socket
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     class _Probe:
         def connect(self, address):
@@ -793,7 +793,7 @@ def test_a_second_address_on_the_default_routes_own_subnet_outranks_other_privat
 
     monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo)
     monkeypatch.setattr(socket, "socket", lambda *a, **k: _Probe())
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.default_route_address", lambda: None)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.default_route_address", lambda: None)
 
     assert gateway_endpoints.machine_addresses() == [
         "192.168.1.203",
@@ -815,7 +815,7 @@ def test_the_cap_is_applied_after_the_order_so_the_lan_address_survives_it(
 
     import socket
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     class _Probe:
         def connect(self, address):
@@ -838,7 +838,7 @@ def test_the_cap_is_applied_after_the_order_so_the_lan_address_survives_it(
 
     monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo)
     monkeypatch.setattr(socket, "socket", lambda *a, **k: _Probe())
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.default_route_address", lambda: None)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.default_route_address", lambda: None)
 
     offered = gateway_endpoints.machine_addresses()
     assert len(offered) == gateway_endpoints.MAX_CANDIDATE_ENDPOINTS
@@ -927,7 +927,7 @@ def test_the_windows_table_names_the_lan_and_never_the_vpns_split_default():
     knows: exactly one row has netmask ``0.0.0.0``, and it is on Wi-Fi.
     """
 
-    from agent_runtime.gateway_endpoints import (
+    from agent_runtime.devices.gateway_endpoints import (
         windows_default_route_address,
     )
 
@@ -941,7 +941,7 @@ def test_dropping_the_true_default_row_leaves_the_vpn_rows_unable_to_answer():
     VPN-only machine falls back to R-D2 rather than being told a tunnel address
     is its router-granted one."""
 
-    from agent_runtime.gateway_endpoints import (
+    from agent_runtime.devices.gateway_endpoints import (
         windows_default_route_address,
     )
 
@@ -960,7 +960,7 @@ def test_two_default_rows_are_decided_by_the_lowest_metric():
     kernel picks by Metric. Picking the first printed instead would hand out the
     address of whichever adapter Windows happened to enumerate first."""
 
-    from agent_runtime.gateway_endpoints import (
+    from agent_runtime.devices.gateway_endpoints import (
         windows_default_route_address,
     )
 
@@ -981,7 +981,7 @@ def test_a_persistent_route_row_is_not_an_active_one():
     so the shape test rejects it — which is also what makes the reader safe on a
     Windows whose section headers are localised."""
 
-    from agent_runtime.gateway_endpoints import (
+    from agent_runtime.devices.gateway_endpoints import (
         windows_default_route_address,
     )
 
@@ -998,7 +998,7 @@ def test_the_macos_arm_reads_an_interface_name_and_then_its_first_inet():
     """Two commands, because ``route -n get default`` on macOS names ``en0`` and a
     peer cannot dial an interface name."""
 
-    from agent_runtime.gateway_endpoints import (
+    from agent_runtime.devices.gateway_endpoints import (
         first_inet_address,
         macos_default_route_interface,
     )
@@ -1012,7 +1012,7 @@ def test_the_linux_arm_prefers_src_and_falls_back_to_the_devices_address():
     route", so it is taken whole; ``dev`` is the fallback that costs a second
     command."""
 
-    from agent_runtime.gateway_endpoints import (
+    from agent_runtime.devices.gateway_endpoints import (
         first_inet_address,
         linux_default_route,
     )
@@ -1069,7 +1069,7 @@ def test_each_platform_asks_its_own_command_and_stops_as_soon_as_it_can(
 
     import sys
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     asked: list[list[str]] = []
     remaining = list(replies)
@@ -1079,7 +1079,7 @@ def test_each_platform_asks_its_own_command_and_stops_as_soon_as_it_can(
         return remaining.pop(0)
 
     monkeypatch.setattr(sys, "platform", platform)
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.routes.run_route_command", _fake_run)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.routes.run_route_command", _fake_run)
 
     assert gateway_endpoints.default_route_address() == expected
     assert asked == expected_argv
@@ -1094,12 +1094,12 @@ def test_a_command_this_machine_does_not_have_answers_none_rather_than_raising(
     of a binary that does not exist, because the failure being defended against
     is ``FileNotFoundError`` out of the OS and not a mocked one."""
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     argv = ["hermes-no-such-routing-tool", "--version"]
     assert gateway_endpoints.run_route_command(argv) is None
 
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.routes.run_route_command", lambda argv: None)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.routes.run_route_command", lambda argv: None)
     assert gateway_endpoints.default_route_address() is None
 
 
@@ -1151,7 +1151,7 @@ def test_the_table_outranks_the_probe_so_the_lan_address_is_offered_first(
     import socket
     import sys
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     monkeypatch.setattr(socket, "getaddrinfo", _pia_getaddrinfo(socket))
     monkeypatch.setattr(socket, "socket", lambda *a, **k: _PiaProbe())
@@ -1160,7 +1160,7 @@ def test_the_table_outranks_the_probe_so_the_lan_address_is_offered_first(
     # above.
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.routes.run_route_command", lambda argv: _WINDOWS_ROUTE_PRINT
+        "agent_runtime.devices.gateway_endpoints.routes.run_route_command", lambda argv: _WINDOWS_ROUTE_PRINT
     )
 
     assert gateway_endpoints.machine_addresses() == [
@@ -1182,11 +1182,11 @@ def test_a_table_that_declines_to_answer_leaves_d1s_order_exactly_as_it_was(
 
     import socket
 
-    from agent_runtime import gateway_endpoints
+    from agent_runtime.devices import gateway_endpoints
 
     monkeypatch.setattr(socket, "getaddrinfo", _pia_getaddrinfo(socket))
     monkeypatch.setattr(socket, "socket", lambda *a, **k: _PiaProbe())
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.routes.run_route_command", lambda argv: None)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.routes.run_route_command", lambda argv: None)
 
     assert gateway_endpoints.machine_addresses() == [
         "10.97.7.100",
@@ -1203,7 +1203,7 @@ def test_the_endpoints_gateway_id_prints_are_the_endpoints_a_join_payload_advert
     ends up advertising an address it does not print — which an operator debugs
     by comparing two commands that were never the same query."""
 
-    from agent_runtime.gateway_endpoints import candidate_endpoints
+    from agent_runtime.devices.gateway_endpoints import candidate_endpoints
 
     _code, payload = _run(capsys, "id")
     _code, paired = _run(capsys, "peers", "pair")
@@ -1244,8 +1244,8 @@ def test_introduce_for_machine_binds_the_redeemed_row(capsys, hermetic_runtime_r
     no machine id, red. MUTATION: drop the scoped compare in ``pairing._bound_machine`` -> the other
     machine's redeem mints a row, red."""
 
-    from agent_runtime.hello_address import HELLO_MACHINE_MISMATCH, hello_fields
-    from agent_runtime.serve_gateway_auth import DeviceCredential, StoreRefusal, list_devices, redeem_pairing_code
+    from agent_runtime.devices.hello_address import HELLO_MACHINE_MISMATCH, hello_fields
+    from agent_runtime.devices.serve_gateway_auth import DeviceCredential, StoreRefusal, list_devices, redeem_pairing_code
 
     mine = hello_fields()
     code, payload = _introduce(capsys, "--for-device", "dev-acct-1", "--for-machine", mine["machine_id"])

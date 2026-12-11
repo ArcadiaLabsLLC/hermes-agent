@@ -574,7 +574,7 @@ only `persona.id`; `ChatToolPermissionStore` keys `persona_id::session_id`.
    `admitted`, before `submit`: `subject = permission_subject(route)` and `options =
    permission_options_for_subject(subject, session_id=route.id)`. One resolver for both lanes:
    `permission_options_for_chat(persona, …)` becomes a one-line delegate to the new
-   `permission_options_for_subject(persona.id, …)` in `agent_runtime/tool_permissions.py`. The store
+   `permission_options_for_subject(persona.id, …)` in `agent_runtime/chat_tools/tool_permissions.py`. The store
    key's `session_id` is the ROUTE id (`conversation-…`), the id the Launcher holds and the operator
    names — stable across worker restarts, unlike the native sid.
 2. **The subject (the key's first half).** `conversations/model.py::permission_subject(route) -> str`
@@ -631,7 +631,7 @@ only `persona.id`; `ChatToolPermissionStore` keys `persona_id::session_id`.
 
 ### Files and symbols (fork-owned only)
 
-- `agent_runtime/tool_permissions.py` — `PROFILE_SUBJECT_PREFIX`, `profile_permission_subject(name)`,
+- `agent_runtime/chat_tools/tool_permissions.py` — `PROFILE_SUBJECT_PREFIX`, `profile_permission_subject(name)`,
   `is_profile_subject(subject)`, `permission_options_for_subject(subject, *, session_id, …)`;
   `permission_options_for_chat` delegates.
 - `agent_runtime/tool_blocks.py` — `BlockToken`, `bind_tool_block`, `reset_tool_block`;

@@ -27,7 +27,7 @@ def _checkpoint_session(params, *, receipt_only=False):
     from agent.runtime_cwd import set_session_cwd, reset_session_cwd
     from agent.checkpoints.manager import CheckpointManager
     from .chat_lane_scope import apply_chat_lane_tool_scope
-    from .tool_permissions import permission_options_for_chat
+    from agent_runtime.chat_tools import permission_options_for_chat
     from .persona_chat_continuity.lease import chat_root_session_key_scope
 
     with operator_session_read(params) as (instance, session):

@@ -45,7 +45,7 @@ class _Connection:
 
 def _dial(monkeypatch, connection):
     monkeypatch.setattr(
-        "agent_runtime.gateway_peers.dial_peer",
+        "agent_runtime.devices.gateway_peers.dial_peer",
         lambda root, peer, timeout_seconds=None: (connection, {"event": "hello_ok"}),
     )
     return connection
@@ -60,7 +60,7 @@ def test_the_timeouts_are_the_in_turn_budget_and_not_the_dispatch_lanes():
     assert PEER_READ_DIAL_TIMEOUT_SECONDS == 5.0
     assert PEER_READ_REPLY_TIMEOUT_SECONDS == 10.0
 
-    from agent_runtime.gateway_peers import dial_peer  # the sibling
+    from agent_runtime.devices.gateway_peers import dial_peer  # the sibling
     from tools.agent_chat_dispatch import PEER_DIAL_TIMEOUT_SECONDS
 
     assert PEER_READ_DIAL_TIMEOUT_SECONDS < PEER_DIAL_TIMEOUT_SECONDS
@@ -107,7 +107,7 @@ def test_a_dead_port_is_a_typed_transport_refusal_within_the_dial_timeout(monkey
     each is a state a caller RENDERS rather than a fault it reports."""
 
     monkeypatch.setattr(
-        "agent_runtime.gateway_peers.dial_peer",
+        "agent_runtime.devices.gateway_peers.dial_peer",
         lambda *a, **k: (_ for _ in ()).throw(ConnectionError("nothing answered")),
     )
 

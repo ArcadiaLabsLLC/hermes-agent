@@ -19,7 +19,7 @@ def bind(root: Path, config_path: Path):
 
 
 def get_manager(*, root=None, create=True):
-    from agent_runtime.gateway_identity import ensure_install_identity
+    from agent_runtime.devices import ensure_install_identity
     from agent_runtime.install_roots import store_root
     from .manager import LocalLlamaManager
     key = str(Path(root).resolve() if root is not None else store_root().resolve())

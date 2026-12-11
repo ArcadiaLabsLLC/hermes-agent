@@ -11,7 +11,7 @@ from agent_runtime.operator_message import normalize_operator_message
 from dataclasses import asdict
 from agent_runtime.install_roots import paths
 from agent_runtime.cli_format import emit_json
-from agent_runtime.coordinator_permissions import CoordinatorPermissionScope, review_coordinator_budget
+from agent_runtime.chat_tools import CoordinatorPermissionScope, review_coordinator_budget
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
@@ -126,7 +126,7 @@ def _coordinator_removal_refusal(args, removals) -> dict[str, object] | None:
     read, or seats no instance — has no owner to judge, so the review asks you.
     """
 
-    from agent_runtime.coordinator_permissions import review_coordinator_budget
+    from agent_runtime.chat_tools import review_coordinator_budget
 
     # MUTATION: return None here and test_an_agents_terminal_office_remove_of_a_seat_you_placed_asks_you
     # and test_an_agents_terminal_realm_revert_that_would_archive_a_seat_asks_you redden.

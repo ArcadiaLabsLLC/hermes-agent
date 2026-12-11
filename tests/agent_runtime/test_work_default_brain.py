@@ -94,7 +94,7 @@ def test_new_slot_less_rows_go_to_the_repo_brain(work, tmp_path):
 
 def test_a_workspace_bound_to_a_repo_brain_first_still_gets_its_own(tmp_path):
     """Mutation: restore ``ensure_default_brain``'s early return of the repo board -> no workspace brain, red."""
-    from agent_runtime.gateway_identity import ensure_install_identity
+    from agent_runtime.devices.gateway_identity import ensure_install_identity
     from agent_runtime.install_roots import machine_roots_cache_clear
 
     machine_roots_cache_clear()
