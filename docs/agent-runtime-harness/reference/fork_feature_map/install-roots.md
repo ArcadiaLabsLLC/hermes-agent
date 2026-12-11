@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 4 / 2,814; good 42 / 6,890; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 4 / 2,810; good 42 / 6,890; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -65,7 +65,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/home_env_freshness.py` | roots | 89 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/installed_profile.py` | edition | 63 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | chat-tools, install-and-update |  |
 | `agent_runtime/install_roots/machine_identity.py` | roots | 110 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | chat-turn |  |
-| `agent_runtime/install_roots/machine_roots.py` | roots | 816 | needs rewrite | rewrite | Walk values with three-arm isinstance ladders instead of one typed dispatch. | mcp |  |
+| `agent_runtime/install_roots/machine_roots.py` | roots | 812 | needs rewrite | rewrite | Its config walk is one typed dispatch now (lane w1127m-hmdoors-install-roots-2), but it still reads three registry schemas and writes a roots mirror for older builds (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS). | mcp |  |
 | `agent_runtime/install_roots/module_presence.py` | edition | 73 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/namespace.py` | namespaces | 154 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/namespace_admin.py` | namespaces | 298 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. | harness-cli |  |
