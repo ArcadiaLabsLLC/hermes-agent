@@ -126,41 +126,7 @@ def _persona_local_skill_slugs(persona) -> set[str]:
     return slugs
 
 
-def build_realm_publish_states() -> list[dict[str, Any]]:
-    """Per-realm skill publish / drift state from the sync sidecar (pure read).
-
-    ``sync_state`` is ``None`` when the realm has never been checked (the
-    Launcher renders that as "not checked", never as in-sync).
-    """
-    from agent_runtime.realm_sync.sidecar import read_realm_sync_sidecar
-    from agent_runtime.store import RealmStore
-
-    rows: list[dict[str, Any]] = []
-    for realm in RealmStore().list_all():
-        sidecar = read_realm_sync_sidecar(realm.id) or {}
-        rows.append(
-            {
-                "realm_id": realm.id,
-                "name": getattr(realm, "name", realm.id) or realm.id,
-                "server_bound": bool(getattr(realm, "server_id", None)),
-                "sync_state": sidecar.get("state"),
-                "skills_drift": list(sidecar.get("skills_drift") or []),
-                # Read STRAIGHT from the store realm (fresher than the sidecar,
-                # and already loaded) — the picker mode + current selection.
-                "skill_publish_mode": getattr(realm, "skill_publish_mode", "all") or "all",
-                "skill_selection": sorted(getattr(realm, "skill_selection", None) or []),
-                "agent_publish_mode": getattr(realm, "agent_publish_mode", "workspace") or "workspace",
-                "agent_selection": sorted(getattr(realm, "agent_selection", None) or []),
-                "last_publish": sidecar.get("last_publish"),
-                "last_pull": sidecar.get("last_pull"),
-                "checked_at": sidecar.get("checked_at"),
-            }
-        )
-    rows.sort(key=lambda row: row["realm_id"])
-    return rows
-
-
-def build_skills_inventory(cfg=None) -> dict[str, Any]:
+def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[str, Any]:
     """Assemble the full ``skills_inventory/v1`` payload: shared catalog,
     per-persona grant matrix, per-realm publish/drift state, and the
     machine-wide publishability sweep.
@@ -172,6 +138,9 @@ def build_skills_inventory(cfg=None) -> dict[str, Any]:
     cannot be promoted, a typed ``promotion_block_reason``. The pre-existing
     ``skills`` list is unchanged in meaning (shared root only) — a consumer that
     reads only ``skills`` sees exactly what it saw before, additively enriched.
+
+    ``realms`` is the per-realm publish/drift rows, read by the caller from the realms feature
+    (``realm_sync.build_realm_publish_states``): skills never reads a realm's sync state itself.
     """
     from agent_runtime.store import ensure_persisted_personas
 
@@ -208,7 +177,7 @@ def build_skills_inventory(cfg=None) -> dict[str, Any]:
         "shared_root_exists": exists,
         "skills": catalog,
         "personas": persona_rows,
-        "realms": build_realm_publish_states(),
+        "realms": list(realms),
         "resolvable_skills": resolvable,
         # Counters so a consumer can render "N of M skills cannot reach a realm"
         # without re-deriving the rule, and so an empty/failed sweep is visibly

@@ -41,12 +41,12 @@ from agent_runtime.runtime_hud import (
     SITUATIONAL_HUD_CAPABILITY_CAP,
     capability_block_for_persona,
     render_capability_block,
-    render_runtime_context_envelope,
     render_situational_hud_block,
     resolve_capability_block,
     resolve_situational_hud,
     situational_hud_revision,
 )
+from agent_runtime.vocabulary import render_runtime_context_envelope
 from agent_runtime.chat_tools.terminal_envelope import (
     COMMAND_CLASSES,
     DESTRUCTIVE_GIT,

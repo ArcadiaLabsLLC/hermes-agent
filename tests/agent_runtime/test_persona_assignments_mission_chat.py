@@ -378,7 +378,7 @@ def test_mission_chat_queues_skill_for_next_turn_once(
     payload = json.loads(capsys.readouterr().out)
     # The preload reaches the runtime inside its structural envelope so the
     # transcript projection can strip it from the displayed operator text.
-    from agent_runtime.runtime_hud import render_skill_preload_envelope
+    from agent_runtime.vocabulary import render_skill_preload_envelope
 
     expected_preload = render_skill_preload_envelope(
         skill_names=["deep-audit"],

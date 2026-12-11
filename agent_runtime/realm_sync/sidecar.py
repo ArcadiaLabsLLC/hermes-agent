@@ -126,6 +126,39 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
     }
 
 
+def build_realm_publish_states() -> list[dict[str, Any]]:
+    """Per-realm skill publish / drift state from the sync sidecar (pure read).
+
+    ``sync_state`` is ``None`` when the realm has never been checked (the
+    Launcher renders that as "not checked", never as in-sync).
+    """
+    from agent_runtime.store import RealmStore
+
+    rows: list[dict[str, Any]] = []
+    for realm in RealmStore().list_all():
+        sidecar = read_realm_sync_sidecar(realm.id) or {}
+        rows.append(
+            {
+                "realm_id": realm.id,
+                "name": getattr(realm, "name", realm.id) or realm.id,
+                "server_bound": bool(getattr(realm, "server_id", None)),
+                "sync_state": sidecar.get("state"),
+                "skills_drift": list(sidecar.get("skills_drift") or []),
+                # Read STRAIGHT from the store realm (fresher than the sidecar,
+                # and already loaded) — the picker mode + current selection.
+                "skill_publish_mode": getattr(realm, "skill_publish_mode", "all") or "all",
+                "skill_selection": sorted(getattr(realm, "skill_selection", None) or []),
+                "agent_publish_mode": getattr(realm, "agent_publish_mode", "workspace") or "workspace",
+                "agent_selection": sorted(getattr(realm, "agent_selection", None) or []),
+                "last_publish": sidecar.get("last_publish"),
+                "last_pull": sidecar.get("last_pull"),
+                "checked_at": sidecar.get("checked_at"),
+            }
+        )
+    rows.sort(key=lambda row: row["realm_id"])
+    return rows
+
+
 def _held_profile_artifacts(realm: Realm, repo: Path) -> list[str]:
     """Profile-file entity keys currently HELD for this realm.
 
