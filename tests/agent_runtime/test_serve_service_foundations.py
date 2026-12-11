@@ -58,7 +58,7 @@ def test_the_autouse_fixture_really_isolates_the_store_root(isolate_agent_runtim
     under the resolved store root, so a leak here would write into the
     operator's live runtime."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     resolved = paths.store_root()
 
@@ -130,7 +130,7 @@ def test_the_ready_frame_names_which_install_it_is(isolate_agent_runtime_root):
     machine cannot interpret a path, so the greeting has to answer "which
     install" too."""
 
-    from agent_runtime.paths import install_record_path
+    from agent_runtime.install_roots import install_record_path
 
     frames, _ = _run([SHUTDOWN])
 

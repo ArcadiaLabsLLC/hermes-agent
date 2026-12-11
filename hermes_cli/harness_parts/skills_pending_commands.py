@@ -2,7 +2,7 @@
 
 Both lanes call :mod:`agent_runtime.review_skill_pending` (RT-REVIEW-STAGED-SKILL-DOOR); a
 refusal prints ``{ok: false, reason, detail}`` and exits 1. Both envelopes carry the
-``resolution`` block (``agent_runtime/root_observability.py``): the listing answers from the
+``resolution`` block (``agent_runtime/install_roots/root_observability.py``): the listing answers from the
 namespace's profiles, so an empty one must say which store root it scanned.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from agent_runtime.cli_format import emit_json
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 
 __layer__ = "lanes"
 __all__ = [

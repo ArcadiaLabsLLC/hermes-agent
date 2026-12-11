@@ -21,7 +21,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.level_sync import (
     MAX_LEVEL_DOCUMENT_BYTES,
     REFUSAL_MISSING_VERSION,

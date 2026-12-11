@@ -33,7 +33,7 @@ moving `RPC_CONTRACT_VERSION`.
 `provider` is lower-cased. Unknown params are ignored.
 
 Every method first applies the bound home `.env`'s change since its last look to the serve's environment
-(`agent_runtime/home_env_freshness.py::refresh_home_env`), so a key `hermes harness auth set-key` or `auth remove`
+(`agent_runtime/install_roots/home_env_freshness.py::refresh_home_env`), so a key `hermes harness auth set-key` or `auth remove`
 wrote from another process is answered at once, never after a restart; a key the serve was launched with and the
 file never named is kept.
 
@@ -351,5 +351,5 @@ they are not the same profile. A name that is not a safe label reads as
 `default`. The sticky profile is read at call time, so a `hermes profile use`
 in a terminal shows on the next call. A client detects the method by its name
 in the serve manifest (`methods`, tier `read` under `tiers`). Owner:
-`agent_runtime/profile_identity.py::runtime_profile_identity`, which the frame's
+`agent_runtime/install_roots/profile_identity.py::runtime_profile_identity`, which the frame's
 envelope also calls; the method is `agent_runtime/serve_rpc/profile_identity.py`.

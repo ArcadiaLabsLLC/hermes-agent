@@ -36,7 +36,8 @@ import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from .. import parent_watch, paths
+from .. import parent_watch
+from agent_runtime.install_roots import paths
 from ..serde import write_json_atomic
 from .contract import LauncherBeat, LauncherState
 from .game_watch import GameRecord, GameWatcher

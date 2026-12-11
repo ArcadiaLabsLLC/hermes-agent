@@ -88,7 +88,7 @@ _REAL_CHILD_SPAWN = pytest.mark.live_system_guard_bypass
 #: the answer rather than on an exit code.
 _PING_SOURCE = """
 import json, sys
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_peers import dial_peer
 
 target = sys.argv[1] if len(sys.argv) > 1 else None
@@ -506,7 +506,7 @@ PersonaInstanceStore().add_instance(persona_id="dev", placement_id="dev_agent_1"
 #: snippet serves the roster, the thread read and the announce.
 _PEER_CALL_SOURCE = """
 import json, sys
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_peers import list_peers
 from tools.agent_chat_remote import call_peer_method
 
@@ -529,7 +529,7 @@ print(agent_chat_installs())
 
 _CACHE_SOURCE = """
 import json
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_peers import read_peer_cache
 print(json.dumps({k: v.payload() for k, v in read_peer_cache(paths.store_root()).items()}))
 """
@@ -859,7 +859,7 @@ def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(two_install
     code, output = a.python(
         """
 import json
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.address import Kind, here
 from agent_runtime.agent_request_route import route
 from agent_runtime.devices.gateway_peers import list_peers

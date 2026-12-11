@@ -11,12 +11,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 
 if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..config import ensure_persisted_personas, load_agent_runtime_config
 from ..models import Realm
 from ..redaction import SECRET_ASSIGNMENT_RE
@@ -152,7 +152,7 @@ def _pull_realm_sync(
 
     record_adopted_head(repo)
     if run.changed:
-        from ..brain_paths import changed
+        from agent_runtime.install_roots import changed
 
         changed("realm.pulled")
     install_results = [
@@ -719,7 +719,7 @@ def _apply_skill_tombstones(realm: Realm) -> dict[str, list]:
     if not root.exists():
         return summary
 
-    from agent_runtime.profile_home import CANONICAL_SHARED_SKILL_IDS
+    from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
     from ..skill_promotion import _archive_package
 

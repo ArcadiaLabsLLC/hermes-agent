@@ -13,8 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_slot_clone_home import repos_root
 

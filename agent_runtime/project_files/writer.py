@@ -82,7 +82,7 @@ def _guard(actual: str) -> None:
     """The agent's write guards on the real path: upstream's deny list, then the namespace config guard."""
 
     from agent.file_safety import get_write_denied_error
-    from agent_runtime.namespace_config_guard import namespace_roots, protected_reason
+    from agent_runtime.install_roots import namespace_roots, protected_reason
 
     denied = get_write_denied_error(actual)
     if denied:

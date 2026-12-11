@@ -4,7 +4,7 @@ Ledger row ``pm/packages.py``: the module's tail hands the ``Python`` package to
 :func:`flavor_python_downloads`, so its ``fetch_url`` — the one place PM builds the interpreter's
 download URL, read by ``pm update``'s re-pin (``pm.cli._pin_artifacts``) and ``pm lock --bump`` alike
 — names the build :data:`PBS_FLAVOR` sets for that target. ``pm/lock.json``'s ``packages.python`` is
-written through it, and ``agent_runtime/bundle_profiles/interpreters.lock.json`` copies that pin
+written through it, and ``agent_runtime/install_roots/bundle_profiles/interpreters.lock.json`` copies that pin
 (``tests/agent_runtime/test_bundle_interpreters_lock.py``), so this table is the one owner of the
 flavor.
 

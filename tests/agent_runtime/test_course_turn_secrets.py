@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import paths, turn_secrets
+from agent_runtime import turn_secrets
+from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, normalize_chat_message, perform_chat_turn
 from agent_runtime.realm_membership import RealmSyncCredential
 from hermes_cli.harness_parts.serve.lanes import _run_with_turn_secrets

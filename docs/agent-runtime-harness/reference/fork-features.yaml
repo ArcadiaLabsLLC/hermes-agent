@@ -121,26 +121,27 @@ features:
         name: Roots and homes
         does: The runtime root, profile homes and the machine-local path tokens.
         paths:
-          - agent_runtime/paths.py
-          - agent_runtime/machine_roots.py
-          - agent_runtime/docs/machine_roots_path_portability.md
-          - agent_runtime/machine_identity.py
-          - agent_runtime/root_anchor.py
-          - agent_runtime/root_observability.py
-          - agent_runtime/profile_home.py
-          - agent_runtime/profile_identity.py
-          - agent_runtime/home_env_freshness.py
-          - agent_runtime/brain_paths.py
-          - agent_runtime/brain_remote.py
-          - agent_runtime/worktree_age.py
+          - agent_runtime/install_roots/__init__.py
+          - agent_runtime/install_roots/paths.py
+          - agent_runtime/install_roots/machine_roots.py
+          - agent_runtime/install_roots/docs/machine_roots_path_portability.md
+          - agent_runtime/install_roots/machine_identity.py
+          - agent_runtime/install_roots/root_anchor.py
+          - agent_runtime/install_roots/root_observability.py
+          - agent_runtime/install_roots/profile_home.py
+          - agent_runtime/install_roots/profile_identity.py
+          - agent_runtime/install_roots/home_env_freshness.py
+          - agent_runtime/install_roots/brain_paths.py
+          - agent_runtime/install_roots/brain_remote.py
+          - agent_runtime/install_roots/worktree_age.py
       - id: install-roots.namespaces
         name: Namespaces
         does: Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
         paths:
-          - agent_runtime/namespace.py
-          - agent_runtime/namespace_admin.py
-          - agent_runtime/namespace_config_guard.py
-          - agent_runtime/namespace_seed/
+          - agent_runtime/install_roots/namespace.py
+          - agent_runtime/install_roots/namespace_admin.py
+          - agent_runtime/install_roots/namespace_config_guard.py
+          - agent_runtime/install_roots/namespace_seed/
           - agent_runtime/store_epoch.py
       - id: install-roots.edition
         name: Which build and edition this is
@@ -148,15 +149,15 @@ features:
           Which code this process runs, which edition it is and what the bundled edition
           ships or switches off.
         paths:
-          - agent_runtime/build_identity.py
-          - agent_runtime/build_stamp.py
-          - agent_runtime/boot_code_identity.py
-          - agent_runtime/run_provenance.py
-          - agent_runtime/execution_identity.py
-          - agent_runtime/installed_profile.py
-          - agent_runtime/module_presence.py
-          - agent_runtime/bundle_profiles/
-          - agent_runtime/claude_code_release.py
+          - agent_runtime/install_roots/build_identity.py
+          - agent_runtime/install_roots/process_stamp.py
+          - agent_runtime/install_roots/boot_code_identity.py
+          - agent_runtime/install_roots/run_provenance.py
+          - agent_runtime/install_roots/execution_id.py
+          - agent_runtime/install_roots/installed_profile.py
+          - agent_runtime/install_roots/module_presence.py
+          - agent_runtime/install_roots/bundle_profiles/
+          - agent_runtime/install_roots/claude_code_release.py
 
   - id: store
     name: The runtime's stores

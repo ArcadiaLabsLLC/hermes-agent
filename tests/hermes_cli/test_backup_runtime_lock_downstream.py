@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.paths import SOCKET_LOCK_FILENAME
+from agent_runtime.install_roots import SOCKET_LOCK_FILENAME
 from hermes_cli import backup
 
 

@@ -126,7 +126,7 @@ _HOLDER = _Holder()
 
 
 def _root_key() -> str:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return str(paths.store_root())
 

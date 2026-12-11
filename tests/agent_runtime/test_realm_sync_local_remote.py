@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths as runtime_paths
+from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.realm_membership import RealmSyncCredential
 from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync, realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore

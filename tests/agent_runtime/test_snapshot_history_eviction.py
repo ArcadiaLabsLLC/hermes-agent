@@ -44,7 +44,7 @@ from agent_runtime.snapshot import build_snapshot
 # production helper to state.
 ARCHIVED_TASK_SEED_COUNT = 30
 from agent_runtime.store import IncidentStore, _write_model
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 
 
 # --------------------------------------------------------------------------- #

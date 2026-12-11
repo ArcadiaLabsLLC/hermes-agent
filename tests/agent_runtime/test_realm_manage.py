@@ -4,7 +4,7 @@ import json
 import subprocess
 from types import SimpleNamespace
 
-from agent_runtime import paths as runtime_paths
+from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import serve_rpc
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_sync.artifacts import _workspace_realm_artifacts

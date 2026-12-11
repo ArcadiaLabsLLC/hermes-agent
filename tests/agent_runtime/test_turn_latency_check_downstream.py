@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.turn_latency_check import load_budgets
 from hermes_cli.harness_parts.observe_commands import _cmd_observe_turn_check
 

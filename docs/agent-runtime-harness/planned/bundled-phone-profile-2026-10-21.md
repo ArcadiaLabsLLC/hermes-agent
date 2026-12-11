@@ -12,7 +12,7 @@ Row: `RT-BUNDLED-PHONE-PROFILE` (runtime-queue § Fork-owned).
 ## 1. The row is wrong about why — planned from the code
 
 The row says "the Stage 2 phone package profile … does not exist". It does:
-`agent_runtime/bundle_profiles/bundled-phone.yaml` (`profile: bundled-phone`, `packaging.targets:
+`agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml` (`profile: bundled-phone`, `packaging.targets:
 [android_arm64, ios_arm64]`, `forced_sibling_tree: true`, `skill_platforms: [android, ios]`), in the tree
 since the s2 phone lanes (last touched d2c3e25aa9, 2026-10-19), gated by `scripts/bundle_profile_gate.py`
 (`--profile` defaults to `bundled-phone`) and exercised by `tests/agent_runtime/test_embedded_phone_session.py`
@@ -24,7 +24,7 @@ What the launcher's slice 2 actually lacks is on the PACKAGER, not the profile:
   `darwin-x64`, `linux-x64` — the names of `pm/lock.json` — and NO phone target. `marker_env` indexes
   `TARGETS[target]`, so `--profile bundled-phone --target android_arm64` is a `KeyError` today; the
   profile's own `packaging.targets` list is read by the gate, never by the packager.
-- `agent_runtime/bundle_profiles/interpreters.lock.json` pins a desktop CPython per desktop target;
+- `agent_runtime/install_roots/bundle_profiles/interpreters.lock.json` pins a desktop CPython per desktop target;
   the phone interpreter is the host app's (BeeWare/Chaquopy-style embedding is the launcher's
   `ARCHITECTURE_2026-09-28.md` §4), so the packager must not demand a pin for a phone target.
 - The launcher's `installer/hermes/bundled-hermes.lock.json` carries `"profile": "bundled-desktop"`;

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import namespace_admin as admin
-from agent_runtime import namespace_seed as seeding
+from agent_runtime.install_roots import namespace_admin as admin
+from agent_runtime.install_roots import namespace_seed as seeding
 from agent_runtime.file_locks import try_lock_exclusive, unlock
 from agent_runtime.serve_registry import register_serve_instance
 from agent_runtime.serve_socket.owner_lock import socket_lock_path
@@ -350,7 +350,7 @@ def test_the_cli_prints_json_and_exits_2_on_a_refusal(base: Path):
 
 def test_a_seed_from_base_marks_the_base_root_as_seeded_into_the_namespace(base: Path):
     """RT-BASE-ROOT-STALE-AFTER-SEED: the base root's copies read as moved, naming where the data went."""
-    from agent_runtime.namespace_seed import superseded
+    from agent_runtime.install_roots import superseded
 
     env = _env(base)
     seeding.seed(ACCT, "base", env)
@@ -361,7 +361,7 @@ def test_a_seed_from_base_marks_the_base_root_as_seeded_into_the_namespace(base:
 
 
 def test_list_backfills_the_marker_for_a_seed_that_predates_it(base: Path):
-    from agent_runtime.namespace_seed import superseded
+    from agent_runtime.install_roots import superseded
 
     env = _env(base)
     seeding.seed(ACCT, "base", env)

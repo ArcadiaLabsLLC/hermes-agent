@@ -60,7 +60,7 @@ class InstanceReadEpoch:
         return PersonaInstanceScan(instances, scan.unreadable)
 
     def scan(self, store):
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
         root = paths.persona_instances_dir().resolve()
         before = self._fingerprint(root)
         key = (str(root), before)

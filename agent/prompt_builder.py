@@ -973,7 +973,7 @@ def _bot_screen_hint() -> str:
     Pure reads (``published_env`` + the lease file); never raises — a missing/unimportable
     bot_desktop module or an unreadable lease must not break prompt construction. ``""`` when
     no screen is running, so the block simply drops out of the environment hints."""
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
     if not runs_here("bots.desktop"):
         return ""
     try:

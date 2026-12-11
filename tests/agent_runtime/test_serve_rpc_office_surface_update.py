@@ -208,7 +208,7 @@ def test_an_unknown_workspace_is_refused_and_NO_office_is_authored():
     answering the wrong 4001 story.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed()
     reply = _update("s-ws", {"workspace_id": "ws_typo", "folders": ["Ops"]})
@@ -236,7 +236,7 @@ def test_a_resolving_workspace_with_no_office_yet_has_its_first_folder_edit_save
     4001 ``workspace_not_found`` and no ``office.json`` appears.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     fresh = "ws_fresh_default"
     seed_workspace_record(fresh)

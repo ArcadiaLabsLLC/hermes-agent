@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import agent.provider_access as access
-from agent_runtime.profile_home import set_hermes_auth_home_override
+from agent_runtime.install_roots import set_hermes_auth_home_override
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,7 +62,7 @@ def test_a_contextvar_bound_read_registers_the_harness_and_reads_the_owners_stor
     try:
         assert access.provider_credential_file("auth.json", tmp_path / "p") == owner.resolve() / "auth.json"
     finally:
-        from agent_runtime.profile_home import reset_hermes_auth_home_override
+        from agent_runtime.install_roots import reset_hermes_auth_home_override
 
         reset_hermes_auth_home_override(token)
     assert [entry.name for entry in access.list_providers()] == ["eternia-harness"]

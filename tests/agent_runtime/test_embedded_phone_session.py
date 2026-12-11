@@ -163,7 +163,7 @@ def app(tmp_path, monkeypatch):
 
 
 def _phone_config(home: Path, port: int) -> None:
-    from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+    from agent_runtime.install_roots import apply_to_config, load_profile
 
     base = {"model": {"default": "test-model", "provider": f"custom:{PROVIDER}"},
             "providers": {PROVIDER: {"api": f"http://127.0.0.1:{port}/v1", "key_env": KEY_ENV}},
@@ -493,8 +493,8 @@ def _stage_phone_wheel(dest: Path) -> tuple[str, ...]:
 def _stage_phone_wheel_uncached(dest: Path) -> tuple[str, ...]:
     import shutil
 
-    from agent_runtime.bundle_profiles.forced_tree import FORCED_TREE_DIR
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import FORCED_TREE_DIR
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import profile_walk
     from scripts.bundle_profile_package import bake_dir, first_party_files, split_forced_tree
     from scripts.bundles.bundle_files import BUILD_SHA_FILE, tracked_files
@@ -571,7 +571,7 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
     """``phone``: the switched-off modules are absent. ``full``: every module is installed, so the
     background drain loads the process registry, whose import-time delegation recovery opens the
     state DB — the key must still be only in the host store."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     app = tmp_path / "app"
     if wheel == "phone":
@@ -802,7 +802,7 @@ def test_the_phone_entry_serves_the_phone_platform_hint(app, monkeypatch):
     Killing mutation (recorded in the commit): drop the install call from ``EmbeddedServe._run`` -> red."""
     from agent.prompt_builder import PLATFORM_HINTS
     from agent.system_prompt import _default_platform_hint
-    from agent_runtime.bundle_profiles.phone_hint import phone_platform_hint
+    from agent_runtime.install_roots import phone_platform_hint
 
     monkeypatch.delitem(PLATFORM_HINTS, "phone", raising=False)
     assert _default_platform_hint("phone") == ""

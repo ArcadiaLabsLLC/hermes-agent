@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from agent_runtime.clock import stamp_passed as _stamp_passed
-from agent_runtime.paths import gateway_dir
+from agent_runtime.install_roots import gateway_dir
 from agent_runtime.serde import is_hex
 
 __layer__ = "models"

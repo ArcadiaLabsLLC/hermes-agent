@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.namespace import install_stamp
+from agent_runtime.install_roots import install_stamp
 from agent_runtime.serve_registry import list_serve_instances, register_serve_instance
 from agent_runtime.serve_socket.owner_lock import SocketOwnerLock, read_socket_owner, socket_owner_path
 from agent_runtime.serve_socket.vocabulary import LOCK_OUTCOME_HELD

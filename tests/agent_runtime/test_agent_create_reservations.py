@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.agent_create import perform_agent_create
 from agent_runtime.agent_create_reservations import (
     STATE_DONE,

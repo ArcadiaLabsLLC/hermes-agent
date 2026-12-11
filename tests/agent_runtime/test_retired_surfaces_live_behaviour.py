@@ -27,7 +27,8 @@ import json
 import pytest
 from agent_runtime import yaml_io
 
-from agent_runtime import migrations, paths, persona_profile_binding, snapshot, status
+from agent_runtime import migrations, persona_profile_binding, snapshot, status
+from agent_runtime.install_roots import paths
 from agent_runtime.config import AgentRuntimeConfig, load_agent_runtime_config
 
 #: One historical row per retired event family, each written before its

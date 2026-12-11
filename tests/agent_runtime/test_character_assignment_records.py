@@ -109,7 +109,7 @@ def test_invalid_changes_do_not_activate_or_modify_records(character_records, mo
 def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
     from hermes_constants import get_config_path
     from utils import atomic_roundtrip_yaml_update
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.config.roster import ensure_persisted_personas
 
     config = get_config_path()
@@ -134,7 +134,7 @@ def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
 
 def test_unknown_future_record_is_unavailable_and_survives_unrelated_save(character_records):
     import json
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     persona, instance = character_records
     path = paths.persona_instance_path(instance.id)

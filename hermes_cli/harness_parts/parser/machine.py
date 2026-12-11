@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 
 from .common_args import _add_stage42_global_args
-from agent_runtime.worktree_age import DEFAULT_WORKTREE_MIN_AGE_SECONDS
+from agent_runtime.install_roots import DEFAULT_WORKTREE_MIN_AGE_SECONDS
 from hermes_cli.harness_parts.usage.detect import DEFAULT_USAGE_TIMEOUT
 from .lazy import lazy_module
 
@@ -660,7 +660,7 @@ def _serve_early_start(args) -> None:
     """
 
     if getattr(args, "ndjson", False):
-        from agent_runtime.build_stamp import prefetch_build_stamp
+        from agent_runtime.install_roots import prefetch_build_stamp
 
         prefetch_build_stamp()
 

@@ -6,7 +6,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 

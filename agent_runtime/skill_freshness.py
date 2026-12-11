@@ -98,7 +98,7 @@ def stale_skill(skill: str) -> StaleSkill | None:
     resolver's fact to report, not a freshness one.
     """
 
-    from .profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
     from .skill_promotion import iter_skill_packages
 
     live = next(((slug, package_dir) for slug, package_dir in iter_skill_packages(get_shared_skills_dir())

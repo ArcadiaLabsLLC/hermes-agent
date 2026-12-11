@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .serde import write_json_atomic
 from .work_store.reasons import Reason, WorkRefused
 

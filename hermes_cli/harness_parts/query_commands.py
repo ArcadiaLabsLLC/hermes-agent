@@ -16,7 +16,7 @@ __all__ = ["_cmd_query"]
 
 def _cmd_query(args) -> int:
     from agent_runtime.harness_query import answer_routed
-    from agent_runtime.root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
 
     payload = answer_routed(
         args.question,

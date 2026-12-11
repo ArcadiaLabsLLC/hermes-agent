@@ -37,7 +37,7 @@ def persona_chat_history_page(session_id: str, *, limit: Any = HISTORY_PAGE_MAX,
     ``resolution`` and ``chat_scope``; ``ok: false`` with ``error_kind`` when
     the read did not happen (never rendered as an empty conversation)."""
     from ..persona_chat_history import persona_chat_session_messages
-    from ..root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
 
     return attach_root_observability(
         persona_chat_session_messages(session_id=session_id, limit=clamp_history_limit(limit), before=before),
@@ -49,7 +49,7 @@ def persona_chat_history_search(session_id: str, query: str, *, limit: Any = Non
     """One page of hits in this conversation's history, each openable by the page read above
     (:mod:`agent_runtime.persona_chat_history.search`); the same ``chat_scope`` stamp."""
     from ..persona_chat_history.search import persona_chat_session_search
-    from ..root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
 
     return attach_root_observability(
         persona_chat_session_search(session_id=session_id, query=query, limit=limit, before=before),
@@ -68,7 +68,7 @@ def persona_chat_tool_io(session_id: str, tool_call_id: str, *, offset: Any = 0)
     window with its ``next_offset``, or that half's typed refusal.
     """
     from ..persona_chat_history.content import read_chat_content
-    from ..root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
 
     try:
         start = int(offset or 0)

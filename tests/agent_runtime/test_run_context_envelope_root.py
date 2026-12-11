@@ -39,7 +39,7 @@ def no_process_root(monkeypatch):
 
 
 def test_two_overlapping_runs_each_resolve_their_own_root(tmp_path, no_process_root):
-    from agent_runtime.paths import store_root
+    from agent_runtime.install_roots import store_root
     from agent_runtime.chat_tools.terminal_envelope.receipts import _audit_root, audit_root_source
     from agent_runtime.chat_tools.terminal_policy import _harness_safety_block
 

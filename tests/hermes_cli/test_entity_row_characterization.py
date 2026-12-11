@@ -483,7 +483,7 @@ def test_office_surface_row_marks_which_conflict_keys_are_filename_guesses(fixtu
     before, indistinguishable, which is the defect.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     workspace = fixture_store["workspace"]
     paths.office_conflicts_dir(workspace.id).mkdir(parents=True, exist_ok=True)

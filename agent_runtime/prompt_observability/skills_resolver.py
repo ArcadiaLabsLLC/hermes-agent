@@ -370,7 +370,7 @@ def _turn_shared_catalog() -> dict[str, dict[str, Any]] | None:
     """The memo's rows for this home's shared root (refresh queued), else a build; None to build as before."""
 
     try:
-        from ..profile_home import get_shared_skills_dir
+        from agent_runtime.install_roots import get_shared_skills_dir
 
         root = get_shared_skills_dir()
     except Exception:

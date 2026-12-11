@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from utils import atomic_json_write
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.errors import AlreadyExists
 from agent_runtime.models import OfficeActor, OfficeSurface
 from agent_runtime.office_store.models import (

@@ -109,7 +109,7 @@ RECORD_DEFAULTS: dict[str, Any] = {
 def registry_dir() -> Path:
     """The registry directory under the background-work home (the reader's authority)."""
 
-    from agent_runtime.profile_home import get_hermes_background_work_home
+    from agent_runtime.install_roots import get_hermes_background_work_home
 
     return Path(get_hermes_background_work_home()) / BUILD_REGISTRY_DIRNAME
 

@@ -971,7 +971,7 @@ def _retire_a_placement(placement_id: str = "dev_agent_2") -> tuple[str, str]:
 
 
 def _mint_receipt_files() -> list[Path]:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     receipts = paths.store_root() / "persona_chat_mint_receipts"
     return sorted(receipts.glob("*.json")) if receipts.exists() else []
@@ -1217,7 +1217,7 @@ def _task_bound_goal_instance(goal_id: str = "goal_alpha", persona_id: str = "de
     # (RT-TASK-BOUND-VOCABULARY), so the historical shape is checked on disk.
     import json as _json
 
-    from agent_runtime import paths as _paths
+    from agent_runtime.install_roots import paths as _paths
 
     stored = _json.loads(_paths.persona_instance_path(instance.id).read_text(encoding="utf-8"))
     assert stored["mode"] == "task_bound", stored["mode"]

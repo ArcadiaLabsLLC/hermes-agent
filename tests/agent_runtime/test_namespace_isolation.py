@@ -1,6 +1,6 @@
 """A namespaced process never resolves a store/home outside its namespace (row RT-NAMESPACE-ROOT).
 
-``agent_runtime.namespace.assert_namespace_isolation`` is the gate ``paths.store_root`` runs; the
+``agent_runtime.install_roots.namespace.assert_namespace_isolation`` is the gate ``paths.store_root`` runs; the
 ``root_anchor`` refusal keeps a namespace's root out of the machine-wide config. Temp roots only.
 """
 
@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths
-from agent_runtime.namespace import NamespaceIsolationViolation, assert_namespace_isolation
+from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import NamespaceIsolationViolation, assert_namespace_isolation
 from agent_runtime.resolution import RuntimeResolution, resolve_runtime
-from agent_runtime.root_anchor import RootAnchorOutcome, publish_store_root_anchor
+from agent_runtime.install_roots import RootAnchorOutcome, publish_store_root_anchor
 
 
 @pytest.fixture(autouse=True)

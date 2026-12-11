@@ -21,7 +21,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from agent_runtime import paths as runtime_paths
+from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.realm_sync import (
     publish_realm_sync,
     pull_realm_sync,

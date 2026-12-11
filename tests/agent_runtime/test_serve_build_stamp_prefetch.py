@@ -14,8 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import build_stamp as build_stamp_module
-from agent_runtime.build_stamp import build_stamp, prefetch_build_stamp, reset_build_stamp_cache
+from agent_runtime.install_roots import process_stamp as build_stamp_module
+from agent_runtime.install_roots import build_stamp, prefetch_build_stamp, reset_build_stamp_cache
 
 
 @pytest.fixture(autouse=True)

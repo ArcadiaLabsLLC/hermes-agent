@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import brain_paths
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime.install_roots import brain_paths
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work_store.board import PERSONAL_BOARD_ID
 from agent_runtime.work_store.default_brain import ensure_default_brain
@@ -249,7 +249,7 @@ def test_creating_a_slot_brain_rewrites_the_list(monkeypatch):
 
 def test_a_realm_pull_that_changed_the_store_rewrites_the_list(tmp_path):
     """Mutation: drop ``changed`` from ``realm_sync.pull.pull_realm_sync`` -> red."""
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.realm_sync.pull import pull_realm_sync
     from agent_runtime.store import RealmStore
 

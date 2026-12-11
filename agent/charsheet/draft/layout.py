@@ -108,7 +108,7 @@ DEFAULT_THUMB_FRAME = 0
 def characters_dir() -> Path:
     """The ONE install-wide character library (created on demand).
 
-    Delegates to :func:`agent_runtime.profile_home.get_shared_characters_dir` — at
+    Delegates to :func:`agent_runtime.install_roots.profile_home.get_shared_characters_dir` — at
     CALL time, through :func:`agent.charsheet._support.shared_characters_dir`
     (ruling Q9), so this module imports cleanly without the runtime — and adds
     nothing but the mkdir. This is the single site in hermes that spells the

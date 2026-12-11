@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from agent_runtime.address import persona_instance_address_field
 from agent_runtime.dispatch_session_policy import coerce_optional_flag
-from agent_runtime.profile_home import get_hermes_head_home
+from agent_runtime.install_roots import get_hermes_head_home
 
 from .lane import _canonical_persona_token, _chat_lane_session_ids, _instance_handle, refusal_json, scope_off, session_belongs_to_chat_lane
 from .remote import _remote_thread_read, machine_threads

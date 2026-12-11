@@ -100,7 +100,7 @@ def _ensure_discussion_methods():
 
 
 def _ensure_local_llama_methods():
-    from ..module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     # The phone's profile switches the local LLM adapter off (bundled-phone.yaml; it ships pinned), so it has
     # no such methods.
@@ -110,7 +110,7 @@ def _ensure_local_llama_methods():
 
 
 def _ensure_work_methods():
-    from ..module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     # MUTATION: back to a presence probe and test_feature_gates_ask_the_profile's verb case reddens (the
     # phone ships Work pinned).
@@ -121,7 +121,7 @@ def _ensure_work_methods():
 
 def _ensure_batch_methods():
     # The batch dispatcher rides Work (dispatcher plan §3); the phone's profile switches both off.
-    from ..module_presence import batch_dispatcher_runs_here, runs_here
+    from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
 
     if "runtime.batch.plan" not in _METHODS and batch_dispatcher_runs_here() and runs_here("agent_runtime.work"):
         from ..batch.rpc import register
@@ -129,7 +129,7 @@ def _ensure_batch_methods():
 
 
 def _ensure_messaging_methods():
-    from ..module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     # p10-messaging: both bundle manifests switch the package off, so a bundled build has no such methods.
     if "runtime.messaging.status" not in _METHODS and runs_here("agent_runtime.messaging"):
@@ -264,7 +264,7 @@ def manifest() -> dict[str, Any]:
     from .twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_CHANGES_METHOD_PARAMS,
                               TWIN_METHOD_PARAMS)
     from ..subagents.params import METHOD_PARAMS as SUBAGENT_METHOD_PARAMS
-    from ..module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     # The Work read params ride beside the Work methods: where the profile switches Work off (the
     # phone's, bundled-phone.yaml) there are neither, as ``_ensure_work_methods`` registers none.

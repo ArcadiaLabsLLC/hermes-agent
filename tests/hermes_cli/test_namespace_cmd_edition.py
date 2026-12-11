@@ -65,10 +65,10 @@ def test_probe_list_reset_and_delete_still_run_on_the_bundled_edition(base: Path
 
 def test_a_build_without_the_seed_modules_refuses_typed(base: Path, capsys, monkeypatch):
     """Red when the dispatcher's import is unguarded: a bundle that omits the module would crash, not refuse."""
-    monkeypatch.setitem(sys.modules, "agent_runtime.namespace_seed", None)
-    import agent_runtime
+    monkeypatch.setitem(sys.modules, "agent_runtime.install_roots.namespace_seed", None)
+    from agent_runtime import install_roots
 
-    monkeypatch.delattr(agent_runtime, "namespace_seed", raising=False)
+    monkeypatch.delattr(install_roots, "namespace_seed", raising=False)
     code, out = _run(capsys, "seed", QA, "--from", "base")
     assert (code, out["reason"]) == (2, "namespace_dev_only")
 
@@ -88,14 +88,14 @@ def test_a_seed_missing_a_package_names_the_package_not_the_build(base: Path, ca
     """RT-NAMESPACE-SEED-SAYS-DEV-ONLY-WHEN-A-PACKAGE-IS-MISSING. Red when ``_absent`` blames the build for
     every ImportError (the machine seed said "not in this build (ruamel)"): the reason code stays, the
     message names the missing package; the verb's own module missing still says "not in this build"."""
-    import agent_runtime
+    from agent_runtime import install_roots
 
-    monkeypatch.delitem(sys.modules, "agent_runtime.namespace_seed", raising=False)
-    monkeypatch.delattr(agent_runtime, "namespace_seed", raising=False)
-    monkeypatch.setattr(sys, "meta_path", [_MissingPackage("agent_runtime.namespace_seed", "ruamel"), *sys.meta_path])
+    monkeypatch.delitem(sys.modules, "agent_runtime.install_roots.namespace_seed", raising=False)
+    monkeypatch.delattr(install_roots, "namespace_seed", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [_MissingPackage("agent_runtime.install_roots.namespace_seed", "ruamel"), *sys.meta_path])
     code, out = _run(capsys, "seed", QA, "--from", "base")
     assert (code, out["reason"]) == (2, "namespace_dev_only")
     assert "the package 'ruamel' is missing" in out["detail"] and "not in this build" not in out["detail"]
 
-    own = namespace_cmd._absent("seed", ModuleNotFoundError("gone", name="agent_runtime.namespace_seed"))
+    own = namespace_cmd._absent("seed", ModuleNotFoundError("gone", name="agent_runtime.install_roots.namespace_seed"))
     assert "not in this build" in str(own) and own.reason is ns.Reason.DEV_ONLY

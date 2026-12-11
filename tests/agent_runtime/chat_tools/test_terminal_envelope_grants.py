@@ -712,7 +712,7 @@ def test_legacy_block_receipt_is_written_when_the_env_var_is_absent(tmp_path, mo
     """THE Q3 bug: ``tools/`` returns early here and records nothing at all."""
 
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    import agent_runtime.paths as paths_module
+    from agent_runtime.install_roots import paths as paths_module
 
     monkeypatch.setattr(paths_module, "store_root", lambda: tmp_path)
     assert record_legacy_block("rm -rf /", "tree_wipe_blocked") is True
@@ -727,7 +727,7 @@ def test_legacy_block_receipt_row_is_identical_either_way(tmp_path, monkeypatch)
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "via-env"))
     record_legacy_block("rm -rf /", "tree_wipe_blocked")
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    import agent_runtime.paths as paths_module
+    from agent_runtime.install_roots import paths as paths_module
 
     monkeypatch.setattr(paths_module, "store_root", lambda: tmp_path / "via-resolver")
     record_legacy_block("rm -rf /", "tree_wipe_blocked")
@@ -746,7 +746,7 @@ def test_legacy_block_receipt_reports_when_nothing_can_be_resolved(monkeypatch):
     """``False`` means "genuinely nowhere to write", not "nobody exported a var"."""
 
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    import agent_runtime.paths as paths_module
+    from agent_runtime.install_roots import paths as paths_module
 
     def _refuse():
         raise RuntimeError("probe isolation")

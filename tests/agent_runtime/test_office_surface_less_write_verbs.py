@@ -36,7 +36,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import locks, paths
+from agent_runtime import locks
+from agent_runtime.install_roots import paths
 from agent_runtime.config import harness_root_config_path
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import WorkspaceStore

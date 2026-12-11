@@ -129,7 +129,7 @@ def idle_instances(
     ``RT-ETERNIA-ASKS-THE-RUNTIME-WHICH-IDLE-INSTANCE-A-NEW-CHAT-REUSES``) instead of keeping a copy.
     """
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
     from ..mission_chat_turns import last_turn_started_by_instance
     from ..persona_assignments import PersonaInstanceStore

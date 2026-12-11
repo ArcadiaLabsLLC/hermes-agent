@@ -18,7 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import mission_chat_door, paths
+from agent_runtime import mission_chat_door
+from agent_runtime.install_roots import paths
 from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime.work_store import schedule_ops, schedule_store
 from agent_runtime.work_store.executor import Assignment, Brief

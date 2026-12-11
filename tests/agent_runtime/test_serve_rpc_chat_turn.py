@@ -357,7 +357,7 @@ def test_a_refused_spawn_leaves_no_receipt_behind():
     retry — against the replacement runtime — with ``idempotent_replay`` for a
     turn that never ran."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     def _refuse(request_id, argv, turn_request_id):
         raise ChatTurnSpawnRefused("draining", "serve is draining")
@@ -633,7 +633,7 @@ def test_a_draining_serve_refuses_a_new_chat_turn_and_accounts_for_it():
 
     # And no receipt survives the refusal, so the retry against the replacement
     # runtime is a fresh accept rather than a replay of a turn that never ran.
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     assert not paths.chat_turn_reservation_path(
         turn_request_digest("too-late")
@@ -668,7 +668,7 @@ def test_the_receipt_is_KEYED_by_digest_and_the_ack_it_replays_is_verbatim():
 
     import json
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     hostile = "../../escape me"
     with reserve_chat_turn(

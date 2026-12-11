@@ -77,7 +77,7 @@ MACHINE_ROOTS_LEGACY_SCHEMA_VERSION = 1
 ROOT_TOKEN_RE = re.compile(r"\$\{roots\.([^}]*)\}")
 # ``${exe_suffix}`` — ``.exe`` on Windows, empty elsewhere.
 EXE_SUFFIX_TOKEN = "${exe_suffix}"
-_ROOT_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
+ROOT_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
 # A ``${roots.X}`` token is followed by a path tail that we must re-join with
 # native separators. The tail ends at the first character that cannot belong to
@@ -400,7 +400,7 @@ def _read_roots_node(node: Mapping[str, Any], path: Path) -> tuple[dict[str, str
     for name, value in node.items():
         clean = str(name or "").strip()
         text = str(value or "").strip()
-        if not _ROOT_NAME_RE.match(clean):
+        if not ROOT_NAME_RE.match(clean):
             issues.append(
                 PathTokenIssue(
                     code=ISSUE_INVALID_REGISTRY,
@@ -690,7 +690,7 @@ def _resolve_root(
     workspace_id: str = "",
 ) -> Path | None:
     where = f" (field {field})" if field else ""
-    if not _ROOT_NAME_RE.match(name):
+    if not ROOT_NAME_RE.match(name):
         issues.append(
             PathTokenIssue(
                 code=ISSUE_INVALID_ROOT_TOKEN,

@@ -13,8 +13,9 @@ import sys
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
-from agent_runtime.machine_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slots import load_document
 
@@ -482,7 +483,7 @@ def test_two_workspaces_binding_one_slot_name_keep_their_own_paths(workspace, tm
 def test_a_bind_never_writes_a_config_root_and_two_folders_are_ambiguous_unscoped(workspace, tmp_path):
     """Killing mutation: restoring ``roots.setdefault(slot, path)`` in ``_write_fill`` — first bind wins."""
 
-    from agent_runtime.machine_roots import ISSUE_ROOT_AMBIGUOUS, expand_config_paths, path_token_issues
+    from agent_runtime.install_roots import ISSUE_ROOT_AMBIGUOUS, expand_config_paths, path_token_issues
     from agent_runtime.workspace_slots import bind
 
     other = WorkspaceStore().create(name="Slots two").id
@@ -509,7 +510,7 @@ def _receipts(caplog, kind):
 
 
 def _legacy_registry(roots):
-    from agent_runtime.machine_roots import machine_roots_registry_paths
+    from agent_runtime.install_roots import machine_roots_registry_paths
 
     target = machine_roots_registry_paths()[0]
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -561,7 +562,7 @@ def test_an_ambiguous_legacy_root_binds_only_the_workspace_whose_origin_matches(
 
 
 def _mirrored_registry(roots, scoped):
-    from agent_runtime.machine_roots import machine_roots_registry_paths
+    from agent_runtime.install_roots import machine_roots_registry_paths
 
     target = machine_roots_registry_paths()[0]
     target.parent.mkdir(parents=True, exist_ok=True)

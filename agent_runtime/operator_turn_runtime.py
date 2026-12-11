@@ -67,7 +67,7 @@ def _warm_run_provenance(agent) -> None:
     the idle-box guard read turn 0 at 600-726 ms against warm turns of 177-217.
     """
 
-    from agent_runtime.run_provenance import ran_by
+    from agent_runtime.install_roots import ran_by
 
     ran_by()
 
@@ -208,7 +208,7 @@ def _run_transport(request: AgentRunRequest, runtime: dict) -> dict:
 def _local_engine_shipped() -> bool:
     """Whether the local engine ships: a profile that leaves it out (the phone) has no local provider,
     so its scopes and construction arguments are neutral there."""
-    from .module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     return runs_here("agent_runtime.providers.local_llama")
 

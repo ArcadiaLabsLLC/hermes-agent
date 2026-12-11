@@ -6,7 +6,7 @@ from hermes_cli.auth import AuthError
 from hermes_cli.fork_install import missing_runtime_packages_for
 from agent_runtime.providers import probe_runtime_provider
 
-from .machine_roots import contains_path_tokens, path_token_issues
+from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from .mcp_server_templates import mcp_server_issues
 from .parse_cache import cached_yaml_file
 from .profile_context import persona_profile_context, resolve_persona_profile
@@ -331,7 +331,7 @@ def _is_local_llama(provider) -> bool:
 def _provider_issue(persona) -> tuple[str, str] | None:
     provider = getattr(persona, "provider", None)
     model = getattr(persona, "model", None)
-    from .module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
     # A profile that leaves the local engine out (the phone) has no local provider to read.
     if runs_here("agent_runtime.providers.local_llama") and _is_local_llama(provider):
         # Saved local identity is not an API-key credential. Live readiness is
@@ -346,7 +346,7 @@ def _provider_issue(persona) -> tuple[str, str] | None:
     import time
 
     from hermes_constants import get_hermes_home
-    from agent_runtime.profile_home import get_hermes_auth_home
+    from agent_runtime.install_roots import get_hermes_auth_home
 
     # BOTH components are ContextVar-aware resolvers, never raw env reads. Under
     # ``persona_profile_context`` there IS no env mirror to read — the binding is
@@ -541,7 +541,7 @@ def _resolve_skill_names(
         skill_package_content_hash,
         skill_runtime_compatibility,
     )
-    from agent_runtime.profile_home import CANONICAL_SHARED_SKILL_IDS
+    from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
     from .skill_install import harness_skill_source
 

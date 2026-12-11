@@ -10,7 +10,7 @@ import hashlib
 from datetime import datetime
 
 from hermes_time import now
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.parity import PARITY_ENVELOPE_VERSION, events_watermark
 from agent_runtime.resolution import (
@@ -27,7 +27,7 @@ from agent_runtime.snapshot.warnings import (
     _redaction_observed,
 )
 from agent_runtime.persona_templates.rows import _safe_repo_scope_label
-from agent_runtime.profile_identity import runtime_profile_identity
+from agent_runtime.install_roots import runtime_profile_identity
 
 __layer__ = "stores"
 

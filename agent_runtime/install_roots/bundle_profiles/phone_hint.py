@@ -18,8 +18,8 @@ upstream's bytes (lane h11-fp, 2026-09-29).
 
 from __future__ import annotations
 
-from agent_runtime.bundle_profiles.manifest import ProfileManifest, load_profile
-from agent_runtime.installed_profile import PHONE_PROFILE
+from .manifest import ProfileManifest, load_profile
+from ..installed_profile import PHONE_PROFILE
 
 __layer__ = "policy"
 

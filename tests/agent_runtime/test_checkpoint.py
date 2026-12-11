@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import os
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.checkpoint import (
     CHECKPOINT_VERSION,
     ENTITY_CLASS_NAMES,

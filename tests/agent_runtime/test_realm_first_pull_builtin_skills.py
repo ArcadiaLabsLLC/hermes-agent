@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.realm_sync import publish_realm_sync
 from agent_runtime.skill_install import HARNESS_SKILLS
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -85,7 +85,7 @@ def _variant_source(tmp_path, monkeypatch):
 
 
 def _team_copy(realm) -> str | None:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from tests.agent_runtime.test_workspace_move_out_of_server_realm import _git
 
     remote = realm.sync_manifest_ref  # Bob's clone; fetch what the remote holds

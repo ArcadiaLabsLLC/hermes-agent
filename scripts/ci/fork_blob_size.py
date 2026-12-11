@@ -10,7 +10,7 @@ upstream files keep upstream's bytes: the upstream footprint never rises (``test
 test_upstream_footprint.py``; adding the paths there was tried and reverted, ce200e1767).
 
 So this wrapper runs upstream's ``find_offenders`` with upstream's allowlist PLUS the fork's: every wheel
-``agent_runtime/bundle_profiles/phone_wheels.lock.json`` pins by repo-relative ``path`` (a committed
+``agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json`` pins by repo-relative ``path`` (a committed
 wheel; a ``url`` pin is downloaded and never in git). The lock is the one place those paths live — the
 packager installs from it — so a new pair (the iPhone's, a crate bump) is exempt the moment it is pinned
 and nothing else is. Both lists are read from the judged side, as upstream reads its own.
@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import check_blob_size as upstream
 
-PHONE_WHEELS_LOCK = "agent_runtime/bundle_profiles/phone_wheels.lock.json"
+PHONE_WHEELS_LOCK = "agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json"
 
 
 def committed_wheel_paths(lock: dict) -> set[str]:

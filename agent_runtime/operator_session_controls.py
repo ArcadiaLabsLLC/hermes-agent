@@ -1,7 +1,7 @@
 """Exact-owner reads and writes for a conversation's native execution settings."""
 from __future__ import annotations
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .config import load_agent_runtime_config
 from .operator_conversation import OperatorConversationRefused
 from .operator_session_inspection import (

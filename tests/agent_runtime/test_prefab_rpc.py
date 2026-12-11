@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.prefab_store import PrefabStore
 from tests.agent_runtime.test_serve_rpc_office import SHUTDOWN, _reply, _rpc, _run
 

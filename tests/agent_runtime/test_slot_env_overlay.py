@@ -15,7 +15,7 @@ import os
 
 import pytest
 
-from agent_runtime.machine_roots import machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slot_env import set_slot_fill, slot_env_path
 from agent_runtime.workspace_slot_overlay import SlotBinding, env_overlay, slot_env_scope

@@ -25,8 +25,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime import installed_profile
-from agent_runtime.installed_profile import DESKTOP_PROFILE
+from agent_runtime.install_roots import installed_profile
+from agent_runtime.install_roots import DESKTOP_PROFILE
 
 __layer__ = "stores"  # it writes the approval record
 
@@ -71,7 +71,7 @@ def profile_name() -> str:
 
 @functools.lru_cache(maxsize=4)
 def _profile(name: str):
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     return load_profile(name, validate=False)
 
@@ -188,7 +188,7 @@ def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = 
         raise ToolsetApprovalRefused(why, toolset)
     from utils import atomic_json_write
 
-    from agent_runtime.build_stamp import build_stamp
+    from agent_runtime.install_roots import build_stamp
 
     rows = [row for row in read_approvals(home) if row.get("toolset") != toolset]
     if mode is Mode.GRANT:

@@ -3,7 +3,7 @@
 Plan: ``EterniaLauncher/docs/embedded_hermes/planned/ONE_HERMES_INSTALL_PROFILE_NAMESPACE_2026-10-19.md``
 §2.4, §2.8, §3, §4 H3; owner rulings Q3/Q4 (persistent QA namespace, explicit reset) and Q10 (a
 namespace leaves the disk only by ``delete``). The one-time seed lives in
-:mod:`agent_runtime.namespace_seed`.
+:mod:`agent_runtime.install_roots.namespace_seed`.
 
 Every verb names its namespaces explicitly; nothing here enumerates ``hermes-namespaces/`` to pick
 a source (``list`` reports, it never chooses). ``reset`` and ``delete`` hold the namespace's socket
@@ -36,8 +36,8 @@ from hermes_cli._namespace_bootstrap import (
 )
 from utils import rmtree_readonly
 
-from . import store_epoch
-from .file_locks import LockUnavailable, try_lock_exclusive, unlock
+from agent_runtime import store_epoch
+from agent_runtime.file_locks import LockUnavailable, try_lock_exclusive, unlock
 
 __layer__ = "lanes"
 
@@ -67,13 +67,13 @@ def _separate_serve_evidence() -> _ServeEvidence:
     # MUTATION: move these two imports back to module level and test_phone_namespace_delete_before_serve's
     # "namespace_admin imports and deletes without the switched-off modules" reddens (ImportError).
     try:
-        from .serve_registry import (
+        from agent_runtime.serve_registry import (
             CLASSIFICATION_LIVE,
             CLASSIFICATION_UNKNOWN,
             list_serve_instances,
             serve_instances_dir,
         )
-        from .serve_socket.owner_lock import socket_lock_path, socket_owner_path
+        from agent_runtime.serve_socket.owner_lock import socket_lock_path, socket_owner_path
     except ImportError:
         return _NO_SEPARATE_SERVE
 

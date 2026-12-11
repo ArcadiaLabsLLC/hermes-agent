@@ -17,7 +17,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.events import EventLog
 from agent_runtime.state_patches import STATE_PATCHED_EVENT_TYPE
 from hermes_cli.harness_parts.persona import chat_open, lifecycle_commands

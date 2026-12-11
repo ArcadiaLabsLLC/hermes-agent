@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths as runtime_paths
+from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import realm_membership, serve_rpc, turn_activity
 from agent_runtime.board_models import default_board_id
 from agent_runtime.board_store import BoardStore
@@ -367,7 +367,7 @@ class _Skills(_Maps):
     key = "skill_sync"
 
     def _path(self, name):
-        from agent_runtime.profile_home import get_shared_skills_dir
+        from agent_runtime.install_roots import get_shared_skills_dir
         return get_shared_skills_dir() / f"sk-{name}" / "SKILL.md"
 
     def write(self, name, text):

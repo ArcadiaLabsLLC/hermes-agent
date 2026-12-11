@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .errors import NotFound
 from .locks import workspace_create_lock, workspace_realm_assign_lock
 from .models import Realm

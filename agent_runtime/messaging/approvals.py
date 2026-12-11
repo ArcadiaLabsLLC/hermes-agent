@@ -80,7 +80,7 @@ def _timed_out_text() -> str:
 def _identity(root: str, instance_id: str) -> dict[str, Any]:
     """The exact-owner reference ``respond_operator_approval`` checks, unscoped (the runtime's own console)."""
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
     from ..persona_assignments import PersonaInstanceStore
     from ..workspace_scope import effective_workspace_id

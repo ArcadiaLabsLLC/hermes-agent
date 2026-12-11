@@ -27,7 +27,7 @@ NOISE_SUFFIXES = (".pyc", ".pyo")
 DOC_DIRS = {"docs"}
 BUNDLE_MANIFEST = "bundle-manifest.json"
 BAKED_MARKER = ".hermes-baked-pycache"
-#: ``agent_runtime.build_stamp``'s baked stamp, read beside the package when no git is consulted.
+#: ``agent_runtime.install_roots.process_stamp``'s baked stamp, read beside the package when no git is consulted.
 BUILD_SHA_FILE = ".hermes_build_sha"
 #: Core site-packages file that adds every installed engine pack to the import path at start.
 #: ``site`` runs a .pth line that starts with ``import``; a missing directory is skipped, so

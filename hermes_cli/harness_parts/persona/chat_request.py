@@ -9,7 +9,7 @@ from __future__ import annotations
 from agent_runtime.operator_message import OperatorMessageInvalid, normalize_operator_message
 
 from datetime import datetime, timezone, UTC
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.cli_format import emit_json
 from agent_runtime.config import mission_chat_clarify_token_binding
 from agent_runtime.persona_assignments import (

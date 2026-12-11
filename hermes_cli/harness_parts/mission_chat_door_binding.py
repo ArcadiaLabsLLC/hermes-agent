@@ -34,7 +34,7 @@ def _head_scope():
     from contextlib import nullcontext
 
     from agent_runtime.profile_context import process_home_scope
-    from agent_runtime.profile_home import get_hermes_head_home
+    from agent_runtime.install_roots import get_hermes_head_home
     from hermes_constants import get_hermes_home
 
     head = get_hermes_head_home()

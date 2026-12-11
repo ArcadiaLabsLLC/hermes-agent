@@ -55,7 +55,7 @@ def _write_skill(root, name: str) -> None:
 
 
 def _seed_skill_roots() -> None:
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
     from hermes_constants import get_skills_dir
 
     head, shared = get_skills_dir(), get_shared_skills_dir()

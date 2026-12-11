@@ -145,7 +145,7 @@ def _unknown_version(mod, *_a, **_k):
 #: The table: every function in a phone-kept module that starts a process (the profile gate's
 #: ``subprocess_call`` rows), grouped by module.
 def _current_claude_code_release(mod, *_a, **_k) -> str:
-    from agent_runtime.claude_code_release import current_claude_code_version
+    from agent_runtime.install_roots import current_claude_code_version
 
     return current_claude_code_version(mod._CLAUDE_CODE_VERSION_FALLBACK)
 
@@ -156,7 +156,7 @@ def _extraction_failed(_mod, *_a, **_k) -> dict:
 
 SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("agent_runtime.workspace_slots_probe", "_run"),
-    # No ``claude --version`` to ask: the current published release (agent_runtime/claude_code_release.py),
+    # No ``claude --version`` to ask: the current published release (agent_runtime/install_roots/claude_code_release.py),
     # not upstream's static fallback, which Anthropic refuses for newer models
     # (RT-FU-A-CLAUDE-SUBSCRIPTION-TURN-ON-A-PHONE-REPORTS-A-CURRENT-CLAUDE-CODE-VERSION).
     StandIn("agent.anthropic_adapter", "_detect_claude_code_version", answer=_current_claude_code_release),

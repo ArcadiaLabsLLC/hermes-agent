@@ -9,7 +9,7 @@ from typing import Any
 
 from agent_runtime.call_authorization import authorize_call
 from agent_runtime.gateway_channel import channel_target_refusal
-from agent_runtime.execution_identity import execution_identity
+from agent_runtime.install_roots import execution_identity
 
 from agent_runtime.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,

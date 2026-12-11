@@ -11,7 +11,7 @@ import pytest
 
 from hermes_time import now
 from hermes_cli.harness import build_parser
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.models import AgentRun, Incident
 from types import SimpleNamespace
 from hermes_cli.harness_parts.persona import chat_target, chat_turn_message, inspect_commands

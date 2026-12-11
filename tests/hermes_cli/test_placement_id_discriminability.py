@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.models import (
     DELIBERATE_PLACEMENT_SUFFIX,
     looks_like_deliberate_placement,

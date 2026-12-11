@@ -490,7 +490,7 @@ sorts:
       a typed enum.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/machine_roots.py
+      - agent_runtime/install_roots/machine_roots.py
       - agent_runtime/serde.py
       - agent_runtime/mcp_server_templates.py
     kind: needs rewrite
@@ -519,7 +519,7 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/console_suggestions/store.py
-      - agent_runtime/namespace_admin.py
+      - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/process_index.py
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/turn_timing_census.py
@@ -646,64 +646,69 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # install-roots
   - paths:
-      - agent_runtime/paths.py
+      - agent_runtime/install_roots/paths.py
     kind: needs rewrite
     why: "A 1,125-line file holding the path catalogue of every store (chats, boards, offices, courses, realms, reservations) plus the store root, so it is several jobs in one file and 217 files import it."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/root_anchor.py
+      - agent_runtime/install_roots/root_anchor.py
     kind: needs rewrite
     why: "An 806-line file holding four jobs: the anchor publish plan, a text-level YAML key merge, a config file lock with stale detection, and an atomic text write."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/build_stamp.py
+      - agent_runtime/install_roots/process_stamp.py
     kind: needs rewrite
     why: "Keeps a module-level cached stamp and a prefetch thread as process globals (listed in the process-globals census with the reason still owed), and mixes git probing with the stamp model in 568 lines."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/boot_code_identity.py
-      - agent_runtime/brain_paths.py
-      - agent_runtime/brain_remote.py
-      - agent_runtime/build_identity.py
-      - agent_runtime/bundle_profiles/__init__.py
-      - agent_runtime/bundle_profiles/bundled-desktop.yaml
-      - agent_runtime/bundle_profiles/bundled-phone.yaml
-      - agent_runtime/bundle_profiles/forced_tree.py
-      - agent_runtime/bundle_profiles/interpreters.lock.json
-      - agent_runtime/bundle_profiles/licence-texts/ctranslate2/4.8.3/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/fal-client/0.14.1/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/firecrawl-anydoc/0.2.4/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/flatbuffers/25.12.19/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/index.json
-      - agent_runtime/bundle_profiles/licence-texts/tokenizers/0.23.3/LICENSE
-      - agent_runtime/bundle_profiles/manifest.py
-      - agent_runtime/bundle_profiles/model_downloads.py
-      - agent_runtime/bundle_profiles/phone_hint.py
-      - agent_runtime/bundle_profiles/phone_wheels.lock.json
-      - agent_runtime/bundle_profiles/route_gate.py
-      - agent_runtime/bundle_profiles/vulnerability-waivers.json
-      - agent_runtime/claude_code_release.py
-      - agent_runtime/docs/machine_roots_path_portability.md
-      - agent_runtime/execution_identity.py
-      - agent_runtime/home_env_freshness.py
-      - agent_runtime/installed_profile.py
-      - agent_runtime/machine_identity.py
-      - agent_runtime/module_presence.py
-      - agent_runtime/namespace.py
-      - agent_runtime/namespace_config_guard.py
-      - agent_runtime/namespace_seed/__init__.py
-      - agent_runtime/namespace_seed/instances.py
-      - agent_runtime/namespace_seed/seed.py
-      - agent_runtime/namespace_seed/shipped.py
-      - agent_runtime/namespace_seed/superseded.py
-      - agent_runtime/profile_home.py
-      - agent_runtime/profile_identity.py
-      - agent_runtime/root_observability.py
-      - agent_runtime/run_provenance.py
-      - agent_runtime/worktree_age.py
+      - agent_runtime/install_roots/boot_code_identity.py
+      - agent_runtime/install_roots/brain_paths.py
+      - agent_runtime/install_roots/brain_remote.py
+      - agent_runtime/install_roots/build_identity.py
+      - agent_runtime/install_roots/bundle_profiles/__init__.py
+      - agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml
+      - agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml
+      - agent_runtime/install_roots/bundle_profiles/forced_tree.py
+      - agent_runtime/install_roots/bundle_profiles/interpreters.lock.json
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/ctranslate2/4.8.3/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/fal-client/0.14.1/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/firecrawl-anydoc/0.2.4/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/flatbuffers/25.12.19/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/index.json
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/tokenizers/0.23.3/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/manifest.py
+      - agent_runtime/install_roots/bundle_profiles/model_downloads.py
+      - agent_runtime/install_roots/bundle_profiles/phone_hint.py
+      - agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json
+      - agent_runtime/install_roots/bundle_profiles/route_gate.py
+      - agent_runtime/install_roots/bundle_profiles/vulnerability-waivers.json
+      - agent_runtime/install_roots/claude_code_release.py
+      - agent_runtime/install_roots/docs/machine_roots_path_portability.md
+      - agent_runtime/install_roots/execution_id.py
+      - agent_runtime/install_roots/home_env_freshness.py
+      - agent_runtime/install_roots/installed_profile.py
+      - agent_runtime/install_roots/machine_identity.py
+      - agent_runtime/install_roots/module_presence.py
+      - agent_runtime/install_roots/namespace.py
+      - agent_runtime/install_roots/namespace_config_guard.py
+      - agent_runtime/install_roots/namespace_seed/__init__.py
+      - agent_runtime/install_roots/namespace_seed/instances.py
+      - agent_runtime/install_roots/namespace_seed/seed.py
+      - agent_runtime/install_roots/namespace_seed/shipped.py
+      - agent_runtime/install_roots/namespace_seed/superseded.py
+      - agent_runtime/install_roots/profile_home.py
+      - agent_runtime/install_roots/profile_identity.py
+      - agent_runtime/install_roots/root_observability.py
+      - agent_runtime/install_roots/run_provenance.py
+      - agent_runtime/install_roots/worktree_age.py
     kind: good
     why: "Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/install_roots/__init__.py
+    kind: good
+    why: "The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour."
+    by: lane w1127m-hmdoors-install-roots
   # store
   - paths:
       - agent_runtime/migrations.py
@@ -2302,7 +2307,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/realm_rekey_triggers.py
-      - agent_runtime/namespace_admin.py
+      - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/turn_timing_census.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
       - agent_runtime/serve_socket/target.py
@@ -2321,7 +2326,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/root_anchor.py
+      - agent_runtime/install_roots/root_anchor.py
       - agent_runtime/mission_chat_steer.py
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py

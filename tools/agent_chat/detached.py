@@ -85,7 +85,7 @@ def _dispatch_homes() -> tuple[str, str]:
     exactly where this parent, the drain and the Activity projection read.
     """
 
-    from agent_runtime.profile_home import get_hermes_background_work_home, get_hermes_head_home
+    from agent_runtime.install_roots import get_hermes_background_work_home, get_hermes_head_home
 
     return str(get_hermes_head_home()), str(get_hermes_background_work_home())
 

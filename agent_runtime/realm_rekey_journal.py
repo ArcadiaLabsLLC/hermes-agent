@@ -10,7 +10,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 __all__ = ["JOURNAL_DIRNAME", "RekeyState", "read_rekey_journal", "rekey_journal_path", "rekeyed_from"]

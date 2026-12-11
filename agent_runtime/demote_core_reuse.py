@@ -62,7 +62,7 @@ import copy
 import threading
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .parity import core_event_offset, events_position
 
 __layer__ = "stores"

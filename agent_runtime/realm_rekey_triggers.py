@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal
 
 __layer__ = "lanes"

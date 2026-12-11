@@ -81,7 +81,7 @@ would carry it fails closed with `sync_secret_excluded` — same treatment as
 
 ## Resolution chokepoint
 
-Everything goes through `agent_runtime/machine_roots.py`. There is one private
+Everything goes through `agent_runtime/install_roots/machine_roots.py`. There is one private
 walker; the public surface is two views of it:
 
 * `expand_config_paths(value, ...)` — raises `MachineRootError` (strict; use

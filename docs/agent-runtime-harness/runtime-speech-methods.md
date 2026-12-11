@@ -121,7 +121,7 @@ fetched.
 Validation runs before any loader, so a missing or partial model reads
 `unavailable` with a typed reason and nothing is fetched. The TTS runner reads
 only files; it has no download path at all. The bundled profile
-(`agent_runtime/bundle_profiles/bundled-desktop.yaml`) also sets
+(`agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml`) also sets
 `HF_HUB_OFFLINE=1`, which upstream's Piper voice download (full Hermes) honours
 through a two-line fork seam in `tools/tts_tool_local.py::_resolve_piper_voice_path`.
 

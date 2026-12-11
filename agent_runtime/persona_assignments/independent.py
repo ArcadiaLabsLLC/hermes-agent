@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, Any
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_hermes_home
 
-from .. import paths, yaml_io
+from .. import yaml_io
+from agent_runtime.install_roots import paths
 from ..agent_profile_create import OWNER_FILE, create_agent_profile
 from ..config.roster import ensure_persisted_personas
 from ..errors import NotFound

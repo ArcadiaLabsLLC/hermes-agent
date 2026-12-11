@@ -77,7 +77,7 @@ def test_a_create_with_no_realm_lands_in_the_default_realm_on_both_doors_and_con
 
 def test_implicit_workspace_create_persists_the_default_returned_by_the_realm_list():
     """Picking the first live realm on list fails unselected. Bypassing resolution on create fails active."""
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     realms, workspaces = RealmStore(), WorkspaceStore()
 

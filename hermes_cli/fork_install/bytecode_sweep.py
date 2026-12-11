@@ -5,7 +5,7 @@ the checkout fingerprint moved. Two hermes children booting against one checkout
 12 ms apart on 2026-08-17, each purged ~175 directories and each recompiled what the other had just
 deleted (BW-H2). :func:`single_winner_sweep` wraps upstream's sweep so that:
 
-- a commit that moved no runtime file (``agent_runtime.build_identity.code_tree_unchanged``) is
+- a commit that moved no runtime file (``agent_runtime.install_roots.build_identity.code_tree_unchanged``) is
   restamped and keeps its bytecode;
 - exactly one process sweeps: it claims an ``O_EXCL`` lock, the others wait briefly for it and go on
   WITHOUT sweeping (fail-open: a second purge is the cost being removed); a lock older than
@@ -114,11 +114,11 @@ def _sweep_once(
 def _code_tree_unchanged(root: Path, recorded: str, current: str) -> bool:
     """Whether the two ``git:<ref>:<sha>`` fingerprints name commits with one code tree.
 
-    ``agent_runtime.build_identity`` is imported here, on the changed-checkout path only: the
+    ``agent_runtime.install_roots.build_identity`` is imported here, on the changed-checkout path only: the
     runtime package costs ~50 ms that an unchanged boot never pays. Any unanswerable side is False.
     """
 
-    from agent_runtime.build_identity import code_tree_unchanged
+    from agent_runtime.install_roots import code_tree_unchanged
 
     def sha(fingerprint: str) -> str:
         return fingerprint.rsplit(":", 1)[-1] if fingerprint.startswith("git:") else ""
@@ -193,7 +193,7 @@ def _await_winner(lock: Path) -> bool:
 
 def _release(lock: Path) -> None:
     # Imported here for the same ~50 ms reason as build_identity: only the winner gets here.
-    from agent_runtime.paths import unlink_quietly
+    from agent_runtime.install_roots import unlink_quietly
 
     unlink_quietly(lock)
 

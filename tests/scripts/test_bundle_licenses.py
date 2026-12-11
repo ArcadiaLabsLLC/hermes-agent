@@ -225,7 +225,7 @@ def test_a_wheel_without_licence_text_gets_its_override_only_at_the_vetted_versi
     assert "no licence text in the output" in row["review_reasons"]
     assert licence_problems(stale, {"bare"}, overrides) == [
         "licence-text override of bare is vetted at 1.0, the output ships 1.1: re-vet it "
-        "(agent_runtime/bundle_profiles/licence-texts)"]
+        "(agent_runtime/install_roots/bundle_profiles/licence-texts)"]
 
 
 def test_an_override_the_wheel_metadata_contradicts_stays_in_review(tmp_path: Path):

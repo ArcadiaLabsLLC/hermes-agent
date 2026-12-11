@@ -231,7 +231,7 @@ class SkillsPhase:
     def gate_installed(self) -> list[dict[str, Any]]:
         """Gate 1 — the canonical ids are installed and PROVEN hash-equal."""
 
-        from agent_runtime.profile_home import CANONICAL_SHARED_SKILL_IDS
+        from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
         installed: list[dict[str, Any]] = []
         for identifier in self.ids:

@@ -16,7 +16,8 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import gateway_channel, paths, serve_rpc
+from agent_runtime import gateway_channel, serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.call_authorization import (
     CALLER_DEVICE,
     DEVICE_KIND_CHANNEL,

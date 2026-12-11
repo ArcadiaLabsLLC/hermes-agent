@@ -222,7 +222,7 @@ def _cmd_persona_chat_delete(args) -> int:
     try:
         from agent_runtime.session_extensions import delete_compression_lineage
         from agent_runtime.console_suggestions.store import SuggestionStore
-        from agent_runtime.profile_home import get_hermes_head_home
+        from agent_runtime.install_roots import get_hermes_head_home
 
         SuggestionStore(get_hermes_head_home() / "state" / "console_suggestions.sqlite3").erase_session(session_id)
 

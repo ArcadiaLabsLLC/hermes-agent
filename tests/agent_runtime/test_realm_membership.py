@@ -394,7 +394,7 @@ def test_adopt_is_idempotent(isolate_agent_runtime_root, monkeypatch):
         lambda method, url, **kwargs: (200, {"count": 2, "items": _adopt_items()}),
     )
     adopt_realms(_credential())
-    import agent_runtime.paths as runtime_paths
+    from agent_runtime.install_roots import paths as runtime_paths
 
     realm_file = runtime_paths.realm_path("realm_eternia")
     before = realm_file.read_text(encoding="utf-8")

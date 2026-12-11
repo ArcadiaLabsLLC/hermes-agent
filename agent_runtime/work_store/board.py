@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..workspace_slots import bound_path
 from .grammar import ARCHIVE_DIR, Row, Status, is_queue, is_queue_archive, parse_note
 from .queue_notes import note_paths

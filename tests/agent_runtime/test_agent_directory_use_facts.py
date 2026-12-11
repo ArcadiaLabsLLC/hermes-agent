@@ -10,7 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.discussions import service as discussion_service
 from agent_runtime.discussions.definition_store import DefinitionStore
 from agent_runtime.discussions.room_definition import RoomSpec

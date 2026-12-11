@@ -57,7 +57,8 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from tests.agent_runtime.office_seed import seed_workspace_record, settle_task_activity
 from tests.agent_runtime.test_serve_rpc_office import (
     SHUTDOWN,
@@ -192,14 +193,14 @@ def _live_keys(workspace_id: str = WORKSPACE) -> list[str]:
 
 
 def _actor_bytes(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.office_actor_path(workspace_id, actor_key)
     return path.read_bytes() if path.exists() else None
 
 
 def _sidecar_exists(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE) -> bool:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return paths.office_conflict_path(workspace_id, actor_key).exists()
 
@@ -692,7 +693,7 @@ def test_an_unknown_workspace_is_refused_workspace_not_found_and_authors_nothing
     workspace has no office").
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed()
     _seed_conflict()

@@ -12,7 +12,8 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from .. import paths, realm_held
+from .. import realm_held
+from agent_runtime.install_roots import paths
 from ..errors import CardAmbiguous, NotFound
 from ..models import Board, BoardCard
 from ..serde import from_jsonable, read_json, to_jsonable

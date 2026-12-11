@@ -1,6 +1,6 @@
 """``hermes harness roots``: list, set and unset the machine roots.
 
-Separate because the machine-root registry (``agent_runtime.machine_roots``) is
+Separate because the machine-root registry (``agent_runtime.install_roots.machine_roots``) is
 its own store; these verbs are its operator door and hold no rule of their own.
 """
 
@@ -24,7 +24,7 @@ __all__ = [
 
 
 def _cmd_roots_list(args) -> int:
-    from agent_runtime.machine_roots import load_machine_roots, machine_roots_registry_paths
+    from agent_runtime.install_roots import load_machine_roots, machine_roots_registry_paths
 
     roots = load_machine_roots(refresh=True)
     payload = roots.row()
@@ -34,7 +34,7 @@ def _cmd_roots_list(args) -> int:
 
 
 def _cmd_roots_set(args) -> int:
-    from agent_runtime.machine_roots import load_machine_roots, write_machine_roots
+    from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 
     path = Path(str(args.path)).expanduser()
     if not path.is_absolute():
@@ -59,7 +59,7 @@ def _cmd_roots_set(args) -> int:
 
 
 def _cmd_roots_unset(args) -> int:
-    from agent_runtime.machine_roots import load_machine_roots, write_machine_roots
+    from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 
     roots = dict(load_machine_roots(refresh=True).roots)
     if str(args.name) not in roots:

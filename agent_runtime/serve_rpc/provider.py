@@ -107,7 +107,7 @@ def _stamp(result: dict) -> dict:
 
 def _answer(rid: Any, method_name: str, work: Callable[[], dict]) -> dict:
     """Run ``work`` and turn every outcome into ONE frame, credential-free."""
-    from agent_runtime.home_env_freshness import refresh_home_env
+    from agent_runtime.install_roots import refresh_home_env
     from agent_runtime.providers import ProviderRefused
     from agent_runtime.providers import SignInRefused
 

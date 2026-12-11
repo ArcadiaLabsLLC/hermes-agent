@@ -158,7 +158,7 @@ def _serve(**kwargs):
 
 @contextmanager
 def _client(handle: _Serve, *, name: str = "service-test-client"):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     token = read_token(paths.store_root()) or ""
     connection = ServeSocketClient("127.0.0.1", handle.port, timeout_seconds=WAIT)
@@ -215,7 +215,7 @@ def _wait_for_detach(handle: _Serve, timeout: float = WAIT) -> dict:
 
 
 def _instances():
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return list_serve_instances(paths.store_root())
 
@@ -397,7 +397,7 @@ def test_a_service_that_loses_the_ownership_lock_serves_nothing_and_exits_zero()
     the same root answers ``lock_held_by``).
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     root = paths.store_root()
     incumbent = SocketOwnerLock(root)
@@ -447,7 +447,7 @@ def test_a_stdio_serve_that_loses_the_lock_still_serves_stdio():
     frame says ``lock_held_by``, and the process is a normal serve.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     root = paths.store_root()
     incumbent = SocketOwnerLock(root)
@@ -547,7 +547,7 @@ def test_a_boot_prunes_revoked_device_rows_past_their_retention(tmp_path):
 
     import time as _time
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices.serve_gateway_auth import (
         list_devices,
         mint_pairing_code,

@@ -21,7 +21,7 @@ from hermes_constants import get_config_path, get_hermes_home
 if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..git_cmd import run_git
 from ..models import Realm
 from ..redaction import SECRET_ASSIGNMENT_RE

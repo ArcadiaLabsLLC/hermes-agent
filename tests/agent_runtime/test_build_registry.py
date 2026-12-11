@@ -120,7 +120,7 @@ def test_gc_removes_only_records_past_expiry_plus_grace(tmp_path):
 
 
 def test_the_registry_lives_under_the_background_work_home_and_joins_the_store_paths():
-    from agent_runtime.profile_home import get_hermes_background_work_home
+    from agent_runtime.install_roots import get_hermes_background_work_home
     from agent_runtime.running_work import running_work_store_paths
 
     assert reg.registry_dir() == get_hermes_background_work_home() / "builds"

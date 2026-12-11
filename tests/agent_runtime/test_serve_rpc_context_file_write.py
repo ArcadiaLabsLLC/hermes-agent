@@ -30,7 +30,8 @@ import json
 
 import pytest
 
-from agent_runtime import agent_file_handles, chat_live_log, paths, serve_rpc
+from agent_runtime import agent_file_handles, chat_live_log, serve_rpc
+from agent_runtime.install_roots import paths
 
 from agent_runtime.devices.media_handles import digests, grammar
 from agent_runtime.call_authorization import (

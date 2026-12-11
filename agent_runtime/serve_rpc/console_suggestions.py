@@ -17,7 +17,7 @@ def _suggestion_answer(operation, rid, params, context):
     try:
         service = context.console_suggestions()
         with suggestion_home(service.home):
-            from agent_runtime import paths
+            from agent_runtime.install_roots import paths
             from agent_runtime.devices import read_install_identity
 
             if not operation.endswith("unsubscribe") and params.get("install_id") != read_install_identity(paths.store_root()).install_id:

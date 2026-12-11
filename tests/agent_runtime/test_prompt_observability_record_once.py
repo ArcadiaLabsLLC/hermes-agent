@@ -24,7 +24,7 @@ import copy
 import json
 import os
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime import prompt_observability as po
 
 

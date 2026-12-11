@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import (
     _list_envelope,
     _object_envelope,
@@ -25,7 +25,7 @@ def cmd_gateway_peers_list(args) -> int:
     has no field here and none on ``PeerRecord`` either.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import (
         list_peers,
         read_peer_cache,
@@ -93,7 +93,7 @@ def cmd_gateway_peers_revoke(args) -> int:
     written to nobody.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import lookup_peer, peer_store_path, revoke_peer
     from agent_runtime.devices import StoreRefusal
 

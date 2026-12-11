@@ -57,7 +57,7 @@ from ..namespace_admin import (
     existing_namespace,
     restamped,
 )
-from ..redaction import has_secret_value
+from agent_runtime.redaction import has_secret_value
 from .instances import HANDLED as INSTANCES_HANDLED
 from .instances import InstancePlan, plan_instances, write_instances
 from .shipped import AGENTS_DIRNAME, ShippedRecord, read_shipped, write_references

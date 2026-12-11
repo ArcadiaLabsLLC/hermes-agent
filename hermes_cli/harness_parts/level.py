@@ -21,7 +21,7 @@
 from __future__ import annotations
 
 
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _object_envelope,
@@ -77,7 +77,7 @@ def _cmd_level_show(args) -> int:
         return emit_harness_error(
             ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request"
         )
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     token = paths.safe_path_token(workspace)
     row = _level_row(workspace, token, store.read(workspace), full=bool(getattr(args, "full", False)))

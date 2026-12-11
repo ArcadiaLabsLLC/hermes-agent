@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime.cli_format import emit_json
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import _list_envelope, _print_stage42
 
 __layer__ = "lanes"
@@ -55,7 +55,7 @@ def _rel_to_shared_skills(path) -> str | None:
 
     if path is None:
         return None
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     path = Path(path)
     try:

@@ -157,7 +157,7 @@ def _one_file(index: int, part: Any) -> OperatorFile:
 
 def files_dir(store_root: Path | None = None) -> Path:
     if store_root is None:
-        from . import paths
+        from agent_runtime.install_roots import paths
 
         store_root = paths.store_root()
     return Path(store_root) / FILES_DIRNAME

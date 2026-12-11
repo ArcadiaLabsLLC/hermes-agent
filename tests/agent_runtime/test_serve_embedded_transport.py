@@ -49,7 +49,7 @@ def test_the_same_runtime_requests_produce_identical_frames_over_both_transports
 
 
 def test_the_embedded_shell_spawns_nothing_and_advertises_nothing(tmp_path, monkeypatch):
-    from agent_runtime.build_stamp import reset_build_stamp_cache
+    from agent_runtime.install_roots import reset_build_stamp_cache
 
     spawned: list = []
     real_popen = subprocess.Popen

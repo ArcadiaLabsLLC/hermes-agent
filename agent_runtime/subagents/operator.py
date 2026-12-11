@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from dataclasses import dataclass
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime._upstream_doors import agent_session_store, session_store, session_store_path
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.operator_conversation import OperatorConversationRefused

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 
 
 def test_store_root_uses_runtime_override(isolate_agent_runtime_root):
