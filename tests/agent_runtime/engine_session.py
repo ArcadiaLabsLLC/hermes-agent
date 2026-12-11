@@ -18,7 +18,7 @@ SOURCE = "eternia_intelligence"
 
 
 def _model_target(home: Path) -> dict:
-    from agent_runtime.provider_configuration import configuration_at
+    from agent_runtime.providers.configuration import configuration_at
 
     model = configuration_at(home).get("model")
     if not isinstance(model, dict):

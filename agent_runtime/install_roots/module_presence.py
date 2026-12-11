@@ -1,7 +1,7 @@
 """Whether a module ships in this installation — the presence probe a profile's omissions answer.
 
 A pure probe (``sys.modules`` + ``importlib.util.find_spec``), so any layer may ask it: a store or
-a policy deciding whether a feature exists needs no lane. ``agent_runtime/loop_tool_lifecycles.py``
+a policy deciding whether a feature exists needs no lane. ``agent_runtime/chat_tools/loop_tool_lifecycles.py``
 registers the placeholders this probe sees through, and re-exports both names
 (RT-SHIPPED-PROBE-IN-LANES).
 

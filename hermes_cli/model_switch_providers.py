@@ -16,7 +16,7 @@ from typing import Any, List, Optional
 from agent.command_token_source import build_command_token_provider, materialize_probe_api_key
 from hermes_cli.providers import custom_provider_aliases, custom_provider_slug, get_label
 from utils import base_url_host_matches, same_base_url_origin
-from agent_runtime import credential_pool_snapshot as _fork_pool_snapshot  # fork seam: picker auth-store memo (RT-PICKER-AUTH-DIRECT-READS)
+from agent_runtime.providers import pool_snapshot as _fork_pool_snapshot  # fork seam: picker auth-store memo (RT-PICKER-AUTH-DIRECT-READS)
 
 # Log-record parity with the origin module.
 logger = logging.getLogger("hermes_cli.model_switch")

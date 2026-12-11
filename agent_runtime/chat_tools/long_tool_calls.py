@@ -51,6 +51,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+__layer__ = "stores"
+
 logger = logging.getLogger(__name__)
 
 EVENT_TYPE = "tool_call_finished"

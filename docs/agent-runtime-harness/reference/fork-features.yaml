@@ -99,6 +99,7 @@ features:
           - agent_runtime/git_cmd.py
           - agent_runtime/host_tools.py
           - agent_runtime/process_state.py
+          - agent_runtime/lazy_door.py
           - agent_runtime/process_start.py
           - agent_runtime/process_index.py
           - agent_runtime/process_notifications.py
@@ -480,22 +481,22 @@ features:
         calls:
           - runtime.persona.toolset.*
         paths:
-          - agent_runtime/chat_lane_*.py
-          - agent_runtime/tool_surface.py
+          - agent_runtime/chat_tools/chat_lane_*.py
+          - agent_runtime/chat_tools/tool_surface.py
           - agent_runtime/tool_visibility.py
-          - agent_runtime/toolset_*.py
-          - agent_runtime/bundled_toolsets.py
-          - agent_runtime/harness_toolset.py
-          - agent_runtime/loop_tool_lifecycles.py
-          - agent_runtime/generated_tree_teach.py
-          - tools/toolset_manifest.py
-          - tools/toolset_manifest.json
-          - tools/toolset_scan.py
+          - agent_runtime/chat_tools/toolset_*.py
+          - agent_runtime/chat_tools/bundled_toolsets.py
+          - agent_runtime/chat_tools/harness_toolset.py
+          - agent_runtime/chat_tools/loop_tool_lifecycles.py
+          - agent_runtime/chat_tools/generated_tree_teach.py
+          - agent_runtime/chat_tools/toolset_manifest.py
+          - agent_runtime/chat_tools/toolset_manifest.json
+          - agent_runtime/chat_tools/toolset_scan.py
           - tools/tool_search_downstream.py
           - tools/tool_full_descriptions.py
-          - tools/downstream_schema.py
-          - tools/tool_defs_observability.py
-          - tools/registry_probe_accounting.py
+          - agent_runtime/chat_tools/downstream_schema.py
+          - agent_runtime/chat_tools/tool_defs_observability.py
+          - agent_runtime/chat_tools/registry_probe_accounting.py
       - id: chat-tools.permissions
         name: Tool permissions and approvals
         does: What a chat may do without asking, what it must ask, and a coordinator's budget.
@@ -533,8 +534,9 @@ features:
   - id: skills
     name: Skills
     does: >-
-      Finds, installs, searches and keeps skills fresh for every agent, and holds the
-      background review's skill changes until you approve them.
+      Finds, installs, searches and keeps skills fresh for every agent, gives a workspace its
+      own skills and a realm's agents the realm's skills, and holds the background review's
+      skill changes until you approve them.
     layer: L2
     home: agent_runtime/skills/
     door: agent_runtime/skills/__init__.py
@@ -544,7 +546,10 @@ features:
       - runtime.harness.skills.*
       - runtime.persona.set_skills
       - runtime.chat.queue_skill
+      - runtime.workspace.skills.*
+      - runtime.persona.instance.skills.*
     paths:
+      - agent_runtime/skills/
       - agent_runtime/skill_*.py
       - agent_runtime/skills_inventory.py
       - agent_runtime/external_skill_links.py
@@ -572,27 +577,46 @@ features:
           - runtime.health
           - runtime.provider.*
         paths:
-          - agent_runtime/provider_*.py
-          - agent_runtime/auth_extensions.py
-          - agent_runtime/api_key_check.py
-          - agent_runtime/credential_pool_snapshot.py
-          - agent_runtime/pool_rotation.py
-          - agent_runtime/pool_verify.py
+          - agent_runtime/providers/__init__.py
+          - agent_runtime/providers/access.py
+          - agent_runtime/providers/account.py
+          - agent_runtime/providers/account_metadata.py
+          - agent_runtime/providers/account_render.py
+          - agent_runtime/providers/agent_scope.py
+          - agent_runtime/providers/api_key_check.py
+          - agent_runtime/providers/auth_extensions.py
+          - agent_runtime/providers/auth_noninteractive.py
+          - agent_runtime/providers/browser_login.py
+          - agent_runtime/providers/challenge.py
+          - agent_runtime/providers/configuration.py
+          - agent_runtime/providers/credential_source.py
+          - agent_runtime/providers/credentials.py
+          - agent_runtime/providers/dependencies.py
+          - agent_runtime/providers/dependency_error.py
+          - agent_runtime/providers/failure.py
+          - agent_runtime/providers/health.py
+          - agent_runtime/providers/login_catalog.py
+          - agent_runtime/providers/login_expiry.py
+          - agent_runtime/providers/packs.py
+          - agent_runtime/providers/pool_rotation.py
+          - agent_runtime/providers/pool_snapshot.py
+          - agent_runtime/providers/pool_verify.py
+          - agent_runtime/providers/preconnect.py
+          - agent_runtime/providers/probes.py
+          - agent_runtime/providers/refusal_pool.py
+          - agent_runtime/providers/retry_wait.py
+          - agent_runtime/providers/signin.py
+          - agent_runtime/providers/source_card.py
+          - agent_runtime/providers/usage_source.py
           - agent/provider_access.py
-          - agent/provider_failure.py
-          - hermes_cli/auth_noninteractive.py
-          - hermes_cli/provider_browser_login.py
-          - hermes_cli/provider_login_catalog.py
       - id: providers.connections
         name: Provider connections
         does: Keeps provider connections warm and reused, and the fork's HTTP clients for them.
         paths:
-          - agent_runtime/anthropic_keepalive.py
-          - agent_runtime/stream_reuse.py
-          - agent_runtime/cache_routing.py
-          - agent/transports/httpx_*.py
-          - agent/transports/partial_json.py
-          - agent/transports/sdk_shapes.py
+          - agent_runtime/providers/anthropic_keepalive.py
+          - agent_runtime/providers/stream_reuse.py
+          - agent_runtime/providers/cache_routing.py
+          - agent_runtime/providers/sdk_free/
       - id: providers.models
         name: Model choice
         does: Which model and reasoning effort a chat runs on, and the choices a client may offer.
@@ -600,13 +624,14 @@ features:
           - runtime.persona.set_model
           - runtime.persona.instance.set_model
         paths:
-          - agent_runtime/model_api_mode.py
-          - agent_runtime/model_route.py
-          - agent_runtime/reasoning_*.py
-          - agent_runtime/request_effort.py
-          - agent_runtime/runtime_default_model.py
-          - agent_runtime/cache_policy.py
-          - hermes_cli/model_picker_policy.py
+          - agent_runtime/providers/api_mode.py
+          - agent_runtime/providers/model_route.py
+          - agent_runtime/providers/reasoning.py
+          - agent_runtime/providers/reasoning_control_catalog.py
+          - agent_runtime/providers/effort.py
+          - agent_runtime/providers/default_model.py
+          - agent_runtime/providers/cache_policy.py
+          - agent_runtime/providers/picker_policy.py
       - id: providers.local
         name: Models on this device
         does: Runs and admits local models (llama, embeddings, image tags) within this device's budget.
@@ -615,10 +640,10 @@ features:
           - runtime.vision.*
         rows: [RT-PKG-THE-LOCAL-LLAMA-STATUS-SAYS-WHICH-CONTROLS-ARE-OPEN-AND-WHAT-ITS-SETTINGS-MAY-HOLD]
         paths:
-          - agent_runtime/local_inference/
-          - agent_runtime/local_llama_adapter/
-          - agent_runtime/managed_local_floor.py
-          - agent_runtime/model_admission.py
+          - agent_runtime/providers/local_inference/
+          - agent_runtime/providers/local_llama/
+          - agent_runtime/providers/managed_local_floor.py
+          - agent_runtime/providers/model_admission.py
 
   - id: workspaces
     name: Workspaces
@@ -923,6 +948,7 @@ features:
           - runtime.media.*
         paths:
           - agent_runtime/devices/media_*.py
+          - agent_runtime/devices/media_handles/
 
   - id: phone
     name: Hermes on a phone

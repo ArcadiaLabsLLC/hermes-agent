@@ -205,7 +205,7 @@ def route_supported_efforts(
     ladder reaches ``max`` (codex runs it at ``max``; a model without ``max`` rejects it), so it is
     sent verbatim there."""
     if (provider or "").strip().lower() == "openai-codex":
-        from agent_runtime.reasoning_capabilities import codex_declared_or_static_efforts
+        from agent_runtime.providers.reasoning import codex_declared_or_static_efforts
         supported = codex_declared_or_static_efforts(model)
         return (*supported, "ultra") if api_mode == "codex_app_server" and "max" in supported else supported
     from hermes_cli.local_runtime.capabilities import managed_reasoning_efforts

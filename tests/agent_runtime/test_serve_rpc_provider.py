@@ -13,7 +13,7 @@ from datetime import datetime, timezone, UTC
 
 import pytest
 
-from agent_runtime import provider_signin
+from agent_runtime.providers import signin as provider_signin
 from agent_runtime.serve_rpc import DEFERRED, RpcContext
 from agent_runtime.serve_rpc import provider as family
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
@@ -406,7 +406,7 @@ def test_key_set_refuses_an_unknown_or_keyless_provider_by_code(key_home, provid
 ])
 def test_key_set_refuses_a_malformed_key(key_home, params, reason):
     """Killing mutation: store the key unchecked in ``set_key`` (the one key check,
-    ``agent_runtime/api_key_check.py``) -> a second ``.env`` line is written, red (the over-long row:
+    ``agent_runtime/providers/api_key_check.py``) -> a second ``.env`` line is written, red (the over-long row:
     drop the ``MAX_KEY_CHARS`` bound)."""
     error = _error(_rpc(params))
     assert (error["code"], error["data"]["reason"]) == (ERR_INVALID_PARAMS, reason)
@@ -456,7 +456,6 @@ def test_the_key_is_in_no_reply_refusal_failure_or_log_line(key_home, monkeypatc
     ``key_invalid`` refusal adding ``key=key`` -> that refusal, red."""
     import logging
 
-    from hermes_cli import auth_noninteractive
 
     caplog.set_level(logging.DEBUG)
     frames = [
@@ -471,7 +470,7 @@ def test_the_key_is_in_no_reply_refusal_failure_or_log_line(key_home, monkeypatc
     def leaky(provider, secret, **kwargs):
         raise RuntimeError(f"write failed for {secret}")
 
-    monkeypatch.setattr(auth_noninteractive, "set_key", leaky)
+    monkeypatch.setattr("agent_runtime.providers.set_key", leaky)
     frames.append(_rpc({"provider": "anthropic", "key": MARKER_KEY}))
     assert [frame.get("error", {}).get("data", {}).get("reason") for frame in frames] == [
         None, "api_key_control_character", "no_key_var", "host_store_unbound", "handler_failed"]
@@ -583,7 +582,7 @@ def _configure(params):
 def test_configure_writes_auth_mode_and_selects_the_provider_on_the_bound_home(monkeypatch, tmp_path):
     """RT-PROVIDER-AUTH-MODE-CONFIGURE. Killing mutation: drop ``model.provider`` from the writes ->
     the runtime resolver never reads the mode (it reads ``auth_mode`` only for the selected provider), red."""
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     home = tmp_path / "provider-home"
     home.mkdir()
@@ -607,7 +606,7 @@ def test_configure_writes_auth_mode_and_selects_the_provider_on_the_bound_home(m
 
 
 def test_configure_refuses_an_undeclared_provider_or_mode_and_writes_nothing(monkeypatch, tmp_path):
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     monkeypatch.setattr(provider_account, "_configure_home", lambda: tmp_path)
     cases = [({"provider": "openrouter", "auth_mode": "api_key"}, "auth_mode_unsupported"),
@@ -627,7 +626,7 @@ def test_a_signed_in_provider_whose_read_failed_says_so(monkeypatch):
     signed-in Anthropic read answers it, red. A provider with no fetcher, or one signed out, keeps
     ``no_usage_source``; the class of the failure is upstream's to swallow, so no text travels."""
     from agent import account_usage
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     monkeypatch.setattr(account_usage, "fetch_account_usage", lambda provider, **_: None)
     monkeypatch.setattr(provider_account, "_signed_in", lambda provider: True)
@@ -647,7 +646,7 @@ def test_the_fork_knows_every_provider_upstream_reads_usage_for():
     upstream merge that adds or drops a fetcher reds here. KILLING MUTATION: drop ``openrouter`` from the
     fork's set -> red (and a failed OpenRouter read would say ``no_usage_source``)."""
     from agent import account_usage
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     assert provider_account.USAGE_FETCHER_PROVIDERS == frozenset(account_usage._USAGE_FETCHERS)
 
@@ -656,7 +655,7 @@ def test_the_unavailable_reasons_eternia_mirrors_are_the_runtimes():
     for an unavailable usage lane are these constants. Mutation: rename ``USAGE_READ_FAILED`` -> red."""
     from pathlib import Path
 
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "provider_usage_unavailable_reasons.json"
     assert json.loads(fixture.read_text(encoding="utf-8")) == {
@@ -669,11 +668,15 @@ def test_the_unavailable_reasons_eternia_mirrors_are_the_runtimes():
 def test_a_succeeded_sign_in_and_a_saved_key_each_seed_the_default_model(monkeypatch, key_home):
     """Killing mutations, each red: drop ``self._signed_in(session.provider)`` from ``_pump`` (the
     sign-in seeds nothing); drop the seed call from ``runtime.provider.key.set``'s ``work``."""
-    from agent_runtime import runtime_default_model
+    from agent_runtime.providers import default_model as runtime_default_model
 
     seeded: list[tuple[str, str]] = []
-    monkeypatch.setattr(runtime_default_model, "seed_default_model_after_signin",
-                        lambda provider, *, requested_by, event_log=None: seeded.append((provider, requested_by)))
+
+    def seed(provider, *, requested_by, event_log=None):
+        seeded.append((provider, requested_by))
+
+    monkeypatch.setattr(runtime_default_model, "seed_default_model_after_signin", seed)  # the sign-in, inside the feature
+    monkeypatch.setattr("agent_runtime.providers.seed_default_model_after_signin", seed)  # key.set, through the door
     children: list[FakeChild] = []
 
     def spawn(provider, flow, profile):
@@ -699,7 +702,7 @@ def test_a_succeeded_sign_in_and_a_saved_key_each_seed_the_default_model(monkeyp
 
 
 def test_a_failed_sign_in_seeds_nothing(monkeypatch):
-    from agent_runtime import runtime_default_model
+    from agent_runtime.providers import default_model as runtime_default_model
 
     seeded: list = []
     monkeypatch.setattr(runtime_default_model, "seed_default_model_after_signin",

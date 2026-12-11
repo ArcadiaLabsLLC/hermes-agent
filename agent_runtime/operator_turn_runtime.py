@@ -210,7 +210,7 @@ def _local_engine_shipped() -> bool:
     so its scopes and construction arguments are neutral there."""
     from agent_runtime.install_roots import runs_here
 
-    return runs_here("agent_runtime.local_llama_adapter")
+    return runs_here("agent_runtime.providers.local_llama")
 
 
 def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):
@@ -218,7 +218,7 @@ def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):
 
     if not _local_engine_shipped():
         return contextlib.nullcontext()
-    from .local_llama_adapter.provider import prewarm_scope
+    from agent_runtime.providers import local_llama_prewarm_scope as prewarm_scope
 
     return prewarm_scope(*args, **kwargs)
 
@@ -226,7 +226,7 @@ def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):
 def _local_engine_construction_kwargs():
     if not _local_engine_shipped():
         return lambda *_args, **_kwargs: {}
-    from .local_llama_adapter.provider import construction_kwargs
+    from agent_runtime.providers import local_llama_construction_kwargs as construction_kwargs
 
     return construction_kwargs
 
@@ -234,9 +234,9 @@ def _resolve_request_runtime(
     request: AgentRunRequest, timing: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     if _local_engine_shipped():
-        from .local_llama_adapter import is_local_llama_provider
+        from agent_runtime.providers import is_local_llama_provider
         if is_local_llama_provider(request.provider):
-            from .local_llama_adapter.provider import resolve
+            from agent_runtime.providers import resolve_local_llama as resolve
             return resolve(request.model, root=request.runtime_root)
     if not request.provider:
         return {}
@@ -329,7 +329,7 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
     (``stream_gap_receipt.TurnReasoning``) as ``reasoning_window`` and what the turn
     left behind (``turn_outcome.TurnOutcomeFold.block``, None when nothing) as
     ``turn_outcome``."""
-    from agent_runtime.chat_lane_defer import turn_defer_tools
+    from agent_runtime.chat_tools import turn_defer_tools
     from agent_runtime.codex_observability import stream_observers_armed
     from agent_runtime.persona_turn_binding import bind_persona_turn_agent
     from agent_runtime.stream_gap_receipt import bind_turn_reasoning

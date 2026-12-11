@@ -17,7 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from agent_runtime import idle_turn_keeper, provider_preconnect
+from agent_runtime import idle_turn_keeper
+from agent_runtime.providers import preconnect as provider_preconnect
 from agent_runtime.persona_chat_continuity.runtime_registry import (
     initialize_persona_chat_runtime_registry,
     reset_persona_chat_runtime_registry,

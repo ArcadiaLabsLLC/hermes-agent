@@ -19,7 +19,7 @@ from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     persona_instance_summary,
 )
-from agent_runtime.chat_lane_bundle import chat_lane_capability_drops
+from agent_runtime.chat_tools import chat_lane_capability_drops
 from agent_runtime.chat_tools import (
     ChatToolPermissionStore,
     default_permission_mode,
@@ -180,7 +180,7 @@ def _cmd_persona_tool_diff(args) -> int:
     # Slice 2 of the tool-visibility split: plugin toolsets THIS persona's
     # declaration does not name — the Lens case, said out loud.
     from agent_runtime.persona_profiles import declared_lane_toolsets
-    from agent_runtime.toolset_census import undeclared_registered_toolsets
+    from agent_runtime.chat_tools import undeclared_registered_toolsets
 
     data["undeclared_registered_toolsets"] = list(
         undeclared_registered_toolsets([declared_lane_toolsets(persona)])
@@ -288,9 +288,9 @@ def _preview_tool_surface(persona, args, permission_mode: str, visibility: dict)
     stands in and the receipt says so (``contract_source``).
     """
 
-    from agent_runtime.chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
     from agent_runtime.mcp_admission.resolve import admission_strips
-    from agent_runtime.tool_surface import compute_tool_surface
+    from agent_runtime.chat_tools import compute_tool_surface
 
     try:
         bundle = chat_lane_bundle(persona, session_id=args.session_id)

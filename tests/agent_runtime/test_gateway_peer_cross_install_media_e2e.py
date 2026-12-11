@@ -72,7 +72,7 @@ _SEED_ON_B = f"""
 import json, sys
 from pathlib import Path
 from agent_runtime import chat_live_log
-from agent_runtime.devices import media_handles
+from agent_runtime.devices.media_handles.scope import build_media_scope
 
 root = chat_live_log.capture_chat_live_log_root()
 if root is None:
@@ -93,7 +93,7 @@ shot.write_bytes({PROOF_BYTES_SOURCE})
     encoding="utf-8",
 )
 
-scope = media_handles.build_media_scope()
+scope = build_media_scope()
 rows = [a.describe() | {{"path": str(a.path)}} for a in scope.artifacts.values()]
 print(json.dumps({{"root": str(root), "shot": str(shot), "artifacts": rows}}))
 """
@@ -105,7 +105,7 @@ print(json.dumps({{"root": str(root), "shot": str(shot), "artifacts": rows}}))
 _RECORD_ON_A = """
 import json, sys
 from agent_runtime import dispatch_store
-from agent_runtime.devices import media_handles
+from agent_runtime.devices.media_handles.scope import build_media_scope
 
 peer_install_id, reference, handle, size = sys.argv[1:5]
 dispatch_store.record_dispatch(
@@ -127,7 +127,7 @@ dispatch_store.record_completion(
         "size_bytes": int(size),
     }],
 )
-scope = media_handles.build_media_scope()
+scope = build_media_scope()
 print(json.dumps({
     "completions": [c["peer_install_id"] for c in dispatch_store.remote_media_completions()],
     "remote": [a.describe() for a in scope.remote.values()],

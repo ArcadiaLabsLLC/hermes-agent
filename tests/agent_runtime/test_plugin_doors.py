@@ -55,7 +55,7 @@ def test_the_lens_door_hands_out_the_lens_tool_objects():
 
 def test_a_lazy_door_serves_its_table_and_refuses_anything_else():
     """KILLING MUTATION: ``lazy_door`` ignoring the ``:attr`` rename (``attr or name`` -> ``name``) -> red."""
-    from agent_runtime.plugin_doors import lazy_door
+    from agent_runtime.lazy_door import lazy_door
 
     getattr_ = lazy_door("demo", {"dumps": "json", "parse": "json:loads"})
     assert getattr_("dumps") is json.dumps
@@ -99,7 +99,7 @@ def test_loading_the_harness_door_imports_no_runtime_module():
 
     probe = ("import sys, agent_runtime.plugin_doors.harness as d; "
              "print(sorted(m for m in ('agent_runtime.tool_blocks', 'agent_runtime.skill_search', "
-             "'agent_runtime.lens.act', 'tools.downstream_schema') if m in sys.modules))")
+             "'agent_runtime.lens.act', 'agent_runtime.chat_tools.downstream_schema') if m in sys.modules))")
     out = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]", out.stdout + out.stderr
 

@@ -8,29 +8,10 @@ fork runtime ONLY through its door here, and the doors are the only fork names o
 (``hermes_cli/data/plugin_api_fork.json``, read beside upstream's ``plugin_api.json``). Plan:
 ``docs/agent-runtime-harness/planned/fork-plugins-public-doors-2026-11-21.md``.
 
-Layer: ``wiring`` — a door re-exports from any lower layer, and only the plugins import it.
+Layer: ``wiring`` — a door re-exports from any lower layer, and only the plugins import it. Each door binds
+:func:`agent_runtime.lazy_door.lazy_door`.
 """
 
 from __future__ import annotations
 
-import importlib
-from collections.abc import Callable, Mapping
-from typing import Any
-
 __layer__ = "wiring"
-
-
-def lazy_door(module: str, table: Mapping[str, str]) -> Callable[[str], Any]:
-    """A module ``__getattr__`` (PEP 562) serving ``table``'s names on first use: ``name`` ->
-    ``"<module>"`` (the same name there) or ``"<module>:<attr>"`` (renamed at the door). Nothing is
-    imported until a name is read, so a plugin that imports its door lazily keeps costing nothing at
-    plugin discovery."""
-
-    def __getattr__(name: str) -> Any:
-        spec = table.get(name)
-        if spec is None:
-            raise AttributeError(f"module {module!r} has no attribute {name!r}")
-        source, _, attr = spec.partition(":")
-        return getattr(importlib.import_module(source), attr or name)
-
-    return __getattr__

@@ -314,7 +314,7 @@ class InProcessPeer(PeerCore):
 def start_in_process_worker(home: Path, *, receive: Callable[[dict], None],
                             lost: Callable[[], None], auth_home: Path | None = None) -> InProcessPeer:
     """``start_worker``'s in-process twin: same arguments, same handshake."""
-    from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders
+    from agent_runtime.chat_tools import ensure_lifecycle_placeholders
 
     ensure_lifecycle_placeholders()  # before the gateway imports the loop
     _install_gateway_methods()

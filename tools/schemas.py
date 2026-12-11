@@ -21,8 +21,8 @@ from tools.registry import (
     CHECK_FN_CACHE_BYPASS, check_fn_cache_epoch, check_fn_cache_scope, check_fn_verdict_window, discover_builtin_tools,
     registry)
 from tools.toolsets import _is_delegated_child_context, _is_dispatcher_owned_worker, _select_tool_names
-from tools.tool_defs_observability import bump_tool_defs_counter as _bump_tool_defs_counter, with_tool_describe
-from tools.tool_defs_observability import ensure_plugin_tools_discovered as _ensure_plugin_tools_discovered
+from agent_runtime.chat_tools import bump_tool_defs_counter as _bump_tool_defs_counter, with_tool_describe
+from agent_runtime.chat_tools import ensure_plugin_tools_discovered as _ensure_plugin_tools_discovered
 
 logger = logging.getLogger(__name__)
 

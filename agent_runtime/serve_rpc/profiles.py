@@ -10,9 +10,9 @@ token becomes a directory — so an unsafe token is ``invalid_profile`` and neve
 ``assets/avatar.{png,jpg,jpeg,webp}`` that exists is read inside the launcher's own size window
 (empty or more than 8 MiB is ``unavailable``), and a file whose real path leaves the home is
 ``unavailable`` too. The bytes ride the reply for the reason ``runtime.pets.thumb``'s do: the media
-scope is DERIVED from chat logs and admits no registration (``agent_runtime/devices/media_handles.py``). The
-handle is ``media_handles.handle_for_bytes`` of exactly those bytes and the media type is read off
-the extension (``media_handles.MEDIA_TYPES``), so the launcher never guesses a decoder. Result::
+scope is DERIVED from chat logs and admits no registration (``agent_runtime/devices/media_handles/``). The
+handle is ``media_handles.grammar.handle_for_bytes`` of exactly those bytes and the media type is read off
+the extension (``media_handles.grammar.MEDIA_TYPES``), so the launcher never guesses a decoder. Result::
 
     {ok: true, profile, handle: "sha256:<hex>", media_type: "image/png" | "image/jpeg" | "image/webp", data_base64}
     {ok: false, profile, reason: "invalid_profile" | "not_found" | "unavailable"}

@@ -214,7 +214,7 @@ def test_an_unknown_question_is_a_typed_refusal_naming_the_real_ones():
 
 
 def test_harness_query_is_an_agent_chat_tool_and_rides_every_chat_lane():
-    from agent_runtime.chat_lane_bundle import _CHAT_CAPABILITY_TOOLSETS
+    from agent_runtime.chat_tools.chat_lane_bundle import _CHAT_CAPABILITY_TOOLSETS
 
     entry = registry.get_entry("harness_query")
 

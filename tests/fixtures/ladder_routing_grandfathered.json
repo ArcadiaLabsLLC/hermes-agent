@@ -19,19 +19,19 @@
   },
   {
    "arms": 6,
-   "site": "agent_runtime/local_llama_adapter/manager.py|LocalLlamaManager._execute|ladder|kind"
+   "site": "agent_runtime/providers/local_llama/manager.py|LocalLlamaManager._execute|ladder|kind"
   },
   {
    "arms": 3,
-   "site": "agent_runtime/local_llama_adapter/manager.py|LocalLlamaManager._precheck|ladder|kind"
+   "site": "agent_runtime/providers/local_llama/manager.py|LocalLlamaManager._precheck|ladder|kind"
   },
   {
    "arms": 3,
-   "site": "agent_runtime/local_llama_adapter/rpc.py|_lifecycle|ladder|operation"
+   "site": "agent_runtime/providers/local_llama/rpc.py|_lifecycle|ladder|operation"
   },
   {
    "arms": 5,
-   "site": "agent_runtime/local_llama_adapter/rpc.py|_setup|ladder|operation"
+   "site": "agent_runtime/providers/local_llama/rpc.py|_setup|ladder|operation"
   },
   {
    "arms": 3,
@@ -79,7 +79,7 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/pool_rotation.py|PoolRotationMixin._strategy_pick|ladder|self._strategy"
+   "site": "agent_runtime/providers/pool_rotation.py|PoolRotationMixin._strategy_pick|ladder|self._strategy"
   },
   {
    "arms": 3,
@@ -159,7 +159,7 @@
   },
   {
    "arms": 5,
-   "site": "tools/toolset_scan.py|registration_rows.value|isinstance|node"
+   "site": "agent_runtime/chat_tools/toolset_scan.py|registration_rows.value|isinstance|node"
   }
  ]
 }

@@ -151,8 +151,8 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     # Deferred to the one serve that publishes the anchor. (This used to say the file was exec'd into
     # harness.py's globals; that stopped at H4 `d567f07f62` — it is an ordinary module now.)
     from agent_runtime.install_roots import publish_store_root_anchor
-    from agent_runtime.toolset_census import log_serve_toolset_census
-    from agent_runtime.runtime_default_model import reconcile_default_model_at_start
+    from agent_runtime.chat_tools import log_serve_toolset_census
+    from agent_runtime.providers import reconcile_default_model_at_start
 
     def _wake_reader() -> None:
         """Unblock a reader parked on an idle protocol pipe after a drain.

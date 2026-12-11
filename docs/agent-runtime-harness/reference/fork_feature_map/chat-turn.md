@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 22 / 12,536; good 84 / 16,244; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 24 / 14,790; good 84 / 16,244; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -85,7 +85,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 | `agent_runtime/operator_turn_policy.py` | engine | 1056 | needs rewrite | rewrite | Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties together as god files. |  |  |
 | `agent_runtime/operator_turn_runtime.py` | engine | 384 | needs rewrite | rewrite | Module-level _RUNTIME_RESOLVE_CACHE is a process global keyed by per-profile runtime state (allowlisted, reason owed). |  |  |
 | `agent_runtime/patch_diff_artifacts.py` | record | 199 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1124 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
+| `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1126 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
+| `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1126 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
+| `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1126 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
 | `agent_runtime/persona_prewarm.py` | warmup | 560 | needs rewrite | rewrite | Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches. | serve |  |
 | `agent_runtime/persona_turn_binding.py` | engine | 97 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chat-tools, lens, mcp, observability, providers, skills, work |  |
 | `agent_runtime/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

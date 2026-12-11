@@ -10,12 +10,12 @@ from tools.session_search_tool import (
 
 class TestSchema:
     # Fork-retained (T6b): the wire description is a brief that the eternia-harness
-    # llm_request middleware swaps in (tools.downstream_schema); the registry keeps
+    # llm_request middleware swaps in (agent_runtime.chat_tools.downstream_schema); the registry keeps
     # upstream's full text, which tool_describe serves.
     def test_schema_description_teaches_scroll(self):
         """T6b: the wire brief names the calling shapes compactly; the scroll
         mechanics stay in upstream's full text (served via tool_describe)."""
-        from tools.downstream_schema import BRIEF_DESCRIPTIONS
+        from agent_runtime.chat_tools.downstream_schema import BRIEF_DESCRIPTIONS
 
         brief = BRIEF_DESCRIPTIONS["session_search"].lower()
         assert "scroll" in brief
@@ -27,7 +27,7 @@ class TestSchema:
     def test_schema_description_enforces_source_first_limit(self):
         """T6b: the source-first caveat is compressed to one wire clause; upstream's
         full text keeps it."""
-        from tools.downstream_schema import BRIEF_DESCRIPTIONS
+        from agent_runtime.chat_tools.downstream_schema import BRIEF_DESCRIPTIONS
 
         brief = BRIEF_DESCRIPTIONS["session_search"].lower()
         assert "history" in brief

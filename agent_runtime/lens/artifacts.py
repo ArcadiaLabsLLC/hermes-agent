@@ -4,7 +4,7 @@ Plan ``p10-agent-2026-10-19.md`` §5.2 decision 4. Every Episode owns a folder,
 ``<head home>/lens/episodes/<episode_id>/`` (resolved at call time). After the
 turn, :func:`collect` gives the receipt
 
-* ``artifact_handles`` — ``media_handles.mint_reply_media(reply)``: the IMAGES the
+* ``artifact_handles`` — ``media_handles.mint.mint_reply_media(reply)``: the IMAGES the
   reply declared with ``MEDIA:`` lines (that module's exfiltration rule, unwidened);
 * ``files`` — every regular file under the folder (``name, size_bytes, sha256``),
   so a ``report.md`` is on the receipt without a handle.

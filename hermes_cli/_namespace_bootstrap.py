@@ -480,7 +480,7 @@ def qa_provider_pool_home(item: Layout, env: Mapping[str, str]) -> Path | None:
     folder shares ONE provider credential pool, so a provider signed in once serves every lane. The
     pool is a sibling QA namespace NAMED by id in :data:`QA_POOL_ENV` (never a path): its head home
     becomes this process's shared-auth home (:data:`AUTH_HOME_ENV`), the binding persona profiles
-    already share their head's store through (``agent_runtime/provider_credentials.py``). One
+    already share their head's store through (``agent_runtime/providers/credentials.py``). One
     ``auth.json`` and its one ``auth.lock`` then serve every lane, so a token refresh stays
     single-writer across them (``hermes_cli/auth.py::_auth_store_lock``).
 

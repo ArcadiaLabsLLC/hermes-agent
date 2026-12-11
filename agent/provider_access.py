@@ -57,7 +57,7 @@ def current_access() -> ProviderAccess | None:
         from agent_runtime.install_roots import get_hermes_auth_home
 
         if get_hermes_auth_home():
-            from agent_runtime.provider_access import ensure_shared_provider_access_registered
+            from agent_runtime.providers import ensure_shared_provider_access_registered
 
             if ensure_shared_provider_access_registered():
                 bound = _bound_access()

@@ -439,7 +439,7 @@ def _arm_other_actor_keepwarm(monkeypatch, base_url: str):
 
     import httpx
 
-    from agent_runtime import provider_preconnect
+    from agent_runtime.providers import preconnect as provider_preconnect
 
     monkeypatch.setattr(provider_preconnect, "KEEPWARM_INTERVAL_SECONDS", 0.05)
     monkeypatch.setattr(provider_preconnect, "KEEPWARM_MAX_REFRESHES", 10_000)
@@ -486,7 +486,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
     ``isolate_agent_runtime_root`` and ``home`` fixtures.
     """
 
-    from agent_runtime import provider_preconnect
+    from agent_runtime.providers import preconnect as provider_preconnect
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )

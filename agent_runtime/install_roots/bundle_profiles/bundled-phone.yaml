@@ -65,7 +65,7 @@ config:
   auth.adopt_external_logins: false
   providers.qwen-oauth.enabled: false
   telemetry.shared_metrics.enabled: false
-  # Stage 2 steps 6-7: no provider SDK (raw-HTTP client, agent/transports/httpx_client.py). The
+  # Stage 2 steps 6-7: no provider SDK (raw-HTTP client, agent_runtime/providers/sdk_free/client.py). The
   # conversation worker and provider sign-in run in process on every profile
   # (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT, RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES);
   # the snapshot build is a separate process off the phone only.
@@ -187,7 +187,7 @@ packaging:
       # The embedded entry registers this module's `openai` (the SDK-free classes under the SDK's
       # names), so upstream's unguarded import sites resolve; the closure proves each at run time.
       stand_in: agent_runtime.provider_sdk_shim
-      degrades: nothing on the provider wires — agent.provider_sdks false builds the SDK-free clients (agent/transports/httpx_client.py, httpx_responses.py, httpx_anthropic.py); OpenAI cloud STT (openai package check) and OpenAI streaming TTS are unavailable (the shim's client has no audio surface); mem0 OSS uses the SDK-free client
+      degrades: nothing on the provider wires — agent.provider_sdks false builds the SDK-free clients (agent_runtime/providers/sdk_free/client.py, httpx_responses.py, httpx_anthropic.py); OpenAI cloud STT (openai package check) and OpenAI streaming TTS are unavailable (the shim's client has no audio surface); mem0 OSS uses the SDK-free client
     - distribution: pillow-heif
       imports: [pillow_heif]
       degrades: nothing — the phone host transcodes HEIC/AVIF photos to JPEG before handing them to Hermes (owner D2 2026-09-30); agent.image_routing's HEIF opener registration is ImportError-guarded
@@ -318,7 +318,7 @@ packaging:
     # tools.* before the move — the terminal scope (tools.terminal_scope: per-run workdir grounding), the
     # file tools' workspace paths (tools.file_tools_paths), credential files, env passthrough and sudo
     # (tools.terminal_tool_sudo) with the config and path helpers they import. The package's __init__
-    # imports the base environment, which a placeholder answers (agent_runtime/loop_tool_lifecycles.py).
+    # imports the base environment, which a placeholder answers (agent_runtime/chat_tools/loop_tool_lifecycles.py).
     - terminal_backends.conformance
     - terminal_backends.daytona
     - terminal_backends.docker
@@ -384,7 +384,7 @@ packaging:
     - agent_runtime.work
     - agent_runtime.batch
     - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
-    - agent_runtime.local_llama_adapter
+    - agent_runtime.providers.local_llama
     - agent_runtime.speech_service
     - speech.synthesis.local
     - speech.transcription.local
@@ -424,7 +424,7 @@ packaging:
     # webhook listener's ingress and the wake self-post over the API server's loopback. Kept code reaches each
     # only lazily, so each still ships (the lazy import forces it); only their aiohttp lines fail, and a phone
     # serves no API server, no webhook and no loopback wake post. The kanban notifier binds one wake name at
-    # module level, which a placeholder answers (agent_runtime/loop_tool_lifecycles.py).
+    # module level, which a placeholder answers (agent_runtime/chat_tools/loop_tool_lifecycles.py).
     - gateway.platforms.api_server_authority_runs
     - gateway.platforms.webhook_ingress
     - gateway.wake
@@ -674,7 +674,7 @@ packaging:
     - tools.skills_hub_search
     - tools.skills_hub_skillssh
     # Fork spawn seams (phone-gate plan 2026-09-30, bucket D3): the fork's one git chokepoint (every
-    # fork caller imports run_git from it; agent_runtime/loop_tool_lifecycles.py answers that import
+    # fork caller imports run_git from it; agent_runtime/chat_tools/loop_tool_lifecycles.py answers that import
     # with a loud stand-in, so realm sync and the build stamp fail loudly — the `unswitched` gap
     # above), and the switched-off siblings that now hold each fork module's own spawn: the store
     # files' Windows ACL narrowing and the gateway's routing-table command. (The local dispatch

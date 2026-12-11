@@ -38,7 +38,7 @@ Host contract (the Stage 3 C shim is its caller):
 ``app/``, :mod:`agent_runtime.install_roots.bundle_profiles.forced_tree`) on ``tools.__path__`` /
 ``plugins.__path__``, so the switched-off code kept code imports resolves while upstream's
 directory scans never see it. It also registers the agent loop's lifecycle placeholders
-(``agent_runtime.loop_tool_lifecycles``) before anything can import the loop — the
+(``agent_runtime.chat_tools.loop_tool_lifecycles``) before anything can import the loop — the
 phone wheel does not ship the terminal and browser tool lifecycles it imports —
 and rebinds the upstream functions that would start a process to their phone
 stand-ins (``agent_runtime.spawn_stand_ins``; only under the phone's config).
@@ -282,7 +282,7 @@ def pin_contract_registry() -> bool:
 
 def _reconcile_default_model() -> Any:
     """Imported at call time, after ``start`` mounted the phone's stand-ins (it runs after ``ready``)."""
-    from agent_runtime.runtime_default_model import reconcile_default_model_at_start
+    from agent_runtime.providers import reconcile_default_model_at_start
 
     return reconcile_default_model_at_start()
 
@@ -297,7 +297,7 @@ def prepare_embedded_process() -> None:
     INSTEAD-OF-THE-DESKTOP-COMMAND-LINE). Idempotent: every step is.
     """
     pin_contract_registry()  # before any request can import tui_gateway
-    from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders
+    from agent_runtime.chat_tools import ensure_lifecycle_placeholders
 
     ensure_lifecycle_placeholders()  # before any request can import the agent loop
     from agent_runtime.provider_sdk_shim import ensure_provider_sdk_shim

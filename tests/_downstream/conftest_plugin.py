@@ -884,15 +884,15 @@ def _upstream_wire_unbriefed(request, monkeypatch):
     """Let an upstream wire-snapshot test see upstream's tool descriptions.
 
     The eternia-harness plugin's ``llm_request`` middleware collapses every tool's
-    wire description to one line (``tools.downstream_schema.brief_request_tools``);
+    wire description to one line (``agent_runtime.chat_tools.downstream_schema.brief_request_tools``);
     upstream's snapshots pin the registry text. For the ids the table marks the
     brief returns "unchanged", so the snapshot still proves every OTHER wire byte;
-    the brief itself is proven by tests/tools/test_downstream_schema.py and
+    the brief itself is proven by tests/agent_runtime/chat_tools/test_downstream_schema.py and
     tests/tools/test_t6b_brief_descriptions.py.
     """
     if request.node.get_closest_marker(_UPSTREAM_WIRE_UNBRIEFED_MARK) is None:
         return
-    import tools.downstream_schema as _schema
+    import agent_runtime.chat_tools.downstream_schema as _schema
 
     monkeypatch.setattr(_schema, "brief_request_tools", lambda _request: None)
 

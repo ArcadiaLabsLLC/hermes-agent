@@ -5,7 +5,7 @@ Row ``RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-A
 patch call's diff by its absolute path (``patch_diff_artifacts``), and its prompt-context frame
 names the context files the turn loaded by absolute path (``prompt_observability.context_files``).
 A device driving this engine from elsewhere holds those paths and cannot open them. This module
-ENUMERATES the two kinds, ``media_handles.build_media_scope`` mints a content handle for each,
+ENUMERATES the two kinds, ``media_handles.scope.build_media_scope`` mints a content handle for each,
 and ``runtime.media.get`` serves bytes by handle only — the media lane's shape, one handle table.
 
 What is enumerated, and nothing else:

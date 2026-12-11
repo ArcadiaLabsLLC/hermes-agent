@@ -149,7 +149,7 @@ class Phone:
 
 @pytest.fixture()
 def app(tmp_path, monkeypatch):
-    from agent_runtime import provider_signin
+    from agent_runtime.providers import signin as provider_signin
 
     app_dir = tmp_path / "app"
     for name, value in app_folder_environment(app_dir).items():
@@ -289,8 +289,8 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
     Runs in the child interpreter the test starts (:data:`_CHILD`), so the phone wheel's absent
     modules are really absent and nothing an earlier test imported is already loaded.
     """
-    from agent_runtime import provider_signin
-    from hermes_cli import provider_browser_login as wire
+    from agent_runtime.providers import signin as provider_signin
+    from agent_runtime.providers import browser_login as wire
 
     for name, value in app_folder_environment(app).items():
         Path(value).mkdir(parents=True, exist_ok=True)
@@ -688,7 +688,7 @@ def test_an_unbound_host_store_is_refused_before_any_request(app):
 
 
 def test_the_loop_placeholders_are_registered_before_the_serve_thread(app, monkeypatch):
-    from agent_runtime import loop_tool_lifecycles
+    from agent_runtime.chat_tools import loop_tool_lifecycles
 
     seen: list = []
     monkeypatch.setattr(loop_tool_lifecycles, "ensure_lifecycle_placeholders",

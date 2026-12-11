@@ -308,10 +308,10 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
 
     from agent_runtime import chat_live_log
 
-    from agent_runtime.devices import media_handles
+    from agent_runtime.devices.media_handles import digests
 
     chat_live_log.reset_chat_live_log_state()
-    media_handles.reset_digest_memo()
+    digests.MEMO.clear()
     chat_live_log.capture_chat_live_log_root(head_home=tmp_path / "phone-home")
     payload = b"\x89PNG\r\n\x1a\n" + b"phone-picture" * 20
     shot = tmp_path / "phone-home" / "artifacts" / "chat.png"
@@ -332,7 +332,7 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
             assert base64.b64decode(picture["result"]["data"]) == payload, picture
     finally:
         chat_live_log.reset_chat_live_log_state()
-        media_handles.reset_digest_memo()
+        digests.MEMO.clear()
 
 
 def test_the_computer_reaches_the_attach_read_and_new_chat_by_agent(phone, computer):

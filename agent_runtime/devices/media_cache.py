@@ -1,11 +1,9 @@
-"""The proxy cache for cross-install media (Stage P4), out of ``media_handles``.
+"""The proxy cache for cross-install media (Stage P4).
 
 Bytes a paired install served are cached here under their content address, so
 the fetch lane's second hop is free. The handle grammar, the cap and the mint
-(:data:`~agent_runtime.devices.media_handles.HANDLE_RE`, ``MAX_FETCH_BYTES``,
-``handle_for_bytes``) stay in ``agent_runtime/devices/media_handles.py``, which
-re-exports every public name here so ``media_handles.read_cached_bytes`` keeps
-answering.
+(:data:`~agent_runtime.devices.media_handles.grammar.HANDLE_RE`, ``MAX_FETCH_BYTES``,
+``handle_for_bytes``) are ``agent_runtime/devices/media_handles/grammar.py``'s.
 """
 
 from __future__ import annotations
@@ -13,7 +11,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .media_handles import HANDLE_PREFIX, HANDLE_RE, MAX_FETCH_BYTES, handle_for_bytes
+from .media_handles.grammar import HANDLE_PREFIX, HANDLE_RE, MAX_FETCH_BYTES, handle_for_bytes
 
 __layer__ = "stores"
 

@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 17 / 6,940; good 90 / 17,369; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 19 / 7,554; good 90 / 17,369; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -172,6 +172,8 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 | `agent_runtime/persona_chat_history/deliveries.py` | sessions | 73 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/persona_chat_history/history_evidence.py` | sessions | 54 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/persona_chat_history/history_rows.py` | sessions | 547 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents |  |
+| `agent_runtime/persona_chat_history/markers.py` | sessions | 307 | needs rewrite | rewrite | Listed in ladder_routing_grandfathered.json: kind dispatch is an if-ladder instead of a table. |  |  |
+| `agent_runtime/persona_chat_history/markers.py` | sessions | 307 | needs rewrite | rewrite | Listed in ladder_routing_grandfathered.json: kind dispatch is an if-ladder instead of a table. |  |  |
 | `agent_runtime/persona_chat_history/markers.py` | sessions | 307 | needs rewrite | rewrite | Listed in ladder_routing_grandfathered.json: kind dispatch is an if-ladder instead of a table. |  |  |
 | `agent_runtime/persona_chat_history/messages.py` | sessions | 289 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | lens |  |
 | `agent_runtime/persona_chat_history/operator_envelopes.py` | sessions | 59 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

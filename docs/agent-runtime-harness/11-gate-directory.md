@@ -97,7 +97,7 @@ or registry entry names something real).
 | --- | --- | --- |
 | `scripts/dump_cli_contract.py --check` ↔ `tests/hermes_cli/test_cli_contract_dump.py` | fresh | the launcher's argv contract |
 | `scripts/dump_payload_contract.py --check` ↔ `tests/hermes_cli/test_payload_contract_dump.py` | fresh | the launcher's character-payload keys |
-| `scripts/dump_toolset_manifest.py` ↔ `tests/tools/test_toolset_manifest.py` | fresh | `tools/toolset_manifest.json` |
+| `scripts/dump_toolset_manifest.py` ↔ `tests/agent_runtime/chat_tools/test_toolset_manifest.py` | fresh | `agent_runtime/chat_tools/toolset_manifest.json` |
 | `tests/agent_runtime/test_harness_tool_inventory.py` | fresh | the manual's in-turn tool inventory |
 | `scripts/emit_harness_command_directory.py` ↔ `tests/scripts/test_emit_harness_command_directory.py` | fresh | `reference/harness-commands.md` |
 | `tests/agent_runtime/test_harness_core_ratchet.py` | ratchet | 44 tools, 0 withheld, 0 requirement failures per persona |

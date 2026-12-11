@@ -1,4 +1,4 @@
-"""The SDK-free Anthropic client (``agent.transports.httpx_anthropic``) against the ``anthropic`` SDK it replaces.
+"""The SDK-free Anthropic client (``agent_runtime.providers.sdk_free.anthropic``) against the ``anthropic`` SDK it replaces.
 
 Every parity claim feeds the real SDK and the SDK-free client the SAME bytes through the
 same ``httpx`` mock transport and compares what the loop reads: each streamed event's
@@ -142,7 +142,7 @@ def _clients(handler, key=KEY, base=BASE):
     """(SDK client, SDK-free client), both from upstream's builder, over one mock transport (both
     keep their ``httpx`` client on ``_client``, so one swap covers both)."""
     from agent import anthropic_adapter
-    from agent.transports.httpx_anthropic import SdkFreeAnthropicClient
+    from agent_runtime.providers.sdk_free.anthropic import SdkFreeAnthropicClient
 
     built = []
     for sdk_free in (False, True):
@@ -313,7 +313,7 @@ def test_a_provider_echoing_the_key_never_puts_it_in_the_error():
 
 def test_the_profile_switch_picks_the_client_at_the_one_builder():
     from agent import anthropic_adapter
-    from agent.transports.httpx_anthropic import SdkFreeAnthropicClient
+    from agent_runtime.providers.sdk_free.anthropic import SdkFreeAnthropicClient
 
     _profile(sdk_free=False)
     assert isinstance(anthropic_adapter.build_anthropic_client(KEY, BASE), anthropic.Anthropic)  # positive control

@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime import chat_live_log, serve_rpc
 
-from agent_runtime.devices import media_handles
+from agent_runtime.devices.media_handles import artifacts, digests, grammar
 from agent_runtime.call_authorization import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
@@ -70,7 +70,7 @@ def seeded(tmp_path):
     """
 
     chat_live_log.reset_chat_live_log_state()
-    media_handles.reset_digest_memo()
+    digests.MEMO.clear()
     chat_live_log.capture_chat_live_log_root(head_home=tmp_path)
 
     payload = b"\x89PNG\r\n\x1a\n" + b"proof-bytes" * 40
@@ -96,7 +96,7 @@ def seeded(tmp_path):
         yield shot, payload
     finally:
         chat_live_log.reset_chat_live_log_state()
-        media_handles.reset_digest_memo()
+        digests.MEMO.clear()
 
 
 # ── the index ───────────────────────────────────────────────────────────────
@@ -108,7 +108,7 @@ def test_the_index_names_the_artifact_the_cap_and_what_the_scan_cost(seeded):
     result = _call(INDEX)["result"]
 
     assert result["contract"] == serve_rpc.MEDIA_CONTRACT
-    assert result["cap_bytes"] == media_handles.MAX_FETCH_BYTES
+    assert result["cap_bytes"] == grammar.MAX_FETCH_BYTES
     assert result["truncated"] is False
     # Stage P4 added the second source's counter. ``completions: 0`` is the
     # honest reading of a machine that has dispatched nothing across an install
@@ -171,7 +171,7 @@ def test_a_handle_from_the_index_comes_back_as_the_bytes_on_disk(seeded):
     assert result["size_bytes"] == len(payload)
     decoded = base64.b64decode(result["data"])
     assert decoded == payload == shot.read_bytes()
-    assert media_handles.handle_for_bytes(decoded) == handle
+    assert grammar.handle_for_bytes(decoded) == handle
 
 
 def test_a_PATH_is_refused_typed_and_the_message_says_what_the_lane_takes(seeded):
@@ -187,28 +187,28 @@ def test_a_PATH_is_refused_typed_and_the_message_says_what_the_lane_takes(seeded
         None,
     ):
         reply = _call(GET, {"handle": hostile})
-        assert reply["error"]["data"]["reason"] == media_handles.REASON_HANDLE_INVALID, hostile
+        assert reply["error"]["data"]["reason"] == grammar.REASON_HANDLE_INVALID, hostile
 
 
 def test_a_missing_handle_is_an_invalid_params_and_not_a_scan(seeded):
     reply = _call(GET, {})
 
     assert reply["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS
-    assert reply["error"]["data"]["reason"] == media_handles.REASON_HANDLE_INVALID
+    assert reply["error"]["data"]["reason"] == grammar.REASON_HANDLE_INVALID
 
 
 def test_a_well_formed_handle_nobody_declared_is_unknown(seeded):
     reply = _call(GET, {"handle": "sha256:" + "0" * 64})
 
-    assert reply["error"]["data"] == {"reason": media_handles.REASON_UNKNOWN_HANDLE}
+    assert reply["error"]["data"] == {"reason": grammar.REASON_UNKNOWN_HANDLE}
 
 
 def test_an_over_cap_artifact_is_refused_with_the_cap_NAMED(tmp_path):
     chat_live_log.reset_chat_live_log_state()
-    media_handles.reset_digest_memo()
+    digests.MEMO.clear()
     chat_live_log.capture_chat_live_log_root(head_home=tmp_path)
     big = tmp_path / "huge.png"
-    size = media_handles.MAX_FETCH_BYTES + 7
+    size = grammar.MAX_FETCH_BYTES + 7
     big.write_bytes(b"\x00" * size)
     logs = tmp_path / chat_live_log.CHAT_LIVE_LOG_DIRNAME
     logs.mkdir(parents=True, exist_ok=True)
@@ -221,7 +221,7 @@ def test_an_over_cap_artifact_is_refused_with_the_cap_NAMED(tmp_path):
         reply = _call(GET, {"handle": indexed["handle"]})
     finally:
         chat_live_log.reset_chat_live_log_state()
-        media_handles.reset_digest_memo()
+        digests.MEMO.clear()
 
     # The index already said so, so a client need never spend the round trip…
     assert indexed["fetchable"] is False
@@ -230,8 +230,8 @@ def test_an_over_cap_artifact_is_refused_with_the_cap_NAMED(tmp_path):
     # did not read. The NUMBER is on the frame: a cap a client has to guess is a
     # cap it will guess wrong.
     assert reply["error"]["data"] == {
-        "reason": media_handles.REASON_ARTIFACT_TOO_LARGE,
-        "cap_bytes": media_handles.MAX_FETCH_BYTES,
+        "reason": grammar.REASON_ARTIFACT_TOO_LARGE,
+        "cap_bytes": grammar.MAX_FETCH_BYTES,
         "size_bytes": size,
     }
 
@@ -245,7 +245,7 @@ def test_an_artifact_that_vanished_between_index_and_fetch_is_unreadable(seeded)
 
     # It is gone from the derivation too, so the scope answers first — and that
     # is the right answer: the handle names bytes this install no longer has.
-    assert reply["error"]["data"]["reason"] == media_handles.REASON_UNKNOWN_HANDLE
+    assert reply["error"]["data"]["reason"] == grammar.REASON_UNKNOWN_HANDLE
 
 
 def test_a_malformed_correlation_id_is_refused_at_the_same_boundary_as_every_write(
@@ -283,7 +283,7 @@ def test_an_unknown_caller_is_refused_at_the_CHOKEPOINT_before_any_scan(
     def _explode(*args, **kwargs):  # pragma: no cover - must never be reached
         raise AssertionError("a refused caller reached the derivation")
 
-    monkeypatch.setattr(media_handles, "build_media_scope", _explode)
+    monkeypatch.setattr("agent_runtime.devices.media_handles.scope.build_media_scope", _explode)
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "m1", "method": method, "params": {}},
@@ -415,7 +415,7 @@ def test_the_peer_keyhole_refuses_a_caller_that_proved_no_install(seeded):
 def test_the_peer_keyhole_takes_a_handle_and_never_a_path(seeded):
     reply = _peer_call({"handle": str(seeded[0])}, rid="p2")
 
-    assert reply["error"]["data"] == {"reason": media_handles.REASON_HANDLE_INVALID}
+    assert reply["error"]["data"] == {"reason": grammar.REASON_HANDLE_INVALID}
 
 
 def test_the_peer_keyhole_resolves_no_remote_row_so_the_lane_cannot_chain(
@@ -432,12 +432,12 @@ def test_the_peer_keyhole_resolves_no_remote_row_so_the_lane_cannot_chain(
     # This install DOES hold it in scope for its own console client — the row
     # resolves and the fetch gets as far as the proxy…
     local_view = _call(GET, {"handle": far})
-    assert local_view["error"]["data"]["reason"] != media_handles.REASON_UNKNOWN_HANDLE
+    assert local_view["error"]["data"]["reason"] != grammar.REASON_UNKNOWN_HANDLE
 
     # …and a peer asking for the same handle is told nobody HERE has those bytes.
     reply = _peer_call({"handle": far}, rid="p3")
 
-    assert reply["error"]["data"] == {"reason": media_handles.REASON_UNKNOWN_HANDLE}
+    assert reply["error"]["data"] == {"reason": grammar.REASON_UNKNOWN_HANDLE}
 
 
 def test_the_index_names_a_remote_row_without_claiming_a_local_path(
@@ -509,7 +509,7 @@ def test_a_proxy_refusal_reaches_the_client_as_the_lanes_own_typed_frame(
     monkeypatch.setattr(
         media_proxy,
         "fetch_remote_artifact",
-        lambda artifact, **_k: media_handles.MediaRefusal(
+        lambda artifact, **_k: artifacts.MediaRefusal(
             media_proxy.REASON_PEER_UNREACHABLE, {"peer_install_id": "install-b"}
         ),
     )

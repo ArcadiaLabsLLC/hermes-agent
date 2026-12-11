@@ -327,7 +327,7 @@ def test_a_non_chat_request_binds_nothing():
 
 
 def test_the_chat_lane_adds_the_toolset_only_once_a_launcher_listed_it():
-    from agent_runtime.chat_lane_bundle import _augment_chat_capabilities
+    from agent_runtime.chat_tools.chat_lane_bundle import _augment_chat_capabilities
 
     assert laf.APP_FUNCTIONS_TOOLSET not in _augment_chat_capabilities(None, [])
     laf.refresh_app_function_tools(laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL))

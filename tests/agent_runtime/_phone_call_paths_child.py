@@ -63,8 +63,8 @@ class Collect(logging.Handler):
 logging.getLogger().addHandler(Collect())
 logging.getLogger().setLevel(logging.WARNING)
 
-from agent_runtime import bundled_toolsets
 from agent_runtime.install_roots import installed_profile
+from agent_runtime.chat_tools import bundled_toolsets
 
 installed_profile.PHONE_PLATFORMS = frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform})
 

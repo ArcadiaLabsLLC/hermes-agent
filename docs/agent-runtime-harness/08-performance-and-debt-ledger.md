@@ -336,7 +336,7 @@ Executed history stays archived. The duplicate-implementation retirement's rows
   re-homing: `turn_runner.py` (the SDK-free client, plan Stage 2; it no longer imports
   until then), `redact.py` (its rules folded into `agent_runtime/redaction.py`), the golden
   tests, and `tools/import_gate.py` (replaced by the Stage 2 profile gate). Stage 2 lane
-  p1-hloop (2026-09-28) re-homed `turn_runner.py` as `agent/transports/httpx_client.py`
+  p1-hloop (2026-09-28) re-homed `turn_runner.py` as `agent_runtime/providers/sdk_free/client.py`
   (chat-completions wire only; its Anthropic and Responses lanes were not carried — the
   loop consumes SDK stream objects there) with its goldens under
   `tests/agent/transports/fixtures/sdk_free/`, and deleted `redact.py` and its test (the

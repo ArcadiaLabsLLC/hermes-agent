@@ -91,7 +91,7 @@ def test_an_idle_gap_past_five_seconds_reuses_the_connection(keepalive_server):
 
 
 def test_bedrock_and_non_sdk_clients_are_left_alone():
-    from agent_runtime.anthropic_keepalive import adopt_keepalive_http_client
+    from agent_runtime.providers.anthropic_keepalive import adopt_keepalive_http_client
 
     other = MagicMock()
     assert adopt_keepalive_http_client(other, ("bedrock", "us-east-1")) is False
@@ -99,7 +99,7 @@ def test_bedrock_and_non_sdk_clients_are_left_alone():
 
 
 def test_an_anthropic_prewarm_opens_its_connection(keepalive_server):
-    from agent_runtime.provider_preconnect import _http_client
+    from agent_runtime.providers.preconnect import _http_client
 
     base = f"http://127.0.0.1:{keepalive_server.server_address[1]}"
     agent = _agent(base)
@@ -151,7 +151,7 @@ def test_an_entra_bearer_provider_key_is_never_pooled():
 
     import anthropic
 
-    from agent_runtime.anthropic_keepalive import adopt_keepalive_http_client, pooled_anthropic_client
+    from agent_runtime.providers.anthropic_keepalive import adopt_keepalive_http_client, pooled_anthropic_client
 
     key = ("direct", lambda: "jwt", "https://example.services.ai.azure.com/anthropic", 600.0, False)
     client = anthropic.Anthropic(auth_token="entra-id-bearer-via-http-hook", base_url=key[2])

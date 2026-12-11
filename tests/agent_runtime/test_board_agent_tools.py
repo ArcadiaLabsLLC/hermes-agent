@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime import board_models
 from agent_runtime.board_store import BoardStore
-from agent_runtime.chat_lane_bundle import _CHAT_CAPABILITY_TOOLSETS
+from agent_runtime.chat_tools.chat_lane_bundle import _CHAT_CAPABILITY_TOOLSETS
 from agent_runtime.runtime_hud import render_situational_hud_block
 from agent_runtime.runtime_hud.ambient import _board_digest_for_workspace
 from agent_runtime.store import WorkspaceStore
@@ -70,7 +70,7 @@ def test_board_and_agent_chat_are_unconditional_for_unknown_roles():
     Unknown role values are persona data and must not strip board or agent chat.
     """
 
-    from agent_runtime import chat_lane_bundle as CLB
+    from agent_runtime.chat_tools import chat_lane_bundle as CLB
 
     augmented = CLB._augment_chat_capabilities(_chat_persona("custom-reviewer"), ["search"])
     assert "board" in augmented
@@ -80,20 +80,20 @@ def test_board_and_agent_chat_are_unconditional_for_unknown_roles():
 
 def test_retired_mission_goal_is_not_restored_for_unknown_roles():
 
-    from agent_runtime import chat_lane_bundle as CLB
+    from agent_runtime.chat_tools import chat_lane_bundle as CLB
 
     assert "mission_goal" not in CLB._augment_chat_capabilities(_chat_persona("custom-reviewer"), ["search"])
 
 
 def test_supervisor_no_longer_gets_the_retired_mission_goal_toolset():
-    from agent_runtime import chat_lane_bundle as CLB
+    from agent_runtime.chat_tools import chat_lane_bundle as CLB
 
     augmented = CLB._augment_chat_capabilities(_chat_persona("alice_supervisor"), ["search"])
     assert augmented == ["search", "agent_chat", "board", "clarify"]
 
 
 def test_dev_chat_lane_augmentation_is_unchanged_for_a_known_role():
-    from agent_runtime import chat_lane_bundle as CLB
+    from agent_runtime.chat_tools import chat_lane_bundle as CLB
 
     # The removed mission capability stays absent without a role table.
     augmented = CLB._augment_chat_capabilities(_chat_persona("dev"), ["search"])

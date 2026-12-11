@@ -54,7 +54,7 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     "updates.checkout_bound": "agent_runtime/install_roots/process_stamp.py::checkout_bound_enabled",
     "voice.mode_enabled": "tui_gateway/methods_voice.py::_voice_mode_available",
     # The phone switches (embedded-hermes plan Stage 2 steps 6 and 8, and the sign-in runner).
-    "agent.provider_sdks": "agent/transports/httpx_client.py::provider_sdks_enabled",
+    "agent.provider_sdks": "agent_runtime/providers/sdk_free/client.py::provider_sdks_enabled",
     # Default on: the snapshot build is its own process (owner 2026-11-21); the phone says off.
     "snapshot.subprocess_worker": "agent_runtime/snapshot_worker/worker.py::subprocess_worker_enabled",
     "tui_gateway.pydantic_contracts": "agent_runtime/gateway/contract_seam.py::pydantic_contracts_enabled",
@@ -313,9 +313,9 @@ def parse_manifest(data: Any, *, validate: bool = True) -> ProfileManifest:
 
 def known_toolset_names() -> set[str]:
     """Static toolsets plus every toolset a builtin registers into (no registrar import)."""
-    from agent_runtime.harness_toolset import ensure_harness_core
+    from agent_runtime.chat_tools import ensure_harness_core
     from tools.toolsets import TOOLSETS
-    from tools.toolset_manifest import builtin_toolset_names
+    from agent_runtime.chat_tools import builtin_toolset_names
 
     ensure_harness_core()
 

@@ -128,7 +128,7 @@ class _Windows:
 def test_warm_turns_over_live_sized_skill_roots_walk_nothing_before_request_sent(
     monkeypatch, capsys, isolate_agent_runtime_root, home
 ):
-    from agent_runtime import provider_preconnect
+    from agent_runtime.providers import preconnect as provider_preconnect
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )

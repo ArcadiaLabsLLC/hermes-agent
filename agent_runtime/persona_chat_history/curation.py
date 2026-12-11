@@ -229,7 +229,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     feed("rows", raw_messages)
     feed("preview", bool(preview))
     feed("redaction", redaction_observe_enabled())
-    feed("llama", runs_here("agent_runtime.local_llama_adapter"))
+    feed("llama", runs_here("agent_runtime.providers.local_llama"))
     sources: list[str] = []
     from agent_runtime import history_controls
     if history_controls.is_store(session_db) and callable(getattr(session_db, "get_session", None)):

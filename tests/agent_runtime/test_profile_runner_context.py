@@ -95,7 +95,7 @@ def test_runner_asks_the_chosen_credential_check_in_the_profile_before_any_agent
     pool and choice. MUTATION (kill): drop the call in ``OperatorTurn.run`` — red (the agent runs)."""
     import pytest
 
-    from agent_runtime.provider_login_expiry import NamedProviderNotConfiguredError
+    from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
 
     profile_home = tmp_path / "profiles" / "pm"
     (profile_home / "home").mkdir(parents=True)

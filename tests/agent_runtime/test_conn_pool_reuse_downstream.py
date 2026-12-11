@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from agent import process_bootstrap
-from agent_runtime import provider_preconnect
+from agent_runtime.providers import preconnect as provider_preconnect
 
 MODEL = "gpt-5.6-luna"
 

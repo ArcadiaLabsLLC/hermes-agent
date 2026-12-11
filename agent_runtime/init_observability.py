@@ -18,7 +18,7 @@ def _tool_defs_cache_misses() -> Optional[int]:
     """
 
     try:
-        from tools.tool_defs_observability import tool_defs_cache_misses_this_thread
+        from agent_runtime.chat_tools import tool_defs_cache_misses_this_thread
 
         return int(tool_defs_cache_misses_this_thread())
     except Exception:

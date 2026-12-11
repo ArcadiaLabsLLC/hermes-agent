@@ -52,7 +52,7 @@ def bearers(tmp_path, monkeypatch):
 
 
 def _choose(source: str) -> None:
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     provider_account.provider_source_set("anthropic", source)
 
@@ -63,8 +63,8 @@ def _no_secret(value) -> None:
 
 
 def test_rpc_usage_with_the_key_effective_reads_no_balance_and_the_plan_with_the_grant(bearers):
-    from agent_runtime.provider_account import provider_usage
-    from agent_runtime.provider_usage_source import API_KEY_USAGE_DETAIL
+    from agent_runtime.providers.account import provider_usage
+    from agent_runtime.providers.usage_source import API_KEY_USAGE_DETAIL
 
     view = provider_usage("anthropic")
     _no_secret(view)
@@ -77,7 +77,7 @@ def test_rpc_usage_with_the_key_effective_reads_no_balance_and_the_plan_with_the
 
 
 def test_rpc_usage_with_the_account_chosen_is_the_plan_lane_unchanged(bearers):
-    from agent_runtime.provider_account import provider_usage
+    from agent_runtime.providers.account import provider_usage
 
     _choose("account")
     view = provider_usage("anthropic")
@@ -91,7 +91,7 @@ def test_rpc_usage_with_the_account_chosen_is_the_plan_lane_unchanged(bearers):
 
 def test_argv_usage_lane_carries_the_same_block_and_plan_windows(bearers, monkeypatch):
     from hermes_cli.harness_parts.usage import commands as usage_commands
-    from agent_runtime.provider_usage_source import API_KEY_USAGE_DETAIL
+    from agent_runtime.providers.usage_source import API_KEY_USAGE_DETAIL
 
     monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "anthropic")
     payload = usage_commands.build_account_usage(only_provider="anthropic", timeout=5.0)
@@ -109,7 +109,7 @@ def test_argv_usage_lane_carries_the_same_block_and_plan_windows(bearers, monkey
 
 
 def test_a_provider_off_the_table_carries_a_null_block(bearers, monkeypatch):
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     monkeypatch.setattr("agent.account_usage.fetch_account_usage", lambda provider, **kw: None)
     view = provider_account.provider_usage("openrouter")

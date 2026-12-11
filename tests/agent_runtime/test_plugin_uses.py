@@ -248,7 +248,7 @@ def test_a_newly_needed_plugin_is_loaded_once_beside_the_ones_already_loaded(plu
 
 
 def test_a_tool_list_admits_the_plugins_of_the_toolsets_it_asks_for(monkeypatch):
-    from tools import tool_defs_observability
+    from agent_runtime.chat_tools import tool_defs_observability
 
     asked: list = []
     monkeypatch.setattr(plugin_uses, "admit_for_toolsets", lambda toolsets: asked.append(toolsets))

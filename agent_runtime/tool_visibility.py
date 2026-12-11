@@ -10,7 +10,7 @@ from typing import Any
 
 from tools.registry import registry
 
-from .chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows
+from agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows
 from .mcp_admission.resolve import (
     admission_enabled,
     admission_requirement_failures,
@@ -31,14 +31,14 @@ from .personas import (
 from .persona_profiles import declared_lane_toolsets, effective_toolsets
 from .profile_readiness import declared_mcp_server_names, profile_readiness_for_persona
 from .serde import unique_texts
-from .tool_surface import DispositionReason, blocked_reason
+from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 from .tool_turn_history import load_tool_turn_history
 
 # The committed toolset manifest. Importing it imports NO registrar module and no
-# ``model_tools`` — it is a JSON reader (``tools/toolset_manifest.py``), and that
+# ``model_tools`` — it is a JSON reader (``agent_runtime/chat_tools/toolset_manifest.py``), and that
 # is the whole reason it may sit at module scope where the thing it replaced
 # could not.
-from tools.toolset_manifest import builtin_tool_names_for_toolsets, builtin_toolset_for_tool
+from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_toolsets, builtin_toolset_for_tool
 
 __layer__ = "stores"
 
@@ -551,7 +551,7 @@ def _estimate_model_tool_tokens(tool_names: list[str]) -> int:
     """Tokens of the named tools' schemas as the wire carries them, by the chars/4 rule.
 
     Measured from each tool's registered schema with the fork's wire brief applied
-    (``tools.downstream_schema.wire_tool_chars``) — the callable set BEFORE tool-search
+    (``agent_runtime.chat_tools.downstream_schema.wire_tool_chars``) — the callable set BEFORE tool-search
     deferral, so it is the cost of shipping every one eager. It replaced a names-only
     envelope (``(len(name) + 96) // 4``, ~12 tokens a tool) that read 1,149 for a lane whose
     request carried ~16.6k (lane h-prompt-tools S0). A name the registry does not hold
@@ -559,7 +559,7 @@ def _estimate_model_tool_tokens(tool_names: list[str]) -> int:
     """
     import math
 
-    from tools.downstream_schema import wire_tool_chars
+    from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
     from tools.registry import registry
     from tools.tool_search_catalog import CHARS_PER_TOKEN
 
@@ -670,7 +670,7 @@ def _cached_tool_names_for_toolsets(toolsets: tuple[str, ...], blocked_tool_name
 
     The union is taken over NAMES and cannot double-count: a builtin present in
     both halves resolves to the same toolset in both, because the manifest is
-    gated against the live registry in ``tests/tools/test_toolset_manifest.py``.
+    gated against the live registry in ``tests/agent_runtime/chat_tools/test_toolset_manifest.py``.
 
     Not a runnability answer. A registrar module whose import fails is named
     here and absent from the registry, which is the ruled behaviour — this is

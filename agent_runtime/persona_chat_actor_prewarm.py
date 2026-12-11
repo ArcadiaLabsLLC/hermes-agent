@@ -544,7 +544,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     from pathlib import Path
 
     from agent_runtime.install_roots import paths
-    from .chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
     from .config import load_agent_runtime_config
     from .mission_chat_turn_context import (
         mission_chat_runtime_signature_components,
@@ -558,7 +558,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     from .persona_chat_continuity import persona_chat_runtime_registry
     from .profile_context import resolve_persona_profile
     from .profile_runner import AgentRunRequest, ProfileAgentRunner
-    from .provider_health import assert_provider_health_for_persona
+    from agent_runtime.providers import assert_provider_health_for_persona
 
     if instance is None:
         instance = _instance_for_root(root)
@@ -1092,13 +1092,15 @@ def _prompt_surface_kwargs(persona: Any, instance: Any, root: str, lane_bundle: 
     cache key -- each from the one helper the turn path uses, so the warmed actor's
     request matches the first turn's byte for byte."""
 
-    from .cache_routing import persona_cache_scope_id
-    from .chat_lane_skill_index import chat_lane_index_skills
+    from agent_runtime.providers import persona_cache_scope_id
+    from agent_runtime.chat_tools import chat_lane_index_skills
+    from .skills import agent_skill_grant
 
     return {
         "chat_lane_defer_tools": list(lane_bundle.defer_tools),
         "cache_scope_id": persona_cache_scope_id(getattr(instance, "id", None), root),
-        "chat_lane_index_skills": chat_lane_index_skills(persona, lane_bundle.operating_skills),
+        "chat_lane_index_skills": chat_lane_index_skills(
+            persona, lane_bundle.operating_skills, agent_skill_grant(getattr(instance, "id", None))),
     }
 
 

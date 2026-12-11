@@ -86,7 +86,7 @@ def install_harness_globals() -> None:
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
     bind_mission_chat_door()  # ruling Q10: the runtime's door onto the CLI turn handler
-    from agent_runtime.harness_toolset import ensure_harness_core
+    from agent_runtime.chat_tools import ensure_harness_core
 
     ensure_harness_core()  # the persona lane's composite, through upstream's create_custom_toolset
     from agent_runtime.running_work.process_presence import install_process_presence

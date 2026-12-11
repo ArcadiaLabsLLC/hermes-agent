@@ -48,7 +48,7 @@ from agent_runtime.operator_turn_runtime import (
 from agent_runtime.prewarmed_system_prompt import stash_prewarmed_system_prompt
 from agent_runtime.turn_lock_wait import log_root_lock_wait
 from agent_runtime.profile_context import PersonaProfileBinding, persona_profile_context
-from agent_runtime.provider_credential_source import refuse_an_unusable_chosen_credential
+from agent_runtime.providers import refuse_an_unusable_chosen_credential
 from agent_runtime.run_budget import (
     UNIT_CALLS,
     UNIT_SECONDS,
@@ -261,18 +261,18 @@ def build_agent(factory: Any = None, **kwargs: Any) -> Any:
     # agent is pruned once here, and the wire and the call are guarded by the
     # eternia-harness plugin against the block the run binds (agent_runtime.tool_blocks).
     blocked_tool_names = kwargs.pop("blocked_tool_names", None)
-    # The chat lane's per-persona defer (agent_runtime.chat_lane_defer) is not one either:
+    # The chat lane's per-persona defer (agent_runtime.chat_tools.chat_lane_defer) is not one either:
     # the eager list is re-assembled with the persona's names deferred, BEFORE the block is
     # pruned, since the re-assembly starts from the lane's unpruned definitions.
     chat_lane_defer_tools = kwargs.pop("chat_lane_defer_tools", None)
     agent = AIAgent(**{**checkpoint_constructor_kwargs(), **kwargs})
     if cache_scope_id:
         agent.cache_scope_id = cache_scope_id
-    # The tool form has one owner (agent_runtime.chat_lane_tool_form, settled in the
+    # The tool form has one owner (agent_runtime.chat_tools.chat_lane_tool_form, settled in the
     # eternia-harness pre_llm_call hook): upstream's between-turns MCP refresh is switched off
     # through its own per-agent door; the owner lands this run's admitted MCP scope instead.
     agent._skip_mcp_refresh = True
-    from agent_runtime.chat_lane_tool_form import apply_chat_lane_defer
+    from agent_runtime.chat_tools import apply_chat_lane_defer
 
     apply_chat_lane_defer(agent, chat_lane_defer_tools, blocked=blocked_tool_names)
     return agent
@@ -686,7 +686,7 @@ class OperatorTurn:
             session_db=runner._session_db if self.resident_writer is None else self.resident_writer,
             **self.turn_state,
         )
-        from agent_runtime.chat_lane_skill_index import apply_chat_lane_skill_scope
+        from agent_runtime.chat_tools import apply_chat_lane_skill_scope
 
         apply_chat_lane_skill_scope(built, request.chat_lane_index_skills)
         self.apply_chat_speed(built)

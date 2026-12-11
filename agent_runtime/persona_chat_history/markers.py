@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..api_key_check import API_KEY_CONTROL_CHARACTER
+from agent_runtime.providers import API_KEY_CONTROL_CHARACTER
 from ..clock import iso_timestamp
 from ..mission_chat_outcome import LOCAL_MODEL_NOT_READY_REASON, refusal_never_left_hermes
 from agent_runtime.install_roots import runs_here
-from ..provider_login_expiry import CHOSEN_CREDENTIAL_UNUSABLE
+from agent_runtime.providers import CHOSEN_CREDENTIAL_UNUSABLE
 from ..mission_chat_turns.reads import mission_chat_turn_records
 from ..serde import safe_assignment_text, safe_assignment_token
 from ..run_budget import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
@@ -54,9 +54,9 @@ def _is_local_llama_provider(provider: Any) -> bool:
     """``provider`` is the local llama provider's id. The phone wheel ships no
     ``local_llama_adapter`` (it cannot produce that refusal), so it answers False without the import."""
 
-    if not runs_here("agent_runtime.local_llama_adapter"):
+    if not runs_here("agent_runtime.providers.local_llama"):
         return False
-    from ..local_llama_adapter import PROVIDER_ID
+    from agent_runtime.providers import LOCAL_LLAMA_PROVIDER_ID as PROVIDER_ID
 
     return provider == PROVIDER_ID
 

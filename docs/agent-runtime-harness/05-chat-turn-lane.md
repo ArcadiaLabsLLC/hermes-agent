@@ -641,7 +641,7 @@ rather than folding them, so `model_is_default` and `model_is_instance_override`
 one record. `api_mode` is not a tier of its own: it belongs to the provider it was chosen with, so
 `effective_api_mode` is the agent tier's while the effective provider is the agent tier's, and a chat
 override onto another provider derives it from the selected provider by the `persona set-model` rule
-(`agent_runtime/model_api_mode.py::turn_api_mode`). The run, the prewarm and the runtime signature all
+(`agent_runtime/providers/api_mode.py::turn_api_mode`). The run, the prewarm and the runtime signature all
 read that one answer; an Anthropic `api_mode` carried onto `openai-codex` POSTed to
 `…/codex/v1/messages` and met a Cloudflare 403 (2026-10-19). Chat-lane compaction has its own cap:
 `agent_runtime.mission_chat.compaction_threshold_tokens`, default **150,000**
@@ -664,7 +664,7 @@ frozen every session that ever held a lapsed grant into the old bounded tier. An
 mode clamps to `bounded`, not to the wide default (`:91-103`).
 
 Every consumer reads one answer, from `permission_options_for_chat` (`:285-301`). What unbounded
-does on the lane (`agent_runtime/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
+does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
 
 - `_blocked_tool_names_for_chat` returns `[]` outright (`:583-586`), so the pre-ruling
   `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
@@ -678,13 +678,13 @@ does on the lane (`agent_runtime/chat_lane_bundle.py`, where the chat-lane scope
   restores what the cost policy cut via
   `agent_runtime.personas.<id>.chat_lane_restore_toolsets`.
 - The per-persona DEFER (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config,
-  `agent_runtime/chat_lane_defer.py`) is posture-independent: the listed tools leave the eager array
+  `agent_runtime/chat_tools/chat_lane_defer.py`) is posture-independent: the listed tools leave the eager array
   for the `tool_search` listing on every posture, `unbounded` included, and stay callable through
   `tool_call` (the turn binds the list for the bridge's config reads,
   `tools/tool_search_downstream.py::scoped_turn_defer`). Deferring is never a grant. Each turn's
   model-input record carries `tool_schema.per_tool_chars` and `prompt_surface` (chars of the wire
   form, by part), and a first turn logs one `prompt_surface …` line.
-- The turn's tool form has ONE owner, `agent_runtime/chat_lane_tool_form.py::settle_turn_tool_form`
+- The turn's tool form has ONE owner, `agent_runtime/chat_tools/chat_lane_tool_form.py::settle_turn_tool_form`
   (plan `archive/tool-form-one-owner-2026-10-08.md`): at construction (`apply_chat_lane_defer`,
   from the runner's factory, no pin) and in the eternia-harness `pre_llm_call` hook before the
   turn's first request, it assembles the lane's raw definitions plus the constructor's post-build
@@ -741,7 +741,7 @@ Launcher also owns the WHEN: an entry may carry a one-line `guidance`, and the
 session's list (`agent_runtime.launcher_app_functions.app_function_guidance_lines`), so the tool
 brief, the prompt line and any skill derive from one host-owned text (lane host-guidance,
 2026-10-08). Launcher owns the brief in each promoted entry's first sentence. The existing provider middleware
-(`tools/downstream_schema.py`) sends that brief and the input schema; `tool_describe` retains the
+(`agent_runtime/chat_tools/downstream_schema.py`) sends that brief and the input schema; `tool_describe` retains the
 full description, and `launcher.generated.list` returns the full component catalog and examples.
 Only `launcher.generated.list` and `launcher.generated.create` currently request this exposure.
 New component kinds belong in that catalog rather than growing the always-loaded tool schema.
@@ -776,12 +776,12 @@ The harness lane admits by the persona's BOUND PROFILE `toolsets:` key, read by
 `agent_runtime/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
 `toolset_declaration.source: lane_default`; any other list is honored verbatim as `profile_config`;
 an unresolvable profile home resolves the same default as `profile_unresolved`. A YAML fault
-resolves narrow, never wide. `harness_core` (`agent_runtime/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
+resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
 upstream's `TOOLSETS` by `ensure_harness_core`) is a composite of 16 member
 toolsets — `agent_chat`, `board`, `clarify`, `delegation`, `terminal`, `file`, `web`, `browser`,
 `browser-cdp`, `skills`, `memory`, `todo`, `session_search`, `vision`, `code_execution`, `course` (the
 course persona tools, `agent_runtime/course_tool.py`, since 2026-10-26) — expanded
-to those NAMES by `agent_runtime/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
+to those NAMES by `agent_runtime/chat_tools/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
 sees them. Measured 2026-09-03 on all four mission personas: **43 callable tools, 0 withheld**
 (was 79 / 17). `model_tool_tokens` read 1149 then, a names-only envelope (~12 tokens a tool); since
 lane h-prompt-tools (2026-10-05) it is measured from each registered schema as the wire carries it,
@@ -790,7 +790,7 @@ h-prompt-brief collapsed every wire description to one line (parameters whole, t
 LEGACY DISPLAY: it is reported as `persona_toolsets` / `toolset_declaration.persona_list` with
 `persona_toolsets_in_force: false` and admits nothing.
 
-### 4a. One visibility resolve per turn (`agent_runtime/chat_lane_bundle.py`, 2026-08-23)
+### 4a. One visibility resolve per turn (`agent_runtime/chat_tools/chat_lane_bundle.py`, 2026-08-23)
 
 Those resolvers were being walked **four times per turn** — `capability_block` and `admission_line`
 from `build_mission_chat_turn_context`, `tool_contract` and `permission_state` from inside its
@@ -1037,7 +1037,7 @@ wait read "Thinking" in the console (row `RT-CHAT-PROVIDER-RETRY-WAIT-FRAME`, la
 `MC-CONSOLE-PROVIDER-429-BACKOFF-SHOWS-THINKING`). Presentation-only like `context.compaction`: no
 element `seq`, no segment end, no EventLog row; the next frame of any kind supersedes it. The path:
 `agent/turn_api_error.py::settle_unrecovered_error` (one seam call after `compute_error_backoff`) →
-`agent_runtime/provider_retry_wait.py::emit_provider_retry_wait` → the agent's `ReceiptSink.receipt`
+`agent_runtime/providers/retry_wait.py::emit_provider_retry_wait` → the agent's `ReceiptSink.receipt`
 → `ChatProgressSink._forward_provider_retry_wait` → `_ChatProtocolV2Emitter._provider_retry_wait`;
 every hop re-reads it through `safe_provider_retry_wait`'s closed set.
 
@@ -1527,7 +1527,7 @@ superseded for the chat-turn lane by this document.
 | `turn-durability-design.md`, `run-budget-accounting.md` | §7 |
 | `send-policy-decisions-2026-08-09.md` | T5 shipped (§3); T2 and T7 are recorded decisions **not** to build (T7's registry census — 62 core tools / 93,075 bytes vs 34 deferrable / 32,182, 74% core — is that date's number; the decision, no chat-lane schema budget because deferral is maxed and the only other lever was the removed tool restriction, does not rest on it) |
 | `AGENT_CREATE_ONE_CALL_PLAN_2026-08-16.md`, `UNIFIED_AGENT_CREATE_CALL_PLAN_2026-08-16.md` | both shipped on the hermes side; §9 |
-| `PROVIDER_LOGIN_FIRST_CLASS_PLAN_2026-08-16.md` | PL-1 (`_provider_visibility_catalog` in `hermes_cli/harness.py`) and PL-2 (`hermes_cli/auth_noninteractive.py`) shipped; PL-3/4/5/6 are launcher-repo work, not tracked here |
+| `PROVIDER_LOGIN_FIRST_CLASS_PLAN_2026-08-16.md` | PL-1 (`_provider_visibility_catalog` in `hermes_cli/harness.py`) and PL-2 (`agent_runtime/providers/auth_noninteractive.py`) shipped; PL-3/4/5/6 are launcher-repo work, not tracked here |
 | `PERSONA_PROFILE_BINDING_AUTHORITY_PLAN_2026-08-16.md` | B-1 shipped; remainder → `planned/persona-binding-env-authority.md` |
 | `eager-tool-discovery-audit-2026-08-09.md` | Fix B and Fix C shipped same-night; the lazy-builtin-discovery half is a startup-perf item, not a chat-lane one |
 

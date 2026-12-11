@@ -144,7 +144,7 @@ def start_serve_work_engine(session: Any) -> Any:
     (RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON). Returns the engine.
     """
 
-    from agent_runtime.loop_tool_lifecycles import shipped
+    from agent_runtime.chat_tools import shipped
     from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
     from agent_runtime.work_store.engine import WorkEngine, home_scope, start_work_engine
     from agent_runtime.work_store.persona_turn import PersonaTurnExecutor

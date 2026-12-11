@@ -769,9 +769,9 @@ def delegation_managed_keys() -> frozenset:
 
 
 # ── lane pb-r (footprint audit 2026-10-15, row R): the reasoning control catalog left the
-# upstream ``hermes_cli/models_reasoning_caps.py`` for ``agent_runtime/reasoning_control_catalog.py``
+# upstream ``hermes_cli/models_reasoning_caps.py`` for ``agent_runtime/providers/reasoning_control_catalog.py``
 # and shares upstream's disk cache; the Codex declared-effort read left
-# ``agent/transports/codex.py`` for ``agent_runtime/reasoning_capabilities.py``. Each name is a
+# ``agent/transports/codex.py`` for ``agent_runtime/providers/reasoning.py``. Each name is a
 # held door row in ``upstream-footprint-ledger.md`` ("Stock files a fork module reads by
 # private name"); each is read at CALL time so a test stub on the upstream module still lands. ──
 

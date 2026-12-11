@@ -37,7 +37,7 @@ compared by their real location (links resolved, :func:`canonical_path`), so one
 through two spellings is ONE slot: Android hands the app ``/data/user/0/<app>``, a link to
 ``/data/data/<app>``, and iOS's ``/var`` is a link to ``/private/var``; a reader that resolved
 its path (an agent's profile reads its sign-ins at the resolved shared-auth home,
-``agent_runtime.provider_credentials.bound_provider_home``) must find what the sign-in wrote
+``agent_runtime.providers.credentials.bound_provider_home``) must find what the sign-in wrote
 under the spelling the host bound (Eternia row
 ``MC-PHONE-AGENT-CANNOT-PICK-A-MODEL-FROM-A-PROVIDER-SIGNED-IN-ON-THE-PHONE``). A path outside the
 store root has no slot: reads of it are refused and writes raise, which is also what

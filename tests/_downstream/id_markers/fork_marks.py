@@ -57,7 +57,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_explicit_empty_list_yields_no_toolsets": (
         _fork_replaces(
             "plugins' default-on plugin toolsets (catalog, desktop_ui, lens, project)",
-            "tests/agent_runtime/test_chat_lane_toolsets.py",
+            "tests/agent_runtime/chat_tools/test_chat_lane_toolsets.py",
         ),
     ),
     # The local recovery probe asserts a frozen-safe recovered turn carries NO tools; the
@@ -104,7 +104,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/tools/test_web_tools_config.py::TestCheckWebApiKey::"
     "test_xai_only_env_end_to_end_toolset_gate": (
         _fork_replaces(
-            "model_tools.get_tool_definitions via tools.tool_defs_observability.with_tool_describe",
+            "model_tools.get_tool_definitions via agent_runtime.chat_tools.tool_defs_observability.with_tool_describe",
             "tests/tools/test_tool_search_downstream.py",
         ),
     ),
@@ -329,7 +329,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/hermes_cli/test_external_process_provider_seam.py::"
     "test_least_used_spreads_fresh_runtimes_and_overlapping_picks_both_count": (
         _fork_replaces(
-            "agent_runtime/pool_rotation.py PoolRotationMixin._record_pick (counts in the cursor sidecar, no "
+            "agent_runtime/providers/pool_rotation.py PoolRotationMixin._record_pick (counts in the cursor sidecar, no "
             "auth.json write per pick)",
             "tests/agent/test_credential_pool_least_used_durability.py",
         ),
@@ -506,7 +506,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     **{
         f"tests/tools/test_tool_defs_memo_availability.py::{name}": (
             _fork_replaces(
-                "model_tools.get_tool_definitions via tools.tool_defs_observability.with_tool_describe",
+                "model_tools.get_tool_definitions via agent_runtime.chat_tools.tool_defs_observability.with_tool_describe",
                 "tests/tools/test_tool_defs_memo_availability_downstream.py",
             ),
         )
@@ -622,11 +622,11 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         pytest.mark.timeout(240),
     ),
     # Lane REDS3 (wave-close gate): the pool's round-robin position is a sidecar
-    # cursor (agent_runtime.pool_rotation, MCF-44), so select() leaves auth.json.
+    # cursor (agent_runtime.providers.pool_rotation, MCF-44), so select() leaves auth.json.
     "tests/hermes_cli/test_oauth_status_pool_observation.py::"
     "test_status_snapshot_leaves_round_robin_order_and_counts_untouched": (
         _fork_replaces(
-            "agent_runtime.pool_rotation sidecar cursor (credential_rotation.json)",
+            "agent_runtime.providers.pool_rotation sidecar cursor (credential_rotation.json)",
             "tests/hermes_cli/test_oauth_status_pool_observation_downstream.py",
         ),
     ),

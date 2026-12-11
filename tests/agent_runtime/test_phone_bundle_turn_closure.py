@@ -92,8 +92,8 @@ def test_every_provider_transport_a_phone_serves_is_in_the_bundle(phone_modules)
 
 def _start_work_engine(monkeypatch, present) -> list[str]:
     """``start_serve_work_engine`` with presence answered from *present*; the steps it starts recorded."""
-    from agent_runtime import loop_tool_lifecycles
     from agent_runtime.install_roots import module_presence
+    from agent_runtime.chat_tools import loop_tool_lifecycles
     from agent_runtime.work_store import engine, persona_turn
     from hermes_cli.harness_parts.serve import queued_turns
 
