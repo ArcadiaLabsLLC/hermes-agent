@@ -34,7 +34,7 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 - Waits on: agents, console, install-roots, mcp, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
 - Uses (links): vocabulary (101), chats (73), agents (45), install-roots (32), providers (29), store (22), console (12), work (11), upstream-doors (8), workspaces (8), observability (7), mcp (6), skills (6), places (4), snapshot (4, up), serve (3, up), prompt-observability (2, up), harness-cli (1, up).
-- Used by (links): harness-cli (220), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), lens (8), prompt-observability (7), realms (7), devices (6), messaging (6), observability (6, up), providers (6), skills (5), discussions (2), workspaces (2).
+- Used by (links): harness-cli (220), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), lens (8), prompt-observability (7), realms (7), devices (6), messaging (6), providers (6), skills (5), observability (4, up), discussions (2), workspaces (2).
 
 ### Upward edges it owns
 
@@ -106,7 +106,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/patch_diff_artifacts.py` | record | 199 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1126 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
 | `agent_runtime/persona_prewarm.py` | warmup | 560 | needs rewrite | rewrite | Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches. | serve |  |
-| `agent_runtime/persona_turn_binding.py` | engine | 97 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chat-tools, lens, mcp, observability, providers, skills, work |  |
+| `agent_runtime/persona_turn_binding.py` | engine | 97 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chat-tools, lens, mcp, providers, skills, work |  |
 | `agent_runtime/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/plugin_uses.py` | warmup | 516 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, harness-cli, snapshot |  |
 | `agent_runtime/preparation_reads.py` | engine | 110 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, skills |  |
