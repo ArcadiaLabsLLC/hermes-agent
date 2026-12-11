@@ -73,9 +73,15 @@ def _build(fixture: dict, temp: Path) -> Path:
     for path, text in fixture.get("outside", {}).items():
         _write(temp / "outside" / path, _expand(text).encode("utf-8"))
     for path, target in fixture.get("links", {}).items():
-        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        link = root / path
+        link.parent.mkdir(parents=True, exist_ok=True)
         try:
-            os.symlink(target, root / path)
+            if os.name == "nt":
+                # Windows needs a native target and the right file/directory flag.
+                target = os.path.abspath(link.parent / target)
+                os.symlink(target, link, target_is_directory=os.path.isdir(target))
+            else:
+                os.symlink(target, link)
         except (OSError, NotImplementedError):
             pytest.skip("this platform cannot create a symlink")
     return root
