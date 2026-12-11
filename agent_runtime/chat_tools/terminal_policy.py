@@ -5,7 +5,7 @@ import os
 import re
 from typing import Optional, Dict, Any, Tuple
 from agent_runtime.chat_tools.terminal_envelope.classes import NETWORK_ALLOWLIST
-from ._upstream_doors import (
+from agent_runtime._upstream_doors import (
     looks_like_help_or_version_command as _looks_like_help_or_version_command,
     strip_quotes as _strip_quotes,
 )

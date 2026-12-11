@@ -1,5 +1,5 @@
 """Fork-owned: a persona chat's commands share one container — ``_resolve_container_task_id``
-returns the chat's tool-execution scope first (``agent_runtime.terminal_policy.chat_container_scope``,
+returns the chat's tool-execution scope first (``agent_runtime.chat_tools.chat_container_scope``,
 lane FOOTPRINT-DROP 2026-09-27)."""
 
 from __future__ import annotations
