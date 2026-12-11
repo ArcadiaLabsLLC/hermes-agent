@@ -4,10 +4,9 @@ The cache half of the peer stores: every cache writer and ``_touch_cache``,
 the ONE write door they share (rule 13), and the readers (``read_peer_cache``,
 ``usable_peers``). No function here opens ``peers.json`` for writing.
 
-The one cycle in the package is broken HERE: ``trust_store`` imports this
-module at its top (``record_peer`` clears ``revoked_you``), so this module
-takes its two ``trust_store`` names last, after every name above is bound,
-and the package ``__init__`` imports this module before ``trust_store``.
+It reads records through ``records`` and emits through ``events``, never through
+``trust_store``, which imports this module (``record_peer`` clears ``revoked_you``):
+no cycle.
 """
 
 from __future__ import annotations
@@ -21,6 +20,8 @@ from ..serve_gateway_auth import store_lock
 from agent_runtime.clock import iso_stamp as _iso
 from agent_runtime.store_file_io import read_json_object as _read_json
 from agent_runtime.store_file_io import write_secure_json as _write_secure
+from .events import _emit_peer_event, _note_write, note_peer_store_read
+from .records import list_peers, lookup_peer
 from .models import (
     PEER_CACHE_CONTRACT,
     PEER_CACHE_ROSTER_CAP,
@@ -588,14 +589,3 @@ def unusable_reason(record: Any, cache: Any) -> str:
     if cache is not None and cache.revoked_you:
         return REASON_PEER_REVOKED_YOU
     return ""
-
-
-# The cycle break (sheet §1.1): imported last, after every name above is bound,
-# because the sibling imports this module at its top.
-from .trust_store import (
-    _emit_peer_event,
-    _note_write,
-    list_peers,
-    lookup_peer,
-    note_peer_store_read,
-)

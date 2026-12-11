@@ -648,7 +648,7 @@ def peer_clarify_token(params: dict, *, peer_install_id: str) -> tuple[str, str]
     if not token:
         return "", ""
     from .persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
-    from .serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
+    from .devices import PEER_REQUESTED_BY_PREFIX
 
     ticket = PersonaChatClarifyTicketStore().resolve(token) or {}
     session = str(ticket.get("chat_session_id") or "")
@@ -737,7 +737,7 @@ def normalize_peer_chat_execute(
             )
 
     from .persona_assignments import safe_assignment_token
-    from .serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
+    from .devices import PEER_REQUESTED_BY_PREFIX
 
     instance_id = target if safe_assignment_token(target).startswith("personainst_") else ""
 

@@ -12,7 +12,7 @@ Creates, copies, places and retires your agents, and keeps who each agent is: it
 - **characters** (Agent looks): Draws and keeps each agent's character, portrait and pet sprites.
 - **subagents** (Agents an agent starts): Tracks the child agents a running agent starts, and the skills lent to them.
 
-Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 21 / 10,603; good 107 / 20,599; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 19 / 9,483; good 107 / 20,599; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -170,8 +170,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 | `agent_runtime/persona_lifecycle.py` | identity | 57 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | chat-turn, discussions, harness-cli, snapshot, vocabulary |  |
 | `agent_runtime/persona_profile_binding.py` | profiles | 888 | needs rewrite | rewrite | God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, archiving and event emission in single bodies. | console, harness-cli |  |
 | `agent_runtime/persona_profiles.py` | profiles | 333 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | chat-tools, chat-turn, harness-cli, lens, mcp |  |
-| `agent_runtime/persona_runtime.py` | identity | 560 | needs rewrite | rewrite | mission_chat_reply is a 244-line method doing prompt assembly, lane setup, execution and settlement in one body. | chat-turn, harness-cli |  |
-| `agent_runtime/persona_runtime.py` | identity | 560 | needs rewrite | rewrite | mission_chat_reply is a 244-line method doing prompt assembly, lane setup, execution and settlement in one body. | chat-turn, harness-cli |  |
 | `agent_runtime/persona_runtime.py` | identity | 560 | needs rewrite | rewrite | mission_chat_reply is a 244-line method doing prompt assembly, lane setup, execution and settlement in one body. | chat-turn, harness-cli |  |
 | `agent_runtime/persona_seed_defaults.py` | create | 255 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. | chat-tools, harness-cli |  |
 | `agent_runtime/persona_templates/__init__.py` | identity | 23 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |

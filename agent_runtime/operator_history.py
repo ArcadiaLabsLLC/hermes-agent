@@ -44,7 +44,7 @@ def _scopes(params):
 
 
 def require_history_idle(params):
-    from .serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
+    from .devices import PEER_REQUESTED_BY_PREFIX
     session = params["session_id"]
     from .history_recovery import pending_history_operation
     pending = pending_history_operation(session)

@@ -165,11 +165,13 @@ module       layer   owns
 ===========  ======  ==========================================================
 models       models  the vocabulary, the six frozen rows, the field partition,
                      the two paths, ``clean_endpoints``
+events       stores  the event log append, the listeners and the revision memo
+                     (``PEER_EVENTS``); ``peer_store_revision``
+records      stores  reading ``peers.json``: ``list_peers`` / ``lookup_peer``
 cache        stores  ``peers_cache.json``: every cache writer beside
                      ``_touch_cache`` (its one write door); ``usable_peers``
-trust_store  stores  ``peers.json``: the HMAC, the reads, ``record_peer`` /
-                     ``revoke_peer`` / ``note_peer_seen`` beside ``_write_peers``
-                     (its one write door); the revision memo; ``_emit_peer_event``
+trust_store  stores  ``peers.json``: the HMAC, ``record_peer`` / ``revoke_peer`` /
+                     ``note_peer_seen`` beside ``_write_peers`` (its one write door)
 ceremony     lanes   ``mint_peer_code`` / ``redeem_peer_code`` over ``pairing.json``
 dial         lanes   ``dial_peer`` — one outbound handshake
 ===========  ======  ==========================================================
@@ -185,10 +187,9 @@ Stores written: ``<store_root>/gateway/peers.json`` (trust_store),
 ``peers_cache.json`` (cache), ``pairing.json`` (ceremony, through
 ``serve_gateway_auth``), and the event log (``_emit_peer_event``).
 
-The one cycle (``trust_store`` -> ``cache`` for ``_clear_revoked_you``;
-``cache`` -> ``trust_store`` for ``lookup_peer`` / ``_emit_peer_event``) is
-broken in ``cache``, which binds its two ``trust_store`` names last; this
-``__init__`` therefore imports ``cache`` before ``trust_store``.
+No cycle: ``records`` (reading ``peers.json``) and ``events`` (the event log, the
+listeners and the revision memo, one ``PEER_EVENTS`` object) sit below ``cache``,
+and ``trust_store`` (the writes) sits above it.
 
 Every name an importer or a test takes from ``agent_runtime.devices.gateway_peers`` is
 re-exported below, so no importer changes with the package.
@@ -257,20 +258,23 @@ from .models import (
     peer_cache_path,
     peer_store_path,
 )
-from .trust_store import (
-    _LAST_SEEN_REVISION,
-    _decode_peer,
+from .events import (
     _emit_peer_event,
+    note_peer_store_read,
+    peer_store_revision,
+)
+from .records import (
+    _decode_peer,
     _read_peers,
-    _write_peers,
     list_peers,
     lookup_peer,
+)
+from .trust_store import (
+    _write_peers,
     note_peer_seen,
-    note_peer_store_read,
     peer_proof,
     peer_row,
     peer_secret_verifier,
-    peer_store_revision,
     record_peer,
     revoke_peer,
     verify_peer_proof,

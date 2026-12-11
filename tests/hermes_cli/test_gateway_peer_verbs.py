@@ -935,15 +935,10 @@ def test_a_completed_join_marks_the_peer_reachable(capsys, fake_dials):
 def _reachability_events(monkeypatch) -> list:
     """Every ``gateway.peer.reachability`` payload this test's writes emit."""
 
-    from agent_runtime.devices import gateway_peers
+    from agent_runtime.devices.gateway_peers.events import PEER_EVENTS
 
     seen: list = []
-    for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):
-        monkeypatch.setattr(
-            _home,
-            "_emit_peer_event",
-            lambda event_type, payload, **_kw: seen.append((event_type, payload)),
-        )
+    monkeypatch.setattr(PEER_EVENTS, "emit", lambda event_type, payload, **_kw: seen.append((event_type, payload)))
     return seen
 
 

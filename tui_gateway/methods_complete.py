@@ -5,7 +5,7 @@ bodies reference server globals bare (``_ok``, ``_err``, ``_sessions``, ...).
 """
 
 from .method_ctx import HandlerRegistry, bind_module
-from agent_runtime.providers.pool_snapshot import credential_pool_snapshot  # fork seam: picker pool snapshot (RT-PICKER-AUTH-REREAD)
+from agent_runtime.providers import credential_pool_snapshot  # fork seam: picker pool snapshot (RT-PICKER-AUTH-REREAD)
 
 _registry = HandlerRegistry()
 method = _registry.method

@@ -62,6 +62,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OPERATOR_FILE_EXTENSIONS": "agent_runtime.devices.media_handles.grammar",
     "PEER_CANCEL_OUTCOMES": "agent_runtime.devices.peer_chat_cancel",
     "PEER_DIRECTORY_CONTRACT": "agent_runtime.devices.serve_gateway_peers_rpc",
+    "PEER_REQUESTED_BY_PREFIX": "agent_runtime.devices.gateway_peers.models",
     "PEER_THREAD_CONTRACT": "agent_runtime.devices.peer_directory",
     "REASON_ACCESS_OFF": "agent_runtime.devices.gateway_access",
     "REASON_ARTIFACT_TOO_LARGE": "agent_runtime.devices.media_handles.grammar",

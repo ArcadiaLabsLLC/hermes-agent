@@ -107,7 +107,7 @@ def resolve_install_ref(store_root: Path | str, install_ref: str):
     """
 
     from .gateway_peers.cache import usable_peers
-    from .gateway_peers.trust_store import list_peers
+    from .gateway_peers.records import list_peers
 
     root = Path(store_root)
     ref = str(install_ref or "").strip()

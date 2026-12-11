@@ -13,7 +13,7 @@ import hashlib
 import hmac
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from ..gateway_identity import clean_display_name
 from ..hello_address import clean_machine_id
@@ -21,9 +21,9 @@ from ..serve_gateway_auth import StoreRefusal, store_lock
 from agent_runtime.store_file_io import HarnessLockUnavailable
 from agent_runtime.clock import iso_stamp as _iso
 from agent_runtime.store_file_io import os_error_reason as _os_reason
-from agent_runtime.store_file_io import read_json_object as _read_json
 from agent_runtime.store_file_io import write_secure_json as _write_secure
 from .cache import _clear_revoked_you, _touch_cache
+from .events import _emit_peer_event, _note_write
 from .models import (
     PEER_AUTH_BAD_PROOF,
     PEER_AUTH_EXPIRED,
@@ -33,7 +33,6 @@ from .models import (
     PEER_AUTH_UNKNOWN,
     PEER_EVENT_RECORDED,
     PEER_EVENT_REVOKED,
-    PEER_EVENT_UPDATED,
     PEER_PROOF_CONTRACT,
     PEER_STORE_CONTRACT,
     REACHABILITY_REACHABLE,
@@ -41,27 +40,11 @@ from .models import (
     PeerRecord,
     _clean_fingerprint,
     clean_endpoints,
-    peer_cache_path,
     peer_store_path,
 )
+from .records import _decode_peer, _read_peers
 
 __layer__ = "stores"
-
-#: Who hears a peer event besides the EventLog, called at the SAME site the
-#: event is appended. The serve's push lane registers
-#: ``serve_gateway_peers_rpc.publish_peer_event`` here when it loads; a CLI
-#: ``peers join`` process registers nothing and notifies no one. A list rather
-#: than an import because a credential store must not depend on the serve's RPC
-#: surface (lane L1 inverted the deferred store -> lane import this replaces).
-_peer_event_listeners: list[Callable[..., None]] = []
-
-
-def add_peer_event_listener(listener: Callable[..., None]) -> None:
-    """Register *listener* for ``(event_type, payload, *, store_root)``; idempotent."""
-
-    if listener not in _peer_event_listeners:
-        _peer_event_listeners.append(listener)
-
 
 # ── the derivation ───────────────────────────────────────────────────────────
 
@@ -118,34 +101,6 @@ def peer_proof(verifier: str, nonce: str, *, port: int, peer_install_id: str) ->
     return hmac.new(
         str(verifier).encode("ascii"), message.encode("utf-8"), hashlib.sha256
     ).hexdigest()
-
-
-# ── peer store: reads ────────────────────────────────────────────────────────
-
-
-def list_peers(store_root: Path | str) -> list[PeerRecord]:
-    """Every paired install, revoked ones included, oldest first.
-
-    Revoked rows are KEPT and shown, for ``list_devices``' reason: a revocation
-    that deleted the row would make "never paired" and "thrown out" the same
-    answer, and the second is the one an operator auditing a decommissioned
-    machine needs.
-    """
-
-    rows = _read_peers(store_root)
-    records = [record for record in (_decode_peer(row) for row in rows.values()) if record]
-    records.sort(key=lambda record: (record.approved_at, record.peer_install_id))
-    return records
-
-
-def lookup_peer(store_root: Path | str, peer_install_id: str) -> PeerRecord | None:
-    """One peer by install id, or ``None``. Never raises; never returns a secret."""
-
-    peer_install_id = str(peer_install_id or "").strip()
-    if not peer_install_id:
-        return None
-    row = _read_peers(store_root).get(peer_install_id)
-    return _decode_peer(row) if isinstance(row, dict) else None
 
 
 def verify_peer_proof(
@@ -437,41 +392,6 @@ def peer_row(
     }
 
 
-def _decode_peer(row: Any) -> PeerRecord | None:
-    if not isinstance(row, dict):
-        return None
-    peer_install_id = str(row.get("peer_install_id") or "").strip()
-    if not peer_install_id:
-        return None
-    return PeerRecord(
-        peer_install_id=peer_install_id,
-        display_name=str(row.get("display_name") or peer_install_id),
-        endpoints=clean_endpoints(row.get("endpoints")),
-        cert_fingerprint=_clean_fingerprint(row.get("cert_fingerprint")),
-        approved_at=str(row.get("approved_at") or ""),
-        # LEGACY ONLY. S2c moved this fact to ``peers_cache.json``; ``peer_row`` no
-        # longer writes it and :func:`note_peer_seen` no longer touches this
-        # file. A row written by a pre-S2c build still carries a value and it is
-        # still shown, because deleting a fact an operator can already see is a
-        # worse migration than reading one nothing writes. New rows answer
-        # ``None`` here and the live stamp is ``cache.last_seen``.
-        last_seen=(str(row["last_seen"]) if row.get("last_seen") else None),
-        revoked=bool(row.get("revoked")),
-        revoked_at=(str(row["revoked_at"]) if row.get("revoked_at") else None),
-        # Absent reads as "never expires", so every row a pre-S2 build wrote
-        # keeps working untouched. There is no migration pass because the only
-        # new fact has a legal absent value.
-        expires_at=(str(row["expires_at"]) if row.get("expires_at") else None),
-        machine_id=clean_machine_id(row.get("machine_id")),
-    )
-
-
-def _read_peers(store_root: Path | str) -> dict[str, Any]:
-    payload = _read_json(peer_store_path(store_root))
-    rows = payload.get("peers")
-    return dict(rows) if isinstance(rows, dict) else {}
-
-
 def _write_peers(store_root: Path | str, rows: dict[str, Any]) -> None:
     _write_secure(
         peer_store_path(store_root),
@@ -479,119 +399,3 @@ def _write_peers(store_root: Path | str, rows: dict[str, Any]) -> None:
     )
 
 
-# ── the revision memo (R-S2-8) ───────────────────────────────────────────────
-#
-# Every write door below emits its own event from its OWN process, which is the
-# ``realm_sync`` precedent already working: a CLI ``peers join`` beside a running
-# serve advances the EventLog watermark and the serve's stream picks it up with
-# no restart and no check. So the revision memo has exactly ONE job left — a
-# write that emitted NOTHING. An editor on ``peers.json``; a binary that predates
-# S2c. It is a stat taken on reads that were happening anyway, never a timer.
-
-#: Per-process, keyed by the resolved store root. Not a cache of CONTENT — the
-#: files are re-read every time — only of "what revision had this process seen".
-_LAST_SEEN_REVISION: dict[str, tuple[int, int]] = {}
-
-
-def peer_store_revision(store_root: Path | str) -> tuple[int, int]:
-    """``(trust_mtime_ns, cache_mtime_ns)``; ``0`` for a file that is absent.
-
-    Modification time and not a hash, deliberately: this question is asked on
-    every gateway hello and every peer call, and hashing two files on that path
-    would put I/O proportional to store size on the handshake. An mtime that did
-    not move for a write is a filesystem this repo has bigger problems with.
-    """
-
-    def _mtime(path: Path) -> int:
-        try:
-            return int(path.stat().st_mtime_ns)
-        except OSError:
-            return 0
-
-    return _mtime(peer_store_path(store_root)), _mtime(peer_cache_path(store_root))
-
-
-def note_peer_store_read(store_root: Path | str) -> None:
-    """Record the revision this process is reading, and emit once if it is new.
-
-    A FRESH process seeds on its first read and emits nothing: it has no
-    baseline, so "this changed" is not a claim it can make. A long-lived process
-    — the serve, which reads on every hello, every ``peer.*`` call and every
-    connections frame — is therefore the one that notices, which is exactly the
-    process a stream consumer is attached to.
-    """
-
-    key = str(Path(store_root))
-    revision = peer_store_revision(store_root)
-    previous = _LAST_SEEN_REVISION.get(key)
-    _LAST_SEEN_REVISION[key] = revision
-    if previous is None or previous == revision:
-        return
-    store = "trust" if previous[0] != revision[0] else "cache"
-    _emit_peer_event(
-        PEER_EVENT_UPDATED,
-        {
-            "store": store,
-            "change": "external_write",
-            "store_revision": list(revision),
-        },
-        store_root=store_root,
-    )
-
-
-def _note_write(store_root: Path | str) -> None:
-    """Adopt the revision THIS process just wrote, so it never reports itself."""
-
-    _LAST_SEEN_REVISION[str(Path(store_root))] = peer_store_revision(store_root)
-
-
-def _emit_peer_event(
-    event_type: str, payload: dict[str, Any], *, store_root: Path | str | None = None
-) -> None:
-    """Append one ``gateway.peer.*`` event from THIS process. Best effort.
-
-    ``store_root`` is the root that was actually WRITTEN, threaded from the
-    caller rather than re-derived. Every function in this module takes its root
-    as an INPUT for the reason the module docstring gives — several roots
-    coexist on this machine and Stage 6's whole subject is two of them at once —
-    and the S2d push lane inherits that: a notification that resolved its own
-    root could describe a different store from the one the write landed in,
-    which is the same class of bug the input rule exists to prevent. The
-    EventLog append is unaffected (it is per-process, not per-root); this is for
-    the fan-out below it.
-
-    The ``realm_sync._append_realm_sync_event`` precedent, and its reason: the
-    stream/read-model pipeline is watermark-gated on the EventLog, so a store
-    write that emits nothing is invisible to every consumer until an unrelated
-    event happens to advance the offset. Emitting from the writing process — a
-    CLI ``peers join``, the serve's own authenticator — is what makes a join
-    beside a running serve visible with no restart.
-
-    **Never a secret, an endpoint or a roster body.** Ids and counts only: the
-    payload cap is 4096 bytes and an event log is a place facts go to be read
-    later by people who were not there. What the row holds is in the row.
-    """
-
-    from agent_runtime.events import EventLog
-    from agent_runtime.store_events import emit_store_event
-    from .models import PEER_EVENT_NULLABLE_KEYS
-
-    # The one store-event rule: None dropped, except the schema's nullable keys.
-    emit_store_event(EventLog(), event_type, payload, domain="gateway_peers", keep_none=PEER_EVENT_NULLABLE_KEYS)
-
-    # S2d. The SAME call site feeds the launcher's push lane, because the
-    # launcher's hermes stream carries no events at all (its hydrate core and
-    # fold entities have no room for one) and canon 03 invariant 6 routes new
-    # server→client push over JSON-RPC notifications instead. Emitting both
-    # from here is what stops the two lanes disagreeing about WHEN something
-    # changed: one write, one process, one moment.
-    #
-    # Through the listener list and guarded: this is a credential store, and it
-    # must not take a hard dependency on the serve's RPC surface — a CLI
-    # ``peers join`` runs this function in a process where nobody is subscribed
-    # to anything.
-    for listener in tuple(_peer_event_listeners):
-        try:
-            listener(event_type, dict(payload), store_root=store_root)
-        except Exception:  # a notification is never the mutation
-            pass
