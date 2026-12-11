@@ -542,10 +542,10 @@ sorts:
       - agent_runtime/devices/gateway_targets.py
       - agent_runtime/devices/media_proxy.py
       - agent_runtime/devices/peer_directory.py
-      - agent_runtime/devices/serve_gateway_credentials.py
+      - agent_runtime/peer_calls/serve_gateway_credentials.py
       - agent_runtime/devices/serve_gateway_peers_rpc.py
     kind: good
-    why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back, so the cycle is gone (the six W0-G6 rows went stale). Their transport edges (dial, pair_call, reverse_lane, candidates -> serve_socket) wait on RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT."
+    why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT)."
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/patch_coverage.py
@@ -1900,19 +1900,19 @@ sorts:
       - agent_runtime/devices/gateway_tls.py
       - agent_runtime/devices/hello_address.py
       - agent_runtime/devices/media_cache.py
-      - agent_runtime/devices/pair_call/__init__.py
-      - agent_runtime/devices/pair_call/call.py
-      - agent_runtime/devices/pair_call/calls.py
-      - agent_runtime/devices/pair_call/dialer.py
-      - agent_runtime/devices/pair_call/envelope.py
-      - agent_runtime/devices/pair_call/listener.py
-      - agent_runtime/devices/pair_call/registry.py
-      - agent_runtime/devices/reverse_lane/__init__.py
-      - agent_runtime/devices/reverse_lane/accepts.py
-      - agent_runtime/devices/reverse_lane/dialer.py
-      - agent_runtime/devices/reverse_lane/grants.py
-      - agent_runtime/devices/reverse_lane/lanes.py
-      - agent_runtime/devices/reverse_lane/offer.py
+      - agent_runtime/peer_calls/pair_call/__init__.py
+      - agent_runtime/peer_calls/pair_call/call.py
+      - agent_runtime/peer_calls/pair_call/calls.py
+      - agent_runtime/peer_calls/pair_call/dialer.py
+      - agent_runtime/peer_calls/pair_call/envelope.py
+      - agent_runtime/peer_calls/pair_call/listener.py
+      - agent_runtime/peer_calls/pair_call/registry.py
+      - agent_runtime/peer_calls/reverse_lane/__init__.py
+      - agent_runtime/peer_calls/reverse_lane/accepts.py
+      - agent_runtime/peer_calls/reverse_lane/dialer.py
+      - agent_runtime/peer_calls/reverse_lane/grants.py
+      - agent_runtime/peer_calls/reverse_lane/lanes.py
+      - agent_runtime/peer_calls/reverse_lane/offer.py
       - agent_runtime/devices/serve_gateway_auth/__init__.py
       - agent_runtime/devices/serve_gateway_auth/devices.py
       - agent_runtime/devices/serve_gateway_auth/pairing.py

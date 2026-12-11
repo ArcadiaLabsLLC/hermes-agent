@@ -1,7 +1,7 @@
 """``runtime.gateway.reverse.*`` — the phone's grant and outbound lane, the computer's offers and accepts.
 
 Row ``MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-SO-A-COMPUTER-CAN-REACH-ITS-ENGINE``
-(``agent_runtime.devices.reverse_lane``). While Eternia is in front on the phone it asks its engine
+(``agent_runtime.peer_calls.reverse_lane``). While Eternia is in front on the phone it asks its engine
 to dial each paired computer the phone granted; the engine refuses ``no_grant`` for a
 computer with no grant, or one granted under an older pairing (the grant is bound to the
 pairing, so a re-pair starts with none).
@@ -21,7 +21,7 @@ The grant (row ``MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS``
   the grant is bound to it) and ``level`` (``account``, the one level: hermes row
   ``RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN``): mint the
   computer's credential and offer it over the phone's own pinned connection
-  (``agent_runtime.devices.reverse_lane.offer``). The minted token is never in the answer.
+  (``agent_runtime.peer_calls.reverse_lane.offer``). The minted token is never in the answer.
 * ``revoke`` (phone) — param ``computer_install_id``: delete that computer's grant (the switch
   turned off, or the phone unpaired it); its open lane closes at once, and the computer is told
   (``withdraw``, naming the grant ids removed) over the phone's pinned device connection when this
@@ -169,7 +169,7 @@ def _grant_params(params: Any) -> tuple[dict, str]:
     """``grant``'s and ``reoffer``'s params: the way to the computer, its ``level`` and ``machine_id``."""
 
     from agent_runtime.devices import clean_machine_id
-    from agent_runtime.devices import GRANT_LEVELS
+    from agent_runtime.peer_calls import GRANT_LEVELS
 
     texts = _computer_params(params)
     if (params or {}).get("level") not in GRANT_LEVELS:
@@ -186,7 +186,7 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
     """The phone's switch, on: grant one paired computer at ``level`` (``account``) and offer it its credential."""
 
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.devices import grant_and_offer
+    from agent_runtime.peer_calls import grant_and_offer
 
     try:
         texts, machine_id = _grant_params(params)
@@ -219,7 +219,7 @@ def _runtime_gateway_reverse_reoffer(rid: Any, params: dict, context: RpcContext
     """Offer one paired computer this phone's grant again, only when it no longer holds it (``offer.reoffer``)."""
 
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.devices import reoffer
+    from agent_runtime.peer_calls import reoffer
 
     try:
         texts, machine_id = _grant_params(params)
@@ -250,8 +250,8 @@ def _runtime_gateway_reverse_revoke(rid: Any, params: dict, context: RpcContext 
     """The phone's switch, off (or the phone unpaired that computer): its grant goes, its lane closes,
     and the computer is told to forget its accept (``withdraw``) when this serve knows the way to it."""
 
-    from agent_runtime.devices import revoke_install_grants
-    from agent_runtime.devices import withdraw_accept
+    from agent_runtime.peer_calls import revoke_install_grants
+    from agent_runtime.peer_calls import withdraw_accept
 
     try:
         install = read_text(params if isinstance(params, dict) else {}, "computer_install_id", refuse=_refuse,
@@ -322,7 +322,7 @@ def _runtime_gateway_reverse_held(rid: Any, params: dict, context: RpcContext | 
     device the transport authenticated, never a param; the accept is read through ``list_accepts``, so an
     unpaired or retired row is never named; the offer only while it is live (``OFFER_TTL_SECONDS``)."""
 
-    from agent_runtime.devices import list_accepts
+    from agent_runtime.peer_calls import list_accepts
 
     device_id = _offering_device(context)
     # MUTATION: accept any caller here and test_reverse_grant's held-callers test answers the stdio owner.
@@ -362,7 +362,7 @@ def _runtime_gateway_reverse_withdraw(rid: Any, params: dict, context: RpcContex
     ``RT-FU-YOUR-PHONE-OFFERS-AGAIN-TO-A-COMPUTER-THAT-NO-LONGER-HOLDS-ITS-GRANT``): a withdraw that lands
     after a newer offer, or after the new accept, leaves them. Naming none drops nothing (no fallback)."""
 
-    from agent_runtime.devices import forget_accept
+    from agent_runtime.peer_calls import forget_accept
 
     device_id = _offering_device(context)
     # MUTATION: accept any caller here and the owner-withdraw test forgets an accept nobody withdrew.
@@ -395,7 +395,7 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
     """This computer's Eternia takes a phone's offer, with no press for a phone on its own account (owner
     2026-11-23: "No, drop Accept"): the token, once, for Eternia's credential store."""
 
-    from agent_runtime.devices import record_accept
+    from agent_runtime.peer_calls import record_accept
     from agent_runtime.devices import lookup_device
 
     try:
@@ -419,7 +419,7 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
 def _runtime_gateway_reverse_decline(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """This computer's owner declines a phone's offer, or forgets one it accepted."""
 
-    from agent_runtime.devices import forget_accept
+    from agent_runtime.peer_calls import forget_accept
 
     try:
         device_id = _device_param(params)
@@ -443,7 +443,7 @@ _CALL_CREDENTIALS = {"device_id": "device", "computer_id": "grant"}
 
 @method("runtime.gateway.call.dial", tier=TIER_CONSOLE)
 def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Keep trying to call one of your other devices (``agent_runtime.devices.pair_call``), from this side.
+    """Keep trying to call one of your other devices (``agent_runtime.peer_calls.pair_call``), from this side.
 
     Params: the far device's ``install_id``, ``host``, ``port``, ``cert_fingerprint`` (its pin) and
     ``machine_id`` (from the account record), and ``device_id`` / ``token`` (this device's credential on
@@ -453,7 +453,7 @@ def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | Non
     """
 
     from agent_runtime.devices import clean_machine_id
-    from agent_runtime.devices import CallWay
+    from agent_runtime.peer_calls import CallWay
 
     params = params if isinstance(params, dict) else {}
     try:
@@ -508,7 +508,7 @@ def _runtime_gateway_call_calls(rid: Any, params: dict, context: RpcContext | No
 
 @method("runtime.gateway.call.listen", tier=TIER_CONSOLE)
 def _runtime_gateway_call_listen(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """A phone listens for the call while its Eternia is in front and signed in (``agent_runtime.devices.pair_call.listener``).
+    """A phone listens for the call while its Eternia is in front and signed in (``agent_runtime.peer_calls.pair_call.listener``).
 
     Params (both optional): ``host`` (default every interface) and ``port`` (0, the default: any free port).
     Answers the ``listening`` block — ``host``, ``port``, ``cert_fingerprint`` (the pin a computer dials with) —

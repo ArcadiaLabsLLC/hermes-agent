@@ -30,6 +30,7 @@ import time
 import pytest
 
 from agent_runtime.devices.gateway_peers.events import PEER_EVENTS
+from agent_runtime.devices import dial_peer
 
 from agent_runtime.devices.gateway_pairing_codes import (
     CODE_LENGTH,
@@ -981,7 +982,7 @@ def test_dial_peer_refuses_an_expired_row_before_it_opens_a_socket(tmp_path, mon
     monkeypatch.setattr(serve_socket.client, "ServeSocketClient", _explode)
 
     with pytest.raises(ConnectionError) as raised:
-        gateway_peers.dial_peer(tmp_path, PEER_A)
+        dial_peer(tmp_path, PEER_A)
 
     assert "expired" in str(raised.value)
 
@@ -1138,7 +1139,7 @@ def test_dial_order_is_cache_endpoints_then_trust_and_the_pin_is_always_trust(
     monkeypatch.setattr(serve_socket.client, "ServeSocketClient", _Client)
 
     with pytest.raises(ConnectionError):
-        gateway_peers.dial_peer(tmp_path, PEER_A)
+        dial_peer(tmp_path, PEER_A)
 
     # The announced address first, the pairing-time one second, no duplicate.
     assert [(host, port) for host, port, _fp in attempts] == [
@@ -1199,7 +1200,7 @@ def test_the_chat_dial_names_a_local_network_permission_rather_than_an_oserror(
     monkeypatch.setattr(serve_socket.client, "ServeSocketClient", _Client)
 
     with pytest.raises(ConnectionError) as raised:
-        gateway_peers.dial_peer(tmp_path, PEER_A)
+        dial_peer(tmp_path, PEER_A)
 
     assert "local_policy: 192.168.1.203:8765" in str(raised.value)
     row = gateway_peers.read_peer_cache(tmp_path)[PEER_A]
@@ -1244,7 +1245,7 @@ def test_a_chat_dial_that_is_merely_refused_keeps_the_word_it_had(
     monkeypatch.setattr(serve_socket.client, "ServeSocketClient", _Client)
 
     with pytest.raises(ConnectionError) as raised:
-        gateway_peers.dial_peer(tmp_path, PEER_A)
+        dial_peer(tmp_path, PEER_A)
 
     assert "local_policy" not in str(raised.value)
     assert "192.168.1.203:8765 ConnectionRefusedError" in str(raised.value)

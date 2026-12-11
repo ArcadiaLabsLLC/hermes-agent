@@ -100,7 +100,7 @@ def call_lane_proof(token: str, nonce: str, *, call_id: str, lane_id: str, devic
     """A paired device's answer to the far engine's challenge over one lane of a call.
 
     ``HMAC-SHA256(key=sha256(token), msg="gwvc<contract>|<call id>|<lane id>|<device_id>|<nonce>")``
-    (``agent_runtime.devices.pair_call``): the device proof's shape with the CALL and LANE ids in place of the
+    (``agent_runtime.peer_calls.pair_call``): the device proof's shape with the CALL and LANE ids in place of the
     port, which a lane does not have. Both ends know both ids from their own side of the call. The
     ``gwvc`` prefix keeps it from verifying as a device or a reverse-lane proof.
     """
@@ -124,7 +124,7 @@ def grant_dial_proof(token: str, nonce: str, *, port: int, computer_id: str) -> 
     """A granted computer's answer to the challenge of the phone listener it dialled.
 
     ``HMAC-SHA256(key=sha256(token), msg="gwvg<contract>|<port>|<computer id>|<nonce>")``
-    (``agent_runtime.devices.pair_call.listener``): the device proof's shape (:func:`device_proof`), the port
+    (``agent_runtime.peer_calls.pair_call.listener``): the device proof's shape (:func:`device_proof`), the port
     bound for the same reason, under the grant the phone minted for that computer. The ``gwvg`` prefix
     keeps it from verifying as a device, reverse-lane or call-lane proof, so a grant's token proves
     nothing on a desktop gateway and a device token proves nothing on a phone listener.
