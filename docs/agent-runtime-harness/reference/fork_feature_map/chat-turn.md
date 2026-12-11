@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,382; good 84 / 16,326; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,384; good 84 / 16,326; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,7 +33,7 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: agents, board, console, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (104), chats (73), agents (41), install-roots (36), providers (29), store (24), console (12), work (11), observability (10), upstream-doors (8), workspaces (8), mcp (6), skills (5), snapshot (4, up), serve (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
+- Uses (links): vocabulary (109), chats (73), agents (41), install-roots (36), providers (29), store (24), work (11), observability (10), upstream-doors (8), workspaces (8), console (7), mcp (6), skills (5), snapshot (4, up), serve (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
 - Used by (links): harness-cli (221), chats (117), work (86), serve (43), agents (37), snapshot (11), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
@@ -87,7 +87,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). | agents, chats, harness-cli |  |
 | `agent_runtime/mission_chat_prompts.py` | engine | 347 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, prompt-observability |  |
 | `agent_runtime/mission_chat_steer.py` | engine | 524 | needs rewrite | rewrite | _read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file. | harness-cli, work |  |
-| `agent_runtime/mission_chat_turn_context.py` | engine | 946 | needs rewrite | rewrite | 946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file. | harness-cli |  |
+| `agent_runtime/mission_chat_turn_context.py` | engine | 948 | needs rewrite | rewrite | 946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file. | harness-cli |  |
 | `agent_runtime/mission_chat_turn_resolvers.py` | engine | 218 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/mission_chat_turns/__init__.py` | engine | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, discussions, work |  |
 | `agent_runtime/mission_chat_turns/journal.py` | engine | 413 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |

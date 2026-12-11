@@ -108,14 +108,16 @@ from . import persona_chat_identity as identity
 from .mission_chat_turn_resolvers import DEFAULT_RESOLVERS, PRELOAD_SURFACE, MissionChatTurnResolvers
 from .runtime_hud import (
     render_capability_block,
-    render_runtime_context_envelope,
     render_situational_hud_block,
+    situational_hud_revision,
+    with_tool_surface,
+)
+from agent_runtime.vocabulary import (
+    render_runtime_context_envelope,
     render_skill_preload_envelope,
     runtime_context_delivery,
-    situational_hud_revision,
     skill_preload_delivery,
     skill_preload_revision,
-    with_tool_surface,
 )
 from .turn_budget import TurnWallBudget, render_turn_budget_line, resolve_turn_wall_budget
 from .volatile_tail import VolatileTail, VolatileTailBuilder

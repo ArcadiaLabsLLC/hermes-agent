@@ -358,7 +358,7 @@ def test_persona_chat_history_cli_accepts_opaque_before_cursor(parser):
 
 def test_persona_chat_history_hides_runtime_envelope_but_keeps_turn_reference():
     from agent_runtime.persona_chat_history import persona_chat_session_messages
-    from agent_runtime.runtime_hud import render_runtime_context_envelope
+    from agent_runtime.vocabulary import render_runtime_context_envelope
 
     envelope = render_runtime_context_envelope(
         context_id="ctx_history",

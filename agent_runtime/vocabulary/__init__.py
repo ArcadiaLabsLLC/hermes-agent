@@ -26,6 +26,8 @@ Words
 - ``run_records``: A run's record and an incident's.
 - ``sync_take``: Which side a sync conflict resolution takes.
 - ``sync_text``: Text bytes canonicalized for a sync hash (line endings), so CRLF and LF copies agree.
+- ``row_envelopes``: The two envelope grammars a composed operator row carries (runtime_context, skill_preload):
+  extract, render, delivery, revision, the lossless split, and ``EnvelopeCodec``.
 - ``sync_merge``: The one three-way pull classifier (local, remote, baseline) and the archived-ledger merges every
   synced family shares.
 
@@ -107,6 +109,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cli_format": "agent_runtime.vocabulary.cli_format",
     "clip_display_text": "agent_runtime.vocabulary.redaction",
     "clock": "agent_runtime.vocabulary.clock",
+    "ComposedUserRow": "agent_runtime.vocabulary.row_envelopes",
     "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
     "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",
     "contract_hash": "agent_runtime.vocabulary.event_contracts",
@@ -130,6 +133,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "emit_json_line": "agent_runtime.vocabulary.cli_format",
     "emit_operation_result": "agent_runtime.vocabulary.operation_result",
     "ENV_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
+    "EnvelopeCodec": "agent_runtime.vocabulary.row_envelopes",
     "errors": "agent_runtime.vocabulary.errors",
     "Event": "agent_runtime.vocabulary.event_model",
     "event_catalog": "agent_runtime.vocabulary.event_contracts",
@@ -138,6 +142,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "EVENT_PAYLOAD_LIMIT_BYTES": "agent_runtime.vocabulary.event_model",
     "event_record": "agent_runtime.vocabulary.event_record",
     "EventPayloadTooLarge": "agent_runtime.vocabulary.errors",
+    "extract_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",
+    "extract_skill_preload_envelope": "agent_runtime.vocabulary.row_envelopes",
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
     "file_locks": "agent_runtime.vocabulary.file_locks",
     "format_cursor": "agent_runtime.vocabulary.journal_cursor",
@@ -254,6 +260,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Refuse": "agent_runtime.vocabulary.param_readers",
     "register_process_state": "agent_runtime.vocabulary.process_state",
     "registered_process_state": "agent_runtime.vocabulary.process_state",
+    "render_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",
+    "render_skill_preload_envelope": "agent_runtime.vocabulary.row_envelopes",
     "reset_all_process_state": "agent_runtime.vocabulary.process_state",
     "RESTRICTION_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
     "ROUTE_MACHINE_KIND": "agent_runtime.vocabulary.callers",
@@ -267,6 +275,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "run_git": "agent_runtime.vocabulary.git_cmd",
     "run_records": "agent_runtime.vocabulary.run_records",
     "RunState": "agent_runtime.vocabulary.states",
+    "RUNTIME_CONTEXT_CODEC": "agent_runtime.vocabulary.row_envelopes",
+    "runtime_context_delivery": "agent_runtime.vocabulary.row_envelopes",
+    "RUNTIME_CONTEXT_DELIVERY_SNAPSHOT": "agent_runtime.vocabulary.row_envelopes",
+    "RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE": "agent_runtime.vocabulary.row_envelopes",
+    "RUNTIME_CONTEXT_DELIVERY_UNCHANGED": "agent_runtime.vocabulary.row_envelopes",
     "safe_assignment_text": "agent_runtime.vocabulary.serde",
     "safe_assignment_token": "agent_runtime.vocabulary.serde",
     "safe_block": "agent_runtime.vocabulary.serde",
@@ -285,9 +298,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "section_rows": "agent_runtime.vocabulary.serde",
     "serde": "agent_runtime.vocabulary.serde",
     "SHIPPED_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "SKILL_PRELOAD_CODEC": "agent_runtime.vocabulary.row_envelopes",
+    "skill_preload_delivery": "agent_runtime.vocabulary.row_envelopes",
+    "SKILL_PRELOAD_DELIVERY_SNAPSHOT": "agent_runtime.vocabulary.row_envelopes",
+    "SKILL_PRELOAD_DELIVERY_UNCHANGED": "agent_runtime.vocabulary.row_envelopes",
+    "skill_preload_revision": "agent_runtime.vocabulary.row_envelopes",
     "SkillTombstone": "agent_runtime.vocabulary.place_records",
     "SkillTombstoneRefused": "agent_runtime.vocabulary.errors",
     "sort_rows": "agent_runtime.vocabulary.cli_format",
+    "split_composed_user_row": "agent_runtime.vocabulary.row_envelopes",
     "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.cli_format",
     "StaleRevision": "agent_runtime.vocabulary.errors",
     "stamp_passed": "agent_runtime.vocabulary.clock",

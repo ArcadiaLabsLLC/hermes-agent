@@ -18,6 +18,7 @@ __layer__ = "stores"
 
 import os
 import stat
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -25,7 +26,7 @@ from agent_runtime.project_files.ignore import SkipRules
 from agent_runtime.project_files.paths import is_never_listed, parse_path
 from agent_runtime.project_files.patterns import Deadline, LinePattern, NameGlob
 from agent_runtime.project_files.replies import (
-    LineMatcher, decode_text, grep_lines, looks_binary, page, read_reply,
+    LineMatcher, decode_text, grep_lines, looks_binary, page, read_reply, read_revision,
 )
 from agent_runtime.project_files.rules import (
     DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, MAX_READ_BYTES, NEVER_LISTED,
@@ -87,13 +88,10 @@ def _resolve_in_root(base: str, segments: tuple[str, ...]) -> str:
 def _skip_rules_of(base: str) -> SkipRules:
     """The root's ``.gitignore``: a plain file within the cap and UTF-8, else no rules."""
 
-    path = os.path.join(base, ".gitignore")
-    if os.path.islink(path) or not os.path.isfile(path) or os.path.getsize(path) > MAX_READ_BYTES:
-        return SkipRules()
     try:
-        with open(path, "rb") as handle:
-            return SkipRules.parse(handle.read().decode("utf-8"))
-    except (OSError, UnicodeDecodeError):
+        data = _file_bytes(base, os.path.join(base, ".gitignore"), ".gitignore")
+        return SkipRules.parse(data.decode("utf-8"))
+    except (ProjectFileRefusal, UnicodeDecodeError):
         return SkipRules()
 
 
@@ -173,23 +171,105 @@ def tree(root: str, path: str | None = None, *, depth: int = DEFAULT_DEPTH, glob
     return page(search_header({"path": relative}, glob), "entries", entries, offset, MAX_ENTRIES)
 
 
-def read(root: str, path: str, *, offset: int = 0) -> dict:
-    """The text of the file at ``path``, one page from ``offset`` code points."""
+def _open_at_path(actual: str) -> int:
+    """Open a canonical POSIX path from its filesystem anchor, one pinned directory at a time."""
+    components = actual.split(os.sep)[1:]
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    directory = os.open(os.sep, directory_flags)
+    try:
+        for part in components[:-1]:
+            child = os.open(part, directory_flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        return os.open(components[-1], _open_flags(), dir_fd=directory)
+    finally:
+        os.close(directory)
 
-    segments = parse_path(path)
-    shown = "/".join(segments)
-    actual = _resolve_in_root(_canonical_root(root), segments)
-    if not os.path.isfile(actual):
-        raise ProjectFileRefusal("not_a_file", f"not a file: {shown}")
-    if os.path.getsize(actual) > MAX_READ_BYTES:
-        raise ProjectFileRefusal("too_large", f"the file is over {MAX_READ_BYTES} bytes: {shown}")
-    with open(actual, "rb") as handle:
-        data = handle.read(MAX_READ_BYTES + 1)
+
+def _opened_path(descriptor: int) -> str:
+    """Ask the operating system about the open object instead of resolving its old name."""
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+        from ctypes import wintypes
+
+        final_path = ctypes.WinDLL("kernel32", use_last_error=True).GetFinalPathNameByHandleW
+        final_path.argtypes = (wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD)
+        final_path.restype = wintypes.DWORD
+        handle = msvcrt.get_osfhandle(descriptor)
+        needed = final_path(handle, None, 0, 0)
+        if not needed:
+            raise ctypes.WinError(ctypes.get_last_error())
+        buffer = ctypes.create_unicode_buffer(needed)
+        size = final_path(handle, buffer, needed, 0)
+        if not size or size >= needed:
+            raise OSError("cannot verify the opened file path")
+        path = buffer.value
+        if path.startswith("\\\\?\\UNC\\"):
+            return "\\\\" + path[8:]
+        return path.removeprefix("\\\\?\\")
+    if sys.platform in ("darwin", "ios"):
+        import fcntl
+
+        return os.fsdecode(fcntl.fcntl(descriptor, getattr(fcntl, "F_GETPATH", 50),
+                                       bytes(1024)).split(b"\0", 1)[0])
+    return os.readlink(f"/proc/self/fd/{descriptor}")
+
+
+def _file_bytes(base: str, actual: str, shown: str) -> bytes:
+    """Return bounded bytes from a verified regular file, including ignore-file reads."""
+    try:
+        # Windows does not have directory-relative os.open. The leaf must be the
+        # file we saw and the opened handle must still name the canonical path.
+        seen = os.lstat(actual) if os.name == "nt" else None
+        if seen is not None and not stat.S_ISREG(seen.st_mode):
+            raise ProjectFileRefusal("not_a_file", f"not a file: {shown}")
+        fd = os.open(actual, _open_flags()) if seen is not None else _open_at_path(actual)
+    except (OSError, ValueError):
+        raise ProjectFileRefusal("not_found", f"nothing readable at {shown}") from None
+
+    try:
+        status = os.fstat(fd)
+        if not stat.S_ISREG(status.st_mode):
+            raise ProjectFileRefusal("not_a_file", f"not a file: {shown}")
+        if seen is not None and not os.path.samestat(status, seen):
+            raise ProjectFileRefusal("outside_root", f"the opened file changed: {shown}")
+        try:
+            opened = _opened_path(fd)
+        except OSError:
+            raise ProjectFileRefusal("outside_root", f"cannot verify the opened file: {shown}") from None
+        expected = os.path.normcase(actual)
+        if os.path.normcase(opened) != expected:
+            raise ProjectFileRefusal("outside_root", f"the opened file changed: {shown}")
+        if is_never_listed(tuple(os.path.relpath(opened, base).split(os.sep))):
+            raise ProjectFileRefusal("ignored", f"the path leads into .git: {shown}")
+        if status.st_size > MAX_READ_BYTES:
+            raise ProjectFileRefusal("too_large", f"the file is over {MAX_READ_BYTES} bytes: {shown}")
+        with os.fdopen(fd, "rb", closefd=False) as handle:
+            data = handle.read(MAX_READ_BYTES + 1)
+    except OSError:
+        raise ProjectFileRefusal("not_found", f"cannot read {shown}") from None
+    finally:
+        os.close(fd)
     if len(data) > MAX_READ_BYTES:
         raise ProjectFileRefusal("too_large", f"the file is over {MAX_READ_BYTES} bytes: {shown}")
+    return data
+
+
+def read(root: str, path: str, *, offset: int = 0, expected_revision: str | None = None,
+         pinned_root: bool = False) -> dict:
+    """Read one page from a regular file, checking an optional prior content revision."""
+    segments = parse_path(path)
+    shown = "/".join(segments)
+    base = _canonical_root(root)
+    if pinned_root and os.path.normcase(root) != os.path.normcase(base):
+        raise ProjectFileRefusal("outside_root", "the agent’s bound folder moved")
+    actual = _resolve_in_root(base, segments)
+    data = _file_bytes(base, actual, shown)
+    revision = read_revision(data, expected_revision)
     if looks_binary(data):
         raise ProjectFileRefusal("binary", f"the file is binary: {shown}")
-    return read_reply(shown, len(data), decode_text(data, shown), offset)
+    return read_reply(shown, len(data), decode_text(data, shown), offset, revision=revision)
 
 
 #: ``os.O_NOFOLLOW`` where the platform has it (every POSIX one); 0 on Windows, where

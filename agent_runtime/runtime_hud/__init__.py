@@ -55,7 +55,8 @@ Entry points, and the modules an agent opens to follow each:
 * the capability account (``chat_lane_bundle``) -> ``capability_account`` ->
   ``capability``;
 * the envelope round-trip (``persona_chat_history/curation``,
-  ``persona_chat_continuity``, ``mission_chat_turn_context``) -> ``envelopes``.
+  ``persona_chat_continuity``, ``mission_chat_turn_context``) -> the vocabulary's ``row_envelopes``
+  (moved down 2026-12-11: the grammar is read by chat history, continuity and skills, not only the HUD).
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
@@ -65,9 +66,6 @@ module      layer   owns
 fields      models  VOCABULARY/TABLE: ``HudField`` / ``HUD_FIELDS`` — the ONE
                     declaration of which lane a key rides;
                     ``stable_hud_fields``; the revision hash; the two caps
-envelopes   policy  the two envelope grammars (runtime_context,
-                    skill_preload): extract / render / delivery / revision /
-                    split / ``EnvelopeCodec``
 hud         policy  ``resolve_situational_hud`` and its block builders;
                     ``render_situational_hud_block`` (the hashed body)
 capability  policy  ``resolve_capability_block`` + ``render_capability_block``
@@ -88,7 +86,6 @@ from __future__ import annotations
 
 from agent_runtime.runtime_hud import (  # every family, lowest layer first
     fields,
-    envelopes,
     hud,
     capability,
     capability_account,
@@ -103,25 +100,6 @@ from agent_runtime.runtime_hud.fields import (
     is_volatile_hud_key,
     situational_hud_revision,
     stable_hud_fields,
-)
-from agent_runtime.runtime_hud.envelopes import (
-    RUNTIME_CONTEXT_CODEC,
-    RUNTIME_CONTEXT_DELIVERY_SNAPSHOT,
-    RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE,
-    RUNTIME_CONTEXT_DELIVERY_UNCHANGED,
-    SKILL_PRELOAD_CODEC,
-    SKILL_PRELOAD_DELIVERY_SNAPSHOT,
-    SKILL_PRELOAD_DELIVERY_UNCHANGED,
-    ComposedUserRow,
-    EnvelopeCodec,
-    extract_runtime_context_envelope,
-    extract_skill_preload_envelope,
-    render_runtime_context_envelope,
-    render_skill_preload_envelope,
-    runtime_context_delivery,
-    skill_preload_delivery,
-    skill_preload_revision,
-    split_composed_user_row,
 )
 from agent_runtime.runtime_hud.hud import render_situational_hud_block, resolve_situational_hud
 from agent_runtime.runtime_hud.capability import (
@@ -141,36 +119,19 @@ __layer__ = "lanes"
 __all__ = [
     "CAPABILITY_HUD_KEY",
     "HUD_FIELDS",
-    "RUNTIME_CONTEXT_CODEC",
-    "RUNTIME_CONTEXT_DELIVERY_SNAPSHOT",
-    "RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE",
-    "RUNTIME_CONTEXT_DELIVERY_UNCHANGED",
     "SITUATIONAL_HUD_CAPABILITY_CAP",
     "SITUATIONAL_HUD_ROSTER_CAP",
-    "SKILL_PRELOAD_CODEC",
-    "SKILL_PRELOAD_DELIVERY_SNAPSHOT",
-    "SKILL_PRELOAD_DELIVERY_UNCHANGED",
-    "ComposedUserRow",
-    "EnvelopeCodec",
     "HudField",
     "capability_block_for_persona",
-    "extract_runtime_context_envelope",
-    "extract_skill_preload_envelope",
     "installs_block",
     "is_volatile_hud_key",
     "lane_workspace_for_instance",
     "render_capability_block",
-    "render_runtime_context_envelope",
     "render_situational_hud_block",
-    "render_skill_preload_envelope",
     "resolve_capability_block",
     "resolve_situational_hud",
-    "runtime_context_delivery",
     "situational_hud_for_instance",
     "situational_hud_revision",
-    "skill_preload_delivery",
-    "skill_preload_revision",
-    "split_composed_user_row",
     "stable_hud_fields",
     "with_tool_surface",
 ]

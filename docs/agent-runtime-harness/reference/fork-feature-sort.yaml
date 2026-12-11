@@ -288,7 +288,7 @@ sorts:
       - agent_runtime/runtime_hud/ambient.py
       - agent_runtime/runtime_hud/capability.py
       - agent_runtime/runtime_hud/capability_account.py
-      - agent_runtime/runtime_hud/envelopes.py
+      - agent_runtime/vocabulary/row_envelopes.py
       - agent_runtime/runtime_hud/fields.py
       - agent_runtime/runtime_hud/hud.py
       - agent_runtime/suggestions/__init__.py

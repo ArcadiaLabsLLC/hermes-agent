@@ -4,7 +4,7 @@ Why this module exists
 ----------------------
 The tail is the one part of the per-turn envelope that is emitted on EVERY
 delivery — snapshot, ``unchanged`` and ``unavailable`` alike (see
-``runtime_hud.render_runtime_context_envelope``). It is where a fact goes when it
+``vocabulary.render_runtime_context_envelope``). It is where a fact goes when it
 must be true THIS turn: the wall-clock countdown, this lane's capability account,
 the MCP servers this turn did not get.
 

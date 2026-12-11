@@ -519,7 +519,8 @@
     "runtime.agent.files.read": [
       "persona_instance_id",
       "path",
-      "offset"
+      "offset",
+      "expected_revision"
     ],
     "runtime.agent.files.tree": [
       "persona_instance_id",

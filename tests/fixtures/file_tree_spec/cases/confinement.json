@@ -27,7 +27,7 @@
      "fixture": "links", "request": {"verb": "grep", "pattern": "secret", "path": "out_dir"}, "expect": {"refusal": "outside_root"}},
     {"name": "symlink_inside_the_root_reads", "about": "a link whose target stays inside the root reads its target",
      "fixture": "links", "request": {"verb": "read", "path": "in_file"},
-     "expect": {"reply": {"path": "in_file", "size": 6, "chars": 6, "offset": 0, "content": "alpha\n"}}},
+     "expect": {"reply": {"path": "in_file", "size": 6, "revision": "sha256:b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060", "chars": 6, "offset": 0, "content": "alpha\n"}}},
     {"name": "dangling_symlink", "about": "a link to nothing is not found",
      "fixture": "links", "request": {"verb": "read", "path": "dangling"}, "expect": {"refusal": "not_found"}},
     {"name": "git_folder_is_never_read", "about": ".git is never read by its own path",
