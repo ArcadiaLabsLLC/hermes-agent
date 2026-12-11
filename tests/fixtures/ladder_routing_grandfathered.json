@@ -70,10 +70,6 @@
    "site": "agent_runtime/realm_revert.py|classify_revert|ladder|kind"
   },
   {
-   "arms": 6,
-   "site": "agent_runtime/skills/promotion.py|execute_promotion|ladder|action"
-  },
-  {
    "arms": 4,
    "site": "agent_runtime/sync_merge.py|classify_three_way_pull|ladder|ls"
   },

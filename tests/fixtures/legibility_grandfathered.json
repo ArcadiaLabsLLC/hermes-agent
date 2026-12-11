@@ -66,11 +66,6 @@
    "unit": "agent_runtime/serve_office_subscriptions.py|OfficeSubscriptions.subscribe"
   },
   {
-   "depth": 2,
-   "lines": 173,
-   "unit": "agent_runtime/skills/promotion.py|execute_promotion"
-  },
-  {
    "depth": 4,
    "lines": 236,
    "unit": "hermes_cli/harness_parts/persona/chat_delete.py|_cmd_persona_chat_delete"

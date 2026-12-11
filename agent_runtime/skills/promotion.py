@@ -30,6 +30,7 @@ This module must NOT import :mod:`agent_runtime.realm_sync` — the pull pipelin
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import logging
@@ -247,128 +248,62 @@ def classify_promotion(skill: str, source_dir: Path) -> PromotionPlan:
     """
 
     slug = str(skill or "").strip()
-    slug_error = _validate_slug(slug)
     source_dir = Path(source_dir) if source_dir is not None else None
+    plan = functools.partial(PromotionPlan, skill=slug, source_dir=source_dir)
+    slug_error = _validate_slug(slug)
     if slug_error is not None:
-        return PromotionPlan(
-            skill=slug,
-            action="refuse_invalid",
-            source_dir=source_dir,
-            source_hash=None,
-            canonical_dir=None,
-            canonical_hash=None,
-            reason=slug_error,
-        )
-
+        return plan(action="refuse_invalid", source_hash=None, canonical_dir=None, canonical_hash=None,
+                    reason=slug_error)
     canonical_dir = _canonical_dir_for(slug)
-
     if source_dir is None or not _has_skill_md(source_dir):
-        return PromotionPlan(
-            skill=slug,
-            action="refuse_invalid",
-            source_dir=source_dir,
-            source_hash=None,
-            canonical_dir=canonical_dir,
-            canonical_hash=None,
-            reason="source package has no SKILL.md at its root",
-        )
-
+        return plan(action="refuse_invalid", source_hash=None, canonical_dir=canonical_dir, canonical_hash=None,
+                    reason="source package has no SKILL.md at its root")
     source_hash = _package_hash(source_dir)
-
-    # Symmetric occupancy guard — the canonical target and (for a categorized
-    # slug) its parent must each be unoccupied-or-compatible before an adopt can
-    # be safe. Refuse rather than ``promote_new`` when either slot is occupied by
-    # something the promotion door cannot treat as a skill package:
-    #
-    #   F2 — categorized ``<cat>/<child>`` whose PARENT ``<cat>`` is an existing
-    #        BARE skill package (has SKILL.md): writing the child INSIDE it would
-    #        silently change the parent's content hash and inject a new resolvable
-    #        skill with no gate. The parent may only be nothing or a pure category
-    #        dir (a dir WITHOUT a SKILL.md).
-    #   F1 — the target ``<slug>`` exists but is NOT a skill package (a dir
-    #        without a SKILL.md — e.g. a category dir holding child skills — or a
-    #        non-directory). ``execute_promotion`` would ``os.replace`` onto it and
-    #        raise, aborting the whole pull. It may only be nothing (adopt) or a
-    #        skill package (for the identical/divergent comparison below).
-    parts = slug.split("/")
-    if len(parts) == 2:
-        parent_dir = get_shared_skills_dir() / parts[0]
-        if parent_dir.exists() and not parent_dir.is_dir():
-            return PromotionPlan(
-                skill=slug,
-                action="refuse_invalid",
-                source_dir=source_dir,
-                source_hash=source_hash,
-                canonical_dir=canonical_dir,
-                canonical_hash=None,
-                reason=(
-                    f"parent path {parent_dir} is occupied by a non-directory — "
-                    "cannot host a categorized skill"
-                ),
-            )
-        if _has_skill_md(parent_dir):
-            return PromotionPlan(
-                skill=slug,
-                action="refuse_invalid",
-                source_dir=source_dir,
-                source_hash=source_hash,
-                canonical_dir=canonical_dir,
-                canonical_hash=None,
-                reason=(
-                    f"parent path {parent_dir} is an existing skill package — "
-                    "refusing to write a categorized child inside a bare skill"
-                ),
-            )
-
-    if canonical_dir.exists() and not _has_skill_md(canonical_dir):
-        return PromotionPlan(
-            skill=slug,
-            action="refuse_invalid",
-            source_dir=source_dir,
-            source_hash=source_hash,
-            canonical_dir=canonical_dir,
-            canonical_hash=None,
-            reason=(
-                f"canonical path {canonical_dir} is occupied by a non-skill-package "
-                "(directory without SKILL.md, or a file) — refusing to overwrite"
-            ),
-        )
-
+    plan = functools.partial(plan, source_hash=source_hash, canonical_dir=canonical_dir)
+    occupied = _occupancy_refusal(slug, canonical_dir)
+    if occupied is not None:
+        return plan(action="refuse_invalid", canonical_hash=None, reason=occupied)
     if not _has_skill_md(canonical_dir):
-        return PromotionPlan(
-            skill=slug,
-            action="promote_new",
-            source_dir=source_dir,
-            source_hash=source_hash,
-            canonical_dir=canonical_dir,
-            canonical_hash=None,
-            reason="no canonical copy — safe to adopt",
-        )
-
+        return plan(action="promote_new", canonical_hash=None, reason="no canonical copy — safe to adopt")
     canonical_hash = _package_hash(canonical_dir)
     if canonical_hash == source_hash:
-        return PromotionPlan(
-            skill=slug,
-            action="noop_identical",
-            source_dir=source_dir,
-            source_hash=source_hash,
-            canonical_dir=canonical_dir,
-            canonical_hash=canonical_hash,
-            reason="content hashes match — converged",
-        )
-
-    return PromotionPlan(
-        skill=slug,
+        return plan(action="noop_identical", canonical_hash=canonical_hash, reason="content hashes match — converged")
+    return plan(
         action="hold_divergent",
-        source_dir=source_dir,
-        source_hash=source_hash,
-        canonical_dir=canonical_dir,
         canonical_hash=canonical_hash,
         reason=(
             "canonical differs from source — held for explicit resolution "
             f"(source={source_hash[:12]} canonical={canonical_hash[:12]})"
         ),
     )
+
+
+def _occupancy_refusal(slug: str, canonical_dir: Path) -> str | None:
+    """Why the canonical slot cannot take a package, or ``None`` when it is free or holds a package.
+
+    Symmetric occupancy guard — the canonical target and (for a categorized slug) its parent must each be
+    unoccupied-or-compatible before an adopt can be safe:
+
+      F2 — categorized ``<cat>/<child>`` whose PARENT ``<cat>`` is an existing BARE skill package (has
+           SKILL.md): writing the child INSIDE it would silently change the parent's content hash and inject a
+           new resolvable skill with no gate. The parent may only be nothing or a pure category dir.
+      F1 — the target ``<slug>`` exists but is NOT a skill package (a dir without a SKILL.md — e.g. a category
+           dir holding child skills — or a non-directory). ``execute_promotion`` would ``os.replace`` onto it
+           and raise, aborting the whole pull.
+    """
+
+    parts = slug.split("/")
+    if len(parts) == 2:
+        parent_dir = get_shared_skills_dir() / parts[0]
+        if parent_dir.exists() and not parent_dir.is_dir():
+            return f"parent path {parent_dir} is occupied by a non-directory — cannot host a categorized skill"
+        if _has_skill_md(parent_dir):
+            return (f"parent path {parent_dir} is an existing skill package — "
+                    "refusing to write a categorized child inside a bare skill")
+    if canonical_dir.exists() and not _has_skill_md(canonical_dir):
+        return (f"canonical path {canonical_dir} is occupied by a non-skill-package "
+                "(directory without SKILL.md, or a file) — refusing to overwrite")
+    return None
 
 
 # ── Guarded execution (atomic, never-delete) ───────────────────────────────
@@ -488,92 +423,84 @@ def execute_promotion(
     archived, otherwise the retired source (``move_source``).
     """
 
-    action = plan.action
+    step = _STEPS.get(plan.action, _unknown_action)
+    return step(plan, _Run(source=source, adopt_divergent=adopt_divergent, dry_run=dry_run, move_source=move_source))
 
-    if action == "refuse_invalid":
-        return PromotionResult(
-            skill=plan.skill,
-            action="refused",
-            archived_previous_to=None,
-            provenance_path=None,
-            reason=plan.reason,
-        )
 
-    if action not in ("promote_new", "noop_identical", "hold_divergent"):
-        # Defensive: an unknown action is treated as a refusal rather than a
-        # silent write.
-        return PromotionResult(
-            skill=plan.skill,
-            action="refused",
-            archived_previous_to=None,
-            provenance_path=None,
-            reason=f"unknown plan action {action!r}",
-        )
+@dataclass(frozen=True)
+class _Run:
+    """How :func:`execute_promotion` was asked to run a plan."""
 
-    # Installer-ownership policy — the LAST gate before any write path, and
-    # deliberately BEFORE the dry-run short-circuit so a preview reports the
-    # refusal it would actually get instead of promising a promotion the real
-    # run would reject. ``noop_identical`` is exempt: it writes nothing (bar the
-    # optional ``move_source`` archive of a redundant duplicate, which is the
-    # collision-retiring dedupe lane and never touches the installer's copy —
-    # that copy is byte-identical to canonical by definition of "identical").
-    if action in ("promote_new", "hold_divergent"):
-        from agent_runtime.skills.publishability import promotion_refusal
+    source: dict
+    adopt_divergent: bool
+    dry_run: bool
+    move_source: bool
 
-        refusal = promotion_refusal(plan.skill, plan.source_dir)
-        if refusal is not None:
-            return PromotionResult(
-                skill=plan.skill,
-                action="refused",
-                archived_previous_to=None,
-                provenance_path=None,
-                reason=refusal.message,
-                reason_code=refusal.code,
-            )
 
-    if dry_run:
-        return PromotionResult(
-            skill=plan.skill,
-            action="dry_run",
-            archived_previous_to=None,
-            provenance_path=None,
-            reason=f"dry_run: would {action} ({plan.reason})",
-        )
+def _result(plan: PromotionPlan, action: str, reason: str, *, archived: Path | None = None,
+            provenance: Path | None = None, reason_code: str | None = None) -> PromotionResult:
+    return PromotionResult(skill=plan.skill, action=action, archived_previous_to=archived,
+                           provenance_path=provenance, reason=reason, reason_code=reason_code)
+
+
+def _refuse_invalid(plan: PromotionPlan, run: _Run) -> PromotionResult:
+    return _result(plan, "refused", plan.reason)
+
+
+def _unknown_action(plan: PromotionPlan, run: _Run) -> PromotionResult:
+    # An unknown action is treated as a refusal rather than a silent write.
+    return _result(plan, "refused", f"unknown plan action {plan.action!r}")
+
+
+def _policy_gate(plan: PromotionPlan, run: _Run) -> PromotionResult | None:
+    """The installer-ownership refusal, else the dry run's answer, else ``None`` (go ahead and write).
+
+    The policy is the LAST gate before any write path, and deliberately BEFORE the dry-run short-circuit so a
+    preview reports the refusal it would actually get instead of promising a promotion the real run would
+    reject. ``noop_identical`` does not pass here: it writes nothing (bar the optional ``move_source`` archive of
+    a redundant duplicate, which never touches the installer's copy — that copy is byte-identical to canonical
+    by definition of "identical").
+    """
+    from agent_runtime.skills.publishability import promotion_refusal
+
+    refusal = promotion_refusal(plan.skill, plan.source_dir)
+    if refusal is not None:
+        return _result(plan, "refused", refusal.message, reason_code=refusal.code)
+    return _dry_run(plan) if run.dry_run else None
+
+
+def _dry_run(plan: PromotionPlan) -> PromotionResult:
+    return _result(plan, "dry_run", f"dry_run: would {plan.action} ({plan.reason})")
+
+
+def _promote_new(plan: PromotionPlan, run: _Run) -> PromotionResult:
+    return _policy_gate(plan, run) or _install_package(plan, run, adopt=False)
+
+
+def _hold_divergent(plan: PromotionPlan, run: _Run) -> PromotionResult:
+    gated = _policy_gate(plan, run)
+    if gated is not None:
+        return gated
+    return _install_package(plan, run, adopt=True) if run.adopt_divergent else _result(plan, "held", plan.reason)
+
+
+def _noop_identical(plan: PromotionPlan, run: _Run) -> PromotionResult:
+    if run.dry_run:
+        return _dry_run(plan)
+    assert plan.source_dir is not None  # actionable plans always carry a source
+    if not run.move_source:
+        return _result(plan, "noop", plan.reason)
+    archived = archive_package(plan.source_dir, plan.skill)
+    return _result(plan, "noop", "converged; redundant source archived", archived=archived)
+
+
+def _install_package(plan: PromotionPlan, run: _Run, *, adopt: bool) -> PromotionResult:
+    """Copy the source into the canonical slot (archiving a divergent canonical first when ``adopt``)."""
 
     assert plan.source_dir is not None  # actionable plans always carry a source
     assert plan.canonical_dir is not None
-
-    if action == "hold_divergent" and not adopt_divergent:
-        return PromotionResult(
-            skill=plan.skill,
-            action="held",
-            archived_previous_to=None,
-            provenance_path=None,
-            reason=plan.reason,
-        )
-
-    if action == "noop_identical":
-        archived_to: Path | None = None
-        if move_source:
-            archived_to = archive_package(plan.source_dir, plan.skill)
-        return PromotionResult(
-            skill=plan.skill,
-            action="noop",
-            archived_previous_to=archived_to,
-            provenance_path=None,
-            reason=(
-                "converged; redundant source archived"
-                if move_source
-                else plan.reason
-            ),
-        )
-
-    # promote_new, or hold_divergent with adopt_divergent=True.
-    previous_hash: str | None = None
-    archived_previous_to: Path | None = None
-    if action == "hold_divergent":
-        previous_hash = plan.canonical_hash
-        archived_previous_to = archive_package(plan.canonical_dir, plan.skill)
+    previous_hash = plan.canonical_hash if adopt else None
+    archived = archive_package(plan.canonical_dir, plan.skill) if adopt else None
 
     # TOCTOU / occupancy guard. The canonical slot must be empty now:
     # ``promote_new`` was classified against no canonical copy, and an adopt just
@@ -583,53 +510,36 @@ def execute_promotion(
     # instead of ``os.replace``-ing onto it, which raises and, in the pull lane,
     # would abort the entire ``pull_realm_sync``. Never overwrite blind.
     if plan.canonical_dir.exists():
-        return PromotionResult(
-            skill=plan.skill,
-            action="refused",
-            archived_previous_to=archived_previous_to,
-            provenance_path=None,
-            reason=(
-                f"canonical path {plan.canonical_dir} is unexpectedly occupied at "
-                "install time — refusing to overwrite (canonical left untouched)"
-            ),
-        )
-
+        return _result(plan, "refused", (
+            f"canonical path {plan.canonical_dir} is unexpectedly occupied at "
+            "install time — refusing to overwrite (canonical left untouched)"), archived=archived)
     try:
         _atomic_install(plan.source_dir, plan.canonical_dir)
     except OSError as exc:
-        return PromotionResult(
-            skill=plan.skill,
-            action="refused",
-            archived_previous_to=archived_previous_to,
-            provenance_path=None,
-            reason=f"atomic install failed ({exc}) — canonical left untouched",
-        )
-    provenance_path = _write_provenance(
+        return _result(plan, "refused", f"atomic install failed ({exc}) — canonical left untouched",
+                       archived=archived)
+    provenance = _write_provenance(
         plan.skill,
         content_hash=plan.source_hash or _package_hash(plan.canonical_dir),
-        source=source,
+        source=run.source,
         previous_hash=previous_hash,
     )
-
     # A profile-local promotion retires its duplicate (the collision guard).
     # Promotion from an inbox never moves (the inbox is a realm mirror).
-    if move_source and plan.source_dir.exists():
+    if run.move_source and plan.source_dir.exists():
         source_archive = archive_package(plan.source_dir, plan.skill)
-        if archived_previous_to is None:
-            archived_previous_to = source_archive
+        archived = archived or source_archive
+    reason = "adopted over divergent canonical (previous archived)" if adopt else "promoted new canonical skill"
+    return _result(plan, "promoted", reason, archived=archived, provenance=provenance)
 
-    reason = (
-        "adopted over divergent canonical (previous archived)"
-        if action == "hold_divergent"
-        else "promoted new canonical skill"
-    )
-    return PromotionResult(
-        skill=plan.skill,
-        action="promoted",
-        archived_previous_to=archived_previous_to,
-        provenance_path=provenance_path,
-        reason=reason,
-    )
+
+#: plan action -> the step that runs it (an action not here is refused by ``_unknown_action``).
+_STEPS = {
+    "refuse_invalid": _refuse_invalid,
+    "promote_new": _promote_new,
+    "hold_divergent": _hold_divergent,
+    "noop_identical": _noop_identical,
+}
 
 
 # ── Inbox enumeration + provenance read ────────────────────────────────────
