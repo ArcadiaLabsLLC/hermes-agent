@@ -170,10 +170,10 @@ def test_publish_secret_candidate_hard_fails(isolate_agent_runtime_root, tmp_pat
 
 def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path):
     home = get_hermes_home()
-    install_harness_skills(hermes_home=home, skills=["harness-runtime-model"])
+    install_harness_skills(skills=["harness-runtime-model"])
     installed = get_shared_skills_dir() / "harness-runtime-model" / "SKILL.md"
     installed.write_text("# stale local copy\n", encoding="utf-8")
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=home) == ["harness-runtime-model"]
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == ["harness-runtime-model"]
 
     realm, repo = _realm_with_repo(tmp_path)
     synced = repo / "realms" / realm.id / "skills" / "harness-runtime-model" / "SKILL.md"
@@ -184,7 +184,7 @@ def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path
 
     assert result["state"] == "pulled"
     assert result["skill_reconcile"]["ok"] is True
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=home) == []
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == []
 
 
 def test_publish_syncs_multi_file_skill_package(isolate_agent_runtime_root, tmp_path):

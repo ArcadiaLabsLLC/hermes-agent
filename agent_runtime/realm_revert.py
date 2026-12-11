@@ -32,7 +32,7 @@ The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
 ``restore_actor`` / ``restore_card`` / ``archive_card`` / ``remove_actor``,
 — and, since the SKILL family joined on 2026-09-12, the ONE guarded promotion
 door (``skill_promotion.execute_promotion`` with ``adopt_divergent=True``, and
-``_archive_package`` for the local-only arm),
+``archive_package`` for the local-only arm),
 and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 ``replicate_instance`` / ``retire_replica``, and since the replicated CANVAS
 family joined on 2026-09-05, ``FlowGraphStore.set_doc`` / ``.archive``, plus the

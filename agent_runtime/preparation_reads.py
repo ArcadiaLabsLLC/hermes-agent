@@ -94,12 +94,12 @@ class SkillPreparationEpoch:
         self._closed = False
 
     def frontmatter(self, path: Path):
-        from agent_runtime.skills import _cached_skill_frontmatter
+        from agent_runtime.skills import cached_skill_frontmatter
         key = os.path.normcase(str(path.absolute()))
         if self._closed:
-            return _cached_skill_frontmatter(path)
+            return cached_skill_frontmatter(path)
         if key not in self._frontmatter:
-            self._frontmatter[key] = copy.deepcopy(_cached_skill_frontmatter(path))
+            self._frontmatter[key] = copy.deepcopy(cached_skill_frontmatter(path))
         return copy.deepcopy(self._frontmatter[key])
 
     def invalidate(self):

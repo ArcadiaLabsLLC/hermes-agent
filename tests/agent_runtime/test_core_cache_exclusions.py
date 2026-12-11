@@ -164,7 +164,7 @@ def _derived_cache() -> Iterator[None]:
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text("---\nname: alpha\n---\nbody\n", encoding="utf-8")
     parse_cache.clear_parse_cache()
-    skill_resolution._cached_skill_frontmatter(manifest)
+    skill_resolution.cached_skill_frontmatter(manifest)
     assert skill_resolution.flush_skill_frontmatter_disk_cache() is True
     assert (paths.derived_cache_dir() / "skill_frontmatter.json").exists()
     try:

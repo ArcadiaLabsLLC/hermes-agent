@@ -134,7 +134,7 @@ def apply_skill_inbox_pull(realm: Realm, subtree: Path) -> SkillSyncSummary:
     """
 
 
-    from agent_runtime.skills import _iter_packages, realm_inbox_dir
+    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir
     from agent_runtime.skills import read_skill_baseline, record_converged_skill_baselines, skill_baseline_key, write_skill_baseline
 
     inbox = realm_inbox_dir(realm.id)
@@ -172,7 +172,7 @@ def apply_skill_inbox_pull(realm: Realm, subtree: Path) -> SkillSyncSummary:
     # a package that refuses OR raises (a malformed source, a TOCTOU-occupied
     # canonical slot, an unexpected I/O error) must never abort the whole pull —
     # it is recorded as ``refused`` and reconciliation continues (F1c).
-    for slug, source_dir in _iter_packages(inbox):
+    for slug, source_dir in iter_skill_packages(inbox):
         try:
             verdict, remote_hash = _admit_inbox_package(realm, slug, source_dir, baseline=baseline)
         except Exception:  # one bad package must not abort the pull

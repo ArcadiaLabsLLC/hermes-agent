@@ -2,7 +2,7 @@
 
 ``_skill_root_registry`` used to parse every manifest with
 ``skill_utils.parse_frontmatter(manifest.read_text())`` directly, while the
-compatibility pass read the same files through ``_cached_skill_frontmatter``
+compatibility pass read the same files through ``cached_skill_frontmatter``
 (``parse_cache.cached_by_mtime``). Two parsers of one file: every manifest was
 parsed twice in a cold build (2,004 parses, ~4.8 s on the operator's store,
 plan ``design-sweep-d1-2026-10-10.md`` § D1.05).
@@ -76,7 +76,7 @@ def test_a_registry_build_and_a_compatibility_pass_parse_each_manifest_once(root
 
     assert len(calls) == _MANIFESTS, (
         f"{len(calls)} parses for {_MANIFESTS} manifests: the registry build and the "
-        "compatibility pass must share one parser (_cached_skill_frontmatter)"
+        "compatibility pass must share one parser (cached_skill_frontmatter)"
     )
 
 

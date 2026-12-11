@@ -159,8 +159,7 @@ def _archive_root() -> Path:
 # ── Slug validation ────────────────────────────────────────────────────────
 
 
-# Historical private name, kept for this module's own call sites (the alias
-# idiom ``iter_skill_packages`` / ``_iter_packages`` already uses below). The
+# Historical private name, kept for this module's own call sites. The
 # PUBLIC name is what the realm skill-tombstone chokepoint
 # (``RealmStore.tombstone_skill``) validates through: a delete and a promotion
 # must agree on what a legal slug is, so there is exactly one alphabet.
@@ -395,7 +394,7 @@ def _archive_dir(slug: str) -> Path:
     return dest
 
 
-def _archive_package(package_dir: Path, slug: str) -> Path:
+def archive_package(package_dir: Path, slug: str) -> Path:
     """Move ``package_dir`` into the archive (never delete). Returns the dest."""
 
     dest = _archive_dir(slug)
@@ -556,7 +555,7 @@ def execute_promotion(
     if action == "noop_identical":
         archived_to: Path | None = None
         if move_source:
-            archived_to = _archive_package(plan.source_dir, plan.skill)
+            archived_to = archive_package(plan.source_dir, plan.skill)
         return PromotionResult(
             skill=plan.skill,
             action="noop",
@@ -574,7 +573,7 @@ def execute_promotion(
     archived_previous_to: Path | None = None
     if action == "hold_divergent":
         previous_hash = plan.canonical_hash
-        archived_previous_to = _archive_package(plan.canonical_dir, plan.skill)
+        archived_previous_to = archive_package(plan.canonical_dir, plan.skill)
 
     # TOCTOU / occupancy guard. The canonical slot must be empty now:
     # ``promote_new`` was classified against no canonical copy, and an adopt just
@@ -615,7 +614,7 @@ def execute_promotion(
     # A profile-local promotion retires its duplicate (the collision guard).
     # Promotion from an inbox never moves (the inbox is a realm mirror).
     if move_source and plan.source_dir.exists():
-        source_archive = _archive_package(plan.source_dir, plan.skill)
+        source_archive = archive_package(plan.source_dir, plan.skill)
         if archived_previous_to is None:
             archived_previous_to = source_archive
 
@@ -673,7 +672,6 @@ def iter_skill_packages(root: Path):
 # Historical private name — ``agent_runtime.realm_sync`` imports it. Kept as an
 # alias so the public rename does not require an edit to that file (another
 # agent works there concurrently).
-_iter_packages = iter_skill_packages
 
 
 def list_inbox_packages(realm_token: str | None = None) -> list[dict]:

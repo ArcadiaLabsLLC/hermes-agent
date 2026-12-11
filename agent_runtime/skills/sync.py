@@ -226,11 +226,11 @@ def record_converged_skill_baselines(realm_id: str, inbox_dir: Path) -> list[str
 
     from agent_runtime.install_roots import get_shared_skills_dir
 
-    from agent_runtime.skills.promotion import _iter_packages, skill_package_sync_hash
+    from agent_runtime.skills.promotion import iter_skill_packages, skill_package_sync_hash
 
     root = get_shared_skills_dir()
     pairs: dict[str, tuple[str | None, str | None]] = {}
-    for slug, package_dir in _iter_packages(inbox_dir):
+    for slug, package_dir in iter_skill_packages(inbox_dir):
         canonical = root.joinpath(*slug.split("/"))
         local_hash = (
             skill_package_sync_hash(canonical) if (canonical / "SKILL.md").is_file() else None

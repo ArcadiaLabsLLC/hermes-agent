@@ -166,11 +166,11 @@ def test_a_stale_stamp_misses_and_a_corrupt_file_is_ignored(root, monkeypatch):
     _cache_file().write_text(json.dumps(stored), encoding="utf-8")
     parse_cache.clear_parse_cache()
 
-    assert sr._cached_skill_frontmatter(manifest)["name"] == "declared-00"
+    assert sr.cached_skill_frontmatter(manifest)["name"] == "declared-00"
 
     _cache_file().write_text("{not json", encoding="utf-8")
     parse_cache.clear_parse_cache()
-    assert sr._cached_skill_frontmatter(manifest)["name"] == "declared-00"
+    assert sr.cached_skill_frontmatter(manifest)["name"] == "declared-00"
 
 
 def test_a_value_json_would_change_is_served_but_never_persisted(root, monkeypatch):
@@ -186,8 +186,8 @@ def test_a_value_json_would_change_is_served_but_never_persisted(root, monkeypat
         return frontmatter, body
 
     monkeypatch.setattr(skill_utils, "parse_frontmatter", with_date)
-    assert sr._cached_skill_frontmatter(dated)["released"] == datetime.date(2026, 10, 10)
-    sr._cached_skill_frontmatter(root / "skill-06" / "SKILL.md")
+    assert sr.cached_skill_frontmatter(dated)["released"] == datetime.date(2026, 10, 10)
+    sr.cached_skill_frontmatter(root / "skill-06" / "SKILL.md")
     assert sr.flush_skill_frontmatter_disk_cache() is True
 
     entries = json.loads(_cache_file().read_text(encoding="utf-8"))["entries"]

@@ -46,14 +46,12 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_archive_package": "agent_runtime.skills.promotion",
-    "_cached_skill_frontmatter": "agent_runtime.skills.resolution",
-    "_iter_packages": "agent_runtime.skills.promotion",
     "activity": "agent_runtime.skills.activity",
     "add_workspace_skill": "agent_runtime.skills.workspace",
     "agent_realm_id": "agent_runtime.skills.realm_grant",
     "agent_skill_grant": "agent_runtime.skills.realm_grant",
     "approve_staged": "agent_runtime.skills.review_pending",
+    "archive_package": "agent_runtime.skills.promotion",
     "BASELINE_ADVANCING_BUCKETS": "agent_runtime.skills.sync",
     "BUCKET_ADOPTED": "agent_runtime.skills.sync",
     "BUCKET_CONVERGED": "agent_runtime.skills.sync",
@@ -64,6 +62,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_realm_publish_states": "agent_runtime.skills.inventory",
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
+    "cached_skill_frontmatter": "agent_runtime.skills.resolution",
     "classify_inbox_package": "agent_runtime.skills.sync",
     "classify_promotion": "agent_runtime.skills.promotion",
     "consume_skills_for_next_turn": "agent_runtime.skills.queued",

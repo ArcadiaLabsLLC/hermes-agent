@@ -368,7 +368,7 @@ def _skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     would offer a revert that reinstalls what a member deleted realm-wide.
     """
 
-    from agent_runtime.skills import _iter_packages, realm_inbox_dir, skill_package_sync_hash
+    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir, skill_package_sync_hash
     from agent_runtime.skills import is_shipped_harness_skill_copy as is_shipped
     from agent_runtime.skills import read_skill_baseline, skill_baseline_key, split_skill_baseline_key
 
@@ -376,7 +376,7 @@ def _skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     baseline = read_skill_baseline(realm_id)
     inbox_hashes = {
         slug: skill_package_sync_hash(package_dir)
-        for slug, package_dir in _iter_packages(realm_inbox_dir(realm_id))
+        for slug, package_dir in iter_skill_packages(realm_inbox_dir(realm_id))
     }
     # "No local package" is asked of the WHOLE canonical root, not of the
     # publishable subset: a package that exists locally but is de-selected has not

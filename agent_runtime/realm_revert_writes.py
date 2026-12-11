@@ -80,7 +80,7 @@ def _install_skill_from_inbox(item: StoreDriftItem, source_dir, *, realm_id: str
 def _archive_local_skill(item: StoreDriftItem) -> None:
     """Archive a local-only skill package — the ``added`` arm.
 
-    ``skill_promotion._archive_package`` MOVES the tree into
+    ``skill_promotion.archive_package`` MOVES the tree into
     ``shared/skills/.archive/<UTC ts>/``, which is the never-delete lane the
     promotion door and ``skills delete`` both use; ``hermes harness skills
     promote`` can bring it back from there. This lane mints NO realm-visible
@@ -91,11 +91,11 @@ def _archive_local_skill(item: StoreDriftItem) -> None:
 
     from agent_runtime.install_roots import get_shared_skills_dir
 
-    from agent_runtime.skills import _archive_package
+    from agent_runtime.skills import archive_package
 
     package = get_shared_skills_dir().joinpath(*item.item_key.split("/"))
     if package.is_dir():
-        _archive_package(package, item.item_key)
+        archive_package(package, item.item_key)
 
 
 def _refuse_flow_graph(body):

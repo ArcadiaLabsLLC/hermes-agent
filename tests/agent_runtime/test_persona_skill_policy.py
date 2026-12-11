@@ -706,7 +706,7 @@ def test_harness_skill_install_allows_readiness_from_temp_home(tmp_path, monkeyp
     from agent_runtime.skills import install_harness_skills
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    results = install_harness_skills(hermes_home=tmp_path)
+    results = install_harness_skills()
     assert all(result.ok for result in results)
 
     qa = _persona(id="qa", role="qa", system_prompt_path="personas/qa/system.md", skills=["harness-qa-verdict"])
@@ -720,18 +720,18 @@ def test_harness_skill_install_repairs_hash_mismatch(tmp_path, monkeypatch):
     from agent_runtime.skills import harness_skill_hash_mismatches, install_harness_skill
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    first = install_harness_skill("harness-runtime-model", hermes_home=tmp_path)
+    first = install_harness_skill("harness-runtime-model")
     assert first.ok is True
     assert first.changed is True
 
     installed = Path(first.destination)
     installed.write_text(installed.read_text(encoding="utf-8") + "\n# stale local edit\n", encoding="utf-8")
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=tmp_path) == ["harness-runtime-model"]
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == ["harness-runtime-model"]
 
-    repaired = install_harness_skill("harness-runtime-model", hermes_home=tmp_path)
+    repaired = install_harness_skill("harness-runtime-model")
     assert repaired.ok is True
     assert repaired.changed is True
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=tmp_path) == []
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == []
 
 
 def test_harness_install_receipt_hashes_and_installs_the_complete_package(

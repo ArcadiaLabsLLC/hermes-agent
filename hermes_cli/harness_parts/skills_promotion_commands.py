@@ -606,7 +606,7 @@ def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bo
 
 def _skill_delete_archive(covered, hashes: dict, dry_run: bool, warnings: list[dict]) -> list[dict]:
     """Archive each covered local package; a failure is a warning, never silent."""
-    from agent_runtime.skills import _archive_package
+    from agent_runtime.skills import archive_package
 
     archived_rows: list[dict] = []
     for pkg_slug, pkg_dir in covered:
@@ -616,7 +616,7 @@ def _skill_delete_archive(covered, hashes: dict, dry_run: bool, warnings: list[d
             )
             continue
         try:
-            dest = _archive_package(pkg_dir, pkg_slug)
+            dest = archive_package(pkg_dir, pkg_slug)
         except Exception as exc:  # accounted, never silent
             warnings.append(
                 {"code": "skill_archive_failed", "skill": pkg_slug, "message": str(exc)}
