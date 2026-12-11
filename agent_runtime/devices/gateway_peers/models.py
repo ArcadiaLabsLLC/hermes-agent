@@ -46,6 +46,15 @@ PEER_SECRET_BYTES = 32
 PEER_PROOF_CONTRACT = 1
 PEER_PROOF_ALGORITHM = "hmac-sha256"
 
+#: The ``--requested-by`` prefix a peer-executed turn carries. Beside
+#: ``gateway_device`` (a device's, hardcoded in :func:`agent_runtime.serve_rpc.protocol.normalize_chat_message`)
+#: and ``agent:<session>`` (a local relay's, ``tools/agent_chat_tool``). The
+#: install id after the colon is the ONE variable part, and it is the reason
+#: this is a prefix rather than a constant: an operator on B reading their own
+#: chat has to be able to see WHICH paired install asked, and "a peer" would not
+#: tell them.
+PEER_REQUESTED_BY_PREFIX = "peer:"
+
 #: How many addresses one peer row may carry. An install can legitimately be
 #: reachable at more than one (a wired address and a wireless one), and a row
 #: that could only hold one would make an operator choose which half of their

@@ -512,7 +512,6 @@ sorts:
       - agent_runtime/messaging/rpc.py
       - agent_runtime/work/rpc.py
       - agent_runtime/persona_open_chat.py
-      - agent_runtime/devices/peer_chat_cancel.py
       - agent_runtime/operator_history.py
       - agent_runtime/scope_activation.py
     kind: needs rewrite
@@ -1779,9 +1778,12 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/devices/gateway_peers/trust_store.py
-    kind: needs rewrite
-    why: "Keeps module-level mutable globals (_peer_event_listeners, _LAST_SEEN_REVISION) listed in the process-globals allowlist with 'reason owed', in a 597-line file that holds trust rows, derivation and listener registration."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/devices/gateway_peers/events.py
+      - agent_runtime/devices/gateway_peers/records.py
+      - agent_runtime/devices/peer_chat_cancel.py
+    kind: good
+    why: "The peer stores split by job: records reads peers.json, events holds the event log append, the listeners and the revision memo on one declared PEER_EVENTS object, trust_store keeps the writes and the proof; no cache <-> trust_store cycle. peer_chat_cancel reads the peer requested-by prefix from gateway_peers.models, not serve_rpc."
+    by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/devices/media_handles/
     kind: good

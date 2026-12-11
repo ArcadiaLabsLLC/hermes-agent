@@ -35,7 +35,7 @@ from agent_runtime.chat_turn import (
     normalize_peer_chat_execute,
     perform_chat_turn,
 )
-from agent_runtime.serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
+from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
 PEER_A = RpcCaller(
