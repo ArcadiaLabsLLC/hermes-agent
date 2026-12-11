@@ -108,7 +108,7 @@ def background_work_homes() -> list[Path]:
     """Every background-work home of this store root: the head home, then each profile's home.
 
     The ONE authority the serve boot's long-call sweep walks
-    (``tools/long_tool_calls.py::sweep_orphaned_rows``): a promoted call writes under the home its
+    (``agent_runtime/chat_tools/long_tool_calls.py::sweep_orphaned_rows``): a promoted call writes under the home its
     turn resolved, and a turn may run under any profile. De-duplicated by resolved path; a profile
     root that cannot be listed contributes nothing.
     """

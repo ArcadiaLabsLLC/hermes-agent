@@ -21,7 +21,7 @@ The join, end to end:
    (``agent_runtime/running_work/lanes_process.py``). ``running`` on bind; ``ready``/``failed``
    (with elapsed and the redacted tail) on the finish notification; gone once a drain settles the
    wake (:func:`note_wake_settled` — the serve drain directly, CLI / TUI / quiet mode through their
-   ``complete_event_delivery`` ack, ``tools/fork_completion_events.py``), or past the row's own
+   ``complete_event_delivery`` ack, ``agent_runtime/chat_tools/fork_completion_events.py``), or past the row's own
    ``expires_at``.
    **Except a QA build** (``job_kind == qa_build``, build plan §8 step 3, row H9): its writer
    announces it into the build registry, so it is a ``build`` row and no ``mcp_job`` row is
@@ -377,7 +377,7 @@ def note_wake_settled(evt: Mapping[str, Any]) -> bool:
 def writer_identity() -> tuple[int, Any]:
     """This process's pid and spawn ticks — the reader's proof a checkpoint row's owner still lives.
 
-    Public because ``tools/long_tool_calls.py`` stamps its rows with the same identity (one owner)."""
+    Public because ``agent_runtime/chat_tools/long_tool_calls.py`` stamps its rows with the same identity (one owner)."""
     return _writer()
 
 

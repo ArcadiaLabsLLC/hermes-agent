@@ -16,7 +16,7 @@ from approval.detection.patterns import (
     _bash_exec_payload, _deobfuscate_shell_word_for_detection, _iter_shell_command_starts,
     _is_shell_comment_start, _read_shell_word)
 from approval.detection.parser_budget import _scan_shell
-from tools.path_identity import shell_path_operand  # fork: RT-SELF-REPO-GUARD-WINDOWS-PATHS
+from agent_runtime.chat_tools import shell_path_operand  # fork: RT-SELF-REPO-GUARD-WINDOWS-PATHS
 from tools.self_repo_guard_vars import (  # fork: RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS
     ShellVars, expand_target, is_unresolved, unresolved_message, unresolved_operation)
 

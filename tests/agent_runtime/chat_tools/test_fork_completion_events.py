@@ -1,6 +1,6 @@
 """The fork's completion-queue event types are ONE table every upstream drain reads.
 
-A new fork event type is a row in ``tools/fork_completion_events.py``; the gateway drain keeps it
+A new fork event type is a row in ``agent_runtime/chat_tools/fork_completion_events.py``; the gateway drain keeps it
 and both formatters render it without another upstream hunk.
 """
 
@@ -8,7 +8,7 @@ import queue
 
 import pytest
 
-from tools import fork_completion_events as fce
+from agent_runtime.chat_tools import fork_completion_events as fce
 
 
 PLANTED = "planted_fork_event"

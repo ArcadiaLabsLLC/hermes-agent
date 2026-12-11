@@ -12,7 +12,7 @@ import signal
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Optional
-from tools.path_identity import denotes_same_file
+from agent_runtime.chat_tools import denotes_same_file
 
 logger = logging.getLogger("tools.terminal_tool")
 

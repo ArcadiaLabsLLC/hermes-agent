@@ -43,10 +43,10 @@ _background_attempts: dict[str, int] = {}
 
 #: Event types delivered the way a finished background ``terminal`` is: steered into a busy turn,
 #: dropped loudly when their persona instance is gone. Every fork event type joins by its row in
-#: ``tools/fork_completion_events.py`` (an MCP server's job wake, a promoted long tool call's finish),
+#: ``agent_runtime/chat_tools/fork_completion_events.py`` (an MCP server's job wake, a promoted long tool call's finish),
 #: so a new fork type is a row there and never another literal here.
 def _process_like_events() -> frozenset[str]:
-    from tools.fork_completion_events import FORK_COMPLETION_EVENTS
+    from agent_runtime.chat_tools import FORK_COMPLETION_EVENTS
 
     return frozenset({"completion", *FORK_COMPLETION_EVENTS})
 
@@ -57,7 +57,7 @@ _PROCESS_LIKE_EVENTS = _process_like_events()
 def _settled(evt: dict[str, Any]) -> None:
     """The drain is done with *evt* for good: a fork event's row retires its background-work state."""
 
-    from tools.fork_completion_events import settle_fork_completion_event
+    from agent_runtime.chat_tools import settle_fork_completion_event
 
     settle_fork_completion_event(evt)  # never raises; any other type is a no-op
 

@@ -524,9 +524,9 @@ def is_blocked_device_path(path: str) -> bool:
 
     Path-only (no I/O, no ``~`` expansion): callers pass an expanded path. POSIX spellings only, so
     after ``normpath`` a Windows path never matches -- so (fork seam, PR #121645) every spelling
-    ``tools.path_identity.posix_match_forms`` gives is matched: Git Bash, WSL and the container
+    ``agent_runtime.chat_tools.posix_match_forms`` gives is matched: Git Bash, WSL and the container
     backends read ``/dev`` and ``/proc`` from a Windows host."""
-    from tools.path_identity import posix_match_forms  # fork seam (PR #121645)
+    from agent_runtime.chat_tools import posix_match_forms  # fork seam (PR #121645)
     return any(
         form in _BLOCKED_DEVICE_PATHS
         or (form.startswith("/proc/") and form.endswith(_BLOCKED_PROC_SUFFIXES))

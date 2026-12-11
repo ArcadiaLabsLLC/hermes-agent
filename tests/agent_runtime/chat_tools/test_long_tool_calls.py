@@ -1,6 +1,6 @@
 """A long tool call in a serve turn moves to the background past its threshold (RT-LONG-TOOL-CALLS-BACKGROUND).
 
-Fork module: ``tools/long_tool_calls.py``; the arming seam is one guarded line in
+Fork module: ``agent_runtime/chat_tools/long_tool_calls.py``; the arming seam is one guarded line in
 ``tools/registry.py::ToolRegistry.dispatch``; the running card is ``running_work``'s
 ``BackgroundToolCallLane``; the verbs are ``runtime.work.background.promote`` and
 ``runtime.work.cancel``. Design: ``docs/agent-runtime-harness/archive/agent-behaviour-proposals-2026-10-18.md`` §2.
@@ -15,9 +15,9 @@ import time
 import pytest
 
 from agent_runtime import live_turns
-from tools import fork_completion_events
+from agent_runtime.chat_tools import fork_completion_events
 from tools import context as _interrupt
-from tools import long_tool_calls
+from agent_runtime.chat_tools import long_tool_calls
 from terminal_backends import process_registry as _pr_mod
 from tools.registry import ToolRegistry
 

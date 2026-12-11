@@ -20,7 +20,7 @@ The join, end to end:
    turn while the call is still foreground is forwarded to the worker (cooperative).
 3. **Re-entry.** A promoted call's finish puts a :data:`EVENT_TYPE` event on
    ``process_registry.completion_queue``, routed like a background ``terminal``'s completion
-   (``mcp_job_wake.routing_for_call``); the fork event table (``tools/fork_completion_events.py``)
+   (``mcp_job_wake.routing_for_call``); the fork event table (``agent_runtime/chat_tools/fork_completion_events.py``)
    formats it and settles it; the serve drain forges the continuation turn.
 4. **Background work.** Every promoted call is a row in ``<background-work home>/tool_calls.json``
    (``running`` -> ``ready`` / ``failed`` / ``cancelled``), read by ``running_work``'s
@@ -61,7 +61,7 @@ DECLARED_GRACE_S = 5.0
 _POLL_S = 0.2
 #: Tools whose result must land in the turn that asked, or that own their own background door.
 #: Each name is the tool's REGISTERED name (``armed`` matches by name; a legacy alias is resolved
-#: before dispatch); pinned against the registry by ``tests/tools/test_long_tool_calls.py``.
+#: before dispatch); pinned against the registry by ``tests/agent_runtime/chat_tools/test_long_tool_calls.py``.
 NEVER_PROMOTE = frozenset({
     "clarify",          # the question IS the turn
     "terminal",         # its own door: background=True + notify_on_complete, and the yield seam

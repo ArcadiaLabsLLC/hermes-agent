@@ -2869,7 +2869,7 @@ def _format_gateway_process_notification(evt: dict) -> str | None:
     if evt_type in ("async_delegation", "heartbeat"):
         from agent.completion_notices.rendering import format_process_notification
         return format_process_notification(evt)
-    from tools.fork_completion_events import format_fork_completion_event  # fork: one table, no per-type hunk
+    from agent_runtime.chat_tools import format_fork_completion_event  # fork: one table, no per-type hunk
     if (fork_text := format_fork_completion_event(evt)) is not None:
         return fork_text
 
@@ -2880,7 +2880,7 @@ def _drain_gateway_watch_events(completion_queue) -> list[dict]:
     """Drain gateway-owned watch events without spinning on requeued events.
     Foreign events requeued inside ``while not queue.empty()`` never terminate: detach, then requeue."""
     from terminal_backends.hosted_scope import event_visible
-    from tools.fork_completion_events import is_fork_completion_event  # fork: tools/fork_completion_events.py
+    from agent_runtime.chat_tools import is_fork_completion_event  # fork: agent_runtime/chat_tools/fork_completion_events.py
     watch_events: list[dict] = []
     requeue: list[dict] = []
     while not completion_queue.empty():

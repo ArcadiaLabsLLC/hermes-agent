@@ -358,7 +358,7 @@ def _file_version(resolved: str) -> tuple | None:
             after = os.stat(resolved)
             handle_after = os.fstat(stream.fileno())  # fork seam: the handle clock, ditto
         fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
-        from tools.file_version_clocks import path_clock_before  # fork seam: each clock vs itself (Windows ctime)
+        from agent_runtime.chat_tools import path_clock_before  # fork seam: each clock vs itself (Windows ctime)
         if (before := path_clock_before(path_before, before, after, handle_after)) is None: return None  # fork seam
         version = tuple(getattr(before, name) for name in fields)
         if version == tuple(getattr(after, name) for name in fields):

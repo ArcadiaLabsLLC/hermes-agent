@@ -83,9 +83,9 @@ def _run_pass(session_id: str, client_message_id: Any) -> dict[str, Any]:
 
 
 def _promotable(turn_id: str, call_id: str) -> bool:
-    """A long-call bracket holds this call and has not promoted it yet (``tools/long_tool_calls.py``)."""
+    """A long-call bracket holds this call and has not promoted it yet (``agent_runtime/chat_tools/long_tool_calls.py``)."""
 
-    lane = _module("tools.long_tool_calls")
+    lane = _module("agent_runtime.chat_tools.long_tool_calls")
     if lane is None:
         return False
     try:

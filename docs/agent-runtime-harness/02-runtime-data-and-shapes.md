@@ -810,7 +810,7 @@ workspace row) and the launcher mirror is owed
 
 54 KEPT (w2-turn, 2026-10-18) — ``running_work`` gained a ``tool_call`` SOURCE:
 long tool calls promoted to the background (RT-LONG-TOOL-CALLS-BACKGROUND,
-``tools/long_tool_calls.py``), read durably from ``tool_calls.json`` beside
+``agent_runtime/chat_tools/long_tool_calls.py``), read durably from ``tool_calls.json`` beside
 ``mcp_jobs.json``. The kind was already on the wire (the foreground child rows,
 RW2); a promoted row adds ``background: true``, ``handle``, ``tool_name``,
 ``tool_call_id``, ``outcome``, ``cancel_requested``, ``finished_at`` and no

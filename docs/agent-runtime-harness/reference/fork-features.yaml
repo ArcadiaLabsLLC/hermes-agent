@@ -521,10 +521,10 @@ features:
         name: Fork file-tool helpers
         does: File identity, version clocks and long-call bookkeeping for the file and MCP tools.
         paths:
-          - tools/path_identity.py
-          - tools/file_version_clocks.py
-          - tools/long_tool_calls.py
-          - tools/fork_completion_events.py
+          - agent_runtime/chat_tools/path_identity.py
+          - agent_runtime/chat_tools/file_version_clocks.py
+          - agent_runtime/chat_tools/long_tool_calls.py
+          - agent_runtime/chat_tools/fork_completion_events.py
           - tools/mcp_job_wake.py
           - tools/mcp_progress_relay.py
 

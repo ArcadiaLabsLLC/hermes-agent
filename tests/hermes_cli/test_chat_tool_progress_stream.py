@@ -254,7 +254,7 @@ def test_a_worker_that_runs_before_its_starter_resumes_still_joins_the_beat(emit
     then told the live-turn registry about it, so a worker scheduled first beat while the call was
     still joined to the starter's thread (``progress_state`` None under a loaded bundle). Hold the
     starter's own note until the call is done: the worker must already have named itself."""
-    from tools import long_tool_calls
+    from agent_runtime.chat_tools import long_tool_calls
 
     original, call_done = long_tool_calls._note_worker, threading.Event()
 
