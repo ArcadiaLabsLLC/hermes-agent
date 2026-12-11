@@ -7,7 +7,7 @@ Hermes LOADS the models from explicit local paths and runs inference, served as
 ``docs/agent-runtime-harness/runtime-speech-methods.md``.
 
 Enable, never reimplement: both STT engines load through onnx-asr
-(:mod:`agent_runtime.speech_stt_engines`) and the Whisper silence gate is
+(:mod:`agent_runtime.speech.stt_engines`) and the Whisper silence gate is
 upstream's (``upstream_doors.whisper_confident_text``). What this module adds is what upstream has no
 equivalent for: path validation that answers ``unavailable`` with a typed reason
 BEFORE any loader runs (so a missing or partial model can never fall through to
@@ -20,7 +20,7 @@ resolves against a Hub) and a voice is an existing ``.onnx``. The bundled profil
 ``HF_HUB_OFFLINE``, which upstream's Piper resolver now honours too.
 
 Which STT engine runs a model is decided by the model folder's artifact set
-(:func:`agent_runtime.speech_stt_engines.engine_for`), never by a config string.
+(:func:`agent_runtime.speech.stt_engines.engine_for`), never by a config string.
 """
 
 from __future__ import annotations
@@ -37,9 +37,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from agent_runtime import speech_stt_engines as stt_engines
+import agent_runtime.speech.stt_engines as stt_engines
 from agent_runtime.providers import AdmissionRefused, ModelAdmission, admission
-from agent_runtime.speech_stt_engines import nonempty as _nonempty
+from agent_runtime.speech.stt_engines import nonempty as _nonempty
 
 __layer__ = "stores"
 
@@ -70,7 +70,7 @@ MAX_STREAM_SECONDS = 120
 FIRST_PARTIAL_MS = 300
 PARTIAL_INTERVAL_MS = 600
 #: How much trailing audio a partial transcribes is the engine's
-#: (``speech_stt_engines.SttEngine.partial_window_seconds``).
+#: (``stt_engines.SttEngine.partial_window_seconds``).
 #: Streams open at once, and how long an untouched one lives.
 MAX_STREAMS = 4
 STREAM_IDLE_SECONDS = 60.0
@@ -81,7 +81,7 @@ MAX_TEXT_CHARS = 4000
 
 #: Estimated resident bytes per byte on disk, and fixed runtime overhead (measured on the CPU
 #: path in the contract doc; an estimate, so it rounds up).
-#: (Each STT engine carries its own figures: ``speech_stt_engines.STT_ENGINES``.)
+#: (Each STT engine carries its own figures: ``stt_engines.STT_ENGINES``.)
 _TTS_DISK_FACTOR = 1.5
 _TTS_OVERHEAD = 64 * 1024 * 1024
 
@@ -138,7 +138,7 @@ def inspect_tts(path: Path | None, *, engine_ok: bool, preset: str | None = None
 
     A Piper voice is ``<voice>.onnx`` + ``.onnx.json``; Kokoro is its ``.onnx`` with
     ``voices-v1.0.bin`` beside it. Either needs its phonemizer artifact beside it
-    (:data:`agent_runtime.speech_phonemize.PHONEMIZER_ARTIFACTS`) — checked here, before the
+    (:data:`agent_runtime.speech.phonemize.PHONEMIZER_ARTIFACTS`) — checked here, before the
     loader, so a voice without one reads ``phonemizer_missing`` rather than failing to load.
 
     ``presets`` lists the Kokoro voice presets its voices file carries (``[]`` for Piper) and
@@ -149,7 +149,7 @@ def inspect_tts(path: Path | None, *, engine_ok: bool, preset: str | None = None
         return _unavailable("model_unset", None)
     if path.suffix.lower() != ".onnx":
         return _unavailable("model_not_local", path)
-    from agent_runtime.speech_onnx_voice import (KOKORO_DEFAULT_PRESET, KOKORO_SAMPLE_RATE, KOKORO_VOICES,
+    from agent_runtime.speech.onnx_voice import (KOKORO_DEFAULT_PRESET, KOKORO_SAMPLE_RATE, KOKORO_VOICES,
                                                  kokoro_presets, voice_family)
 
     sidecar = path.with_name(path.name + ".json")
@@ -170,7 +170,7 @@ def inspect_tts(path: Path | None, *, engine_ok: bool, preset: str | None = None
         if type(rate) is not int or rate <= 0:
             return _unavailable("model_partial", path, missing=[sidecar.name])
     if phonemized:
-        from agent_runtime.speech_phonemize import artifact_files
+        from agent_runtime.speech.phonemize import artifact_files
 
         # A voice with no phonemizer cannot say anything: typed, before the loader.
         absent = [p.name for p in artifact_files(family, path) if not _nonempty(p)]
@@ -227,7 +227,7 @@ class SpeechEngines:
         return stt_engines.load_parakeet(path)
 
     def load_tts(self, path: Path, *, preset: str | None = None) -> Any:
-        from agent_runtime.speech_onnx_voice import load_voice
+        from agent_runtime.speech.onnx_voice import load_voice
 
         return load_voice(path, preset=preset)
 

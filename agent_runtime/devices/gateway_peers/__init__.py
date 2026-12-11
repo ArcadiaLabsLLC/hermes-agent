@@ -262,6 +262,7 @@ from .records import (
     _read_peers,
     list_peers,
     lookup_peer,
+    stored_peer_verifier,
 )
 from .trust_store import (
     _write_peers,
@@ -319,6 +320,7 @@ __all__ = [
     "dial_peer",
     "list_peers",
     "lookup_peer",
+    "stored_peer_verifier",
     "mint_peer_code",
     "note_dial_result",
     "note_peer_seen",

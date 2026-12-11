@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from ..hello_address import hello_address_refusal, install_address
+from agent_runtime.devices import hello_address_refusal, install_address
 from ..pair_call.call import _close_quietly
 from ..pair_call.calls import PairCalls
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
@@ -128,7 +128,7 @@ class ReverseLanes:
                  call_admitter_factory: Callable[[], Any] | None = None,
                  log: Callable[[dict[str, Any]], None] | None = None) -> None:
         self._store_root = Path(store_root)
-        #: The calls between this engine and your other devices' (``agent_runtime.devices.pair_call``): their
+        #: The calls between this engine and your other devices' (``agent_runtime.peer_calls.pair_call``): their
         #: hello arms ride this hook, and they close with these lanes.
         self.calls = PairCalls(store_root, admitter_factory=call_admitter_factory, log=log)
         self._admitter_factory = admitter_factory
@@ -182,7 +182,7 @@ class ReverseLanes:
     def attach(self, connection: Any, reader: Any, device_id: str) -> str | None:
         """Splice the owner's *connection* onto *device_id*'s parked lane, on its own thread."""
 
-        from ..serve_gateway_auth import lookup_device
+        from agent_runtime.devices import lookup_device
 
         device_id = str(device_id or "").strip()
         with self._lock:
@@ -363,7 +363,7 @@ class ReverseLanes:
         """The phone's ACCOUNT device id beside its gateway device id: the label Eternia
         joins the row to the account's device list by (``DeviceRecord.account_device_id``)."""
 
-        from ..serve_gateway_auth import lookup_device
+        from agent_runtime.devices import lookup_device
 
         record = lookup_device(self._store_root, row["device_id"])
         account = getattr(record, "account_device_id", None) if record is not None else None

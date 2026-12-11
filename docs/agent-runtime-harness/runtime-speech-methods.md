@@ -5,7 +5,7 @@ inference on the desktop; the Launcher samples the voice and owns the speech
 port and UI (launcher `docs/embedded_hermes/planned/ARCHITECTURE_2026-09-28.md`
 §5, §5.1; plan D3 items 1–2). Registered by `agent_runtime/serve_rpc/speech.py`
 and `agent_runtime/serve_rpc/admission.py`; the work is
-`agent_runtime/speech_service.py` and `agent_runtime/providers/model_admission.py`.
+`agent_runtime/speech/service.py` and `agent_runtime/providers/model_admission.py`.
 Frames, error codes and the manifest follow
 [03 — transport and wire](03-transport-and-wire.md).
 
@@ -16,19 +16,19 @@ manifest set without moving `RPC_CONTRACT_VERSION`.
 
 | Step | Code used |
 |---|---|
-| STT load, Whisper | onnx-asr 0.12.0 `load_model("whisper", <dir>, quantization="int8", providers=["CPUExecutionProvider"])` (`agent_runtime/speech_stt_engines.py::load_whisper`) |
+| STT load, Whisper | onnx-asr 0.12.0 `load_model("whisper", <dir>, quantization="int8", providers=["CPUExecutionProvider"])` (`agent_runtime/speech/stt_engines.py::load_whisper`) |
 | STT decode, Whisper | `WhisperDecoder`: greedy, over onnx-asr's encoder and decoder step, per 10 s chunk; upstream's `_join_confident_segments` gate (via `upstream_doors.whisper_confident_text`) over each chunk |
-| STT load + decode, Parakeet | onnx-asr 0.12.0 `load_model("nemo-conformer-tdt", <dir>, quantization="int8", providers=["CPUExecutionProvider"])`, then `recognize` per chunk (`agent_runtime/speech_stt_engines.py`) |
-| TTS load | fork `agent_runtime/speech_onnx_voice.py::load_voice` — a Piper or Kokoro voice on onnxruntime, with its phonemizer artifact; unload drops the object |
+| STT load + decode, Parakeet | onnx-asr 0.12.0 `load_model("nemo-conformer-tdt", <dir>, quantization="int8", providers=["CPUExecutionProvider"])`, then `recognize` per chunk (`agent_runtime/speech/stt_engines.py`) |
+| TTS load | fork `agent_runtime/speech/onnx_voice.py::load_voice` — a Piper or Kokoro voice on onnxruntime, with its phonemizer artifact; unload drops the object |
 | TTS synth | the same runner, one chunk per sentence |
 
 **TTS is the fork's own, on purpose.** The speech pack ships no GPL code (owner
 ruling 2026-09-28, second sitting, item 2; launcher
 `docs/embedded_hermes/evidence/GPL_FREE_TTS_OPTIONS_2026-09-28.md`). Upstream's
 Piper path is `piper-tts` (GPL-3.0, espeak-ng compiled in), so the bundled
-service does not enable it: `speech_onnx_voice.py` runs the voice's ONNX file
+service does not enable it: `speech/onnx_voice.py` runs the voice's ONNX file
 the way Piper's and Kokoro's own inference code does, and
-`agent_runtime/speech_phonemize.py` turns text into phonemes. Full Hermes's
+`agent_runtime/speech/phonemize.py` turns text into phonemes. Full Hermes's
 `speak` tool still uses upstream's Piper when `piper-tts` is installed.
 
 Versions measured: onnx-asr 0.12.0, onnxruntime 1.29.0, numpy 2.4.3 (the
@@ -40,7 +40,7 @@ speech pack ships neither now; full Hermes keeps upstream's faster-whisper
 (`stt-whisper` extra) for its own local STT.
 
 **The STT engine is chosen by the model folder's files, never by a config
-string** (`speech_stt_engines.engine_for`). A folder whose `config.json` names
+string** (`speech.stt_engines.engine_for`). A folder whose `config.json` names
 `model_type: nemo-conformer-tdt`, or that holds an `encoder-model*.onnx`, is
 Parakeet; anything else is read as Whisper. `status`, `load` and the admission
 estimate all read that one answer, and `status.stt.engine` reports it
@@ -429,7 +429,7 @@ first chunk 0.26–0.28 s for a 3.5 s sentence.
 Speech estimates: STT = directory size × the engine's factor + its overhead —
 × 3.5 + 240 MiB for Whisper (tiny.en reserves about 380 MiB against +362 MiB
 measured, base.en about 500 against +482), × 1 + 256 MiB for Parakeet
-(`speech_stt_engines.STT_ENGINES`) — and
+(`speech.stt_engines.STT_ENGINES`) — and
 TTS = voice size × 1.5 + 64 MiB (measured resident: Parakeet int8 +0.80 GiB after decoding, +0.83 GiB on a
 126 s take, against 887 MiB reserved; lessac-medium +85 MiB against 154 MiB
 reserved — estimates round up). Parakeet's figure holds because it decodes in

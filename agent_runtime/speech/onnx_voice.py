@@ -4,7 +4,7 @@ Fork-owned (bundled desktop; owner ruling 2026-09-28, second sitting, item 2).
 The pack ships no ``piper-tts`` (GPL-3.0, with espeak-ng compiled in) and no
 ``kokoro`` / ``phonemizer`` packages: a Piper voice is a VITS ``.onnx`` with its
 ``.onnx.json``, Kokoro is one ``.onnx`` with a voices file, and the text ->
-phoneme step is :mod:`agent_runtime.speech_phonemize`. What each runner does is
+phoneme step is :mod:`agent_runtime.speech.phonemize`. What each runner does is
 what the model's own inference code does, and nothing else:
 
 * **Piper** — ids are ``^``, ``_``, then every phoneme followed by ``_``, then
@@ -15,7 +15,7 @@ what the model's own inference code does, and nothing else:
   24 kHz float output.
 
 Both synthesize one sentence at a time and yield ``(sample_rate, pcm_s16le)``
-per sentence, the shape :class:`agent_runtime.speech_service.SpeechService`
+per sentence, the shape :class:`agent_runtime.speech.service.SpeechService`
 streams.
 """
 
@@ -27,8 +27,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, Iterator
 
-from agent_runtime.speech_phonemize import MisakiG2P, OnnxModel, OpenPhonemizer, artifact_files, rp_from_us
-from agent_runtime.speech_text import sentences
+from agent_runtime.speech.phonemize import MisakiG2P, OnnxModel, OpenPhonemizer, artifact_files, rp_from_us
+from agent_runtime.speech.text import sentences
 
 __layer__ = "stores"
 

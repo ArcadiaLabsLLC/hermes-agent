@@ -31,7 +31,7 @@ from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.speech_text import spell_numbers
+from agent_runtime.speech.text import spell_numbers
 
 __layer__ = "stores"
 

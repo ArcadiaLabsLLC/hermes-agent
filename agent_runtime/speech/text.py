@@ -1,7 +1,7 @@
 """Text normalization for the speech pack's phonemizers: sentences, numbers and clock times as words.
 
 Fork-owned (bundled desktop, GPL-free speech pack). Both phonemizers in
-:mod:`agent_runtime.speech_phonemize` read words, not digits, and the pack ships
+:mod:`agent_runtime.speech.phonemize` read words, not digits, and the pack ships
 no ``num2words`` (LGPL-2.1), so digits are spelled here, English only (owner
 ruling 1: English first). Stdlib only.
 """

@@ -18,7 +18,7 @@
   "console|serve": 5,
   "console|snapshot": 1,
   "devices|install-and-update": 2,
-  "devices|serve": 40,
+  "devices|serve": 4,
   "discussions|serve": 4,
   "install-roots|agents": 6,
   "install-roots|chats": 2,

@@ -17,7 +17,7 @@ Launcher's release lane, which reads this script's JSON.
   not flushed); ``warm`` are the following starts against the same home.
 * ``stt`` — with the speech pack on the path and an STT model directory in the
   Launcher's layout (``--stt-model``: a Whisper or Parakeet ONNX folder, as
-  ``agent_runtime.speech_stt_engines.engine_for`` reads it): model load
+  ``agent_runtime.speech.stt_engines.engine_for`` reads it): model load
   seconds, then ``first_words_s`` — a partial transcription of the first
   ``--first-chunk`` seconds of ``--stt-audio`` through the speech service's own
   ``SpeechEngines.transcribe`` — and ``final_s``, the final transcription of
@@ -164,7 +164,7 @@ site_dir, app_dir, model_dir, audio, first_chunk = sys.argv[1:6]
 site.addsitedir(site_dir)
 sys.path.append(app_dir)
 import numpy as np
-from agent_runtime.speech_service import SpeechEngines
+from agent_runtime.speech import SpeechEngines
 with wave.open(audio) as w:
     rate, channels, width = w.getframerate(), w.getnchannels(), w.getsampwidth()
     raw = w.readframes(w.getnframes())

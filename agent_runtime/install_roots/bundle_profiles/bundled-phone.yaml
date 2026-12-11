@@ -273,7 +273,7 @@ packaging:
     # The desktop serve's daemon shell: pid registry (psutil), sidecars, git stamp, socket lane.
     # The socket lane's loopback families only. ``agent_runtime.serve_socket.server`` ships: the phone
     # listens for the call while its Eternia is in front and signed in, admitting only a computer holding
-    # a grant this phone minted (agent_runtime/devices/pair_call/listener.py; the no-listener premise cited as D3
+    # a grant this phone minted (agent_runtime/peer_calls/pair_call/listener.py; the no-listener premise cited as D3
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
     - hermes_cli.harness_parts.serve.daemon_shell
@@ -385,7 +385,7 @@ packaging:
     - agent_runtime.batch
     - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
     - agent_runtime.providers.local_llama
-    - agent_runtime.speech_service
+    - agent_runtime.speech.service
     - speech.synthesis.local
     - speech.transcription.local
     - speech.transcription.transcriber     # the STT tool: phones transcribe with the OS

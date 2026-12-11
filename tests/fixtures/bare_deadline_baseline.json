@@ -38,7 +38,7 @@
     "tests/agent_runtime/test_provider_signin_in_process.py": 1,
     "tests/agent_runtime/test_realm_rekey_triggers.py": 1,
     "tests/agent_runtime/test_running_work_live_turns.py": 1,
-    "tests/agent_runtime/test_runtime_speech.py": 1,
+    "tests/agent_runtime/speech/test_runtime_speech.py": 1,
     "tests/agent_runtime/test_scope_patch_coverage.py": 1,
     "tests/agent_runtime/test_send_path_runner_reuse.py": 1,
     "tests/agent_runtime/test_send_prep_receipt.py": 1,

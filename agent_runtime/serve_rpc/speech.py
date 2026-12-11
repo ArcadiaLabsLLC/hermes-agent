@@ -1,6 +1,6 @@
 """``runtime.speech.*`` — status, load/unload, streaming recognize, synthesize, call settings.
 
-Translation shims over :mod:`agent_runtime.speech_service`; the contract a
+Translation shims over the ``speech`` door (:mod:`agent_runtime.speech`); the contract a
 client integrates from is ``docs/agent-runtime-harness/runtime-speech-methods.md``.
 Audio rides the method lane as base64 PCM inside frames (~32 KB/s in, one
 chunk per push; synthesized audio comes back as ``runtime.speech.synthesize.chunk``
@@ -52,9 +52,9 @@ _FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "conflict": ERR_CONFLICT,
 
 
 def _service():
-    from agent_runtime.speech_service import service
+    from agent_runtime.speech import speech_service
 
-    return service()
+    return speech_service()
 
 
 def _refused(rid: Any, method_name: str, refusal) -> dict:
@@ -72,7 +72,7 @@ def _params(params: Any) -> dict:
 
 
 def _speech_answer(rid: Any, method_name: str, work: Callable[[], Any]) -> dict:
-    from agent_runtime.speech_service import SpeechRefused
+    from agent_runtime.speech import SpeechRefused
 
     try:
         result = work()
@@ -149,7 +149,7 @@ def _runtime_speech_recognize_push(rid: Any, params: dict, context: RpcContext |
 @method("runtime.speech.recognize.end", tier=TIER_CONSOLE)
 def _runtime_speech_recognize_end(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Close the stream; the reply (and a ``.final`` event) carries the final text. Params: ``stream_id``."""
-    from agent_runtime.speech_service import SpeechRefused
+    from agent_runtime.speech import SpeechRefused
 
     context = context or RpcContext()
     try:
@@ -170,7 +170,7 @@ def _runtime_speech_recognize_cancel(rid: Any, params: dict, context: RpcContext
 @method("runtime.speech.synthesize", tier=TIER_CONSOLE)
 def _runtime_speech_synthesize(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Text in; audio out as ``runtime.speech.synthesize.chunk`` events, then this reply. Params: ``text``."""
-    from agent_runtime.speech_service import SpeechRefused
+    from agent_runtime.speech import SpeechRefused
 
     context = context or RpcContext()
     if context.emit is None:
