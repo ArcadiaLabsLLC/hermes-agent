@@ -8,18 +8,18 @@ transport would stamp. Every test runs in the ``tests/agent_runtime`` conftest's
 
 Killing mutations (each red seen 2026-11-22):
 
-* ``serve_rpc.media._runtime_media_context_file_write``: resolve against a scope built once and
+* ``devices.save_context_file`` (the verb's door): resolve against a scope built once and
   cached, and the stale-handle test saves over the newer file (the save test's second save is
   refused too);
-* the same verb: drop its ``agent_file_handles.context_file_writable`` check (the predicate the
+* the same door: drop its ``agent_file_handles.context_file_writable`` check (the predicate the
   index's ``writable`` reads too), and the skills-snapshot test saves the snapshot;
 * ``agent_file_handles.SERVED_CONTEXT_FILE_NAMES``: add ``config.yaml``, and the config test's
   handle resolves (refused ``context_file_not_writable``, not ``unknown_handle``);
-* the same verb: drop the symlink check, and the symlink test writes through the link;
+* the same door: drop the symlink check, and the symlink test writes through the link;
 * ``call_authorization._computer_arm``: admit any grant word, and a computer stamped with a retired
   level (``look``, ``chat``) saves (RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN);
 * its ``@method`` line: ``tier=TIER_READ``, and the read-tier device saves;
-* the same verb: answer ``previous_handle`` as ``handle``, and the save test's next save is stale;
+* ``serve_rpc.media._runtime_media_context_file_write``: answer ``previous_handle`` as ``handle``, and the save test's next save is stale;
 * the same verb: drop the handle grammar check, and the path test is answered ``unknown_handle``.
 """
 

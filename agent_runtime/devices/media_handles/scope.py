@@ -29,7 +29,9 @@ __all__ = [
     "SCOPE_LOG_TAIL_BYTES",
     "build_media_scope",
     "read_artifact_bytes",
+    "read_peer_media",
     "resolve_handle",
+    "resolve_media_handle",
 ]
 
 #: Bounds on ONE scope derivation. The live corpus on this machine is 46 logs
@@ -191,6 +193,37 @@ def read_artifact_bytes(artifact: MediaArtifact) -> bytes | MediaRefusal:
     if handle_for_bytes(data) != artifact.handle:
         return MediaRefusal(REASON_UNKNOWN_HANDLE)
     return data
+
+
+def resolve_media_handle(
+    raw: Any, *, for_peer: bool = False
+) -> MediaArtifact | RemoteMediaArtifact | MediaRefusal:
+    """A caller's handle argument to an artifact of this install's scope, or a refusal.
+
+    The grammar runs on the RAW argument before any scope is derived, so a
+    malformed handle costs no scan: no caller can use a fetch to make this
+    install hash its disk. A device's scope is the local rows, the agent files
+    and the paired installs' rows (a remote row is fetched through
+    ``media_proxy``). A paired install's scope is the local rows only
+    (``remote_completions=()``): a handle this install holds as a remote row is
+    ``unknown_handle`` to a peer, never a second proxy hop, so two paired
+    installs cannot bounce a fetch between them.
+    """
+
+    if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
+        return MediaRefusal(REASON_HANDLE_INVALID)
+    scope = build_media_scope(remote_completions=()) if for_peer else build_media_scope(agent_files=True)
+    return resolve_handle(raw, scope)
+
+
+def read_peer_media(raw: Any) -> tuple[MediaArtifact, bytes] | MediaRefusal:
+    """The artifact and verified bytes a paired install named by handle, from the local rows only."""
+
+    resolved = resolve_media_handle(raw, for_peer=True)
+    if isinstance(resolved, MediaRefusal):
+        return resolved
+    data = read_artifact_bytes(resolved)
+    return data if isinstance(data, MediaRefusal) else (resolved, data)
 
 
 def _live_log_root() -> Path | None:
