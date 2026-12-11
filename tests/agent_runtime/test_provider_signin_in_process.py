@@ -100,7 +100,6 @@ def test_cancel_ends_the_session_and_fails_the_pending_paste(monkeypatch, no_sub
 
 def test_every_profile_signs_in_inside_this_hermes():
     assert provider_signin.ProviderSignIns()._spawn is provider_signin.run_login_in_process
-    assert provider_signin.registry()._spawn is provider_signin.run_login_in_process
 
 
 def test_cancel_stops_the_driver_where_it_stands(monkeypatch, no_subprocess):

@@ -150,7 +150,6 @@ class MessageHandling:
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
         sink.emit(self._busy_frame())
-        return None
 
     def _op_hello(
         self, message: dict[str, Any], sink: Any, connection: Any
@@ -893,6 +892,7 @@ class MessageHandling:
                 launcher_request=self._launcher_requester(connection, sink),
                 batch_dispatcher=partial(getattr, self, "batch_dispatcher", None),
                 console_suggestions=self._console_suggestions_service,
+                provider_signins=self._provider_signins_service,
                 reverse_lanes=partial(getattr, self, "reverse_lanes", None),
                 close_remote_callers=partial(drop_session_remote_callers, self),
             ),
