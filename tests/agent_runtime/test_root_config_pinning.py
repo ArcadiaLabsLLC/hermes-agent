@@ -61,7 +61,7 @@ def test_root_pin_maps_profile_home_back_to_root(tmp_path, monkeypatch):
 
 
 def test_redaction_mode_reads_root_not_profile(tmp_path, monkeypatch):
-    from agent_runtime.redaction_mode import redaction_mode
+    from agent_runtime.store import redaction_mode
 
     # An env override would win over config — clear it so the config value is
     # what the reader resolves.

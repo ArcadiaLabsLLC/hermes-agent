@@ -1971,7 +1971,6 @@ sorts:
       - agent_runtime/incidents.py
       - agent_runtime/init_observability.py
       - agent_runtime/vocabulary/redaction.py
-      - agent_runtime/redaction_mode.py
       - agent_runtime/send_prep_receipt.py
       - agent_runtime/send_window_receipt.py
       - agent_runtime/stream_gap_receipt.py

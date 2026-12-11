@@ -212,7 +212,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     """``(digest, preview)`` over everything :func:`_safe_curated_messages` reads, or ``None`` (no memo)."""
 
     from ..mission_chat_turns.storage import _session_journal_bytes
-    from ..redaction_mode import redaction_observe_enabled
+    from agent_runtime.store import redaction_observe_enabled
     from .history_evidence import history_source_sessions
     from agent_runtime.install_roots import runs_here
 

@@ -17,7 +17,7 @@ from agent_runtime.vocabulary.redaction import (
     scrub_secret_values,
 )
 from .mission_chat_turns import _safe_todo_state, safe_plan_progress
-from .redaction_mode import redaction_observe_enabled
+from agent_runtime.store import redaction_observe_enabled
 from .stream_gap_receipt import REASONING_USAGE_STEP
 
 __layer__ = "lanes"
