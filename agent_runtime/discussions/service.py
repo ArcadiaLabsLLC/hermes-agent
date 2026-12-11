@@ -145,7 +145,7 @@ class DiscussionService:
         """
         if self.runs.pending(run["run_id"]) or self.state.unresolved(run["run_id"]):
             return False
-        if run["phase"] == "paused" or run["initial"].get("compare_import", {}).get("state") == "pending":
+        if run["phase"] == "paused":
             return True
         if "group" not in (run.get("initial") or {}) or run["phase"] != "open":
             return False
@@ -213,8 +213,6 @@ class DiscussionService:
 
     def _bring_to_hosted(self, run) -> bool:
         """Bring one owned run to its hosted state; False when it is not (yet, or any longer) a room to bind."""
-        if run["initial"].get("compare_import", {}).get("state") == "pending":
-            return False
         if _never_opened_legacy_group(run):
             return False  # it has no room to keep, and none is made for it now
         if run["phase"] == "initializing":

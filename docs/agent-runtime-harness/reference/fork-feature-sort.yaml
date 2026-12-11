@@ -316,14 +316,6 @@ sorts:
     why: Mutation-gate notes and an empty exemption list read by the mutation check.
     by: full sort
   - paths:
-      - agent_runtime/discussions/compare_archive.py
-    kind: dead
-    dead: legacy
-    into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
-    why: 'Imports a saved local Launcher Compare, and adopts retired profile groups into agent rooms: readers and
-      migrations for an old format and an old way.'
-    by: full sort
-  - paths:
       - agent_runtime/discussions/definition_store.py
       - agent_runtime/discussions/run_store.py
     kind: needs rewrite
