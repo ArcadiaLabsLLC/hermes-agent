@@ -263,11 +263,11 @@ class WorkspaceStore:
         # office/board write cannot interleave with the removal.
         from ..board_store import BoardStore
         from agent_runtime.store.locks import (
-
-        # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
             board_lock,
             office_lock,
         )
+
+        # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
         # rather than run short. ``list_all`` drops a board whose ``board.json``
         # will not decode, and the loop below deletes by MATCHING
         # ``board.workspace_id`` — a board it cannot decode is a board it cannot

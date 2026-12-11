@@ -318,10 +318,10 @@ def scan_misplaced_root_only_keys(config_paths: list[Path] | None = None) -> dic
     """
 
     from agent_runtime.store.parse_cache import (
-
-    # ``config_paths`` names the configs to examine (default: every profile's); the
         cached_yaml_file,
     )
+
+    # ``config_paths`` names the configs to examine (default: every profile's); the
     # agent-declaration issue adds the active home's, and the root itself is never
     # one (a config that IS the root carries its keys where they are read).
     root_path = harness_root_config_path()
