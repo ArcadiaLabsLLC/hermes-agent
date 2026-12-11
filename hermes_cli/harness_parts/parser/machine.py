@@ -17,7 +17,7 @@ doctor_commands = lazy_module("hermes_cli.harness_parts.doctor_commands")
 gateway_commands = lazy_module("hermes_cli.harness_parts.gateway_commands")
 gateway_identity_commands = lazy_module("hermes_cli.harness_parts.gateway_identity_commands")
 init_commands = lazy_module("hermes_cli.harness_parts.init_commands")
-provider_visibility = lazy_module("agent_runtime.providers.visibility")
+providers_commands = lazy_module("hermes_cli.harness_parts.providers_commands")
 roots_commands = lazy_module("hermes_cli.harness_parts.roots_commands")
 runtime_commands = lazy_module("hermes_cli.harness_parts.runtime_commands")
 usage_commands = lazy_module("hermes_cli.harness_parts.usage.commands")
@@ -326,7 +326,7 @@ def add_providers(subs) -> None:
         help="List credential pools with typed auth health (machine-readable via --json)",
     )
     providers.add_argument("--json", action="store_true")
-    providers.set_defaults(func=provider_visibility._cmd_providers)
+    providers.set_defaults(func=providers_commands._cmd_providers)
 
 
 def add_usage(subs) -> None:

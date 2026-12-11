@@ -13,7 +13,7 @@ the module that LOOKS IT UP (W0-G4, ``tests/tooling/test_harness_namespace_is_th
 * the verb families — one module (or package) per family under ``harness_parts/``
   (``roots_commands``, ``gateway_identity_commands``, ``skills_commands``,
   ``skills_promotion_commands``, ``workspace_commands``, ``realm_commands``,
-  ``agent_commands``, ``pets_commands``, ``characters/``,
+  ``agent_commands``, ``pets_commands``, ``characters/``, ``providers_commands``,
   ``usage/``, ``doctor_commands``, ``init_commands``, ``prompt_context_commands``,
   and the H1/H3/H4 parts ``persona/``, ``serve/``, ``runtime_commands`` …);
 * the error envelope and the stage42 printing helpers — ``hermes_cli.harness_support``.

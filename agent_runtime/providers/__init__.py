@@ -21,7 +21,7 @@ download), ``failure`` (native error classification on a terminal result), ``hea
 naming its provider), ``pool_rotation``, ``pool_snapshot`` and ``refusal_pool`` (credential-pool
 selection, snapshots and refusals), ``probes`` (provider readiness), ``retry_wait`` (the
 ``provider.retry_wait`` frame), ``signin`` (pollable sign-in sessions), ``source_card`` (the
-dashboard's effective-source card), ``usage_source`` (the usage lane per credential source).
+dashboard's effective-source card), ``usage_source`` (the usage lane per credential source), ``visibility`` (the provider list).
 
 Connections: ``anthropic_keepalive`` and ``pool_verify`` (the shared keep-alive pool),
 ``cache_routing`` (persona cache routing), ``connection_target`` (the connection a warm-up
@@ -102,6 +102,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bind_local_llama": "agent_runtime.providers.local_llama.binding:bind",
     "borrowed_login_fenced": "agent_runtime.providers.credential_source",
     "browser_login_methods": "agent_runtime.providers.browser_login",
+    "build_provider_visibility": "agent_runtime.providers.visibility",
     "chat_tool_call_factories": "agent_runtime.providers.sdk_free.client",
     "chosen_credential_source": "agent_runtime.providers.credential_source",
     "chosen_credential_unusable": "agent_runtime.providers.credential_source",

@@ -2160,6 +2160,7 @@ sorts:
       - hermes_cli/harness_parts/persona/tool_heartbeat.py
       - hermes_cli/harness_parts/pets_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
+      - hermes_cli/harness_parts/providers_commands.py
       - hermes_cli/harness_parts/query_commands.py
       - hermes_cli/harness_parts/realm_commands.py
       - hermes_cli/harness_parts/roots_commands.py
