@@ -459,7 +459,6 @@ sorts:
   - paths:
       - agent_runtime/profile_readiness.py
       - agent_runtime/profile_artifact_sync.py
-      - agent_runtime/skills/promotion.py
     kind: needs rewrite
     why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
       branching instead of a typed result.
@@ -1342,6 +1341,11 @@ sorts:
       - agent_runtime/skills/scan.py
     kind: good
     why: "Rebuilt 2026-12-11 from the 837-line resolution.py: name resolution (one resolve core for one name or many), the per-root registry (one declared cache object), the package content hash (declared cache), provenance and surface/mode policy, the frontmatter memo, and the shared disk listing, one job each."
+    by: w1127m-hmdoors-skills-2
+  - paths:
+      - agent_runtime/skills/promotion.py
+    kind: good
+    why: "Rebuilt 2026-12-11: classify_promotion builds one plan through a partial and one occupancy check; execute_promotion dispatches the plan's action through a step table (policy gate, dry run, hold, noop, install), no 173-line ladder."
     by: w1127m-hmdoors-skills-2
   - paths:
       - agent_runtime/skills/publishability.py
