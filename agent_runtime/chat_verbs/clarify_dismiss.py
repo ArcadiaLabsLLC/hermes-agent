@@ -50,7 +50,7 @@ def _publish_question_dismissed(session: str, record: dict) -> bool:
     already durable; a lost notice leaves the flag until the next turn or core."""
     from hermes_time import now
 
-    from ..events import EventLog
+    from agent_runtime.store import EventLog
     from ..models import Event
 
     try:

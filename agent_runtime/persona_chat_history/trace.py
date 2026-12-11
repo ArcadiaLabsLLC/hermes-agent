@@ -143,7 +143,7 @@ def read_persona_chat_trace(persona_instance_id: str, *, event_log: Any | None =
     The same builder and the same roster and tail the frame's ``persona_chat`` phase uses, so the two
     answers cannot differ."""
 
-    from ..events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
     from ..persona_assignments.roster import offered_persona_instances
 
     instance = next((row for row in offered_persona_instances() if row.id == persona_instance_id), None)

@@ -31,7 +31,7 @@ import json
 
 import pytest
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_outcome import MissionChatDeferredFinalization
 from agent_runtime.persona_chat_continuity import (
     PersonaChatBusyError,
@@ -308,7 +308,7 @@ def test_the_refusal_record_satisfies_its_registered_contract(
     the record, which is the exact failure mode this event exists to end."""
 
     from agent_runtime.vocabulary import event_catalog, validate_event_payload
-    from agent_runtime.events import ALLOWED_EVENT_TYPES
+    from agent_runtime.store import ALLOWED_EVENT_TYPES
 
     assert "persona_chat.send_refused" in ALLOWED_EVENT_TYPES
     assert "persona_chat.send_refused" in event_catalog()

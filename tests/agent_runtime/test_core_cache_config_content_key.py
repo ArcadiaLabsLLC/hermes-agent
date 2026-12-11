@@ -227,7 +227,7 @@ class _CountedStoreReads:
 
     def __init__(self, monkeypatch):
         self.calls: list[str] = []
-        from agent_runtime import events as events_mod
+        from agent_runtime.store import events as events_mod
         from agent_runtime import snapshot as snapshot_mod
         from agent_runtime import store as store_mod
 

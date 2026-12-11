@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.config import load_agent_runtime_config
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.serve_rpc import default_model as family
 from agent_runtime.serve_rpc import handle_request
 from agent_runtime.serve_rpc.protocol import DEFERRED, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext

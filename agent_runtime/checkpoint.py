@@ -49,7 +49,7 @@ from typing import Any, Callable
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .parity import events_watermark
 
 __layer__ = "stores"

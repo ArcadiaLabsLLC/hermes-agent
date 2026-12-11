@@ -18,7 +18,7 @@ from __future__ import annotations
 import time
 from typing import Any, Iterable, Sequence
 
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .models import Event
 from agent_runtime.vocabulary import optional_text, to_jsonable
 

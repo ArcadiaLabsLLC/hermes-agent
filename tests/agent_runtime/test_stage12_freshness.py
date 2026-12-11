@@ -11,7 +11,7 @@ stream fingerprint backstop, and contract-validated appends.
 import importlib.util
 from types import SimpleNamespace
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from tests.agent_runtime.stream_liveness_helpers import drain_boot_liveness
 
 
@@ -587,10 +587,10 @@ def test_observe_mode_warns_but_appends(monkeypatch, caplog):
     from agent_runtime.models import Event
 
     monkeypatch.delenv("HERMES_EVENT_CONTRACT_STRICT", raising=False)
-    import agent_runtime.events as events_module
+    from agent_runtime.store import events as events_module
 
     events_module._WARNED_CONTRACT_SHAPES.clear()  # per-process warn dedupe
-    with caplog.at_level(logging.WARNING, logger="agent_runtime.events"):
+    with caplog.at_level(logging.WARNING, logger="agent_runtime.store.events"):
         EventLog().append(Event(_now(), "realm.created", None, None, None, {}))
     assert EventLog().tail(1)[0].type == "realm.created"
     assert any("missing contract summary fields" in record.message for record in caplog.records)

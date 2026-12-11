@@ -695,7 +695,7 @@ def events_path() -> Path:
     file the log appends to; after the first rotation it becomes the sealed
     base-offset (``[0, …)``) slice while appends move to a fresh live file under
     :func:`events_archive_dir`. The current live file and the ordered slice set
-    are resolved through ``agent_runtime.vocabulary.event_rotation`` (manifest-backed), so
+    are resolved through ``agent_runtime.store.event_rotation`` (manifest-backed), so
     prefer those helpers over reading this path directly when you need the whole
     log. This path stays the manifest's canonical base-0 slice name.
     """
@@ -712,7 +712,7 @@ def events_manifest_path() -> Path:
 
 
 def events_journal_path() -> Path:
-    """This store's journal id (``agent_runtime/vocabulary/event_cursor.py``): minted once, so a
+    """This store's journal id (``agent_runtime/store/event_cursor.py``): minted once, so a
     ``runtime.events.after`` cursor from another store is never read as an offset into this one."""
     return store_root() / "events_journal.json"
 

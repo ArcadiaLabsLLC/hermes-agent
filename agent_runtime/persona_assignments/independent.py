@@ -249,7 +249,7 @@ def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, prof
             os.replace(persona_file, archive / "persona.json")
         os.replace(home, archive / "profile")
     if retired_persona:
-        from ..events import EventLog
+        from agent_runtime.store import EventLog
         from ..state_patches.persona import emit_persona_updated
 
         # The failed create's record is gone: a client that folded its create

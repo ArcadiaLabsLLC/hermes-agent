@@ -12,14 +12,10 @@ import pytest
 
 from hermes_time import now
 
-from agent_runtime.vocabulary import event_rotation
+from agent_runtime.store import event_rotation
 from agent_runtime.install_roots import paths
 from agent_runtime.config import _event_log_config
-from agent_runtime.events import (
-    CachedEventLog,
-    EventLog,
-    event_log_health,
-)
+from agent_runtime.store import CachedEventLog, EventLog, event_log_health
 from agent_runtime.models import Event
 from agent_runtime.parity import events_watermark
 
@@ -275,7 +271,7 @@ def test_event_log_health_accounts_rotation(isolate_agent_runtime_root, monkeypa
 def test_cached_event_view_rebuilds_on_rotation_and_on_a_sealed_slice_rewrite(isolate_agent_runtime_root, monkeypatch):
     # S1 (h-snap-events): the appending view is keyed on the slice LIST and the
     # sealed slices' (mtime, size); either moving rebuilds it whole.
-    from agent_runtime import events as events_module
+    from agent_runtime.store import events as events_module
 
     reads: list[int] = []
     real_read = events_module._read_live_from

@@ -845,6 +845,6 @@ def test_allowlisted_types_are_still_appendable(event_type: str):
     """Negative gate: allowlisting is about STATIC resolution, not liveness.
     These types must still be registered and acceptable to ``append``."""
 
-    from agent_runtime.events import ALLOWED_EVENT_TYPES
+    from agent_runtime.store import ALLOWED_EVENT_TYPES
 
     assert event_type in ALLOWED_EVENT_TYPES

@@ -120,8 +120,8 @@ class PeerEvents:
         **Never a secret, an endpoint or a roster body.** Ids and counts only.
         """
 
-        from agent_runtime.events import EventLog
-        from agent_runtime.vocabulary import emit_store_event
+        from agent_runtime.store import EventLog
+        from agent_runtime.store import emit_store_event
 
         from .models import PEER_EVENT_NULLABLE_KEYS
 

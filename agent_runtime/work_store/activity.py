@@ -36,9 +36,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import read_json, write_json_atomic
-from agent_runtime.vocabulary import emit_store_event
+from agent_runtime.store import emit_store_event
 from .grammar import Row
 from .tasks import owning_task, waits_on_owner
 

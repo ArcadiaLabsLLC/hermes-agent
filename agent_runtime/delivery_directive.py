@@ -27,7 +27,7 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .models import Event
 from .repo_context import (
     worktree_patch_size_estimate,

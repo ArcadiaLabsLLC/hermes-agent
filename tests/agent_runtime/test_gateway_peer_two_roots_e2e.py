@@ -411,7 +411,7 @@ def test_a_completed_join_leaves_both_caches_saying_reachable(two_installs):
         code, output = install.python(
             """
 import json
-from agent_runtime.events import EventLog
+from agent_runtime.store.events import EventLog
 print(json.dumps({"types": [e.type for e in EventLog().tail(50)]}))
 """
         )
@@ -904,7 +904,7 @@ def test_a_cli_join_beside_a_running_serve_is_visible_with_no_restart(two_instal
     code, output = a.python(
         """
 import json
-from agent_runtime.events import EventLog
+from agent_runtime.store.events import EventLog
 tail = [e.type for e in EventLog().tail(50)]
 print(json.dumps({"recorded": "gateway.peer.recorded" in tail}))
 """

@@ -13,7 +13,7 @@ import pytest
 
 from hermes_time import now
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from tests.agent_runtime.test_frame_list_reads_boards_chats_channels import (
     DEV, QA, _call, _frame, _result, two_agents_chatting,

@@ -102,7 +102,7 @@ skill_grants             lanes   ``runtime.workspace.skills.list`` / ``.add`` / 
                                  ``runtime.persona.instance.skills.give_from_realm`` (the
                                  ``skills`` feature's workspace skills and realm grant)
 events_after             lanes   ``runtime.events.after`` (Lens/turn events after a durable
-                                 cursor; ``agent_runtime/vocabulary/event_cursor.py``)
+                                 cursor; ``agent_runtime/store/event_cursor.py``)
 reads                    lanes   the lean, scoped lists and their detail calls:
                                  ``runtime.persona.instance.list``,
                                  ``runtime.persona.list`` / ``.get``,

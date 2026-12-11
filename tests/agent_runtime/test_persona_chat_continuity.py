@@ -468,7 +468,7 @@ def test_orphan_sweep_repairs_only_lease_free_sessions(isolate_agent_runtime_roo
     settle exactly the sessions whose root lease is acquirable (dead
     executor) and leave lease-held sessions (live turns) alone."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
 
     for root in ("root_dead", "root_live"):
@@ -501,7 +501,7 @@ def test_orphan_sweep_repairs_only_lease_free_sessions(isolate_agent_runtime_roo
 
 
 def test_orphan_sweep_without_orphans_appends_no_event(isolate_agent_runtime_root):
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
 
     for state in ("pending", "executing", "native_committed", "projected"):
@@ -1832,7 +1832,7 @@ def test_the_retraction_tells_connected_clients_the_mode_moved_too(
 
     import sqlite3
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
 
     class _RefusingDB(SessionDB):

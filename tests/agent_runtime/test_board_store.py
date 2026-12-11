@@ -16,7 +16,7 @@ from agent_runtime import board_models, board_order
 from agent_runtime.install_roots import paths
 from agent_runtime.board_store import BoardStore
 from agent_runtime.vocabulary import NotFound, StaleRevision, SyncConflict
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import WorkspaceStore
 

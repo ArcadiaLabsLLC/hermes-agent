@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import AgentPersona, AgentRun
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
@@ -933,7 +933,7 @@ def test_open_chat_same_authoritative_binding_is_a_true_no_op(
     """Repeated first-turn binding must not rewrite the row or fan out another
     full-core stream event when every authoritative field is already equal."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     events = EventLog()
     store = PersonaInstanceStore(event_log=events)

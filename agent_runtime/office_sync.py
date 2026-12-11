@@ -26,7 +26,7 @@ from utils import atomic_json_write
 
 from . import office_models
 from agent_runtime.install_roots import paths
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .models import OfficeActor, OfficeSurface
 from .office_store import ActorScan, OfficeStore
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable

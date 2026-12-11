@@ -186,7 +186,7 @@ def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
 # docs/agent-runtime-harness/archive/redaction-one-value-redactor-2026-10-15.md
 # --------------------------------------------------------------------------- #
 
-from agent_runtime import events as _events
+from agent_runtime.store import events as _events
 from agent_runtime import observability as _observability
 from agent_runtime.profile_runner.dispatch_payloads import _agent_chat_target_label, _scrub_dispatch_order
 from agent_runtime.profile_runner.tool_payloads import _safe_command_label, _safe_reasoning_summary

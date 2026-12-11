@@ -158,7 +158,7 @@ def test_a_held_batch_is_released_when_a_turn_publishes_its_start(monkeypatch):
 def test_a_landed_turn_publish_is_counted_and_a_lost_one_is_not(monkeypatch):
     """The release above reads the counter a landed START/END bumps."""
 
-    from agent_runtime import events as events_module
+    from agent_runtime.store import events as events_module
     from agent_runtime import turn_activity
     from agent_runtime.chat_turn_presence import ChatTurnPresence
 

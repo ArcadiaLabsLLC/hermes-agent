@@ -5,7 +5,7 @@ from argparse import Namespace
 
 from hermes_time import now
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from agent_runtime.stream import delta_frame, hydrate_frame, stream_frames
 from tests.agent_runtime.stream_liveness_helpers import drain_boot_liveness

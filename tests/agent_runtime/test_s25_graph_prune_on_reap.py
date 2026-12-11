@@ -29,7 +29,7 @@ from hermes_time import now
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import event_catalog
-from agent_runtime.events import ALLOWED_EVENT_TYPES, EventLog
+from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
 from agent_runtime.flow_graph import (
     GRAPH_HELD_REASON_OWNER_ALIASED,
     GRAPH_HELD_REASON_OWNER_LIVE,

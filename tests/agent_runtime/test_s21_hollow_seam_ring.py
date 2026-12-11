@@ -33,7 +33,8 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime import observability
 from agent_runtime.vocabulary import event_catalog
-from agent_runtime.events import ALLOWED_EVENT_TYPES, OPERATOR_SUMMARY_EVENT_TYPES, Event, operator_event_summary
+from agent_runtime.models import Event
+from agent_runtime.store import ALLOWED_EVENT_TYPES, OPERATOR_SUMMARY_EVENT_TYPES, operator_event_summary
 from agent_runtime.status import build_status
 from agent_runtime.stream import _delta_op
 from hermes_time import now

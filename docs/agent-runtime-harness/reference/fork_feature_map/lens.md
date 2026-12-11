@@ -52,7 +52,7 @@ Extraction: not started; wave 11 of the [extraction order](../fork-feature-map.m
 
 - Waits on: agents, chat-turn, chats, install-roots, mcp, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, realms, serve, snapshot.
-- Uses (links): realms (16), vocabulary (15), chat-turn (8), mcp (7), chats (5), store (5), agents (3), serve (2, up), upstream-doors (2), install-roots (1).
+- Uses (links): realms (16), vocabulary (11), store (9), chat-turn (8), mcp (7), chats (5), agents (3), serve (2, up), upstream-doors (2), install-roots (1).
 - Used by (links): serve (120), realms (19), mcp (7), snapshot (5), harness-cli (4).
 
 ### Upward edges it owns

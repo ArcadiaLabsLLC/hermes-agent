@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_turns import mission_chat_turn_record
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,

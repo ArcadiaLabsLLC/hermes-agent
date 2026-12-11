@@ -6,7 +6,7 @@ from hermes_time import now
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import EventPayloadTooLarge
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 
 
@@ -135,7 +135,7 @@ def test_event_log_for_session_decodes_legacy_rows_without_session_field(isolate
 
 
 def test_cached_event_log_matches_base_and_reads_once(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.events import CachedEventLog, _event_view_cache_clear
+    from agent_runtime.store import CachedEventLog, _event_view_cache_clear
 
     base = EventLog()
     for index in range(4):
@@ -161,7 +161,7 @@ def test_cached_event_log_matches_base_and_reads_once(isolate_agent_runtime_root
     assert len(list(cached.iter_from_offset(0))) == len(list(base.iter_from_offset(0)))
 
     # The live slice is read exactly once regardless of how many reads happen.
-    from agent_runtime import events as events_module
+    from agent_runtime.store import events as events_module
 
     reads: list[int] = []
     real_read = events_module._read_live_from
@@ -314,7 +314,7 @@ def test_run_progress_receives_stable_event_id(isolate_agent_runtime_root):
 
 
 def test_cached_event_log_type_filter_matches_base(isolate_agent_runtime_root):
-    from agent_runtime.events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
 
     base = EventLog()
     trace_types = {"run.tool.started", "run.tool.finished", "run.progress"}
@@ -349,7 +349,7 @@ def test_cached_event_log_does_not_duplicate_events_whose_payload_echoes_their_i
     # de-registered with the lane write lane, so ``append`` now refuses it.
         # ``persona_instance.steered`` is the live replacement and can echo the
         # task id in its detail payload alongside the envelope column.
-    from agent_runtime.events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
 
     base = EventLog()
     base.append(
@@ -392,7 +392,7 @@ def test_cached_event_log_does_not_duplicate_events_whose_payload_echoes_their_i
 def test_cached_event_log_indexes_one_line_under_each_distinct_token(isolate_agent_runtime_root):
     # One line legitimately carrying two DIFFERENT tokens must resolve once from
     # each index — deduping per line must not collapse task and session lanes.
-    from agent_runtime.events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
 
     base = EventLog()
     base.append(
@@ -446,7 +446,7 @@ def _view_of(cached):
 
 
 def _fresh_view():
-    from agent_runtime.events import CachedEventLog, _event_view_cache_clear
+    from agent_runtime.store import CachedEventLog, _event_view_cache_clear
 
     _event_view_cache_clear()
     return _view_of(CachedEventLog())
@@ -469,7 +469,7 @@ def _append_rows(log, start, count, *, session_id="chat_s1"):
 
 @pytest.fixture
 def live_reads(monkeypatch):
-    from agent_runtime import events as events_module
+    from agent_runtime.store import events as events_module
 
     reads: list[tuple[int, int]] = []
     real_read = events_module._read_live_from
@@ -484,7 +484,7 @@ def live_reads(monkeypatch):
 
 
 def test_appended_view_equals_a_fresh_full_read_and_reads_only_the_append(isolate_agent_runtime_root, live_reads):
-    from agent_runtime.events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
 
     log = EventLog()
     _append_rows(log, 0, 6)
@@ -524,7 +524,7 @@ def test_appended_view_equals_a_fresh_full_read_and_reads_only_the_append(isolat
 
 
 def test_a_torn_final_line_waits_for_its_newline(isolate_agent_runtime_root, live_reads):
-    from agent_runtime.events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
 
     log = EventLog()
     _append_rows(log, 0, 3)
@@ -553,7 +553,7 @@ def test_a_torn_final_line_waits_for_its_newline(isolate_agent_runtime_root, liv
 
 
 def test_a_live_slice_that_shrank_or_was_rewritten_rebuilds_the_view(isolate_agent_runtime_root, live_reads):
-    from agent_runtime.events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
 
     log = EventLog()
     _append_rows(log, 0, 5)
@@ -585,7 +585,7 @@ def test_a_live_slice_replaced_by_a_new_file_rebuilds_the_view(isolate_agent_run
     # slice's identity (its inode) tells the view its prefix is not its own.
     import os
 
-    from agent_runtime.events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
 
     log = EventLog()
     _append_rows(log, 0, 3)

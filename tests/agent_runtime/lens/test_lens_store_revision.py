@@ -30,7 +30,7 @@ from pathlib import Path
 from agent_runtime.realm_rekey import RekeyMap
 
 from agent_runtime.install_roots import paths
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.lens import recipe_shelf
 from agent_runtime.lens.episode import Episode, EpisodeState
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, recipe_document

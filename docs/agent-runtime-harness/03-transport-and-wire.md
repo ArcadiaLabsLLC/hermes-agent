@@ -85,7 +85,7 @@ The saved flow charts read back at the console tier of `runtime.flow.apply` (`ag
 `agent_runtime/serve_rpc/events_after.py` registers `runtime.events.after` (read tier), the
 launcher webhook source's replay: `{cursor?, types?, limit?}` →
 `{events: [{event_id, type, at, payload}], next_cursor, at_tail, refused?}`. The event log is the
-journal (`agent_runtime/vocabulary/event_cursor.py`): a cursor is `<journal_id>:<logical offset>`, the id
+journal (`agent_runtime/store/event_cursor.py`): a cursor is `<journal_id>:<logical offset>`, the id
 minted once into `events_journal.json`; a page scans at most `limit` (200, max 500) matches and
 4 MiB, and `next_cursor` passes every byte scanned. Kinds are a closed allow-list
 (`lens.episode.changed`, `lens.receipt.changed`, `persona_chat.turn_ended`) and each payload is

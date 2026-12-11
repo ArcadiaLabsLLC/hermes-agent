@@ -398,7 +398,7 @@ def test_the_prewarm_writes_no_store_state_and_emits_no_event(
     appends nothing.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.office_store import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 

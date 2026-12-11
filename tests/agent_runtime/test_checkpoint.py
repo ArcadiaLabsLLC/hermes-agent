@@ -20,7 +20,7 @@ from agent_runtime.checkpoint import (
     build_checkpoint,
     class_manifest,
 )
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.flow_graph import ingest_flow_graph
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from tests.agent_runtime.persona_instance_mint import mint_free_floating

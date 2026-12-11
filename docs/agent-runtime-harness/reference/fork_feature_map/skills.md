@@ -30,7 +30,7 @@ Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, harness-cli, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): install-roots (16), store (11), agents (7), upstream-doors (7), vocabulary (7), chat-turn (5), realms (4), console (2), mcp (1).
+- Uses (links): install-roots (16), store (12), agents (7), upstream-doors (7), vocabulary (6), chat-turn (5), realms (4), console (2), mcp (1).
 - Used by (links): realms (53), harness-cli (30), prompt-observability (22), serve (15), agents (14), chats (8), chat-tools (6), chat-turn (6), snapshot (2), store (1, up), work (1).
 
 ### Upward edges it owns

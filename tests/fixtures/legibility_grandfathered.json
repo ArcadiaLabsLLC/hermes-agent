@@ -13,7 +13,7 @@
   {
    "depth": 5,
    "lines": 42,
-   "unit": "agent_runtime/events.py|_archived_event_slices"
+   "unit": "agent_runtime/store/events.py|_archived_event_slices"
   },
   {
    "depth": 1,

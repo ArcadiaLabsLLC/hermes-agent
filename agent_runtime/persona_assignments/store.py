@@ -17,7 +17,7 @@ from agent_runtime.store import agent_record_write_lock
 from agent_runtime.agent_create_phases import timed_create_subphase
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event, PersonaInstance
 from agent_runtime.persona_instance_changes import instance_listing_changed, instance_may_have_changed
 from agent_runtime.persona_assignments import (

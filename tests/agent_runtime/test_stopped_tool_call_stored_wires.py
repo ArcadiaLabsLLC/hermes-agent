@@ -26,7 +26,7 @@ import time
 
 import pytest
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.operator_channels.conversation import _conversation_contract
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_history import persona_chat_trace_summary

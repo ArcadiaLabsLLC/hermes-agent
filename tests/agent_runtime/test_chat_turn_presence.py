@@ -33,7 +33,7 @@ from agent_runtime.chat_turn_presence import (
     ChatTurnPresence,
 )
 from agent_runtime.vocabulary import event_catalog
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from tests._downstream.persona_source import package_source, turn_body
 
 SESSION = "persona_chat_personainst_qa_agent_deadbeef_0011"

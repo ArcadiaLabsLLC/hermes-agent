@@ -53,7 +53,7 @@ from .realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
 from .realm_rekey_outside import LOCAL_SYNC_REPO, step_outside
 from .realm_rekey_agents import PARKED_DIRNAME, agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
 from .store import RealmStore, WorkspaceStore
-from agent_runtime.vocabulary import emit_store_event
+from agent_runtime.store import emit_store_event
 
 __layer__ = "lanes"
 __all__ = [

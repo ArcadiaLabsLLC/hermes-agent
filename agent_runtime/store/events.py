@@ -12,15 +12,22 @@ from collections.abc import Collection, Iterator
 from datetime import datetime
 from typing import Any
 
-import agent_runtime.vocabulary.event_rotation as event_rotation
+import agent_runtime.store.event_rotation as event_rotation
 from agent_runtime.install_roots import paths
-from agent_runtime.vocabulary.event_contracts import allowed_event_types, validate_event_payload
-from agent_runtime.vocabulary.event_record import decode_event_record, history_event, recent_history
-from agent_runtime.vocabulary.errors import EventPayloadTooLarge
-from agent_runtime.vocabulary.file_locks import hold_file_lock
-from .models import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes
-from agent_runtime.vocabulary.redaction import has_secret_value, mask_local_paths, scrub_display_text
-from agent_runtime.vocabulary.serde import to_jsonable
+from agent_runtime.models import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes
+from agent_runtime.vocabulary import (
+    allowed_event_types,
+    decode_event_record,
+    EventPayloadTooLarge,
+    has_secret_value,
+    history_event,
+    hold_file_lock,
+    mask_local_paths,
+    recent_history,
+    scrub_display_text,
+    to_jsonable,
+    validate_event_payload,
+)
 
 __layer__ = "stores"
 
@@ -57,7 +64,7 @@ def _event_view_cache_clear() -> None:
 
 
 def _root_runtime_config():
-    from .config import load_root_runtime_config
+    from agent_runtime.config import load_root_runtime_config
 
     return load_root_runtime_config()
 

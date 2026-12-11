@@ -231,13 +231,13 @@ def test_apply_pull_remote_removal_archives_local(tmp_path):
 
 
 def _events_since(before: int):
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     return [event for _, event in EventLog().iter_from_offset(before)]
 
 
 def _watermark() -> int:
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     return max((offset for offset, _ in EventLog().iter_from_offset(0)), default=0)
 

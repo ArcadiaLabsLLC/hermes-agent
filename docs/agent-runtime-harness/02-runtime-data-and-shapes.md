@@ -25,8 +25,8 @@ Directories present in the live root, with the module that owns each:
 
 | Path | Owner | Shape |
 | --- | --- | --- |
-| `events.jsonl` | `agent_runtime/events.py`, `paths.py:240` | the base-0 slice — the live file until the first rotation, **sealed** after it (live: `end_offset` 81417412) |
-| `events_archive/` | `agent_runtime/vocabulary/event_rotation.py` | where every post-rotation slice is minted (`:258`) — including the **live, actively-appended** one (live: `events.81417412.jsonl`); sealed slices here are immutable and offset-load-bearing |
+| `events.jsonl` | `agent_runtime/store/events.py`, `paths.py:240` | the base-0 slice — the live file until the first rotation, **sealed** after it (live: `end_offset` 81417412) |
+| `events_archive/` | `agent_runtime/store/event_rotation.py` | where every post-rotation slice is minted (`:258`) — including the **live, actively-appended** one (live: `events.81417412.jsonl`); sealed slices here are immutable and offset-load-bearing |
 | `events_manifest.json` | `event_rotation.manifest_path()` | slice table (below) |
 | `persona_instances/` + `_archive/` | `paths.py:20,24` | one `personainst_*.json` per instance |
 | `persona_assignments/` + `_archive/` | `paths.py:37,41` | persona↔channel bindings |
@@ -270,7 +270,7 @@ than pointing at a neighbour.
 
 ### Rotation preserves logical offsets
 
-`agent_runtime/vocabulary/event_rotation.py` seals slices in place rather than renaming or
+`agent_runtime/store/event_rotation.py` seals slices in place rather than renaming or
 truncating, because on Windows `os.replace` of a file with an open handle raises
 `PermissionError` and a paused `iter_from_offset` generator holds exactly such a
 handle across yields (`event_rotation.py:33-44`).

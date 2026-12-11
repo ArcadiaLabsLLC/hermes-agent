@@ -258,7 +258,7 @@ def test_a_real_append_drops_the_absent_fields(store_home):
     (every other event test patches ``_emit``): an untitled local dispatch's
     ``dispatch.recorded`` carries no ``title`` and no ``remote_install_id``."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     dispatch_id = _dispatch(title="")
     rows = [

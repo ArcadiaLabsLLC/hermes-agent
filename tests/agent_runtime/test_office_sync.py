@@ -310,13 +310,13 @@ def test_converged_edits_settle_silently(tmp_path):
 #: reads the same file — so a test that asks "what did THIS pull emit" has to
 #: slice the tail from a mark taken before the call, not filter the whole log.
 def _event_mark() -> int:
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     return len(EventLog().tail(2000))
 
 
 def _events_since(mark: int) -> list:
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     return EventLog().tail(2000)[mark:]
 

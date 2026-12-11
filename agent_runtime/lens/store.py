@@ -294,8 +294,8 @@ class LensStore:
     def _changed(self, event_type: str, **payload: Any) -> None:
         """Append one Lens transition event; never raises (``store_events.emit_store_event``)."""
 
-        from ..events import EventLog
-        from agent_runtime.vocabulary import emit_store_event
+        from agent_runtime.store import EventLog
+        from agent_runtime.store import emit_store_event
 
         from .changes import lens_changed
 

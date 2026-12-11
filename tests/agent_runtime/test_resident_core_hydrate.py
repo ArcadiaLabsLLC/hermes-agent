@@ -50,7 +50,7 @@ def _one_shot(caller: str = "cli") -> dict:
 
 
 def _append_one() -> int:
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.models import Event
     from hermes_time import now
 

@@ -42,7 +42,8 @@ from typing import Iterator
 
 import pytest
 
-from agent_runtime import core_cache, dispatch_delivery, events, serve_auth, serve_registry, serve_socket
+from agent_runtime import core_cache, dispatch_delivery, serve_auth, serve_registry, serve_socket
+from agent_runtime.store import events
 from agent_runtime.install_roots import paths
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import WorkspaceStore

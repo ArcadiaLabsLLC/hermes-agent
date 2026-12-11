@@ -39,7 +39,7 @@ from typing import Any
 
 from agent_runtime.persona_instance_changes import add_chat_listed_listener, add_listing_listener
 from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY
-from agent_runtime.vocabulary import add_store_event_listener
+from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
 

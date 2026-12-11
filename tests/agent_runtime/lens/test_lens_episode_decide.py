@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.lens.episode import Episode, EpisodeState, needs_admission
 from agent_runtime.lens.snapshot_fold import lens_fold
 from agent_runtime.lens.store import LensStore

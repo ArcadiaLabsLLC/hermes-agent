@@ -175,7 +175,7 @@ def test_an_all_anomalous_projection_still_gets_the_whole_budget():
 def test_events_watermark_reports_offset(isolate_agent_runtime_root):
     from hermes_time import now
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.models import Event
 
     log = EventLog()
@@ -301,7 +301,7 @@ def test_events_watermark_reports_unknown_when_the_log_cannot_be_read(monkeypatc
 def test_readable_log_carries_no_error_key(isolate_agent_runtime_root):
     from hermes_time import now
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.models import Event
 
     log = EventLog()
@@ -358,7 +358,7 @@ def test_the_parity_watermark_does_not_count_events_appended_during_the_build(
     from hermes_time import now
 
     from agent_runtime import snapshot as snapshot_mod
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.models import Event
     from agent_runtime.parity import events_position
 

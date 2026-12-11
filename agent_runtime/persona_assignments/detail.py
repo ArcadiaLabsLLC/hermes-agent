@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.bundled_agents import directory_fields
-from agent_runtime.events import CachedEventLog
+from agent_runtime.store import CachedEventLog
 from agent_runtime.persona_assignments.identity_lookup import instance_for_id
 from agent_runtime.persona_assignments.roster import read_persona_instance
 from agent_runtime.persona_assignments.store import PersonaInstanceStore

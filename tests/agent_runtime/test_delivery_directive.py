@@ -154,7 +154,7 @@ def test_reap_orphan_worktrees_appends_its_registered_event(
 
     from agent_runtime import repo_context as repo_context_mod
     from agent_runtime.delivery_directive import reap_orphan_worktrees
-    from agent_runtime.events import ALLOWED_EVENT_TYPES, EventLog
+    from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
 
     assert "worktree.orphans_reaped" in ALLOWED_EVENT_TYPES
 
@@ -185,7 +185,7 @@ def test_reap_orphan_worktrees_dry_run_is_a_write_free_typed_preview(
 
     from agent_runtime import repo_context as repo_context_mod
     from agent_runtime.delivery_directive import reap_orphan_worktrees
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     wt_base = tmp_path / "wtbase"
     monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: wt_base)
@@ -250,7 +250,7 @@ def test_reap_orphan_worktrees_legacy_temp_is_opt_in_protected_and_write_free(
 
     from agent_runtime import repo_context as repo_context_mod
     from agent_runtime.delivery_directive import reap_orphan_worktrees
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     current_base = tmp_path / "current-wt"
     legacy_base = tmp_path / "hermes-agent-wt"

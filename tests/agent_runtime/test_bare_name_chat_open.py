@@ -25,7 +25,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
 from agent_runtime.persona_chat_durability import (
     default_persona_session_db,

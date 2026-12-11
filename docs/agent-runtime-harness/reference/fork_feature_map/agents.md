@@ -78,7 +78,7 @@ Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md
 
 - Waits on: install-roots, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (185), store (84), chats (42), install-roots (42), chat-turn (37), places (23), upstream-doors (15), skills (14), snapshot (13, up), providers (12), realms (9), mcp (6), harness-cli (5, up), install-and-update (5, up), observability (4), serve (4, up), prompt-observability (3, up), work (3), workspaces (3), chat-tools (2), discussions (2), console (1).
+- Uses (links): vocabulary (177), store (92), chats (42), install-roots (42), chat-turn (37), places (23), upstream-doors (15), skills (14), snapshot (13, up), providers (12), realms (9), mcp (6), harness-cli (5, up), install-and-update (5, up), observability (4), serve (4, up), prompt-observability (3, up), work (3), workspaces (3), chat-tools (2), discussions (2), console (1).
 - Used by (links): harness-cli (163), chats (108), serve (62), work (46), chat-turn (45), realms (44), snapshot (31), chat-tools (22), prompt-observability (18), store (12, up), console (9), devices (9), places (8), providers (8), mcp (7), skills (7), discussions (6), install-roots (6, up), messaging (4), lens (3), workspaces (2).
 
 ### Upward edges it owns

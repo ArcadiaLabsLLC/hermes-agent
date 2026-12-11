@@ -19,7 +19,7 @@ import pytest
 import agent_runtime.stream as stream_mod
 from agent_runtime import running_work, turn_section_reuse
 from agent_runtime.chat_turn_presence import ChatTurnPresence
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, PERSONA_CHAT_TURN_CAPABILITY
 from agent_runtime.vocabulary import to_jsonable

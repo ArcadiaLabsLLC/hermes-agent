@@ -148,7 +148,7 @@ def _append_approval_event(event_type: str, root: str, request_id: str | None, r
     try:
         from hermes_time import now
 
-        from ..events import EventLog
+        from agent_runtime.store import EventLog
         from ..models import Event
 
         payload = {"root_chat_session_id": root, "approval_id": request_id or None}

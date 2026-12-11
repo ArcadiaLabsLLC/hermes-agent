@@ -16,7 +16,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from ..events import EventLog
+from agent_runtime.store import EventLog
 from ..models import Event, Realm
 from .families import REALM_MANIFEST_FILENAME
 from .models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path

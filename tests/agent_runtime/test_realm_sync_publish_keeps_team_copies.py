@@ -231,7 +231,7 @@ def test_a_held_desk_says_what_the_teammate_did(team, teammate):
     ``conflict_kinds=conflicts.kinds`` at the snapshot call site -> ``{}``; ``of_sidecar`` always answers
     ``changed`` -> red in the delete case."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.snapshot import build_snapshot
 
     shared, workspace = _shared_workspace(team, members=("bob",))
@@ -260,7 +260,7 @@ def test_taking_the_teams_restored_desk_leaves_nothing_to_publish(team):
 
     Mutation: drop the settle in the adopt arm -> ``actors_changed`` 1."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.snapshot import build_snapshot
 
     shared, workspace = _shared_workspace(team, members=("bob",))
@@ -295,7 +295,7 @@ def test_a_desk_the_team_put_back_is_no_longer_held(team):
 
     Mutation: drop the ``_retire_hold`` call in the pull's KEEP_LOCAL arm -> red: the hold is still there."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.snapshot import build_snapshot
 
     shared, workspace = _shared_workspace(team, members=("bob",))

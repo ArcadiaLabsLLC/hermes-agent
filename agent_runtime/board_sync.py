@@ -24,7 +24,7 @@ from utils import atomic_json_write
 from . import board_models
 from agent_runtime.install_roots import paths
 from .board_store import BoardStore
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .models import Board, BoardCard
 from agent_runtime.vocabulary import (
 

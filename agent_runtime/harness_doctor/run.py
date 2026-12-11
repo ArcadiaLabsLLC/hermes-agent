@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 from hermes_time import now
 
-from ..events import EventLog
+from agent_runtime.store import EventLog
 from ..snapshot.build import build_snapshot
 from .census import _placement_census_report
 from .model import (

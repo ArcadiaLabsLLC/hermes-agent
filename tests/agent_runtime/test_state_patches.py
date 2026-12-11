@@ -33,7 +33,7 @@ from hermes_time import now
 from agent_runtime import state_patches as sp
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.vocabulary import allowed_event_types, validate_event_payload
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import EVENT_PAYLOAD_LIMIT_BYTES
 from agent_runtime.models import AgentPersona, Event
 from agent_runtime.persona_profiles import effective_toolsets

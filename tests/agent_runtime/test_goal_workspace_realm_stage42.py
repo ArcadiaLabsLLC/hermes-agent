@@ -64,7 +64,7 @@ def test_realm_use_reconciles_active_workspace(isolate_agent_runtime_root):
     """Switching realms must not leave the active workspace pointing into
     another realm: fall to the new realm's first workspace or clear it,
     and emit activation events so stream consumers see the switch."""
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     realm_a = RealmStore().create(name="Realm A")
     realm_b = RealmStore().create(name="Realm B")
@@ -110,7 +110,7 @@ def test_workspace_create_in_active_realm_auto_activates(isolate_agent_runtime_r
     """Creating a workspace inside the active realm lands the operator in
     it — the view follows the creation (workspace.created +
     workspace.activated events keep stream consumers current)."""
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     realm = RealmStore().create(name="Fresh Realm")
     RealmStore().set_active(realm.id)

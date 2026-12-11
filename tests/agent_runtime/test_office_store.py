@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import (
     SyncConflict,
     WorkspaceUnresolved,
 )
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.office_store import (
     ARCHIVED_LEDGER_CAP,
     OfficeStore,

@@ -132,7 +132,7 @@ def test_the_method_lane_reads_and_refuses_typed(home):
 @pytest.fixture
 def events(home, tmp_path, monkeypatch):
     """The real EventLog under a private store root; returns a reader of its skill events."""
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "agent-runtime"))
     return lambda: [event for event in EventLog().tail(50) if event.type == "persona_chat.skill_changed"]

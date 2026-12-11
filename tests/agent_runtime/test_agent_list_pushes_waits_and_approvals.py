@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from agent_runtime.persona_chat_history import persona_chat_frame_history
 from agent_runtime.running_work.approval_presence import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED

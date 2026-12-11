@@ -7,7 +7,7 @@ import re
 from hermes_time import now
 
 from agent_runtime.vocabulary.errors import EventPayloadTooLarge
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .models import Event
 from agent_runtime.vocabulary.redaction import (
     REDACTED_SECRET_LINE,

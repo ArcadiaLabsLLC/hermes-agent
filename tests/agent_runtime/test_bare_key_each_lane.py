@@ -11,7 +11,7 @@ import json
 
 from agent_runtime.chat_live_log import chat_live_log_path, reset_chat_live_log_state
 from agent_runtime.continuity import return_summary_to_parent_session
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import BoardCard
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_history import persona_chat_session_messages

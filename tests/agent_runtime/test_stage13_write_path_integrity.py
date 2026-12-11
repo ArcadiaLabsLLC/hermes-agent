@@ -14,7 +14,7 @@ faithfully).
 import json
 from types import SimpleNamespace
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 
 
 def _event_count() -> int:

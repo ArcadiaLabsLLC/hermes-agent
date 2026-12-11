@@ -58,7 +58,7 @@ features:
     name: Shared words and plumbing
     does: >-
       The words and small helpers every other part uses: typed addresses and ids, errors,
-      serialization, the event log, clocks, locks and running git or a child process.
+      serialization, the event log's words, clocks, locks and running git or a child process.
     layer: L0
     home: agent_runtime/vocabulary/
     door: agent_runtime/vocabulary/__init__.py
@@ -90,15 +90,19 @@ features:
           # observability until progress.py's rewrite, since it reads the root config (store, L1).
           - agent_runtime/vocabulary/redaction.py
       - id: vocabulary.events
-        name: The event log
-        does: Appends, rotates and reads back the runtime's own event log after a saved cursor.
+        name: The event log's words
+        does: >-
+          What an event is: the types the log accepts and the fields each carries, one line's
+          record, and a cursor's text form.
         paths:
-          - agent_runtime/events.py
           # event_contracts.py moved down from snapshot (ruling a, coordinator 2026-12-11, "move the code
           # down" from the map's upward-edge section): the catalogue of event types and their summary
           # fields imports nothing of the fork, and the event log's append checks against it.
+          # The log itself (events, event_rotation, event_cursor, store_events) moved up into the store
+          # behind the store door (ruling b, same day): it lives under the store root, reads the root
+          # config and takes the store's lock; its words stay here.
           - agent_runtime/vocabulary/event_*.py
-          - agent_runtime/vocabulary/store_events.py
+          - agent_runtime/vocabulary/journal_cursor.py
       - id: vocabulary.process
         name: Process helpers
         does: Clocks, file locks, git and child-process pipes, each with one owner.
@@ -172,8 +176,9 @@ features:
   - id: store
     name: The runtime's stores
     does: >-
-      Reads and writes the runtime's own files on disk: personas, workspaces, realms and runs,
-      with conflict sidecars, typed outcomes and a read-only open for a store it cannot write.
+      Reads and writes the runtime's own files on disk: personas, workspaces, realms, runs and
+      the event log, with conflict sidecars, typed outcomes and a read-only open for a store it
+      cannot write.
     layer: L1
     home: agent_runtime/store/
     door: agent_runtime/store/__init__.py

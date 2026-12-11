@@ -45,7 +45,7 @@ import pytest
 
 from agent_runtime import core_cache, demote_core_reuse, snapshot as snapshot_module
 from tests._downstream import _seams
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.stream import stream_frames

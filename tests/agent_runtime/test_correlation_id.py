@@ -108,7 +108,7 @@ def _events(_store_unused=None) -> list[Event]:
     happen to agree.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     return [event for _, event in EventLog().iter_from_offset(0)]
 
@@ -309,7 +309,7 @@ def test_an_illegal_token_can_never_reach_a_payload_even_from_an_in_process_call
     without normalizing → the long-token arm reds with a 200-char id on the wire.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.state_patches import emit_office_actor_remove
 
     log = EventLog()

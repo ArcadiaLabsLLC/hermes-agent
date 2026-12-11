@@ -381,7 +381,7 @@ def test_the_persona_instance_door_carries_the_token_too(
     assert code == 0, data
     assert data["persona_instance_retired"]["correlation_id"] == token
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     removed = [
         event.payload

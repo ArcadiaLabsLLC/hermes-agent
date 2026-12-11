@@ -360,9 +360,9 @@ def test_a_start_whose_append_failed_is_retried_before_the_model_runs(
     is logged by name.
     """
 
-    from agent_runtime import events as events_module
+    from agent_runtime.store import events as events_module
     from agent_runtime.chat_turn_presence import EVENT_TURN_ENDED, EVENT_TURN_STARTED
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     seen_while_running: list[str] = []
 

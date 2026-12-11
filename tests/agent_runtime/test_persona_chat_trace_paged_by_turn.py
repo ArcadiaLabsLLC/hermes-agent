@@ -11,7 +11,7 @@ from datetime import timedelta
 
 from hermes_time import now
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
 from agent_runtime.models import Event, PersonaInstance
 from agent_runtime.operator_channels.conversation import _conversation_contract

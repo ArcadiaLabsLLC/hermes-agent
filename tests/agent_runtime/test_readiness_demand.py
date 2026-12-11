@@ -176,7 +176,7 @@ def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
 
 
 def test_the_readied_row_is_a_merge_carrying_the_walked_readiness(three_agents):
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.state_patches.persona import emit_persona_readied
 
     log = EventLog()

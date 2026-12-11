@@ -414,7 +414,7 @@ def _publish_readied(persona: Any) -> None:
     """
 
     try:
-        from .events import EventLog
+        from agent_runtime.store import EventLog
         from .state_patches.persona import emit_persona_readied
 
         emit_persona_readied(EventLog(), persona)

@@ -4,7 +4,7 @@ Row ``RT-LAUNCHER-EVENT-CURSOR``; plan
 ``docs/agent-runtime-harness/planned/launcher-event-cursor-2026-10-28.md``. The
 launcher's webhook source reads this on attach so an event produced while no
 launcher ran is sent once and never lost silently. The journal and its bounds
-are ``agent_runtime/vocabulary/event_cursor.py``; this module owns what a caller may see:
+are ``agent_runtime/store/event_cursor.py``; this module owns what a caller may see:
 
 * a CLOSED allow-list of kinds (:data:`WEBHOOK_EVENT_TYPES`) — a request may
   narrow it, never widen it, because each kind is a payload a third party's
@@ -116,7 +116,8 @@ def _limit_param(params: dict) -> int:
 def _runtime_events_after(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Params: ``cursor?``, ``types?``, ``limit?`` (default 200, max 500). Result: see the module."""
 
-    from agent_runtime.vocabulary import format_cursor, read_after
+    from agent_runtime.vocabulary import format_cursor
+    from agent_runtime.store import read_after
     from agent_runtime.vocabulary import to_jsonable
 
     params = params or {}

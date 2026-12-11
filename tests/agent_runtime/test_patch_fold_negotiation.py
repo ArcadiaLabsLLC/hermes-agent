@@ -28,7 +28,7 @@ from datetime import datetime, timezone, UTC
 
 import pytest
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from agent_runtime.patch_coverage import (
     HISTORICAL_FOLD_ENTITIES,

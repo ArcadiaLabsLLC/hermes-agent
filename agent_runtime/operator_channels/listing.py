@@ -81,7 +81,7 @@ def read_operator_channels(
     the roster the frame offers (*persona_instances* defaults to it).
     """
 
-    from ..events import CachedEventLog
+    from agent_runtime.store import CachedEventLog
     from ..persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
     from ..persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
 

@@ -230,7 +230,7 @@ def _runtime_state_fingerprint() -> tuple | None:
     # frames after rotation. Pre-rotation the live slice IS events.jsonl (a
     # harmless duplicate stat); the manifest is absent (a stable -1/-1 signal).
     try:
-        from agent_runtime.vocabulary import event_rotation as _event_rotation
+        from agent_runtime.store import event_rotation as _event_rotation
 
         _stat(_event_rotation.manifest_path())
         _stat(_event_rotation.live_path())

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event, PersonaInstance
 from agent_runtime.vocabulary import from_jsonable
 from agent_runtime.persona_assignments import (

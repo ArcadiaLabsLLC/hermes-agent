@@ -139,7 +139,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.events import ALLOWED_EVENT_TYPES
+from agent_runtime.store import ALLOWED_EVENT_TYPES
 
 pytestmark = pytest.mark.gate
 
@@ -1276,7 +1276,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "rotate_if_needed",
-        scope=("agent_runtime.vocabulary.event_rotation",),
+        scope=("agent_runtime.store.event_rotation",),
     ),
     *rows(
         "s43",
@@ -1819,7 +1819,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "live_base_offset",
-        scope=("agent_runtime.vocabulary.event_rotation",),
+        scope=("agent_runtime.store.event_rotation",),
     ),
     *rows(
         "s54",
@@ -1831,7 +1831,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_safe_event_task_filename",
         "_line_is_compacted_event",
         "_safe_int",
-        scope=("agent_runtime.events",),
+        scope=("agent_runtime.store.events",),
     ),
     *rows(
         "s54",
@@ -2448,10 +2448,10 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "c4a1fdef5",
         Form.CLASS_ATTR,
         "whole-log convenience iterators were test-only; tests now observe the live logical-offset reader",
-        "events.EventLog.iter_all",
-        "events.EventLog.iter_since",
-        "events.CachedEventLog.iter_all",
-        "events.CachedEventLog.iter_since",
+        "store.events.EventLog.iter_all",
+        "store.events.EventLog.iter_since",
+        "store.events.CachedEventLog.iter_all",
+        "store.events.CachedEventLog.iter_since",
         scope=_AR,
     ),
     *rows(
@@ -5184,7 +5184,8 @@ def test_tombstoned_class_attribute_is_gone():
 
 def _row_tombstoned_event_type_is_deregistered(row: Tombstone):
     from agent_runtime.vocabulary import event_catalog
-    from agent_runtime.events import Event, EventLog
+    from agent_runtime.models import Event
+    from agent_runtime.store import EventLog
     from hermes_time import now
 
     assert row.text not in ALLOWED_EVENT_TYPES, f"{row.label}: {row.reason}"

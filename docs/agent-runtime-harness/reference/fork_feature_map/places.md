@@ -49,7 +49,7 @@ Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md
 
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (99), realms (23), snapshot (18, up), store (18), install-roots (13), agents (8).
+- Uses (links): vocabulary (95), realms (23), store (22), snapshot (18, up), install-roots (13), agents (8).
 - Used by (links): realms (41), serve (34), agents (23), harness-cli (20), snapshot (15), workspaces (5), chat-turn (4), install-roots (4, up), console (3), store (1, up), work (1).
 
 ### Upward edges it owns

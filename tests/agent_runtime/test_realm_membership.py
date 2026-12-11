@@ -325,7 +325,7 @@ def test_adopt_upserts_granted_realms(isolate_agent_runtime_root, monkeypatch):
 
     # The store mutation must advance the EventLog watermark — the
     # stream/read-model pipeline is invisible to event-less writes.
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     adopted_events = [e for _, e in EventLog().iter_from_offset(0) if e.type == "realm.adopted"]
     assert sorted(e.payload["realm_id"] for e in adopted_events) == ["realm_eternia", "realm_other"]
@@ -450,7 +450,7 @@ def test_adopt_dry_run_persists_nothing(isolate_agent_runtime_root, monkeypatch)
     assert sorted(item.id for item in adopted) == ["realm_eternia", "realm_other"]
     assert RealmStore().list_all() == []
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     assert [e for _, e in EventLog().iter_from_offset(0) if e.type == "realm.adopted"] == []
 

@@ -36,7 +36,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .flow_graph import (
     GRAPH_HELD_REASON_OWNER_ALIASED,
     FlowGraphStore,

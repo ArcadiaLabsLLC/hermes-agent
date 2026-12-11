@@ -252,7 +252,7 @@ def delete_agent_copy(
         if correlation_id:
             receipt["correlation_id"] = correlation_id
         atomic_json_write(batch / _RECEIPT, receipt)
-    from .events import EventLog
+    from agent_runtime.store import EventLog
     from .state_patches.persona import emit_persona_updated
 
     # The persona authority moved: the same cue ``AgentStore.save`` gives, so every

@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import re
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import SHUTDOWN, _reply, _rpc, _run
 

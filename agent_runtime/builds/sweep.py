@@ -229,7 +229,7 @@ class BuildSweep:
     def _append(self, row: dict[str, Any], event_type: str, now: float, payload: dict[str, Any]) -> None:
         from datetime import datetime
 
-        from agent_runtime.events import EventLog
+        from agent_runtime.store import EventLog
         from agent_runtime.models import Event
 
         (self.event_log or EventLog()).append(Event(

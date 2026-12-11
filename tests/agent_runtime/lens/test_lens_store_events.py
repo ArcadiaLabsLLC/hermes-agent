@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.lens.episode import Episode, EpisodeState
 from agent_runtime.lens.store import LensStore, MonitorState, ReceiptOutcome, to_ms
 

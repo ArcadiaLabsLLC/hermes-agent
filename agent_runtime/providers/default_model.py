@@ -42,7 +42,7 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.providers.account import ProviderRefused
 from agent_runtime.models import Event
 

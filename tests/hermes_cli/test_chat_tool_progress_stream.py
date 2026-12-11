@@ -293,7 +293,7 @@ def test_upstream_compaction_status_reaches_the_stream_as_context_compaction_fra
         COMPACTION_STATUS,
         _emit_compaction_done,
     )
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.profile_runner.status import StatusEmitter
     from agent_runtime.progress import ChatProgressSink
 

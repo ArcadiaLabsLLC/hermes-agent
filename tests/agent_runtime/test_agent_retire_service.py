@@ -365,7 +365,7 @@ def _payloads(event_type: str) -> list[dict]:
     happen to agree.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     return [event.payload for _, event in EventLog().iter_from_offset(0) if event.type == event_type]
 

@@ -32,12 +32,8 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime.events import (
-    ALLOWED_EVENT_TYPES,
-    OPERATOR_SUMMARY_EVENT_TYPES,
-    Event,
-    operator_event_summary,
-)
+from agent_runtime.models import Event
+from agent_runtime.store import ALLOWED_EVENT_TYPES, OPERATOR_SUMMARY_EVENT_TYPES, operator_event_summary
 
 RETIRED = "decision_contract.parity"
 

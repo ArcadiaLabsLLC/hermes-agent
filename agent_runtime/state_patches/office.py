@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..config import AgentRuntimeConfig
-from ..events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import to_jsonable
 from .emit import delta_patches_enabled, emit_state_patch
 from .models import (

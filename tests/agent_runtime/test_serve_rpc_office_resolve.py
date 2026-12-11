@@ -890,7 +890,7 @@ def _conflict_resolved_tokens(workspace_id: str = WORKSPACE) -> list[str | None]
     workspace so a test driving two offices reads each one's own history.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     return [
         event.payload.get("correlation_id")
@@ -1176,7 +1176,7 @@ def test_the_tombstone_arm_carries_the_token_and_the_store_shows_the_archive():
 
 
 def _patch_rows(before: int):
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.state_patches import STATE_PATCHED_EVENT_TYPE
 
     return [
@@ -1215,7 +1215,7 @@ def test_the_adopt_arm_emits_the_actor_patch_its_archive_sibling_always_did(monk
     or from the wrong side of the sidecar — still reds.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.state_patches import (
         OFFICE_ACTOR_ENTITY,
         OFFICE_CONFLICT_ENTITY,
@@ -1273,7 +1273,7 @@ def test_take_local_writes_no_actor_but_still_moves_the_conflict_ledger(monkeypa
     meant to close it.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.state_patches import (
         OFFICE_CONFLICT_ENTITY,
         PATCH_OP_REMOVE,
@@ -1335,7 +1335,7 @@ def test_a_resolve_batch_demotes_for_todays_client_and_promotes_for_a_declaring_
 
     from agent_runtime import state_patches as sp
     from agent_runtime.config import load_agent_runtime_config
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.patch_coverage import (
         HISTORICAL_FOLD_ENTITIES,
         OFFICE_ACTOR_LIFECYCLE_CAPABILITY,

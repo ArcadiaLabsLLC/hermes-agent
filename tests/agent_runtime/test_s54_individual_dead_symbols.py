@@ -123,8 +123,8 @@ REMOVED = {
     ),
     "agent_runtime.dirty_state": ("no_product_edit_dirty_check",),
     "agent_runtime.vocabulary.errors": ("LegacyOrchestratorRemoved",),
-    "agent_runtime.vocabulary.event_rotation": ("live_base_offset",),
-    "agent_runtime.events": (
+    "agent_runtime.store.event_rotation": ("live_base_offset",),
+    "agent_runtime.store.events": (
         "archive_task_events",
         "compact_archived_task_events",
         "_safe_event_task_filename",
@@ -166,7 +166,7 @@ KEPT = {
         "validate_event_payload",
     ),
     "agent_runtime.dirty_state": ("build_dirty_state",),
-    "agent_runtime.events": ("EventLog", "events_lock", "operator_event_summary", "event_with_operator_summary"),
+    "agent_runtime.store.events": ("EventLog", "events_lock", "operator_event_summary", "event_with_operator_summary"),
     "agent_runtime.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
     "agent_runtime.store.locks": ("task_lock",),
     "agent_runtime.install_roots.paths": ("store_root",),

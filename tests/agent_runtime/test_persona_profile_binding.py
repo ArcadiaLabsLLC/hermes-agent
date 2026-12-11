@@ -16,7 +16,7 @@ import pytest
 from agent_runtime.install_roots import paths
 from agent_runtime import config as runtime_config
 from tests._downstream.split_package_source import patch_where_bound
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_profile_binding import (

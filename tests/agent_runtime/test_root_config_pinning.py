@@ -88,9 +88,11 @@ def test_redaction_mode_reads_root_not_profile(tmp_path, monkeypatch):
 
 
 def test_event_log_rotation_cap_reads_root_not_profile(tmp_path, monkeypatch):
-    from agent_runtime import events
+    from agent_runtime.store import (
 
     # Env override wins over config; the cap is memoized per store root. Clear
+        events,
+    )
     # both so the reader resolves the config value freshly.
     monkeypatch.delenv("HERMES_EVENT_LOG_ROTATION_CAP_BYTES", raising=False)
     monkeypatch.setattr(events, "_ROTATION_CAP_CACHE", {})

@@ -511,8 +511,7 @@ class RecipeChange(str, Enum):
 def announce(recipe: ShelfRecipe, change: RecipeChange) -> None:
     """Append ``lens.recipe.changed`` for one shelf write or one Add; never raises."""
 
-    from ..events import EventLog
-    from agent_runtime.vocabulary import emit_store_event
+    from agent_runtime.store import emit_store_event, EventLog
     emit_store_event(EventLog(), "lens.recipe.changed",
                      {"workspace_id": recipe.workspace_id, "recipe_id": recipe.recipe_id, "change": change.value,
                       "store_revision": lens_revision()},

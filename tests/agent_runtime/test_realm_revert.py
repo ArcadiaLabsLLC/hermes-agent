@@ -57,10 +57,13 @@ from agent_runtime.realm_sync import (
     store_drift_items,
 )
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.store import (
 
 
 # ── fixture: a realm, a workspace, and a local "last-pulled" subtree ───────
+    RealmStore,
+    WorkspaceStore,
+)
 
 
 def _make_realm_workspace(tmp_path) -> tuple[str, str]:
@@ -326,7 +329,7 @@ def test_reverting_an_edited_card_writes_through_the_stores_evented_door(tmp_pat
     the whole reason ``REVERT_ACTOR_REF`` exists.
     """
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.realm_revert import REVERT_ACTOR_REF
 
     realm_id, ws = _make_realm_workspace(tmp_path)

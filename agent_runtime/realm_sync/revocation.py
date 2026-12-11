@@ -41,7 +41,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from ..events import EventLog
+from agent_runtime.store import EventLog
 from ..models import Event, Realm
 from .models import RealmSyncError
 

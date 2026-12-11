@@ -48,7 +48,7 @@ import httpx
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.lens import recipe_shelf
 from agent_runtime.lens.credentials import LensCredential, CredentialScheme
 from agent_runtime.lens.episode import Episode, EpisodeState
@@ -366,7 +366,7 @@ def test_only_the_operator_rpc_and_the_persona_tool_call_the_create_door():
 def test_the_shelf_cannot_reach_the_lens_store():
     imported = _imports(ast.parse(Path(recipe_shelf.__file__).read_text(encoding="utf-8")))
     assert not [item for item in imported if "store" in item.split(".")[-2:] and "document_family" not in item
-                and "store_events" not in item], imported
+                and not item.startswith("agent_runtime.store.")], imported  # the runtime store door: its event log
     assert not hasattr(recipe_shelf, "LensStore")
 
 

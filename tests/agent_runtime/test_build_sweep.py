@@ -159,7 +159,7 @@ def test_a_stall_ended_build_is_not_ended_twice(tmp_path, source):
 def test_the_ending_lands_in_the_real_event_log(tmp_path):
     """``EventLog.append`` refuses an unregistered type: ``build.ended`` is in the contract registry."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     frames = iter([[_row("build:announced:qb-r", "announced")],
                    [_row("build:announced:qb-r", "announced", status="error", outcome="failed")]])
@@ -204,7 +204,7 @@ def test_the_stream_reissues_running_work_on_a_liveness_change_and_on_an_ending(
     a running-work change: the section rides beside the batch, and a batch of only liveness
     changes is the section alone. ``build.ended`` re-issues the section too but keeps its core."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
     from agent_runtime.stream.frames import batch_changes_running_work_presence, batch_is_running_work_only
 
     wid = "build:announced:qb-s"

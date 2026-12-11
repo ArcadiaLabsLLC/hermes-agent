@@ -9,7 +9,7 @@ from typing import Any
 
 from ..core_cache import lane as cache_lane
 from agent_runtime.vocabulary import UnreadableEvent
-from ..events import EventLog
+from agent_runtime.store import EventLog
 from ..lens.revision import lens_revision
 from ..models import Event
 from ..parity import events_watermark

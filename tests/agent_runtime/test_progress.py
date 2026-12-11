@@ -1,4 +1,4 @@
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from agent_runtime.progress import ChatProgressSink, _append_bounded_event, _safe_progress_payload
 from hermes_time import now

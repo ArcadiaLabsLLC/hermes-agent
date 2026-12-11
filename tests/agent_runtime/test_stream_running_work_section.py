@@ -15,7 +15,7 @@ import pytest
 
 import agent_runtime.stream as stream_mod
 from agent_runtime import running_work
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, RUNNING_WORK_SECTION_CAPABILITY
 from agent_runtime.running_work import process_presence

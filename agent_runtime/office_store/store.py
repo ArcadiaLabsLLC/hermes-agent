@@ -43,7 +43,7 @@ from typing import Any
 from agent_runtime import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import OfficeActor, OfficeSurface
 from agent_runtime.office_store import (
     actor_writes as actor_writes_lane,
@@ -57,7 +57,7 @@ from agent_runtime.office_store import (
 from agent_runtime.office_store.files import read_actor_dir
 from agent_runtime.office_store.models import ActorScan
 from agent_runtime.vocabulary import from_jsonable, read_json
-from agent_runtime.vocabulary import emit_store_event
+from agent_runtime.store import emit_store_event
 
 __layer__ = "stores"
 

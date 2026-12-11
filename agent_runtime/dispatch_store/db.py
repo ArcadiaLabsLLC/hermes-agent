@@ -220,8 +220,8 @@ def _emit(event_type: str, **payload: Any) -> None:
     already happened.
     """
 
-    from ..events import EventLog
-    from agent_runtime.vocabulary import emit_store_event
+    from agent_runtime.store import EventLog
+    from agent_runtime.store import emit_store_event
 
     emit_store_event(EventLog(), event_type, payload, domain="dispatch store")
 

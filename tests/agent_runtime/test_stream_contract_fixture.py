@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.models import Event
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot import SNAPSHOT_CONTRACT_VERSION

@@ -38,7 +38,7 @@ fallback, and it is NAMED on the ack rather than left to be inferred:
 * ``journal_truncated`` — the client's position is older than the oldest slice
   still on disk. The span exists in an archive this reader does not open, and
   serving the part that survives would be a contiguous-looking frame with a hole
-  in it. See :func:`~agent_runtime.vocabulary.event_rotation.resume_floor_offset`, which
+  in it. See :func:`~agent_runtime.store.event_rotation.resume_floor_offset`, which
   exists for exactly this question.
 * ``watermark_ahead_of_journal`` — the client claims a position past the tail.
   Nothing can be replayed to it and the claim itself is evidence its baseline is
@@ -74,9 +74,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
-from agent_runtime.vocabulary import event_rotation
+from agent_runtime.store import event_rotation
 from agent_runtime.vocabulary import UnreadableEvent
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .models import Event
 from .parity import events_watermark
 from .patch_coverage import batch_required_fold_tokens, normalize_fold_entities

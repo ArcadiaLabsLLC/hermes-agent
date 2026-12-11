@@ -434,7 +434,7 @@ sorts:
       - agent_runtime/parse_cache.py
       - agent_runtime/snapshot_build_ledger.py
       - agent_runtime/mission_chat_door.py
-      - agent_runtime/events.py
+      - agent_runtime/store/events.py
     kind: needs rewrite
     why: Each keeps several process-wide mutable globals that the census lists with the reason still owed, so 
       profiles in one process share state.
@@ -630,9 +630,9 @@ sorts:
       - agent_runtime/vocabulary/cli_format.py
       - agent_runtime/vocabulary/clock.py
       - agent_runtime/vocabulary/errors.py
-      - agent_runtime/vocabulary/event_cursor.py
+      - agent_runtime/store/event_cursor.py
       - agent_runtime/vocabulary/event_record.py
-      - agent_runtime/vocabulary/event_rotation.py
+      - agent_runtime/store/event_rotation.py
       - agent_runtime/vocabulary/file_locks.py
       - agent_runtime/vocabulary/git_cmd.py
       - agent_runtime/vocabulary/host_tools.py
@@ -645,7 +645,7 @@ sorts:
       - agent_runtime/vocabulary/process_state.py
       - agent_runtime/vocabulary/resolution.py
       - agent_runtime/vocabulary/states.py
-      - agent_runtime/vocabulary/store_events.py
+      - agent_runtime/store/store_events.py
       - agent_runtime/vocabulary/windows_system_path.py
       - agent_runtime/vocabulary/yaml_io.py
     kind: good

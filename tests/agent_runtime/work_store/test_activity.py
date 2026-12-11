@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work.store import Synced
 from agent_runtime.work_store import activity

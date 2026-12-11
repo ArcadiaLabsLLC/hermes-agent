@@ -21,7 +21,7 @@ import json
 from pathlib import Path
 
 from agent_runtime.vocabulary import contract_hash, contract_manifest, event_catalog
-from agent_runtime.events import ALLOWED_EVENT_TYPES
+from agent_runtime.store import ALLOWED_EVENT_TYPES
 
 
 REMOVED_EVENT_TYPES = frozenset(
@@ -309,7 +309,8 @@ def test_appending_a_de_registered_event_type_is_refused():
     import pytest
     from hermes_time import now
 
-    from agent_runtime.events import Event, EventLog
+    from agent_runtime.models import Event
+    from agent_runtime.store import EventLog
 
     with pytest.raises(ValueError):
         EventLog().append(

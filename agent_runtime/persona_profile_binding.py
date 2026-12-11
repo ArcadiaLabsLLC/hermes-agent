@@ -55,7 +55,7 @@ from hermes_time import now
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AgentRuntimeError
-from .events import EventLog
+from agent_runtime.store import EventLog
 from .models import AgentPersona, Event
 
 __layer__ = "lanes"

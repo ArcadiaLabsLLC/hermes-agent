@@ -21,7 +21,7 @@ import agent_runtime.stream as stream_mod
 import agent_runtime.stream.frames as stream_frames_module
 from agent_runtime import running_work
 from agent_runtime.chat_turn_presence import EVENT_TURN_ENDED, EVENT_TURN_STARTED, ChatTurnPresence
-from agent_runtime.events import EventLog
+from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
 from agent_runtime.models import Event
 from agent_runtime.stream import stream_frames

@@ -51,7 +51,7 @@ def test_a_retired_event_type_still_reads_back_off_the_log(event_type, payload, 
     """Deregistration gates APPENDS, not reads: a live log written before a
     contract was retired must still deserialize."""
 
-    from agent_runtime.events import EventLog
+    from agent_runtime.store import EventLog
 
     line = {
         "ts": "2026-07-01T00:00:00+00:00",
@@ -159,7 +159,8 @@ def test_the_persona_roster_is_emitted_whatever_the_retired_flag_says(
 def test_the_operator_summary_still_renders_a_surviving_type():
     from hermes_time import now
 
-    from agent_runtime.events import Event, operator_event_summary
+    from agent_runtime.models import Event
+    from agent_runtime.store import operator_event_summary
 
     closed = Event(
         ts=now(),
