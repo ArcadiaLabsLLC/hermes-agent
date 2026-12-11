@@ -338,7 +338,7 @@ def _peer_media_get(
     larger scope from it.
     """
 
-    from agent_runtime.devices import media_handles
+    from agent_runtime.devices import HANDLE_RE, MediaRefusal, REASON_HANDLE_INVALID, build_media_scope, read_artifact_bytes, resolve_handle
 
     caller = None if context is None else context.caller
     peer_install_id = None if caller is None else caller.peer_install_id
@@ -363,27 +363,27 @@ def _peer_media_get(
             rid,
             ERR_INVALID_PARAMS,
             "invalid params: handle is required",
-            {"reason": media_handles.REASON_HANDLE_INVALID},
+            {"reason": REASON_HANDLE_INVALID},
         )
     # The grammar first, on the RAW argument, before a scope is derived — the
     # ordering ``runtime.media.get`` states its reason for, and the reason it
     # matters MORE here: this caller is on another machine, so "make the server
     # hash its disk" would be a remote-triggered cost.
-    if not isinstance(raw, str) or not media_handles.HANDLE_RE.match(raw.strip()):
+    if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
         return err(
             rid,
             ERR_HANDLER_FAILED,
             "peer.media.get names an artifact by handle "
             "(sha256:<64 hex>); it does not accept a path",
-            {"reason": media_handles.REASON_HANDLE_INVALID},
+            {"reason": REASON_HANDLE_INVALID},
         )
 
     # ``remote_completions=()`` is the acyclicity, spelled as an argument rather
     # than trusted to a later check: the scope this verb resolves against simply
     # does not contain the remote half.
-    scope = media_handles.build_media_scope(remote_completions=())
-    resolved = media_handles.resolve_handle(raw, scope)
-    if isinstance(resolved, media_handles.MediaRefusal):
+    scope = build_media_scope(remote_completions=())
+    resolved = resolve_handle(raw, scope)
+    if isinstance(resolved, MediaRefusal):
         return err(
             rid,
             ERR_HANDLER_FAILED,
@@ -391,8 +391,8 @@ def _peer_media_get(
             resolved.refusal_data(),
         )
 
-    data = media_handles.read_artifact_bytes(resolved)
-    if isinstance(data, media_handles.MediaRefusal):
+    data = read_artifact_bytes(resolved)
+    if isinstance(data, MediaRefusal):
         return err(
             rid,
             ERR_HANDLER_FAILED,

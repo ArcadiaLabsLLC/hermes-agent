@@ -64,7 +64,7 @@ def _param_refused(key: str, sentence: str) -> ParamRefused:
 def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     """Params: ``profile`` (required) — the profile token, e.g. ``base`` or ``alice``."""
 
-    from agent_runtime.devices import media_handles
+    from agent_runtime.devices import MEDIA_TYPES, handle_for_bytes
     from agent_runtime.profile_context import _profile_home_for_token
 
     params = params if isinstance(params, dict) else {}
@@ -83,8 +83,8 @@ def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     return ok(rid, {
         "ok": True,
         "profile": profile,
-        "handle": media_handles.handle_for_bytes(data),
-        "media_type": media_handles.MEDIA_TYPES[extension],
+        "handle": handle_for_bytes(data),
+        "media_type": MEDIA_TYPES[extension],
         "data_base64": base64.b64encode(data).decode("ascii"),
     })
 

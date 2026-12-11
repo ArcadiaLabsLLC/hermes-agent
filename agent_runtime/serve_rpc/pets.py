@@ -62,7 +62,7 @@ def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
     """Params: ``slug`` (required); ``url`` (optional, a petdex-hosted spritesheet URL)."""
 
     from agent.pet import store
-    from agent_runtime.devices import media_handles
+    from agent_runtime.devices import handle_for_bytes
 
     params = params if isinstance(params, dict) else {}
     try:
@@ -79,7 +79,7 @@ def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
     return ok(rid, {
         "ok": True,
         "slug": slug,
-        "handle": media_handles.handle_for_bytes(data),
+        "handle": handle_for_bytes(data),
         "media_type": PET_THUMB_MEDIA_TYPE,
         "data_base64": base64.b64encode(data).decode("ascii"),
     })

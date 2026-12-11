@@ -30,14 +30,15 @@ Media across devices
 - ``media_proxy``: fetching one artifact's bytes from a paired install, verified.
 - ``media_cache``: the proxy cache for cross-install media.
 
-The surface is exported lazily (PEP 562): the serve, its socket and upstream-facing modules import this door while
-device modules import them, so eager submodule imports here would close an import cycle.
+The surface is exported lazily (PEP 562, :func:`agent_runtime.plugin_doors.lazy_door`): the serve, its socket and
+the agent-chat tools import this door while device modules import them, so eager submodule imports here would close
+an import cycle. A name is resolved from its module on every read, so a test that replaces a name on its own module
+is what every caller of the door gets.
 """
 
-import importlib
+from agent_runtime.plugin_doors import lazy_door
 
-# name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
-# last segment exports the module itself.
+# name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "CREDENTIAL_TTL_SECONDS_INTRODUCED": "agent_runtime.devices.serve_gateway_auth",
     "CallWay": "agent_runtime.devices.pair_call.calls",
@@ -47,9 +48,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "GATEWAY_CAPABILITIES": "agent_runtime.devices.gateway_capabilities",
     "GRANT_LEVELS": "agent_runtime.devices.reverse_lane.grants",
     "GatewayListenRefused": "agent_runtime.devices.gateway_listen_setting",
+    "HANDLE_RE": "agent_runtime.devices.media_handles",
     "LOCAL_POLICY_SENTENCE": "agent_runtime.devices.gateway_endpoints",
     "MAX_CANDIDATE_ENDPOINTS": "agent_runtime.devices.gateway_endpoints.addresses",
     "MAX_FETCH_BYTES": "agent_runtime.devices.media_handles",
+    "MEDIA_TYPES": "agent_runtime.devices.media_handles",
+    "MediaArtifact": "agent_runtime.devices.media_handles",
+    "MediaRefusal": "agent_runtime.devices.media_handles",
     "OPERATOR_FILES_DIRNAME": "agent_runtime.devices.media_handles",
     "OPERATOR_FILE_EXTENSIONS": "agent_runtime.devices.media_handles",
     "PEER_CANCEL_OUTCOMES": "agent_runtime.devices.peer_chat_cancel",
@@ -57,8 +62,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PEER_DIRECTORY_SUBSCRIPTIONS": "agent_runtime.devices.serve_gateway_peers_rpc",
     "PEER_THREAD_CONTRACT": "agent_runtime.devices.peer_directory",
     "REASON_ACCESS_OFF": "agent_runtime.devices.gateway_access",
+    "REASON_ARTIFACT_TOO_LARGE": "agent_runtime.devices.media_handles",
+    "REASON_HANDLE_INVALID": "agent_runtime.devices.media_handles",
     "REASON_MACHINE_NOT_PAIRED": "agent_runtime.devices.gateway_targets",
+    "REASON_UNKNOWN_HANDLE": "agent_runtime.devices.media_handles",
     "REASON_UNKNOWN_INSTALL": "agent_runtime.devices.gateway_targets",
+    "RemoteMediaArtifact": "agent_runtime.devices.media_handles",
     "ReverseLanes": "agent_runtime.devices.reverse_lane.lanes",
     "SOURCE_CONFIG": "agent_runtime.devices.gateway_endpoints",
     "SOURCE_LIVE": "agent_runtime.devices.gateway_endpoints",
@@ -73,6 +82,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "answer_address_refusal": "agent_runtime.devices.hello_address",
     "apply_peer_announce": "agent_runtime.devices.gateway_peers",
     "authenticate_hello": "agent_runtime.devices.serve_gateway_credentials",
+    "build_media_scope": "agent_runtime.devices.media_handles",
     "cache_peer_roster": "agent_runtime.devices.gateway_peers",
     "call_lane_authenticator": "agent_runtime.devices.pair_call.calls",
     "cancel_peer_turn": "agent_runtime.devices.peer_chat_cancel",
@@ -88,10 +98,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "drop_session_remote_callers": "agent_runtime.devices.gateway_access",
     "ensure_certificate": "agent_runtime.devices.gateway_tls",
     "ensure_install_identity": "agent_runtime.devices.gateway_identity",
+    "fetch_remote_artifact": "agent_runtime.devices.media_proxy",
     "forget_accept": "agent_runtime.devices.reverse_lane.accepts",
     "gateway_access_allowed": "agent_runtime.devices.gateway_access",
     "gateway_listen_config": "agent_runtime.devices.gateway_endpoints.candidates",
-    "gateway_targets": "agent_runtime.devices.gateway_targets",
     "grant_and_offer": "agent_runtime.devices.reverse_lane.offer",
     "grant_dial_proof": "agent_runtime.devices.serve_gateway_auth.proof",
     "handle_for_bytes": "agent_runtime.devices.media_handles",
@@ -107,8 +117,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "listener_endpoint": "agent_runtime.devices.gateway_endpoints",
     "lookup_device": "agent_runtime.devices.serve_gateway_auth",
     "lookup_peer": "agent_runtime.devices.gateway_peers",
-    "media_handles": "agent_runtime.devices.media_handles",
-    "media_proxy": "agent_runtime.devices.media_proxy",
     "mint_pairing_code": "agent_runtime.devices.serve_gateway_auth",
     "mint_peer_code": "agent_runtime.devices.gateway_peers",
     "mint_reply_media": "agent_runtime.devices.media_handles",
@@ -124,6 +132,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "peer_store_revision": "agent_runtime.devices.gateway_peers",
     "peer_store_root": "agent_runtime.devices.gateway_targets",
     "prune_revoked_devices": "agent_runtime.devices.serve_gateway_auth",
+    "read_artifact_bytes": "agent_runtime.devices.media_handles",
     "read_chat_lane_tail": "agent_runtime.devices.peer_directory",
     "read_devices": "agent_runtime.devices.serve_gateway_auth.store",
     "read_install_identity": "agent_runtime.devices.gateway_identity",
@@ -132,6 +141,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_peer": "agent_runtime.devices.gateway_peers",
     "reoffer": "agent_runtime.devices.reverse_lane.offer",
     "resolve_far_target_scope": "agent_runtime.devices.peer_directory",
+    "resolve_handle": "agent_runtime.devices.media_handles",
     "resolve_install_ref": "agent_runtime.devices.gateway_targets",
     "reverse_lane_proof": "agent_runtime.devices.serve_gateway_auth.proof",
     "revoke_device": "agent_runtime.devices.serve_gateway_auth",
@@ -150,17 +160,4 @@ _LAZY_EXPORTS: dict[str, str] = {
 
 __all__ = sorted(_LAZY_EXPORTS)
 
-
-def __getattr__(name: str):
-    """Resolve a public name from its module on every read (PEP 562).
-
-    Not cached here, so a test that replaces a name on its own module is what every caller of the door gets."""
-    module_name = _LAZY_EXPORTS.get(name)
-    if module_name is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    module = importlib.import_module(module_name)
-    return module if module_name == f"{__name__}.{name}" else getattr(module, name)
-
-
-def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(__all__))
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
