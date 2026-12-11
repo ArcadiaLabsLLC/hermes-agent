@@ -27,6 +27,7 @@ import pytest
 from hermes_time import now
 
 from agent_runtime import call_authorization as ca
+from agent_runtime import vocabulary
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.models import PersonaInstance
@@ -73,7 +74,7 @@ def _folder(tmp_path, name: str, files: dict[str, bytes | str]) -> str:
     return str(root)
 
 
-def _call(method: str, params: dict, caller=ca.LOCAL_CONSOLE) -> dict:
+def _call(method: str, params: dict, caller=vocabulary.LOCAL_CONSOLE) -> dict:
     frame = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "t", "method": method, "params": {"persona_instance_id": INSTANCE, **params}},
         context=RpcContext(caller=caller))
@@ -221,41 +222,41 @@ def test_a_search_past_its_deadline_is_refused_never_answered_in_part(two_roots,
 def test_an_unknown_agent_is_refused(two_roots):
     frame = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "t", "method": "runtime.agent.files.tree",
-         "params": {"persona_instance_id": "personainst_nobody"}}, context=RpcContext(caller=ca.LOCAL_CONSOLE))
+         "params": {"persona_instance_id": "personainst_nobody"}}, context=RpcContext(caller=vocabulary.LOCAL_CONSOLE))
     assert _reason(frame) == "instance_not_found"
 
 
 # ── who may call them ─────────────────────────────────────────────────────────
 
 
-def _computer(grant: str | None) -> ca.RpcCaller:
-    return ca.RpcCaller(kind=ca.CALLER_COMPUTER, connection_key="lane-1", transport="gateway",
+def _computer(grant: str | None) -> vocabulary.RpcCaller:
+    return vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, connection_key="lane-1", transport="gateway",
                         computer_id="computer-1", computer_grant=grant)
 
 
 @pytest.mark.parametrize("verb", VERBS)
 def test_a_computer_on_the_phones_account_reaches_the_verbs(two_roots, verb):
-    assert "result" in _call(verb, _params(verb), caller=_computer(ca.COMPUTER_GRANT_ACCOUNT))
+    assert "result" in _call(verb, _params(verb), caller=_computer(vocabulary.COMPUTER_GRANT_ACCOUNT))
 
 
 @pytest.mark.parametrize("verb", VERBS)
 def test_a_computer_with_no_grant_or_a_retired_level_and_a_peer_are_refused(two_roots, verb):
     for caller in (_computer(None), _computer("console"), _computer("look"), _computer("chat"),
-                   ca.RpcCaller(kind=ca.CALLER_PEER, connection_key="p", transport="gateway",
+                   vocabulary.RpcCaller(kind=vocabulary.CALLER_PEER, connection_key="p", transport="gateway",
                                 peer_install_id="install-2")):
         assert _reason(_call(verb, _params(verb), caller=caller)) == ca.REASON_SCOPE_DENIED, caller.kind
 
 
-def _device(tier: str) -> ca.RpcCaller:
-    return ca.RpcCaller(kind=ca.CALLER_DEVICE, connection_key="d", transport="gateway",
-                        device_id="phone-1", device_tier=tier, device_kind=ca.DEVICE_KIND_DEVICE)
+def _device(tier: str) -> vocabulary.RpcCaller:
+    return vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, connection_key="d", transport="gateway",
+                        device_id="phone-1", device_tier=tier, device_kind=vocabulary.DEVICE_KIND_DEVICE)
 
 
 @pytest.mark.parametrize("verb", VERBS)
 def test_a_console_device_driving_the_computer_still_reads_the_files(two_roots, verb):
     """MUTATION (``call_authorization.LOCAL_CONSOLE_METHODS``: add the verbs, owner-only): the default phone is refused."""
 
-    assert "result" in _call(verb, _params(verb), caller=_device(ca.TIER_CONSOLE))
+    assert "result" in _call(verb, _params(verb), caller=_device(vocabulary.TIER_CONSOLE))
 
 
 # ---- The one regular-file opener (row RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY) ----

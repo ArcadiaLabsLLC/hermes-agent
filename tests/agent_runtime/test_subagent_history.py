@@ -15,7 +15,7 @@ from tests.waiting import wait_until
 from agent_runtime.subagents.model import Refusal, SubagentError
 from agent_runtime.subagents.history import inspect_history
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
-from agent_runtime.call_authorization import UNKNOWN_CALLER
+from agent_runtime.vocabulary import UNKNOWN_CALLER
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent
 from tests.agent_runtime.test_instance_conversation_owner import chat_head, OTHER
 

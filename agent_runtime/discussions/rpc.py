@@ -17,7 +17,8 @@ from .run_store import DiscussionError, digest
 from .service import DiscussionService, get_service
 from agent_runtime.conversations.model import ConversationError
 from .app_functions import requesting_launcher
-from agent_runtime.call_authorization import authorize_call, TIER_CONSOLE
+from agent_runtime.call_authorization import authorize_call
+from agent_runtime.vocabulary import TIER_CONSOLE
 
 __layer__ = "lanes"
 

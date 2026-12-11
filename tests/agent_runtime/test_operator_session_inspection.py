@@ -6,7 +6,7 @@ import json
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.call_authorization import LOCAL_CONSOLE, UNKNOWN_CALLER
+from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
 from agent_runtime.persona_assignments import PersonaInstanceStore

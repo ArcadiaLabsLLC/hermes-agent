@@ -792,7 +792,7 @@ def _peer_execute(caller, **params) -> tuple[dict, list[list[str]]]:
 
 
 def _peer(install_id: str):
-    from agent_runtime.call_authorization import CALLER_PEER, RpcCaller
+    from agent_runtime.vocabulary import CALLER_PEER, RpcCaller
 
     return RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id=install_id, connection_key=install_id)
 
@@ -859,7 +859,7 @@ def test_a_token_with_no_authenticated_edge_runs_nothing(
     """The right to answer comes only from the edge: a console caller is refused as no peer, and a
     ``peer_install_id`` written into the params is not an edge."""
 
-    from agent_runtime.call_authorization import STDIO_OWNER
+    from agent_runtime.vocabulary import STDIO_OWNER
 
     _install_dispatch_handler_doubles(monkeypatch, clarify_request={"question": "launcher or backend?"})
     token = _asked(capsys, "cm-peer-ask-3", "peer:install-a")["clarify_request"]["clarify_token"]

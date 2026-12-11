@@ -29,20 +29,22 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.call_authorization import (
+    LOCAL_CONSOLE_METHODS,
+    PEER_METHOD_ALLOWLIST,
+    REASON_SCOPE_DENIED,
+    authorize_call,
+    caller_for_connection,
+)
+from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,
     CALLER_PEER,
     LOCAL_CONSOLE,
-    LOCAL_CONSOLE_METHODS,
-    PEER_METHOD_ALLOWLIST,
-    REASON_SCOPE_DENIED,
     STDIO_OWNER,
     TIER_CONSOLE,
     TIER_READ,
     TRANSPORT_GATEWAY,
     RpcCaller,
-    authorize_call,
-    caller_for_connection,
 )
 from agent_runtime.scope_activation import (
     REALM_USE_METHOD,

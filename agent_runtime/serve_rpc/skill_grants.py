@@ -4,7 +4,7 @@ GRANTS-ITS-SKILLS-TO-ITS-AGENTS): thin methods over the ``skills`` feature's doo
 Each checks its exact params, calls the door and shapes the answer; a refusal answers ``error.data.reason``
 (``invalid_request``, ``workspace_not_found``, ``realm_not_found``, ``agent_not_found``, ``agent_not_in_realm``,
 ``skill_not_in_realm``, ``skill_not_fetched``, ``skill_fetch_refused``)."""
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
 

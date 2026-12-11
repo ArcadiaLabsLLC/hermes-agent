@@ -22,6 +22,15 @@
 # rewrite` there, so the feature's move lane folds it.
 
 groups:
+  - id: plugin-discovery-before-a-registry-read
+    side: fork
+    sort: overlap
+    job: Run plugin discovery for the active home before reading the tool registry.
+    keeps: agent_runtime/chat_tools/tool_defs_observability.py (ensure_plugin_tools_discovered)
+    goes:
+      - "agent_runtime/chat_tools/registry_population.py: ensure_plugin_tools_registered, a bare discover_plugins() that skips the plugin_uses admission and the generation answer"
+    rec: One discovery call in chat-tools; the name readers (tool_names, get_toolset_for_tool, chat_admission) call ensure_plugin_tools_discovered, after checking that admitting every toolset there keeps a plugin_uses process from loading plugins its agents do not use.
+    waits: nothing (noted by w1127m-hmdoors-chat-tools-5; not folded in its close-out because the admission step changes what a plugin_uses process loads)
   - id: realm-baselines
     side: fork
     sort: twice

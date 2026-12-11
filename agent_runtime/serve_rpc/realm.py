@@ -33,7 +33,7 @@ import threading
 from functools import partial
 from typing import Any, Callable
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.param_readers import read_flag, read_strings, read_text
 
 from agent_runtime.serve_rpc.protocol import (

@@ -16,7 +16,7 @@ Nothing here writes. Every refusal is ``data.reason``, a rule-spec refusal code
 ``not_a_file``, ``bad_argument``).
 """
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
 

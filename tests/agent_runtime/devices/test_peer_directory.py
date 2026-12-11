@@ -321,7 +321,7 @@ def test_a_teammate_with_no_thread_answers_honestly_and_mints_nothing(monkeypatc
 
 def _call(method: str, params: dict, *, caller_peer="inst_far"):
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import RpcCaller
+    from agent_runtime.vocabulary import RpcCaller
 
     caller = (
         None

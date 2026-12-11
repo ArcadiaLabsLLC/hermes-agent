@@ -23,7 +23,7 @@ from agent_runtime import board_models, serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.board_store import BoardStore
 from agent_runtime.board_store.rows import _card_row
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_rpc.board import BOARD_METHOD_PARAMS
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.store import WorkspaceStore

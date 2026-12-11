@@ -16,7 +16,7 @@ Killing mutations (each named at its line):
 
 * ``call_authorization._computer_arm``: answer the account level refused, and the account test sees
   Skills and the level read refused;
-* ``call_authorization.COMPUTER_GRANTS``: add ``look`` back, and the retired-level test sees a lane
+* ``vocabulary.COMPUTER_GRANTS``: add ``look`` back, and the retired-level test sees a lane
   stamped from a stored look grant admitted;
 * ``reverse_lane.lanes.lane_authenticator``: verify against the lane id the hello claims instead of
   the binding, and the wrong-lane test is admitted;
@@ -37,6 +37,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import call_authorization as ca
+from agent_runtime import vocabulary
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
 from agent_runtime.devices.reverse_lane import grants
@@ -448,7 +449,7 @@ def test_a_stored_look_or_chat_grant_reads_as_none_and_its_computers_hello_is_re
     build stored at Look or Run chats is no grant, with no store migration: the phone lists none, its
     computer's lane hello is refused ``bad_proof`` with the credential it was given, and a dial finds none.
 
-    MUTATION (``call_authorization.COMPUTER_GRANTS``): add ``look`` back, and the look case's hello is
+    MUTATION (``vocabulary.COMPUTER_GRANTS``): add ``look`` back, and the look case's hello is
     admitted and the phone lists the grant.
     """
 
@@ -542,10 +543,10 @@ class _Conn:
 
 def test_a_lane_connection_is_a_computer_caller_and_two_stamps_are_nobody():
     caller = ca.caller_for_connection(_Conn(computer_id="cmp-1", computer_grant="account"))
-    assert caller.kind == ca.CALLER_COMPUTER and caller.computer_grant == "account"
+    assert caller.kind == vocabulary.CALLER_COMPUTER and caller.computer_grant == "account"
     both = _Conn(computer_id="cmp-1", computer_grant="account", device_id="dev-1", device_tier="console")
-    assert ca.caller_for_connection(both).kind == ca.CALLER_UNKNOWN
+    assert ca.caller_for_connection(both).kind == vocabulary.CALLER_UNKNOWN
     # A grant word this build does not hold, the retired levels included, is nobody.
     for word in ("console", "look", "chat"):
-        assert ca.caller_for_connection(_Conn(computer_id="cmp-1", computer_grant=word)).kind == ca.CALLER_UNKNOWN, word
-    assert ca.caller_for_connection(_Conn()).kind == ca.CALLER_UNKNOWN  # gateway with no stamp
+        assert ca.caller_for_connection(_Conn(computer_id="cmp-1", computer_grant=word)).kind == vocabulary.CALLER_UNKNOWN, word
+    assert ca.caller_for_connection(_Conn()).kind == vocabulary.CALLER_UNKNOWN  # gateway with no stamp

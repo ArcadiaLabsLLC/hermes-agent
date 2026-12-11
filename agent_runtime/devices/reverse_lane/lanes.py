@@ -472,7 +472,7 @@ def _call_handoff(lanes: ReverseLanes | None, admitter: Any, connection: Any, re
 def _is_plain_device(connection: Any) -> bool:
     """A paired device on the gateway lane: not a channel, not a peer, not a lane caller."""
 
-    from agent_runtime.call_authorization import DEVICE_KIND_CHANNEL, TRANSPORT_GATEWAY
+    from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL, TRANSPORT_GATEWAY
 
     return (connection.transport == TRANSPORT_GATEWAY and bool(connection.device_id)
             and connection.device_tier is not None and connection.device_kind != DEVICE_KIND_CHANNEL

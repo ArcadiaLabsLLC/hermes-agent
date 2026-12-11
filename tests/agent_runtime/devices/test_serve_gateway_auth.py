@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.devices.serve_gateway_auth import (
     AUTH_BAD_PROOF,
     AUTH_MALFORMED,

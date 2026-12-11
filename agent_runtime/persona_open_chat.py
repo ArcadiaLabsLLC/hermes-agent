@@ -182,14 +182,14 @@ def _first_text(params: dict, *names: str) -> str | None:
 def _caller_device_id(caller: Any | None) -> str | None:
     """The device id, and ONLY for a caller the transport proved is a device.
 
-    Read off the :class:`call_authorization.RpcCaller` the dispatcher built,
+    Read off the :class:`agent_runtime.vocabulary.RpcCaller` the dispatcher built,
     never off ``params`` — a request that could name its own requester would be
     a request that authorizes its own provenance. Non-device callers have no id
     here by construction, and get the CLI's own ``"cli"`` default so the two
     doors keep answering with the same word.
     """
 
-    from .call_authorization import CALLER_DEVICE
+    from agent_runtime.vocabulary import CALLER_DEVICE
 
     if caller is None or getattr(caller, "kind", None) != CALLER_DEVICE:
         return None

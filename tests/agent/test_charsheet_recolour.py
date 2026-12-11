@@ -117,7 +117,7 @@ def test_recolour_refuses_a_sheet_another_draft_installed(composed):
 
 
 def test_the_rpc_twin_is_console_tier_and_answers_the_verb(composed):
-    from agent_runtime.call_authorization import STDIO_OWNER
+    from agent_runtime.vocabulary import STDIO_OWNER
     from agent_runtime.serve_rpc import handle_request, method_tier
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
 

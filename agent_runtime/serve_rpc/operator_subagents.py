@@ -2,7 +2,7 @@
 import logging
 from functools import partial
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.subagents.model import OPERATIONS, WRITES, Refusal, SubagentError
 from agent_runtime.subagents.operator import inspect_operator

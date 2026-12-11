@@ -9,7 +9,7 @@ from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.persona_open_chat import CREATE_CONVERSATION_METHOD
-from agent_runtime.call_authorization import UNKNOWN_CALLER
+from agent_runtime.vocabulary import UNKNOWN_CALLER
 from tests.agent_runtime.test_instance_conversation_owner import OWNER, chat_head
 from tests.agent_runtime.test_serve_rpc_open_chat import (
     PERSONA, WORKSPACE, _call, _device, qa_persona, placed_agent,

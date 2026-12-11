@@ -9,10 +9,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime.call_authorization import (
-    DEVICE_KIND_DEVICE,
-    TIER_CONSOLE,
-)
+from agent_runtime.vocabulary import DEVICE_KIND_DEVICE, TIER_CONSOLE
 from agent_runtime.clock import stamp_passed as _stamp_passed
 
 __layer__ = "stores"

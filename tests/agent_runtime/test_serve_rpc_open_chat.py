@@ -34,16 +34,18 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.call_authorization import (
+    LOCAL_CONSOLE_METHODS,
+    PEER_METHOD_ALLOWLIST,
+    authorize_call,
+    caller_for_connection,
+)
+from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_UNKNOWN,
     LOCAL_CONSOLE,
-    LOCAL_CONSOLE_METHODS,
-    PEER_METHOD_ALLOWLIST,
     TIER_CONSOLE,
     UNKNOWN_CALLER,
     RpcCaller,
-    authorize_call,
-    caller_for_connection,
 )
 from agent_runtime.mission_chat_outcome import ChatErrorKind
 from agent_runtime.persona_assignments import PersonaInstanceStore
@@ -71,7 +73,7 @@ class _Connection:
     must never import the socket module."""
 
     def __init__(self, **fields):
-        from agent_runtime.call_authorization import TRANSPORT_GATEWAY
+        from agent_runtime.vocabulary import TRANSPORT_GATEWAY
 
         self.key = fields.pop("key", "conn-1")
         self.transport = fields.pop("transport", TRANSPORT_GATEWAY)

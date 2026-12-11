@@ -123,7 +123,7 @@ def test_a_caller_without_the_console_tier_is_refused_before_the_service_runs():
     mints a device credential, this is the frame it gets.
     """
 
-    from agent_runtime.call_authorization import RpcCaller
+    from agent_runtime.vocabulary import RpcCaller
 
     frame = serve_rpc.handle_request(
         {

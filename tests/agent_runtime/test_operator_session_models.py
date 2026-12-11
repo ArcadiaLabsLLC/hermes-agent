@@ -182,7 +182,7 @@ def test_invalid_inheritance_reset_moves_nothing(placed_agent, catalog, change):
 
 
 def test_reset_preserves_owner_install_and_console_authorization(placed_agent, catalog):
-    from agent_runtime.call_authorization import UNKNOWN_CALLER
+    from agent_runtime.vocabulary import UNKNOWN_CALLER
     from agent_runtime.call_authorization import REASON_SCOPE_DENIED
 
     params = target(placed_agent["persona_instance_id"])

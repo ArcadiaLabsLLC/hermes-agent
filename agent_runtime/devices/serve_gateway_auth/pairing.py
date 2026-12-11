@@ -10,11 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.call_authorization import (
-    DEVICE_KIND_CHANNEL,
-    DEVICE_KIND_DEVICE,
-    DEVICE_KINDS,
-)
+from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL, DEVICE_KIND_DEVICE, DEVICE_KINDS
 from agent_runtime.clock import iso_stamp as _iso
 from ..gateway_pairing_codes import (
     KIND_DEVICE,

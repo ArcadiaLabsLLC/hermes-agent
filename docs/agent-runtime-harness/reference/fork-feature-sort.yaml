@@ -1203,8 +1203,14 @@ sorts:
   - paths:
       - agent_runtime/call_authorization.py
     kind: needs rewrite
-    why: "A 1,126-line file holding the caller vocabulary, route proving and the authorization arms together, under a layer named models."
+    why: "The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE)."
     by: design sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/vocabulary/__init__.py
+      - agent_runtime/vocabulary/callers.py
+    kind: good
+    why: "Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork."
+    by: w1127m-hmdoors-chat-tools-5
   - paths:
       - agent_runtime/chat_tools/tool_visibility.py
       - agent_runtime/chat_tools/tool_names.py

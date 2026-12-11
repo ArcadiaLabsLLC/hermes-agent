@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_READ
+from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve_rpc.protocol import RpcContext, defer_read, ok
 from agent_runtime.serve_rpc.registry import method
 

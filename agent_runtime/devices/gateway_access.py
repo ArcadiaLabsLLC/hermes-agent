@@ -55,7 +55,7 @@ def is_remote_user(caller: Any) -> bool:
     Console kinds are this machine's owner; a ``computer`` caller is on a PHONE, whose access is its
     grants (``reverse_lane.grants``); an unplaced caller is refused every verb already."""
 
-    from agent_runtime.call_authorization import CALLER_DEVICE, CALLER_PEER
+    from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_PEER
 
     return getattr(caller, "kind", None) in (CALLER_DEVICE, CALLER_PEER)
 

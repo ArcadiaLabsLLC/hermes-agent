@@ -14,7 +14,7 @@ The setup recipe lives in the repository (plan ``slot-setup-recipe-2026-11-15.md
 ``recipe_in_repository`` (a recipe changes by a commit).
 """
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
 

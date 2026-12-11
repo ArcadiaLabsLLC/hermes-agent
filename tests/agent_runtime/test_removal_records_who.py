@@ -15,7 +15,7 @@ from pathlib import Path
 
 from agent_runtime import serve_rpc
 from agent_runtime.agent_retire import perform_agent_retire
-from agent_runtime.call_authorization import LOCAL_CONSOLE, RpcCaller
+from agent_runtime.vocabulary import LOCAL_CONSOLE, RpcCaller
 from agent_runtime.serve_rpc.protocol import RpcContext
 from tests.agent_runtime.test_agent_copy_delete import _copy, _delete
 from tests.agent_runtime.test_agent_retire_service import (

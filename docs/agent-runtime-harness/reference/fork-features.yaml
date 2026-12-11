@@ -84,6 +84,8 @@ features:
           - agent_runtime/progress.py
           - agent_runtime/resolution.py
           - agent_runtime/continuity.py
+          - agent_runtime/vocabulary/__init__.py
+          - agent_runtime/vocabulary/callers.py
       - id: vocabulary.events
         name: The event log
         does: Appends, rotates and reads back the runtime's own event log after a saved cursor.
