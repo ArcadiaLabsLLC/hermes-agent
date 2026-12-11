@@ -14,7 +14,7 @@ class TestSensitivePathCheck:
         Windows — ``os.path.normpath`` had rewritten the operand to
         ``\\etc\\hosts`` — so the guard answered ALLOW for exactly the paths it
         exists to refuse. The spelling reconciliation now lives in
-        ``tools.path_identity``; re-pin the whole table at the seam so moving it
+        ``agent_runtime.chat_tools.path_identity``; re-pin the whole table at the seam so moving it
         cannot quietly drop a root.
 
         The permitted rows below are the non-vacuity half: without them a guard

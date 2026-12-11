@@ -842,7 +842,7 @@ class BootPhases:
         long_calls_lost: list[str] = []
         try:
             from agent_runtime.running_work.ownership import background_work_homes
-            from tools.long_tool_calls import sweep_orphaned_rows
+            from agent_runtime.chat_tools import sweep_orphaned_rows
 
             long_calls_lost = sweep_orphaned_rows(background_work_homes())
         except Exception:

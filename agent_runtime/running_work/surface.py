@@ -540,7 +540,7 @@ def _cancel_tool_call_arm(work_id: str, kind: str, stable: str, row: dict[str, A
 def _cancel_background_tool_call(work_id: str, handle: str) -> dict[str, Any]:
     """A promoted long tool call: its worker's interrupt bit, in the process running it."""
 
-    lane = _module("tools.long_tool_calls")
+    lane = _module("agent_runtime.chat_tools.long_tool_calls")
     if lane is None:
         return {"status": "error", "code": "not_owned_here", "work_id": work_id, "kind": KIND_TOOL_CALL,
                 "detail": "this process does not run that call"}

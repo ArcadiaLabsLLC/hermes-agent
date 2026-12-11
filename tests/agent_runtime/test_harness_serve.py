@@ -706,7 +706,7 @@ def test_boot_reports_the_long_calls_it_found_lost(monkeypatch):
     """A long tool call whose writer died is re-owned as ``lost`` BEFORE the drain starts
     (RT-LONG-CALL-WAKE-LOST-ON-RESTART); the frame counts it, absent when none."""
 
-    from tools import long_tool_calls
+    from agent_runtime.chat_tools import long_tool_calls
 
     seen = {}
 

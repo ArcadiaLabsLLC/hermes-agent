@@ -14,6 +14,12 @@ The agent's terminal
 - ``flutter_build_guard``: refuses a Flutter build an agent's terminal must not start.
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 
+The file and MCP tools' helpers
+- ``path_identity``: whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file.
+- ``file_version_clocks``: compares a file's version clocks each against itself.
+- ``long_tool_calls``: moves a serve turn's tool call to the background past its threshold, and its rows.
+- ``fork_completion_events``: the fork's background-completion events, formatted and settled in one table.
+
 The surface is exported lazily (PEP 562): upstream's ``terminal_backends`` and ``tools`` modules import this door
 while ``agent_runtime`` modules import them, so eager submodule imports here would close an import cycle.
 """
@@ -24,20 +30,32 @@ import importlib
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "ENVELOPE_DECISION_LOG": "agent_runtime.chat_tools.terminal_envelope.records",
+    "FORK_COMPLETION_EVENTS": "agent_runtime.chat_tools.fork_completion_events",
     "LANE_MISSION_CHAT": "agent_runtime.chat_tools.terminal_envelope.classes",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
     "TerminalEnvelopeScope": "agent_runtime.chat_tools.terminal_envelope",
     "classify_terminal_block": "agent_runtime.chat_tools.terminal_block_class",
     "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
+    "denotes_same_file": "agent_runtime.chat_tools.path_identity",
     "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
     "explain_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope.decision",
     "flutter_build_refusal": "agent_runtime.chat_tools.flutter_build_guard",
     "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
+    "format_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "front_move_line": "agent_runtime.chat_tools.terminal_pinned_hermes",
+    "is_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
+    "long_tool_calls": "agent_runtime.chat_tools.long_tool_calls",
     "memoize_find_bash": "agent_runtime.chat_tools.bash_resolution_memo",
+    "path_clock_before": "agent_runtime.chat_tools.file_version_clocks",
+    "path_identity": "agent_runtime.chat_tools.path_identity",
     "pinned_launcher_dir": "agent_runtime.chat_tools.terminal_pinned_hermes",
+    "posix_match_forms": "agent_runtime.chat_tools.path_identity",
     "render_terminal_envelope_explanation": "agent_runtime.chat_tools.terminal_envelope_explain",
+    "request_promotion": "agent_runtime.chat_tools.long_tool_calls",
     "scope_for_persona": "agent_runtime.chat_tools.terminal_envelope",
+    "settle_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
+    "shell_path_operand": "agent_runtime.chat_tools.path_identity",
+    "sweep_orphaned_rows": "agent_runtime.chat_tools.long_tool_calls",
     "terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope.records",
     "windows_timeout_result": "agent_runtime.chat_tools.terminal_timeout",
 }

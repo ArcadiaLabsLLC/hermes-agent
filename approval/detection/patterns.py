@@ -1926,7 +1926,7 @@ def detect_content_rule_keys(command: str) -> list[str]:
         return []
 
 
-from tools import path_identity
+from agent_runtime.chat_tools import path_identity
 _windows_spelling_of_msys_path = path_identity.windows_spelling_of_msys_path
 
 def _is_exempt_verification_artifact_path(operand: str) -> bool:

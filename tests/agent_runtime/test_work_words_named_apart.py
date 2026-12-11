@@ -56,7 +56,7 @@ def test_a_task_method_refuses_in_task_words(monkeypatch):
 def test_a_promoted_calls_handle_says_it_is_neither_a_process_id_nor_a_task_id():
     """Killing mutation: drop the handle sentence from ``running_in_background`` -> red."""
 
-    from tools import long_tool_calls
+    from agent_runtime.chat_tools import long_tool_calls
 
     message = json.loads(long_tool_calls.running_in_background(SimpleNamespace(handle="bg:abc", tool_name="terminal")))["message"]
     assert "not a process id and not a task id" in message

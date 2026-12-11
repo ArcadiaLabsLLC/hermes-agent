@@ -25,7 +25,7 @@ from typing import Callable, Dict, Any, List, Optional
 import copy
 
 from hermes_constants import display_hermes_home, get_hermes_dir
-from tools.path_identity import denotes_same_file
+from agent_runtime.chat_tools import denotes_same_file
 
 logger = logging.getLogger(__name__)
 

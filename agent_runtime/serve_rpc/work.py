@@ -76,7 +76,7 @@ def _runtime_work_restart(rid, params, context=None):
 
 @method("runtime.work.background.promote", tier=TIER_CONSOLE)
 def _runtime_work_background_promote(rid, params, context=None):
-    """Send a running foreground tool call to the background now (``tools/long_tool_calls.py``).
+    """Send a running foreground tool call to the background now (``agent_runtime/chat_tools/long_tool_calls.py``).
 
     Params: ``work_id`` — the chat turn's (``chat_turn:<turn_id>``, then ``tool_call_id`` names its
     ``current_tool``) or a foreground ``tool_call`` child's (``tool_call:<turn_id>:<call_id>``).
@@ -97,7 +97,7 @@ def _runtime_work_background_promote(rid, params, context=None):
     if not turn_id or not call_id:
         return err(rid, ERR_INVALID_PARAMS, "work_id (a chat turn with tool_call_id, or a foreground tool call) is required.",
                    {"reason": "invalid_request"})
-    from tools.long_tool_calls import request_promotion
+    from agent_runtime.chat_tools import request_promotion
 
     answer = request_promotion(turn_id, call_id)
     if answer.get("status") == "ok":

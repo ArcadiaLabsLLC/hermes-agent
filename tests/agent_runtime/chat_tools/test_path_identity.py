@@ -23,8 +23,8 @@ from unittest.mock import patch as mock_patch
 
 import pytest
 
-from tools import path_identity
-from tools.path_identity import (
+from agent_runtime.chat_tools import path_identity
+from agent_runtime.chat_tools.path_identity import (
     denotes_same_file,
     posix_match_forms,
     windows_spelling_of_msys_path,

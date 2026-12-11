@@ -32,7 +32,7 @@ KIND_DISPATCH = "dispatch"
 #: carrying ``parent_work_id`` (``chat_turn:<turn_id>``), produced by the
 #: chat-turn lane from the executing process's live-turn registry, existing only
 #: where that process answers. Or PROMOTED to the background past its threshold
-#: (``tools/long_tool_calls.py``, RT-LONG-TOOL-CALLS-BACKGROUND): ``background:
+#: (``agent_runtime/chat_tools/long_tool_calls.py``, RT-LONG-TOOL-CALLS-BACKGROUND): ``background:
 #: true``, ``handle``, no parent, read durably from :data:`_TOOL_CALLS_FILENAME`
 #: by the ``tool_call`` source.
 KIND_TOOL_CALL = "tool_call"
@@ -150,7 +150,7 @@ _MAX_ROWS_PER_SOURCE = 200
 
 _CHECKPOINT_FILENAME = "processes.json"
 _MCP_JOBS_FILENAME = "mcp_jobs.json"
-#: Promoted long tool calls, written by ``tools/long_tool_calls.py`` (its ``CHECKPOINT_FILENAME``).
+#: Promoted long tool calls, written by ``agent_runtime/chat_tools/long_tool_calls.py`` (its ``CHECKPOINT_FILENAME``).
 _TOOL_CALLS_FILENAME = "tool_calls.json"
 _STATE_DB_FILENAME = "state.db"
 #: Where a finished background process leaves its receipt, under the home that holds the

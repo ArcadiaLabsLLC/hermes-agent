@@ -273,7 +273,7 @@ tests/tools/test_mcp_multiplex_connection_keys.py
 tests/tools/test_mcp_oauth_callback_latch.py
 tests/tools/test_mcp_oauth_integration.py
 tests/tools/test_mcp_oauth_missing_iss.py
-tests/tools/test_path_identity.py
+tests/agent_runtime/chat_tools/test_path_identity.py
 tests/tools/test_refresh_agent_mcp_tools.py
 tests/tools/test_search_giant_line_containment.py
 tests/tools/test_skill_improvements.py

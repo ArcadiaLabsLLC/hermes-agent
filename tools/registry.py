@@ -21,7 +21,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Set
 from hermes_constants import hermes_home_key, normalize_scope
 from tools.context import hosted_tool_refusal, run_async
 from tools import mcp_progress_relay as _mcp_progress_relay  # fork: stdlib-only, cycle-safe
-from tools import long_tool_calls as _long_tool_calls  # fork: RT-LONG-TOOL-CALLS-BACKGROUND, stdlib-only
+from agent_runtime.chat_tools import long_tool_calls as _long_tool_calls  # fork: RT-LONG-TOOL-CALLS-BACKGROUND, stdlib-only
 from tools.registry_probe_accounting import _note_check_fn_probe, _probe_round, bump_check_fn_epoch, check_fn_epoch, probe_rounds_this_thread  # fork: probe accounting; the last two re-exported
 
 logger = logging.getLogger(__name__)

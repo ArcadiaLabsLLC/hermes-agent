@@ -1273,10 +1273,10 @@ sorts:
       - agent_runtime/chat_tools/foreground_watch.py
       - tools/approval_read_only_code.py
       - tools/downstream_schema.py
-      - tools/file_version_clocks.py
-      - tools/fork_completion_events.py
-      - tools/long_tool_calls.py
-      - tools/path_identity.py
+      - agent_runtime/chat_tools/file_version_clocks.py
+      - agent_runtime/chat_tools/fork_completion_events.py
+      - agent_runtime/chat_tools/long_tool_calls.py
+      - agent_runtime/chat_tools/path_identity.py
       - tools/registry_probe_accounting.py
       - tools/self_repo_guard_vars.py
       - tools/tool_defs_observability.py

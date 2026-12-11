@@ -81,7 +81,7 @@
     "tests/scripts/test_run_tests_bundled_slot.py": 1,
     "tests/scripts/test_run_tests_parallel_downstream.py": 1,
     "tests/test_child_job_downstream.py": 1,
-    "tests/tools/test_long_tool_calls.py": 2
+    "tests/agent_runtime/chat_tools/test_long_tool_calls.py": 2
   },
   "wall_assert_total": 34,
   "wall_asserts": {
@@ -108,7 +108,7 @@
     "tests/test_reserved_dns_downstream.py": 1,
     "tests/tooling/test_session_chain_contract.py": 2,
     "tests/tools/test_checkpoint_store_wait_downstream.py": 1,
-    "tests/tools/test_long_tool_calls.py": 1,
+    "tests/agent_runtime/chat_tools/test_long_tool_calls.py": 1,
     "tests/tools/test_process_wait_lane_clamp.py": 1,
     "tests/tui_gateway/test_prompt_turn_reaper_downstream.py": 1
   }
