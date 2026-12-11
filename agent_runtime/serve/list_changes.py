@@ -27,7 +27,8 @@ stores' own write points, which call DOWN into listener lists (``store_events``,
 ``persona_instance_changes``); this lane registers into them when it loads, in the process that holds the
 subscribers (``runtime.lists.subscribe``). With no subscriber it reads and sends nothing. It is not built
 from the frame, so it outlives it (``RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL``).
-Not sent: a workspace's last activity moving (a turn) and a folder slot change.
+Not sent: a workspace's last activity moving (a turn), a folder slot change, and the identity
+reconciler's archive of a legacy-id or orphan row (``persona_instance_identity``: no offered list row moves).
 """
 
 from __future__ import annotations

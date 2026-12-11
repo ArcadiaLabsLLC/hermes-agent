@@ -37,7 +37,6 @@ from utils import atomic_json_write
 
 from . import paths
 from .events import EventLog
-from .persona_instance_changes import instance_listing_changed
 from .flow_graph import (
     GRAPH_HELD_REASON_OWNER_ALIASED,
     FlowGraphStore,
@@ -640,7 +639,6 @@ def _fold_legacy_ids(store: PersonaInstanceStore, instances: list[PersonaInstanc
                 store.update(target)
                 by_id[canonical] = store.get(canonical)
         _archive_row(instance.id, archive_dir)
-        instance_listing_changed(instance.id, (instance.workspace_id,))
         by_id.pop(instance.id, None)
         aliases[instance.id] = canonical
         store._event(  # the reconciler IS store maintenance
@@ -976,7 +974,6 @@ def _reap_candidates(store, candidates, surviving_by_id, by_id, archive_dir, app
         if not apply:
             continue
         _archive_row(instance.id, archive_dir)
-        instance_listing_changed(instance.id, (instance.workspace_id,))
         by_id.pop(instance.id, None)
         payload = {"reason": candidate["reason"], "role": instance.role or None, **detail(instance, candidate)}
         payload["updated_at"] = candidate.get("updated_at")
