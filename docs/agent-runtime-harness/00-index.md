@@ -25,6 +25,10 @@ is generated from the live argparse tree, not a second handwritten registry.
 what it guarantees and what runs it; `tests/tooling/test_gate_directory_current.py`
 keeps it current.
 
+The [fork feature map](reference/fork-feature-map.md) says what each fork feature does, where it will live
+and how each of its files is sorted; the [fork extraction runbook](reference/fork-extraction-runbook.md) says
+how a feature moves into its folder.
+
 ## The nine domains
 
 Read in this order for a full picture; each stands alone for its own territory.
