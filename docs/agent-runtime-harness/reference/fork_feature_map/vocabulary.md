@@ -19,7 +19,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS
 - Waits on: nothing.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): nothing.
-- Used by (links): serve (248), harness-cli (214), agents (180), chats (126), chat-turn (101), places (95), realms (81), work (76), store (74), chat-tools (61), devices (37), workspaces (29), install-roots (27), snapshot (23), console (20), prompt-observability (16), providers (15), lens (11), messaging (10), observability (7), mcp (6), skills (6), discussions (3), install-and-update (1).
+- Used by (links): serve (248), harness-cli (214), agents (180), chats (126), chat-turn (101), places (95), realms (81), work (76), store (74), chat-tools (61), devices (37), workspaces (29), install-roots (27), snapshot (23), console (20), prompt-observability (16), providers (15), lens (11), messaging (10), observability (8), mcp (6), skills (6), discussions (3), install-and-update (1).
 
 ### Upward edges it owns
 
@@ -54,7 +54,7 @@ None.
 | `agent_runtime/vocabulary/process_env_defaults.py` | process | 44 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/process_notifications.py` | process | 65 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/process_start.py` | process | 147 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
-| `agent_runtime/vocabulary/process_state.py` | process | 86 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
+| `agent_runtime/vocabulary/process_state.py` | process | 86 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | observability |  |
 | `agent_runtime/vocabulary/redaction.py` | words | 617 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents |  |
 | `agent_runtime/vocabulary/run_records.py` | words | 47 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/serde.py` | words | 519 | good | move whole | Records go to JSON through one singledispatch table and come back through one origin -> reader table (rebuilt from the isinstance ladders by w1127m-hmdoors-vocabulary-2), beside the bounded wire-value readers and the LF-pinned atomic writers; standard library only. |  |  |
