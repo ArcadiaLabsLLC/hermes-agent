@@ -5,33 +5,48 @@ import json
 import os
 import tempfile
 from dataclasses import fields, is_dataclass
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from enum import Enum
-from functools import lru_cache, singledispatch, cache
+from functools import singledispatch, cache
 from pathlib import Path
 from types import NoneType, UnionType
-from typing import Any, get_args, get_origin, get_type_hints
+from typing import Any, Union, get_args, get_origin, get_type_hints
 
 __layer__ = "models"
 
 
+@singledispatch
 def to_jsonable(value: Any) -> Any:
+    """``value`` as plain JSON data: one implementation per input type (``functools.singledispatch``)."""
     if is_dataclass(value):
         return {field.name: to_jsonable(getattr(value, field.name)) for field in fields(value)}
-    if isinstance(value, datetime):
-        value = value.astimezone(UTC)
-        return value.isoformat(timespec="microseconds").replace("+00:00", "Z")
-    if isinstance(value, Enum):
-        return value.value
-    if isinstance(value, list):
-        return [to_jsonable(item) for item in value]
-    if isinstance(value, tuple):
-        return [to_jsonable(item) for item in value]
-    if isinstance(value, frozenset):
-        return [to_jsonable(item) for item in sorted(value, key=str)]
-    if isinstance(value, dict):
-        return {str(key): to_jsonable(item) for key, item in value.items()}
     return value
+
+
+@to_jsonable.register
+def _datetime_to_jsonable(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+@to_jsonable.register
+def _enum_to_jsonable(value: Enum) -> Any:
+    return value.value
+
+
+@to_jsonable.register(list)
+@to_jsonable.register(tuple)
+def _sequence_to_jsonable(value: list | tuple) -> list:
+    return [to_jsonable(item) for item in value]
+
+
+@to_jsonable.register
+def _frozenset_to_jsonable(value: frozenset) -> list:
+    return [to_jsonable(item) for item in sorted(value, key=str)]
+
+
+@to_jsonable.register
+def _dict_to_jsonable(value: dict) -> dict:
+    return {str(key): to_jsonable(item) for key, item in value.items()}
 
 
 def from_jsonable(cls: type[Any], raw: Any) -> Any:
@@ -53,59 +68,73 @@ def _dataclass_type_hints(cls: type[Any]) -> dict[str, Any]:
     return get_type_hints(cls)
 
 
+def _coerce_union(args: tuple, raw: Any) -> Any:
+    for arg in args:
+        if arg is NoneType:
+            continue
+        try:
+            return _coerce(arg, raw)
+        except Exception:  # the next member of the union may read it
+            continue
+    return raw
+
+
+def _coerce_list(args: tuple, raw: Any) -> list:
+    item_type = args[0] if args else Any
+    return [_coerce(item_type, item) for item in raw]
+
+
+def _coerce_dict(args: tuple, raw: Any) -> dict:
+    value_type = args[1] if len(args) == 2 else Any
+    return {str(key): _coerce(value_type, value) for key, value in raw.items()}
+
+
+def _coerce_frozenset(args: tuple, raw: Any) -> frozenset:
+    item_type = args[0] if args else Any
+    return frozenset(_coerce(item_type, item) for item in raw)
+
+
+#: a generic annotation's origin -> how its raw value is read, given the annotation's args
+_BY_ORIGIN = {
+    UnionType: _coerce_union,
+    Union: _coerce_union,
+    list: _coerce_list,
+    dict: _coerce_dict,
+    frozenset: _coerce_frozenset,
+}
+
+
+def _coerce_datetime(raw: Any) -> datetime:
+    if isinstance(raw, datetime):
+        return raw
+    text = str(raw)
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    return datetime.fromisoformat(text)
+
+
+def _coerce_dataclass(cls: type[Any], raw: Any) -> Any:
+    upgraded = upgrade(raw)
+    hints = _dataclass_type_hints(cls)
+    return cls(**{
+        field.name: _coerce(hints.get(field.name, Any), upgraded[field.name])
+        for field in fields(cls)
+        if field.name in upgraded
+    })
+
+
 def _coerce(annotation: Any, raw: Any) -> Any:
     if raw is None:
         return None
-
-    origin = get_origin(annotation)
-    args = get_args(annotation)
-
-    if origin is UnionType or origin is __import__("typing").Union:
-        non_none = [arg for arg in args if arg is not NoneType]
-        if raw is None:
-            return None
-        for arg in non_none:
-            try:
-                return _coerce(arg, raw)
-            except Exception:
-                continue
-        return raw
-
-    if origin is list:
-        item_type = args[0] if args else Any
-        return [_coerce(item_type, item) for item in raw]
-
-    if origin is dict:
-        value_type = args[1] if len(args) == 2 else Any
-        return {str(key): _coerce(value_type, value) for key, value in raw.items()}
-
-    if origin is frozenset:
-        item_type = args[0] if args else Any
-        return frozenset(_coerce(item_type, item) for item in raw)
-
-    if annotation is Any:
-        return raw
-
+    by_origin = _BY_ORIGIN.get(get_origin(annotation))
+    if by_origin is not None:
+        return by_origin(get_args(annotation), raw)
     if annotation is datetime:
-        if isinstance(raw, datetime):
-            return raw
-        text = str(raw)
-        if text.endswith("Z"):
-            text = text[:-1] + "+00:00"
-        return datetime.fromisoformat(text)
-
+        return _coerce_datetime(raw)
     if isinstance(annotation, type) and issubclass(annotation, Enum):
         return annotation(raw)
-
     if isinstance(annotation, type) and is_dataclass(annotation):
-        upgraded = upgrade(raw)
-        hints = _dataclass_type_hints(annotation)
-        kwargs = {}
-        for field in fields(annotation):
-            if field.name in upgraded:
-                kwargs[field.name] = _coerce(hints.get(field.name, Any), upgraded[field.name])
-        return annotation(**kwargs)
-
+        return _coerce_dataclass(annotation, raw)
     return raw
 
 
