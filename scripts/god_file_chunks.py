@@ -26,6 +26,11 @@ import pickle
 from pathlib import Path
 from typing import Iterable
 
+try:  # imported as ``scripts.god_file_chunks`` (the gates)
+    from scripts.god_file_body_hash import normalized_body_hash
+except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
+    from god_file_body_hash import normalized_body_hash
+
 _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
@@ -126,7 +131,7 @@ def duplicate_chunk(paths: Iterable[str], root: Path) -> list[tuple[str, str, st
         if tree is None:
             continue
         for unit in probe.iter_units(path, tree):
-            digest = probe.normalized_body_hash(unit.node)
+            digest = normalized_body_hash(unit.node)
             if digest is None:
                 continue
             name = unit.node.name
