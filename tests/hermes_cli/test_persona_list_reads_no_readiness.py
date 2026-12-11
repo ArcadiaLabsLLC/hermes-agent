@@ -79,7 +79,7 @@ def roster_home(tmp_path, monkeypatch):
     """Three personas across two profiles, one on the Codex provider (the branch
     whose readiness loads a credential pool)."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 

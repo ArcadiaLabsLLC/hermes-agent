@@ -25,7 +25,7 @@ import pytest
 
 import agent_runtime.stream as stream_mod
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.stream import stream_frames
 from tests.agent_runtime.stream_liveness_helpers import drain_boot_liveness
 from tests._downstream.split_package_source import patch_where_bound

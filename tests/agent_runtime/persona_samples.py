@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import AutonomyLevel, PROFILE_ROLE_SENTINEL
 
 

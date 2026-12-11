@@ -62,7 +62,7 @@ def one_runtime_persona(isolate_agent_runtime_root):
     the gate would pass by having measured nothing.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(

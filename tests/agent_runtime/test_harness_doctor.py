@@ -6,7 +6,7 @@ import pytest
 
 from agent_runtime import harness_doctor
 from agent_runtime.harness_doctor import run_harness_doctor
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 
@@ -1015,7 +1015,7 @@ def _adopt_actor(
     fixture's idea of a pulled actor rather than the store's.
     """
 
-    from agent_runtime.models import OfficeActor, OfficeItem
+    from agent_runtime.vocabulary import OfficeActor, OfficeItem
     from agent_runtime.office_store import OfficeStore
 
     return OfficeStore().adopt_remote_actor(

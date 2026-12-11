@@ -230,7 +230,7 @@ class BuildSweep:
         from datetime import datetime
 
         from agent_runtime.store import EventLog
-        from agent_runtime.models import Event
+        from agent_runtime.vocabulary import Event
 
         (self.event_log or EventLog()).append(Event(
             ts=datetime.fromtimestamp(now, UTC), type=event_type, task_id=None, run_id=None,

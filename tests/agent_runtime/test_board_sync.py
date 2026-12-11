@@ -149,7 +149,7 @@ def test_apply_pull_adopts_new_remote_card(tmp_path):
 
     board = store.get(board_id)
     # remote adds a brand-new card the local machine has never seen.
-    from agent_runtime.models import BoardCard
+    from agent_runtime.vocabulary import BoardCard
     from hermes_time import now
 
     remote_new = BoardCard(
@@ -245,7 +245,7 @@ def _watermark() -> int:
 def _remote_card(board_id: str, card_id: str, title: str):
     from hermes_time import now
 
-    from agent_runtime.models import BoardCard
+    from agent_runtime.vocabulary import BoardCard
 
     return BoardCard(
         card_id=card_id,

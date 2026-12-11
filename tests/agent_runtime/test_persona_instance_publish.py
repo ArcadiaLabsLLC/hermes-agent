@@ -71,7 +71,7 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
     chat root through SessionDB, which is machinery this publish-side suite does
     not need and must not depend on."""
 
-    from agent_runtime.models import PersonaInstance
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
 

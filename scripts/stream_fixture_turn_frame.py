@@ -27,7 +27,7 @@ def build_persona_chat_turn_frame(
 
     from datetime import datetime, timezone
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
     from agent_runtime.stream import batch_turn_roots, persona_chat_turn_frames
 
     held = int(owner_hydrate["watermark"]["event_offset"])

@@ -11,7 +11,7 @@ from agent_runtime.default_scope import (
     reconcile_default_scope_to_legacy,
 )
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired, StoreCorrupt
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState

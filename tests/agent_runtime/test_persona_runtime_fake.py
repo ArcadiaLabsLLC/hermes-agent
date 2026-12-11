@@ -10,7 +10,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from hermes_time import now
 
 from agent_runtime.store import EventLog
-from agent_runtime.models import AgentRun, Event
+from agent_runtime.vocabulary import AgentRun, Event
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -959,7 +959,7 @@ def test_mission_chat_reply_honors_include_profile_memory(tmp_path, monkeypatch)
     # tracks include_profile_memory instead of being hardcoded False (which had
     # loaded Alice's "goal->Neko->Dev" memory into every Neko turn).
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     def _persona(include_memory: bool) -> AgentPersona:
         return AgentPersona(
@@ -1005,7 +1005,7 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
     # valid AgentRole) and intersect down to its own configured toolsets.
     from agent_runtime.personas import AgentRole, coerce_agent_role, role_from_persona
     from agent_runtime.persona_profiles import effective_toolsets
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     assert coerce_agent_role("profile") == "profile"
 
@@ -1036,7 +1036,7 @@ def test_mission_chat_reply_runs_for_profile_persona(tmp_path, monkeypatch):
     # resolution -> role_from_persona) used to raise "'profile' is not a valid
     # AgentRole" for every profile persona, killing the whole turn before the model.
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     profile = AgentPersona(
         id="profile_alice",
@@ -1101,7 +1101,7 @@ def test_mission_chat_reply_has_no_api_call_cap_and_keeps_iteration_failsafe(
     # (operator chat and agent_chat_send relays share this path), so it was
     # lifted. Guard against a silent re-introduction of the cap.
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     profile = AgentPersona(
         id="profile_alice",
@@ -1150,7 +1150,7 @@ def test_mission_chat_reply_honors_core_context_file_opt_in(tmp_path, monkeypatc
     # (skip_context_files) and free-chat paths. Isolated personas (the default)
     # stay lean; only an explicit opt-in loads repo docs.
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     def _capture_skip(include_core: bool) -> bool:
         persona = AgentPersona(

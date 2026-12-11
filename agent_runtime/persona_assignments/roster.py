@@ -15,7 +15,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from agent_runtime.config.roster import ensure_persisted_personas
-from agent_runtime.models import AgentPersona, PersonaInstance, looks_like_persona_instance_id
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.persona_assignments.identity_lookup import (
     instance_for_id,
     instances_by_identity,

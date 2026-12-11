@@ -29,7 +29,7 @@ import textwrap
 
 import pytest
 
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.parse_cache import clear_parse_cache
 from agent_runtime.personas import (
     HARNESS_LANE_DEFAULT_TOOLSETS,
@@ -299,7 +299,7 @@ def test_the_declaration_read_never_imports_model_tools(tmp_path):
     (home / "profiles" / "gpt-launcher").mkdir(parents=True)
     code = (
         "import sys\n"
-        "from agent_runtime.models import AgentPersona\n"
+        "from agent_runtime.vocabulary import AgentPersona\n"
         "from agent_runtime.persona_profiles import declared_lane_toolsets\n"
         "persona = AgentPersona(id='dev', display_name='dev', role='dev', model=None,\n"
         "    provider=None, api_mode='codex_responses',\n"

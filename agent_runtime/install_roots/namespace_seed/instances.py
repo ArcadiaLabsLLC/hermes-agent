@@ -5,7 +5,7 @@ places hired instances (``personainst_<persona>_agent_<hex>``); without their re
 agent read "Not linked here", because boot re-mints only the canonical instance of each persona.
 
 A record never seeds AS-IS. Each ``agent-runtime/persona_instances/*.json`` that decodes as a
-:class:`~agent_runtime.models.PersonaInstance` (the model's own decoder, ``serde.from_jsonable``)
+:class:`~agent_runtime.vocabulary.persona_records.PersonaInstance` (the model's own decoder, ``serde.from_jsonable``)
 is carried with:
 
 * **rebased** — every string value that names the source root (``runtime_root``,
@@ -36,7 +36,7 @@ from typing import Any
 from hermes_cli._namespace_bootstrap import STORE_DIRNAME, Layout, NamespaceRefused, Reason
 from utils import atomic_json_write
 
-from agent_runtime.models import PersonaInstance, looks_like_persona_instance_id
+from agent_runtime.vocabulary import PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.office_store.files import read_actor_dir
 from ..paths import safe_path_token
 from agent_runtime.persona_instance_identity import actor_bound_instance_id

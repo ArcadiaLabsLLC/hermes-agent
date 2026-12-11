@@ -19,7 +19,7 @@ from agent_runtime.mission_chat_turns import (
     persist_mission_chat_turn,
     transition_mission_chat_turn,
 )
-from agent_runtime.models import AgentPersona, PersonaInstance
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     persona_instance_summary,
@@ -1680,7 +1680,7 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
     isolate_agent_runtime_root,
 ):
     from agent_runtime import prompt_observability
-    from agent_runtime.models import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
 
     profile_dir = tmp_path / "alice"
     profile_dir.mkdir()

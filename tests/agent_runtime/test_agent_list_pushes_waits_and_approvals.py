@@ -168,7 +168,7 @@ def test_an_approval_only_batch_ships_the_running_work_section_and_rides_a_turn_
     assert batch_turn_roots(alone) is None  # no root named: the section frame carries it
 
     from agent_runtime.chat_turn_presence import EVENT_TURN_STARTED
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
     from hermes_time import now
 
     EventLog().append(Event(type=EVENT_TURN_STARTED, task_id=None, run_id=None, persona_id=None, ts=now(),

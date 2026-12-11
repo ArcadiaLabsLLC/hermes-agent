@@ -34,7 +34,7 @@ WORKSPACE = "ws_agent_retire_test"
 
 @pytest.fixture
 def qa_persona():
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(

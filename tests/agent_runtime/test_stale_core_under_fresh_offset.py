@@ -64,7 +64,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.core_cache.write_queue import drain_write_backs
 from tests._downstream import _seams
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.stream import stream_frames

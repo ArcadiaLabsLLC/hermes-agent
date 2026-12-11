@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, NamedTuple
 
-from ..models import Board, BoardCard
+from agent_runtime.vocabulary import Board, BoardCard
 from agent_runtime.vocabulary import safe_id
 
 __layer__ = "models"

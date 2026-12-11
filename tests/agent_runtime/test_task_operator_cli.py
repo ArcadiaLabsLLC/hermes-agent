@@ -3,7 +3,7 @@ import json
 
 from hermes_time import now
 
-from agent_runtime.models import Incident
+from agent_runtime.vocabulary import Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace

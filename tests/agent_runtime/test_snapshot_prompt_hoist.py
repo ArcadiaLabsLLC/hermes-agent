@@ -415,7 +415,7 @@ def test_layer_body_eviction_is_the_frame_shrink_it_claims():
 # Integration through snapshot_prompt_observability + ref→content parity.
 # --------------------------------------------------------------------------- #
 def _profile_instance(session_id: str):
-    from agent_runtime.models import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
 
     return PersonaInstance(
         id="personainst_profile_alice",

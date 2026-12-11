@@ -176,7 +176,7 @@ def test_events_watermark_reports_offset(isolate_agent_runtime_root):
     from hermes_time import now
 
     from agent_runtime.store import EventLog
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
 
     log = EventLog()
     log.append(Event(ts=now(), type="persona_instance.created", task_id="t1", run_id=None, persona_id=None))
@@ -302,7 +302,7 @@ def test_readable_log_carries_no_error_key(isolate_agent_runtime_root):
     from hermes_time import now
 
     from agent_runtime.store import EventLog
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
 
     log = EventLog()
     log.append(Event(ts=now(), type="persona_instance.created", task_id="t1", run_id=None, persona_id=None))
@@ -359,7 +359,7 @@ def test_the_parity_watermark_does_not_count_events_appended_during_the_build(
 
     from agent_runtime import snapshot as snapshot_mod
     from agent_runtime.store import EventLog
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
     from agent_runtime.parity import events_position
 
     log = EventLog()

@@ -50,7 +50,7 @@ def test_board_toolset_is_a_chat_capability():
 
 
 def _chat_persona(role: str = "dev"):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id=f"persona_{role}",

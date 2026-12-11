@@ -15,7 +15,7 @@ from agent_runtime import office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import SyncConflict
 from agent_runtime.store import office_lock
-from agent_runtime.models import OfficeActor
+from agent_runtime.vocabulary import OfficeActor
 from agent_runtime.office_store.files import _write_actor
 from agent_runtime.office_store.models import ConflictScan, ConflictTeamSide, OfficeActorOutcome
 from agent_runtime.office_store.normalize import _safe_actor_ref

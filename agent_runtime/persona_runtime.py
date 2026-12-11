@@ -13,7 +13,7 @@ from agent_runtime.providers import turn_api_mode
 from .launcher_invocation import launcher_invocation
 from .turn_attendance import attended_turn
 from .account_name import fill_user
-from .models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from .mission_chat_clarify import MissionChatClarifyCapture
 from .mission_chat_prompts import (
     MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE,

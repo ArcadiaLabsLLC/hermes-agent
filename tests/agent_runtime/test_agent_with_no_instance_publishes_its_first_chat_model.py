@@ -42,7 +42,7 @@ def two_profiles(tmp_path, monkeypatch):
 
 
 def _persona(**fields):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(**{"id": "neko", "display_name": "Neko", "role": "lead", "model": None, "provider": None,
                            "api_mode": None, "hermes_profile": "neko", **fields})

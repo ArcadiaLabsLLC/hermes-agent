@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.status import build_status
 from agent_runtime.store import AgentStore

@@ -2169,7 +2169,7 @@ def test_an_ABANDONED_delivery_stays_visible_with_its_reason(dispatch_home):
 def _named_instance():
     """A real instance row named the way an operator names it."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     return mint_hidden_copy(store=PersonaInstanceStore(), persona=
@@ -2407,7 +2407,7 @@ def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PE
     """Write one persona instance through the real store."""
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.models import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     PersonaInstanceStore()._write(

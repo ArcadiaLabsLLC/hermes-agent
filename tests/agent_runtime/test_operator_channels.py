@@ -1,6 +1,8 @@
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import (
 
 # S47 removed the ``Task = SimpleNamespace`` stand-in and the three task
+    PersonaInstance,
+)
 # fixtures built from it: ``operator_channel_summary`` no longer takes a
 # ``tasks`` argument, so nothing in this module can bind a task any more.
 from agent_runtime.operator_channels import (

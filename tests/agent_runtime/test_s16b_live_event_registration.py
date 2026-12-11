@@ -46,9 +46,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import event_catalog, validate_event_payload
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
-from agent_runtime.models import Realm
+from agent_runtime.vocabulary import Realm
 from agent_runtime.store import RealmStore
 from hermes_time import now
 

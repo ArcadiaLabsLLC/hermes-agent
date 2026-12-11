@@ -394,7 +394,7 @@ class _Personas(_Maps):
     key = "profile_sync"
 
     def write(self, name, text):
-        from agent_runtime.models import AgentPersona
+        from agent_runtime.vocabulary import AgentPersona
         from agent_runtime.store import AgentStore
         workspace = WorkspaceStore().get("ws_shared")
         if f"pc-{name}" in workspace.agent_ids:

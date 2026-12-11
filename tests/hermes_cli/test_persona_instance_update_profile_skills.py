@@ -50,7 +50,7 @@ def instance_with_two_overrides():
     one wrote, so both writes go through the real chokepoint.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
@@ -236,7 +236,7 @@ def test_inherit_skills_hands_the_agent_back_to_its_persona_default(
     means something.
     """
 
-    from agent_runtime.models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 
@@ -270,7 +270,7 @@ def test_inherit_is_not_the_same_write_as_clear(
     an inheriting one resolves to the template's.
     """
 
-    from agent_runtime.models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 

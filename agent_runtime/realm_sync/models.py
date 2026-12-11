@@ -16,7 +16,7 @@ from hermes_constants import get_hermes_home
 
 from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
-from ..models import Realm
+from agent_runtime.vocabulary import Realm
 from ..sync_text import canonicalize_text_bytes
 
 __layer__ = "models"

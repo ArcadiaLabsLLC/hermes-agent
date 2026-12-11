@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from agent_runtime.models import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance
+from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"

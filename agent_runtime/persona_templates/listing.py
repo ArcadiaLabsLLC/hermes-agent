@@ -28,7 +28,7 @@ from contextlib import AbstractContextManager, nullcontext
 from typing import Any
 
 from agent_runtime.config.roster import ensure_persisted_personas
-from agent_runtime.models import AgentPersona, PersonaInstance
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import active_persona_instance_agent_summaries
 from agent_runtime.persona_assignments.identity_lookup import instances_by_identity
 from agent_runtime.persona_assignments.roster import offered_persona_instances, runtime_personas_by_id

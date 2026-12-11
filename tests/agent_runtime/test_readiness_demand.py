@@ -40,7 +40,7 @@ from agent_runtime.readiness_demand import (
 
 
 def _persona(persona_id: str, profile: str | None = None):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id=persona_id,

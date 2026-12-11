@@ -34,7 +34,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from ..models import Realm
+from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import scrub_secret_values
 from .models import RealmSyncError
 

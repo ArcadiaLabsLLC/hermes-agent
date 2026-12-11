@@ -20,7 +20,7 @@ nothing is built for them until the owner reopens one. R6 is kept and BUILT (bel
 ## R1 — Core context files and profile memory have no operator surface
 
 **Evidence.** Both are per-persona boolean fields defaulting `False`
-(`agent_runtime/models.py:266-267`), read once per turn into the run request:
+(`agent_runtime/vocabulary/persona_records.py:138-139`), read once per turn into the run request:
 `skip_context_files=not include_core_context_files` (`persona_runtime.py:239`) and
 `skip_memory=not include_profile_memory` (`:248`). They are parsed from persona
 overrides at `agent_runtime/config/persona_records.py:63-64` and `:166`, honoured by the profile

@@ -17,7 +17,7 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
-from ..models import Event, Realm
+from agent_runtime.vocabulary import Event, Realm
 from .families import REALM_MANIFEST_FILENAME
 from .models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path
 from .ledgers import _skill_tombstone_rows

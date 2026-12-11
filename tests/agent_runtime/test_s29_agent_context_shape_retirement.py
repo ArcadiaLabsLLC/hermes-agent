@@ -32,7 +32,7 @@ vacuously):
   symbol** (4 tests, all of ``_persona_run_uses_memory``). Marked as deleted
   MCF-78 2026-08-20: the bare path read as a live pin.
 
-NOT collateral: ``AgentRun`` (``agent_runtime.models``, live everywhere) and
+NOT collateral: ``AgentRun`` (``agent_runtime.vocabulary``, live everywhere) and
 the distinct live ``situational_hud`` observability projection. Both are pinned
 below; S39 separately proves historical ``mission_hud`` rows remain readable
 without manufacturing that key on fresh rows.
@@ -55,7 +55,7 @@ def test_the_agent_run_model_is_not_collateral():
     The model itself is live across the runtime and stays, while S33 removed
     persona_runtime's last repo-baseline-only import of it."""
 
-    from agent_runtime.models import AgentRun
+    from agent_runtime.vocabulary import AgentRun
 
     assert AgentRun is not None
 

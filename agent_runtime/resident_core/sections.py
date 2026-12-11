@@ -18,7 +18,7 @@ from typing import Any
 
 from hermes_time import now
 
-from ..models import Event
+from agent_runtime.vocabulary import Event
 from .holder import logger, resident_core_enabled, root_held
 
 __layer__ = "lanes"

@@ -31,7 +31,7 @@ from .agent_profile_create import create_agent_profile, free_profile_name
 from .bundled_agents import SHIPPED_AGENTS, shipped_soul_for_turn
 from .config import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock
-from .models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from .persona_assignments import PersonaInstanceStore
 from .persona_assignments.independent import _carried_model_config
 from .seat_follow import follow_seat

@@ -13,7 +13,7 @@ from typing import Any, Final
 from agent_runtime.install_roots import get_shared_skills_dir
 
 from agent_runtime.install_roots import paths
-from ..models import Workspace
+from agent_runtime.vocabulary import Workspace
 from ..store import RealmStore, skill_tombstoned
 from .families import SyncFamily
 from .level_drift import level_drift_key, level_store_drift_items

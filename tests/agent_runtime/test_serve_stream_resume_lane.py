@@ -25,7 +25,7 @@ import pytest
 
 from agent_runtime.store import event_rotation
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.state_patches import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from tests.agent_runtime.test_serve_promotion_two_subscribers import (
     PHONE_FOLD,

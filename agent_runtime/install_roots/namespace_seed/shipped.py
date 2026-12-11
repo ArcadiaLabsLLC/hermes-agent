@@ -22,7 +22,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.bundled_agents import reference_record, shipped_reference
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
 
 __layer__ = "lanes"

@@ -361,7 +361,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
 
     from agent_runtime.config import load_agent_runtime_config
     from agent_runtime.mission_chat_turn_context import build_mission_chat_turn_context
-    from agent_runtime.models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_chat_session import (
         _chat_effective_model_payload,
         _chat_model_override_from_config,
@@ -442,7 +442,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
 
     from agent_runtime.config import load_agent_runtime_config
     from agent_runtime.mission_chat_turn_context import build_mission_chat_turn_context
-    from agent_runtime.models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
     from agent_runtime.persona_chat_session import (
         _chat_effective_model_payload,
@@ -571,7 +571,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
     request, _runner = prewarm_module._prepare(root, None)
 
     from agent_runtime.config import load_agent_runtime_config
-    from agent_runtime.models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_chat_session import (
         _chat_effective_model_payload,
         _chat_model_override_from_config,

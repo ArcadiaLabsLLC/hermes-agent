@@ -89,7 +89,7 @@ def _cmd_board_update(args) -> int:
     store = _board_store()
     columns = None
     if getattr(args, "columns_json", None):
-        from agent_runtime.models import BoardColumn
+        from agent_runtime.vocabulary import BoardColumn
         from agent_runtime import board_models
 
         raw = _load_request_json(args.columns_json)

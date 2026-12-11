@@ -40,7 +40,7 @@ def _profile(name: str, body: str = _PROFILE_CONFIG, pooled=("anthropic", "openr
 
 
 def _persona(profile: str):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id=f"p_{profile}".replace("-", "_"),

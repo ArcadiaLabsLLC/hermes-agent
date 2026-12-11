@@ -551,7 +551,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
         mission_chat_runtime_signature_digests,
         mission_chat_runtime_signature_from_components,
     )
-    from .models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from .chat_session_scope import resolve_instance_chat_scope
     from .persona_chat_durability import persona_session_db_for
     from .persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
@@ -685,7 +685,7 @@ def _assert_provider_health(assert_fn: Any, persona: Any, provider: Any, model: 
     declared pair.
     """
 
-    from .models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     health_persona = AgentPersona(
         **{

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_instance_identity import identity_aliases_for_rows
 
 __layer__ = "stores"

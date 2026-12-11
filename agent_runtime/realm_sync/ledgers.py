@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime, timezone, UTC
 from typing import Any
 
-from ..models import Realm
+from agent_runtime.vocabulary import Realm
 from ..store.ledgers import (
     DELETED_WORKSPACE_LEDGER_CAP,
     SKILL_TOMBSTONE_LEDGER_CAP,

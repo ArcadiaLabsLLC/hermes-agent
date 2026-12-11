@@ -66,7 +66,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 
 def _seed_persona(persona_id: str = "qa", *, skills: list[str] | None = None):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(
@@ -447,7 +447,7 @@ def _resolved_skills(instance_id: str, persona_id: str = "qa") -> list[str]:
     re-read from the store, which is what a fresh process would see.
     """
 
-    from agent_runtime.models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 

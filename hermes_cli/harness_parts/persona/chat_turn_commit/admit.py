@@ -33,7 +33,7 @@ from agent_runtime.mission_chat_turns.states import (
     TURN_STATE_PROJECTED,
     TURN_STATE_PROVIDER_REFUSED,
 )
-from agent_runtime.models import apply_instance_model_overrides
+from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.persona_assignments import (
     RetiredPersonaInstanceError,
     safe_assignment_text,

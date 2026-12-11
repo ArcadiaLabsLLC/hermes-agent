@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from hermes_time import now
 
-from agent_runtime.models import AgentRun, Event, Incident
+from agent_runtime.vocabulary import AgentRun, Event, Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace

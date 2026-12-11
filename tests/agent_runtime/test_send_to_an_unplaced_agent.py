@@ -192,7 +192,7 @@ def test_a_refused_open_places_nothing():
 
 def _discovered_profile_agent(name: str) -> str:
     """Profile discovery's record for hermes profile ``name`` (``reconcile_profile_personas``)."""
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.personas import PROFILE_ROLE_SENTINEL, AutonomyLevel
     from agent_runtime.store import AgentStore
 

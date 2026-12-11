@@ -21,7 +21,7 @@ from datetime import datetime, timezone, UTC
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_instance_sync import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     PERSONA_INSTANCE_DERIVED_KEYS,

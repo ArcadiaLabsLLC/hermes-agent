@@ -44,7 +44,7 @@ from hermes_time import now
 
 from agent_runtime.store import EventLog
 from agent_runtime.providers.account import ProviderRefused
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 
 __layer__ = "stores"
 

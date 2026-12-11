@@ -17,7 +17,7 @@ from typing import Any
 
 from .default_scope import DEFAULT_REALM_ID
 from agent_runtime.vocabulary import NotFound
-from .models import Realm
+from agent_runtime.vocabulary import Realm
 from .store import RealmStore
 
 __layer__ = "lanes"

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
-from ..models import Realm
+from agent_runtime.vocabulary import Realm
 from ..store import RealmStore, skill_tombstoned
 from .models import (
     RealmMembershipProvider,

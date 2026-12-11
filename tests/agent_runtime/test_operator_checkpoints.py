@@ -11,7 +11,7 @@ from tests.agent_runtime.test_operator_conversation_attachment import call, fixt
 
 def test_rpc_checkpoint_round_trip_is_workspace_pinned(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
     AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder",
         model=None, provider=None, api_mode=None, system_prompt_path=""))

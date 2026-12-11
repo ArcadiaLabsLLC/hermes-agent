@@ -289,7 +289,7 @@ def named_target(store_home):
     rather than re-deriving a name from the id.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     return mint_hidden_copy(store=PersonaInstanceStore(), persona=

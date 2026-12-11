@@ -18,7 +18,7 @@ from agent_runtime.agent_create_phases import timed_create_subphase
 from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event, PersonaInstance
+from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.persona_instance_changes import instance_listing_changed, instance_may_have_changed
 from agent_runtime.persona_assignments import (
     chat_binding as chat_binding_lane,
@@ -388,7 +388,7 @@ class PersonaInstanceStore:
         # this, but the store took any token, and that is how the unmarked
         # ``personainst_chara_a2_7b31d0e4`` ghost was minted. The doors keep
         # their typed refusals; this is the floor none of them can skip.
-        from agent_runtime.models import (
+        from agent_runtime.vocabulary import (
             PLACEMENT_ID_NOT_DISCRIMINABLE_REASON,
             looks_like_deliberate_placement,
             placement_id_not_discriminable_message,

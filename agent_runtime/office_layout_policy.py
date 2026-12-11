@@ -166,7 +166,7 @@ def occupied_positions(
 ) -> list[Point]:
     """Positions in ``folder`` that a new placement must avoid.
 
-    ``actors`` is an iterable of :class:`~agent_runtime.models.OfficeActor`
+    ``actors`` is an iterable of :class:`~agent_runtime.vocabulary.office_records.OfficeActor`
     (or of any object/mapping exposing ``items``) — the ACTOR is the unit
     ``OfficeStore.scan_actors`` hands back, and flattening happens here so no
     caller has to know that one actor file holds several scene items.

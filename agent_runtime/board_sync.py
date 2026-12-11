@@ -25,7 +25,7 @@ from . import board_models
 from agent_runtime.install_roots import paths
 from .board_store import BoardStore
 from agent_runtime.store import EventLog
-from .models import Board, BoardCard
+from agent_runtime.vocabulary import Board, BoardCard
 from agent_runtime.vocabulary import (
 
 # The classifier was lifted VERBATIM to ``sync_merge`` on 2026-07-17 when the

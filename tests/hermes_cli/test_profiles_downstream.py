@@ -23,7 +23,7 @@ class TestDeleteProfile:
         profile_dir = create_profile("coder", no_alias=True)
         monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
-        from agent_runtime.models import AgentPersona
+        from agent_runtime.vocabulary import AgentPersona
         from agent_runtime.store import AgentStore
 
         AgentStore().save(
@@ -52,7 +52,7 @@ class TestDeleteProfile:
         create_profile("keeper", no_alias=True)
         monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
-        from agent_runtime.models import AgentPersona
+        from agent_runtime.vocabulary import AgentPersona
         from agent_runtime.persona_instance_identity import backed_persona_identity
         from agent_runtime.store import AgentStore
 

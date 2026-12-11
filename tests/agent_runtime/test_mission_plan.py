@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 
-from agent_runtime import models
+from agent_runtime import vocabulary as models
 
 
 def test_stage_graph_runtime_is_removed() -> None:

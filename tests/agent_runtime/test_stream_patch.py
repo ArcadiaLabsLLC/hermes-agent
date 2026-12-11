@@ -25,8 +25,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.models import EVENT_PAYLOAD_LIMIT_BYTES
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
+from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import (
     batch_is_patch_coverable,
     event_is_patch_coverable,
@@ -278,7 +278,7 @@ def test_a_rows_only_patch_frame_carries_no_events_key():
 
 
 def test_stream_flag_on_task_transition_falls_back_to_full_core(set_delta_patches, isolate_agent_runtime_root):
-    import agent_runtime.models as runtime_models
+    from agent_runtime import vocabulary as runtime_models
 
     assert not hasattr(runtime_models, "Task")
 
@@ -344,7 +344,7 @@ def test_delete_gesture_fixture_is_the_frame_the_producer_builds():
 
     from datetime import datetime, timezone
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
     from agent_runtime.stream import patch_batch_frame
 
     name = "patch_delete_gesture.json"
@@ -437,7 +437,7 @@ def test_office_surface_fixture_is_the_frame_the_producer_builds():
 
     from datetime import datetime, timezone
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
     from agent_runtime.patch_coverage import (
         OFFICE_SURFACE_FOLD_CAPABILITY,
         batch_is_patch_coverable,

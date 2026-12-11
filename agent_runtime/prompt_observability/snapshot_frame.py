@@ -184,7 +184,7 @@ class SnapshotFrame:
             return {}
 
     def built_contexts(self) -> list[dict[str, Any]]:
-        from ..models import apply_instance_model_overrides
+        from agent_runtime.vocabulary import apply_instance_model_overrides
 
         contexts: list[dict[str, Any]] = []
         # One build-scoped resolver owns filesystem skill discovery + package hashes

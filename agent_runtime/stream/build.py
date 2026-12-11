@@ -11,7 +11,7 @@ from typing import Any
 from .. import demote_core_reuse
 from ..core_cache.lane import REFUSAL_CORE_BEHIND_FRAME, close_cache_lane
 from ..core_cache.shadow import shadow_validate
-from ..models import Event
+from agent_runtime.vocabulary import Event
 from ..parity import core_event_offset
 from ..patch_coverage import PERSONA_CHAT_OPEN_CAPABILITY, PERSONA_CHAT_TURN_CAPABILITY, RUNNING_WORK_SECTION_CAPABILITY, batch_required_fold_tokens, normalize_fold_entities
 from ..request_control import request_cancelled

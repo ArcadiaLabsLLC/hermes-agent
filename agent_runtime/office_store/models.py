@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Callable, NamedTuple
 
-from agent_runtime.models import OfficeActor
+from agent_runtime.vocabulary import OfficeActor
 
 __layer__ = "models"
 

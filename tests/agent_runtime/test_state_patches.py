@@ -34,8 +34,8 @@ from agent_runtime import state_patches as sp
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.vocabulary import allowed_event_types, validate_event_payload
 from agent_runtime.store import EventLog
-from agent_runtime.models import EVENT_PAYLOAD_LIMIT_BYTES
-from agent_runtime.models import AgentPersona, Event
+from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
+from agent_runtime.vocabulary import AgentPersona, Event
 from agent_runtime.persona_profiles import effective_toolsets
 from types import SimpleNamespace
 
@@ -167,7 +167,7 @@ def test_the_shrink_ladder_measures_utf8_bytes_exactly_as_the_append_does():
     that measured with ``ensure_ascii=True`` would mark it oversize and ship a
     marker for a field the cap would have carried."""
 
-    from agent_runtime.models import payload_bytes
+    from agent_runtime.vocabulary import payload_bytes
 
     value = "é" * 1000
     patch = sp.build_state_patch(
@@ -529,7 +529,7 @@ def test_open_chat_create_row_fits_the_payload_cap_with_headroom(
 
     import json
 
-    from agent_runtime.models import EVENT_PAYLOAD_LIMIT_BYTES
+    from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
     from agent_runtime.vocabulary import to_jsonable
 
     set_delta_patches(True)

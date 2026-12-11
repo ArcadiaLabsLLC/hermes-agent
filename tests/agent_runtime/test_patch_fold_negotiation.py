@@ -29,7 +29,7 @@ from datetime import datetime, timezone, UTC
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import (
     HISTORICAL_FOLD_ENTITIES,
     PERSONA_INSTANCE_CREATE_CAPABILITY,

@@ -18,7 +18,7 @@ import textwrap
 
 from agent_runtime.config import AgentRuntimeConfig, merge_persisted_personas, persona_records_from_config
 from agent_runtime.config.persona_records import legacy_persona_toolsets_issues
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import DeclarationIssueKind
 
 

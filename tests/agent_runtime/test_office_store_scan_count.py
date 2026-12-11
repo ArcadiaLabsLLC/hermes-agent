@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.state_patches import office as office_patches
-from agent_runtime.models import OfficeActor, OfficeItem
+from agent_runtime.vocabulary import OfficeActor, OfficeItem
 from agent_runtime.office_models import MAX_OFFICE_ACTORS_PROJECTED
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.office_store.files import _write_actor

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.preparation_reads import InstanceReadEpoch, SkillPreparationEpoch
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.vocabulary import to_jsonable

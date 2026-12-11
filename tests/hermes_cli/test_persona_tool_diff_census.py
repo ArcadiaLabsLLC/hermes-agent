@@ -63,7 +63,7 @@ def lens_plugin():
 
 
 def _seed_persona():
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     AgentStore().save(

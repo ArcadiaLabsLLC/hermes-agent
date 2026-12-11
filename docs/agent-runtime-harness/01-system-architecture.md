@@ -44,7 +44,7 @@ removal doc).
 
 Four things, in one chain, each with a distinct lifetime.
 
-**1 — Persona template.** `agent_runtime/models.py::AgentPersona` — the
+**1 — Persona template.** `agent_runtime/vocabulary/persona_records.py::AgentPersona` — the
 definition: display name, role, model/provider/api_mode, toolsets, skills,
 `hermes_profile`, budgets, readiness. Personas are **data**, from the config
 block (`agent_runtime/config/persona_records.py::persona_records_from_config`)

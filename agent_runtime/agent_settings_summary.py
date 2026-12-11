@@ -14,7 +14,7 @@ into the reply. The source is the agent's own resolution, never the runtime's
 
 * ``model`` / ``provider`` — what a chat turn with no per-chat override runs on:
   :func:`agent_runtime.persona_runtime.turn_provider_model` over the seat's overrides
-  (:func:`agent_runtime.models.apply_instance_model_overrides`) and the runtime default;
+  (:func:`agent_runtime.vocabulary.persona_records.apply_instance_model_overrides`) and the runtime default;
 * ``toolsets`` — the bound profile's ``toolsets:`` declaration as
   :func:`agent_runtime.persona_profiles.declared_lane_toolsets` resolves it (the lane default when
   the profile declares none).
@@ -46,7 +46,7 @@ def agent_settings_summary(persona, instance=None) -> dict[str, Any]:
     provider) or ``[]`` (toolsets), never a guess."""
 
     from .config import load_agent_runtime_config
-    from .models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from .persona_profiles import declared_lane_toolsets
     from .persona_runtime import turn_provider_model
 

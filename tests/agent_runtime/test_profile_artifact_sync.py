@@ -139,7 +139,7 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
 
     from types import SimpleNamespace
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.realm_sync import _persona_artifacts
 
     home = homes / "alice"
@@ -425,7 +425,7 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
 
     from types import SimpleNamespace
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.realm_sync import _persona_artifacts
 
     publisher_home = homes / "alice"

@@ -18,7 +18,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.store import AgentStore
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from hermes_cli.profiles import get_profile_dir
 
 #: Long and short secret values: the long one is secret-SHAPED, the short one only secret-NAMED.

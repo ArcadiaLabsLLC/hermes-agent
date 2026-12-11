@@ -31,7 +31,7 @@ from typing import Any
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.snapshot import SNAPSHOT_CONTRACT_VERSION
 from agent_runtime.stream import (
@@ -642,7 +642,7 @@ def _events_from_demoted_golden() -> list:
     of quietly agreeing with itself.
     """
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
 
     rows = _fixture("delta_agent_create_narrow_profile.json")["events"]
     return [

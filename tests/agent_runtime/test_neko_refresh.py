@@ -12,7 +12,7 @@ import pytest
 from agent_runtime import chat_session_scope, operator_gateway_turn, serve_rpc
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.conversations.in_process_peer import start_in_process_worker
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.operator_turn_policy import OperatorTurn
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.runtime_registry import (

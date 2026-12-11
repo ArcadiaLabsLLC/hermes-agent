@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 
-from .models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from .personas import (
     _UPSTREAM_DEFAULT_TOOLSETS,
     HARNESS_LANE_DEFAULT_TOOLSETS,

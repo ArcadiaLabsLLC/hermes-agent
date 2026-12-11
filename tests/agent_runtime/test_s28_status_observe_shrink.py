@@ -54,7 +54,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from hermes_time import now
 
-from agent_runtime.models import AgentRun, Incident
+from agent_runtime.vocabulary import AgentRun, Incident
 from agent_runtime.observability import build_observability
 from agent_runtime.vocabulary import RunState
 from agent_runtime.status import build_status

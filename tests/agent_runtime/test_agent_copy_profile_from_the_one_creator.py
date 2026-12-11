@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime import agent_duplicate, serve_rpc
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import AgentStore
 from hermes_cli.profile_channels import channel_platforms_configured
 from hermes_cli.profiles import get_profile_dir

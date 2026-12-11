@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_chat_history import curation, persona_chat_frame_history
 from agent_runtime.persona_chat_history.deliveries import chat_dispatch_deliveries
 from agent_runtime.relay_policy import build_harness_delivery_marker

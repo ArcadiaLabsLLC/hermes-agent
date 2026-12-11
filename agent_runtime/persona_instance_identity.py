@@ -44,7 +44,7 @@ from .flow_graph import (
     classify_graph_owner_liveness,
     reconcile_departed_agents,
 )
-from .models import Event, PersonaInstance
+from agent_runtime.vocabulary import Event, PersonaInstance
 from .persona_lifecycle import is_runtime_persona
 from .persona_assignments import (
     PersonaInstanceStore,

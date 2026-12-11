@@ -216,7 +216,7 @@ def test_a_pre_fold_vault_defer_list_still_defers_the_folded_vault(lane, tmp_pat
 def test_the_bundle_carries_the_list_in_the_tool_contract(monkeypatch):
     """The contract feeds the resident actor's signature: a changed list rebuilds the actor."""
     from agent_runtime.chat_tools import chat_lane_bundle as CLB
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.chat_tools.registry_population import ensure_tool_registry_populated
 
     ensure_tool_registry_populated()

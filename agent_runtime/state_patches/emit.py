@@ -13,7 +13,7 @@ from hermes_time import now
 
 from ..config import AgentRuntimeConfig, load_root_runtime_config
 from agent_runtime.store import EventLog
-from ..models import Event
+from agent_runtime.vocabulary import Event
 from ..runtime_config import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES
 from agent_runtime.vocabulary import safe_id
 from .models import (

@@ -22,7 +22,7 @@ from agent_runtime import (
     status,
     store,
 )
-from agent_runtime.models import AgentRun
+from agent_runtime.vocabulary import AgentRun
 from agent_runtime.vocabulary import from_jsonable
 from tests._downstream.split_package_source import package_source
 

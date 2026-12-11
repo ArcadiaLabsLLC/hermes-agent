@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.models import looks_like_persona_instance_id
+from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.persona_assignments.scan import (
     _session_presence_probe,
     PersonaScanRefusal,

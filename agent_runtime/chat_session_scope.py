@@ -304,7 +304,7 @@ class InstanceChatHead:
     def per_profile(self) -> bool:
         """Was the home stamped by the per-profile derivation (outranks the env)?"""
 
-        from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+        from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
         return self.head_kind == CHAT_HEAD_KIND_PER_PROFILE
 

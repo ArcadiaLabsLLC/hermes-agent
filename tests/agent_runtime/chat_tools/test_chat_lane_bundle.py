@@ -23,7 +23,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_tools import chat_lane_bundle as CLB
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import (
     PERMISSION_MODE_BOUNDED,
     PERMISSION_MODE_PROFILE_DEFAULT,

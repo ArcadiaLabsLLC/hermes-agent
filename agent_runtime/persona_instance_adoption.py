@@ -429,7 +429,7 @@ def _archive_or_hold(store, instance, entry, *, apply: bool, stamp: str, saved_c
                      work_read: bool) -> dict[str, Any]:
     """An empty copy (chats known only from transcripts included) is archived through retire's archive."""
 
-    from .models import CHAT_HEAD_KIND_PER_PROFILE
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     if str(instance.persona_id).startswith("profile_"):
         return _hold_local(store, instance, entry, HOLD_PROFILE_CHANNEL, apply=apply, stamp=stamp)

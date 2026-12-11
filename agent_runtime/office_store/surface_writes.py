@@ -15,7 +15,7 @@ from hermes_time import now
 from agent_runtime import office_models
 from agent_runtime.vocabulary import WorkspaceUnresolved
 from agent_runtime.store import office_lock
-from agent_runtime.models import OfficeSurface
+from agent_runtime.vocabulary import OfficeSurface
 from agent_runtime.office_store.files import _write_surface
 from agent_runtime.office_store.noop import WriteOutcome, unchanged
 from agent_runtime.office_store.normalize import _normalize_folders, _safe_actor_ref

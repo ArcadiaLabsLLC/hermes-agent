@@ -13,7 +13,7 @@ from datetime import datetime, timezone, UTC
 from hermes_time import now
 
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event, PersonaInstance
+from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.projection_accountant import ProjectionAccountant
 from agent_runtime.mission_chat_turns import (
     mark_stale_inflight_turns_interrupted,

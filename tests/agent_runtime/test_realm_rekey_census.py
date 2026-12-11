@@ -20,7 +20,7 @@ from agent_runtime.agent_create import perform_agent_place
 from agent_runtime.board_models import default_board_id
 from agent_runtime.board_store import BoardStore
 from agent_runtime.flow_graph import FlowGraphStore, parse_flow_graph_doc
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db

@@ -75,7 +75,11 @@ features:
           - agent_runtime/vocabulary/serde.py
           - agent_runtime/vocabulary/errors.py
           - agent_runtime/vocabulary/states.py
-          - agent_runtime/models.py
+          - agent_runtime/vocabulary/persona_records.py
+          - agent_runtime/vocabulary/place_records.py
+          - agent_runtime/vocabulary/board_records.py
+          - agent_runtime/vocabulary/office_records.py
+          - agent_runtime/vocabulary/run_records.py
           - agent_runtime/vocabulary/permission_modes.py
           - agent_runtime/vocabulary/operation_result.py
           - agent_runtime/vocabulary/param_readers.py
@@ -103,6 +107,7 @@ features:
           # config and takes the store's lock; its words stay here.
           - agent_runtime/vocabulary/event_*.py
           - agent_runtime/vocabulary/journal_cursor.py
+          - agent_runtime/vocabulary/event_model.py
       - id: vocabulary.process
         name: Process helpers
         does: Clocks, file locks, git and child-process pipes, each with one owner.

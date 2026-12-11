@@ -21,7 +21,7 @@ from typing import Any
 from .default_realm import default_realm_id
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import workspace_realm_assign_lock
-from .models import Realm
+from agent_runtime.vocabulary import Realm
 from .scope_activation import realm_row
 from .store import RealmStore, WorkspaceStore
 

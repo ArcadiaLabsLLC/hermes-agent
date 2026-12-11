@@ -23,7 +23,7 @@ from agent_runtime import running_work
 from agent_runtime.chat_turn_presence import EVENT_TURN_ENDED, EVENT_TURN_STARTED, ChatTurnPresence
 from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.stream import stream_frames
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.stream_liveness_helpers import is_boot_liveness

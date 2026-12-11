@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime import resident_core
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.parity import core_event_offset
 from agent_runtime.resident_core import sections
 from agent_runtime.snapshot.build import _build_snapshot_uncoalesced

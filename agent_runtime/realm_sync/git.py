@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import run_git
-from ..models import Realm
+from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from .git_port import SyncGit
 from .models import (

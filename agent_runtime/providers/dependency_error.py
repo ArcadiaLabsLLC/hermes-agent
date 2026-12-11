@@ -1,7 +1,7 @@
 """The typed pre-token dependency refusal, below every layer that raises or reads it."""
 from __future__ import annotations
 
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 
 __layer__ = "models"
 

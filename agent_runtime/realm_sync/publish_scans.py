@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from agent_runtime.install_roots import paths
-from ..models import Workspace
+from agent_runtime.vocabulary import Workspace
 from .models import RealmSyncArtifact
 from .families import SyncFamily
 from .document_family import DocumentPublishScan, document_publish_scan

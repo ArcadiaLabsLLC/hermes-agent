@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths
 from agent_runtime.bundled_agents import reference_record, shipped_agent
 from agent_runtime.bundled_agents.realm import REFERENCE_BODY, WITHHELD_REASON
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, apply_persona_config_pull
 from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
 from agent_runtime.realm_sync.families import published_relative_path

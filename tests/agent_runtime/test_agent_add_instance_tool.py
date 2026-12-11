@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from agent_runtime.models import AutonomyLevel
+from agent_runtime.vocabulary import AutonomyLevel
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     WORKSPACE,

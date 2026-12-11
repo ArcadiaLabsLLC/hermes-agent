@@ -7,7 +7,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from .config import ensure_persisted_personas, load_agent_runtime_config
-from .models import AgentPersona, PersonaInstance, apply_instance_model_overrides
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from .config.schema import AgentRuntimeConfig
 from .operator_conversation import OperatorConversationRefused, exact_operator_target
 from .persona_chat_history.messages import (

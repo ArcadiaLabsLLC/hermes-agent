@@ -37,7 +37,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 from tests._downstream.split_package_source import package_source
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import (
     COVERED_DOMAIN_EVENT_TYPES,
     HISTORICAL_FOLD_ENTITIES,

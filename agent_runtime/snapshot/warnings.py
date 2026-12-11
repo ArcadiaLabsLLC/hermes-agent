@@ -8,7 +8,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone, UTC
 
 from agent_runtime.store import event_summary_missing
-from agent_runtime.models import looks_like_persona_instance_id
+from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.persona_chat_history.vocabulary import canonical_chat_persona_id
 from agent_runtime.persona_instance_identity import (
     backed_persona_identity,

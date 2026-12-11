@@ -22,7 +22,7 @@ from agent_runtime.mission_chat_turns import (
     persist_mission_chat_turn,
     transition_mission_chat_turn,
 )
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.operator_channels import (
     _SETTLED_TOOL_CALL_STATUS,
     _TERMINAL_TURN_MARKER_PRESENTATION,

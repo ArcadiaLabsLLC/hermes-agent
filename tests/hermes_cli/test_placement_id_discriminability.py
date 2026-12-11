@@ -26,10 +26,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.models import (
-    DELIBERATE_PLACEMENT_SUFFIX,
-    looks_like_deliberate_placement,
-)
+from agent_runtime.vocabulary import DELIBERATE_PLACEMENT_SUFFIX, looks_like_deliberate_placement
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_placement_discriminability"
@@ -54,7 +51,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 @pytest.fixture
 def qa_persona():
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(

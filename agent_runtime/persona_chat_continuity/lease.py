@@ -276,7 +276,7 @@ def repair_orphaned_chat_turns() -> list[str]:
             from hermes_time import now
 
             from agent_runtime.store import EventLog
-            from ..models import Event
+            from agent_runtime.vocabulary import Event
 
             digest = hashlib.sha1("|".join(sorted(repaired)).encode("utf-8")).hexdigest()[:16]
             EventLog().append(

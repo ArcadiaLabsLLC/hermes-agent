@@ -2,8 +2,8 @@ from datetime import timedelta
 
 from hermes_time import now
 
-import agent_runtime.models as runtime_models
-from agent_runtime.models import AgentPersona, AgentRun, Event, Incident
+from agent_runtime import vocabulary as runtime_models
+from agent_runtime.vocabulary import AgentPersona, AgentRun, Event, Incident
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
 from agent_runtime.vocabulary import RunState, TaskState
 

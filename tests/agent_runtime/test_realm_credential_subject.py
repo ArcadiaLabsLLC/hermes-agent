@@ -11,7 +11,7 @@ import pytest
 
 from hermes_time import now
 
-from agent_runtime.models import Realm
+from agent_runtime.vocabulary import Realm
 from agent_runtime.realm_membership import CredentialSubject, RealmSyncCredential, select_membership_provider
 from agent_runtime.realm_sync import RealmMembershipProvider, RealmSyncError
 from agent_runtime.realm_sync.git import _authorize

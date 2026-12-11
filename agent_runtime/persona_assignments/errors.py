@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import AgentRuntimeError
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 
 __layer__ = "models"
 

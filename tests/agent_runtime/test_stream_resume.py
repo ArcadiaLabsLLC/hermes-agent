@@ -28,7 +28,7 @@ import pytest
 
 from agent_runtime.store import event_rotation
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.state_patches import (
     OFFICE_ACTOR_ENTITY,
     PATCH_OP_REFRESH,

@@ -283,7 +283,7 @@ def merge_persisted_personas(stored, cfg: AgentRuntimeConfig):
 
 def _autonomy(persona_id: str, value: Any, current: Any) -> Any:
     """A config ``autonomy`` typed through the enum; an unknown spelling keeps ``current``."""
-    from ..models import AutonomyLevel
+    from agent_runtime.vocabulary import AutonomyLevel
 
     try:
         return AutonomyLevel(value)
@@ -301,7 +301,7 @@ MACHINE_DEFAULT_FIELDS = ("model", "provider", "api_mode")
 
 
 def _persona_from_overrides(persona_id: str, role: str, overrides: dict[str, Any], cfg: AgentRuntimeConfig):
-    from ..models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id=persona_id,

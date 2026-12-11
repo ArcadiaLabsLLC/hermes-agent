@@ -23,7 +23,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from hermes_cli.harness_parts.persona import chat_open, chat_turn_message
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -37,7 +37,7 @@ class _ProviderReached(RuntimeError):
 def heads(tmp_path, monkeypatch):
     from agent_runtime import profile_context
     from agent_runtime.config import AgentRuntimeConfig
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     root = tmp_path / ".hermes"

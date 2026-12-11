@@ -1,6 +1,6 @@
 """Adding an instance with no placement id mints one at the ``--add-instance`` door.
 
-The shared refusal (``agent_runtime.models.placement_id_not_discriminable_message``) tells
+The shared refusal (``agent_runtime.vocabulary.persona_records.placement_id_not_discriminable_message``) tells
 every placement door's caller to "omit --placement-id to have one minted". ``agent create``
 did; ``persona instance create --add-instance`` and ``persona instance open-chat
 --add-instance`` refused a missing id instead, so the two refusals contradicted each other
@@ -13,7 +13,7 @@ and the open-chat flag no longer places.
 
 from __future__ import annotations
 
-from agent_runtime.models import looks_like_deliberate_placement
+from agent_runtime.vocabulary import looks_like_deliberate_placement
 from tests.hermes_cli.test_placement_id_discriminability import (  # the module's fixtures
     _instance_create,
     hermetic_runtime_root,

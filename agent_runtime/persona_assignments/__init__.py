@@ -46,10 +46,7 @@ re-exported below, so no importer changes with the package.
 
 from __future__ import annotations
 
-from agent_runtime.models import (
-    looks_like_persona_instance_id,
-    PERSONA_INSTANCE_ID_PREFIX,
-)
+from agent_runtime.vocabulary import looks_like_persona_instance_id, PERSONA_INSTANCE_ID_PREFIX
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 

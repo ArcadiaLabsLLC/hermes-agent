@@ -230,7 +230,7 @@ def test_render_steering_lines_for_links_and_standalone():
 
 
 def _chat_persona():
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id="neko_supervisor",

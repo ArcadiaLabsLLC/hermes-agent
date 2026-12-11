@@ -19,7 +19,7 @@ import pytest
 
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.persona_config_sync import (
     PROJECTION_KIND,
     PROJECTION_RELATIVE_PATH,

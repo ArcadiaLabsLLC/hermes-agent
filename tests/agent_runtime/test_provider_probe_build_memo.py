@@ -26,7 +26,7 @@ import pytest
 
 from agent_runtime import profile_readiness
 from agent_runtime.providers import probes as provider_probes
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 
 PROVIDER = "openai-codex"
 PERSONAS = 11

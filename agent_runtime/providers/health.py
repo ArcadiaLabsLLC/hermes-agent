@@ -7,7 +7,7 @@ from hermes_constants import get_hermes_home
 from hermes_cli.fork_install import required_packages_for, runtime_environment_status
 
 from agent_runtime.install_roots import paths
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.profile_context import active_profile_name
 from agent_runtime.providers.dependency_error import ProviderDependencyError
 

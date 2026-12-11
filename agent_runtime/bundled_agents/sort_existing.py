@@ -33,7 +33,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from ..models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from .catalog import SHIPPED_AGENTS, ShippedAgent
 from .fold_discovered import discovered_over, fold_discovered
 from .resolve import _definition, _soul_edited, reference_record, shipped_reference

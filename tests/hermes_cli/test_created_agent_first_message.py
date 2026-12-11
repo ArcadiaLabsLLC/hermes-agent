@@ -67,7 +67,7 @@ def qa_persona(isolate_agent_runtime_root):
     rather than refusing for a reason that has nothing to do with this bug.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(

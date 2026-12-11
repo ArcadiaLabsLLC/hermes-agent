@@ -44,7 +44,7 @@ from agent_runtime import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import EventLog
-from agent_runtime.models import OfficeActor, OfficeSurface
+from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office_store import (
     actor_writes as actor_writes_lane,
     adoption as adoption_lane,

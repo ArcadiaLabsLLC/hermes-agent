@@ -30,7 +30,7 @@ import shutil
 from dataclasses import replace
 from typing import Any
 
-from ..models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from .catalog import DEFINITION_FIELDS, ShippedAgent
 from .resolve import _definition_value, reference_record, shipped_reference
 

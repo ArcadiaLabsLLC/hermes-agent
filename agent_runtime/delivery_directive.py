@@ -28,7 +28,7 @@ from hermes_time import now
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
-from .models import Event
+from agent_runtime.vocabulary import Event
 from .repo_context import (
     worktree_patch_size_estimate,
     worktree_patch_text,

@@ -14,7 +14,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AlreadyExists, NotFound, WorkspaceDeleteBlocked
 from agent_runtime.store.events import EventLog
 from agent_runtime.store.locks import _file_lock
-from ..models import Realm, Workspace
+from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.store.store_events import emit_store_event
 from .base import (

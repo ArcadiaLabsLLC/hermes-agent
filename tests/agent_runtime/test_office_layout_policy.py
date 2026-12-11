@@ -451,7 +451,7 @@ def test_occupied_positions_flattens_actors_the_way_the_store_hands_them_over():
     caller can flatten it differently.
     """
 
-    from agent_runtime.models import OfficeActor, OfficeItem
+    from agent_runtime.vocabulary import OfficeActor, OfficeItem
 
     actors = [
         OfficeActor(
@@ -491,7 +491,7 @@ def test_a_stored_blank_folder_is_scanned_as_its_kinds_default():
     here and see it there.
     """
 
-    from agent_runtime.models import OfficeActor, OfficeItem
+    from agent_runtime.vocabulary import OfficeActor, OfficeItem
 
     actors = [
         OfficeActor(

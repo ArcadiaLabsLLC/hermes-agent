@@ -56,7 +56,7 @@ def _profile_persona_from_instance(instance: Any) -> Any | None:
     # ``dataclasses.replace`` by ``apply_instance_model_overrides``; returning a
     # SimpleNamespace here made any explicit profile-instance override crash the
     # entire Harness snapshot/stream before its first hydrate frame.
-    from ..models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id=f"profile_{profile}",

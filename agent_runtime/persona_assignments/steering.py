@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
-from agent_runtime.models import (
+from agent_runtime.vocabulary import (
     looks_like_persona_instance_id,
     PERSONA_INSTANCE_ID_PREFIX,
     PersonaInstance,

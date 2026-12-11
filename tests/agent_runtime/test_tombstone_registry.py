@@ -291,6 +291,10 @@ def rows(
 # =========================================================================
 
 _AR = ("agent_runtime",)
+# The record modules models.py split into (w1127m-hmdoors-vocabulary-3): a class banned from the old
+# models module is banned from every one of them.
+_RECORDS = tuple(f"agent_runtime.vocabulary.{m}" for m in (
+    "board_records", "event_model", "office_records", "persona_records", "place_records", "run_records"))
 
 TOMBSTONES: tuple[Tombstone, ...] = (
     *rows("suggestion-separation", "2bcb797836", Form.ATTR,
@@ -811,7 +815,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'MissionPlan',
         'MissionPlanStage',
         'TaskStage',
-        scope=('agent_runtime.models',),
+        scope=_RECORDS,
     ),
     *rows(
         "s8",
@@ -821,7 +825,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "absence remains protected across upstream syncs",
         'Task',
         'Goal',
-        scope=('agent_runtime.models',),
+        scope=_RECORDS,
     ),
     *rows(
         "s27",
@@ -831,7 +835,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "absence remains protected across upstream syncs",
         'Proof',
         'ProofType',
-        scope=('agent_runtime.models',),
+        scope=_RECORDS,
     ),
     *rows(
         "s27",
@@ -1967,7 +1971,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the model and its path/lock helpers went with the store",
         "WorkerSession",
-        scope=("agent_runtime.models",),
+        scope=_RECORDS,
     ),
     *rows(
         "s56",
@@ -2132,7 +2136,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the 31-field model and its path helper",
         "RepoBundle",
-        scope=("agent_runtime.models",),
+        scope=_RECORDS,
     ),
     *rows(
         "s57",
@@ -2787,7 +2791,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "the prompt-contract hash rode the retired decision-contract island; no "
         "writer survives to stamp it onto a persisted instance row",
-        "models.PersonaInstance.prompt_contract_hash",
+        "vocabulary.persona_records.PersonaInstance.prompt_contract_hash",
         scope=_AR,
     ),
     # -- S66 — the surviving caller of an S65 cut, and this wave's own ---
@@ -2938,10 +2942,10 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the configured/idle RESET; dropped from the record as well as the "
         "wire, since serde._coerce builds kwargs from the dataclass fields and "
         "ignores the stale keys still on persisted rows",
-        "models.PersonaInstance.context_receipt_id",
-        "models.PersonaInstance.compression_receipt_id",
-        "models.PersonaInstance.tool_budget_used",
-        "models.PersonaInstance.watchdog_warning_count",
+        "vocabulary.persona_records.PersonaInstance.context_receipt_id",
+        "vocabulary.persona_records.PersonaInstance.compression_receipt_id",
+        "vocabulary.persona_records.PersonaInstance.tool_budget_used",
+        "vocabulary.persona_records.PersonaInstance.watchdog_warning_count",
         scope=_AR,
     ),
     *rows(
@@ -3059,10 +3063,10 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "dead-code audit pass 2 HA-3 — declared-and-never-read dataclass "
         "fields; none reached a wire, a golden or a launcher reader, and a "
         "field nothing loads is a promise the frame does not keep",
-        "models.PersonaInstance.child_events_offset",
-        "models.GoalRuntimeInstance.started_by",
-        "models.GoalRuntimeInstance.lease_expires_at",
-        "models.AgentRun.iterations_used",
+        "vocabulary.persona_records.PersonaInstance.child_events_offset",
+        "vocabulary.persona_records.GoalRuntimeInstance.started_by",
+        "vocabulary.persona_records.GoalRuntimeInstance.lease_expires_at",
+        "vocabulary.run_records.AgentRun.iterations_used",
         scope=_AR,
     ),
     *rows(
@@ -4196,7 +4200,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "label no workflow read — scope_for_persona gave it the autonomous grant — "
         "deleted; a stored apply_with_review reads as autonomous",
         "personas.AutonomyLevel.APPLY_WITH_REVIEW",
-        "models.AutonomyLevel.APPLY_WITH_REVIEW",
+        "vocabulary.persona_records.AutonomyLevel.APPLY_WITH_REVIEW",
         scope=_AR,
     ),
     *rows(
@@ -4247,7 +4251,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "dead-code DC-RUNTIME-INSTANCES-DIR-RESIDUE: the runtime_instances directory has had no "
         "writer since S53 and no reader since its store module went, so its model left",
         "GoalRuntimeInstance",
-        scope=("agent_runtime.models",),
+        scope=_RECORDS,
     ),
     *rows(
         "s-w1029c-h-a",
@@ -4424,8 +4428,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "RT-WS-ABSORB-RETIRE-PROJECT: the workspace absorbed Projects; the Project record, its link and its doors are gone",
         "vocabulary.address.Kind.PROJECT",
-        "models.Workspace.project_ids",
-        "models.Workspace.project_assignment_revision",
+        "vocabulary.place_records.Workspace.project_ids",
+        "vocabulary.place_records.Workspace.project_assignment_revision",
         "store.WorkspaceStore.update_project_connections",
         "realm_sync.families.SyncFamily.PROJECT",
         "work_store.board.Board.project_id",
@@ -5184,7 +5188,7 @@ def test_tombstoned_class_attribute_is_gone():
 
 def _row_tombstoned_event_type_is_deregistered(row: Tombstone):
     from agent_runtime.vocabulary import event_catalog
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
     from agent_runtime.store import EventLog
     from hermes_time import now
 

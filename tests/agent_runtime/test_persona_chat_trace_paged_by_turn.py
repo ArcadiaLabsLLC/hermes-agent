@@ -13,7 +13,7 @@ from hermes_time import now
 
 from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn
-from agent_runtime.models import Event, PersonaInstance
+from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.operator_channels.conversation import _conversation_contract
 from agent_runtime.persona_chat_history import persona_chat_trace_summary
 from agent_runtime.persona_chat_history.trace_journal import JOURNAL_TRACE_SOURCE

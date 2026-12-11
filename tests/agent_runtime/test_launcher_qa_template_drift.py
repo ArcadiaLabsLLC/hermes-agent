@@ -315,7 +315,7 @@ def _readiness_for_config(tmp_path, monkeypatch, config_yaml: str, *, required: 
     """Readiness for a persona bound to a throwaway profile carrying ``config_yaml``."""
 
     from agent_runtime import profile_context
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     profile_home = tmp_path / "profiles" / "qa"
     profile_home.mkdir(parents=True)

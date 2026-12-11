@@ -24,7 +24,7 @@ from agent_runtime.mission_chat_turns.states import (
     MissionChatTurnPersistOutcome,
     TURN_STATE_PROJECTED,
 )
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.persona_assignments import safe_assignment_text, safe_assignment_token
 from agent_runtime.providers import PROVIDER_RETRY_WAIT_FRAME, safe_provider_retry_wait
 from agent_runtime.vocabulary import safe_block, safe_int, safe_text

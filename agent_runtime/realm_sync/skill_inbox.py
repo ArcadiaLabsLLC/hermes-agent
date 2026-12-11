@@ -10,7 +10,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..models import Realm
+from agent_runtime.vocabulary import Realm
 from ..store import skill_tombstoned
 from .models import _canonicalize_text_bytes
 

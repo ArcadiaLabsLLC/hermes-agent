@@ -77,7 +77,7 @@ from typing import Any, Iterable
 from agent_runtime.store import event_rotation
 from agent_runtime.vocabulary import UnreadableEvent
 from agent_runtime.store import EventLog
-from .models import Event
+from agent_runtime.vocabulary import Event
 from .parity import events_watermark
 from .patch_coverage import batch_required_fold_tokens, normalize_fold_entities
 from .state_patches import delta_patches_enabled

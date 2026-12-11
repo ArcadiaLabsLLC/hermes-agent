@@ -330,7 +330,7 @@ def test_effort_select_facts_and_the_next_request_agree(placed_agent, catalog, c
 
 def test_an_effort_change_moves_the_resident_actor_key():
     from dataclasses import replace
-    from agent_runtime.models import PersonaInstance
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.persona_chat_identity import INSTANCE_IDENTITY_FIELDS, identity_revision
 
     import inspect as _inspect

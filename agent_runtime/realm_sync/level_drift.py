@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from agent_runtime.install_roots import paths
-from ..models import Workspace
+from agent_runtime.vocabulary import Workspace
 from .families import SyncFamily
 
 if TYPE_CHECKING:

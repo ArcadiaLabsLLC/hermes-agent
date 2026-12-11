@@ -17,7 +17,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from .summary import persona_chat_frame_history
 from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
 

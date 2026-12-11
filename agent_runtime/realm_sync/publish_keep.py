@@ -26,7 +26,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
-from ..models import Workspace
+from agent_runtime.vocabulary import Workspace
 from .families import SyncFamily
 from .models import RealmSyncArtifact
 

@@ -615,10 +615,19 @@ sorts:
     why: "The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring)."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/models.py
+      - agent_runtime/vocabulary/place_records.py
+      - agent_runtime/vocabulary/board_records.py
+      - agent_runtime/vocabulary/office_records.py
+      - agent_runtime/vocabulary/run_records.py
+      - agent_runtime/vocabulary/event_model.py
+    kind: good
+    why: "Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only."
+    by: w1127m-hmdoors-vocabulary-3
+  - paths:
+      - agent_runtime/vocabulary/persona_records.py
     kind: needs rewrite
-    why: "810 lines holding workspace, realm, board, office, persona, run, event and incident records in one file, with v1 legacy back-fill branches inside PersonaInstance."
-    by: design sweep (w1127m-hmsort1)
+    why: "Split out of models.py; PersonaInstance.__post_init__ still back-fills steered_by from spawned_by and default_chat_session_id from session_id (v1 records), and session_id is still written by persona_assignments/chat_binding.py, so retiring the v1 fields is its own row, not a delete."
+    by: w1127m-hmdoors-vocabulary-3
   - paths:
       - agent_runtime/continuity.py
     kind: needs rewrite

@@ -157,7 +157,7 @@ def _seed_conflict(
     this side edited.
     """
 
-    from agent_runtime.models import OfficeActor, OfficeItem
+    from agent_runtime.vocabulary import OfficeActor, OfficeItem
     from agent_runtime.office_sync import _write_conflict_sidecar
 
     remote = None

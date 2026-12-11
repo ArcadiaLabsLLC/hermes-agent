@@ -47,7 +47,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 
 
 PROVIDER = "openai-codex"

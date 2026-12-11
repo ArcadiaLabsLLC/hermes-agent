@@ -105,7 +105,7 @@ def qa_persona(isolate_agent_runtime_root):
     """One roster persona. An isolated root ships none, so the subject of every
     test below has to be put there first."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(

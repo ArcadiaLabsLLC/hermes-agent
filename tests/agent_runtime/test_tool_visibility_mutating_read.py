@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from agent_runtime.chat_tools import tool_visibility as tv
 from agent_runtime.chat_tools.registry_population import ensure_tool_registry_populated
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 
 
 def _persona() -> AgentPersona:

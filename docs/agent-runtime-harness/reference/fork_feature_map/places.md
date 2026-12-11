@@ -10,7 +10,7 @@ The places agents are shown and organised: the Mission Board, the office floor a
 - **office** (The office floor): Where each agent sits on the office floor, and its surfaces.
 - **flow** (Flow charts): The agent flow charts you draw, read back whole.
 
-Kinds (files / lines): dead 2 / 417; copy 0 / 0; needs rewrite 5 / 1,267; good 24 / 5,990; not sorted yet 0 / 0.
+Kinds (files / lines): dead 2 / 417; copy 0 / 0; needs rewrite 5 / 1,267; good 24 / 5,992; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.board.card.add`: no Eternia caller
@@ -86,7 +86,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/office_store/guards.py` | office | 196 | dead | delete-dead: legacy → nothing: the old data or layout stops working and is redone (no legacy rule) | The class-to-instance re-key migration fence: it exists only to stop writes keyed by the old persona class key from undoing a one-time data migration. |  |  |
 | `agent_runtime/office_store/models.py` | office | 439 | needs rewrite | rewrite | ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and resident_core/fold.py, so one fact is kept in three places. | harness-cli, serve |  |
 | `agent_runtime/office_store/noop.py` | office | 57 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/office_store/normalize.py` | office | 180 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/office_store/normalize.py` | office | 182 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office_store/patches.py` | office | 288 | needs rewrite | rewrite | Domain store code imports the upward state_patches layer to emit wire patches from inside the store, a grandfathered layer violation. |  |  |
 | `agent_runtime/office_store/store.py` | office | 236 | needs rewrite | rewrite | Domain store code imports the upward state_patches layer to emit wire patches from inside the store, a grandfathered layer violation. | agents, work |  |
 | `agent_runtime/office_store/surface_writes.py` | office | 240 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |

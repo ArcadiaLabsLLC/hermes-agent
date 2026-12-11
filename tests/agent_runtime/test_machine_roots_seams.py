@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.install_roots import machine_roots
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME, machine_roots_cache_clear
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.profile_readiness import profile_readiness_for_persona
 
 

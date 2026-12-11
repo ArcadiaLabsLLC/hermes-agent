@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from ..persona_chat_history.chat_list import chat_list_session_db, without_inline_messages
 from .summary import operator_channel_summary
 

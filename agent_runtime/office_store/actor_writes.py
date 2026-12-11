@@ -17,7 +17,7 @@ from agent_runtime import office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import ArchiveUnreadable, NotFound
 from agent_runtime.store import office_lock
-from agent_runtime.models import OfficeActor, OfficeItem, OfficeSurface
+from agent_runtime.vocabulary import OfficeActor, OfficeItem, OfficeSurface
 from agent_runtime.office_store.files import _write_actor, _write_surface
 from agent_runtime.office_store.models import (
     MAX_ITEMS_PER_ACTOR,

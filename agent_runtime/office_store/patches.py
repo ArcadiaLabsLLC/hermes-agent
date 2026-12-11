@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_runtime.models import OfficeActor, OfficeSurface
+from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 
 if TYPE_CHECKING:
     from agent_runtime.office_store.models import ActorScan

@@ -26,7 +26,7 @@ from agent_runtime.chat_session_scope import (
     open_chat_session_db,
     resolve_chat_session_scope,
 )
-from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_assignments.identity import persona_chat_session_id_for
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -38,7 +38,7 @@ def heads(tmp_path, monkeypatch):
 
     from agent_runtime import profile_context
     from agent_runtime.config import roster
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     root = tmp_path / ".hermes"
     store_root = root / "agent-runtime"

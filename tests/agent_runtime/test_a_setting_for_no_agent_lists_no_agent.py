@@ -25,7 +25,7 @@ from agent_runtime.config import (
     persona_records_from_config,
     persona_skill_sources,
 )
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.store import AgentStore
 from hermes_cli import profiles as profile_mod

@@ -29,7 +29,7 @@ from agent_runtime.character_assignment import (
     CharacterAssignmentRefused,
 )
 from agent_runtime.store import EventLog
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_instance_sync import (
     PROJECTION_KIND,

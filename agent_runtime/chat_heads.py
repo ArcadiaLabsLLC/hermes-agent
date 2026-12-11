@@ -226,7 +226,7 @@ def _roster_persona(persona_id: str) -> Any:
 
 
 def _per_profile_kind() -> str:
-    from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     return CHAT_HEAD_KIND_PER_PROFILE
 
@@ -261,7 +261,7 @@ def per_profile_read_heads(
     profiles, so nothing is indexed.
     """
 
-    from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     from agent_runtime.upstream_doors import session_store_path
 

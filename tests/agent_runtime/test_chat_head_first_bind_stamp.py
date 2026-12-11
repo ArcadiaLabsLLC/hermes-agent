@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_session_scope import ChatHeadSource, resolve_chat_session_scope
-from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from agent_runtime.persona_assignments import PersonaInstanceStore
 
 INSTANCE_ID = "personainst_qa_agent_c0ffee00"
@@ -37,7 +37,7 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
     monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "alice")
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: {"alice": alice}[name])
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     persona = AgentPersona(id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None, hermes_profile="alice")
     monkeypatch.setattr(roster, "ensure_persisted_personas", lambda *a, **k: [persona])
     return SimpleNamespace(base=base, alice=alice, persona=persona)

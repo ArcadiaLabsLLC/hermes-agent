@@ -15,7 +15,7 @@ from typing import Any
 from hermes_time import now
 from ..chat_turn_presence import EVENT_TURN_ENDED, EVENT_TURN_MODEL_ROUTE_CHANGED, EVENT_TURN_STARTED
 from agent_runtime.store import EventLog
-from ..models import Event
+from agent_runtime.vocabulary import Event
 from ..patch_coverage import COVERED_DOMAIN_EVENT_TYPES, normalize_fold_entities
 from ..builds.vocabulary import BUILD_RUNNING_WORK_EVENT_TYPES, EVENT_BUILD_LIVENESS_CHANGED
 from ..running_work import build_running_work

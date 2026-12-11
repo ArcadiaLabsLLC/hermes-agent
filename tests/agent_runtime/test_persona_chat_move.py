@@ -52,7 +52,7 @@ def _rpc(method: str, params: dict, rid: str = "r") -> dict:
 
 
 def _save_persona(persona_id: str, name: str) -> None:
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     AgentStore().save(

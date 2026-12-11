@@ -21,7 +21,7 @@ from ..character_assignment import CharacterAssignmentChange, CharacterAssignmen
 from agent_runtime.store.locks import agent_record_write_lock
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store.events import EventLog
-from ..models import AgentPersona, AgentRun, Incident
+from agent_runtime.vocabulary import AgentPersona, AgentRun, Incident
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
 from agent_runtime.vocabulary import RunState
 from agent_runtime.store.store_events import emit_store_event

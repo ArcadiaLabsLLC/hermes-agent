@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from ..models import (
+from agent_runtime.vocabulary import (
     PLACEMENT_ID_NOT_DISCRIMINABLE_REASON,
     looks_like_deliberate_placement,
     placement_id_not_discriminable_message,

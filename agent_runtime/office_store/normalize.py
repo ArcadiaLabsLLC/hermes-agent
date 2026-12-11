@@ -8,8 +8,10 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime import office_layout_policy, office_models
-from agent_runtime.models import OfficeItem
+from agent_runtime.vocabulary import (
 # Eager, not lazy: the rule now lives in stdlib-only ``agent_runtime.vocabulary.redaction``,
+    OfficeItem,
+)
 # so importing it costs nothing. The old lazy ``from .realm_sync import …`` was
 # dodging ``realm_sync``'s weight — the tell that ``realm_sync`` was the wrong
 # home for a constant four other modules needed.

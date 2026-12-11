@@ -7,7 +7,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import EventPayloadTooLarge
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 
 
 def test_event_log_appends_jsonl_and_tails_events(isolate_agent_runtime_root):

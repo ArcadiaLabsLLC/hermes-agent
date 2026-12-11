@@ -19,7 +19,7 @@ import time
 from typing import Any, Iterable, Sequence
 
 from agent_runtime.store import EventLog
-from .models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.vocabulary import optional_text, to_jsonable
 
 __layer__ = "lanes"

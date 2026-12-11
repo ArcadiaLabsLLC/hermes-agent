@@ -15,7 +15,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_instance_changes import instance_listing_changed
 from agent_runtime.persona_assignments.errors import PersonaInstanceRetireError
 from agent_runtime.persona_assignments.identity import canonical_chat_instance_id

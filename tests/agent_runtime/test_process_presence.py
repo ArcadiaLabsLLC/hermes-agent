@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import batch_is_patch_coverable
 from agent_runtime.running_work import process_presence
 from agent_runtime.running_work.process_presence import (

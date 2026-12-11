@@ -51,7 +51,7 @@ def _publish_question_dismissed(session: str, record: dict) -> bool:
     from hermes_time import now
 
     from agent_runtime.store import EventLog
-    from ..models import Event
+    from agent_runtime.vocabulary import Event
 
     try:
         EventLog().append(Event(

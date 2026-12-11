@@ -12,7 +12,7 @@ from agent_runtime.mission_chat_turns import (
     mission_chat_turn_record,
     transition_mission_chat_turn,
 )
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity import (
     CLARIFY_TICKET_TTL_SECONDS,

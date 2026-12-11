@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from enum import StrEnum
 
-from .models import AgentPersona, AutonomyLevel  # AutonomyLevel lives beside its field
+from agent_runtime.vocabulary import AgentPersona, AutonomyLevel  # AutonomyLevel lives beside its field
 
 __layer__ = "models"
 

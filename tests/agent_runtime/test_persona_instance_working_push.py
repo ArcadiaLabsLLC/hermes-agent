@@ -28,7 +28,7 @@ def _result(method: str, params: dict) -> dict:
 
 @pytest.fixture
 def two_agents(isolate_agent_runtime_root):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     AgentStore().save(AgentPersona(id="dev", display_name="Dev Agent", role="dev", model=None, provider=None,

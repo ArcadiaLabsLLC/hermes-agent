@@ -12,7 +12,7 @@ import pytest
 from hermes_time import now
 from hermes_cli.harness import build_parser
 from agent_runtime.install_roots import paths
-from agent_runtime.models import AgentRun, Incident
+from agent_runtime.vocabulary import AgentRun, Incident
 from types import SimpleNamespace
 from hermes_cli.harness_parts.persona import chat_target, chat_turn_message, inspect_commands
 
@@ -755,7 +755,7 @@ def test_harness_cli_init_status_observe_snapshot_e2e(tmp_path, monkeypatch, cap
 def _seed_rebind_fixture(tmp_path, monkeypatch):
     """A store-persisted agent bound to `alpha`, with two real profile homes."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.store import AgentStore
 

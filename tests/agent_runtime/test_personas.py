@@ -1,7 +1,7 @@
 import pytest
 from dataclasses import replace
 
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import (
     AgentRole,
     AutonomyLevel,

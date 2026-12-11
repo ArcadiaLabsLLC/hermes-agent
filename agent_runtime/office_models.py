@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 
-from .models import OfficeActor, OfficeItem, OfficeSurface
+from agent_runtime.vocabulary import OfficeActor, OfficeItem, OfficeSurface
 from agent_runtime.vocabulary import SYNC_HASH_EXCLUDE, sync_content_hash
 
 __layer__ = "models"

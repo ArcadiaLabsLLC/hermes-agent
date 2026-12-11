@@ -184,7 +184,7 @@ def _retired_profile_holder(profile_heads, *, client_scope: str | None = None) -
     """``dev`` lives on the process head; ``qa``'s ONLY instance holds a chat in ``alice`` and is retired."""
 
     from agent_runtime.chat_session_scope import resolve_instance_chat_scope
-    from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     store = PersonaInstanceStore()
     store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=PROCESS_CHAT)
@@ -277,7 +277,7 @@ TARGET_CHAT = "persona_chat_personainst_qa_agent_2_00000000000c"
 def _live_profile_instance(profile_heads, persona_id: str, instance_id: str, session_id: str) -> str:
     """A live instance of ``persona_id`` on the same ``alice`` head, holding a chat of its own."""
 
-    from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     store = PersonaInstanceStore()
     placed = store.open_chat(persona_id=persona_id, persona_instance_id=instance_id, session_id=session_id)

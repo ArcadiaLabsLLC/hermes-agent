@@ -282,8 +282,8 @@ MIGRATION_REGISTRY: tuple[dict[str, Any], ...] = (
 STORE_EPOCH = 1
 
 #: The store-shape pins the gate compares with the tree (``SCHEMA_VERSION``, the ``SCHEMA_SQL`` digest,
-#: the turn-record and runtime schema versions, every ``models.py`` ``schema_version`` default and the
-#: ``paths.py`` path-table digest).
+#: the turn-record and runtime schema versions, every vocabulary record's (``*_records``, ``event_model``)
+#: ``schema_version`` default and the ``paths.py`` path-table digest).
 PINS_PATH = Path(__file__).resolve().with_name("store_shape_pins.json")
 
 

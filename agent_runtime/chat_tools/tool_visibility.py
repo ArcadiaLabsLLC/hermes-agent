@@ -16,7 +16,7 @@ from agent_runtime.mcp_admission.resolve import (
 from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
 from agent_runtime.mcp_lane import current_entry_point_lane, mcp_lane_requirement_failures
 from agent_runtime.mission_chat_workdir import MissionChatWorkdir
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import permission_mode_is_unbounded
 from agent_runtime.personas import (
     PERSONA_BLOCKED_TOOLS,

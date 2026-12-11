@@ -6,7 +6,7 @@ import pytest
 from hermes_time import now
 
 import agent_runtime.realm_membership as realm_membership_module
-from agent_runtime.models import Realm
+from agent_runtime.vocabulary import Realm
 from agent_runtime.realm_membership import (
     CREDENTIAL_ENV_VAR,
     BackendRealmMembershipProvider,

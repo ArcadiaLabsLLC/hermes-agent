@@ -115,7 +115,7 @@ def test_any_non_none_persona_short_circuits_the_roster_check(monkeypatch):
     that seeded the persona would pass whether the bypass existed or not.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     monkeypatch.setattr(agent_create.request, "persona_roster", list)
 

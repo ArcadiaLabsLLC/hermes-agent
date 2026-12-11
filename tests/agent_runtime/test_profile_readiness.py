@@ -1,6 +1,6 @@
 import os
 
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.profile_readiness import profile_readiness_for_persona
 from types import SimpleNamespace
 

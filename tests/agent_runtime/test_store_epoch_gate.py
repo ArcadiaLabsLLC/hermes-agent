@@ -60,15 +60,24 @@ def _path_table(monkeypatch, root: Path) -> dict[str, str]:
 def current_pins(monkeypatch, root: Path) -> dict[str, object]:
     # The session store's schema lives with its backend since be3d6affc8 removed the old store.
     from persistence.sqlite import _schema_ddl as session_schema
-    from agent_runtime import migrations, mission_chat_phases, models
+    from agent_runtime import migrations, mission_chat_phases
+    from agent_runtime.vocabulary import (
+        board_records,
+        event_model,
+        office_records,
+        persona_records,
+        place_records,
+        run_records,
+    )
 
     defaults = {}
-    for name, cls in inspect.getmembers(models, inspect.isclass):
-        if cls.__module__ != models.__name__ or not dataclasses.is_dataclass(cls):
-            continue
-        for item in dataclasses.fields(cls):
-            if item.name == "schema_version":
-                defaults[name] = item.default
+    for records in (board_records, event_model, office_records, persona_records, place_records, run_records):
+        for name, cls in inspect.getmembers(records, inspect.isclass):
+            if cls.__module__ != records.__name__ or not dataclasses.is_dataclass(cls):
+                continue
+            for item in dataclasses.fields(cls):
+                if item.name == "schema_version":
+                    defaults[name] = item.default
     table = _path_table(monkeypatch, root)
     return {
         "persistence.sqlite._schema_ddl.SCHEMA_VERSION": session_schema.SCHEMA_VERSION,

@@ -23,7 +23,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.chat_session_scope import resolve_process_chat_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.instance_history import list_instance_conversations
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session

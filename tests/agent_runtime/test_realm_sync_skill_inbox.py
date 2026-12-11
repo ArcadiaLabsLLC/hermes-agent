@@ -637,7 +637,7 @@ def test_publish_excludes_a_tombstoned_skill(tmp_path):
 def test_pull_skips_an_installer_owned_tombstone_with_a_warning(tmp_path):
     # The store chokepoint refuses to mint this (R-B), so it can only arrive
     # from a peer that did not enforce it — written straight to the record here.
-    from agent_runtime.models import SkillTombstone
+    from agent_runtime.vocabulary import SkillTombstone
     from hermes_time import now
 
     slug = min(CANONICAL_SHARED_SKILL_IDS)

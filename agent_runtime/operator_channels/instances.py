@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Iterable
 
 from agent_runtime.vocabulary import parse_iso
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from ..persona_chat_history.vocabulary import canonical_chat_persona_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 

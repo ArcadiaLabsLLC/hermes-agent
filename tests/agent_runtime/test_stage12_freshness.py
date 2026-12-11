@@ -71,7 +71,7 @@ def test_workspace_rename_emits_specific_event_exactly_once():
 
 
 def test_agent_store_save_emits_persona_updated():
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     AgentStore().save(
@@ -569,7 +569,7 @@ def test_stream_backstop_stays_quiet_without_mutations():
 def test_strict_mode_rejects_missing_summary_fields(monkeypatch):
     from hermes_time import now as _now
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
 
     monkeypatch.setenv("HERMES_EVENT_CONTRACT_STRICT", "1")
     import pytest
@@ -584,7 +584,7 @@ def test_observe_mode_warns_but_appends(monkeypatch, caplog):
 
     from hermes_time import now as _now
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
 
     monkeypatch.delenv("HERMES_EVENT_CONTRACT_STRICT", raising=False)
     from agent_runtime.store import events as events_module
@@ -599,7 +599,7 @@ def test_observe_mode_warns_but_appends(monkeypatch, caplog):
 def test_strict_mode_accepts_contract_complete_payload(monkeypatch):
     from hermes_time import now as _now
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
 
     monkeypatch.setenv("HERMES_EVENT_CONTRACT_STRICT", "1")
     EventLog().append(

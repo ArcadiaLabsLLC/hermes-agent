@@ -74,7 +74,7 @@ def _instance_file(persona_instance_id: str = INSTANCE, *, persona_id: str = "ba
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.models import PersonaInstance
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.vocabulary import WorkerSessionState
 
@@ -588,7 +588,7 @@ def _seed_remote_conflict(
     so the bytes ``resolve_conflict`` reads are the bytes a pull produces.
     """
 
-    from agent_runtime.models import OfficeActor, OfficeItem
+    from agent_runtime.vocabulary import OfficeActor, OfficeItem
     from agent_runtime.office_sync import _write_conflict_sidecar
 
     remote = OfficeActor(

@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ..models import Workspace
+from agent_runtime.vocabulary import Workspace
 from .families import SyncFamily
 
 if TYPE_CHECKING:

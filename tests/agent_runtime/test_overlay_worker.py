@@ -288,7 +288,7 @@ def test_a_new_chats_open_rides_the_overlay_and_names_the_evicted_root(
 def test_an_open_only_covers_the_instance_it_opened():
     from datetime import datetime, timezone
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
 
     def event(event_type, payload):
         return Event(ts=datetime.now(UTC), type=event_type, task_id=None, run_id=None,

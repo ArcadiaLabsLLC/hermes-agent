@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
 
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments.errors import StaleModelOverrideWrite
 from agent_runtime.persona_assignments.profile import (
     _as_utc,

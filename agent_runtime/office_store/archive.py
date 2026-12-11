@@ -15,7 +15,7 @@ from agent_runtime import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import ActorsUnreadable, NotFound
 from agent_runtime.store import office_lock
-from agent_runtime.models import OfficeActor, OfficeSurface
+from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office_store.files import (
     _free_surface_archive_dir,
     _prune_archived_actor_files,

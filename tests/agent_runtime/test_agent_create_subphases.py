@@ -83,7 +83,7 @@ def persona_factory():
     tests sharing an id would let the first one's memos answer the second's gate.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     def _make(persona_id: str) -> AgentPersona:

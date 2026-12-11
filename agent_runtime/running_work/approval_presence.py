@@ -149,7 +149,7 @@ def _append_approval_event(event_type: str, root: str, request_id: str | None, r
         from hermes_time import now
 
         from agent_runtime.store import EventLog
-        from ..models import Event
+        from agent_runtime.vocabulary import Event
 
         payload = {"root_chat_session_id": root, "approval_id": request_id or None}
         # Each type named at its own append so the S55 emitter walk sees both.

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from hermes_constants import get_hermes_home
 
-from .models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 
 __layer__ = "stores"
 

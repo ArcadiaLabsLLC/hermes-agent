@@ -13,7 +13,7 @@ from .. import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound, SyncConflict
 from agent_runtime.store import board_lock
-from ..models import Board, BoardCard
+from agent_runtime.vocabulary import Board, BoardCard
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from ..store_conflicts import archive_conflict_sidecar
 from ..sync_merge import merge_archived_ledgers_by_origin

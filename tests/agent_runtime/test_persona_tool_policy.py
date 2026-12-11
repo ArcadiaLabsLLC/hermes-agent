@@ -1,4 +1,4 @@
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS, AgentRole, blocked_tool_names
 from agent_runtime.persona_profiles import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas

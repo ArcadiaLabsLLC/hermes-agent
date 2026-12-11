@@ -11,7 +11,7 @@ import logging
 import threading
 from typing import TYPE_CHECKING
 
-from .models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from .personas import AutonomyLevel, PROFILE_ROLE_SENTINEL
 
 __layer__ = "stores"

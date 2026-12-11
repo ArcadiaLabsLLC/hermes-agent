@@ -20,7 +20,7 @@ The operator's ruling (2026-08-31, plan
 That sentence is a SPLIT of one 32-field record, and a category ("runtime
 state") is exactly the kind of shorthand that lets one field drift to the wrong
 side of a door. So the split is spelled per FIELD, three disjoint sets whose
-union is every field of :class:`~agent_runtime.models.PersonaInstance`:
+union is every field of :class:`~agent_runtime.vocabulary.persona_records.PersonaInstance`:
 
 * :data:`PERSONA_INSTANCE_ALLOWED_KEYS` — 14 fields of realm-wide identity and
   authored definition. These and only these leave the machine.

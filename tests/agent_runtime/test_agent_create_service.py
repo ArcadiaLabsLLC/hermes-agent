@@ -77,7 +77,7 @@ def _reservation_record(key: str) -> dict:
 def qa_persona():
     """A persona whose configured display name differs from its title-cased id."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(
@@ -200,7 +200,7 @@ def test_a_caller_supplied_persona_object_settles_the_question(qa_persona):
     narrower :func:`resolve_persona` must not overrule it — otherwise the CLI
     lane refuses ids it can itself resolve."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     _seed_workspace()
     synthesized = AgentPersona(

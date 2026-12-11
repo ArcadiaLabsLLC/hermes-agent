@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
-from ..models import Realm, Workspace
+from agent_runtime.vocabulary import Realm, Workspace
 from ..store import RealmStore, skill_tombstoned
 from .families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
 from .models import RealmMembershipProvider, RealmSyncError, _safe_display_path

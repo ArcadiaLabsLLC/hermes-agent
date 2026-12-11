@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from ..character_assignment import follows_persona
-from ..models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from .catalog import DEFINITION_FIELDS, ORIGIN_ETERNIA, ShippedAgent, normalized_soul_sha, shipped_agent
 
 __layer__ = "stores"

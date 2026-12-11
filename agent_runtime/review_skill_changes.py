@@ -128,7 +128,7 @@ def _announce(change: str, targets: list[tuple[str, str]], turn: dict[str, Any] 
     """One ``persona_chat.skill_changed`` per (action, skill); never raises — the change already happened."""
     try:
         from agent_runtime.store import EventLog
-        from agent_runtime.models import Event
+        from agent_runtime.vocabulary import Event
         from hermes_time import now
 
         profile = _current_profile()

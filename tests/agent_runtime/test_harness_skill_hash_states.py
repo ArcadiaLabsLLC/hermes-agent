@@ -175,7 +175,7 @@ def _wire_persona(persona_id: str):
     the readiness cases establish. Distinct ids per case because
     ``snapshot._agent_summary`` resolves readiness through a TTL memo."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id=persona_id,

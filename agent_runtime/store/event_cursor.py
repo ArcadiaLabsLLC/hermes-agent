@@ -28,7 +28,7 @@ from enum import StrEnum
 import agent_runtime.store.event_rotation as event_rotation
 from agent_runtime.install_roots import paths
 from agent_runtime.store.events import EventLog, events_lock
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.vocabulary import write_json_atomic
 
 __layer__ = "stores"

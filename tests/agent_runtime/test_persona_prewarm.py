@@ -116,7 +116,7 @@ def persona_factory():
     answer the second one's gate.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     def _make(persona_id: str) -> AgentPersona:

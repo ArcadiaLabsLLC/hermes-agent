@@ -12,7 +12,7 @@ import json
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.models import AgentPersona, AgentRun
+from agent_runtime.vocabulary import AgentPersona, AgentRun
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     persona_chat_session_id_for,

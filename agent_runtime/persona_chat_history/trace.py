@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from ..projection_accountant import ProjectionAccountant
 from ..persona_assignments import (
     safe_assignment_text,

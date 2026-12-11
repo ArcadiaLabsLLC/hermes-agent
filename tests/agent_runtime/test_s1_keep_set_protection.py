@@ -32,7 +32,7 @@ def test_promote_profile_to_persona_lives_in_persona_profiles():
 
 
 def test_promotion_clones_the_role_template_and_binds_the_profile():
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.persona_profiles import promote_profile_to_persona
     from agent_runtime.store import AgentStore
 
@@ -60,7 +60,7 @@ def test_promotion_clones_the_role_template_and_binds_the_profile():
 
 
 def test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona():
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.persona_profiles import promote_profile_to_persona
     from agent_runtime.store import AgentStore
 

@@ -141,7 +141,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     from agent_runtime import persona_chat_actor_prewarm as prewarm_module
     from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
     from agent_runtime.config import load_agent_runtime_config
-    from agent_runtime.models import apply_instance_model_overrides
+    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_runtime import _mission_chat_surface_message
     from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
     from tests.agent_runtime.test_persona_chat_actor_prewarm import _live_chat_root

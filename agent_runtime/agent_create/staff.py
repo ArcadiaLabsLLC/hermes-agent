@@ -245,7 +245,7 @@ def _budget_refusal(review: Any, asker: str, *, wanted: int, have: int) -> dict[
     (``coordinator_permissions.scope_for_persona``, carried on the review), never a copy.
     """
 
-    from ..models import AutonomyLevel
+    from agent_runtime.vocabulary import AutonomyLevel
 
     scope = getattr(review, "scope", None)
     autonomy = _asker_autonomy(asker)
@@ -272,7 +272,7 @@ def _budget_refusal(review: Any, asker: str, *, wanted: int, have: int) -> dict[
 
 
 def _asker_autonomy(asker: str) -> Any:
-    from ..models import AutonomyLevel
+    from agent_runtime.vocabulary import AutonomyLevel
     from ..persona_assignments import PersonaInstanceStore
     from .request import resolve_persona
 

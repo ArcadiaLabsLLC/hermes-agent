@@ -22,7 +22,7 @@ from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import _list_envelope, _object_envelope, _print_stage42, _sort_rows
 
 if TYPE_CHECKING:  # annotation-only
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
 __layer__ = "lanes"
 __all__ = [

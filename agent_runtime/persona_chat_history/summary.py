@@ -12,7 +12,7 @@ from typing import Any, Iterable
 
 from .. import chat_heads, chat_session_scope
 from agent_runtime.vocabulary import iso_timestamp
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from ..projection_accountant import ProjectionAccountant
 from ..persona_assignments import safe_assignment_text, safe_assignment_token
 from ..persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE

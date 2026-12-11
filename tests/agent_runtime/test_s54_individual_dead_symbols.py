@@ -279,7 +279,7 @@ def test_the_kept_incident_constant_is_addressed_by_value_somewhere_live():
     from datetime import datetime, timezone
 
     from agent_runtime import incidents, observability
-    from agent_runtime.models import Incident
+    from agent_runtime.vocabulary import Incident
 
     assert incidents.MODEL_INVALID_OUTPUT == "model_invalid_output"
 

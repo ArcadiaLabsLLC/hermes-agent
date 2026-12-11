@@ -11,7 +11,7 @@ from . import history_controls
 from agent_runtime.install_roots import paths
 from .config import load_agent_runtime_config
 from .checkpoint_config import checkpoint_configuration
-from .models import apply_instance_model_overrides
+from agent_runtime.vocabulary import apply_instance_model_overrides
 from .operator_conversation import OperatorConversationRefused
 from .operator_history import history_write_scope
 from .operator_session_inspection import _inspection_persona, inspection_identity, operator_session_read

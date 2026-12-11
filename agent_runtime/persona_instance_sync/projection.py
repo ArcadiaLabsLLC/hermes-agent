@@ -14,7 +14,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import yaml_io
 
-from ..models import looks_like_persona_instance_id
+from agent_runtime.vocabulary import looks_like_persona_instance_id
 from .contract import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     hash_spelled_body,

@@ -456,7 +456,7 @@ def _live_records():
     ``skill_manifest_hash`` — so a fixture-shaped record could not reproduce it.
     """
 
-    from agent_runtime.models import AgentPersona, PersonaInstance
+    from agent_runtime.vocabulary import AgentPersona, PersonaInstance
     from agent_runtime.vocabulary import WorkerSessionState
 
     persona = AgentPersona(
@@ -1150,7 +1150,7 @@ def _readiness_walk_gate(monkeypatch, walked_home):
     import threading
 
     from agent_runtime import profile_context, profile_readiness
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from hermes_constants import get_hermes_home
 
     entered = threading.Event()

@@ -18,7 +18,7 @@ from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.install_roots import paths
 from ..bundled_agents.realm import reference_body, withheld_row as shipped_withheld_row
 from ..config import ensure_persisted_personas, load_agent_runtime_config
-from ..models import Realm, Workspace
+from agent_runtime.vocabulary import Realm, Workspace
 from ..store import RealmStore, WorkspaceStore, skill_tombstoned
 from .models import RealmSyncArtifact, RealmSyncError
 from .families import SyncFamily, _is_hard_excluded_path

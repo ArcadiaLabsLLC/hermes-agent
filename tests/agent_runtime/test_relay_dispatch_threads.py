@@ -1195,7 +1195,7 @@ def test_a_retired_target_is_refused_before_the_mint_lane_is_ever_entered(
 def _task_bound_goal_instance(goal_id: str = "goal_alpha", persona_id: str = "dev"):
     """A representative historical task-bound row with a chat root."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     persona = AgentPersona(
         id=persona_id,

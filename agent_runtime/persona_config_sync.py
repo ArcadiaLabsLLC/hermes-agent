@@ -387,7 +387,7 @@ def load_raw_config(config_path: Path | None = None) -> dict[str, Any]:
 
 
 def _record_field_types() -> dict[str, str]:
-    from .models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     return {item.name: str(item.type) for item in fields(AgentPersona)}
 

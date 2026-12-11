@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.models import AutonomyLevel
+from agent_runtime.vocabulary import AutonomyLevel
 from tests.agent_runtime.test_serve_socket_lane import _read_until, client, running_serve
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     WORKSPACE,

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
+from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 
@@ -31,7 +31,7 @@ def heads(tmp_path, monkeypatch):
     """The launcher's layout: ``HERMES_HEAD_HOME=profiles/base``, a profile ``alice``."""
 
     from agent_runtime.config import AgentRuntimeConfig
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     root = tmp_path / ".hermes"

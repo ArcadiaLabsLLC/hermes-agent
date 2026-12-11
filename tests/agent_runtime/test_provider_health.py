@@ -6,7 +6,7 @@ import pytest
 
 from hermes_cli.fork_install.runtime_environment import missing_runtime_packages_for, runtime_environment_status
 
-from agent_runtime.models import AgentPersona, AgentRun
+from agent_runtime.vocabulary import AgentPersona, AgentRun
 from types import SimpleNamespace
 
 Task = SimpleNamespace

@@ -9,7 +9,7 @@ from __future__ import annotations
 import inspect
 from pathlib import Path
 
-from agent_runtime.models import Board
+from agent_runtime.vocabulary import Board
 
 ROOT = Path(__file__).resolve().parents[2]
 

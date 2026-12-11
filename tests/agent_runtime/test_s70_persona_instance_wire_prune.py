@@ -34,7 +34,7 @@ re-discover as debt and delete.
 from __future__ import annotations
 
 from agent_runtime import state_patches
-from agent_runtime.models import PersonaInstance, WorkerSessionState
+from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
 from agent_runtime.persona_assignments import persona_instance_summary
 from agent_runtime.persona_instance_identity import (
     HELD_REASON_ACTIVE,

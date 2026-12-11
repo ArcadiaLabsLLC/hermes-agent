@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
 from agent_runtime.persona_instance_adoption import adopt_global_rows

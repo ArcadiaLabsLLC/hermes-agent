@@ -26,7 +26,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from .. import office_models
-from ..models import OfficeActor, OfficeSurface
+from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 
 __layer__ = "stores"
 

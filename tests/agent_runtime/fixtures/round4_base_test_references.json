@@ -70,14 +70,14 @@
  "tests/agent_runtime/test_base_profile_seed.py": {
   "test_config_personas_are_data_owned_and_keep_unknown_roles": [["agent_runtime.config","persona_records_from_config"]],
   "test_empty_config_and_store_do_not_synthesize_personas": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"]],
-  "test_ensure_merges_config_and_persisted_rows_without_writing_defaults": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.models","AgentPersona"],["agent_runtime.store","AgentStore"]],
-  "test_persisted_row_wins_over_config_row_with_the_same_id": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.models","AgentPersona"],["agent_runtime.store","AgentStore"]],
-  "test_snapshot_surfaces_only_persisted_persona_rows": [["agent_runtime.models","AgentPersona"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.store","AgentStore"]]
+  "test_ensure_merges_config_and_persisted_rows_without_writing_defaults": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
+  "test_persisted_row_wins_over_config_row_with_the_same_id": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
+  "test_snapshot_surfaces_only_persisted_persona_rows": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.store","AgentStore"]]
  },
  "tests/agent_runtime/test_board_agent_tools.py": {
   "test_add_resolves_active_workspace_and_attributes_agent": [["agent_runtime","board_models"]],
   "test_board_and_agent_chat_are_unconditional_for_unknown_roles": [["agent_runtime","persona_runtime"]],
-  "test_board_sentence_present_in_chat_prompt": [["agent_runtime.models","AgentPersona"],["agent_runtime.persona_runtime","_persona_chat_system_prompt"]],
+  "test_board_sentence_present_in_chat_prompt": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.persona_runtime","_persona_chat_system_prompt"]],
   "test_board_toolset_is_a_chat_capability": [["agent_runtime.persona_runtime","_CHAT_CAPABILITY_TOOLSETS"],["agent_runtime.personas","PROFILE_CHAT_FALLBACK_TOOLSETS"]],
   "test_created_by_resolves_persona_from_session": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_dev_chat_lane_augmentation_is_unchanged_for_a_known_role": [["agent_runtime","persona_runtime"]],
@@ -110,7 +110,7 @@
   "test_serve_fingerprint_flips_on_card_mutations": [["agent_runtime.board_store","BoardStore"],["hermes_cli.harness_parts.serve","_runtime_state_fingerprint"]]
  },
  "tests/agent_runtime/test_board_sync.py": {
-  "test_apply_pull_adopts_new_remote_card": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.board_sync","apply_board_pull"],["agent_runtime.board_sync","update_board_baseline_after_sync"],["agent_runtime.models","BoardCard"]],
+  "test_apply_pull_adopts_new_remote_card": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.board_sync","apply_board_pull"],["agent_runtime.board_sync","update_board_baseline_after_sync"],["agent_runtime.vocabulary","BoardCard"]],
   "test_apply_pull_conflict_keeps_local_and_writes_sidecar": [["agent_runtime","board_models"],["agent_runtime","paths"],["agent_runtime.board_store","BoardStore"],["agent_runtime.board_sync","apply_board_pull"],["agent_runtime.board_sync","update_board_baseline_after_sync"]],
   "test_apply_pull_remote_removal_archives_local": [["agent_runtime","board_models"],["agent_runtime","paths"],["agent_runtime.board_store","BoardStore"],["agent_runtime.board_sync","apply_board_pull"],["agent_runtime.board_sync","update_board_baseline_after_sync"]],
   "test_apply_pull_resurrection_guard_blocks_archived_card": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.board_sync","apply_board_pull"],["agent_runtime.board_sync","update_board_baseline_after_sync"]],
@@ -317,7 +317,7 @@
  "tests/agent_runtime/test_default_scope.py": {
   "test_canonical_and_legacy_default_coexistence_fails_closed_without_writes": [["agent_runtime.default_scope","ensure_default_scope"],["agent_runtime.default_scope","preview_default_scope_migration"],["agent_runtime.vocabulary.errors","DefaultScopeReconciliationRequired"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_default_scope_is_durable_and_relationship_complete": [["agent_runtime.default_scope","DEFAULT_REALM_ID"],["agent_runtime.default_scope","DEFAULT_WORKSPACE_ID"],["agent_runtime.default_scope","ensure_default_scope"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
-  "test_default_scope_preview_inventories_candidates_without_mutation": [["agent_runtime.board_store","BoardStore"],["agent_runtime.default_scope","DEFAULT_REALM_ID"],["agent_runtime.default_scope","DEFAULT_WORKSPACE_ID"],["agent_runtime.default_scope","preview_default_scope_migration"],["agent_runtime.models","PersonaInstance"],["agent_runtime.office_store","OfficeStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.vocabulary.states","WorkerSessionState"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
+  "test_default_scope_preview_inventories_candidates_without_mutation": [["agent_runtime.board_store","BoardStore"],["agent_runtime.default_scope","DEFAULT_REALM_ID"],["agent_runtime.default_scope","DEFAULT_WORKSPACE_ID"],["agent_runtime.default_scope","preview_default_scope_migration"],["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.office_store","OfficeStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.vocabulary.states","WorkerSessionState"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_default_scope_reconciliation_keeps_legacy_and_archives_empty_fixed_duplicate": [["agent_runtime.default_scope","DEFAULT_REALM_ID"],["agent_runtime.default_scope","DEFAULT_WORKSPACE_ID"],["agent_runtime.default_scope","ensure_default_scope"],["agent_runtime.default_scope","preview_default_scope_migration"],["agent_runtime.default_scope","reconcile_default_scope_to_legacy"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_default_scope_reconciliation_refuses_fixed_duplicate_with_scoped_data": [["agent_runtime.board_store","BoardStore"],["agent_runtime.default_scope","DEFAULT_REALM_ID"],["agent_runtime.default_scope","DEFAULT_WORKSPACE_ID"],["agent_runtime.default_scope","reconcile_default_scope_to_legacy"],["agent_runtime.vocabulary.errors","DefaultScopeReconciliationRequired"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_existing_lowercase_default_is_adopted_in_place_and_startup_is_idempotent": [["agent_runtime.default_scope","ensure_default_scope"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
@@ -373,10 +373,10 @@
   "test_whitespace_is_collapsed_so_a_pasted_brief_still_titles": [["agent_runtime.dispatch_session_policy","derive_dispatch_title"]]
  },
  "tests/agent_runtime/test_event_rotation.py": {
-  "test_cached_event_log_matches_base_across_rotation": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
+  "test_cached_event_log_matches_base_across_rotation": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
   "test_event_log_config_defaults_and_clamps": [["agent_runtime.config","_event_log_config"]],
   "test_event_log_health_accounts_rotation": [["agent_runtime","event_rotation"],["agent_runtime.store.events","EventLog"],["agent_runtime.store.events","event_log_health"]],
-  "test_for_task_and_for_session_span_slices": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
+  "test_for_task_and_for_session_span_slices": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
   "test_iter_all_and_iter_since_span_slices": [["agent_runtime.store.events","EventLog"]],
   "test_iter_from_offset_spans_slices_monotonic": [["agent_runtime","event_rotation"],["agent_runtime.store.events","EventLog"]],
   "test_open_reader_survives_concurrent_rotation_windows_safe": [["agent_runtime","event_rotation"],["agent_runtime.store.events","EventLog"]],
@@ -388,19 +388,19 @@
   "test_watermark_is_logical_tail_after_rotation": [["agent_runtime","event_rotation"],["agent_runtime.store.events","EventLog"],["agent_runtime.parity","events_watermark"]]
  },
  "tests/agent_runtime/test_events.py": {
-  "test_cached_event_log_does_not_duplicate_events_whose_payload_echoes_their_id": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_cached_event_log_indexes_one_line_under_each_distinct_token": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_cached_event_log_matches_base_and_reads_once": [["agent_runtime","paths"],["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_cached_event_log_type_filter_matches_base": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_event_log_appends_jsonl_and_tails_events": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
+  "test_cached_event_log_does_not_duplicate_events_whose_payload_echoes_their_id": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_cached_event_log_indexes_one_line_under_each_distinct_token": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_cached_event_log_matches_base_and_reads_once": [["agent_runtime","paths"],["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_cached_event_log_type_filter_matches_base": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_event_log_appends_jsonl_and_tails_events": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
   "test_event_log_for_session_decodes_legacy_rows_without_session_field": [["agent_runtime.store.events","EventLog"]],
-  "test_event_log_for_session_filters_session_lane_and_ignores_task_events": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_event_log_for_session_type_filter_counts_matches_not_raw_rows": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_event_log_for_task_filters_before_decoding_and_preserves_order": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_event_log_for_task_type_filter_counts_matches_not_raw_rows": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_event_log_rejects_payloads_over_4kb_and_does_not_write": [["agent_runtime.vocabulary.errors","EventPayloadTooLarge"],["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_operator_events_receive_redaction_safe_summaries": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_run_progress_receives_stable_event_id": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]]
+  "test_event_log_for_session_filters_session_lane_and_ignores_task_events": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_event_log_for_session_type_filter_counts_matches_not_raw_rows": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_event_log_for_task_filters_before_decoding_and_preserves_order": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_event_log_for_task_type_filter_counts_matches_not_raw_rows": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_event_log_rejects_payloads_over_4kb_and_does_not_write": [["agent_runtime.vocabulary.errors","EventPayloadTooLarge"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_operator_events_receive_redaction_safe_summaries": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_run_progress_receives_stable_event_id": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]]
  },
  "tests/agent_runtime/test_external_skill_links.py": {
   "test_discovery_lists_only_real_skills": [["agent_runtime.external_skill_links","shared_skill_names"]],
@@ -897,36 +897,36 @@
   "test_turn_identity_drop_is_matched_to_its_source_entry": [["agent_runtime.operator_channels","_turn_identity_dropped"]]
  },
  "tests/agent_runtime/test_models_serde.py": {
-  "test_agent_persona_legacy_json_defaults_new_stage9_fields": [["agent_runtime.models","AgentPersona"],["agent_runtime.vocabulary.serde","from_jsonable"]],
-  "test_all_stage_one_models_round_trip": [["agent_runtime.models","AgentPersona"],["agent_runtime.models","AgentRun"],["agent_runtime.models","Event"],["agent_runtime.models","Incident"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","RunState"]],
-  "test_task_legacy_prose_risk_flags_migrate_to_operator_notes": [["agent_runtime.models","__all__"]]
+  "test_agent_persona_legacy_json_defaults_new_stage9_fields": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.vocabulary.serde","from_jsonable"]],
+  "test_all_stage_one_models_round_trip": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.vocabulary","AgentRun"],["agent_runtime.vocabulary","Event"],["agent_runtime.vocabulary","Incident"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_task_legacy_prose_risk_flags_migrate_to_operator_notes": [["agent_runtime.vocabulary","__all__"]]
  },
  "tests/agent_runtime/test_multi_parent_fanin.py": {
   "test_add_parent_is_idempotent_union": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_back_compat_steer_replaces_and_detaches": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_backfill_does_not_mirror_a_non_instance_principal_into_steered_by": [["agent_runtime.models","PersonaInstance"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_backfill_does_not_mirror_a_non_instance_principal_into_steered_by": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_cli_steer_verbs_and_json_shape": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_cycle_guard_rejects_but_allows_diamond": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_detach_parents_clears_all": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_get_resolves_actor_token_drift_to_the_real_row": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","canonical_persona_instance_id"]],
   "test_get_still_raises_for_a_genuinely_missing_row": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_legacy_record_backfills_steered_by_from_instance_shaped_spawned_by": [["agent_runtime.models","PersonaInstance"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_legacy_record_backfills_steered_by_from_instance_shaped_spawned_by": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary.serde","from_jsonable"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_remove_parent_detaches_one_then_last": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_set_parents_canonicalizes_drifted_parent_ids": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_set_parents_dedupes_a_drift_and_canonical_twin_of_one_parent": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_set_parents_replaces_and_mirrors_primary": [["agent_runtime.persona_assignments","PersonaInstanceStore"]]
  },
  "tests/agent_runtime/test_observability.py": {
-  "test_active_run_summary_includes_current_tool_command_label": [["agent_runtime.models","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
-  "test_active_runs_include_queued_starting_running_and_waiting_states": [["agent_runtime.models","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
-  "test_delivery_evidence_incidents_project_structured_operator_actions": [["agent_runtime.models","Incident"],["agent_runtime.observability","build_observability"]],
+  "test_active_run_summary_includes_current_tool_command_label": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
+  "test_active_runs_include_queued_starting_running_and_waiting_states": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.vocabulary.states","TaskState"]],
+  "test_delivery_evidence_incidents_project_structured_operator_actions": [["agent_runtime.vocabulary","Incident"],["agent_runtime.observability","build_observability"]],
   "test_health_is_healthy_with_no_interventions_and_names_its_execution_mode": [["agent_runtime.observability","build_observability"]],
-  "test_legacy_proof_event_uses_generic_display_but_keeps_safe_quality_fields": [["agent_runtime.models","Event"],["agent_runtime.observability","build_observability"]],
-  "test_observability_flags_stalled_run_and_open_incident_without_leaking_details": [["agent_runtime.models","AgentRun"],["agent_runtime.models","Event"],["agent_runtime.models","Incident"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
-  "test_recent_events_drop_path_and_credential_like_summaries": [["agent_runtime.models","Event"],["agent_runtime.observability","build_observability"]],
-  "test_recent_events_drop_unsafe_values_from_new_dev_work_fields": [["agent_runtime.models","Event"],["agent_runtime.observability","build_observability"]],
-  "test_recent_events_include_redaction_safe_progress_summary": [["agent_runtime.models","Event"],["agent_runtime.observability","build_observability"]],
-  "test_recent_events_project_self_test_display_metadata": [["agent_runtime.models","Event"],["agent_runtime.observability","build_observability"]],
+  "test_legacy_proof_event_uses_generic_display_but_keeps_safe_quality_fields": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
+  "test_observability_flags_stalled_run_and_open_incident_without_leaking_details": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.vocabulary","Event"],["agent_runtime.vocabulary","Incident"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_recent_events_drop_path_and_credential_like_summaries": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
+  "test_recent_events_drop_unsafe_values_from_new_dev_work_fields": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
+  "test_recent_events_include_redaction_safe_progress_summary": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
+  "test_recent_events_project_self_test_display_metadata": [["agent_runtime.vocabulary","Event"],["agent_runtime.observability","build_observability"]],
   "test_snapshot_embeds_observability_envelope": [["agent_runtime.snapshot","build_snapshot"],["agent_runtime.vocabulary.states","TaskState"]]
  },
  "tests/agent_runtime/test_observability_dev_work.py": {
@@ -991,17 +991,17 @@
   "test_native_reasoning_mints_thinking_row_and_reply_echo_is_deduped": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_channel_allows_quiet_chat_without_trace": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_channel_collapses_alias_instances_and_keeps_trace_without_warning": [["agent_runtime.operator_channels","operator_channel_summary"]],
-  "test_operator_channel_dormant_instance_has_no_trace_empty_warning": [["agent_runtime.models","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_operator_channel_dormant_instance_has_no_trace_empty_warning": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_operator_channel_keeps_per_session_channels_without_instance_binding": [["agent_runtime.operator_channels","operator_channel_summary"]],
-  "test_operator_channel_mirrors_child_assignment_without_claiming_child_instance": [["agent_runtime.models","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_operator_channel_mirrors_child_assignment_without_claiming_child_instance": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_operator_channel_newborn_chat_emits_no_warnings": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_channel_projects_bound_session_after_open_chat_rebind": [["agent_runtime.operator_channels","operator_channel_summary"]],
-  "test_operator_channel_projects_canonical_goal_conversation_and_filters_telemetry": [["agent_runtime.models","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_operator_channel_projects_canonical_goal_conversation_and_filters_telemetry": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_operator_channel_reports_empty_conversation_for_new_chats": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_channel_reports_incomplete_when_sources_exist_but_nothing_projects": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_channel_reports_missing_history_loudly": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_channel_session_without_history_fires_when_turns_flow": [["agent_runtime.operator_channels","operator_channel_summary"]],
-  "test_operator_channel_summary_names_relayed_sender_from_full_roster": [["agent_runtime.models","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_operator_channel_summary_names_relayed_sender_from_full_roster": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.operator_channels","operator_channel_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_operator_channel_trace_empty_fires_for_task_bound_channel_without_trace": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_channels_are_instance_scoped_for_same_persona_siblings": [["agent_runtime.operator_channels","operator_channel_summary"]],
   "test_operator_conversation_projects_interrupted_turn_marker_and_settles_running_tools": [["agent_runtime.operator_channels","operator_channel_summary"]],
@@ -1019,7 +1019,7 @@
   "test_build_snapshot_completeness_rows_all_carry_by_design": [["agent_runtime.snapshot","build_snapshot"]],
   "test_build_snapshot_parity_carries_sections_ms": [["agent_runtime.snapshot","build_snapshot"]],
   "test_drop_samples_carry_the_by_design_flag": [["agent_runtime.parity","ProjectionAccountant"]],
-  "test_events_watermark_reports_offset": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.parity","events_watermark"]],
+  "test_events_watermark_reports_offset": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.parity","events_watermark"]],
   "test_parity_warnings_clean_when_trace_matches_instance": [["agent_runtime.snapshot","_parity_warnings"]],
   "test_parity_warnings_flags_orphaned_trace_row": [["agent_runtime.snapshot","_parity_warnings"]],
   "test_parity_warnings_flags_runtime_disabled": [["agent_runtime.snapshot","_parity_warnings"]],
@@ -1062,7 +1062,7 @@
   "test_coordinator_close_operator_placed_instance_needs_confirm": [["agent_runtime.persona_assignments","PersonaAssignmentSpec"],["agent_runtime.persona_assignments","PersonaAssignmentStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_coordinator_close_own_spawned_instance_with_scope": [["agent_runtime.persona_assignments","PersonaAssignmentSpec"],["agent_runtime.persona_assignments","PersonaAssignmentStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_coordinator_create_beyond_spawn_scope_returns_confirm_without_creating": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
-  "test_create_free_floating_instance_reuses_canonical_idle_placement": [["agent_runtime.models","WorkerSessionState"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_id_for"]],
+  "test_create_free_floating_instance_reuses_canonical_idle_placement": [["agent_runtime.vocabulary","WorkerSessionState"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_id_for"]],
   "test_create_operator_chat_from_same_template_gets_distinct_sessions": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_id_for"]],
   "test_diagnostic_assignment_summary_marks_not_production_proof": [["agent_runtime.persona_assignments","PersonaAssignmentSpec"],["agent_runtime.persona_assignments","PersonaAssignmentStore"]],
   "test_free_floating_assignment_is_taskless_non_production_evidence": [["agent_runtime.persona_assignments","PersonaAssignmentSpec"],["agent_runtime.persona_assignments","PersonaAssignmentStore"]],
@@ -1091,7 +1091,7 @@
   "test_mission_chat_success_persist_sequence_has_single_terminal_write": [["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["hermes_cli","harness"]],
   "test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon": [["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["agent_runtime.mission_chat_turns","transition_mission_chat_turn"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_open_chat_authoritative_display_name_still_renames": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_open_chat_cli_add_instance_omitted_name_uses_persona_config_not_title_case": [["agent_runtime.models","AgentPersona"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
+  "test_open_chat_cli_add_instance_omitted_name_uses_persona_config_not_title_case": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_open_chat_cli_add_instance_threads_explicit_display_name": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_open_chat_cli_reports_a_retired_root_as_retired_not_unknown": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_open_chat_cli_still_rejects_a_genuinely_unknown_root": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
@@ -1115,14 +1115,14 @@
   "test_persona_chat_history_hides_bound_session_deleted_from_session_db": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
   "test_persona_chat_history_parity_separates_the_bound_limit_from_lost_sessions": [["agent_runtime.parity","ProjectionAccountant"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
   "test_persona_chat_history_summary_empty_bound_chat_is_safe_placeholder": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
-  "test_persona_chat_history_summary_ignores_task_bound_worker_sessions": [["agent_runtime.models","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_persona_chat_history_summary_ignores_task_bound_worker_sessions": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_persona_chat_history_summary_projects_bound_sessions_redaction_safe": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
-  "test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_overwrites_binding": [["agent_runtime.models","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_overwrites_binding": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_persona_chat_transcript_records_operator_and_assistant_turn": [["hermes_cli","harness"]],
   "test_persona_instance_close_cli_closes_only_free_floating_assignment": [["agent_runtime.persona_assignments","PersonaAssignmentSpec"],["agent_runtime.persona_assignments","PersonaAssignmentStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_persona_instance_create_cli_creates_free_floating_assignment_without_ticking": [["agent_runtime.persona_assignments","PersonaAssignmentStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","RunStore"],["hermes_cli","harness"]],
   "test_persona_instance_create_persists_empty_operator_chat_history": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_id_for"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["hermes_cli","harness"]],
-  "test_persona_instance_ensure_clears_a_stale_execution_binding": [["agent_runtime.models","WorkerSessionState"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
+  "test_persona_instance_ensure_clears_a_stale_execution_binding": [["agent_runtime.vocabulary","WorkerSessionState"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_persona_instance_open_chat_binds_old_chat_without_ticking": [["agent_runtime.persona_assignments","PersonaAssignmentStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","RunStore"],["hermes_cli","harness"]],
   "test_persona_instance_open_chat_can_target_additional_placement": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
@@ -1136,15 +1136,15 @@
   "test_persona_instance_steer_store_rejects_cycles": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_persona_instance_steer_store_reroutes_without_minting_instances": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_persona_instance_store_ensures_a_singleton_per_persona": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_persona_instance_sweep_reaps_orphans_but_preserves_live_runs": [["agent_runtime.models","WorkerSessionState"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
+  "test_persona_instance_sweep_reaps_orphans_but_preserves_live_runs": [["agent_runtime.vocabulary","WorkerSessionState"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_persona_instance_update_profile_persists_runtime_overrides_only": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"]],
   "test_profile_backed_operator_chat_auto_run_resolves_profile_persona": [["agent_runtime.persona_assignments","PersonaAssignmentStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
-  "test_profile_persona_instance_summary_includes_tool_visibility": [["agent_runtime.models","PersonaInstance"],["agent_runtime.models","WorkerSessionState"],["agent_runtime.persona_assignments","persona_instance_summary"],["agent_runtime.persona_assignments","persona_instance_tool_detail"]],
+  "test_profile_persona_instance_summary_includes_tool_visibility": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary","WorkerSessionState"],["agent_runtime.persona_assignments","persona_instance_summary"],["agent_runtime.persona_assignments","persona_instance_tool_detail"]],
   "test_profile_persona_resolution_does_not_borrow_role_skills": [["hermes_cli","harness"]],
-  "test_profile_prompt_observability_uses_profile_skills_and_chat_title": [["agent_runtime","prompt_observability"],["agent_runtime.models","AgentPersona"]],
-  "test_prompt_observability_refreshes_stale_derived_fields": [["agent_runtime","prompt_observability"],["agent_runtime.models","AgentPersona"]],
+  "test_profile_prompt_observability_uses_profile_skills_and_chat_title": [["agent_runtime","prompt_observability"],["agent_runtime.vocabulary","AgentPersona"]],
+  "test_prompt_observability_refreshes_stale_derived_fields": [["agent_runtime","prompt_observability"],["agent_runtime.vocabulary","AgentPersona"]],
   "test_prompt_observability_reports_redaction_safe_available_skill_catalog": [["agent_runtime","prompt_observability"]],
-  "test_prompt_observability_reports_used_skill_from_skill_view_trace": [["agent_runtime","prompt_observability"],["agent_runtime.models","AgentPersona"]],
+  "test_prompt_observability_reports_used_skill_from_skill_view_trace": [["agent_runtime","prompt_observability"],["agent_runtime.vocabulary","AgentPersona"]],
   "test_queue_skill_rejects_missing_skill_without_pending_state": [["agent_runtime.queued_skills","pending_skills_for_next_turn"],["hermes_cli","harness"]],
   "test_retire_archives_placement_row_and_emits_event": [["agent_runtime","paths"],["agent_runtime.store.events","EventLog"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_retire_cli_canonical_refusal_returns_typed_error": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
@@ -1162,7 +1162,7 @@
   "test_scope_pointers_default_none_for_unscoped_lanes": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"]],
   "test_snapshot_exposes_operator_created_idle_persona_instance": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.snapshot","build_snapshot"]],
   "test_snapshot_preserves_open_chat_and_emits_history": [["agent_runtime.persona_assignments","PersonaAssignmentStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.store","RunStore"]],
-  "test_snapshot_prompt_observability_builds_profile_instance_context": [["agent_runtime","prompt_observability"],["agent_runtime.models","AgentPersona"],["agent_runtime.models","PersonaInstance"],["agent_runtime.models","WorkerSessionState"]],
+  "test_snapshot_prompt_observability_builds_profile_instance_context": [["agent_runtime","prompt_observability"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary","WorkerSessionState"]],
   "test_status_and_snapshot_expose_persona_instances_unconditionally": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.status","build_status"]]
  },
  "tests/agent_runtime/test_persona_chat_continuity.py": {
@@ -1231,7 +1231,7 @@
   "test_the_ticket_loop_and_the_index_sweep_share_one_cutoff": [["agent_runtime.persona_chat_continuity","PersonaChatClarifyTicketStore"]]
  },
  "tests/agent_runtime/test_persona_chat_history_curation.py": {
-  "test_busy_task_does_not_starve_a_quiet_personas_trace": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_busy_task_does_not_starve_a_quiet_personas_trace": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
   "test_clean_operator_message_is_kept": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
   "test_compression_lineage_projection_hides_summary_and_deduplicates_turn": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
   "test_decision_dict_collapses_to_summary_and_rationale": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
@@ -1239,7 +1239,7 @@
   "test_history_row_normalizes_iso_and_drops_garbage_timestamps": [["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
   "test_history_row_timestamps_are_iso_utc_at_projection_boundary": [["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
   "test_history_uses_persisted_instance_binding_and_creation_order": [["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
-  "test_incident_flood_does_not_starve_trace_window": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_incident_flood_does_not_starve_trace_window": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
   "test_internal_scaffolding_operator_rows_are_dropped": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
   "test_interrupted_turn_synthesis_skips_completed_running_and_answered": [["agent_runtime.mission_chat_turns","persist_mission_chat_turn"],["agent_runtime.persona_chat_history","_safe_recent_messages"]],
   "test_interrupted_turn_without_assistant_row_synthesizes_system_message": [["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["agent_runtime.mission_chat_turns","persist_mission_chat_turn"],["agent_runtime.persona_chat_history","_safe_recent_messages"]],
@@ -1255,12 +1255,12 @@
   "test_operator_row_strips_skill_preload_and_runtime_context_envelopes": [["agent_runtime.persona_chat_history","_safe_recent_messages"],["agent_runtime.runtime_hud","render_runtime_context_envelope"],["agent_runtime.runtime_hud","render_skill_preload_envelope"]],
   "test_operator_row_strips_skill_preload_envelope_without_hud": [["agent_runtime.persona_chat_history","_safe_recent_messages"],["agent_runtime.runtime_hud","render_skill_preload_envelope"]],
   "test_operator_row_strips_unchanged_skill_preload_stub": [["agent_runtime.persona_chat_history","_safe_recent_messages"],["agent_runtime.runtime_hud","render_skill_preload_envelope"],["agent_runtime.runtime_hud","skill_preload_revision"]],
-  "test_persona_chat_history_rows_always_emit_kind": [["agent_runtime.models","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
-  "test_persona_chat_trace_accountant_records_drops": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.parity","ProjectionAccountant"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
-  "test_persona_chat_trace_merges_task_and_session_lanes_for_one_instance": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.models","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
-  "test_persona_chat_trace_projects_profile_persona_with_colon_id": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.models","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
-  "test_persona_chat_trace_projects_session_keyed_chat_tool_calls": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
-  "test_persona_chat_trace_projects_tool_events_by_persona_without_raw_secrets": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_persona_chat_history_rows_always_emit_kind": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_persona_chat_trace_accountant_records_drops": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.parity","ProjectionAccountant"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_persona_chat_trace_merges_task_and_session_lanes_for_one_instance": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_persona_chat_trace_projects_profile_persona_with_colon_id": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_persona_chat_trace_projects_session_keyed_chat_tool_calls": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_persona_chat_trace_projects_tool_events_by_persona_without_raw_secrets": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
   "test_persona_chat_trace_tolerates_event_log_without_for_session": [["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
   "test_pre_trace_ack_marker_projects_typed_kind": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
   "test_pre_trace_ack_without_marker_has_no_typed_kind": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
@@ -1270,14 +1270,14 @@
   "test_safe_recent_messages_tags_relay_marker_on_operator_row": [["agent_runtime.persona_chat_history","PERSONA_RELAYED_MESSAGE_KIND"],["agent_runtime.persona_chat_history","_safe_recent_messages"]],
   "test_synthetic_mission_row_anchors_to_assignment_created_at": [["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
   "test_synthetic_mission_row_falls_back_to_instance_assigned_at": [["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
-  "test_synthetic_mission_row_keeps_unknown_timestamp_null": [["agent_runtime.models","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_synthetic_mission_row_keeps_unknown_timestamp_null": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_synthetic_mission_row_matches_assignment_by_instance_and_task": [["agent_runtime.persona_chat_history","persona_chat_history_summary"]],
   "test_tool_system_and_empty_rows_are_dropped": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
-  "test_trace_entry_carries_generic_tool_io": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
-  "test_trace_entry_carries_operator_detail_fields": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
-  "test_trace_entry_carries_reasoning_summary_but_never_the_placeholder": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
-  "test_trace_entry_never_retruncates_a_sink_ceiling_tool_io_block": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
-  "test_trace_entry_projects_turn_id": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_trace_entry_carries_generic_tool_io": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_trace_entry_carries_operator_detail_fields": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_trace_entry_carries_reasoning_summary_but_never_the_placeholder": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_trace_entry_never_retruncates_a_sink_ceiling_tool_io_block": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
+  "test_trace_entry_projects_turn_id": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.persona_chat_history","persona_chat_trace_summary"]],
   "test_unparseable_raw_dict_is_not_shown": [["agent_runtime.persona_chat_history","_safe_recent_messages"]],
   "test_untimestamped_row_holds_position_when_interrupted_marker_is_merged": [["agent_runtime.mission_chat_turns","persist_mission_chat_turn"],["agent_runtime.persona_chat_history","_safe_recent_messages"]]
  },
@@ -1400,12 +1400,12 @@
   "test_mission_chat_operative_rules_route_named_agents_without_creating_goals": [["agent_runtime.persona_runtime","_mission_chat_operative_rules"]],
   "test_mission_chat_operative_rules_teach_the_chat_session_verbs": [["agent_runtime.persona_runtime","_mission_chat_operative_rules"]],
   "test_mission_chat_reply_cache_scope_falls_back_to_session_when_no_perm": [["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
-  "test_mission_chat_reply_has_no_api_call_cap_and_keeps_iteration_failsafe": [["agent_runtime.models","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
-  "test_mission_chat_reply_honors_core_context_file_opt_in": [["agent_runtime.models","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
-  "test_mission_chat_reply_honors_include_profile_memory": [["agent_runtime.models","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
+  "test_mission_chat_reply_has_no_api_call_cap_and_keeps_iteration_failsafe": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
+  "test_mission_chat_reply_honors_core_context_file_opt_in": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
+  "test_mission_chat_reply_honors_include_profile_memory": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
   "test_mission_chat_reply_injects_operative_rules_into_system_message": [["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
   "test_mission_chat_reply_rides_hud_on_user_turn_not_system_prompt": [["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
-  "test_mission_chat_reply_runs_for_profile_persona": [["agent_runtime.models","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
+  "test_mission_chat_reply_runs_for_profile_persona": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
   "test_mission_chat_reply_sets_cache_scope_id_but_keeps_session_none": [["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
   "test_mission_chat_reply_skill_preload_rides_user_turn_byte_stable": [["agent_runtime.persona_runtime","GPTPersonaRuntime"],["agent_runtime.profile_runner","AgentRunResult"]],
   "test_mission_chat_surface_message_always_carries_operative_rules": [["agent_runtime.persona_runtime","_mission_chat_identity_prompt"],["agent_runtime.persona_runtime","_mission_chat_operative_rules"],["agent_runtime.persona_runtime","_mission_chat_surface_message"]],
@@ -1413,7 +1413,7 @@
   "test_persona_chat_prompt_allows_real_tools_and_forbids_fabrication": [["agent_runtime.persona_runtime","_persona_chat_system_prompt"]],
   "test_persona_soul_overlay_layers_between_identity_and_rules": [["agent_runtime.persona_runtime","_mission_chat_identity_prompt"],["agent_runtime.persona_runtime","_mission_chat_operative_rules"],["agent_runtime.persona_runtime","_mission_chat_surface_message"],["agent_runtime.persona_runtime","_persona_chat_system_prompt"]],
   "test_profile_backed_soul_never_falls_through_to_operator_home": [["agent_runtime.persona_runtime","_mission_chat_surface_message"]],
-  "test_profile_role_sentinel_resolves_to_supervisor_capabilities": [["agent_runtime.models","AgentPersona"],["agent_runtime.personas","coerce_agent_role"],["agent_runtime.personas","effective_toolsets"],["agent_runtime.personas","role_from_persona"]],
+  "test_profile_role_sentinel_resolves_to_supervisor_capabilities": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.personas","coerce_agent_role"],["agent_runtime.personas","effective_toolsets"],["agent_runtime.personas","role_from_persona"]],
   "test_reasoning_summary_does_not_fire_pre_trace_ack": [["agent_runtime.progress","ChatProgressSink"]]
  },
  "tests/agent_runtime/test_persona_set_model.py": {
@@ -1438,11 +1438,11 @@
   "test_cli_persona_set_model_rejects_reasoning_effort": [["agent_runtime.config","ensure_persisted_personas"],["hermes_cli","harness"]],
   "test_cli_persona_set_model_stale_write_superseded": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
   "test_cli_persona_set_model_unknown_persona": [["hermes_cli","harness"]],
-  "test_duplicate_instances_keep_their_model_when_sibling_or_default_changes": [["agent_runtime.models","apply_instance_model_overrides"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","AgentStore"]],
-  "test_overlay_empty_override_returns_persona": [["agent_runtime.models","PersonaInstance"],["agent_runtime.models","apply_instance_model_overrides"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
-  "test_overlay_instance_skill_assignment_matches_execution_persona": [["agent_runtime.models","PersonaInstance"],["agent_runtime.models","apply_instance_model_overrides"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
-  "test_overlay_none_instance_returns_persona": [["agent_runtime.models","apply_instance_model_overrides"]],
-  "test_overlay_partial_and_full": [["agent_runtime.models","PersonaInstance"],["agent_runtime.models","apply_instance_model_overrides"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_duplicate_instances_keep_their_model_when_sibling_or_default_changes": [["agent_runtime.vocabulary","apply_instance_model_overrides"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","AgentStore"]],
+  "test_overlay_empty_override_returns_persona": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary","apply_instance_model_overrides"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_overlay_instance_skill_assignment_matches_execution_persona": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary","apply_instance_model_overrides"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
+  "test_overlay_none_instance_returns_persona": [["agent_runtime.vocabulary","apply_instance_model_overrides"]],
+  "test_overlay_partial_and_full": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary","apply_instance_model_overrides"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_persona_instance_summary_projects_reasoning_fields": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"]],
   "test_persona_instance_summary_reasoning_unsupported_for_non_reasoning_model": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"]],
   "test_persona_instance_summary_reports_override_and_effective_tiers": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"]],
@@ -1504,8 +1504,8 @@
   "test_new_member_pulling_an_old_publisher_merges_the_legacy_layout": [["agent_runtime.profile_artifact_sync","MEMORY_DESTINATION"],["agent_runtime.profile_artifact_sync","apply_profile_artifact_pull"],["agent_runtime.profile_artifact_sync","entity_key"]],
   "test_off_allowlist_destination_is_refused": [["agent_runtime.profile_artifact_sync","apply_profile_artifact_pull"]],
   "test_old_member_pulling_a_new_publisher_skips_the_family": [["agent_runtime.profile_artifact_sync","MEMORY_DESTINATION"],["agent_runtime.profile_artifact_sync","published_relative_path"],["agent_runtime.realm_sync","_destination_for_sync_path"]],
-  "test_publish_and_pull_agree_on_every_destination": [["agent_runtime.models","AgentPersona"],["agent_runtime.profile_artifact_sync","PROFILE_FILES_ROOT"],["agent_runtime.profile_artifact_sync","classify_destination"],["agent_runtime.realm_sync","_persona_artifacts"]],
-  "test_publish_tail_is_the_destination_so_a_prompt_round_trips": [["agent_runtime.models","AgentPersona"],["agent_runtime.profile_artifact_sync","PROFILE_FILES_ROOT"],["agent_runtime.profile_artifact_sync","apply_profile_artifact_pull"],["agent_runtime.profile_artifact_sync","entity_key"],["agent_runtime.realm_sync","_persona_artifacts"]],
+  "test_publish_and_pull_agree_on_every_destination": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_artifact_sync","PROFILE_FILES_ROOT"],["agent_runtime.profile_artifact_sync","classify_destination"],["agent_runtime.realm_sync","_persona_artifacts"]],
+  "test_publish_tail_is_the_destination_so_a_prompt_round_trips": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_artifact_sync","PROFILE_FILES_ROOT"],["agent_runtime.profile_artifact_sync","apply_profile_artifact_pull"],["agent_runtime.profile_artifact_sync","entity_key"],["agent_runtime.realm_sync","_persona_artifacts"]],
   "test_remote_removal_retains_the_member_file": [["agent_runtime.profile_artifact_sync","MEMORY_DESTINATION"],["agent_runtime.profile_artifact_sync","apply_profile_artifact_pull"],["agent_runtime.profile_artifact_sync","content_hash"],["agent_runtime.profile_artifact_sync","entity_key"],["agent_runtime.profile_artifact_sync","read_profile_artifact_baseline"],["agent_runtime.profile_artifact_sync","write_profile_artifact_baseline"]],
   "test_resolve_dry_run_leaves_the_store_byte_identical": [["agent_runtime","paths"],["agent_runtime.profile_artifact_sync","MEMORY_DESTINATION"],["agent_runtime.profile_artifact_sync","apply_profile_artifact_pull"],["agent_runtime.profile_artifact_sync","entity_key"],["agent_runtime.profile_artifact_sync","resolve_profile_artifact"]],
   "test_resolve_refuses_an_unknown_key": [["agent_runtime.profile_artifact_sync","MEMORY_DESTINATION"],["agent_runtime.profile_artifact_sync","ProfileArtifactResolveError"],["agent_runtime.profile_artifact_sync","resolve_profile_artifact"]],
@@ -1524,13 +1524,13 @@
   "test_the_exported_root_is_identical_whether_or_not_the_env_was_already_set": [["agent_runtime.profile_context","RUNTIME_ROOT_ENV"],["agent_runtime.profile_context","persona_profile_context"]]
  },
  "tests/agent_runtime/test_profile_readiness.py": {
-  "test_profile_readiness_checks_skills_inside_bound_profile": [["agent_runtime","profile_context"],["agent_runtime.models","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"]],
-  "test_profile_readiness_finds_nested_profile_skills_by_frontmatter_name": [["agent_runtime","profile_context"],["agent_runtime.models","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"]],
-  "test_profile_readiness_injects_launcher_qa_only_for_visual_scope": [["agent_runtime","profile_readiness"],["agent_runtime.models","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"],["agent_runtime.vocabulary.states","TaskState"]],
-  "test_profile_readiness_reports_missing_profile_without_secret_paths": [["agent_runtime.models","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"]],
-  "test_profile_readiness_reports_provider_auth_attention": [["agent_runtime","profile_readiness"],["agent_runtime.models","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"],["hermes_cli.auth","AuthError"]],
-  "test_profile_readiness_reports_runtime_dependency_missing_before_auth": [["agent_runtime","profile_readiness"],["agent_runtime.models","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"],["hermes_cli.auth","AuthError"]],
-  "test_provider_issue_memo_is_scoped_per_profile_home": [["agent_runtime","profile_readiness"],["agent_runtime.models","AgentPersona"]],
+  "test_profile_readiness_checks_skills_inside_bound_profile": [["agent_runtime","profile_context"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"]],
+  "test_profile_readiness_finds_nested_profile_skills_by_frontmatter_name": [["agent_runtime","profile_context"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"]],
+  "test_profile_readiness_injects_launcher_qa_only_for_visual_scope": [["agent_runtime","profile_readiness"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"],["agent_runtime.vocabulary.states","TaskState"]],
+  "test_profile_readiness_reports_missing_profile_without_secret_paths": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"]],
+  "test_profile_readiness_reports_provider_auth_attention": [["agent_runtime","profile_readiness"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"],["hermes_cli.auth","AuthError"]],
+  "test_profile_readiness_reports_runtime_dependency_missing_before_auth": [["agent_runtime","profile_readiness"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.profile_readiness","profile_readiness_for_persona"],["hermes_cli.auth","AuthError"]],
+  "test_provider_issue_memo_is_scoped_per_profile_home": [["agent_runtime","profile_readiness"],["agent_runtime.vocabulary","AgentPersona"]],
   "test_readiness_missing_set_is_single_source_derivation": [["agent_runtime.profile_readiness","_missing_skill_ids"],["agent_runtime.profile_readiness","_resolve_skill_names"]],
   "test_readiness_receipt_reports_effective_hash_and_loadability": [["agent_runtime.profile_readiness","_resolve_skill_names"]]
  },
@@ -1618,13 +1618,13 @@
   "test_tool_started_payload_records_generic_input": [["agent_runtime.profile_runner","_tool_started_payload"]]
  },
  "tests/agent_runtime/test_progress.py": {
-  "test_append_bounded_event_degrades_oversized_output": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.progress","_append_bounded_event"]],
-  "test_append_bounded_event_sheds_dispatch_order_when_output_not_enough": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.progress","_append_bounded_event"]],
-  "test_append_bounded_event_sheds_output_before_dispatch_order": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.progress","_append_bounded_event"]],
-  "test_append_bounded_event_sheds_tool_result_before_output": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.progress","_append_bounded_event"]],
+  "test_append_bounded_event_degrades_oversized_output": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.progress","_append_bounded_event"]],
+  "test_append_bounded_event_sheds_dispatch_order_when_output_not_enough": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.progress","_append_bounded_event"]],
+  "test_append_bounded_event_sheds_output_before_dispatch_order": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.progress","_append_bounded_event"]],
+  "test_append_bounded_event_sheds_tool_result_before_output": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.progress","_append_bounded_event"]],
   "test_chat_progress_sink_drops_noise_and_secrets": [["agent_runtime.store.events","EventLog"],["agent_runtime.progress","ChatProgressSink"]],
   "test_chat_progress_sink_records_session_keyed_tool_events": [["agent_runtime.store.events","EventLog"],["agent_runtime.progress","ChatProgressSink"]],
-  "test_chat_progress_sink_stamps_turn_id_on_events_and_retry": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.progress","ChatProgressSink"],["agent_runtime.progress","_append_bounded_event"]],
+  "test_chat_progress_sink_stamps_turn_id_on_events_and_retry": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.progress","ChatProgressSink"],["agent_runtime.progress","_append_bounded_event"]],
   "test_chat_progress_sink_without_session_can_emit_safe_observer": [["agent_runtime.store.events","EventLog"],["agent_runtime.progress","ChatProgressSink"]],
   "test_chat_progress_sink_without_session_records_nothing": [["agent_runtime.store.events","EventLog"],["agent_runtime.progress","ChatProgressSink"]],
   "test_safe_progress_payload_bounds_dispatch_order_at_1500": [["agent_runtime.progress","_safe_progress_payload"]],
@@ -1637,8 +1637,8 @@
   "test_safe_progress_payload_redacts_secret_tool_io_lines_and_bounds": [["agent_runtime.progress","_safe_progress_payload"]]
  },
  "tests/agent_runtime/test_projector.py": {
-  "test_event_log_iter_from_offset_resumes_at_byte_boundary": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_rebuild_and_read_projection_cli": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["hermes_cli.harness","_cmd_read_projection"],["hermes_cli.harness","_cmd_rebuild_read_model"]]
+  "test_event_log_iter_from_offset_resumes_at_byte_boundary": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_rebuild_and_read_projection_cli": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["hermes_cli.harness","_cmd_read_projection"],["hermes_cli.harness","_cmd_rebuild_read_model"]]
  },
  "tests/agent_runtime/test_prompt_observability.py": {
   "test_accessible_skill_receipt_preserves_instance_policy_and_load_state": [["agent_runtime","prompt_observability"]],
@@ -1657,7 +1657,7 @@
   "test_mission_chat_prompt_observability_has_no_empty_mission_hud_placeholder": [["agent_runtime.vocabulary.event_contracts","contract_hash"],["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
   "test_mission_chat_prompt_observability_omits_retired_mission_hud_key": [["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
   "test_persona_envelope_layers_carry_separate_estimates": [["agent_runtime.prompt_observability","_mission_chat_identity_prompt_chars"],["agent_runtime.prompt_observability","_mission_chat_operative_rules_chars"],["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
-  "test_persona_section_reconciles_identity_rules_and_soul_no_overlap": [["agent_runtime","persona_runtime"],["agent_runtime.models","AgentPersona"]],
+  "test_persona_section_reconciles_identity_rules_and_soul_no_overlap": [["agent_runtime","persona_runtime"],["agent_runtime.vocabulary","AgentPersona"]],
   "test_prompt_layer_order_reflects_actual_assembly_order": [["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
   "test_prompt_layers_blank_surface_is_zero_not_absent": [["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
   "test_prompt_layers_situational_hud_reports_operator_turn_placement": [["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
@@ -2085,13 +2085,13 @@
  },
  "tests/agent_runtime/test_s16b_live_event_registration.py": {
   "test_each_real_emit_payload_satisfies_its_contract_and_appends": [["agent_runtime.vocabulary.event_contracts","validate_event_payload"],["agent_runtime.store.events","Event"],["agent_runtime.store.events","EventLog"]],
-  "test_realm_archive_now_lands_its_event_through_the_live_store_path": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Realm"],["agent_runtime.store","RealmStore"]],
+  "test_realm_archive_now_lands_its_event_through_the_live_store_path": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Realm"],["agent_runtime.store","RealmStore"]],
   "test_the_live_emitted_types_are_registered": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.store.events","ALLOWED_EVENT_TYPES"]],
   "test_the_residue_half_emitters_stay_unregistered": [["agent_runtime.store.events","ALLOWED_EVENT_TYPES"],["agent_runtime.store.events","Event"],["agent_runtime.store.events","EventLog"]]
  },
  "tests/agent_runtime/test_s17_run_store_residue_removal.py": {
   "test_run_closed_compatibility_hold_still_emits_registered_event": [["agent_runtime.store.events","ALLOWED_EVENT_TYPES"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
-  "test_safe_event_token_survived_the_cut_and_still_gates_incident_payloads": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Incident"],["agent_runtime.store","IncidentStore"]],
+  "test_safe_event_token_survived_the_cut_and_still_gates_incident_payloads": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Incident"],["agent_runtime.store","IncidentStore"]],
   "test_the_surviving_read_path_still_answers": [["agent_runtime.store","RunStore"]],
   "test_the_surviving_run_store_surface_is_exactly_the_read_and_close_path": [["agent_runtime.store","RunStore"]]
  },
@@ -2106,8 +2106,8 @@
  "tests/agent_runtime/test_s1_keep_set_protection.py": {
   "test_no_proofs_store_is_created_by_the_runtime": [["agent_runtime","paths"]],
   "test_promote_profile_to_persona_lives_in_personas": [["agent_runtime.personas","promote_profile_to_persona"]],
-  "test_promotion_clones_the_role_template_and_binds_the_profile": [["agent_runtime.models","AgentPersona"],["agent_runtime.personas","promote_profile_to_persona"],["agent_runtime.store","AgentStore"]],
-  "test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona": [["agent_runtime.models","AgentPersona"],["agent_runtime.personas","PROFILE_CHAT_FALLBACK_TOOLSETS"],["agent_runtime.personas","promote_profile_to_persona"],["agent_runtime.store","AgentStore"]],
+  "test_promotion_clones_the_role_template_and_binds_the_profile": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.personas","promote_profile_to_persona"],["agent_runtime.store","AgentStore"]],
+  "test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.personas","PROFILE_CHAT_FALLBACK_TOOLSETS"],["agent_runtime.personas","promote_profile_to_persona"],["agent_runtime.store","AgentStore"]],
   "test_stub_accepts_the_event_log_keyword_the_real_store_took": [["agent_runtime.task_store_stub","TaskStoreStub"]],
   "test_stub_exposes_nothing_but_get": [["agent_runtime.task_store_stub","TaskStoreStub"]],
   "test_stub_get_always_raises_not_found": [["agent_runtime.vocabulary.errors","NotFound"],["agent_runtime.task_store_stub","TaskStoreStub"]],
@@ -2218,13 +2218,13 @@
   "test_status_keeps_the_run_counters_a_reader_can_still_learn_from": [["agent_runtime.status","build_status"]],
   "test_status_still_embeds_a_working_observability_envelope": [["agent_runtime.status","build_status"]],
   "test_the_envelope_drops_every_row_those_parameters_fed": [["agent_runtime.observability","build_observability"]],
-  "test_the_live_run_signals_are_untouched": [["agent_runtime.models","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
-  "test_the_run_sourced_self_heal_counters_still_count": [["agent_runtime.models","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_the_live_run_signals_are_untouched": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
+  "test_the_run_sourced_self_heal_counters_still_count": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.observability","build_observability"],["agent_runtime.vocabulary.states","RunState"]],
   "test_the_self_heal_signal_keeps_only_its_run_sourced_counters": [["agent_runtime.observability","build_observability"]],
-  "test_the_surviving_interventions_still_fire": [["agent_runtime.models","Incident"],["agent_runtime.observability","build_observability"]]
+  "test_the_surviving_interventions_still_fire": [["agent_runtime.vocabulary","Incident"],["agent_runtime.observability","build_observability"]]
  },
  "tests/agent_runtime/test_s29_agent_context_shape_retirement.py": {
-  "test_the_agent_run_model_is_not_collateral": [["agent_runtime.models","AgentRun"]],
+  "test_the_agent_run_model_is_not_collateral": [["agent_runtime.vocabulary","AgentRun"]],
   "test_the_contract_45_situational_hud_observability_field_survives_s39": [["agent_runtime","prompt_observability"]]
  },
  "tests/agent_runtime/test_s29_context_request_bundle_removal.py": {
@@ -2258,15 +2258,15 @@
  "tests/agent_runtime/test_s32_persona_runtime_run_lane_residue.py": {
   "test_no_module_level_name_is_unreachable_from_the_external_surface": [["agent_runtime","persona_runtime"]],
   "test_the_chat_lane_entry_points_still_resolve": [["agent_runtime","persona_runtime"]],
-  "test_the_llm_metadata_cluster_was_retired_with_its_writerless_field": [["agent_runtime","persona_runtime"],["agent_runtime.models","AgentRun"]],
+  "test_the_llm_metadata_cluster_was_retired_with_its_writerless_field": [["agent_runtime","persona_runtime"],["agent_runtime.vocabulary","AgentRun"]],
   "test_the_shared_progress_import_line_keeps_its_live_sibling": [["agent_runtime","persona_runtime"]]
  },
  "tests/agent_runtime/test_s33_repo_baseline_retirement.py": {
   "test_the_worktree_creator_trio_stays_live_as_regression_infrastructure": [["agent_runtime","repo_context"]]
  },
  "tests/agent_runtime/test_s34_agent_run_llm_retirement.py": {
-  "test_agent_run_no_longer_declares_the_writerless_llm_field": [["agent_runtime.models","AgentRun"]],
-  "test_historical_persisted_llm_payloads_are_ignored_by_current_serde": [["agent_runtime.models","AgentRun"],["agent_runtime.vocabulary.serde","from_jsonable"]],
+  "test_agent_run_no_longer_declares_the_writerless_llm_field": [["agent_runtime.vocabulary","AgentRun"]],
+  "test_historical_persisted_llm_payloads_are_ignored_by_current_serde": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.vocabulary.serde","from_jsonable"]],
   "test_the_direct_and_indirect_run_readers_no_longer_consume_llm": [["agent_runtime","observability"],["agent_runtime","operator_channels"],["agent_runtime","status"],["agent_runtime","store"]]
  },
  "tests/agent_runtime/test_s35_persona_assignment_task_id_migration.py": {
@@ -2460,7 +2460,7 @@
   "test_preflight_commands_do_not_become_self_test_evidence": [["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_records_redaction_safe_self_test_evidence_from_terminal_progress": [["agent_runtime.store.events","EventLog"],["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_repeated_failed_self_test_emits_loop_detection_event": [["agent_runtime.store.events","EventLog"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
-  "test_run_progress_sink_captures_observed_proof_independent_of_config": [["agent_runtime","config"],["agent_runtime.models","AgentRun"],["agent_runtime.progress","RunProgressSink"],["agent_runtime.runtime_config","RuntimeConfig"],["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
+  "test_run_progress_sink_captures_observed_proof_independent_of_config": [["agent_runtime","config"],["agent_runtime.vocabulary","AgentRun"],["agent_runtime.progress","RunProgressSink"],["agent_runtime.runtime_config","RuntimeConfig"],["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
   "test_shell_command_alias_records_observed_self_test_evidence": [["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_status_failed_inferred_from_crash_signature_without_exit_code": [["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_status_missing_interpreter_inferred_as_failed": [["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
@@ -2610,7 +2610,7 @@
   "test_snapshot_prompt_observability_hoists_by_default": [["agent_runtime","prompt_observability"]]
  },
  "tests/agent_runtime/test_snapshot_redaction.py": {
-  "test_agent_summary_contains_profile_readiness_without_secret_values": [["agent_runtime.models","AgentPersona"],["agent_runtime.snapshot","_agent_summary"]]
+  "test_agent_summary_contains_profile_readiness_without_secret_values": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.snapshot","_agent_summary"]]
  },
  "tests/agent_runtime/test_specialist_agents_red.py": {
   "test_backend_dev_explicit_repo_scope_loads_backend_repo_context": [["agent_runtime.repo_context","repo_execution_context_for_task"]],
@@ -2626,18 +2626,18 @@
   "test_snapshot_agent_summaries_are_collection_based_and_redaction_safe": [["agent_runtime.snapshot","_agent_summary"]]
  },
  "tests/agent_runtime/test_stage12_freshness.py": {
-  "test_agent_store_save_emits_persona_updated": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","AgentPersona"],["agent_runtime.store","AgentStore"]],
+  "test_agent_store_save_emits_persona_updated": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
   "test_blueprint_save_command_is_removed_with_stage_graph": [["hermes_cli","harness"]],
   "test_eventless_write_coincident_with_evented_batch_still_converges": [["agent_runtime.paths","active_workspace_path"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"],["agent_runtime.stream","stream_frames"]],
   "test_heartbeat_frame_carries_no_core": [["agent_runtime.stream","heartbeat_frame"]],
-  "test_observe_mode_warns_but_appends": [["agent_runtime.store.events","EventLog"],["agent_runtime.store.events","_WARNED_CONTRACT_SHAPES"],["agent_runtime.models","Event"]],
+  "test_observe_mode_warns_but_appends": [["agent_runtime.store.events","EventLog"],["agent_runtime.store.events","_WARNED_CONTRACT_SHAPES"],["agent_runtime.vocabulary","Event"]],
   "test_realm_set_active_clear_emits_cleared_payload": [["agent_runtime.store.events","EventLog"],["agent_runtime.store","RealmStore"]],
   "test_scope_fingerprint_covers_head_home_session_db": [["agent_runtime.stream","_scope_fingerprint"]],
   "test_stream_backstop_reconciles_eventless_write": [["agent_runtime.paths","active_realm_path"],["agent_runtime.store","RealmStore"],["agent_runtime.stream","stream_frames"]],
   "test_stream_backstop_stays_quiet_without_mutations": [["agent_runtime.stream","stream_frames"]],
   "test_stream_scope_switch_yields_delta_with_fresh_active_pointer": [["agent_runtime.store","RealmStore"],["agent_runtime.stream","stream_frames"]],
-  "test_strict_mode_accepts_contract_complete_payload": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
-  "test_strict_mode_rejects_missing_summary_fields": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"]],
+  "test_strict_mode_accepts_contract_complete_payload": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
+  "test_strict_mode_rejects_missing_summary_fields": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
   "test_workspace_rename_emits_specific_event_exactly_once": [["agent_runtime.store.events","EventLog"],["agent_runtime.store","WorkspaceStore"]],
   "test_workspace_set_active_emits_at_store_level_and_advances_offset": [["agent_runtime.store.events","EventLog"],["agent_runtime.store","WorkspaceStore"]],
   "test_workspace_use_verb_emits_exactly_one_activation": [["agent_runtime.store.events","EventLog"],["agent_runtime.store","WorkspaceStore"],["hermes_cli.harness","_cmd_workspace_use"]]
@@ -2661,7 +2661,7 @@
   "test_build_state_patch_remove_and_refresh_carry_no_changed": [["agent_runtime.state_patches","PATCH_OP_REFRESH"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","build_state_patch"]],
   "test_build_state_patch_unshrinkable_overflow_degrades_to_refresh": [["agent_runtime.store.events","EVENT_PAYLOAD_LIMIT_BYTES"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","build_state_patch"]],
   "test_build_state_patch_upsert_shape": [["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","build_state_patch"]],
-  "test_contract_strict_validation_green": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.state_patches","STATE_PATCHED_EVENT_TYPE"]],
+  "test_contract_strict_validation_green": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.state_patches","STATE_PATCHED_EVENT_TYPE"]],
   "test_emit_empty_upsert_is_noop_even_when_on": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","emit_state_patch"]],
   "test_emit_off_is_inert": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","delta_patches_enabled"],["agent_runtime.state_patches","emit_state_patch"]],
   "test_emit_on_appends_one_op_patch": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","emit_state_patch"]],
@@ -2690,7 +2690,7 @@
  "tests/agent_runtime/test_status.py": {
   "test_status_omits_retired_burn_in_certification_state": [["agent_runtime.status","build_status"]],
   "test_status_projects_operator_channels_for_persona_instances": [["agent_runtime.status","build_status"]],
-  "test_status_surfaces_lanes_repo_locks_and_retired_swarm_budget_shape": [["agent_runtime.models","AgentRun"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.status","build_status"],["agent_runtime.store","RunStore"]]
+  "test_status_surfaces_lanes_repo_locks_and_retired_swarm_budget_shape": [["agent_runtime.vocabulary","AgentRun"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.status","build_status"],["agent_runtime.store","RunStore"]]
  },
  "tests/agent_runtime/test_steered_by_instance_only.py": {
   "test_cli_repair_steering_dry_run_then_real": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
@@ -2699,7 +2699,7 @@
   "test_ensure_for_goal_seeds_steered_by_from_instance_shaped_spawn_parent": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_hud_drops_phantom_operator_from_steering_block": [["agent_runtime.runtime_hud","resolve_situational_hud"]],
   "test_hud_keeps_resolved_persona_ref_and_offlevel_instance_ref": [["agent_runtime.runtime_hud","resolve_situational_hud"]],
-  "test_predicate_accepts_instance_ids_rejects_principals": [["agent_runtime.models","looks_like_persona_instance_id"]],
+  "test_predicate_accepts_instance_ids_rejects_principals": [["agent_runtime.vocabulary","looks_like_persona_instance_id"]],
   "test_repair_dry_run_is_byte_identical_and_eventless": [["agent_runtime","paths"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_repair_keeps_instance_parents_and_repoints_mirror": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_repair_real_strips_principal_and_emits_event": [["agent_runtime.store.events","EventLog"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
@@ -2708,11 +2708,11 @@
   "test_set_parents_still_accepts_a_real_instance_parent": [["agent_runtime.persona_assignments","PersonaInstanceStore"]]
  },
  "tests/agent_runtime/test_store.py": {
-  "test_agent_store_save_get_and_list": [["agent_runtime.models","AgentPersona"],["agent_runtime.store","AgentStore"]],
-  "test_incident_events_preserve_lane_attribution": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Incident"],["agent_runtime.store","IncidentStore"],["agent_runtime.store","TaskStore"]],
-  "test_incident_store_close_removes_task_open_incident_reference": [["agent_runtime.vocabulary.errors","NotFound"],["agent_runtime.models","Incident"],["agent_runtime.vocabulary.states","TaskState"],["agent_runtime.store","IncidentStore"],["agent_runtime.store","TaskStore"]],
-  "test_incident_store_open_close_and_list_open": [["agent_runtime.models","Incident"],["agent_runtime.store","IncidentStore"]],
-  "test_incident_store_open_with_closed_count_skips_closed_model_coercion": [["agent_runtime","paths"],["agent_runtime.models","Incident"],["agent_runtime.store","IncidentStore"],["agent_runtime.store","_write_model"],["agent_runtime.store","from_jsonable"]],
+  "test_agent_store_save_get_and_list": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
+  "test_incident_events_preserve_lane_attribution": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Incident"],["agent_runtime.store","IncidentStore"],["agent_runtime.store","TaskStore"]],
+  "test_incident_store_close_removes_task_open_incident_reference": [["agent_runtime.vocabulary.errors","NotFound"],["agent_runtime.vocabulary","Incident"],["agent_runtime.vocabulary.states","TaskState"],["agent_runtime.store","IncidentStore"],["agent_runtime.store","TaskStore"]],
+  "test_incident_store_open_close_and_list_open": [["agent_runtime.vocabulary","Incident"],["agent_runtime.store","IncidentStore"]],
+  "test_incident_store_open_with_closed_count_skips_closed_model_coercion": [["agent_runtime","paths"],["agent_runtime.vocabulary","Incident"],["agent_runtime.store","IncidentStore"],["agent_runtime.store","_write_model"],["agent_runtime.store","from_jsonable"]],
   "test_run_store_cancel_marks_run_cancelled_with_operator_error": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
   "test_run_store_cancel_redacts_reason_and_does_not_overwrite_terminal_run": [["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
   "test_run_store_close_run_records_final_decision_and_lists_for_task": [["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
@@ -2721,11 +2721,11 @@
   "test_task_store_invalid_get_raises_not_found": [["agent_runtime.vocabulary.errors","NotFound"],["agent_runtime.store","TaskStore"]]
  },
  "tests/agent_runtime/test_stream.py": {
-  "test_delta_frame_masks_secret_assignments": [["agent_runtime.models","Event"],["agent_runtime.stream","delta_frame"]],
+  "test_delta_frame_masks_secret_assignments": [["agent_runtime.vocabulary","Event"],["agent_runtime.stream","delta_frame"]],
   "test_harness_stream_command_outputs_ndjson": [["hermes_cli.harness","_cmd_stream"]],
   "test_heartbeat_frame_carries_no_daemon_block": [["agent_runtime.stream","stream_frames"]],
   "test_hydrate_frame_carries_snapshot_contract": [["agent_runtime.stream","hydrate_frame"]],
-  "test_stream_emits_delta_after_hydrate_offset": [["agent_runtime.store.events","EventLog"],["agent_runtime.models","Event"],["agent_runtime.stream","stream_frames"]]
+  "test_stream_emits_delta_after_hydrate_offset": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.stream","stream_frames"]]
  },
  "tests/agent_runtime/test_stream_coalescing.py": {
   "test_slow_full_core_build_emits_applied_watermark_heartbeats": [["agent_runtime.store.events","EventLog"],["agent_runtime.stream","build_snapshot"],["agent_runtime.stream","stream_frames"]],
@@ -2880,7 +2880,7 @@
   "test_dev_visibility_can_mutate_but_keeps_default_persona_blocks": [["agent_runtime.tool_visibility","resolve_tool_visibility"]],
   "test_expired_unbounded_permission_falls_back_to_profile_default": [["agent_runtime.tool_permissions","ChatToolPermissionStore"],["agent_runtime.tool_permissions","permission_options_for_chat"],["agent_runtime.tool_visibility","permission_state_for_persona"]],
   "test_neko_supervisor_visibility_has_dev_parity_by_default": [["agent_runtime.tool_visibility","resolve_tool_visibility"]],
-  "test_profile_chat_keeps_persona_safety_blocks": [["agent_runtime.models","AgentPersona"],["agent_runtime.tool_visibility","resolve_tool_visibility"]],
+  "test_profile_chat_keeps_persona_safety_blocks": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.tool_visibility","resolve_tool_visibility"]],
   "test_qa_visibility_is_unbounded_and_can_mutate": [["agent_runtime.tool_visibility","ToolVisibilityOptions"],["agent_runtime.tool_visibility","resolve_tool_visibility"]],
   "test_turn_context_and_permission_state_share_the_same_resolution": [["agent_runtime.tool_visibility","ToolVisibilityOptions"],["agent_runtime.tool_visibility","permission_state_for_persona"],["agent_runtime.tool_visibility","resolve_tool_visibility"],["agent_runtime.tool_visibility","turn_tool_context_for_persona"]],
   "test_turn_tool_context_does_not_persist_requested_blocked_tool_names": [["agent_runtime.tool_turn_history","persist_tool_turn_actual"],["agent_runtime.tool_visibility","ToolVisibilityOptions"],["agent_runtime.tool_visibility","turn_tool_context_for_persona"]],

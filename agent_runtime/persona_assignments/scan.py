@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from agent_runtime.models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments.vocabulary import PERSONA_ROWS_UNREADABLE
 
 __layer__ = "stores"

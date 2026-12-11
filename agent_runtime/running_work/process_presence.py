@@ -134,7 +134,7 @@ def _append(event_type: str, payload: dict[str, Any]) -> bool:
         from hermes_time import now
 
         from agent_runtime.store import EventLog
-        from ..models import Event
+        from agent_runtime.vocabulary import Event
 
         EventLog().append(
             Event(

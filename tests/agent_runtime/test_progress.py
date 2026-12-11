@@ -1,5 +1,5 @@
 from agent_runtime.store import EventLog
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.progress import ChatProgressSink, _append_bounded_event, _safe_progress_payload
 from hermes_time import now
 
@@ -441,7 +441,7 @@ def test_append_bounded_event_sheds_tool_result_before_output(isolate_agent_runt
 def test_append_bounded_event_degrades_oversized_output(isolate_agent_runtime_root):
     from hermes_time import now
 
-    from agent_runtime.models import Event
+    from agent_runtime.vocabulary import Event
     from agent_runtime.progress import _append_bounded_event
 
     log = EventLog()

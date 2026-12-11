@@ -16,7 +16,7 @@ from agent_runtime.store import event_rotation
 from agent_runtime.install_roots import paths
 from agent_runtime.config import _event_log_config
 from agent_runtime.store import CachedEventLog, EventLog, event_log_health
-from agent_runtime.models import Event
+from agent_runtime.vocabulary import Event
 from agent_runtime.parity import events_watermark
 
 _CAP_ENV = "HERMES_EVENT_LOG_ROTATION_CAP_BYTES"

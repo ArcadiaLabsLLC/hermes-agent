@@ -32,7 +32,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import paths
 from agent_runtime.config import AgentRuntimeConfig, ensure_persisted_personas
-from agent_runtime.models import AgentPersona, apply_instance_model_overrides
+from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     StaleModelOverrideWrite,
@@ -129,7 +129,7 @@ def test_overlay_none_instance_returns_persona():
 
 
 def test_overlay_empty_override_returns_persona():
-    from agent_runtime.models import PersonaInstance
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()
@@ -155,7 +155,7 @@ def test_overlay_empty_override_returns_persona():
     ],
 )
 def test_overlay_partial_and_full(model, provider, api_mode, expected_model, expected_provider, expected_api_mode):
-    from agent_runtime.models import PersonaInstance
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()
@@ -184,7 +184,7 @@ def test_overlay_partial_and_full(model, provider, api_mode, expected_model, exp
 
 
 def test_overlay_instance_skill_assignment_matches_execution_persona():
-    from agent_runtime.models import PersonaInstance
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()

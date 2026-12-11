@@ -18,10 +18,18 @@ Words
 - ``serde``: Records to and from JSON by one typed dispatch, the bounded readers of wire values, atomic writes.
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
+- ``persona_records``: The agent records: a persona, an instance of it (with its id shape and model overrides) and
+  an assignment.
+- ``place_records``: The workspace and realm records, with a realm's skill tombstones, workspace lifts and publish
+  modes.
+- ``board_records``: A board's record: its columns and cards.
+- ``office_records``: An office surface's record: its items and actors.
+- ``run_records``: A run's record and an incident's.
 
 The event log's words
 - ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
   catalogue's hash.
+- ``event_model``: One event's record and the one cap on its payload, with the ruler that measures it.
 - ``event_record``: One event-log line's record shape.
 - ``journal_cursor``: An event-log cursor as text: ``<journal id>:<logical offset>``, written and read back.
 
@@ -58,14 +66,22 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Address": "agent_runtime.vocabulary.address",
     "address": "agent_runtime.vocabulary.address",
     "AddressError": "agent_runtime.vocabulary.address",
+    "AgentPersona": "agent_runtime.vocabulary.persona_records",
+    "AgentRun": "agent_runtime.vocabulary.run_records",
     "AgentRuntimeError": "agent_runtime.vocabulary.errors",
     "allowed_event_types": "agent_runtime.vocabulary.event_contracts",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
     "apply_harness_process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
+    "apply_instance_model_overrides": "agent_runtime.vocabulary.persona_records",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
     "assert_probe_isolation": "agent_runtime.vocabulary.resolution",
     "augment_windows_system_path": "agent_runtime.vocabulary.windows_system_path",
+    "AutonomyLevel": "agent_runtime.vocabulary.persona_records",
     "BEARER_TOKEN_RE": "agent_runtime.vocabulary.redaction",
+    "Board": "agent_runtime.vocabulary.board_records",
+    "board_records": "agent_runtime.vocabulary.board_records",
+    "BoardCard": "agent_runtime.vocabulary.board_records",
+    "BoardColumn": "agent_runtime.vocabulary.board_records",
     "bounded_text": "agent_runtime.vocabulary.serde",
     "CALLER_COMPUTER": "agent_runtime.vocabulary.callers",
     "CALLER_DEVICE": "agent_runtime.vocabulary.callers",
@@ -76,6 +92,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "callers": "agent_runtime.vocabulary.callers",
     "CardAmbiguous": "agent_runtime.vocabulary.errors",
     "CardsUnreadable": "agent_runtime.vocabulary.errors",
+    "CHAT_HEAD_KIND_PER_PROFILE": "agent_runtime.vocabulary.persona_records",
+    "CHAT_HEAD_KIND_PROCESS": "agent_runtime.vocabulary.persona_records",
     "checkpoint_path": "agent_runtime.vocabulary.process_notifications",
     "CLARIFY_TICKET_RE": "agent_runtime.vocabulary.redaction",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
@@ -90,6 +108,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "decode_event_record": "agent_runtime.vocabulary.event_record",
     "dedupe_tokens": "agent_runtime.vocabulary.serde",
     "DefaultScopeReconciliationRequired": "agent_runtime.vocabulary.errors",
+    "DELIBERATE_PLACEMENT_SUFFIX": "agent_runtime.vocabulary.persona_records",
     "DEVICE_KIND_CHANNEL": "agent_runtime.vocabulary.callers",
     "DEVICE_KIND_DEVICE": "agent_runtime.vocabulary.callers",
     "DEVICE_KINDS": "agent_runtime.vocabulary.callers",
@@ -102,8 +121,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "emit_operation_result": "agent_runtime.vocabulary.operation_result",
     "ENV_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
     "errors": "agent_runtime.vocabulary.errors",
+    "Event": "agent_runtime.vocabulary.event_model",
     "event_catalog": "agent_runtime.vocabulary.event_contracts",
     "event_contracts": "agent_runtime.vocabulary.event_contracts",
+    "event_model": "agent_runtime.vocabulary.event_model",
+    "EVENT_PAYLOAD_LIMIT_BYTES": "agent_runtime.vocabulary.event_model",
     "event_record": "agent_runtime.vocabulary.event_record",
     "EventPayloadTooLarge": "agent_runtime.vocabulary.errors",
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
@@ -128,6 +150,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "host_tools": "agent_runtime.vocabulary.host_tools",
     "IdempotencyKeyVerbMismatch": "agent_runtime.vocabulary.errors",
     "IdempotentReplayUnresolved": "agent_runtime.vocabulary.errors",
+    "Incident": "agent_runtime.vocabulary.run_records",
     "is_hex": "agent_runtime.vocabulary.serde",
     "is_profile_subject": "agent_runtime.vocabulary.permission_modes",
     "is_secret_field_name": "agent_runtime.vocabulary.redaction",
@@ -141,6 +164,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "load": "agent_runtime.vocabulary.yaml_io",
     "LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
     "LockUnavailable": "agent_runtime.vocabulary.file_locks",
+    "looks_like_deliberate_placement": "agent_runtime.vocabulary.persona_records",
+    "looks_like_persona_instance_id": "agent_runtime.vocabulary.persona_records",
     "mask_known_key_shapes": "agent_runtime.vocabulary.redaction",
     "mask_local_paths": "agent_runtime.vocabulary.redaction",
     "mask_secret_lines": "agent_runtime.vocabulary.redaction",
@@ -153,6 +178,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "now_iso_micro": "agent_runtime.vocabulary.clock",
     "number_or_bounded_text": "agent_runtime.vocabulary.serde",
     "object_envelope": "agent_runtime.vocabulary.cli_format",
+    "office_records": "agent_runtime.vocabulary.office_records",
+    "OfficeActor": "agent_runtime.vocabulary.office_records",
+    "OfficeItem": "agent_runtime.vocabulary.office_records",
+    "OfficeSurface": "agent_runtime.vocabulary.office_records",
     "operation_result": "agent_runtime.vocabulary.operation_result",
     "optional_str": "agent_runtime.vocabulary.serde",
     "optional_text": "agent_runtime.vocabulary.serde",
@@ -161,6 +190,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_cursor": "agent_runtime.vocabulary.journal_cursor",
     "parse_iso": "agent_runtime.vocabulary.clock",
     "parse_iso_utc": "agent_runtime.vocabulary.clock",
+    "payload_bytes": "agent_runtime.vocabulary.event_model",
     "PERMISSION_MODE_BOUNDED": "agent_runtime.vocabulary.permission_modes",
     "permission_mode_is_restriction": "agent_runtime.vocabulary.permission_modes",
     "permission_mode_is_unbounded": "agent_runtime.vocabulary.permission_modes",
@@ -171,7 +201,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "permission_modes": "agent_runtime.vocabulary.permission_modes",
     "persona_instance_address": "agent_runtime.vocabulary.address",
     "persona_instance_address_field": "agent_runtime.vocabulary.address",
+    "PERSONA_INSTANCE_ID_PREFIX": "agent_runtime.vocabulary.persona_records",
+    "persona_records": "agent_runtime.vocabulary.persona_records",
+    "PersonaInstance": "agent_runtime.vocabulary.persona_records",
     "PersonaInstancesUnreadable": "agent_runtime.vocabulary.errors",
+    "place_records": "agent_runtime.vocabulary.place_records",
+    "placement_id_not_discriminable_message": "agent_runtime.vocabulary.persona_records",
+    "PLACEMENT_ID_NOT_DISCRIMINABLE_REASON": "agent_runtime.vocabulary.persona_records",
     "platform_default_root": "agent_runtime.vocabulary.host_tools",
     "positive_float": "agent_runtime.vocabulary.serde",
     "positive_int": "agent_runtime.vocabulary.serde",
@@ -195,6 +231,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_strings": "agent_runtime.vocabulary.param_readers",
     "read_text": "agent_runtime.vocabulary.param_readers",
     "read_versioned_receipt": "agent_runtime.vocabulary.serde",
+    "Realm": "agent_runtime.vocabulary.place_records",
     "recent_history": "agent_runtime.vocabulary.event_record",
     "redact_transport_text": "agent_runtime.vocabulary.redaction",
     "redact_url": "agent_runtime.vocabulary.redaction",
@@ -218,6 +255,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ROUTE_OWNER_STDIO": "agent_runtime.vocabulary.callers",
     "RpcCaller": "agent_runtime.vocabulary.callers",
     "run_git": "agent_runtime.vocabulary.git_cmd",
+    "run_records": "agent_runtime.vocabulary.run_records",
     "RunState": "agent_runtime.vocabulary.states",
     "runtime_resolution_scope": "agent_runtime.vocabulary.resolution",
     "RuntimeResolution": "agent_runtime.vocabulary.resolution",
@@ -239,6 +277,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "section_rows": "agent_runtime.vocabulary.serde",
     "serde": "agent_runtime.vocabulary.serde",
     "SHIPPED_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "SkillTombstone": "agent_runtime.vocabulary.place_records",
     "SkillTombstoneRefused": "agent_runtime.vocabulary.errors",
     "sort_rows": "agent_runtime.vocabulary.cli_format",
     "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.cli_format",
@@ -275,13 +314,17 @@ _LAZY_EXPORTS: dict[str, str] = {
     "unlock_fd": "agent_runtime.vocabulary.file_locks",
     "UnreadableEvent": "agent_runtime.vocabulary.event_record",
     "UNTRACKED_PATHS_Z": "agent_runtime.vocabulary.git_cmd",
+    "validate_agent_publish_mode": "agent_runtime.vocabulary.place_records",
     "validate_event_payload": "agent_runtime.vocabulary.event_contracts",
+    "validate_skill_publish_mode": "agent_runtime.vocabulary.place_records",
     "wait_ceiling_seconds": "agent_runtime.vocabulary.process_notifications",
     "WINDOWS_PATH_SEP": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path_dirs": "agent_runtime.vocabulary.windows_system_path",
     "WorkerSessionState": "agent_runtime.vocabulary.states",
+    "Workspace": "agent_runtime.vocabulary.place_records",
     "WorkspaceDeleteBlocked": "agent_runtime.vocabulary.errors",
+    "WorkspaceLift": "agent_runtime.vocabulary.place_records",
     "WorkspaceUnresolved": "agent_runtime.vocabulary.errors",
     "write_json_atomic": "agent_runtime.vocabulary.serde",
     "write_text_atomic": "agent_runtime.vocabulary.serde",

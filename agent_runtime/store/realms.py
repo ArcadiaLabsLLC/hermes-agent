@@ -11,7 +11,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AlreadyExists, SkillTombstoneRefused
 from agent_runtime.store.events import EventLog
-from ..models import (
+from agent_runtime.vocabulary import (
     Realm,
     SkillTombstone,
     validate_agent_publish_mode,

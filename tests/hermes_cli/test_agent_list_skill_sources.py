@@ -36,7 +36,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 
 def _seed_store_persona(persona_id: str, skills: list[str]):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(

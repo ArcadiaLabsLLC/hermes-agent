@@ -11,7 +11,7 @@ from ..core_cache import lane as cache_lane
 from agent_runtime.vocabulary import UnreadableEvent
 from agent_runtime.store import EventLog
 from ..lens.revision import lens_revision
-from ..models import Event
+from agent_runtime.vocabulary import Event
 from ..parity import events_watermark
 from ..patch_coverage import normalize_fold_entities
 from ..request_control import request_cancelled

@@ -3,7 +3,7 @@ from agent_runtime.chat_tools.coordinator_permissions import (
     review_coordinator_budget,
     scope_for_persona,
 )
-from agent_runtime.models import AgentPersona, PersonaInstance
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.vocabulary import WorkerSessionState
 
 

@@ -108,7 +108,7 @@ def test_the_llm_metadata_cluster_was_retired_with_its_writerless_field():
     as one lockstep contract."""
 
 
-    from agent_runtime.models import AgentRun
+    from agent_runtime.vocabulary import AgentRun
 
     assert "llm" not in AgentRun.__dataclass_fields__
     assert "run.llm" not in inspect.getsource(persona_runtime)

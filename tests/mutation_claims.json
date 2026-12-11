@@ -669,7 +669,7 @@
     },
     {
       "id": "r1-discriminator-weakened-to-a-bare-marker",
-      "path": "agent_runtime/models.py",
+      "path": "agent_runtime/vocabulary/persona_records.py",
       "symbol": "DELIBERATE_PLACEMENT_SUFFIX",
       "operator": "widen-pattern",
       "find": "DELIBERATE_PLACEMENT_SUFFIX = re.compile(r\"_agent_(\\d+|[0-9a-f]{8})$\")",

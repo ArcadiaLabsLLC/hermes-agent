@@ -10,7 +10,7 @@ import json
 from typing import Any
 
 from agent_runtime.vocabulary import iso_timestamp
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from ..persona_assignments import (
     persona_instance_display_name,
     safe_assignment_text,

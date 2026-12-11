@@ -112,7 +112,7 @@ def qa_persona():
     the naming test pass either way.
     """
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(
@@ -132,7 +132,7 @@ def qa_persona():
 def dev_persona():
     """A SECOND roster persona, for the tests whose subject is not ``qa``."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(
@@ -1675,7 +1675,7 @@ def test_a_malformed_position_on_the_wire_still_refuses_and_writes_nothing(
 
 
 def _persona_with_profile(persona_id: str, profile: str | None):
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     persona = AgentPersona(

@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import MISSING, dataclass, field, fields
 from typing import Any
 
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 
 __layer__ = "models"
 

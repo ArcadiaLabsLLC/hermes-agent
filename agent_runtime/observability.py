@@ -6,7 +6,7 @@ from typing import Any
 from hermes_time import now
 
 from .incidents import CRITICAL_INCIDENT_KINDS, MODEL_INVALID_OUTPUT
-from .models import Event, Incident
+from agent_runtime.vocabulary import Event, Incident
 from agent_runtime.vocabulary import safe_file_labels, scrub_display_text
 from agent_runtime.vocabulary import RunState
 from .store import ACTIVE_RUN_STATES

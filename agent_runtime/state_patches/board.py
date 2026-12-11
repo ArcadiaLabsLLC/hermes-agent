@@ -13,7 +13,7 @@ from typing import Any
 
 from ..config import AgentRuntimeConfig
 from agent_runtime.store import EventLog
-from ..models import payload_bytes
+from agent_runtime.vocabulary import payload_bytes
 from .emit import delta_patches_enabled, emit_state_patch
 from .models import (
     BOARD_CARD_ENTITY,

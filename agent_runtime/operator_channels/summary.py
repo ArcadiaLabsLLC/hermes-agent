@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from ..models import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from .conversation import _conversation_contract, _turn_identity_dropped, _turn_identity_mismatched

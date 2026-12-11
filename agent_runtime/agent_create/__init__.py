@@ -107,7 +107,7 @@ from __future__ import annotations
 
 # The names the single file bound by import, kept as package attributes: a
 # test reads a refusal's reason constant off ``agent_create`` by name.
-from ..models import (
+from agent_runtime.vocabulary import (
     PLACEMENT_ID_NOT_DISCRIMINABLE_REASON,
     looks_like_deliberate_placement,
     placement_id_not_discriminable_message,

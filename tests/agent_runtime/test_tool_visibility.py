@@ -1,4 +1,4 @@
-from agent_runtime.models import AgentPersona
+from agent_runtime.vocabulary import AgentPersona
 from tests.agent_runtime.persona_samples import sample_personas
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.chat_tools.tool_visibility import (

@@ -346,7 +346,7 @@ def _fixture_persona_instance():
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.models import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
 
     return PersonaInstance(
         id=FIXTURE_INSTANCE_ID,
@@ -610,7 +610,7 @@ def _seed_fixture_qa_channel() -> None:
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.models import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
     from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_id_for
     from agent_runtime.store import AgentStore
     from hermes_time import now
@@ -627,7 +627,7 @@ def _seed_fixture_qa_channel() -> None:
 def _seed_agent_create_fixture() -> None:
     """S0's arrangement 2: the persona, the QA channel and the workspace with its office, seeded first."""
 
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.office_store import OfficeStore
     from agent_runtime.store import AgentStore, WorkspaceStore
 
@@ -921,7 +921,7 @@ def _write_goldens() -> int:
         from datetime import datetime, timedelta, timezone
 
         from agent_runtime.store import EventLog
-        from agent_runtime.models import Event
+        from agent_runtime.vocabulary import Event
         from agent_runtime.vocabulary import to_jsonable
         from agent_runtime.stream import (
             delta_batch_frame,

@@ -753,7 +753,7 @@ def test_persona_section_reconciles_identity_rules_and_soul_no_overlap():
     # Runtime identity + SOUL context-file attribution + operator rules must
     # reconcile to the surface-message persona section with no overlap.
     from agent_runtime import mission_chat_prompts as prompts
-    from agent_runtime.models import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
 
     persona = AgentPersona(
         id="neko_supervisor",
