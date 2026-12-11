@@ -103,19 +103,6 @@ def parse_subscribe_options(message: dict[str, Any]) -> tuple[SubscribeOptions |
 class MessageHandling:
     """The dispatcher half of :class:`~hermes_cli.harness_parts.serve.session.ServeSession`."""
 
-    #: This lane's provider sign-in sessions (``runtime.provider.signin.*``), made on first use: the
-    #: lane that wires ``RpcContext.provider_signins`` owns what it wires, so every message-handling
-    #: lane serves sign-ins, not only the full serve session.
-    _provider_signins = None
-
-    def _provider_signins_service(self):
-        from agent_runtime.providers import ProviderSignIns
-
-        with self.inflight_lock:
-            if self._provider_signins is None:
-                self._provider_signins = ProviderSignIns()
-            return self._provider_signins
-
     def _handle_line(self, line: str, sink: Any, *, connection: Any = None) -> str | None:
         try:
             message = parse_request_line(line)
