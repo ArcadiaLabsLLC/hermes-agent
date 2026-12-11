@@ -488,6 +488,9 @@ features:
           - agent_runtime/chat_tools/chat_lane_*.py
           - agent_runtime/chat_tools/tool_surface.py
           - agent_runtime/chat_tools/tool_visibility.py
+          - agent_runtime/chat_tools/tool_names.py
+          - agent_runtime/chat_tools/registry_population.py
+          - agent_runtime/chat_tools/profile_readiness_memo.py
           - agent_runtime/chat_tools/toolset_*.py
           - agent_runtime/chat_tools/bundled_toolsets.py
           - agent_runtime/chat_tools/harness_toolset.py

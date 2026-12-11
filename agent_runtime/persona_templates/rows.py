@@ -19,10 +19,7 @@ from agent_runtime.persona_profiles import effective_toolsets
 from agent_runtime.process_state import register_process_state
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.readiness_demand import READINESS_NOT_CHECKED
-from agent_runtime.chat_tools.tool_visibility import (
-    _profile_readiness_for_visibility,
-    resolve_tool_visibility,
-)
+from agent_runtime.chat_tools import profile_readiness_for_visibility, resolve_tool_visibility
 
 __layer__ = "stores"
 
@@ -51,7 +48,7 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
     # for this path: readiness is task/stage-independent here, and the memo shares
     # the exact inputs (id/profile/skills/mcp/provider/model/api_mode).
     if readiness is None:
-        readiness = _profile_readiness_for_visibility(agent)
+        readiness = profile_readiness_for_visibility(agent)
     # An agent nobody asked for yet (``readiness_demand``) resolves no tools: the
     # row's tool scalars are null until it is readied (owner 2026-11-22).
     # MUTATION: resolve visibility for a not-checked row too and

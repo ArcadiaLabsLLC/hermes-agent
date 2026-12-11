@@ -1210,9 +1210,12 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_tools/tool_visibility.py
-    kind: needs rewrite
-    why: "A 794-line file mixing registry population, visibility resolve, token estimates and a process-global readiness memo (_profile_readiness_memo, baselined)."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_tools/tool_names.py
+      - agent_runtime/chat_tools/registry_population.py
+      - agent_runtime/chat_tools/profile_readiness_memo.py
+    kind: good
+    why: "Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules."
+    by: rebuild (w1127m-hmdoors-chat-tools-4)
   - paths:
       - agent_runtime/chat_tools/terminal_policy.py
     kind: good

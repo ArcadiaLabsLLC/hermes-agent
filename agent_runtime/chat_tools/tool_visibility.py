@@ -2,13 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone, UTC
-from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
 from typing import Any
-
-from tools.registry import registry
 
 from agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows
 from agent_runtime.mcp_admission.resolve import (
@@ -29,171 +26,29 @@ from agent_runtime.personas import (
     role_from_persona,
 )
 from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets
-from agent_runtime.profile_readiness import declared_mcp_server_names, profile_readiness_for_persona
+from agent_runtime.profile_readiness import declared_mcp_server_names
 from agent_runtime.serde import unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 from agent_runtime.tool_turn_history import load_tool_turn_history
 
-# The committed toolset manifest. Importing it imports NO registrar module and no
-# ``model_tools`` — it is a JSON reader (``agent_runtime/chat_tools/toolset_manifest.py``), and that
-# is the whole reason it may sit at module scope where the thing it replaced
-# could not.
-from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_toolsets, builtin_toolset_for_tool
+from agent_runtime.chat_tools.profile_readiness_memo import profile_readiness_for_visibility
+from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
+from agent_runtime.chat_tools.tool_names import (
+    estimate_model_tool_tokens,
+    file_write_tools,
+    mutating_tools,
+    tool_names_for_toolsets,
+)
 
 __layer__ = "stores"
 
 TOOL_VISIBILITY_SCHEMA_VERSION = 2
 
 
-def _ensure_tool_registry_populated():
-    """Import ``model_tools`` on first use and hand back its toolset lookup.
-
-    **BW-H3: this used to be a module-scope ``from model_tools import
-    get_toolset_for_tool``, and that one line was the most expensive statement in
-    a hermes boot.**
-
-    ``model_tools`` is not a passive module. Its module scope runs
-    ``discover_builtin_tools()`` — importing every module under ``tools/`` — and
-    then ``discover_plugins()``, a walk over 54 plugin manifests. And this module
-    is reachable at import time from ``hermes_cli.harness``, which
-    ``hermes_cli.main`` imports while assembling the top-level argument parser. So
-    EVERY ``hermes`` invocation paid a full builtin-tool import plus a full plugin
-    discovery walk before it had even parsed its own argv: `hermes --version`, the
-    launcher's health-probe child, and the serve child — which then pays the same
-    tool warmup AGAIN, deliberately, on a background thread after ``ready``
-    (``serve.py``'s ``_prewarm_provider_runtime``), which is where the cost is
-    supposed to live.
-
-    Measured with BW-0's own instrument, warm, matched A/B on this checkout —
-    three samples per side, this line eager vs deferred, medians:
-
-        interpreter_ms      2710 -> 1378   (-1332 ms, -49%)
-        harness_parser_ms   2110 ->  593
-
-    Paid by every hermes child in the system, not just boot. (An earlier pair of
-    UNMATCHED single samples read 2150 -> 1229 and is quoted in this stage's
-    commit message; the matched medians above are the number to trust.) On the
-    2026-08-17 cold boot the log shows two children each running the 54-plugin
-    walk before either emitted its ``booting`` frame.
-
-    **Why an accessor and not just a function-local import at the three call
-    sites.** Importing ``model_tools`` is also what POPULATES the ``registry``
-    singleton this module imported at line 12. A reader that touched
-    ``registry.get_all_tool_names()`` without going through here first would read
-    an EMPTY registry and answer "this persona has no tools" — a silent wrong
-    answer, not an error. Routing every registry read in this module through one
-    accessor makes that impossible to get wrong by accident; see
-    :func:`_cached_tool_names_for_toolsets`, which calls it before touching the
-    registry at all.
-
-    Deferring is safe because ``discover_plugins()`` is idempotent and every other
-    consumer in the tree already calls it defensively (``tools_config.py``,
-    ``plugins_cmd.py``, ``cli.py``, the gateway). This moves an import; it does
-    not invent a lifecycle.
-
-    **What it is FOR since R135.4 (ruled 2026-09-04).** It is the CAPABILITY
-    door and only that: "can this tool actually run in this process" has no
-    static substitute, because a handler is a live callable and 11 of the 38
-    registrar modules fail to import under some environments and are logged and
-    skipped. The NAME questions — which toolset is this tool in, what tools does
-    this toolset hold — left this accessor for the committed manifest, which is
-    where the 3.1 s is saved. Nothing that decides runnability may read that
-    manifest, and nothing that only needs a name should come back here.
-    """
-
-    from model_tools import get_toolset_for_tool as _lookup
-
-    return _lookup
-
-
-def _ensure_plugin_tools_registered() -> None:
-    """Run plugin discovery EXPLICITLY, because nothing on this path will now.
-
-    Plugin tools register into the SAME ``tools.registry`` singleton as the
-    builtins, and until R135.4 they were present in ``get_all_tool_names()``
-    only as a SIDE EFFECT: ``model_tools``' module scope runs
-    ``discover_builtin_tools()`` and then ``discover_plugins()``, so any reader
-    that imported ``model_tools`` got both populations whether it meant to or
-    not. The manifest is builtin-only, so a reader that stops importing
-    ``model_tools`` and does nothing else would silently drop every plugin tool
-    from a persona's visible set — the same class of wrong-and-quiet answer that
-    :func:`_ensure_tool_registry_populated` exists to prevent.
-
-    Ruled 2026-09-04: plugin discovery becomes a thing this reader DOES rather
-    than a thing it inherits. That is a lifecycle statement, not a refactor, and
-    it is written here so the union in
-    :func:`_cached_tool_names_for_toolsets` reads as one deliberate act.
-
-    Cheap and idempotent by contract — ``discover_plugins()`` without ``force``
-    re-uses the loaded manager — and it imports ``hermes_cli.plugins`` only,
-    never ``model_tools``, so no registrar module under ``tools/`` is imported
-    by coming through here.
-    """
-
-    from hermes_cli.plugins import discover_plugins
-
-    discover_plugins()
-
-
-def get_toolset_for_tool(name: str) -> str | None:
-    """The toolset a tool belongs to — a NAME question, answered off the manifest.
-
-    Kept as a module attribute with the name it had when it was a re-exported
-    import, so the call sites below and anything that patched
-    ``tool_visibility.get_toolset_for_tool`` are unaffected.
-
-    Since R135.4 the answer is ``manifest ∪ (registry after an explicit
-    ``discover_plugins()``)``: the committed artifact answers every BUILTIN
-    without importing a single registrar module, and only a name the manifest
-    does not carry — a plugin or MCP tool — reaches the live registry. A builtin
-    therefore costs one dict lookup where it used to cost the 3.1 s walk on the
-    first call of a process.
-
-    It does NOT decide runnability. A manifest hit means "this name is a builtin
-    registered into that toolset in this tree", which stays true of a module
-    whose import fails; asking whether the handler can be looked up is
-    :func:`_ensure_tool_registry_populated`'s question and must go there.
-    """
-
-    toolset = builtin_toolset_for_tool(name)
-    if toolset is not None:
-        return toolset
-    _ensure_plugin_tools_registered()
-    return registry.get_toolset_for_tool(name)
-
-
-@lru_cache(maxsize=1)
-def _read_only_blocks() -> frozenset[str]:
-    """The tools that cross the mutation boundary, built-in half.
-
-    ONE definition, in ``tool_permissions.READ_ONLY_BLOCKS`` — the same names
-    used to be maintained here as ``_MUTATING_TOOLS`` and there as the
-    ``read_only`` block set, two copies of one fact in two files that could only
-    drift. The import is deferred because ``tool_permissions`` imports THIS
-    module at load time; the constant is a frozenset of literals, so caching the
-    lookup costs one import and no staleness.
-    """
-
-    from agent_runtime.chat_tools.tool_permissions import READ_ONLY_BLOCKS
-
-    return READ_ONLY_BLOCKS
-
-
-def _mutating_tools() -> frozenset[str]:
-    """:func:`_read_only_blocks` plus the Launcher app functions the Launcher marks
-    mutating (``read_only is False``) — the same set ``read_only`` mode blocks. Never
-    cached: the app-function half is the LIVE registration, which a Launcher
-    connection changes at any time."""
-
-    from agent_runtime.launcher_app_functions import mutating_app_function_tools
-
-    return _read_only_blocks() | mutating_app_function_tools()
-
-
 def _default_permission_mode_for_options() -> str:
     """The runtime default, for an options object nobody threaded a mode into.
 
-    Deferred + never-raising for the same reason as :func:`_read_only_blocks`.
+    Deferred + never-raising: ``tool_permissions`` imports this module at load time.
     ``snapshot._agent_summary`` / ``persona_assignments.detail.agent_tool_detail`` call
     ``resolve_tool_visibility(agent)`` with no options at all, so without this
     the agents drawer would keep rendering the pre-2026-08-09 bounded posture
@@ -304,9 +159,9 @@ def resolve_tool_visibility(
         final_blocked = persona_blocked | requested_blocked
     # ONE read per resolve: the live app-function half takes the Launcher link lock and builds
     # a frozenset, so it is read here and handed down, never once per tool.
-    mutating = _mutating_tools()
-    candidate_tools = _tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=[])
-    final_tools = _tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=sorted(final_blocked))
+    mutating = mutating_tools()
+    candidate_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=[])
+    final_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=sorted(final_blocked))
     blocked_entries = _blocked_tool_entries(
         sorted((set(candidate_tools) | set(unique_texts(final_blocked))) - set(final_tools)),
         role_denies=frozenset(),
@@ -322,12 +177,12 @@ def resolve_tool_visibility(
         {
             "name": name,
             "reason": DispositionReason.SESSION_TOOLSET_POLICY.value,
-            "tools": _tool_names_for_toolsets([name], blocked_tool_names=[]),
+            "tools": tool_names_for_toolsets([name], blocked_tool_names=[]),
         }
         for name in configured_toolsets
         if name not in set(resolved_toolsets)
     ]
-    readiness = (profile_readiness or _profile_readiness_for_visibility(persona)) if include_readiness else {}
+    readiness = (profile_readiness or profile_readiness_for_visibility(persona)) if include_readiness else {}
     entry_point_lane = str(opts.entry_point_lane or "").strip() or current_entry_point_lane()
     requirement_failures, admitted_mcp_servers = _requirement_failures(
         persona,
@@ -345,7 +200,7 @@ def resolve_tool_visibility(
         final_tools=final_tools,
         blocked_entries=blocked_entries,
     )
-    token_estimate = _estimate_model_tool_tokens(final_tools)
+    token_estimate = estimate_model_tool_tokens(final_tools)
     resolution = {
         "schema_version": TOOL_VISIBILITY_SCHEMA_VERSION,
         "persona_id": persona.id,
@@ -543,159 +398,6 @@ def permission_state_for_persona(
 # dialog kind is removed. Do not reintroduce this — extend the situational HUD.
 
 
-def _tool_names_for_toolsets(toolsets: list[str], *, blocked_tool_names: list[str]) -> list[str]:
-    return list(_cached_tool_names_for_toolsets(tuple(toolsets), tuple(blocked_tool_names)))
-
-
-def _estimate_model_tool_tokens(tool_names: list[str]) -> int:
-    """Tokens of the named tools' schemas as the wire carries them, by the chars/4 rule.
-
-    Measured from each tool's registered schema with the fork's wire brief applied
-    (``agent_runtime.chat_tools.downstream_schema.wire_tool_chars``) — the callable set BEFORE tool-search
-    deferral, so it is the cost of shipping every one eager. It replaced a names-only
-    envelope (``(len(name) + 96) // 4``, ~12 tokens a tool) that read 1,149 for a lane whose
-    request carried ~16.6k (lane h-prompt-tools S0). A name the registry does not hold
-    keeps that envelope, since no schema is there to measure.
-    """
-    import math
-
-    from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
-    from tools.registry import registry
-    from tools.tool_search_catalog import CHARS_PER_TOKEN
-
-    _ensure_tool_registry_populated()  # an unpopulated registry would measure nothing
-    defs: list[dict[str, Any]] = []
-    unmeasured = 0
-    for name in tool_names:
-        entry = registry.get_entry(name)
-        schema = getattr(entry, "schema", None)
-        if isinstance(schema, dict):
-            defs.append({"type": "function", "function": {**schema, "name": name}})
-        else:
-            unmeasured += max(8, (len(name) + 96) // 4)
-    measured = sum(wire_tool_chars(defs).values())
-    return math.ceil(measured / CHARS_PER_TOKEN) + unmeasured
-
-
-def _profile_readiness_for_visibility(persona: AgentPersona) -> dict[str, Any]:
-    return dict(
-        _cached_profile_readiness_for_visibility(
-            str(getattr(persona, "id", "") or ""),
-            str(getattr(persona, "hermes_profile", "") or ""),
-            tuple(getattr(persona, "skills", []) or []),
-            tuple(getattr(persona, "required_mcp_servers", []) or []),
-            str(getattr(persona, "provider", "") or ""),
-            str(getattr(persona, "model", "") or ""),
-            str(getattr(persona, "api_mode", "") or ""),
-        )
-    )
-
-
-# Readiness is assembled from on-disk profile/skill/config state and is consumed
-# BOTH by resolve_tool_visibility (below) and by the agents-drawer summary
-# (snapshot._agent_summary) — computing it twice per agent per build was pure
-# waste. A short-TTL memo (mirroring _installed_skill_catalog /
-# _profile_template_memo, 15s) shares one computation across both callers within
-# a build. It is NOT a process-lifetime lru_cache: the leaf skill/config reads
-# under profile_readiness_for_persona are themselves mtime-invalidated, and this
-# memo lapses every 15s, so a genuine on-disk change surfaces on the first build
-# after the TTL — never process-lifetime stale. Keyed on the readiness inputs AND
-# the resolver's identity, so a monkeypatched profile_readiness_for_persona
-# invalidates the entry immediately.
-_PROFILE_READINESS_TTL_SECONDS = 15.0
-_PROFILE_READINESS_MEMO_MAX = 512
-_profile_readiness_memo: dict[tuple[Any, ...], dict[str, Any]] = {}
-
-
-def _cached_profile_readiness_for_visibility(
-    persona_id: str,
-    hermes_profile: str,
-    skills: tuple[str, ...],
-    required_mcp_servers: tuple[str, ...],
-    provider: str,
-    model: str,
-    api_mode: str,
-) -> tuple[tuple[str, Any], ...]:
-    import time
-
-    key = (
-        persona_id,
-        hermes_profile,
-        skills,
-        required_mcp_servers,
-        provider,
-        model,
-        api_mode,
-    )
-    fn = profile_readiness_for_persona
-    now = time.monotonic()
-    entry = _profile_readiness_memo.get(key)
-    if (
-        entry is not None
-        and entry["fn"] is fn
-        and now - entry["at"] < _PROFILE_READINESS_TTL_SECONDS
-    ):
-        return entry["value"]
-    persona = AgentPersona(
-        id=persona_id,
-        display_name=persona_id,
-        role=persona_id,
-        provider=provider or None,
-        model=model or None,
-        api_mode=api_mode,
-        system_prompt_path="",
-        hermes_profile=hermes_profile or None,
-        skills=list(skills),
-        required_mcp_servers=list(required_mcp_servers),
-    )
-    value = tuple(fn(persona).items())
-    if len(_profile_readiness_memo) >= _PROFILE_READINESS_MEMO_MAX:
-        _profile_readiness_memo.clear()
-    _profile_readiness_memo[key] = {"at": now, "fn": fn, "value": value}
-    return value
-
-
-@lru_cache(maxsize=128)
-def _cached_tool_names_for_toolsets(toolsets: tuple[str, ...], blocked_tool_names: tuple[str, ...]) -> tuple[str, ...]:
-    """The tools of these toolsets, minus the blocked ones — a NAME question.
-
-    ``manifest ∪ (registry after an explicit ``discover_plugins()``)``, ruled
-    2026-09-04 (R135.4). The manifest half answers every BUILTIN for one JSON
-    parse where this used to import ``model_tools``, whose module scope imports
-    all 38 registrar modules under ``tools/`` — 3.1 s, paid on the first
-    visibility resolve of every process, which on a create is inline on the
-    critical path. The registry half is what keeps the answer COMPLETE: plugin
-    and MCP tools register into the same singleton and are not in this tree, and
-    a manifest-only answer would quietly lose them.
-
-    The union is taken over NAMES and cannot double-count: a builtin present in
-    both halves resolves to the same toolset in both, because the manifest is
-    gated against the live registry in ``tests/agent_runtime/chat_tools/test_toolset_manifest.py``.
-
-    Not a runnability answer. A registrar module whose import fails is named
-    here and absent from the registry, which is the ruled behaviour — this is
-    the preview's "what tools does this persona have", and "can this tool run
-    on this box" is a different question with a different door
-    (:func:`_ensure_tool_registry_populated`).
-    """
-
-    wanted = set(toolsets)
-    blocked = set(blocked_tool_names)
-    names = set(builtin_tool_names_for_toolsets(toolsets))
-    # The plugin half. Explicit and idempotent since R135.4 — it used to ride in
-    # on the ``model_tools`` import this function no longer performs, and a
-    # reader that skipped it would answer with the builtins alone, memoised for
-    # the process's lifetime, with no error anywhere.
-    _ensure_plugin_tools_registered()
-    toolset_for = registry.get_toolset_for_tool
-    names.update(
-        name
-        for name in registry.get_all_tool_names()
-        if str(toolset_for(name) or "") in wanted
-    )
-    return tuple(sorted(name for name in names if name not in blocked))
-
-
 def _blocked_tool_entries(
     names: list[str],
     *,
@@ -758,19 +460,12 @@ def _tool_resolution_id(
     return f"toolres_{hashlib.sha256(encoded).hexdigest()[:16]}"
 
 
-def _file_write_tools() -> frozenset[str]:
-    from agent_runtime.chat_tools.tool_permissions import FILE_WRITE_TOOLS  # deferred: tool_permissions imports this module
-
-    return FILE_WRITE_TOOLS
-
-
-def _mutation_boundary(tool_names: list[str], mutating_tools: frozenset[str]) -> dict[str, Any]:
+def _mutation_boundary(tool_names: list[str], mutating: frozenset[str]) -> dict[str, Any]:
     names = set(tool_names)
-    mutating = sorted(names & mutating_tools)
     return {
-        "can_mutate_files": bool(names & _file_write_tools()),
+        "can_mutate_files": bool(names & file_write_tools()),
         "can_run_terminal": "terminal" in names,
-        "mutating_tools": mutating,
+        "mutating_tools": sorted(names & mutating),
     }
 
 

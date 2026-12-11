@@ -128,7 +128,7 @@ def collect(root: Path) -> dict[str, Any]:
 
     import model_tools  # importing IS what populates the registry
     from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
-    from agent_runtime.chat_tools.tool_visibility import _estimate_model_tool_tokens, _mutating_tools
+    from agent_runtime.chat_tools import estimate_model_tool_tokens, mutating_tools
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
 
@@ -138,7 +138,7 @@ def collect(root: Path) -> dict[str, Any]:
     discover_plugins()
 
     members = _declared_members()
-    mutating = _mutating_tools()
+    mutating = mutating_tools()
 
     toolsets: list[dict[str, Any]] = []
     tools: list[dict[str, Any]] = []
@@ -174,7 +174,7 @@ def collect(root: Path) -> dict[str, Any]:
         "counts": {
             "tools": len(tools),
             "toolsets": len(toolsets),
-            "token_estimate": _estimate_model_tool_tokens([t["name"] for t in tools]),
+            "token_estimate": estimate_model_tool_tokens([t["name"] for t in tools]),
         },
         "cli_only_verbs": list(CLI_ONLY_VERBS),
     }

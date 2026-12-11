@@ -37,7 +37,7 @@ time on its own TTL. See
 ``docs/agent-runtime-harness/archive/serve-small-batch-field-notes-2026-09-02.md``
 §2.
 
-The 15/30 s TTL memos underneath (``tool_visibility._PROFILE_READINESS_TTL_SECONDS``,
+The 15/30 s TTL memos underneath (``profile_readiness_memo.PROFILE_READINESS``,
 ``tools.registry._CHECK_FN_TTL_SECONDS``) are tuned for one snapshot BUILD, not
 for operator cadence: two consecutive operator messages are minutes apart, so
 every turn re-pays the full sweep. Raising those constants would trade the storm

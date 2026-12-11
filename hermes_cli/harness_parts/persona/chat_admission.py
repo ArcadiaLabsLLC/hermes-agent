@@ -552,7 +552,7 @@ def _discover_plugin_tools_before_the_bundle() -> None:
     Plugin tools register into the tool registry on a home's first discovery,
     and that registration moves the registry epoch the chat-lane bundle keys
     on. Left to happen mid-turn (the visibility resolve reaches
-    ``tool_visibility._ensure_plugin_tools_registered`` a few steps later), the
+    ``chat_tools.ensure_plugin_tools_registered`` a few steps later), the
     first turn in a home rebuilt its bundle and reported
     ``visibility_bundle_rebuild_component_registry_epoch`` for a move nobody
     caused. Ruled 2026-09-25 (owner): discover first. The call is the same
@@ -564,9 +564,9 @@ def _discover_plugin_tools_before_the_bundle() -> None:
     """
 
     try:
-        from agent_runtime.chat_tools.tool_visibility import _ensure_plugin_tools_registered
+        from agent_runtime.chat_tools import ensure_plugin_tools_registered
 
-        _ensure_plugin_tools_registered()
+        ensure_plugin_tools_registered()
     except Exception:
         return
 

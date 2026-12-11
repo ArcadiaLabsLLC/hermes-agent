@@ -46,7 +46,7 @@ their tools are absent from the live registry while this artifact names them. Th
 is RIGHT for a name question and wrong for a capability question, so the line is
 drawn there — **nothing that decides whether a tool can RUN may read this module**.
 "Can this handler be looked up on this box" goes to the live registry via
-``tool_visibility._ensure_tool_registry_populated``, which exists for exactly that
+``registry_population.ensure_tool_registry_populated``, which exists for exactly that
 and is documented as the capability door. A caller here is asking for names; say so
 at the call site.
 

@@ -414,7 +414,7 @@ def all_registered_toolsets() -> list[str]:
     ``import model_tools`` first on purpose: importing it is what POPULATES
     the registry, and a reader that reached the singleton without it would read
     an EMPTY one and answer "there are no toolsets" — a silent wrong answer,
-    exactly the trap ``tool_visibility._ensure_tool_registry_populated``
+    exactly the trap ``chat_tools.registry_population.ensure_tool_registry_populated``
     documents. The names accessor itself is upstream's
     ``ToolRegistry.get_registered_toolset_names``.
     """

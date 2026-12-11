@@ -129,11 +129,12 @@ def test_tool_visibility_has_no_module_scope_model_tools_import():
     the same cost arriving through a different module.
     """
 
-    source = (PROJECT_ROOT / "agent_runtime" / "chat_tools" / "tool_visibility.py").read_bytes()
-    tree = ast.parse(source.decode("utf-8"))
     offenders = [
-        node.module or ""
-        for node in tree.body
+        f"{module}: {node.module or ''}"
+        for module in ("tool_visibility", "tool_names", "registry_population", "profile_readiness_memo")
+        for node in ast.parse(
+            (PROJECT_ROOT / "agent_runtime" / "chat_tools" / f"{module}.py").read_text(encoding="utf-8")
+        ).body
         if isinstance(node, (ast.Import, ast.ImportFrom))
         for _ in [0]
         if (
@@ -145,7 +146,7 @@ def test_tool_visibility_has_no_module_scope_model_tools_import():
         )
     ]
     assert offenders == [], (
-        "agent_runtime/chat_tools/tool_visibility.py imports model_tools at module scope; "
+        "a tool-visibility module imports model_tools at module scope; "
         "that import runs discover_builtin_tools() + discover_plugins() and is "
         "reachable from hermes_cli.main's parser build (BW-H3)"
     )
@@ -175,7 +176,7 @@ def test_the_first_visibility_resolve_answers_real_tools_without_the_import(
     what must NOT happen, while "answers a real, non-empty set" is the property
     that was always the point.
 
-    Anti-vacuity. *Mutation:* have ``_cached_tool_names_for_toolsets`` read
+    Anti-vacuity. *Mutation:* have ``cached_tool_names_for_toolsets`` read
     ``registry.get_all_tool_names()`` alone, dropping the manifest half.
     *Probed field:* the LENGTH of the returned tool tuple in a fresh interpreter
     where ``model_tools`` was never imported. Under the mutation the registry
@@ -185,9 +186,9 @@ def test_the_first_visibility_resolve_answers_real_tools_without_the_import(
     """
 
     result = _run_probe(
-        "from agent_runtime.chat_tools import tool_visibility\n"
+        "from agent_runtime.chat_tools import registry_population, tool_names, tool_visibility\n"
         "before = [m for m in ('model_tools',) if m in sys.modules]\n"
-        "names = tool_visibility._cached_tool_names_for_toolsets(\n"
+        "names = tool_names.cached_tool_names_for_toolsets(\n"
         "    ('file',), ()\n"
         ")\n"
         "print(json.dumps({'probe': 'first_use',\n"
@@ -214,13 +215,13 @@ def test_the_name_answer_never_imports_a_registrar_module(tmp_path):
 
     Deferring the ``model_tools`` import (BW-H3) moved the 3.1 s off the boot
     path; it did not remove it, because the first visibility resolve still paid
-    it in full. Ruled 2026-09-04: ``_cached_tool_names_for_toolsets`` and
+    it in full. Ruled 2026-09-04: ``cached_tool_names_for_toolsets`` and
     ``get_toolset_for_tool`` read ``manifest`` UNION ``registry after an
     explicit ``discover_plugins()```, and nothing that decides RUNNABILITY
     reads the manifest.
 
-    Anti-vacuity. *Mutation:* restore ``_ensure_tool_registry_populated()`` at
-    the top of ``_cached_tool_names_for_toolsets``. *Probed field:*
+    Anti-vacuity. *Mutation:* restore ``ensure_tool_registry_populated()`` at
+    the top of ``cached_tool_names_for_toolsets``. *Probed field:*
     ``model_tools`` absent from a fresh interpreter's ``sys.modules`` AFTER a
     resolve that returned tools. Both halves are load-bearing: an
     implementation that answers nothing would also leave ``model_tools``
@@ -230,10 +231,10 @@ def test_the_name_answer_never_imports_a_registrar_module(tmp_path):
     """
 
     result = _run_probe(
-        "from agent_runtime.chat_tools import tool_visibility\n"
-        "names = tool_visibility._cached_tool_names_for_toolsets(('file',), ())\n"
+        "from agent_runtime.chat_tools import registry_population, tool_names, tool_visibility\n"
+        "names = tool_names.cached_tool_names_for_toolsets(('file',), ())\n"
         "probe_name = sorted(names)[0]\n"
-        "toolset = tool_visibility.get_toolset_for_tool(probe_name)\n"
+        "toolset = registry_population.get_toolset_for_tool(probe_name)\n"
         "print(json.dumps({'probe': 'manifest_names',\n"
         "  'loaded': [m for m in ('model_tools',) if m in sys.modules],\n"
         "  'count': len(names),\n"
@@ -259,8 +260,8 @@ def test_a_plugin_tool_is_still_in_the_union_the_manifest_cannot_see(tmp_path):
     ``model_tools`` is never imported and a stubbed ``discover_plugins`` is the
     only thing that registers the probe tool.
 
-    Anti-vacuity. *Mutation:* drop the ``_ensure_plugin_tools_registered()``
-    call from ``_cached_tool_names_for_toolsets``. *Probed field:* the presence
+    Anti-vacuity. *Mutation:* drop the ``ensure_plugin_tools_registered()``
+    call from ``cached_tool_names_for_toolsets``. *Probed field:* the presence
     of a non-builtin name in the returned tuple. Under the mutation nothing runs
     the registration, the registry has no such entry, and the name is absent -
     while the builtin half still answers, so the mutant cannot hide behind an
@@ -276,8 +277,8 @@ def test_a_plugin_tool_is_still_in_the_union_the_manifest_cannot_see(tmp_path):
         "                          schema={}, handler=lambda **kw: '',\n"
         "                          check_fn=None)\n"
         "plugins.discover_plugins = _fake_discover\n"
-        "from agent_runtime.chat_tools import tool_visibility\n"
-        "names = tool_visibility._cached_tool_names_for_toolsets(('file',), ())\n"
+        "from agent_runtime.chat_tools import registry_population, tool_names, tool_visibility\n"
+        "names = tool_names.cached_tool_names_for_toolsets(('file',), ())\n"
         "print(json.dumps({'probe': 'plugin_union',\n"
         "  'loaded': [m for m in ('model_tools',) if m in sys.modules],\n"
         "  'has_plugin': 'zz_probe_plugin_tool' in names,\n"
@@ -294,7 +295,7 @@ def test_a_plugin_tool_is_still_in_the_union_the_manifest_cannot_see(tmp_path):
 
 
 def test_the_toolset_lookup_shim_keeps_its_module_attribute_name(tmp_path):
-    """``tool_visibility.get_toolset_for_tool`` survives as a callable attribute.
+    """``registry_population.get_toolset_for_tool`` survives as a callable attribute.
 
     It was a re-exported import and is now a shim; anything that referenced or
     patched the attribute must be unaffected. Asserted on a real answer, not on
@@ -303,13 +304,13 @@ def test_the_toolset_lookup_shim_keeps_its_module_attribute_name(tmp_path):
     """
 
     result = _run_probe(
-        "from agent_runtime.chat_tools import tool_visibility\n"
+        "from agent_runtime.chat_tools import registry_population, tool_names, tool_visibility\n"
         "from model_tools import get_toolset_for_tool as direct\n"
-        "names = tool_visibility._cached_tool_names_for_toolsets(('file',), ())\n"
+        "names = tool_names.cached_tool_names_for_toolsets(('file',), ())\n"
         "probe_name = sorted(names)[0]\n"
         "print(json.dumps({'probe': 'shim',\n"
         "  'name': probe_name,\n"
-        "  'via_shim': tool_visibility.get_toolset_for_tool(probe_name),\n"
+        "  'via_shim': registry_population.get_toolset_for_tool(probe_name),\n"
         "  'direct': direct(probe_name)}))\n",
         tmp_path,
     )

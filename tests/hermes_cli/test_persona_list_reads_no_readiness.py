@@ -112,10 +112,10 @@ def test_persona_list_reply_is_byte_identical_to_before_the_cut(roster_home, cap
 
 def test_persona_list_computes_no_readiness(roster_home, capsys, monkeypatch):
     from agent import credential_pool
-    from agent_runtime.chat_tools import tool_visibility
+    from agent_runtime.chat_tools import profile_readiness_memo
 
     calls: list[str] = []
-    real_readiness = tool_visibility.profile_readiness_for_persona
+    real_readiness = profile_readiness_memo.profile_readiness_for_persona
     real_load_pool = credential_pool.load_pool
 
     def readiness(persona, *a, **kw):
@@ -126,7 +126,7 @@ def test_persona_list_computes_no_readiness(roster_home, capsys, monkeypatch):
         calls.append(f"load_pool:{provider}")
         return real_load_pool(provider)
 
-    monkeypatch.setattr(tool_visibility, "profile_readiness_for_persona", readiness)
+    monkeypatch.setattr(profile_readiness_memo, "profile_readiness_for_persona", readiness)
     monkeypatch.setattr(credential_pool, "load_pool", load_pool)
 
     rows = json.loads(_run(capsys, ["harness", "persona", "list", "--json"]))["persona_instances"]

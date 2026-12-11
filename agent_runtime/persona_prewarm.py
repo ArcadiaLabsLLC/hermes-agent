@@ -22,9 +22,9 @@ Where the milliseconds are
 — the RPC does not return until the wire row is projected — and on a cold
 persona type every expensive input of it misses its memo:
 
-* ``tool_visibility._cached_tool_names_for_toolsets`` — ``lru_cache(128)``,
+* ``chat_tools.tool_names.cached_tool_names_for_toolsets`` — ``lru_cache(128)``,
   process lifetime;
-* ``tool_visibility._cached_profile_readiness_for_visibility`` — 15 s TTL;
+* ``chat_tools.profile_readiness_memo.PROFILE_READINESS`` — 15 s TTL;
 * ``profile_readiness._provider_issue`` — 60 s TTL;
 * ~~``tools.registry._check_fn_cached`` — 30 s TTL per ``check_fn``, and the
   sweep behind ``all_registered_toolsets()`` runs one probe ROUND per
@@ -264,7 +264,7 @@ def warm_persona_memos(persona: Any) -> None:
 
     from agent_runtime.chat_tools import apply_chat_lane_tool_scope
     from agent_runtime.chat_tools import permission_options_for_chat
-    from agent_runtime.chat_tools.tool_visibility import resolve_tool_visibility
+    from agent_runtime.chat_tools import resolve_tool_visibility
 
     options = permission_options_for_chat(persona, session_id=None)
     # The same chat-lane scoping ``persona_instance_summary`` applies before it
@@ -273,7 +273,7 @@ def warm_persona_memos(persona: Any) -> None:
     # was measured FALSE on 2026-08-22 and is corrected:
     #
     # * It aligns this warm onto the EXACT ``(toolsets, blocked)`` key
-    #   ``_cached_tool_names_for_toolsets`` serves the create from. Without it
+    #   ``cached_tool_names_for_toolsets`` serves the create from. Without it
     #   the warm fills the unscoped neighbour and the create pays one key
     #   re-sweep — cheap today, because the registry populate, the plugin
     #   discovery and every ``check_fn`` probe are process/callable-keyed and
