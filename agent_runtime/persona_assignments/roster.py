@@ -31,7 +31,7 @@ from agent_runtime.persona_assignments.summary import (
 from agent_runtime.persona_lifecycle import is_runtime_persona
 from agent_runtime.roster_reach import offered
 from agent_runtime.serde import to_jsonable
-from agent_runtime.store import AgentStore
+from agent_runtime.store import AgentStore, WorkspaceStore
 
 __layer__ = "stores"
 
@@ -88,18 +88,25 @@ def _persona_for(instance: PersonaInstance, personas_by_id: Mapping[str, AgentPe
     return personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
 
 
-def read_persona_instance_list(*, workspace_id: str | None = None) -> list[dict[str, Any]]:
+def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str | None = None) -> list[dict[str, Any]]:
     """The agent list one screen shows: lean rows (``persona_instance_list_row``), never the full row.
 
     One row per agent, named by its canonical id (``identity_lookup.instances_by_identity``), as the
     profile list's placements name it. With *workspace_id*: the offered agents placed in that
-    workspace, in the frame's order. Without: the :data:`UNSCOPED_RECENT_INSTANCES` most recently
-    updated, newest first, never every instance. Only the answered instances' rows are built."""
+    workspace, in the frame's order. With *realm_id*: the offered agents placed in any workspace whose
+    realm it is (archived ones too), in the frame's order (row RT-PKG-ETERNIA-LISTS-A-REALMS-AGENTS-WITH-ONE-CALL).
+    Neither: the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated, newest first, never every
+    instance. Only the answered instances' rows are built."""
 
     # MUTATION: list ``(instance.id, instance)`` per stored record here and
     # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (it lists twice, once by its alias).
     agents = instances_by_identity(offered_persona_instances())
-    if workspace_id is not None:
+    if realm_id is not None:
+        realm_workspaces = {item.id for item in WorkspaceStore().list_all(include_archived=True)
+                            if item.realm_id == realm_id}
+        # MUTATION: keep every placed agent here and test_a_realms_instance_list_is_its_workspaces_agents reddens.
+        agents = [(agent_id, instance) for agent_id, instance in agents if instance.workspace_id in realm_workspaces]
+    elif workspace_id is not None:
         # MUTATION: drop this filter and test_one_workspaces_instance_list_is_its_own_agents reddens.
         agents = [(agent_id, instance) for agent_id, instance in agents if instance.workspace_id == workspace_id]
     else:
