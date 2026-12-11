@@ -623,6 +623,11 @@ sorts:
     why: "Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only."
     by: w1127m-hmdoors-vocabulary-3
   - paths:
+      - agent_runtime/vocabulary/skill_pointer.py
+    kind: good
+    why: "New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): the skill pointer word (local/<skill>, realm/<realm>/<skill>), printed and parsed in one leaf, standard library only."
+    by: w1127m-skillptr2
+  - paths:
       - agent_runtime/vocabulary/journal_cursor.py
     kind: good
     why: "An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only."

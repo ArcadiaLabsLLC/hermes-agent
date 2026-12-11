@@ -95,6 +95,8 @@ features:
           # row_envelopes.py moved down from console's runtime_hud/envelopes.py (skills slice 4d): the
           # grammar of a composed operator row is read by chat history, continuity, skills and the HUD.
           - agent_runtime/vocabulary/row_envelopes.py
+          # The skill pointer word (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES, owner 2026-12-11).
+          - agent_runtime/vocabulary/skill_pointer.py
       - id: vocabulary.events
         name: The event log's words
         does: >-
