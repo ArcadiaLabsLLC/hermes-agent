@@ -71,14 +71,14 @@ def registry(monkeypatch):
     reg = _pr_mod.ProcessRegistry()
     reg._completions_restored = True
     monkeypatch.setattr(_pr_mod, "process_registry", reg)
-    mcp_job_wake.reset_for_tests()
+    mcp_job_wake.JOB_WAKES.clear()
     # The rebuilding envelope is isError, so three calls open the breaker (#10447) and later calls
     # never reach the server; every test starts closed.
     mcp_tool._reset_server_error(SERVER)
     # Registration records a trust tier for every server; a server with none fails closed (v0.23.6).
     monkeypatch.setitem(mcp_tool._server_trust_levels, SERVER, "full")
     yield reg
-    mcp_job_wake.reset_for_tests()
+    mcp_job_wake.JOB_WAKES.clear()
     mcp_tool._reset_server_error(SERVER)
 
 

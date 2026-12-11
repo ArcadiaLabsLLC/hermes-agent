@@ -143,11 +143,5 @@
   "tools/agent_chat_dispatch/local.py|_executor": "seeded 2026-10-16 from the census; reason owed",
   "tools/agent_chat_dispatch/local.py|_executor_max_workers": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chat_tools/foreground_watch.py|_entries": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/mcp_job_wake.py|_routes": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/mcp_job_wake.py|_rows": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/mcp_job_wake.py|_writer_identity": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/mcp_progress_relay.py|_adopted": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/mcp_progress_relay.py|_by_args": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/mcp_progress_relay.py|_by_token": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chat_tools/tool_search_downstream.py|_unmatched_warned": "seeded 2026-10-16 from the census; reason owed"
 }

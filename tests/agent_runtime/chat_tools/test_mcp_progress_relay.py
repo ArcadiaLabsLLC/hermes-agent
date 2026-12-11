@@ -29,10 +29,7 @@ QA_META = {"stagec_qa_build": {"phase": "compiling", "commit": "87c550098", "exp
 @pytest.fixture(autouse=True)
 def _clean_relay():
     yield
-    with relay._lock:
-        relay._by_args.clear()
-        relay._by_token.clear()
-        relay._adopted.clear()
+    relay.MCP_PROGRESS.clear()
 
 
 def _reply(request_id, result):

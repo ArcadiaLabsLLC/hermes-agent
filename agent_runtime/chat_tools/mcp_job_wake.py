@@ -50,6 +50,8 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
+from agent_runtime.process_state import register_process_state
+
 __layer__ = "stores"
 
 logger = logging.getLogger("tools.mcp.client")
@@ -74,12 +76,43 @@ _OK_OUTCOMES = frozenset({"ready", "finished", "completed", "succeeded", "done",
 JOB_WAKE_CAPABILITY = "eternia.job_wake"
 JOB_WAKE_VERSION = 1
 
-_lock = threading.Lock()
-_routes: OrderedDict[tuple[str, str], dict] = OrderedDict()
-#: The background-work rows, keyed like ``_routes``. A route is popped when its wake is queued
-#: (wake at most once); its row outlives it until the wake is settled or the row expires.
-_rows: OrderedDict[tuple[str, str], dict] = OrderedDict()
-_writer_identity: Optional[tuple[int, Any]] = None
+class JobWakeStore:
+    """Every bound job's wake route and background-work row, and this process's writer identity.
+
+    The store owns its lock and its maps; nothing else writes them. A route is popped when its wake is
+    queued (wake at most once); its row, keyed like the route, outlives it until the wake is settled or
+    the row expires.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.routes: OrderedDict[tuple[str, str], dict] = OrderedDict()
+        self.rows: OrderedDict[tuple[str, str], dict] = OrderedDict()
+        self._writer: Optional[tuple[int, Any]] = None
+
+    def writer(self) -> tuple[int, Any]:
+        """This process's pid and spawn ticks, read once — the reader's proof the rows' owner still lives."""
+        if self._writer is None:
+            pid, start = os.getpid(), None
+            try:
+                from gateway.status import get_process_start_time
+                start = get_process_start_time(pid)
+            except Exception:
+                start = None
+            self._writer = (pid, start)
+        return self._writer
+
+    def clear(self) -> None:
+        """Forget every route, row and the writer identity (a fresh import's state)."""
+        with self.lock:
+            self.routes.clear()
+            self.rows.clear()
+            self._writer = None
+
+
+#: The process's one store: the MCP call result, the log notification and the settle all meet here.
+JOB_WAKES = JobWakeStore()
+register_process_state(__name__, JOB_WAKES.clear, holds=("JOB_WAKES",))
 
 
 def advertise_job_wake(session: Any) -> bool:
@@ -153,17 +186,17 @@ def observe_call_result(server_name: str, result: Any, routing: Optional[dict]) 
 
 def _bind(server_name: str, job_id: str, routing: dict, facts: Optional[dict] = None) -> None:
     key = (server_name, job_id)
-    with _lock:
+    with JOB_WAKES.lock:
         _expire_locked(time.monotonic())
-        if key in _routes:
+        if key in JOB_WAKES.routes:
             return  # the agent that STARTED the job is the one woken
-        _routes[key] = {**routing, "bound_at": time.monotonic()}
+        JOB_WAKES.routes[key] = {**routing, "bound_at": time.monotonic()}
         rows_moved = (facts or {}).get("job_kind") != JOB_KIND_QA_BUILD
         if rows_moved:
-            _rows[key] = _running_row(server_name, job_id, routing, facts or {})
-        while len(_routes) > _MAX_ROUTES:
-            dropped, _ = _routes.popitem(last=False)
-            rows_moved = _rows.pop(dropped, None) is not None or rows_moved
+            JOB_WAKES.rows[key] = _running_row(server_name, job_id, routing, facts or {})
+        while len(JOB_WAKES.routes) > _MAX_ROUTES:
+            dropped, _ = JOB_WAKES.routes.popitem(last=False)
+            rows_moved = JOB_WAKES.rows.pop(dropped, None) is not None or rows_moved
             logger.warning("MCP job route cap reached; forgetting %s/%s", *dropped)
         if rows_moved:
             _write_checkpoints_locked(routing.get("checkpoint", ""))
@@ -172,12 +205,12 @@ def _bind(server_name: str, job_id: str, routing: dict, facts: Optional[dict] = 
 
 
 def _expire_locked(now: float) -> None:
-    for key in [k for k, v in _routes.items() if now - v["bound_at"] > _ROUTE_TTL_S]:
-        _routes.pop(key, None)
+    for key in [k for k, v in JOB_WAKES.routes.items() if now - v["bound_at"] > _ROUTE_TTL_S]:
+        JOB_WAKES.routes.pop(key, None)
         logger.warning("MCP job %s/%s expired unwoken after %.0fs", key[0], key[1], _ROUTE_TTL_S)
     wall = time.time()
-    for key in [k for k, row in _rows.items() if row["expires_at"] <= wall]:
-        _write_checkpoints_locked(_rows.pop(key)["checkpoint"])
+    for key in [k for k, row in JOB_WAKES.rows.items() if row["expires_at"] <= wall]:
+        _write_checkpoints_locked(JOB_WAKES.rows.pop(key)["checkpoint"])
 
 
 def _running_jobs(result: Any) -> list[tuple[str, dict]]:
@@ -255,8 +288,8 @@ def on_log_notification(server_name: str, params: Any) -> bool:
         job_id = _finished_job_id(data, logger_name)
         if job_id is None:
             return False
-        with _lock:
-            route = _routes.pop((server_name, job_id), None)
+        with JOB_WAKES.lock:
+            route = JOB_WAKES.routes.pop((server_name, job_id), None)
             if route is not None:
                 _finish_row_locked((server_name, job_id), data)
         if route is None:
@@ -340,7 +373,7 @@ def format_job_finished(evt: Mapping[str, Any]) -> str:
 
 def _running_row(server_name: str, job_id: str, routing: dict, facts: dict) -> dict:
     wall = time.time()
-    pid, start = _writer()
+    pid, start = JOB_WAKES.writer()
     return {
         "server": server_name, "job_id": job_id, "label": facts.get("label") or f"{server_name} job {job_id}",
         "job_kind": facts.get("job_kind", ""), "status": ROW_RUNNING, "outcome": None,
@@ -352,7 +385,7 @@ def _running_row(server_name: str, job_id: str, routing: dict, facts: dict) -> d
 
 
 def _finish_row_locked(key: tuple[str, str], data: dict) -> None:
-    row = _rows.get(key)
+    row = JOB_WAKES.rows.get(key)
     if row is None:
         return
     outcome, wall, tail = str(data.get("outcome") or "finished"), time.time(), data.get("failure_tail")
@@ -369,8 +402,8 @@ def note_wake_settled(evt: Mapping[str, Any]) -> bool:
     True when a row was removed. Any other event type, or a job with no row, is a no-op."""
     if not isinstance(evt, Mapping) or evt.get("type") != EVENT_TYPE:
         return False
-    with _lock:
-        row = _rows.pop((str(evt.get("server") or ""), str(evt.get("job_id") or "")), None)
+    with JOB_WAKES.lock:
+        row = JOB_WAKES.rows.pop((str(evt.get("server") or ""), str(evt.get("job_id") or "")), None)
         if row is not None:
             _write_checkpoints_locked(row["checkpoint"])
     return row is not None
@@ -380,21 +413,7 @@ def writer_identity() -> tuple[int, Any]:
     """This process's pid and spawn ticks — the reader's proof a checkpoint row's owner still lives.
 
     Public because ``agent_runtime/chat_tools/long_tool_calls.py`` stamps its rows with the same identity (one owner)."""
-    return _writer()
-
-
-def _writer() -> tuple[int, Any]:
-    """This process's pid and spawn ticks — the reader's proof the rows' owner still lives."""
-    global _writer_identity
-    if _writer_identity is None:
-        pid, start = os.getpid(), None
-        try:
-            from gateway.status import get_process_start_time
-            start = get_process_start_time(pid)
-        except Exception:
-            start = None
-        _writer_identity = (pid, start)
-    return _writer_identity
+    return JOB_WAKES.writer()
 
 
 def _write_checkpoints_locked(path: str) -> None:
@@ -404,8 +423,8 @@ def _write_checkpoints_locked(path: str) -> None:
     this file in another home (a profile clone, a backup restore) shows nothing."""
     if not path:
         return
-    pid, wall = _writer()[0], time.time()
-    mine = [dict(row) for row in _rows.values() if row["checkpoint"] == path]
+    pid, wall = JOB_WAKES.writer()[0], time.time()
+    mine = [dict(row) for row in JOB_WAKES.rows.values() if row["checkpoint"] == path]
     try:
         from utils import atomic_json_write
         foreign = [e for e in _checkpoint_dicts(path) if e.get("pid") != pid and _expires_after(e, wall)]
@@ -427,10 +446,3 @@ def _expires_after(entry: dict, wall: float) -> bool:
     expires = entry.get("expires_at")
     return isinstance(expires, (int, float)) and expires > wall
 
-
-def reset_for_tests() -> None:
-    global _writer_identity
-    with _lock:
-        _routes.clear()
-        _rows.clear()
-        _writer_identity = None
