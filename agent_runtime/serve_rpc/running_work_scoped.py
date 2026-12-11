@@ -34,10 +34,11 @@ from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PAR
 from agent_runtime.serve_rpc.registry import method
 
 __layer__ = "lanes"
-__all__ = ["RUNNING_WORK_SCOPED_METHOD", "running_work_scoped"]
+__all__ = ["RUNNING_WORK_SCOPED_METHOD", "SETTLED_DISPATCHES_METHOD", "running_work_scoped", "settled_dispatches"]
 
 RUNNING_WORK_SCOPED_METHOD = "runtime.work.running.scoped"
 _OTHER_KEYS = ("kind", "since_revision")
+SETTLED_DISPATCHES_METHOD = "runtime.work.dispatches.settled"
 
 
 def _refuse(key: str, sentence: str) -> ValueError:
@@ -85,3 +86,36 @@ def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = Non
                         "error_class": type(exc).__name__})
 
     return defer_read(rid, RUNNING_WORK_SCOPED_METHOD, context, answer)
+
+
+@method(SETTLED_DISPATCHES_METHOD, tier=TIER_CONSOLE)
+def settled_dispatches(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """The settled agent requests since a revision: ``{rows: [{dispatch_id, persona_instance_id, session_id,
+    state, notify_operator, completed_at}], revision}`` (``running_work.settled_dispatches``). Params, both
+    optional: ``persona_instance_id`` (the sender; without it, the 5 newest of every agent's) and
+    ``since_revision`` (the last answer's ``revision``). Refused ``invalid_params`` with ``data.field``."""
+
+    from agent_runtime.running_work import parse_settled_revision, read_settled_dispatches
+
+    params = params if isinstance(params, dict) else {}
+    unknown = sorted(set(params) - {"persona_instance_id", "since_revision"})
+    if unknown:
+        return _invalid(rid, unknown[0])
+    instance_id = params.get("persona_instance_id")
+    if instance_id is not None and (not isinstance(instance_id, str) or not instance_id.strip() or len(instance_id) > 200):
+        return _invalid(rid, "persona_instance_id")
+    since = None
+    if "since_revision" in params:
+        since = parse_settled_revision(params["since_revision"]) if isinstance(params["since_revision"], str) else None
+        if since is None:
+            return _invalid(rid, "since_revision")
+
+    def answer() -> dict:
+        try:
+            result = read_settled_dispatches(persona_instance_id=instance_id, since=since)
+        except Exception as exc:  # class name only, never the message (a store path rides it)
+            return err(rid, ERR_HANDLER_FAILED, f"{SETTLED_DISPATCHES_METHOD} failed",
+                       {"reason": "handler_failed", "error_class": type(exc).__name__})
+        return ok(rid, result)
+
+    return defer_read(rid, SETTLED_DISPATCHES_METHOD, context, answer)
