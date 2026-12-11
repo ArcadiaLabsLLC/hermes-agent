@@ -72,7 +72,7 @@ from hermes_constants import get_config_path
 from .bundled_agents import shipped_agent
 from .bundled_agents.realm import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing, reference_body
 from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS
-from .sync_merge import PullAction, classify_three_way_pull
+from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
 __layer__ = "stores"
 
