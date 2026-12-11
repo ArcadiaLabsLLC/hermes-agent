@@ -5,7 +5,6 @@ chunk frame they share with the peer lane.
 from __future__ import annotations
 
 import base64
-from pathlib import Path
 from typing import Any
 
 from agent_runtime.call_authorization import authorize_call
@@ -308,11 +307,6 @@ def _runtime_media_get(
 CONTEXT_FILE_WRITE_METHOD = "runtime.media.context_file.write"
 
 
-def _write_refused(rid: Any, reason: str, message: str, data: dict | None = None) -> dict:
-    return err(rid, ERR_HANDLER_FAILED, f"{CONTEXT_FILE_WRITE_METHOD} refused: {message}",
-               {"reason": reason, **(data or {})})
-
-
 @method(CONTEXT_FILE_WRITE_METHOD, tier=TIER_CONSOLE)
 def _runtime_media_context_file_write(
     rid: Any, params: dict, context: RpcContext | None = None
@@ -328,16 +322,7 @@ def _runtime_media_context_file_write(
     Result: ``{contract, handle, previous_handle, size_bytes, correlation_id?}`` — ``handle`` is the
     saved file's new handle, so the device's next save is not stale.
 
-    **The stale check is the resolve.** A handle is the digest of the bytes the device read, and a
-    FRESH ``build_media_scope(agent_files=True)`` no longer resolves it once the file changed, so a
-    stale copy is refused ``unknown_handle`` — one owner of the read digest, ``media_handles``. (A
-    write landing between this resolve and the rename is not caught; edge case, documented.)
-
-    **What is written.** Only a ``context_file`` row whose file name is in
-    ``agent_file_handles.WRITABLE_CONTEXT_FILE_NAMES``: the skills snapshot, a diff and a picture are
-    refused ``context_file_not_writable``, and ``config.yaml`` never has a handle. The path is the one
-    the fresh scope resolved, never one from the wire; a symlink is refused; the write is upstream's
-    ``utils.atomic_write_text`` with ``preserve_mode``, as its own SOUL editor writes.
+    The stale check, what may be written and how are ``devices.save_context_file``'s.
 
     **Security.** ``console`` tier (owner 2026-11-22: editable from a same-account device or a
     console-tier device only; every paired device is console tier): a computer on the
@@ -346,7 +331,7 @@ def _runtime_media_context_file_write(
     """
 
     from agent_runtime import agent_file_handles
-    from agent_runtime.devices import HANDLE_RE, MAX_FETCH_BYTES, REASON_ARTIFACT_TOO_LARGE, REASON_HANDLE_INVALID, REASON_UNKNOWN_HANDLE, build_media_scope, handle_for_bytes
+    from agent_runtime.devices import HANDLE_RE, REASON_HANDLE_INVALID, ContextFileRefusal, save_context_file
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -363,42 +348,16 @@ def _runtime_media_context_file_write(
     if not isinstance(text, str):
         return err(rid, ERR_INVALID_PARAMS, "invalid params: text is required and is the whole file",
                    {"reason": agent_file_handles.REASON_CONTEXT_FILE_TEXT_INVALID})
-    size = len(text.encode("utf-8", "surrogatepass"))
-    if size > MAX_FETCH_BYTES:
-        return _write_refused(rid, REASON_ARTIFACT_TOO_LARGE, "the text is over the cap",
-                              {"cap_bytes": MAX_FETCH_BYTES, "size_bytes": size})
 
-    # MUTATION: resolve against a scope built once and cached, and the stale-handle test saves.
-    scope = build_media_scope(agent_files=True)
-    artifact = scope.artifacts.get(raw.strip())
-    if artifact is None:
-        return _write_refused(rid, REASON_UNKNOWN_HANDLE,
-                              "no file this engine serves is at that handle (it changed since it was read)")
-    reference = Path(artifact.reference)
-    # The one predicate the index's ``writable`` reads too.
-    # MUTATION: drop this check and the skills-snapshot test saves the snapshot.
-    if not agent_file_handles.context_file_writable(artifact.kind, artifact.reference):
-        return _write_refused(rid, agent_file_handles.REASON_CONTEXT_FILE_NOT_WRITABLE,
-                              "only SOUL.md and AGENTS.md are saved from another device")
-    # MUTATION: drop the symlink check and the symlink test writes through the link.
-    if reference.is_symlink() or artifact.path.is_symlink():
-        return _write_refused(rid, agent_file_handles.REASON_CONTEXT_FILE_IS_SYMLINK,
-                              "the context file is a symlink")
-
-    from utils import atomic_write_text
-
-    try:
-        atomic_write_text(artifact.path, text, preserve_mode=True)
-        # Read back, not re-hashed from ``text``: a text-mode write may translate newlines.
-        saved = artifact.path.read_bytes()
-    except (OSError, ValueError) as exc:
-        return _write_refused(rid, agent_file_handles.REASON_CONTEXT_FILE_WRITE_FAILED,
-                              f"the save failed ({type(exc).__name__})")
+    saved = save_context_file(raw, text)
+    if isinstance(saved, ContextFileRefusal):
+        return err(rid, ERR_HANDLER_FAILED, f"{CONTEXT_FILE_WRITE_METHOD} refused: {saved.message}",
+                   {"reason": saved.reason, **(saved.detail or {})})
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
-        "handle": handle_for_bytes(saved),
-        "previous_handle": artifact.handle,
-        "size_bytes": len(saved),
+        "handle": saved.handle,
+        "previous_handle": saved.previous_handle,
+        "size_bytes": saved.size_bytes,
     }
     if correlation_id is not None:
         result["correlation_id"] = correlation_id

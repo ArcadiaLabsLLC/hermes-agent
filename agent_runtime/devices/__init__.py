@@ -23,7 +23,7 @@ Paired installs
 - ``serve_gateway_peers_rpc``: the serve's peer-directory door for its own Eternia.
 
 Media across devices
-- ``media_handles/``: chat media as content handles (grammar, declarations, mint, scope, remote rows).
+- ``media_handles/``: chat media as content handles (grammar, declarations, mint, scope, remote rows, context-file save).
 - ``media_proxy``: fetching one artifact's bytes from a paired install, verified.
 - ``media_cache``: the proxy cache for cross-install media.
 
@@ -43,6 +43,8 @@ __layer__ = "models"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "CREDENTIAL_TTL_SECONDS_INTRODUCED": "agent_runtime.devices.serve_gateway_auth",
+    "ContextFileRefusal": "agent_runtime.devices.media_handles.save",
+    "ContextFileSaved": "agent_runtime.devices.media_handles.save",
     "DIAL_LOCAL_POLICY": "agent_runtime.devices.gateway_endpoints",
     "DIAL_UNREACHABLE": "agent_runtime.devices.gateway_endpoints",
     "DeviceCredential": "agent_runtime.devices.serve_gateway_auth",
@@ -160,6 +162,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reverse_proof_from_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
     "revoke_device": "agent_runtime.devices.serve_gateway_auth",
     "revoke_peer": "agent_runtime.devices.gateway_peers",
+    "save_context_file": "agent_runtime.devices.media_handles.save",
     "server_ssl_context": "agent_runtime.devices.gateway_tls",
     "set_display_name": "agent_runtime.devices.gateway_identity",
     "set_gateway_access": "agent_runtime.devices.gateway_listen_setting",
