@@ -1,7 +1,7 @@
 """RT-PETS-THUMB-RPC: ``runtime.pets.thumb`` answers a pet's portrait bytes inline.
 
 Launcher plan ``REMOTE_COMPANION_PORTRAIT_TRANSPORT_2026-10-31.md`` §H1: an installed
-pet answers bytes whose handle is ``media_handles.handle_for_bytes`` of exactly those
+pet answers bytes whose handle is ``media_handles.grammar.handle_for_bytes`` of exactly those
 bytes; an uninstalled slug answers ``ok: false, not_installed``; the manifest lists the
 method under ``read`` with its honoured params.
 
@@ -20,7 +20,7 @@ import pytest
 pytest.importorskip("PIL")
 
 from agent_runtime.call_authorization import STDIO_OWNER
-from agent_runtime.devices.media_handles import handle_for_bytes
+from agent_runtime.devices.media_handles.grammar import handle_for_bytes
 from agent_runtime.serve_rpc import handle_request, manifest, method_tier
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
 

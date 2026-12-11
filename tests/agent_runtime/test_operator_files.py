@@ -101,15 +101,15 @@ def test_a_file_line_joins_the_media_scope_only_inside_the_operator_file_store(i
     """``media_handles`` learns the ``FILE:`` prefix (one table, two rows). Killing mutation: admit
     every ``FILE:`` payload (drop the containment) -> the out-of-store line parses."""
 
-    from agent_runtime.devices import media_handles
+    from agent_runtime.devices.media_handles import declarations, mint
 
     [ref] = of.store_files(of.normalize_files([_file(b"scope me\n")]))
     [resolved] = of.resolve_refs([ref])
     line = f"FILE:{resolved.path}"
-    assert media_handles.parse_media_declaration(line) == str(resolved.path)
+    assert declarations.parse_media_declaration(line) == str(resolved.path)
     outside = resolved.path.parent.parent / resolved.path.name
-    assert media_handles.parse_media_declaration(f"FILE:{outside}") is None
-    assert media_handles.parse_media_declaration(f"MEDIA:{resolved.path}") is None  # images only on MEDIA:
-    assert media_handles.media_declarations(f"hi\n{line}\nMEDIA:/x/a.png") == [str(resolved.path), "/x/a.png"]
-    artifact = media_handles._artifact_for(str(resolved.path))
+    assert declarations.parse_media_declaration(f"FILE:{outside}") is None
+    assert declarations.parse_media_declaration(f"MEDIA:{resolved.path}") is None  # images only on MEDIA:
+    assert declarations.media_declarations(f"hi\n{line}\nMEDIA:/x/a.png") == [str(resolved.path), "/x/a.png"]
+    artifact = mint.artifact_for(str(resolved.path))
     assert (artifact.media_type, artifact.size_bytes) == ("text/plain", 9)

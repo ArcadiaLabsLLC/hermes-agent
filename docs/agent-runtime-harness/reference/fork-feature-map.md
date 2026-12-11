@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1479 | 352,449 |
-| ... owned by a feature | 1475 | 352,062 |
+| Mapped fork files | 1487 | 352,558 |
+| ... owned by a feature | 1483 | 352,171 |
 | ... unowned | 4 | 387 |
 | dead | 134 | 24,080 |
 | copy | 10 | 3,509 |
-| needs rewrite | 207 | 96,570 |
-| good | 1122 | 227,746 |
+| needs rewrite | 206 | 95,607 |
+| good | 1131 | 228,818 |
 | not sorted yet | 2 | 157 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 451, 364 claimed by a feature.
@@ -41,7 +41,7 @@ Counts are files / lines.
 | <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 54 / 10,489 | 0 / 0 | 0 / 0 | 3 / 1,714 | 51 / 8,775 | 0 / 0 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talking at one table about one topic. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 30 / 3,943 | 0 / 0 | 0 / 0 | 8 / 1,786 | 22 / 2,157 | 0 / 0 | no | 0 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS` |
 | <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Lets your agents talk on chat platforms such as Telegram through the fork's gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 18 / 3,036 | 0 / 0 | 1 / 164 | 1 / 264 | 16 / 2,608 | 0 / 0 | no | 0 |  |
-| <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L4 | Lets your other devices pair with this install, see and call it, run agents on each other and fetch each other's media. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 46 / 12,530 | 0 / 0 | 0 / 0 | 11 / 4,217 | 35 / 8,313 | 0 / 0 | no | 34 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L4 | Lets your other devices pair with this install, see and call it, run agents on each other and fetch each other's media. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 54 / 12,639 | 0 / 0 | 0 / 0 | 10 / 3,254 | 44 / 9,385 | 0 / 0 | no | 34 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="phone"></a>[Hermes on a phone](fork_feature_map/phone.md) `phone` | L1 | Lets Hermes run inside the phone app: stand-ins for desktop-only modules, the phone's file tools, TLS trust and native libraries. | `agent_runtime/phone/`, door `agent_runtime/phone/__init__.py` (to make) | machine | 7 / 1,693 | 0 / 0 | 1 / 715 | 1 / 450 | 5 / 528 | 0 / 0 | no | 0 |  |
 | <a id="speech"></a>[Speech](fork_feature_map/speech.md) `speech` | L2 | Turns speech into text and text into speech on this device. | `agent_runtime/speech/`, door `agent_runtime/speech/__init__.py` (to make) | machine | 5 / 1,784 | 0 / 0 | 0 / 0 | 1 / 724 | 4 / 1,060 | 0 / 0 | no | 9 |  |
 | <a id="mcp"></a>[MCP servers](fork_feature_map/mcp.md) `mcp` | L2 | Which MCP servers an agent's run may use, their templates and environment, and the fork plugins' doors into the runtime. | `agent_runtime/mcp/`, door `agent_runtime/mcp/__init__.py` (to make) | upstream | 82 / 6,691 | 66 / 2,747 | 0 / 0 | 2 / 643 | 14 / 3,301 | 0 / 0 | part | 0 |  |
@@ -88,7 +88,7 @@ Jobs the fork does twice (fork), does again beside upstream (upstream) or that H
 | `profile-name-rule` | eternia | twice | Decide whether a profile name is valid and where its home is. | hermes_constants.py (PROFILE_ID_RE, upstream) with hermes_cli/profiles.py | EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/hermes_location_mapper.dart | Eternia asks Hermes or carries no second, looser grammar; probing a path stays local discovery. |
 | `chat-trace-wording` | eternia | twice | Title and word each step of an agent's turn in the chat. | Eternia for the words, Hermes for a typed step kind and status | agent_runtime/operator_channels/trace_messages.py: the display_title and display_text prose<br>EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_trace_messages.dart | Hermes sends a typed kind; Eternia words it and stops guessing titles from Hermes' prose. |
 | `frame-feeders` | fork | legacy | Feed the whole snapshot frame to subscribers (the producer hub, its resume and its turn-section memo). | the one-call reads and per-call pushes Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | agent_runtime/serve_stream_hub.py<br>agent_runtime/stream_resume.py<br>agent_runtime/turn_section_reuse.py<br>agent_runtime/turn_section_read.py: the frame half (persona_chat_history/summary.py keeps what it reads)<br>agent_runtime/serve_office_subscriptions.py: the patch-batch re-envelope (check serve_rpc/office_read.py first) | Marked dead (legacy) with the rest of the frame pipeline; office subscribe moves off the hub first. Waits: RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL (Eternia's Mission Control still reads the frame). |
-| `old-import-paths` | fork | legacy | Keep old import paths answering after a move. | agent_runtime/sync_merge.py, agent_runtime/work_store/reasons.py, agent_runtime/devices/media_cache.py | agent_runtime/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases<br>agent_runtime/work/model.py: the Reason and WorkRefused re-export<br>agent_runtime/devices/media_handles.py: the __getattr__ forwarder | Repoint the callers and tests and delete the aliases (no re-export shims). |
+| `old-import-paths` | fork | legacy | Keep old import paths answering after a move. | agent_runtime/sync_merge.py, agent_runtime/work_store/reasons.py, agent_runtime/devices/media_cache.py | agent_runtime/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases<br>agent_runtime/work/model.py: the Reason and WorkRefused re-export | Repoint the callers and tests and delete the aliases (no re-export shims). |
 | `health-wording` | fork | read-alike | The console's "health report" read like runtime.health, which is provider health. | both (the console's diagnostics census and providers.accounts' runtime.health) |  | Wording fixed; runtime.health moved to providers.accounts. |
 | `chat-lists` | fork | read-alike | chats.sessions and chats.console both "list chats". | both (the lean recent list and the paged history) |  | Wording fixed to name each list. |
 | `skill-search` | upstream | read-alike | Search skills. | both (agent_runtime/skill_search.py already calls upstream's tools/skills_hub_search.py unified_search and adds the installed skills) |  | No change. |

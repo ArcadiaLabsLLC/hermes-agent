@@ -922,6 +922,7 @@ features:
           - runtime.media.*
         paths:
           - agent_runtime/devices/media_*.py
+          - agent_runtime/devices/media_handles/
 
   - id: phone
     name: Hermes on a phone

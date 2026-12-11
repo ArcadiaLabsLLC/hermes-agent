@@ -1168,7 +1168,7 @@ file is STAGED, never inlined (owner ruling 2026-10-19): the turn's request text
 user row gain one guidance sentence and one `FILE:<path>` line per file, before any
 `MEDIA:` lines, and the agent reads what it needs with `read_file`. A `FILE:` line joins
 `runtime.media.get`'s derived scope only when its path sits directly in that store
-(`media_handles._DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
+(`media_handles.declarations.DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
 `agent_runtime/operator_files.py`.
 
 **A paired device has full control** (Stage A5, landed with the gateway's
@@ -1326,7 +1326,7 @@ before the process constructs a `Path`, so there is no traversal surface — the
 is no step that turns caller input into a path. A handle resolves only by
 LOOKUP in a set the server enumerated itself.
 
-**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles.py`).
+**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles/`).
 It is rebuilt per call from the chat live-log mirror
 (`<head-home>/chat_live_logs/*.jsonl`), through that module's own
 `capture_chat_live_log_root` rather than a second resolution ladder. There is no

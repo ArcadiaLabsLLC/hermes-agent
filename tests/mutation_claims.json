@@ -3030,11 +3030,11 @@
     },
     {
       "id": "p4-peer-media-type-is-taken-on-trust",
-      "path": "agent_runtime/devices/media_handles.py",
+      "path": "agent_runtime/devices/media_handles/remote.py",
       "symbol": "_remote_artifact_for",
       "operator": "trust-remote-field",
-      "find": "    media_type = MEDIA_TYPES.get(_extension(reference))\n",
-      "replace": "    media_type = entry.get(\"media_type\") or MEDIA_TYPES.get(_extension(reference))\n",
+      "find": "    media_type = MEDIA_TYPES.get(extension(reference))\n",
+      "replace": "    media_type = entry.get(\"media_type\") or MEDIA_TYPES.get(extension(reference))\n",
       "test": [
         "{python}",
         "-m",
@@ -3045,7 +3045,7 @@
     },
     {
       "id": "p4-remote-fold-admits-a-row-with-no-peer-to-ask",
-      "path": "agent_runtime/devices/media_handles.py",
+      "path": "agent_runtime/devices/media_handles/remote.py",
       "symbol": "remote_artifacts_from_completions",
       "operator": "drop-guard",
       "find": "        if not peer_install_id:\n",
@@ -3060,7 +3060,7 @@
     },
     {
       "id": "p4-scope-prefers-the-peer-over-this-disk",
-      "path": "agent_runtime/devices/media_handles.py",
+      "path": "agent_runtime/devices/media_handles/artifacts.py",
       "symbol": "MediaScope.get",
       "operator": "invert-resolution-order",
       "find": "        local = self.artifacts.get(handle)\n        if local is not None:\n            return local\n        return self.remote.get(handle)\n",
@@ -3078,7 +3078,7 @@
       "path": "agent_runtime/devices/media_proxy.py",
       "symbol": "fetch_remote_artifact",
       "operator": "drop-content-verification",
-      "find": "    if media_handles.handle_for_bytes(answer) != artifact.handle:\n",
+      "find": "    if grammar.handle_for_bytes(answer) != artifact.handle:\n",
       "replace": "    if False:\n",
       "test": [
         "{python}",
@@ -3093,7 +3093,7 @@
       "path": "agent_runtime/devices/media_proxy.py",
       "symbol": "fetch_remote_artifact",
       "operator": "drop-cache-read",
-      "find": "    cached = media_handles.read_cached_bytes(artifact.handle, root=store_root)\n",
+      "find": "    cached = media_cache.read_cached_bytes(artifact.handle, root=store_root)\n",
       "replace": "    cached = None\n",
       "test": [
         "{python}",

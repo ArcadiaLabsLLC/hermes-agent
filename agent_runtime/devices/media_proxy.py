@@ -69,7 +69,9 @@ import base64
 import logging
 from typing import Any
 
-from . import media_handles
+from . import media_cache
+from .media_handles import grammar
+from .media_handles.artifacts import MediaRefusal, RemoteMediaArtifact
 
 __layer__ = "lanes"
 
@@ -115,11 +117,11 @@ REASON_PEER_REFUSED = "peer_refused"
 
 
 def fetch_remote_artifact(
-    artifact: media_handles.RemoteMediaArtifact,
+    artifact: RemoteMediaArtifact,
     *,
     store_root: Any = None,
     dial: Any = None,
-) -> bytes | media_handles.MediaRefusal:
+) -> bytes | MediaRefusal:
     """The bytes behind a remote handle: cache, else one dial, verified.
 
     ``dial`` and ``store_root`` are injection seams, not configuration. A test
@@ -127,11 +129,11 @@ def fetch_remote_artifact(
     refused" would be proving the listener; the wire itself is proven by the
     two-roots acceptance, once, against real serves.
 
-    Returns the bytes, or a :class:`~agent_runtime.devices.media_handles.MediaRefusal`
+    Returns the bytes, or a :class:`~agent_runtime.devices.MediaRefusal`
     whose reason is one of :data:`REASON_PEER_UNREACHABLE`,
     :data:`REASON_PEER_REFUSED`,
-    ``media_handles.REASON_UNKNOWN_HANDLE`` (the bytes did not hash to the name)
-    or ``media_handles.REASON_ARTIFACT_TOO_LARGE``.
+    ``grammar.REASON_UNKNOWN_HANDLE`` (the bytes did not hash to the name)
+    or ``grammar.REASON_ARTIFACT_TOO_LARGE``.
 
     **The cache is consulted before anything else and that is the acceptance's
     "second fetch costs zero dials".** It is checked even for an install that is
@@ -140,7 +142,7 @@ def fetch_remote_artifact(
     off.
     """
 
-    cached = media_handles.read_cached_bytes(artifact.handle, root=store_root)
+    cached = media_cache.read_cached_bytes(artifact.handle, root=store_root)
     if cached is not None:
         return cached
 
@@ -153,7 +155,7 @@ def fetch_remote_artifact(
             artifact.peer_install_id,
             type(exc).__name__,
         )
-        return media_handles.MediaRefusal(
+        return MediaRefusal(
             REASON_PEER_UNREACHABLE,
             {"peer_install_id": artifact.peer_install_id},
         )
@@ -166,7 +168,7 @@ def fetch_remote_artifact(
             artifact.peer_install_id,
             type(exc).__name__,
         )
-        return media_handles.MediaRefusal(
+        return MediaRefusal(
             REASON_PEER_UNREACHABLE,
             {"peer_install_id": artifact.peer_install_id},
         )
@@ -176,17 +178,17 @@ def fetch_remote_artifact(
         except Exception:  # pragma: no cover - defensive
             pass
 
-    if isinstance(answer, media_handles.MediaRefusal):
+    if isinstance(answer, MediaRefusal):
         return answer
 
     # Everything below is the far install's answer being CHECKED rather than
     # believed. A peer is another runtime, not a trusted subsystem.
-    if len(answer) > media_handles.MAX_FETCH_BYTES:
-        return media_handles.MediaRefusal(
-            media_handles.REASON_ARTIFACT_TOO_LARGE,
-            {"cap_bytes": media_handles.MAX_FETCH_BYTES, "size_bytes": len(answer)},
+    if len(answer) > grammar.MAX_FETCH_BYTES:
+        return MediaRefusal(
+            grammar.REASON_ARTIFACT_TOO_LARGE,
+            {"cap_bytes": grammar.MAX_FETCH_BYTES, "size_bytes": len(answer)},
         )
-    if media_handles.handle_for_bytes(answer) != artifact.handle:
+    if grammar.handle_for_bytes(answer) != artifact.handle:
         # The one arm that makes content addressing load-bearing rather than
         # decorative: whatever came back, it is not what the handle names, so it
         # is refused with the word for "this install cannot produce those
@@ -195,9 +197,9 @@ def fetch_remote_artifact(
             "media proxy: %s answered bytes that do not match the handle",
             artifact.peer_install_id,
         )
-        return media_handles.MediaRefusal(media_handles.REASON_UNKNOWN_HANDLE)
+        return MediaRefusal(grammar.REASON_UNKNOWN_HANDLE)
 
-    media_handles.write_cached_bytes(artifact.handle, answer, root=store_root)
+    media_cache.write_cached_bytes(artifact.handle, answer, root=store_root)
     return answer
 
 
@@ -218,7 +220,7 @@ def _dial_peer(peer_install_id: str):
     return connection, hello
 
 
-def _ask(connection: Any, handle: str) -> bytes | media_handles.MediaRefusal:
+def _ask(connection: Any, handle: str) -> bytes | MediaRefusal:
     """One ``peer.media.get`` round trip on an open edge."""
 
     rid = "peer-media-get"
@@ -240,7 +242,7 @@ def _ask(connection: Any, handle: str) -> bytes | media_handles.MediaRefusal:
         if "error" in frame:
             error = frame.get("error") or {}
             peer_reason = str((error.get("data") or {}).get("reason") or "")
-            return media_handles.MediaRefusal(
+            return MediaRefusal(
                 REASON_PEER_REFUSED,
                 # The far install's own word, forwarded under a key that says
                 # WHOSE it is. Collapsing it into this install's `reason` would
@@ -255,7 +257,7 @@ def _ask(connection: Any, handle: str) -> bytes | media_handles.MediaRefusal:
         return _decode(result)
 
 
-def _decode(result: dict) -> bytes | media_handles.MediaRefusal:
+def _decode(result: dict) -> bytes | MediaRefusal:
     """A ``peer.media.get`` result's ``data`` field → bytes.
 
     The encoding is READ rather than assumed, for the reason
@@ -265,17 +267,17 @@ def _decode(result: dict) -> bytes | media_handles.MediaRefusal:
     """
 
     if str(result.get("encoding") or "") != "base64":
-        return media_handles.MediaRefusal(
+        return MediaRefusal(
             REASON_PEER_REFUSED, {"peer_reason": "unsupported_encoding"}
         )
     raw = result.get("data")
     if not isinstance(raw, str):
-        return media_handles.MediaRefusal(
+        return MediaRefusal(
             REASON_PEER_REFUSED, {"peer_reason": "no_data"}
         )
     try:
         return base64.b64decode(raw, validate=True)
     except Exception:  # undecodable is refused, never partial
-        return media_handles.MediaRefusal(
+        return MediaRefusal(
             REASON_PEER_REFUSED, {"peer_reason": "undecodable_data"}
         )

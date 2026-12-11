@@ -221,7 +221,6 @@ groups:
     goes:
       - 'agent_runtime/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases'
       - 'agent_runtime/work/model.py: the Reason and WorkRefused re-export'
-      - 'agent_runtime/devices/media_handles.py: the __getattr__ forwarder'
     rec: Repoint the callers and tests and delete the aliases (no re-export shims).
   - id: health-wording
     side: fork
