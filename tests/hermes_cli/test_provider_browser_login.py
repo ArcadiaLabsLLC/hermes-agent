@@ -20,7 +20,7 @@ def events(capsys):
 
 def test_catalog_advertises_only_real_machine_methods():
     """Killing mutation: drop the ``anthropic`` arm of ``browser_login_methods`` -> device_code, red."""
-    from hermes_cli.harness_parts.provider_visibility import _provider_visibility_catalog
+    from agent_runtime.providers.visibility import _provider_visibility_catalog
 
     catalog = {row["id"]: row for row in _provider_visibility_catalog()}
     supported = {key for key, row in catalog.items() if row["browser_login"]}
@@ -205,8 +205,12 @@ def test_anthropic_pkce_driver_surfaces_the_link_and_saves_through_upstream_add(
     stored = json.loads((tmp_path / "auth.json").read_text())
     assert stored["active_provider"] == "openrouter"
     assert [e["access_token"] for e in stored["credential_pool"]["anthropic"]] == ["SENTINEL-access"]
-    assert "print" not in anthropic_mod.__dict__ and "input" not in anthropic_mod.__dict__
-    assert auth_mod._can_open_graphical_browser is real_can_open
+    # The stand-ins stay installed (``_route``, RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES) and,
+    # once the sign-in's context is gone, answer as the originals for every other caller.
+    assert wire._ROUTES.get() is None
+    anthropic_mod.print("after the sign-in")
+    assert capsys.readouterr().out == "after the sign-in\n"
+    assert auth_mod._can_open_graphical_browser() == real_can_open()
 
 
 def test_anthropic_pkce_driver_refuses_a_foreign_state_and_reads_the_next_paste(tmp_path, monkeypatch, capsys):

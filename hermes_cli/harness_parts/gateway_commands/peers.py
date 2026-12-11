@@ -25,45 +25,10 @@ def cmd_gateway_peers_list(args) -> int:
     has no field here and none on ``PeerRecord`` either.
     """
 
+    from agent_runtime.devices import peer_directory_rows
     from agent_runtime.install_roots import paths
-    from agent_runtime.devices import (
-        list_peers,
-        read_peer_cache,
-        unusable_reason,
-        usable_peers,
-    )
 
-    root = paths.store_root()
-    cache = read_peer_cache(root)
-    usable = {peer.record.peer_install_id: peer for peer in usable_peers(root)}
-
-    rows = []
-    for record in list_peers(root):
-        row = record.payload()
-        cached = cache.get(record.peer_install_id)
-        # **The trust/cache split, visible in the ack** (S2c). Nesting the
-        # second half rather than flattening it is the point: an operator
-        # reading this list can see which facts this install DECIDED and which
-        # ones a peer TOLD it — the same question the two files answer, and one
-        # that would be lost if both halves sat side by side as flat keys.
-        row["cache"] = cached.payload() if cached is not None else None
-        # The live stamp comes from the cache when there is one. The top-level
-        # key is KEPT rather than removed — a launcher and an operator both read
-        # it today — and now answers with the fact instead of with the legacy
-        # residue left in the trust row.
-        if cached is not None and cached.last_seen:
-            row["last_seen"] = cached.last_seen
-        peer = usable.get(record.peer_install_id)
-        # ONE predicate, rendered. So the sheet's "removed" group is a filter
-        # over this list rather than a fourth place deciding for itself which
-        # edges are alive.
-        row["usable"] = peer is not None
-        row["ref"] = peer.ref if peer is not None else None
-        row["unusable_reason"] = (
-            None if peer is not None else unusable_reason(record, cached)
-        )
-        rows.append(row)
-
+    rows = peer_directory_rows(paths.store_root())
     envelope = attach_root_observability(_list_envelope("gateway_peer", rows))
     _print_stage42(envelope, args=args, default_output="json")
     return 0

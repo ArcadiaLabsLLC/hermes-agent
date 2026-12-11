@@ -176,12 +176,12 @@ class PeerRecord:
 
     * ``peer_install_id``, ``approved_at``, ``revoked``, ``revoked_at`` —
       TRUST. This install decided them; nothing on the wire moves them.
-    * ``display_name``, ``endpoints``, ``cert_fingerprint``, ``last_seen`` —
+    * ``display_name``, ``endpoints``, ``cert_fingerprint`` —
       CACHE. ``display_name`` is the name-at-pairing (the far install's own
       word for itself, from the join hello on A or its ``install`` block on B)
       and is never refreshed here; ``endpoints`` and ``cert_fingerprint`` are
-      likewise pairing-time copies, refreshed only by a re-``join``; and
-      ``last_seen`` is the one the network writes on every verified hello.
+      likewise pairing-time copies, refreshed only by a re-``join``. The
+      network's ``last_seen`` lives in ``peers_cache.json`` (:class:`PeerCache`).
     """
 
     peer_install_id: str
@@ -189,7 +189,6 @@ class PeerRecord:
     endpoints: tuple[dict[str, Any], ...]
     cert_fingerprint: str | None
     approved_at: str
-    last_seen: str | None
     revoked: bool
     revoked_at: str | None
     #: TRUST, and the one new field S2 adds to this row. ``None`` means never,
@@ -220,7 +219,6 @@ class PeerRecord:
             "endpoints": [dict(endpoint) for endpoint in self.endpoints],
             "cert_fingerprint": self.cert_fingerprint,
             "approved_at": self.approved_at,
-            "last_seen": self.last_seen,
             "revoked": self.revoked,
             "revoked_at": self.revoked_at,
             "expires_at": self.expires_at,

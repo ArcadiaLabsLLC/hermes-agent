@@ -546,7 +546,7 @@ def call(suffix, params=None, caller=None):
 
 def test_real_dispatch_serves_every_verb_with_typed_errors(dispatched):
     manifest = serve_rpc.manifest()
-    for name in list(rpc.METHODS) + list(rpc.SETUP_FIELDS):
+    for name in list(rpc.LIFECYCLE) + list(rpc.SETUP):
         assert "runtime.local_llama." + name in manifest["methods"]
     assert call("status")["result"]["server"]["state"] == "off"
     assert call("start")["error"]["code"] == -32602
@@ -556,10 +556,14 @@ def test_real_dispatch_serves_every_verb_with_typed_errors(dispatched):
 def test_an_unknown_caller_or_a_peer_reaches_no_console_verb(dispatched, monkeypatch):
     monkeypatch.setattr(rpc, "get_manager", lambda: pytest.fail("an unauthorized call reached the manager"))
     peer = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="peer-test")
-    for suffix in list(rpc.METHODS) + list(rpc.SETUP_FIELDS):
+    for suffix in list(rpc.LIFECYCLE) + list(rpc.SETUP):
         assert "error" in call(suffix, caller=peer)
         if suffix not in ("status", "setup.capabilities"):
             assert "error" in call(suffix, caller=UNKNOWN_CALLER)
+    # Every placed caller today holds console, so the declared tier is read where it is kept.
+    read = {suffix for suffix in [*rpc.LIFECYCLE, *rpc.SETUP]
+            if serve_rpc.method_tier("runtime.local_llama." + suffix) == "read"}
+    assert read == {"status", "setup.capabilities"}
 
 
 # ── setup over upstream's installer ────────────────────────────────────

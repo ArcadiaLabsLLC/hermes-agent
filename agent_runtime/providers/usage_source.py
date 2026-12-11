@@ -48,7 +48,7 @@ class SourcedUsage:
 
 def _plan_snapshot() -> Any:
     from agent_runtime._upstream_doors import anthropic_account_usage
-    from agent_runtime.providers.credential_source import account_usage_token
+    from agent_runtime.providers.anthropic_source import account_usage_token
 
     token = account_usage_token()
     if not token:

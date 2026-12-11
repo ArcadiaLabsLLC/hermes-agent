@@ -83,12 +83,9 @@ sorts:
     by: copy sweep
   - paths:
       - agent_runtime/providers/local_llama/engine.py
-    kind: copy
-    into: hermes_cli/local_runtime/presets.py and bootstrap.py (upstream)
-    why: write_preset writes the same router models.ini sections (ctx-size, n-gpu-layers, cache types) as 
-      upstream's hermes_cli/local_runtime/presets.py render_presets / generate_presets, and scan repeats the 
-      model listing of hermes_cli/local_runtime/bootstrap.py staged_models over extra roots.
-    by: copy sweep
+    kind: good
+    why: "Re-read 2026-12-11 (w1127m-hmdoors-providers-3): not a copy. Upstream's presets.render_presets / generate_presets derive one INI per staged model from its context policy with no per-model override (the owner-ruled KEEP of the operator's load knobs, row 9), and bootstrap.staged_in globs models_dir() only, while scan walks the operator's extra model roots with link refusal, a deadline and shard grouping (GAP-PR-2). The process itself is upstream's LlamaServerSupervisor. Retires only when upstream grows per-model preset overrides and extra model roots."
+    by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/providers/__init__.py
       - agent_runtime/providers/sdk_free/
@@ -476,10 +473,9 @@ sorts:
   - paths:
       - agent_runtime/providers/local_llama/manager.py
       - agent_runtime/providers/local_llama/rpc.py
-    kind: needs rewrite
-    why: Operation dispatch is a six-arm and five-arm if-ladder on kind and operation instead of a handler 
-      table.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "Rebuilt 2026-12-11: the manager's operations are one table (_OPERATION_FIELDS, router-touching set) with a _check_<kind> / _run_<kind> step each; rpc.py is two handler tables (LIFECYCLE, SETUP) of tier, fields and handler."
+    by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/board_sync.py
       - agent_runtime/office_sync.py
@@ -504,7 +500,6 @@ sorts:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
       - agent_runtime/mission_chat_outcome.py
-      - agent_runtime/providers/pool_rotation.py
       - agent_runtime/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
@@ -563,7 +558,6 @@ sorts:
       - agent_runtime/resident_core/read.py
       - agent_runtime/resident_core/sections.py
       - agent_runtime/status.py
-      - agent_runtime/providers/default_model.py
       - agent_runtime/turn_section_read.py
       - agent_runtime/harness_doctor/run.py
       - agent_runtime/snapshot_worker/child.py
@@ -1341,6 +1335,16 @@ sorts:
     why: "Rebuilt 2026-12-11: the serve session owns its sign-in sessions and hands them to the RPC methods through RpcContext.provider_signins (no process registry). The stop stays an async exception in the driver's thread because upstream's drivers take no cancel callback (fork route first)."
     by: w1127m-hmdoors-providers-2
   - paths:
+      - agent_runtime/providers/default_model.py
+    kind: good
+    why: "Rebuilt 2026-12-11: the runtime-default block is built here (runtime_default_summary, on the providers door) and the snapshot frame imports it downward; no snapshot import is left."
+    by: w1127m-hmdoors-providers-2
+  - paths:
+      - agent_runtime/providers/pool_rotation.py
+    kind: good
+    why: "Rebuilt 2026-12-11: the strategy pick is a table over upstream's own strategy names (agent.credential_pool STRATEGY_*), built on first pick because that module imports this one. It stays a mixin: upstream's CredentialPool takes its selection hooks that way."
+    by: w1127m-hmdoors-providers-2
+  - paths:
       - agent_runtime/providers/preconnect.py
       - agent_runtime/providers/connection_target.py
       - agent_runtime/providers/keep_warm.py
@@ -1355,9 +1359,10 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/providers/credential_source.py
-    kind: needs rewrite
-    why: "A provider-generic name over Anthropic-only logic (_ANTHROPIC_SOURCE_FAMILY, resolve_chosen_anthropic_token, a provider == anthropic branch) in one 467-line file that also reads the bound config by hand."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/providers/anthropic_source.py
+    kind: good
+    why: "Rebuilt 2026-12-11: credential_source is the provider-generic choice, bench, fence and block, reaching a provider's families through one table (_FAMILY_READERS); anthropic_source holds Anthropic's families, stored-source reads, unset ladder and the chosen-token resolver; the bound home's config is read through credentials.bound_provider_config."
+    by: w1127m-hmdoors-providers-3
   - paths:
       - agent/provider_access.py
     kind: needs rewrite
@@ -1381,6 +1386,7 @@ sorts:
       - agent_runtime/providers/local_llama/config.py
       - agent_runtime/providers/local_llama/provider.py
       - agent_runtime/providers/local_llama/setup.py
+      - agent_runtime/providers/visibility.py
       - agent_runtime/providers/managed_local_floor.py
       - agent_runtime/providers/model_admission.py
       - agent_runtime/providers/api_mode.py
@@ -2158,7 +2164,7 @@ sorts:
       - hermes_cli/harness_parts/persona/tool_heartbeat.py
       - hermes_cli/harness_parts/pets_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
-      - hermes_cli/harness_parts/provider_visibility.py
+      - hermes_cli/harness_parts/providers_commands.py
       - hermes_cli/harness_parts/query_commands.py
       - hermes_cli/harness_parts/realm_commands.py
       - hermes_cli/harness_parts/roots_commands.py

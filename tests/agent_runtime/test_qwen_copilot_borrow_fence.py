@@ -65,7 +65,7 @@ def _turn_token() -> str | None:
 
 
 def _qwen_login_reads_signed_in() -> bool:
-    from hermes_cli.harness_parts.provider_visibility import _provider_visibility_auth_logins
+    from agent_runtime.providers.visibility import _provider_visibility_auth_logins
 
     return next(row["logged_in"] for row in _provider_visibility_auth_logins() if row["id"] == "qwen-oauth")
 

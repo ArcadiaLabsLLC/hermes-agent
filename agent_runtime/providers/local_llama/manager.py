@@ -30,6 +30,18 @@ __layer__ = "stores"
 _LOG_TAIL_BYTES = 256 * 1024
 _ACTIVE = ("queued", "running")
 
+#: Every queued operation and the fields it takes beside the guards; its check and its run are
+#: the manager's ``_check_<kind>`` (optional) and ``_run_<kind>`` (``.`` read as ``_``).
+_OPERATION_FIELDS = {"config.set": ("config",), "catalog.scan": (), "start": (), "stop": (),
+                     "load": ("model_id", "preset_revision", "load", "generation", "replace_model_id"),
+                     "unload": ("model_id",)}
+#: Operations that touch the router process: refused while a turn holds a lease.
+_ROUTER_OPERATIONS = frozenset({"start", "stop", "load", "unload"})
+
+
+def _step(manager, prefix, kind):
+    return getattr(manager, prefix + kind.replace(".", "_"), None)
+
 
 def _admission_holder(model_id):
     return "llm:" + model_id
@@ -217,13 +229,10 @@ class LocalLlamaManager:
                 raise LocalLlamaError("stale_revision", "Local llama state changed; refresh and retry", code=4090)
 
     def submit(self, kind, params):
-        allowed = {"config.set": ("config",), "catalog.scan": (), "start": (), "stop": (),
-                   "load": ("model_id", "preset_revision", "load", "generation", "replace_model_id"),
-                   "unload": ("model_id",)}
-        if kind not in allowed:
+        if kind not in _OPERATION_FIELDS:
             raise LocalLlamaError("unknown_operation", "Unknown local llama operation")
         request_id = identifier(params.get("request_id"), "request_id")
-        keys = OPERATION_GUARDS + allowed[kind]
+        keys = OPERATION_GUARDS + _OPERATION_FIELDS[kind]
         if set(params) - set(keys):
             raise LocalLlamaError("invalid_parameter", "Unknown local llama operation parameter")
         params = dict(params)
@@ -247,10 +256,12 @@ class LocalLlamaManager:
             self.guard(normalized)
             if self.busy():
                 raise LocalLlamaError("operation_busy", "A local llama operation is already running", code=4090)
-            if self.leases and kind in ("start", "stop", "load", "unload"):
+            if self.leases and kind in _ROUTER_OPERATIONS:
                 raise LocalLlamaError("active_turns", "A local model turn is active", code=4090,
                                       active_turns=deepcopy(list(self.leases.values())))
-            self._precheck(kind, params)
+            check = _step(self, "_check_", kind)
+            if check is not None:
+                check(params)
             op = {"operation_id": str(uuid.uuid4()), "request_id": request_id, "kind": kind, "state": "queued",
                   "model_id": normalized.get("model_id"), "progress": None, "error": None,
                   "started_at": None, "finished_at": None}
@@ -269,24 +280,26 @@ class LocalLlamaManager:
             self._worker.start()
             return self._reply(op)
 
-    def _precheck(self, kind, params):
-        if kind == "load":
-            model = self._model(identifier(params.get("model_id")))
-            integer(params.get("preset_revision"), "preset_revision")
-            if params.get("preset_revision") != model["revision"]:
-                raise LocalLlamaError("stale_revision", "Model preset changed", code=4090)
-            validate_parameters(params.get("load"), params.get("generation"))
-            if params["generation"]["thinking"] != "auto":
-                raise LocalLlamaError("unsupported_parameter", "This preset has no verified thinking override")
-            if self.server != "running":
-                raise LocalLlamaError("model_not_ready", "Turn on llama first", code=4090)
-            if self.loaded and params.get("replace_model_id") != self.loaded:
-                active = self.model_states[self.loaded]["active_parameters"]
-                if self.loaded != model["model_id"] or active["load"] != params["load"] or active["generation"] != params["generation"]:
-                    raise LocalLlamaError("replacement_required", "Explicitly name the loaded model to replace", code=4090)
-        elif kind == "unload":
-            self._model(identifier(params.get("model_id")))
-        elif kind == "start" and not self.config.get("executable_path"):
+    def _check_load(self, params):
+        model = self._model(identifier(params.get("model_id")))
+        integer(params.get("preset_revision"), "preset_revision")
+        if params.get("preset_revision") != model["revision"]:
+            raise LocalLlamaError("stale_revision", "Model preset changed", code=4090)
+        validate_parameters(params.get("load"), params.get("generation"))
+        if params["generation"]["thinking"] != "auto":
+            raise LocalLlamaError("unsupported_parameter", "This preset has no verified thinking override")
+        if self.server != "running":
+            raise LocalLlamaError("model_not_ready", "Turn on llama first", code=4090)
+        if self.loaded and params.get("replace_model_id") != self.loaded:
+            active = self.model_states[self.loaded]["active_parameters"]
+            if self.loaded != model["model_id"] or active["load"] != params["load"] or active["generation"] != params["generation"]:
+                raise LocalLlamaError("replacement_required", "Explicitly name the loaded model to replace", code=4090)
+
+    def _check_unload(self, params):
+        self._model(identifier(params.get("model_id")))
+
+    def _check_start(self, params):
+        if not self.config.get("executable_path"):
             raise LocalLlamaError("unconfigured", "Configure the llama.cpp executable first", code=-32000)
 
     def _reply(self, operation):
@@ -378,35 +391,7 @@ class LocalLlamaManager:
         with self.lock:
             op.update(state="running", started_at=iso_stamp(None))
         try:
-            if kind == "config.set":
-                self._set_config(params["config"])
-            elif kind == "catalog.scan":
-                config, report = scan(self.config)
-                self.save(config)
-                op["scan"] = report
-            elif kind == "start" and self.server != "running":
-                if self.server != "off":
-                    raise LocalLlamaError("restart_required", "Turn off llama to clear the previous failure", code=4090)
-                self._transition(server="starting")
-                self.engine.start(self.config)
-                self._transition(server="running")
-            elif kind == "stop":
-                self._transition(server="stopping")
-                try:
-                    if self.loaded:
-                        self.engine.unload(self.loaded)
-                finally:
-                    self.engine.stop()
-                with self.lock:
-                    released, self.loaded = self.loaded, None
-                    self.model_states.clear()
-                if released:
-                    self._release_admission(released)
-                self._transition(server="off")
-            elif kind == "load":
-                self._load(params)
-            elif kind == "unload" and self.loaded == params["model_id"]:
-                self._unload(self.loaded)
+            _step(self, "_run_", kind)(params, op)
             with self.lock:
                 if self.closed:
                     raise LocalLlamaError("interrupted", "Hermes stopped", code=-32000)
@@ -419,6 +404,44 @@ class LocalLlamaManager:
                 self.revision += 1
                 if not self.closed:
                     self._persist()
+
+    def _run_config_set(self, params, op):
+        self._set_config(params["config"])
+
+    def _run_catalog_scan(self, params, op):
+        config, report = scan(self.config)
+        self.save(config)
+        op["scan"] = report
+
+    def _run_start(self, params, op):
+        if self.server == "running":
+            return
+        if self.server != "off":
+            raise LocalLlamaError("restart_required", "Turn off llama to clear the previous failure", code=4090)
+        self._transition(server="starting")
+        self.engine.start(self.config)
+        self._transition(server="running")
+
+    def _run_stop(self, params, op):
+        self._transition(server="stopping")
+        try:
+            if self.loaded:
+                self.engine.unload(self.loaded)
+        finally:
+            self.engine.stop()
+        with self.lock:
+            released, self.loaded = self.loaded, None
+            self.model_states.clear()
+        if released:
+            self._release_admission(released)
+        self._transition(server="off")
+
+    def _run_load(self, params, op):
+        self._load(params)
+
+    def _run_unload(self, params, op):
+        if self.loaded == params["model_id"]:
+            self._unload(self.loaded)
 
     def _fail(self, kind, params, op, exc):
         error = exc if isinstance(exc, LocalLlamaError) else LocalLlamaError(

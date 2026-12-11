@@ -208,7 +208,7 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.parser.surfaces",
     "hermes_cli.harness_parts.pets_commands",
     "hermes_cli.harness_parts.prompt_context_commands",
-    "hermes_cli.harness_parts.provider_visibility",
+    "agent_runtime.providers.visibility",
     "hermes_cli.harness_parts.realm_commands",
     "hermes_cli.harness_parts.roots_commands",
     "hermes_cli.harness_parts.skills_commands",

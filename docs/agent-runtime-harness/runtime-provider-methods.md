@@ -82,7 +82,7 @@ from `flows`/`key_var`. `token_preview` is at most the last four characters.
 An `env:*` credential whose token any profile under the namespace root recorded dead or
 `auth_failed` (401/403; a 429 does not count) reads `health: {state: "dead", reason:
 "login_expired", …}` in every profile: one `.env` token copied into several profiles is
-one credential (`refused_tokens` in `hermes_cli/harness_parts/provider_visibility.py`,
+one credential (`refused_tokens` in `agent_runtime/providers/visibility.py`,
 matched by a sha256 digest held in memory only). The `api_keys` Anthropic row carries
 `expired` from the same fold.
 Each `providers[]` row carries `credential_source`: for a provider
@@ -331,7 +331,7 @@ Tier `read`, no params, answered on the read lane; read-only (no write, no
 event, no catalog fetch). It reads the same SERVE profile `set` writes.
 Result: `{contract: 1, ok: true, profile, model, provider, api_mode,
 model_source, provider_source}` — the snapshot frame's `runtime_default` block,
-key for key (one builder, `snapshot.summaries.runtime_default_summary`), plus
+key for key (one builder, `agent_runtime.providers.runtime_default_summary`), plus
 `set`'s `contract` / `ok` / `profile` stamps. `model` / `provider` are null
 when none is set or the stored id is not a safe label; `*_source` is
 `model.default` / `model.provider`, `agent_runtime.default_*` when a pin wins,

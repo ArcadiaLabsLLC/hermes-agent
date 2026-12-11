@@ -18,37 +18,36 @@ from typing import Callable, Iterator
 
 def _persist(provider_id: str, state: dict) -> None:
     """Save a fresh login to the selected store without changing inference selection."""
-    from hermes_cli.auth import _auth_file_path, _persist_provider_state_to_store
-    _persist_provider_state_to_store(provider_id, state, _auth_file_path(), set_active=False)
+    from agent_runtime._upstream_doors import auth_persist_provider_state
+    auth_persist_provider_state(provider_id, state, set_active=False)
 
 
 def _codex(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """Connect an account in the selected store without choosing an inference route."""
-    from hermes_cli.auth_codex import _codex_device_code_login, _save_codex_tokens
-    from hermes_cli.auth_codex_browser import _codex_browser_login
-    state = (_codex_browser_login(open_browser=False, on_verification=verify, on_expiry=expiry)
-             if flow == "browser" else _codex_device_code_login(on_verification=verify, on_expiry=expiry))
-    _save_codex_tokens(state["tokens"], last_refresh=state["last_refresh"], set_active=False)
+    from agent_runtime import _upstream_doors as doors
+    state = (doors.codex_browser_login(open_browser=False, on_verification=verify, on_expiry=expiry)
+             if flow == "browser" else doors.codex_device_code_login(on_verification=verify, on_expiry=expiry))
+    doors.codex_save_tokens(state["tokens"], last_refresh=state["last_refresh"], set_active=False)
 
 
 def _xai(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """A fresh grant belongs to this profile, never the account it previously borrowed."""
-    from hermes_cli.auth_xai import _xai_oauth_device_code_login
-    state = _xai_oauth_device_code_login(open_browser=False, on_verification=verify, on_expiry=expiry)
+    from agent_runtime._upstream_doors import xai_device_code_login
+    state = xai_device_code_login(open_browser=False, on_verification=verify, on_expiry=expiry)
     _persist("xai-oauth", {**state, "auth_mode": "oauth_device_code"})
 
 
 def _minimax(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """Connect without changing the selected provider or model."""
-    from hermes_cli.auth_minimax import _minimax_oauth_login
-    state = _minimax_oauth_login(open_browser=False, on_verification=verify, persist=False, on_expiry=expiry)
+    from agent_runtime._upstream_doors import minimax_oauth_login
+    state = minimax_oauth_login(open_browser=False, on_verification=verify, persist=False, on_expiry=expiry)
     _persist("minimax-oauth", state)
 
 
 def _nous(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """Preserve free-tier connectors, or connect a fresh account to this profile."""
     from hermes_cli import anon_auth
-    from hermes_cli.auth_nous import _nous_device_code_login, _sync_nous_pool_from_auth_store
+    from agent_runtime import _upstream_doors as doors
 
     current = anon_auth.current_nous_state()
     if current and anon_auth.is_guest_state(current):
@@ -60,9 +59,9 @@ def _nous(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
                     raise RuntimeError("Nous sign-in did not finish")
                 return
         raise RuntimeError("Nous sign-in ended without confirmation")
-    state = _nous_device_code_login(open_browser=False, on_verification=verify, on_expiry=expiry)
+    state = doors.nous_device_code_login(open_browser=False, on_verification=verify, on_expiry=expiry)
     _persist("nous", state)
-    _sync_nous_pool_from_auth_store()
+    doors.nous_sync_pool_from_auth_store()
 
 
 #: Anthropic's PKCE page shows the operator a ``code#state`` string to paste back.

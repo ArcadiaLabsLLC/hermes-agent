@@ -278,7 +278,7 @@ def test_qwen_oauth_is_refused_on_every_surface(monkeypatch):
     from agent import credential_pool
     from hermes_cli import runtime_provider
     from agent_runtime.providers.signin import ProviderSignIns, SignInRefused
-    from hermes_cli.harness_parts.provider_visibility import build_provider_visibility
+    from agent_runtime.providers.visibility import build_provider_visibility
     from agent_runtime.providers.login_catalog import provider_login_catalog
 
     pools_read: list[str] = []

@@ -32,7 +32,7 @@ def test_provider_list_answers_on_a_multiplexed_serve():
 
 def test_provider_handler_failed_logs_its_traceback(monkeypatch, caplog):
     """Killing mutation: drop the ``logger.error`` in ``_failed`` -> no record, red."""
-    from hermes_cli.harness_parts import provider_visibility
+    from agent_runtime.providers import visibility as provider_visibility
 
     detail = "-".join(["provider", "visibility", "exploded"])  # a runtime value, not source text
 
