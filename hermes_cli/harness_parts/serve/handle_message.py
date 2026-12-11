@@ -877,7 +877,9 @@ class MessageHandling:
         from agent_runtime.serve_rpc.protocol import RpcContext, is_deferred
         from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
 
-        rpc_frame = handle_request(message, RpcContext(
+        rpc_frame = handle_request(
+            message,
+            RpcContext(
                 # The ROUTING key, not the bare ``conn-N``: the speech, office, peer-directory,
                 # suggestion and Launcher-answerer registries key on it (route_owner's docstring).
                 connection_key=None if connection is None else self._owner_of(connection),
@@ -894,7 +896,8 @@ class MessageHandling:
                 speech=self._speech_service,
                 reverse_lanes=partial(getattr, self, "reverse_lanes", None),
                 close_remote_callers=partial(drop_session_remote_callers, self),
-            ))
+            ),
+        )
         # The ONE frame this lane does not write: the handler took the
         # deferral and the worker owns the reply now. Compared by
         # identity, so no result a handler builds can land here.
