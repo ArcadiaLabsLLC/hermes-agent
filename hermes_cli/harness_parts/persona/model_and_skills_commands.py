@@ -10,7 +10,7 @@ from agent_runtime.operation_result import emit_operation_result
 from datetime import datetime, timezone, UTC
 from agent_runtime.cli_format import emit_json
 from agent_runtime.config import load_agent_runtime_config
-from agent_runtime.coordinator_permissions import review_coordinator_budget
+from agent_runtime.chat_tools import review_coordinator_budget
 from agent_runtime.persona_assignments import (
     _safe_skill_overrides,
     PersonaInstanceStore,
@@ -20,7 +20,7 @@ from agent_runtime.persona_assignments import (
 )
 from agent_runtime.root_observability import attach_root_observability
 from agent_runtime.store import AgentStore
-from hermes_cli.flag_binding import list_flag_or_absent
+from hermes_cli.fork_install import list_flag_or_absent
 from .chat_coordinator import (
     _coordinator_actor_id,
     _coordinator_confirm_payload,

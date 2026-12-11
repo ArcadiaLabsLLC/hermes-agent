@@ -1,7 +1,6 @@
 ---
 type: cross-brain
 target: ArcadiaLabs_Brain
-relative_path: "../../../../Unreal Engine/Engine/ArcadiaLabs_Brain/"
 tags: [cross-brain, parent]
 ---
 
@@ -16,7 +15,7 @@ Company / product parent brain. Source-of-truth for shared product decisions, cr
 - Obsidian: `obsidian://open?vault=ArcadiaLabs_Brain`
 
 ```text
-../../../../Unreal Engine/Engine/ArcadiaLabs_Brain
+ArcadiaLabs_Brain/   (present only on boxes that have the vault)
 ```
 
 ## Notes there that bind this runtime

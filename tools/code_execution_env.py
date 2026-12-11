@@ -11,7 +11,7 @@ import platform
 import subprocess
 import sys
 from typing import Dict
-from tools.path_identity import denotes_same_file
+from agent_runtime.chat_tools import denotes_same_file
 
 # Logger name kept as the origin module's so existing log expectations hold.
 logger = logging.getLogger("tools.code_execution_tool")

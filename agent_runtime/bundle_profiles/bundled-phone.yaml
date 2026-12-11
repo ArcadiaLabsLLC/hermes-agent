@@ -145,7 +145,7 @@ packaging:
     # crates/project_files_match/dist/ and pinned in phone_wheels.lock.json (owner RULED 2026-11-21: "yea
     # commit them to the hermes fork which is public"); agent_runtime/project_files/native_match.py loads it.
     eternia-project-files-match: "ripgrep's matcher for regex search_files (owner RULED 2026-11-21 on RT-PHONE-FILE-TOOLS-TAKE-THE-SAME-ARGUMENTS-AS-ON-DESKTOP-WITH-RIPGREPS-ENGINE-IN-PROCESS: ripgrep's engine through FFI first, the regex package as the fallback; architecture §6 as amended for it)"
-    # The phone listener's certificate only (agent_runtime/gateway_tls.py: the mint and the PEM read), so a
+    # The phone listener's certificate only (agent_runtime/devices/gateway_tls.py: the mint and the PEM read), so a
     # computer of yours can open the call to this phone (hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT). Flet's prebuilt wheels,
     # pinned in phone_wheels.lock.json: PyPI has none for a phone. 48.0.0 is under the desktop's 50.0.0 floor and ships
@@ -153,7 +153,7 @@ packaging:
     # 2026-11-24: "for now use 48 but before release we need to update it file it as a deffered release row";
     # release row RT-FU-BEFORE-RELEASE-PHONES-SHIP-A-CRYPTOGRAPHY-AT-OR-ABOVE-THE-SECURITY-FLOOR). The local secrets
     # vault (agent.vault_store, owner D3 2026-09-30) and the external password managers stay unpackaged.
-    cryptography: "the phone listener's self-signed TLS certificate (agent_runtime/gateway_tls.py), owner RULED 2026-11-24 (48.0.0 on phones only)"
+    cryptography: "the phone listener's self-signed TLS certificate (agent_runtime/devices/gateway_tls.py), owner RULED 2026-11-24 (48.0.0 on phones only)"
     # Only its compiled `_cffi_backend` loads on a phone: cryptography's `_rust` init (cffi-generated C) imports it;
     # cffi's Python half is left out below (excluded_data) and pycparser is a placeholder (placeholder_distributions).
     cffi: "cryptography's C bindings: `_cffi_backend`, which cryptography's `_rust` imports when it loads"
@@ -165,7 +165,7 @@ packaging:
     app/locales/*.tui.yaml: "the TUI surface's catalogs (agent/i18n_layers.py SURFACES): served only over i18n.catalog to the Ink TUI, which a phone does not run; Eternia reads no catalog"
     app/speech/synthesis/neutts_samples: "NeuTTS's reference voice: speech/synthesis/local.py hands it to a neutts_synth.py child process, which a phone cannot start, and neutts is not packaged"
     app/speech/wake_word/wakewords: "hey_hermes.tflite: speech.wake_word.listener reads it, and the phone switches that module off (switched_off_modules)"
-    site-packages/cffi: "cffi's Python half (cdef, compile, the out-of-line builder): build-time only; cryptography's `_rust` loads `_cffi_backend` alone (seen 2026-11-26: after the real mint and PEM read in agent_runtime/gateway_tls.py, sys.modules holds `_cffi_backend` and no `cffi` or `pycparser`; nothing shipped imports cffi)"
+    site-packages/cffi: "cffi's Python half (cdef, compile, the out-of-line builder): build-time only; cryptography's `_rust` loads `_cffi_backend` alone (seen 2026-11-26: after the real mint and PEM read in agent_runtime/devices/gateway_tls.py, sys.modules holds `_cffi_backend` and no `cffi` or `pycparser`; nothing shipped imports cffi)"
   # Requirements of a shipped distribution that nothing on a phone imports: the closure does not follow them
   # and the pool does not install them.
   placeholder_distributions:
@@ -273,7 +273,7 @@ packaging:
     # The desktop serve's daemon shell: pid registry (psutil), sidecars, git stamp, socket lane.
     # The socket lane's loopback families only. ``agent_runtime.serve_socket.server`` ships: the phone
     # listens for the call while its Eternia is in front and signed in, admitting only a computer holding
-    # a grant this phone minted (agent_runtime/pair_call/listener.py; the no-listener premise cited as D3
+    # a grant this phone minted (agent_runtime/devices/pair_call/listener.py; the no-listener premise cited as D3
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
     - hermes_cli.harness_parts.serve.daemon_shell
@@ -331,7 +331,7 @@ packaging:
     - terminal_backends.environment_wait
     - terminal_backends.fd_wait
     - terminal_backends.file_sync
-    - terminal_backends.foreground_watch
+    - agent_runtime.chat_tools.foreground_watch
     - terminal_backends.hosted_scope
     - terminal_backends.local
     - terminal_backends.local_env_policy
@@ -681,13 +681,13 @@ packaging:
     # child and the sign-in child retired 2026-11-21: both run inside the serve on every profile.)
     - agent_runtime.git_cmd
     - agent_runtime.store_file_io_windows
-    - agent_runtime.gateway_endpoints.route_command
+    - agent_runtime.devices.gateway_endpoints.route_command
     # Doors with fork carry (phone-gate plan 2026-09-30, bucket D4): the launch relaunch lives in
     # the fork's launch_relaunch, which imports venv_sync (hermes_bootstrap imports it guarded and
     # only recovers without it: an app-store wheel is never re-launched). PDF attach (pdftoppm)
     # stays in upstream's tui_gateway.methods_prompt; the phone unregisters `pdf.attach` after
     # registration (agent_runtime.spawn_stand_ins.PHONE_DROPPED_METHODS).
-    - hermes_cli.launch_relaunch
+    - hermes_cli.fork_install.launch_relaunch
     - hermes_cli.venv_sync
     # Owner decisions D3/D4/D5 (2026-09-30, phone-gate plan §5). D3: the secrets vault — the local
     # Fernet store and the external password managers; the host's secure store binding is the phone's

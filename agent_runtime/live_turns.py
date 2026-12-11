@@ -18,7 +18,7 @@ Writers: ``operator_turn_policy`` registers a turn around its conversation and
 feeds the runner's ``run.tool.started`` / ``run.tool.finished`` callbacks in.
 Those callbacks fire on the tool's worker thread, so the thread id recorded at
 start is the one ``BaseEnvironment.execute`` waits on — the exact join to
-:mod:`terminal_backends.foreground_watch`, never a match on command text.
+:mod:`agent_runtime.chat_tools.foreground_watch`, never a match on command text.
 
 Reads never block a writer for longer than a dict copy, and nothing here signals
 a process: :func:`interrupt_tool_call` sets ONE call's thread interrupt bit — the bit the
@@ -58,7 +58,7 @@ __all__ = [
     "turn_stop_handle",
 ]
 
-_FOREGROUND_WATCH = "terminal_backends.foreground_watch"
+_FOREGROUND_WATCH = "agent_runtime.chat_tools.foreground_watch"
 _MCP_PROGRESS_RELAY = "tools.mcp_progress_relay"
 
 
@@ -112,7 +112,7 @@ class _Call:
     started_at: float = field(default_factory=time.time)
     started_mono: float = field(default_factory=time.monotonic)
     #: The thread actually executing the call when a long-call bracket moved it onto a worker
-    #: (``tools/long_tool_calls.py``); the foreground / MCP-progress joins key on this one.
+    #: (``agent_runtime/chat_tools/long_tool_calls.py``); the foreground / MCP-progress joins key on this one.
     exec_tid: int | None = None
 
 

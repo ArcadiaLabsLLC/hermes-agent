@@ -181,7 +181,7 @@ def _open_episode_chat(persona_id: str, episode: Episode, turn_key: str, mode: s
     """
 
     from ..persona_open_chat import perform_persona_instance_open_chat
-    from ..tool_permissions import ChatToolPermissionStore
+    from agent_runtime.chat_tools import ChatToolPermissionStore
     from ..permission_modes import PERMISSION_MODE_READ_ONLY
 
     # Titled BY the mint (one door), never re-titled after it; owned by the account that sealed the
@@ -226,7 +226,7 @@ def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: s
         if session_id is None:
             return False, refused
     else:
-        from ..tool_permissions import ChatToolPermissionStore
+        from agent_runtime.chat_tools import ChatToolPermissionStore
 
         ChatToolPermissionStore().set(persona_id=manifest["persona_id"], session_id=session_id,
                                       mode=permission_mode or TOOL_ADMISSION_READ_ONLY,

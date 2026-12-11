@@ -1,21 +1,20 @@
 ---
 type: cross-brain
-target: EterniaBackend_Brain
-relative_path: "../../../../Unreal Engine/Engine/EterniaBackend/eternia-backend/EterniaBackend_Brain/"
+target: EterniaBackend_brain
 tags: [cross-brain, sibling, backend]
 ---
 
-# Backend Brain Pointer → EterniaBackend_Brain
+# Backend Brain Pointer → EterniaBackend_brain
 
 Sibling backend child brain. Source-of-truth for Django / Django Ninja API implementation, Keycloak on the backend side, Centrifugo, deployment.
 
 ## Vault entry
 
-- Brain Index: `eternia-backend/EterniaBackend_Brain/Brain Index.md`
-- Obsidian: `obsidian://open?vault=EterniaBackend_Brain`
+- Brain Index: `eternia-backend/EterniaBackend_brain/Brain Index.md`
+- Obsidian: `obsidian://open?vault=EterniaBackend_brain`
 
 ```text
-../../../../Unreal Engine/Engine/EterniaBackend/eternia-backend/EterniaBackend_Brain
+eternia-backend/EterniaBackend_brain/
 ```
 
 ## What the runtime consumes from the backend

@@ -80,7 +80,7 @@ class ProfileAgentRunner:
         dispatch — reaches the agent through this method. The 2026-08-09 rule
         (a live turn never mutates the venv it is running in) is upstream's
         lazy-install door now, defaulted shut by the eternia-harness plugin
-        (``HERMES_DISABLE_LAZY_INSTALLS``); see ``hermes_cli.runtime_environment``.
+        (``HERMES_DISABLE_LAZY_INSTALLS``); see ``hermes_cli.fork_install.runtime_environment``.
         """
         # ``_counted_agent_run`` covers the whole method: a background prewarm
         # must see this run from its first instruction, not from the point it

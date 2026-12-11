@@ -96,7 +96,7 @@ def request_actor(requested_by: Any = None, *, caller: Any = None, session: Any 
 def actor_label(actor: str | None) -> str:
     """How a record names ``actor`` to a person: "You", the asking agent's name, a device, or "Someone"."""
 
-    from .coordinator_permissions import OPERATOR_ACTORS
+    from agent_runtime.chat_tools import OPERATOR_ACTORS
 
     text = str(actor or "").strip()
     if not text or text == UNKNOWN_ACTOR:

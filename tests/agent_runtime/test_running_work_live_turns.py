@@ -39,7 +39,7 @@ from agent_runtime.running_work import (
     peek_work,
 )
 from tools import context as _interrupt
-from terminal_backends import foreground_watch
+from agent_runtime.chat_tools import foreground_watch
 
 TURN = "turn-live-1"
 SESSION = "persona_chat_personainst_dev_agent_live_000000000001"

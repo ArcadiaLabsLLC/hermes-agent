@@ -348,7 +348,7 @@ def runtime_row():
 
 
 def test_the_read_projection_pins_the_window_and_routes_aux_without_credentials():
-    from hermes_cli.config_read_scope import project_readonly_config, readonly_config_scope
+    from hermes_cli.fork_install.config_read_scope import project_readonly_config, readonly_config_scope
     original = {"model": {"provider": "cloud"}, "auxiliary": {"compression": {"provider": "cloud", "api_key": "cloud-key"}}}
     before = deepcopy(original)
     with readonly_config_scope(lambda cfg: provider.project_config(cfg, runtime_row())):

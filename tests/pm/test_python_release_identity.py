@@ -4,7 +4,7 @@ from urllib.parse import unquote, urlparse
 import pytest
 
 from pm import packages, update
-from pm._fork_python_flavor import pbs_flavor  # fork: ledger row tests/pm/test_python_release_identity.py
+from hermes_cli.fork_install.python_flavor import pbs_flavor  # fork: ledger row tests/pm/test_python_release_identity.py
 
 
 @pytest.mark.parametrize('target,triple', [

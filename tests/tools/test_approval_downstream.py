@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch as mock_patch
 import pytest
-from tools import path_identity
+from agent_runtime.chat_tools import path_identity
 from approval.detection.patterns import _is_verification_artifact_cleanup, _windows_spelling_of_msys_path
 from approval.gate import detect_dangerous_command
 
@@ -199,7 +199,7 @@ class TestDetectDangerousRm:
     def test_msys_translation_is_windows_only_and_narrow(self):
         """``/c/...`` is a real POSIX path; only Windows may reinterpret it.
 
-        The platform gate moved with the function into ``tools.path_identity``
+        The platform gate moved with the function into ``agent_runtime.chat_tools.path_identity``
         (approval re-exports it), so the patch target is the authority's global.
         The imported ``_windows_spelling_of_msys_path`` name below is the same
         object — pinning it here keeps the guarantee attached to the guard that

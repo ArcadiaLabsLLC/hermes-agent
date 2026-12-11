@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 
 from hermes_time import now
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.default_scope import (
     preview_default_scope_migration,
     reconcile_default_scope_to_legacy,
@@ -375,7 +375,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
     the ``runtime.realm.sync.revert`` RPC (Eternia's transport) does not pass through here.
     """
 
-    from agent_runtime.coordinator_permissions import OFFICE_ACTOR_REMOVE_ACTION
+    from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
     from agent_runtime.office_store import OfficeStore
     from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY
     from agent_runtime.realm_sync import DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_FAMILY_PERSONA_INSTANCE

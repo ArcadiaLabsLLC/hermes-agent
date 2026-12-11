@@ -6,7 +6,7 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 from __future__ import annotations
 
 import argparse
-from hermes_cli.subcommands.postinstall import add_postinstall_arguments
+from hermes_cli.fork_install.postinstall_flags import add_postinstall_arguments
 
 from tests.hermes_cli.test_subcommands_batch import (  # upstream names the moved tests use
     _h,

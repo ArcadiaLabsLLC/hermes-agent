@@ -23,7 +23,7 @@ Contract:
   ignore unknown keys.
 - ``annotate`` carries stamps this class cannot derive itself — the SEGMENTS of
   ``interpreter_ms``, which only the CLI entry point can see (boot-window plan
-  BW-0; the anchors live in ``hermes_cli._boot_clock``). They ride the same
+  BW-0; the anchors live in ``hermes_cli.fork_install.boot_clock``). They ride the same
   additive block, and they obey the same absence rule.
 """
 

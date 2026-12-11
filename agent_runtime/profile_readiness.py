@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from hermes_cli.auth import AuthError
-from hermes_cli.runtime_environment import missing_runtime_packages_for
+from hermes_cli.fork_install import missing_runtime_packages_for
 from agent_runtime.providers import probe_runtime_provider
 
 from .machine_roots import contains_path_tokens, path_token_issues

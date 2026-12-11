@@ -29,7 +29,7 @@ Hard rules that hold across all fork work. Distilled from [`docs/downstream-deve
 14. **Every heavy command:** background, explicit timeout, log file, exit code captured unpiped, never polled, never piped through `tail`.
 15. **The 800-code-line ceiling is flat; MOVE and CHANGE never share a commit; one MOVE + one CHANGE per lane.** [[0007 — Flat 800-line ceiling and bulk mode]].
 16. **Fable plans, Opus builds; every lane writes its own field notes in the repo it stands in; the skill is written last.** [[0004 — Fable plans first, Opus builds, field notes per lane]].
-17. **A brief is a work order: ≤ 40 lines, one page to read, steps, capped report.** `CLAUDE.md` § Briefing a subagent.
+17. **A brief is a work order: ≤ 40 lines, one page to read, steps, capped report.** `docs/agent_context/BRIEFING_SUBAGENTS.md`.
 
 > [!important] Run the thing before fixing it
 > A filed row is often right that something is wrong and wrong about why. Re-measure before you re-design (three of the placement-verb lane's rows were wrong about their own mechanism; the "pulled agent invisible" row had no pull at all).

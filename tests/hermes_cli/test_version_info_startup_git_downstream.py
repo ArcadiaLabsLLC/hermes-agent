@@ -1,7 +1,7 @@
 """Fork half of ``test_version_info_startup_git.py::test_startup_checkout_sha_read_is_one_rev_parse``.
 
 Upstream (v0.23.1) pins the startup checkout-SHA read to exactly one ``git rev-parse HEAD``. The
-fork's q-version seam (``hermes_cli.version_info_cache.memoize_run_git``) answers ``rev-parse HEAD``
+fork's q-version seam (``hermes_cli.fork_install.version_info_cache.memoize_run_git``) answers ``rev-parse HEAD``
 from the git files themselves, so the same read spawns NO git: upstream's ``== ["rev-parse HEAD"]``
 reads false. This runs upstream's own harness (a logging ``git`` shim on PATH, a fresh interpreter)
 and pins the fork's answer: zero git calls, and the SHA git itself reports for the checkout.

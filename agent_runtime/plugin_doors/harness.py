@@ -6,7 +6,7 @@ render and hook bodies, and a name's module is imported only when that name is r
 plugin still costs nothing until its own command is built or a hook runs. A name is read at CALL time,
 so a test that replaces the runtime function on its own module is what the hook calls. Published in
 ``hermes_cli/data/plugin_api_fork.json``. The fork-only modules that sit in upstream packages
-(``hermes_cli.harness_*``, ``hermes_cli._downstream_cli``, ``hermes_cli.subcommands.postinstall``,
+(``hermes_cli.harness_*``, ``hermes_cli.fork_install``'s postinstall handler and flags,
 ``tools.downstream_schema``) and the upstream names the plugin reads (
 ``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``) are reached here,
 in fork core, so no plugin file names them.
@@ -24,8 +24,8 @@ _PROMPT_GUIDANCE = "agent_runtime.prompt_guidance"
 DOOR: dict[str, str] = {
     # CLI: the harness verb and postinstall (fork-only modules in upstream packages)
     "setup_harness_parser": "hermes_cli.harness_cli_setup",
-    "add_postinstall_arguments": "hermes_cli.subcommands.postinstall",
-    "cmd_postinstall": "hermes_cli._downstream_cli",
+    "add_postinstall_arguments": "hermes_cli.fork_install",
+    "cmd_postinstall": "hermes_cli.fork_install",
     "install_harness_globals": "hermes_cli.harness_parts.start_time_setup",
     # system-prompt sections
     "WORK_SUBMIT_TOOLS": _PROMPT_GUIDANCE,
@@ -39,9 +39,9 @@ DOOR: dict[str, str] = {
     "rewrite_request_safety_sentence": _PROMPT_GUIDANCE,
     "app_function_guidance_lines": "agent_runtime.launcher_app_functions",
     "offered_to_bound_link": "agent_runtime.launcher_app_functions",
-    "SAFETY_BLOCK_GUIDANCE": "agent_runtime.terminal_block_class",
-    "classify_terminal_block": "agent_runtime.terminal_block_class",
-    "windows_timeout_result": "agent_runtime.terminal_timeout",
+    "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools",
+    "classify_terminal_block": "agent_runtime.chat_tools",
+    "windows_timeout_result": "agent_runtime.chat_tools",
     "terminal_env": "terminal_backends.terminal_scope",
     # tools
     "skill_search": "agent_runtime.skill_search",
@@ -65,7 +65,7 @@ DOOR: dict[str, str] = {
     "fold_turn_outcome": "agent_runtime.turn_outcome:on_post_tool_call",
     "generated_tree_write_refusal": "agent_runtime.generated_tree_teach",
     "generated_tree_read_result": "agent_runtime.generated_tree_teach",
-    "flutter_build_refusal": "agent_runtime.flutter_build_guard",
+    "flutter_build_refusal": "agent_runtime.chat_tools",
     "spawn_pause_refusal": "agent_runtime.subagents.spawning",
     "gate_tool_call": "agent_runtime.lens.act",
     "finish_tool_call": "agent_runtime.lens.act",

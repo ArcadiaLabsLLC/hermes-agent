@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.gateway_endpoints import SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
+from agent_runtime.devices import SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
 from agent_runtime.root_observability import attach_root_observability
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install import list_flag_or_empty
 from hermes_cli.harness_support import (
     _list_envelope,
     _object_envelope,
@@ -30,9 +30,9 @@ def cmd_gateway_pair(args) -> int:
     """
 
     from agent_runtime import paths
-    from agent_runtime.gateway_identity import ensure_install_identity
-    from agent_runtime.gateway_tls import ensure_certificate
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.devices import ensure_certificate
+    from agent_runtime.devices import (
         StoreRefusal,
         mint_pairing_code,
         pairing_store_path,
@@ -169,7 +169,7 @@ def cmd_gateway_devices_list(args) -> int:
     """
 
     from agent_runtime import paths
-    from agent_runtime.serve_gateway_auth import list_devices
+    from agent_runtime.devices import list_devices
 
     rows = [record.payload() for record in list_devices(paths.store_root())]
     envelope = attach_root_observability(_list_envelope("gateway_device", rows))
@@ -190,7 +190,7 @@ def cmd_gateway_devices_revoke(args) -> int:
     """
 
     from agent_runtime import paths
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices import (
         StoreRefusal,
         device_store_path,
         revoke_device,
@@ -198,7 +198,7 @@ def cmd_gateway_devices_revoke(args) -> int:
 
     device_id = str(getattr(args, "device_id", "") or "").strip()
     if bool(getattr(args, "dry_run", False)):
-        from agent_runtime.serve_gateway_auth import lookup_device
+        from agent_runtime.devices import lookup_device
 
         record = lookup_device(paths.store_root(), device_id)
         if record is None:
@@ -246,8 +246,8 @@ def _install_and_certificate(args):
     """
 
     from agent_runtime import paths
-    from agent_runtime.gateway_identity import ensure_install_identity
-    from agent_runtime.gateway_tls import ensure_certificate
+    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.devices import ensure_certificate
 
     root = paths.store_root()
     identity = ensure_install_identity(root)

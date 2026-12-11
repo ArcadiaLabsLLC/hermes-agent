@@ -7,7 +7,7 @@ and a read of an argparse namespace has THREE spellings in this tree:
 * ``getattr(args, "<dest>", ...)`` — the string form, used wherever one handler
   is shared by two parsers and only one of them declares the flag;
 * ``list_flag_or_empty(args, "<dest>")`` — a dest named as a string constant in
-  the ``name`` slot of a reader :mod:`hermes_cli.flag_binding` exports, where
+  the ``name`` slot of a reader :mod:`hermes_cli.fork_install.flag_binding` exports, where
   the ``getattr`` happens a frame down against a variable.
 
 The third one arrived with ``a3b48a06a2``, which re-spelled twenty-five reads at
@@ -36,7 +36,7 @@ import ast
 import inspect
 import textwrap
 
-from hermes_cli import flag_binding
+from hermes_cli.fork_install import flag_binding
 
 #: ``{reader name: index of its flag-name argument}``, from the real module.
 #: A reader whose first two parameters are not ``(args, name)`` fails
@@ -45,7 +45,7 @@ _READERS: dict[str, int] = {}
 for _name in flag_binding.__all__:
     _params = list(inspect.signature(getattr(flag_binding, _name)).parameters)
     assert _params[:2] == ["args", "name"], (
-        f"hermes_cli.flag_binding.{_name} exports the shape {_params} — this "
+        f"hermes_cli.fork_install.flag_binding.{_name} exports the shape {_params} — this "
         "census reads the dest out of the `name` argument, so a reader with a "
         "different shape has to be taught here rather than silently counted at "
         "the wrong position"

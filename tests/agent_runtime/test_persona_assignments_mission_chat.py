@@ -28,7 +28,7 @@ from agent_runtime.persona_assignments import (
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from agent_runtime.states import WorkerSessionState
 from agent_runtime.store import AgentStore
-from agent_runtime.tool_permissions import default_permission_mode
+from agent_runtime.chat_tools.tool_permissions import default_permission_mode
 from agent_runtime._upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     chat_coordinator,

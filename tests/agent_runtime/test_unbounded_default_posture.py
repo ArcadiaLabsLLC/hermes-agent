@@ -40,7 +40,7 @@ from agent_runtime.permission_modes import (
 from agent_runtime.personas import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 from agent_runtime.runtime_hud import render_capability_block, resolve_capability_block
-from agent_runtime.terminal_envelope import (
+from agent_runtime.chat_tools.terminal_envelope import (
     DESTRUCTIVE_GIT,
     ENVELOPE_COMMAND_REQUIRES_GRANT,
     ENVELOPE_DECISION_LOG,
@@ -59,7 +59,7 @@ from agent_runtime.terminal_envelope import (
     record_envelope_decision,
     terminal_envelope_scope,
 )
-from agent_runtime.tool_permissions import (
+from agent_runtime.chat_tools.tool_permissions import (
     READ_ONLY_BLOCKS,
     ChatToolPermissionStore,
     default_permission_mode,
@@ -453,7 +453,7 @@ def test_permission_mode_never_lifts_a_hard_floor(monkeypatch):
     """R-2 left the floor empty, but the BRANCH is the guarantee. A future
     re-instated floor must not be liftable by a mode."""
 
-    import agent_runtime.terminal_envelope as te
+    import agent_runtime.chat_tools.terminal_envelope as te
 
     monkeypatch.setattr(te.decision, "GRANTABLE_COMMAND_CLASSES", frozenset())
     decision = te.envelope_decision(

@@ -58,7 +58,7 @@
   {
    "depth": 5,
    "lines": 121,
-   "unit": "agent_runtime/serve_gateway_auth/pairing.py|redeem_pairing_code"
+   "unit": "agent_runtime/devices/serve_gateway_auth/pairing.py|redeem_pairing_code"
   },
   {
    "depth": 2,

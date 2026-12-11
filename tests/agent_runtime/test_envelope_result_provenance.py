@@ -36,7 +36,7 @@ import pytest
 
 from agent_runtime.permission_modes import PERMISSION_MODE_UNBOUNDED
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
-from agent_runtime.terminal_envelope import (
+from agent_runtime.chat_tools.terminal_envelope import (
     ENVELOPE_DECISION_LOG,
     ENVELOPE_RESULT_KEY,
     GIT_PUSH,
@@ -140,7 +140,7 @@ def test_a_config_granted_command_names_its_config_key_not_the_mode(monkeypatch,
     that actually allowed it — naming the mode here would point an operator at
     the wrong lever."""
 
-    import agent_runtime.terminal_envelope as te
+    import agent_runtime.chat_tools.terminal_envelope as te
 
     monkeypatch.setattr(
         te.grants,
@@ -191,7 +191,7 @@ def test_a_refusal_is_unchanged_and_carries_no_grant_account(monkeypatch, tmp_pa
     It must not also grow a grant account describing a grant that did not
     happen."""
 
-    import agent_runtime.terminal_envelope as te
+    import agent_runtime.chat_tools.terminal_envelope as te
 
     monkeypatch.setattr(te.grants, "envelope_config", lambda cfg_arg=None: _cfg().terminal_envelope)
     payload = _run(

@@ -555,7 +555,7 @@ def format_process_notification(evt: dict) -> str | None:
         return f"[IMPORTANT: {evt.get('message', '')}]"
     if evt_type == "async_delegation":
         return _format_async_delegation(evt)
-    from tools.fork_completion_events import format_fork_completion_event  # fork: one table, no per-type hunk
+    from agent_runtime.chat_tools import format_fork_completion_event  # fork: one table, no per-type hunk
     if (fork_text := format_fork_completion_event(evt)) is not None:
         return fork_text
     _sid, _cmd = evt.get("session_id", "unknown"), evt.get("command", "unknown")

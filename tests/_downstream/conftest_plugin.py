@@ -563,7 +563,7 @@ def _isolate_hermes_shim_dir(tmp_path, monkeypatch, _hermetic_environment):
     itself (``LOCALAPPDATA``/``HOME`` in the child's env).
     """
     try:
-        from hermes_cli import path_setup
+        from hermes_cli.fork_install import path_setup
     except Exception:
         return None
 

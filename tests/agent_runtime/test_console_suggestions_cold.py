@@ -7,7 +7,7 @@ def test_cold_manager_registers_task_and_uses_facade_without_persona(tmp_path, m
     from agent.plugin_llm import PluginLlm, PluginLlmCompleteResult
     from hermes_cli.plugins import _reset_plugin_managers_for_tests
     from agent.auxiliary_client import _read_main_field, scoped_runtime_main
-    from hermes_cli.config_read_scope import readonly_config_scope
+    from hermes_cli.fork_install.config_read_scope import readonly_config_scope
 
     home = tmp_path / "head"
     home.mkdir()

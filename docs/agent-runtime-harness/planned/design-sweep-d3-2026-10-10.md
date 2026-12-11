@@ -155,7 +155,7 @@ three `inference_base_url` literals in `tests/hermes_cli/test_auth_commands.py`,
 PR #121642 — name it in `tests/fixtures/carried_prs.json` if its diff carries them, else
 restore tag bytes and move the assertions out. `_posix_match_forms` exists in NEITHER file
 at `v0.21.6` (`git grep` on the tag: none) — both copies are fork hunks and one of them is
-redundant with the fork's own `tools.path_identity`. Two are real NON-ADDITIVE fixes with no
+redundant with the fork's own `agent_runtime.chat_tools.path_identity`. Two are real NON-ADDITIVE fixes with no
 PR (`plugins/plugin_loader.py` +5/−1, `tools/file_tools_read_tracking.py` +12/−4): they
 stay carries until a PR exists, and the plan does not pretend otherwise. The structural
 half is the gate: `scripts/upstream_footprint.py::merge_ledger` admits a new row as
@@ -170,7 +170,7 @@ no reason and no manifest entry — exactly what happened.
   <file>`, diff read before staging: nothing but the moved tests may change).
 - CHANGE (one commit): `test_worktree_sync_base.py` → tag bytes; `test_auth_commands.py` →
   PR #121642 named in `carried_prs.json` (`files` entry, mode `hunks`) or tag bytes + a
-  `_downstream.py`; `_posix_match_forms` kept once in fork-owned `tools/path_identity.py`
+  `_downstream.py`; `_posix_match_forms` kept once in fork-owned `agent_runtime/chat_tools/path_identity.py`
   with a one-line import in each upstream file (the two defs deleted — a footprint drop, so
   `test_duplicate_helper_bodies` goes green on it); ledger rows rewritten for all eight;
   `tests/fixtures/upstream_footprint.json` regenerated in the same commit (files 185 → 182
@@ -199,7 +199,7 @@ with PR bodies drafted, or rewrite additively now (plugin_loader's one deleted l
 condition that can become a second branch; read_tracking's four are a stat/fstat compare
 that cannot be made additive without a wrapper, which is still a deletion at the call site)?
 
-**BUILT `372984bae6` (stage 1), `d779f60a48` (stage 2), `87307587af` (stage 3)** (lane build-1011-C5, 2026-10-10). Code differs from this section: of the eight hunks, five are carried PRs' own bytes (`test_auth_commands` #121642, `test_uninstall_dry_run` and `test_worktree_sync_base` #121640, `test_windows_agent_loop_papercuts` #123892, `plugin_loader` #128651), read against each PR diff. Only `test_turn_context` moved (its test is not #124210's); `test_worktree_sync_base` went to tag bytes; the other three tests are named in `carried_prs.json`. `_posix_match_forms` stays in `tools/file_tools_paths.py` (PR #121645's location; `tools/path_identity.py` refuses tilde expansion) and `tools/file_tools.py` imports it. Both non-additive fixes were made additive (owner ruling): `plugin_loader` 5/1 -> 3/0 (the PR path deferred with that reason), `file_tools_read_tracking` 12/4 -> 11/0. [up-fp] files 191 -> 189, deleted_lines 937 -> 931.
+**BUILT `372984bae6` (stage 1), `d779f60a48` (stage 2), `87307587af` (stage 3)** (lane build-1011-C5, 2026-10-10). Code differs from this section: of the eight hunks, five are carried PRs' own bytes (`test_auth_commands` #121642, `test_uninstall_dry_run` and `test_worktree_sync_base` #121640, `test_windows_agent_loop_papercuts` #123892, `plugin_loader` #128651), read against each PR diff. Only `test_turn_context` moved (its test is not #124210's); `test_worktree_sync_base` went to tag bytes; the other three tests are named in `carried_prs.json`. `_posix_match_forms` stays in `tools/file_tools_paths.py` (PR #121645's location; `agent_runtime/chat_tools/path_identity.py` refuses tilde expansion) and `tools/file_tools.py` imports it. Both non-additive fixes were made additive (owner ruling): `plugin_loader` 5/1 -> 3/0 (the PR path deferred with that reason), `file_tools_read_tracking` 12/4 -> 11/0. [up-fp] files 191 -> 189, deleted_lines 937 -> 931.
 
 ## D3.04 = L6.14 — the serve-socket disconnect test's second subscriber-release path
 
@@ -743,10 +743,10 @@ sandbox exports it already).
 
 **Decision and why.** Three writers put `<home>\bin` on `HKCU\Environment\Path`:
 `hermes_cli/_launchers.py::_register_windows_user_path` (upstream, `winreg.SetValueEx`),
-`hermes_cli/windows_env.py::set_user_env` (fork, `winreg.SetValueEx`), and
+`hermes_cli/fork_install/windows_env.py::set_user_env` (fork, `winreg.SetValueEx`), and
 `scripts/install.ps1::Set-LauncherUserPath` (upstream, PowerShell
 `[Environment]::SetEnvironmentVariable("Path", …, "User")`). The Python audit-hook fence
-(`hermes_cli/_registry_write_fence.py`, `HERMES_REGISTRY_WRITE_FENCE=1`) covers the first
+(`hermes_cli/fork_install/registry_write_fence.py`, `HERMES_REGISTRY_WRITE_FENCE=1`) covers the first
 two in any process that imports `hermes_bootstrap`; it cannot see PowerShell. The leaked
 `…test_desktop_stage_uses_pm_syn-25\hermes-home\bin` is install.ps1 driven by
 `tests/scripts/test_install_ps1_desktop_stage.py::test_desktop_stage_uses_pm_sync_and_product_cli`

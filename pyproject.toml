@@ -646,7 +646,8 @@ update-startup-files = [
   "hermes_cli/web_server.py", "cli.py", "run_agent.py", "model_tools.py", "toolsets.py", "tools/toolsets.py",
   "hermes_constants.py", "hermes_agent/__init__.py", "hermes_agent/compat/__init__.py",
   "hermes_agent/compat/finder.py", "hermes_agent/compat/moves.py",
-  "hermes_cli/_registry_write_fence.py", "hermes_cli/launch_relaunch.py",  # fork: hermes_bootstrap imports both
+  "hermes_cli/fork_install/__init__.py", "hermes_cli/fork_install/registry_write_fence.py",  # fork: hermes_bootstrap imports these
+  "hermes_cli/fork_install/launch_relaunch.py",
 ]
 
 # Per-extra platform gates (settled 2026-09-02): an extra listed here is

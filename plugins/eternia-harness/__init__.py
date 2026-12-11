@@ -275,7 +275,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     did not allow (``agent_runtime.lens.act``), a background review's write to a SHARED skill
     (staged for the owner, ``agent_runtime.review_skill_gate``), a host write to a generated-document
     path (``agent_runtime.generated_tree_teach``), then a ``flutter build`` that collides with the live
-    Launcher (``agent_runtime.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
+    Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
     (``agent_runtime.subagents.spawning``) right after the block. One callback for all seven.
     """
     from agent_runtime.plugin_doors.harness import (

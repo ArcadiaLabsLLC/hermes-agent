@@ -461,7 +461,7 @@ sorts:
       - agent_runtime/profile_readiness.py
       - agent_runtime/profile_artifact_sync.py
       - agent_runtime/skill_promotion.py
-      - agent_runtime/serve_gateway_auth/pairing.py
+      - agent_runtime/devices/serve_gateway_auth/pairing.py
     kind: needs rewrite
     why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
       branching instead of a typed result.
@@ -512,7 +512,7 @@ sorts:
       - agent_runtime/messaging/rpc.py
       - agent_runtime/work/rpc.py
       - agent_runtime/persona_open_chat.py
-      - agent_runtime/peer_chat_cancel.py
+      - agent_runtime/devices/peer_chat_cancel.py
       - agent_runtime/operator_history.py
       - agent_runtime/scope_activation.py
     kind: needs rewrite
@@ -526,19 +526,19 @@ sorts:
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/turn_timing_census.py
       - agent_runtime/core_cache_census.py
-      - agent_runtime/gateway_endpoints/candidates.py
+      - agent_runtime/devices/gateway_endpoints/candidates.py
       - agent_runtime/harness_query/serve_route.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
       transport and discovery layer.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/gateway_announce.py
-      - agent_runtime/gateway_targets.py
-      - agent_runtime/media_proxy.py
-      - agent_runtime/peer_directory.py
-      - agent_runtime/serve_gateway_credentials.py
-      - agent_runtime/serve_gateway_peers_rpc.py
+      - agent_runtime/devices/gateway_announce.py
+      - agent_runtime/devices/gateway_targets.py
+      - agent_runtime/devices/media_proxy.py
+      - agent_runtime/devices/peer_directory.py
+      - agent_runtime/devices/serve_gateway_credentials.py
+      - agent_runtime/devices/serve_gateway_peers_rpc.py
     kind: needs rewrite
     why: Gateway modules and gateway_peers import each other upward with eight or nine references, so peer 
       logic and its transport form a cycle.
@@ -1231,8 +1231,8 @@ sorts:
     why: "Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/approval_surface_policy.py
-      - agent_runtime/bash_resolution_memo.py
+      - agent_runtime/chat_tools/approval_surface_policy.py
+      - agent_runtime/chat_tools/bash_resolution_memo.py
       - agent_runtime/bundled_toolsets.py
       - agent_runtime/chat_lane_bundle.py
       - agent_runtime/chat_lane_defer.py
@@ -1240,34 +1240,34 @@ sorts:
       - agent_runtime/chat_lane_skill_index.py
       - agent_runtime/chat_lane_tool_form.py
       - agent_runtime/chat_lane_toolsets.py
-      - agent_runtime/coordinator_permissions.py
-      - agent_runtime/flutter_build_guard.py
+      - agent_runtime/chat_tools/coordinator_permissions.py
+      - agent_runtime/chat_tools/flutter_build_guard.py
       - agent_runtime/generated_tree_teach.py
       - agent_runtime/harness_toolset.py
       - agent_runtime/loop_tool_lifecycles.py
-      - agent_runtime/terminal_block_class.py
-      - agent_runtime/terminal_envelope/__init__.py
-      - agent_runtime/terminal_envelope/classes.py
-      - agent_runtime/terminal_envelope/decision.py
-      - agent_runtime/terminal_envelope/grants.py
-      - agent_runtime/terminal_envelope/receipts.py
-      - agent_runtime/terminal_envelope/records.py
-      - agent_runtime/terminal_envelope_explain.py
-      - agent_runtime/terminal_pinned_hermes.py
-      - agent_runtime/terminal_timeout.py
-      - agent_runtime/tool_permissions.py
+      - agent_runtime/chat_tools/terminal_block_class.py
+      - agent_runtime/chat_tools/terminal_envelope/__init__.py
+      - agent_runtime/chat_tools/terminal_envelope/classes.py
+      - agent_runtime/chat_tools/terminal_envelope/decision.py
+      - agent_runtime/chat_tools/terminal_envelope/grants.py
+      - agent_runtime/chat_tools/terminal_envelope/receipts.py
+      - agent_runtime/chat_tools/terminal_envelope/records.py
+      - agent_runtime/chat_tools/terminal_envelope_explain.py
+      - agent_runtime/chat_tools/terminal_pinned_hermes.py
+      - agent_runtime/chat_tools/terminal_timeout.py
+      - agent_runtime/chat_tools/tool_permissions.py
       - agent_runtime/tool_surface.py
       - agent_runtime/toolset_census.py
       - agent_runtime/toolset_names.py
-      - terminal_backends/foreground_watch.py
-      - tools/approval_read_only_code.py
+      - agent_runtime/chat_tools/foreground_watch.py
+      - agent_runtime/chat_tools/approval_read_only_code.py
       - tools/downstream_schema.py
-      - tools/file_version_clocks.py
-      - tools/fork_completion_events.py
-      - tools/long_tool_calls.py
-      - tools/path_identity.py
+      - agent_runtime/chat_tools/file_version_clocks.py
+      - agent_runtime/chat_tools/fork_completion_events.py
+      - agent_runtime/chat_tools/long_tool_calls.py
+      - agent_runtime/chat_tools/path_identity.py
       - tools/registry_probe_accounting.py
-      - tools/self_repo_guard_vars.py
+      - agent_runtime/chat_tools/self_repo_guard_vars.py
       - tools/tool_defs_observability.py
       - tools/toolset_manifest.json
       - tools/toolset_manifest.py
@@ -1769,12 +1769,12 @@ sorts:
     why: "Renders the contract catalog as a side effect of import (the footprint ledger names its import-time catalog), so loading the module changes shared registry state."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/gateway_peers/trust_store.py
+      - agent_runtime/devices/gateway_peers/trust_store.py
     kind: needs rewrite
     why: "Keeps module-level mutable globals (_peer_event_listeners, _LAST_SEEN_REVISION) listed in the process-globals allowlist with 'reason owed', in a 597-line file that holds trust rows, derivation and listener registration."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/media_handles.py
+      - agent_runtime/devices/media_handles.py
     kind: needs rewrite
     why: "967 lines holding several jobs (handle minting, declaration parsing, scope building, remote artifact lookup, log scanning, digest cache) with a process-global _digest_memo from the globals allowlist and a lazy __getattr__ forwarder to dodge an import cycle with media_cache."
     by: design sweep (w1127m-hmsort1)
@@ -1794,41 +1794,41 @@ sorts:
       - agent_runtime/gateway/session_recovery.py
       - agent_runtime/gateway/session_retirement.py
       - agent_runtime/gateway/ssh_remote_cwd.py
-      - agent_runtime/gateway_access.py
-      - agent_runtime/gateway_capabilities.py
-      - agent_runtime/gateway_endpoints/__init__.py
-      - agent_runtime/gateway_endpoints/addresses.py
-      - agent_runtime/gateway_endpoints/route_command.py
-      - agent_runtime/gateway_endpoints/routes.py
-      - agent_runtime/gateway_identity.py
-      - agent_runtime/gateway_listen_setting.py
-      - agent_runtime/gateway_pairing_codes.py
-      - agent_runtime/gateway_peers/__init__.py
-      - agent_runtime/gateway_peers/cache.py
-      - agent_runtime/gateway_peers/ceremony.py
-      - agent_runtime/gateway_peers/dial.py
-      - agent_runtime/gateway_peers/models.py
-      - agent_runtime/gateway_tls.py
-      - agent_runtime/hello_address.py
-      - agent_runtime/media_cache.py
-      - agent_runtime/pair_call/__init__.py
-      - agent_runtime/pair_call/call.py
-      - agent_runtime/pair_call/calls.py
-      - agent_runtime/pair_call/dialer.py
-      - agent_runtime/pair_call/envelope.py
-      - agent_runtime/pair_call/listener.py
-      - agent_runtime/pair_call/registry.py
-      - agent_runtime/reverse_lane/__init__.py
-      - agent_runtime/reverse_lane/accepts.py
-      - agent_runtime/reverse_lane/dialer.py
-      - agent_runtime/reverse_lane/grants.py
-      - agent_runtime/reverse_lane/lanes.py
-      - agent_runtime/reverse_lane/offer.py
-      - agent_runtime/serve_gateway_auth/__init__.py
-      - agent_runtime/serve_gateway_auth/devices.py
-      - agent_runtime/serve_gateway_auth/proof.py
-      - agent_runtime/serve_gateway_auth/records.py
-      - agent_runtime/serve_gateway_auth/store.py
+      - agent_runtime/devices/gateway_access.py
+      - agent_runtime/devices/gateway_capabilities.py
+      - agent_runtime/devices/gateway_endpoints/__init__.py
+      - agent_runtime/devices/gateway_endpoints/addresses.py
+      - agent_runtime/devices/gateway_endpoints/route_command.py
+      - agent_runtime/devices/gateway_endpoints/routes.py
+      - agent_runtime/devices/gateway_identity.py
+      - agent_runtime/devices/gateway_listen_setting.py
+      - agent_runtime/devices/gateway_pairing_codes.py
+      - agent_runtime/devices/gateway_peers/__init__.py
+      - agent_runtime/devices/gateway_peers/cache.py
+      - agent_runtime/devices/gateway_peers/ceremony.py
+      - agent_runtime/devices/gateway_peers/dial.py
+      - agent_runtime/devices/gateway_peers/models.py
+      - agent_runtime/devices/gateway_tls.py
+      - agent_runtime/devices/hello_address.py
+      - agent_runtime/devices/media_cache.py
+      - agent_runtime/devices/pair_call/__init__.py
+      - agent_runtime/devices/pair_call/call.py
+      - agent_runtime/devices/pair_call/calls.py
+      - agent_runtime/devices/pair_call/dialer.py
+      - agent_runtime/devices/pair_call/envelope.py
+      - agent_runtime/devices/pair_call/listener.py
+      - agent_runtime/devices/pair_call/registry.py
+      - agent_runtime/devices/reverse_lane/__init__.py
+      - agent_runtime/devices/reverse_lane/accepts.py
+      - agent_runtime/devices/reverse_lane/dialer.py
+      - agent_runtime/devices/reverse_lane/grants.py
+      - agent_runtime/devices/reverse_lane/lanes.py
+      - agent_runtime/devices/reverse_lane/offer.py
+      - agent_runtime/devices/serve_gateway_auth/__init__.py
+      - agent_runtime/devices/serve_gateway_auth/devices.py
+      - agent_runtime/devices/serve_gateway_auth/proof.py
+      - agent_runtime/devices/serve_gateway_auth/records.py
+      - agent_runtime/devices/serve_gateway_auth/store.py
     kind: good
     why: "Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job."
     by: sort sweep (w1127m-hmsort1)
@@ -2190,54 +2190,59 @@ sorts:
     why: "A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/_bytecode_sweep.py
-    kind: needs rewrite
-    why: "Imports upward into hermes_cli.main and main_web_build (three baselined import-layer offenders) and restates a lock-release body that paths.unlink_quietly already has (duplicate-body baseline)."
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/fork_install/bytecode_sweep.py
+    kind: good
+    why: "Rebuilt 2026-12-11 as a wrapper around upstream's own sweep (restored to v0.23.6 bytes): the lock, the code-tree skip and the boot clock only; releases through paths.unlink_quietly; one upstream private left (the fingerprint reader)."
+    by: lane w1127m-hmdoors-install-and-update2
   - paths:
-      - hermes_cli/update_restart_truth.py
-    kind: needs rewrite
-    why: "Imports five private names from hermes_cli.update_restart_recovery (five baselined import-layer offenders), so the receipt truth sits on another module's internals."
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/fork_install/update_restart_truth.py
+    kind: good
+    why: "Rebuilt 2026-12-11 on upstream's public restart_profiles, read_record and get_active_profile_name; the one upstream internal left is the caller's own serve-unit gate."
+    by: lane w1127m-hmdoors-install-and-update
   - paths:
-      - hermes_cli/_boot_clock.py
-      - hermes_cli/_downstream_cli.py
-      - hermes_cli/_profile_bootstrap.py
-      - hermes_cli/_registry_write_fence.py
-      - hermes_cli/child_interpreter.py
-      - hermes_cli/config_read_scope.py
+      - hermes_cli/fork_install/__init__.py
+    kind: good
+    why: "The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour."
+    by: lane w1127m-hmdoors-install-and-update
+  - paths:
+      - hermes_cli/fork_install/boot_clock.py
+      - hermes_cli/fork_install/downstream_cli.py
+      - hermes_cli/fork_install/profile_bootstrap.py
+      - hermes_cli/fork_install/registry_write_fence.py
+      - hermes_cli/fork_install/child_interpreter.py
+      - hermes_cli/fork_install/config_read_scope.py
       - hermes_cli/config_switches.py
-      - hermes_cli/flag_binding.py
-      - hermes_cli/gateway_windows_launcher.py
-      - hermes_cli/gettext_find_memo.py
-      - hermes_cli/install_method.py
-      - hermes_cli/interpreter_abi.py
-      - hermes_cli/kept_launcher_refresh.py
-      - hermes_cli/launch_relaunch.py
-      - hermes_cli/main_declared_parser.py
+      - hermes_cli/fork_install/flag_binding.py
+      - hermes_cli/fork_install/gateway_windows_launcher.py
+      - hermes_cli/fork_install/gettext_find_memo.py
+      - hermes_cli/fork_install/install_method.py
+      - hermes_cli/fork_install/interpreter_abi.py
+      - hermes_cli/fork_install/kept_launcher_refresh.py
+      - hermes_cli/fork_install/launch_relaunch.py
+      - hermes_cli/fork_install/main_declared_parser.py
       - hermes_cli/main_plugin_cli.py
-      - hermes_cli/path_setup.py
+      - hermes_cli/fork_install/path_setup.py
       - hermes_cli/plugins_declared_cli.py
-      - hermes_cli/plugins_declared_cli_cache.py
+      - hermes_cli/fork_install/plugins_declared_cli_cache.py
       - hermes_cli/plugins_manifest_cli_commands.py
-      - hermes_cli/runtime_environment.py
-      - hermes_cli/subcommands/postinstall.py
-      - hermes_cli/update_fleet_roster.py
-      - hermes_cli/update_history.py
-      - hermes_cli/update_inventory_history.py
-      - hermes_cli/venv_integrity.py
-      - hermes_cli/version_info_cache.py
-      - hermes_cli/windows_console.py
-      - hermes_cli/windows_env.py
+      - hermes_cli/fork_install/runtime_environment.py
+      - hermes_cli/fork_install/postinstall_flags.py
+      - hermes_cli/fork_install/update_fleet_roster.py
+      - hermes_cli/fork_install/update_history.py
+      - hermes_cli/fork_install/update_inventory_history.py
+      - hermes_cli/fork_install/venv_integrity.py
+      - hermes_cli/fork_install/version_info_cache.py
+      - hermes_cli/fork_install/windows_console.py
+      - hermes_cli/fork_install/windows_env.py
       - hermes_read_only_invocation.py
-      - pm/_fork_borrowed_home.py
-      - pm/_fork_console.py
-      - pm/_fork_default_extras.py
-      - pm/_fork_dependency_borrow.py
-      - pm/_fork_extend_environment.py
-      - pm/_fork_python_flavor.py
-      - pm/_fork_uv_retry.py
-      - pm/_fork_worker_exit.py
+      - hermes_cli/fork_install/borrowed_home.py
+      - hermes_cli/fork_install/utf8_console.py
+      - hermes_cli/fork_install/default_extras.py
+      - hermes_cli/fork_install/dependency_borrow.py
+      - hermes_cli/fork_install/extra_install.py
+      - hermes_cli/fork_install/python_flavor.py
+      - hermes_cli/fork_install/uv_retry.py
+      - hermes_cli/fork_install/worker_exit.py
     kind: good
     why: "Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
@@ -2319,13 +2324,13 @@ sorts:
     why: Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/serve_gateway_peers_rpc.py
+      - agent_runtime/devices/serve_gateway_peers_rpc.py
     kind: needs rewrite
     why: PeerDirectorySubscriptions copies serve_workspace_subscriptions.WorkspaceSubscriptions without the key, as
       its docstring says; it becomes one WorkspaceSubscriptions with a fixed key (fork-same-jobs.yaml subscription-fanout).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/reverse_lane/dialer.py
+      - agent_runtime/devices/reverse_lane/dialer.py
     kind: needs rewrite
     why: Its redial thread, stop convention and doubling backoff repeat pair_call/dialer.py's CallDialer, which
       already takes one dial round as an argument (fork-same-jobs.yaml dial-retry).
@@ -2352,7 +2357,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work/model.py
-      - agent_runtime/media_handles.py
+      - agent_runtime/devices/media_handles.py
     kind: needs rewrite
     why: Each keeps an old import path answering (the Reason and WorkRefused re-export; the __getattr__ forwarder to
       media_cache), a re-export shim the no-legacy rule drops (fork-same-jobs.yaml old-import-paths).

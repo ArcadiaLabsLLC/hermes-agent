@@ -54,7 +54,7 @@ __all__ = [
 # story of this family: what comes back is a string the caller already rendered
 # from a message it was already allowed to read, so it discloses nothing new;
 # what goes in is `sha256:<64 hex>` and is refused by a regex before this
-# process constructs a ``Path``. See ``agent_runtime/media_handles.py``.
+# process constructs a ``Path``. See ``agent_runtime/devices/media_handles.py``.
 
 
 def _caller_may_write_context_files(context: RpcContext | None) -> bool:
@@ -73,10 +73,11 @@ def _caller_may_write_context_files(context: RpcContext | None) -> bool:
 def _index_row(artifact: Any, may_write: bool) -> dict[str, Any]:
     """One index row with ``writable`` STATED (false on images, diffs, the skills snapshot, remote rows)."""
 
-    from agent_runtime import agent_file_handles, media_handles
+    from agent_runtime import agent_file_handles
+    from agent_runtime.devices import MediaArtifact
 
     row = artifact.describe()
-    row["writable"] = (may_write and isinstance(artifact, media_handles.MediaArtifact)
+    row["writable"] = (may_write and isinstance(artifact, MediaArtifact)
                        and agent_file_handles.context_file_writable(artifact.kind, artifact.reference))
     return row
 
@@ -138,18 +139,18 @@ def _runtime_media_index(
     ``media_handles`` with the rotation size they are derived from.
     """
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import MAX_FETCH_BYTES, build_media_scope
 
     try:
         correlation_id = _correlation_id_param(params)
     except ParamRefused as refused:
         return refused.frame(rid)
 
-    scope = media_handles.build_media_scope(agent_files=True)
+    scope = build_media_scope(agent_files=True)
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
-        "cap_bytes": media_handles.MAX_FETCH_BYTES,
+        "cap_bytes": MAX_FETCH_BYTES,
         "truncated": scope.truncated,
         # Both halves, one ordering. A remote row (Stage P4) describes itself as
         # ``remote: true`` with the peer that holds it and NO path — because
@@ -182,13 +183,13 @@ def _proxied_media_get(rid: Any, resolved: Any, correlation_id: Any, context: Rp
     # the reply's shape changes, which is the point: a device cannot tell a
     # proxied artifact from a local one and has nothing to do differently
     # if it could.
-    from agent_runtime import media_proxy
+    from agent_runtime.devices import fetch_remote_artifact
 
     def _proxied() -> dict:
         return _media_get_frame(
             rid,
             resolved,
-            media_proxy.fetch_remote_artifact(resolved),
+            fetch_remote_artifact(resolved),
             correlation_id,
         )
 
@@ -254,9 +255,9 @@ def _runtime_media_get(
     the peer edge.
 
     **The proxy arm (Stage P4, ruling R-P3).** A handle that resolves to a
-    :class:`~agent_runtime.media_handles.RemoteMediaArtifact` — an artifact a
+    :class:`~agent_runtime.devices.media_handles.RemoteMediaArtifact` — an artifact a
     paired install minted for a cross-install reply forged into this install's
-    chat — is fetched through ``agent_runtime.media_proxy``: one dial, the bytes
+    chat — is fetched through ``agent_runtime.devices.media_proxy``: one dial, the bytes
     verified against the handle, cached by content address, served in a reply
     shaped exactly like a local one. The client cannot tell, and has nothing it
     would do differently if it could.
@@ -279,7 +280,7 @@ def _runtime_media_get(
     clients (``media_proxy._ask``) already do.
     """
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import HANDLE_RE, MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact, build_media_scope, read_artifact_bytes, resolve_handle
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -292,25 +293,25 @@ def _runtime_media_get(
             rid,
             ERR_INVALID_PARAMS,
             "invalid params: handle is required",
-            {"reason": media_handles.REASON_HANDLE_INVALID},
+            {"reason": REASON_HANDLE_INVALID},
         )
 
     # The grammar runs against a scope that is only derived once the argument
     # has passed it, so a malformed handle costs no scan at all. That ordering
     # is also what keeps a caller from using this verb as a way to make the
     # server hash its disk.
-    if not isinstance(raw, str) or not media_handles.HANDLE_RE.match(raw.strip()):
+    if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
         return err(
             rid,
             ERR_HANDLER_FAILED,
             "runtime.media.get names an artifact by handle "
             "(sha256:<64 hex>); it does not accept a path",
-            {"reason": media_handles.REASON_HANDLE_INVALID},
+            {"reason": REASON_HANDLE_INVALID},
         )
 
-    scope = media_handles.build_media_scope(agent_files=True)
-    resolved = media_handles.resolve_handle(raw, scope)
-    if isinstance(resolved, media_handles.MediaRefusal):
+    scope = build_media_scope(agent_files=True)
+    resolved = resolve_handle(raw, scope)
+    if isinstance(resolved, MediaRefusal):
         return err(
             rid,
             ERR_HANDLER_FAILED,
@@ -318,9 +319,9 @@ def _runtime_media_get(
             resolved.refusal_data(),
         )
 
-    if isinstance(resolved, media_handles.RemoteMediaArtifact):
+    if isinstance(resolved, RemoteMediaArtifact):
         return _proxied_media_get(rid, resolved, correlation_id, context)
-    return _media_get_frame(rid, resolved, media_handles.read_artifact_bytes(resolved), correlation_id)
+    return _media_get_frame(rid, resolved, read_artifact_bytes(resolved), correlation_id)
 
 
 CONTEXT_FILE_WRITE_METHOD = "runtime.media.context_file.write"
@@ -363,7 +364,8 @@ def _runtime_media_context_file_write(
     writes, not a person's save at console tier.
     """
 
-    from agent_runtime import agent_file_handles, media_handles
+    from agent_runtime import agent_file_handles
+    from agent_runtime.devices import HANDLE_RE, MAX_FETCH_BYTES, REASON_ARTIFACT_TOO_LARGE, REASON_HANDLE_INVALID, REASON_UNKNOWN_HANDLE, build_media_scope, handle_for_bytes
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -371,25 +373,25 @@ def _runtime_media_context_file_write(
         return refused.frame(rid)
 
     raw = params.get("handle")
-    if not isinstance(raw, str) or not media_handles.HANDLE_RE.match(raw.strip()):
+    if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
         return err(rid, ERR_INVALID_PARAMS,
                    f"invalid params: {CONTEXT_FILE_WRITE_METHOD} names a file by handle (sha256:<64 hex>); "
                    "it does not accept a path",
-                   {"reason": media_handles.REASON_HANDLE_INVALID})
+                   {"reason": REASON_HANDLE_INVALID})
     text = params.get("text")
     if not isinstance(text, str):
         return err(rid, ERR_INVALID_PARAMS, "invalid params: text is required and is the whole file",
                    {"reason": agent_file_handles.REASON_CONTEXT_FILE_TEXT_INVALID})
     size = len(text.encode("utf-8", "surrogatepass"))
-    if size > media_handles.MAX_FETCH_BYTES:
-        return _write_refused(rid, media_handles.REASON_ARTIFACT_TOO_LARGE, "the text is over the cap",
-                              {"cap_bytes": media_handles.MAX_FETCH_BYTES, "size_bytes": size})
+    if size > MAX_FETCH_BYTES:
+        return _write_refused(rid, REASON_ARTIFACT_TOO_LARGE, "the text is over the cap",
+                              {"cap_bytes": MAX_FETCH_BYTES, "size_bytes": size})
 
     # MUTATION: resolve against a scope built once and cached, and the stale-handle test saves.
-    scope = media_handles.build_media_scope(agent_files=True)
+    scope = build_media_scope(agent_files=True)
     artifact = scope.artifacts.get(raw.strip())
     if artifact is None:
-        return _write_refused(rid, media_handles.REASON_UNKNOWN_HANDLE,
+        return _write_refused(rid, REASON_UNKNOWN_HANDLE,
                               "no file this engine serves is at that handle (it changed since it was read)")
     reference = Path(artifact.reference)
     # The one predicate the index's ``writable`` reads too.
@@ -413,7 +415,7 @@ def _runtime_media_context_file_write(
                               f"the save failed ({type(exc).__name__})")
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
-        "handle": media_handles.handle_for_bytes(saved),
+        "handle": handle_for_bytes(saved),
         "previous_handle": artifact.handle,
         "size_bytes": len(saved),
     }
@@ -436,9 +438,9 @@ def _media_get_frame(
     artifact from a local one" would quietly stop being true.
     """
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import MediaRefusal
 
-    if isinstance(data, media_handles.MediaRefusal):
+    if isinstance(data, MediaRefusal):
         return err(
             rid,
             ERR_HANDLER_FAILED,

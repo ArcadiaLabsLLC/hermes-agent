@@ -43,7 +43,7 @@ card shows in the lead's chat through the dispatch thread binding). The lead's S
 reviewer or the person in the lead's chat answers; the lead's agent is never woken to
 judge. A person-wait has no expiry, and the lead profile's `approvals.deny` globs are
 added to the helper's own. Both ride the fork's read projection
-(`hermes_cli/config_read_scope.readonly_section_scope`, bound by
+(`hermes_cli/fork_install/config_read_scope.readonly_section_scope`, bound by
 `approval_surface_policy.scoped_approval_policy`), so no upstream file changed. The hard
 floors (hardline, `sudo -S` piping, both deny lists) hold under every mode, an Off lead's
 helper included. A chat this install does not hold (a cross-install turn names none) leaves

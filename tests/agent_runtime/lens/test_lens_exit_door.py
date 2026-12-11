@@ -346,7 +346,7 @@ def test_an_investigate_episode_forges_one_titled_turn_with_lens_provenance(door
 
 
 def test_the_forged_turn_runs_on_a_chat_already_held_read_only(door):
-    from agent_runtime.tool_permissions import ChatToolPermissionStore
+    from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 
     _armed(_monitor())
     seen = {}

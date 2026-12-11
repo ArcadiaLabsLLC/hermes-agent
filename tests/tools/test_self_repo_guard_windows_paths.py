@@ -13,7 +13,7 @@ import subprocess
 
 import pytest
 
-from tools.path_identity import shell_path_operand
+from agent_runtime.chat_tools.path_identity import shell_path_operand
 from approval.detection.self_repo_guard import detect_self_repo_git_mutation
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="drive-letter and Git-Bash spellings are Windows shapes")

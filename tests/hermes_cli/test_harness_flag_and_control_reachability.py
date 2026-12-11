@@ -39,7 +39,7 @@ THE THIRD READER SPELLING (2026-09-02)
 ======================================
 Level 1's census read two spellings — ``args.<dest>`` and the ``getattr(args,
 "<dest>")`` string form — and `a3b48a06a2` invented a third. That commit routed
-twenty-five flag reads through :mod:`hermes_cli.flag_binding`, where the dest is
+twenty-five flag reads through :mod:`hermes_cli.fork_install.flag_binding`, where the dest is
 a STRING ARGUMENT to a named reader (``list_flag_or_empty(args, "proof_ids")``)
 and the ``getattr`` happens one frame down inside ``flag_binding._raw`` against
 a variable. Six live flags — ``persona instance return``'s ``--proof-id`` /
@@ -52,7 +52,7 @@ The class the census missed is therefore **a dest named as a string constant in
 the name slot of a declared reader**, and the fix is not to start counting bare
 string constants: that is still the vacuous-gate hole this file's original
 docstring names, and admitting it would let a retirement note keep a dead flag's
-gate green. Only calls to the readers ``hermes_cli.flag_binding`` exports count,
+gate green. Only calls to the readers ``hermes_cli.fork_install.flag_binding`` exports count,
 the name is read from the argument position that function's signature calls
 ``name``, and a call whose name is computed rather than literal is REPORTED
 rather than skipped — a census that silently drops what it cannot resolve is
@@ -66,7 +66,7 @@ import importlib
 import inspect
 import pathlib
 
-from hermes_cli import flag_binding
+from hermes_cli.fork_install import flag_binding
 
 import pytest
 
@@ -174,7 +174,7 @@ def _flag_binding_readers() -> dict[str, int]:
     for name in flag_binding.__all__:
         params = list(inspect.signature(getattr(flag_binding, name)).parameters)
         assert params[:2] == ["args", "name"], (
-            f"hermes_cli.flag_binding.{name} exports the shape "
+            f"hermes_cli.fork_install.flag_binding.{name} exports the shape "
             f"{params} — this census reads the flag name out of the `name` "
             "argument, so a reader with a different shape has to be taught here "
             "rather than silently counted at the wrong position"
@@ -187,7 +187,7 @@ def _dests_read_on_the_lane() -> tuple[set[str], list[str]]:
     """The reads across the whole lane, plus the reader calls it could not resolve.
 
     Three spellings, and no fourth. Attribute access, the `getattr` string form,
-    and a string in the `name` slot of a `hermes_cli.flag_binding` reader. Bare
+    and a string in the `name` slot of a `hermes_cli.fork_install.flag_binding` reader. Bare
     string constants ANYWHERE ELSE are deliberately excluded: counting them
     would let the retirement note that NAMES a removed flag keep that flag's
     gate green — the vacuous-gate class the tombstone registry's own scanner

@@ -7,7 +7,7 @@ import pytest
 
 from agent_runtime.serve_rpc import console_operations as rpc
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT
-from agent_runtime.tool_permissions import (
+from agent_runtime.chat_tools.tool_permissions import (
     READ_ONLY_BLOCKS, ChatToolPermissionStore,
 )
 

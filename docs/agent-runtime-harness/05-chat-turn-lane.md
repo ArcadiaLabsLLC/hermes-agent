@@ -650,7 +650,7 @@ the compressor's own `ratio × window` derivation.
 
 ## 4. Tool access posture — unbounded by default, restriction by exception
 
-The 2026-08-09 ruling inverted this lane. `agent_runtime/tool_permissions.py` answers two questions
+The 2026-08-09 ruling inverted this lane. `agent_runtime/chat_tools/tool_permissions.py` answers two questions
 that used to be one (`:1-21`). **Standing posture**: `default_permission_mode()` (`:221-251`) reads
 `agent_runtime.tool_permissions.default_mode` from the ROOT config, shipping as `unbounded`
 (`permission_modes.py:69`). It loads through `load_root_runtime_config` so a sticky-active profile
@@ -1052,7 +1052,7 @@ no `provider.retry_wait` frame is sent. A reset the remaining waits do reach is 
 
 ## 6. Terminal envelope grants
 
-`agent_runtime/terminal_envelope/` is the ONE deterministic answer to "may this command run on
+`agent_runtime/chat_tools/terminal_envelope/` is the ONE deterministic answer to "may this command run on
 this lane?". It exists because the same lane behaved two opposite ways on 2026-07-26: fail-CLOSED for
 a profile-bound persona (the legacy envelope fires on the mere presence of
 `HERMES_AGENT_RUNTIME_ROOT`, with no channel to obtain the demanded approval) and fail-OPEN for one
@@ -1205,7 +1205,7 @@ receipt line, never a frame key. Absent means "not recorded" — a Codex app-ser
 
 ### 7a. A long tool call lost to a restart (RT-LONG-CALL-WAKE-LOST-ON-RESTART, 2026-10-19)
 
-A call promoted to the background (`tools/long_tool_calls.py`) runs on a worker thread of the
+A call promoted to the background (`agent_runtime/chat_tools/long_tool_calls.py`) runs on a worker thread of the
 serve that promoted it, so a restart kills it with no finish and no wake. The serve boot closes
 that gap before the drain starts: `boot_phases._boot_sweeps_and_ready_frame` runs
 `long_tool_calls.sweep_orphaned_rows(running_work.background_work_homes())` (the head home and

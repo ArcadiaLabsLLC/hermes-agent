@@ -710,7 +710,7 @@ most recently cared about.
 
 `--inherit-skills` is a SEPARATE arm, not a third value on `--clear-skills` and
 not a `skills=None` sentinel. `skills=None` already means "the caller expressed
-no opinion" through every layer — `hermes_cli.flag_binding.list_flag_or_absent`
+no opinion" through every layer — `hermes_cli.fork_install.flag_binding.list_flag_or_absent`
 exists to keep it that way, after an empty-list collapse silently erased skill
 sets — so overloading it would put the tri-state's third value on the one
 spelling that must keep meaning "untouched". The three are mutually exclusive:

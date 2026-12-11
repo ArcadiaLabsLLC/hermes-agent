@@ -706,7 +706,7 @@ def test_boot_reports_the_long_calls_it_found_lost(monkeypatch):
     """A long tool call whose writer died is re-owned as ``lost`` BEFORE the drain starts
     (RT-LONG-CALL-WAKE-LOST-ON-RESTART); the frame counts it, absent when none."""
 
-    from tools import long_tool_calls
+    from agent_runtime.chat_tools import long_tool_calls
 
     seen = {}
 
@@ -807,7 +807,7 @@ def test_booting_frame_carries_the_named_segments_of_the_interpreter_stamp(monke
     """
 
     from agent_runtime.boot_timeline import BootTimeline
-    from hermes_cli import _boot_clock
+    from hermes_cli.fork_install import boot_clock as _boot_clock
 
     now = time.monotonic()
     process_start = now - 30.0
@@ -851,7 +851,7 @@ def test_an_unmeasured_segment_is_absent_from_the_booting_frame(monkeypatch):
     """
 
     from agent_runtime.boot_timeline import BootTimeline
-    from hermes_cli import _boot_clock
+    from hermes_cli.fork_install import boot_clock as _boot_clock
 
     monkeypatch.setattr(_boot_clock, "MAIN_IMPORT_STARTED", None)
     monkeypatch.setattr(_boot_clock, "MAIN_IMPORT_COMPLETED", None)

@@ -23,7 +23,7 @@ def _persona(provider: str, api_mode: str):
 
 @pytest.fixture()
 def nothing_installed(monkeypatch):
-    from hermes_cli import runtime_environment
+    from hermes_cli.fork_install import runtime_environment
 
     monkeypatch.setattr(runtime_environment, "module_available", lambda _module: False)
 

@@ -71,7 +71,7 @@ def chat_root_session_key_scope(scope_id: str | None) -> Iterator[None]:
     same mechanism the terminal envelope scope already rides on this lane.
 
     Permission posture is unchanged by design: gated terminal commands on the
-    governed mission-chat lane are decided by ``agent_runtime.terminal_envelope``,
+    governed mission-chat lane are decided by ``agent_runtime.chat_tools.terminal_envelope``,
     which does not consult the approval session key.
     """
 

@@ -22,7 +22,7 @@ sandboxes (``p-l-longrun-*``) put ``<sandbox>\home\bin`` on the real Path from a
 ``python -m hermes_cli.main`` child — the boot bootstrap's ``expose_cli`` step. So
 ``install`` also sets ``HERMES_REGISTRY_WRITE_FENCE=1`` in this process's environment;
 every child inherits it, and ``hermes_bootstrap`` (first import of every entry point)
-fences that child through ``hermes_cli/_registry_write_fence.py``.
+fences that child through ``hermes_cli/fork_install/registry_write_fence.py``.
 
 A child spawned with an environment built from SCRATCH (``env={"HERMES_HOME": tmp, ...}``)
 inherits nothing, so on Windows ``install`` also wraps ``subprocess.Popen.__init__``
@@ -43,7 +43,7 @@ from collections.abc import Mapping
 
 _WRITE_EVENTS = frozenset({"winreg.SetValue", "winreg.DeleteValue", "winreg.CreateKey", "winreg.DeleteKey"})
 _E2E_OWNS_THE_REGISTRY = "HERMES_E2E_WINDOWS_INSTALL"
-#: ``hermes_cli._registry_write_fence.ENV_VAR``, spelled here so the plugin imports no Hermes package.
+#: ``hermes_cli.fork_install.registry_write_fence.ENV_VAR``, spelled here so the plugin imports no Hermes package.
 CHILD_FENCE_ENV = "HERMES_REGISTRY_WRITE_FENCE"
 
 #: Every refused write as ``(test node id, event)``, for a reader who wants to know who tried.

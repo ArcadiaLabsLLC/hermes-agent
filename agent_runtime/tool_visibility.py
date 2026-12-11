@@ -174,7 +174,7 @@ def _read_only_blocks() -> frozenset[str]:
     lookup costs one import and no staleness.
     """
 
-    from .tool_permissions import READ_ONLY_BLOCKS
+    from agent_runtime.chat_tools.tool_permissions import READ_ONLY_BLOCKS
 
     return READ_ONLY_BLOCKS
 
@@ -201,7 +201,7 @@ def _default_permission_mode_for_options() -> str:
     """
 
     try:
-        from .tool_permissions import default_permission_mode
+        from agent_runtime.chat_tools.tool_permissions import default_permission_mode
 
         return default_permission_mode()
     except Exception:  # pragma: no cover - defensive; never fail a preview
@@ -759,7 +759,7 @@ def _tool_resolution_id(
 
 
 def _file_write_tools() -> frozenset[str]:
-    from .tool_permissions import FILE_WRITE_TOOLS  # deferred: tool_permissions imports this module
+    from agent_runtime.chat_tools.tool_permissions import FILE_WRITE_TOOLS  # deferred: tool_permissions imports this module
 
     return FILE_WRITE_TOOLS
 

@@ -294,7 +294,7 @@ def _apply_permission_mode(
     the resident-actor backstop; the *registration* boundary is the include list.
     """
 
-    from ..tool_permissions import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.chat_tools import PERMISSION_MODE_READ_ONLY
 
     if permission_mode != PERMISSION_MODE_READ_ONLY:
         return config, (), None

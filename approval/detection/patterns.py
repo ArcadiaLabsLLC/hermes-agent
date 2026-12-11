@@ -13,7 +13,7 @@ import shlex
 import tempfile
 import unicodedata
 
-from tools.approval_read_only_code import read_only_code  # fork: RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL
+from agent_runtime.chat_tools import read_only_code  # fork: RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL
 from agent.file_safety import SHELL_RC_FILES
 from approval.detection import parser_budget as _parser_budget
 from approval.detection.parser_budget import _scan_backtick_end, _scan_dollar_paren_end, _scan_shell
@@ -1267,7 +1267,7 @@ def _execution_flag_findings(command: str):
                 continue
             args = tokens[1:]
             if family and _interpreter_exec_flag(family, args):
-                if read_only_code(family, args):  # fork: tools/approval_read_only_code.py
+                if read_only_code(family, args):  # fork: agent_runtime/chat_tools/approval_read_only_code.py
                     continue
                 yield ("script execution via -e/-c flag",
                        _powershell_command_payload(args) if family == "powershell" else None)
@@ -1926,7 +1926,7 @@ def detect_content_rule_keys(command: str) -> list[str]:
         return []
 
 
-from tools import path_identity
+from agent_runtime.chat_tools import path_identity
 _windows_spelling_of_msys_path = path_identity.windows_spelling_of_msys_path
 
 def _is_exempt_verification_artifact_path(operand: str) -> bool:

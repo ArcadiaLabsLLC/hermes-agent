@@ -765,7 +765,7 @@
       "files": {
         "hermes_bootstrap.py": {
           "mode": "deferred",
-          "reason": "Reviewed shared relaunch contract; the fork calls the same relaunch_if_needed from its own hermes_cli/launch_relaunch.py (2026-11-10, venv_sync.py back to upstream bytes), with the recover callback, ABI re-entry, phone fallback and write fence retained. No exact added fragment survives the module rename; semantic coverage is in tests/pm/test_source_update_launch.py and tests/hermes_cli/test_interpreter_abi.py."
+          "reason": "Reviewed shared relaunch contract; the fork calls the same relaunch_if_needed from its own hermes_cli/fork_install/launch_relaunch.py (2026-11-10, venv_sync.py back to upstream bytes), with the recover callback, ABI re-entry, phone fallback and write fence retained. No exact added fragment survives the module rename; semantic coverage is in tests/pm/test_source_update_launch.py and tests/hermes_cli/fork_install/test_interpreter_abi.py."
         }
       },
       "reviewed_base": "e017fe5ceb4dc3fb8cc09cc03cf935627aafb9a1"

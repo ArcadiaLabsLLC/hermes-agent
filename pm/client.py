@@ -12,7 +12,7 @@ import threading
 import uuid
 
 from pm import paths, plugin_inputs
-from pm._fork_worker_exit import wait_for_slow_exit  # fork: ledger row pm/client.py
+from hermes_cli.fork_install import wait_for_slow_exit  # fork: ledger row pm/client.py
 from pm.package import InstallError, Runner, StatePackage
 from pm.plugin_inputs import Candidates, Members, PluginInput, Selection
 from pm.runtime import is_runtime, runtime_command, runtime_environment

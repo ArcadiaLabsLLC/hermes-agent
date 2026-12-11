@@ -2403,7 +2403,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "HARNESS_LANES",
         "ENVELOPE_LANE_NOT_GOVERNED",
         "_ungoverned_lane_fix_hint",
-        scope=("agent_runtime.terminal_envelope",),
+        scope=("agent_runtime.chat_tools.terminal_envelope",),
     ),
     *rows(
         "s61",
@@ -3987,7 +3987,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         " code read; the boundary gate now derives its default from the reader "
         "function itself (lane h5-deadcode)",
         "ABSENCE_PRESERVING_READERS",
-        scope=("hermes_cli.flag_binding",),
+        scope=("hermes_cli.fork_install.flag_binding",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4105,7 +4105,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "registers postinstall through add_postinstall_arguments; the whole-"
         "parser builder was test-only (lane h5-deadcode)",
         "build_postinstall_parser",
-        scope=("hermes_cli.subcommands.postinstall",),
+        scope=("hermes_cli.fork_install.postinstall_flags",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4114,7 +4114,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "set_user_env",
-        scope=("hermes_cli.windows_env",),
+        scope=("hermes_cli.fork_install.windows_env",),
     ),
     *rows(
         "s-h5-deadcode",

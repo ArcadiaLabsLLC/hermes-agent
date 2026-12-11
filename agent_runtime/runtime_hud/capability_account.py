@@ -59,7 +59,7 @@ def capability_block_for_persona(
     source = ""
     if not mode:
         try:
-            from ..tool_permissions import permission_options_for_chat
+            from agent_runtime.chat_tools import permission_options_for_chat
 
             resolved = permission_options_for_chat(persona, session_id=session_id)
             mode = str(resolved.permission_mode or "")
@@ -82,8 +82,8 @@ def capability_block_for_persona(
     envelope: dict[str, Any] | None = None
     try:
         from ..personas import role_or_attr
-        from ..terminal_envelope.classes import LANE_MISSION_CHAT
-        from ..terminal_envelope.decision import explain_terminal_envelope
+        from agent_runtime.chat_tools import LANE_MISSION_CHAT
+        from agent_runtime.chat_tools import explain_terminal_envelope
 
         envelope = explain_terminal_envelope(
             role=role_or_attr(persona),

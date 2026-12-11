@@ -63,7 +63,7 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
     call, so a field added to the summary reaches the patch in the same commit.
     """
 
-    from hermes_cli.runtime_environment import runtime_environment_status_scope
+    from hermes_cli.fork_install import runtime_environment_status_scope
 
     from ..profile_readiness import profile_readiness_for_persona
     from ..persona_templates.rows import _agent_summary

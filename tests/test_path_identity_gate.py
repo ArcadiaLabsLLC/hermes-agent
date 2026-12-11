@@ -16,7 +16,7 @@ this the same file", and on this tree it was wrong four times in one night:
 * ``normpath(a) == normpath(b)`` in the browser-daemon reaper folded neither
   case nor symlinks, so a daemon could not be recognised as its own.
 
-So the technique gets one home — ``tools/path_identity.py`` — and this gate
+So the technique gets one home — ``agent_runtime/chat_tools/path_identity.py`` — and this gate
 stops the next guard from re-deriving it. It is an **AST** gate: it resolves the
 producing call and follows the value, rather than grepping for prose. Source-grep
 assertions are a retired class here (see ``tests/test_no_source_grep_assertions.py``
@@ -36,7 +36,7 @@ the same lie it exists to stop:
 
 1. **``Path.resolve()`` comparisons are NOT flagged.** ``resolve()`` is the
    correct primitive: it follows symlinks and recovers on-disk case, and
-   :func:`tools.path_identity.denotes_same_file` is built on the same
+   :func:`agent_runtime.chat_tools.path_identity.denotes_same_file` is built on the same
    resolution. Roughly eight ``resolve() == resolve()`` sites under ``tools/``
    are correct as written; flagging them would bury the three real ones under an
    allowlist nobody reads. The defect class is the *string* canonicalizers.
@@ -74,7 +74,7 @@ TOOLS_ROOT = REPO_ROOT / "tools"
 
 #: The module that is allowed — required, in fact — to compare canonicalized
 #: path strings. It is the authority; the comparison has to happen somewhere.
-AUTHORITY = "tools/path_identity.py"
+AUTHORITY = "agent_runtime/chat_tools/path_identity.py"
 
 #: The three ``os.path`` canonicalizers that return a *string*. ``Path.resolve``
 #: is deliberately absent — see bound (1) in the module docstring.
@@ -251,7 +251,7 @@ def test_no_unregistered_raw_path_comparison_under_tools():
             "These sites decide path questions by comparing raw "
             "normpath/realpath/abspath STRINGS:\n"
             f"{detail}\n\n"
-            "That is the defect class retired by tools/path_identity.py — a "
+            "That is the defect class retired by agent_runtime/chat_tools/path_identity.py — a "
             "normpath'd POSIX root stops matching its own literal on Windows, "
             "and a string compare folds neither case nor symlinks. Route it "
             "through path_identity.denotes_same_file / posix_match_forms, or, "
@@ -362,7 +362,7 @@ def _same(a, b):
 '''
 
 _CORRECT_AUTHORITY_CALL = '''
-from tools import path_identity
+from agent_runtime.chat_tools import path_identity
 
 def _check(filepath, config):
     return path_identity.denotes_same_file(filepath, config)
