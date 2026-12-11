@@ -1236,10 +1236,13 @@ sorts:
     why: "Rebuilt: every open MCP dispatch's record, its progress token and each server's adopted idle bound live in one owned McpProgressStore, declared with its reset."
     by: rebuild (w1127m-hmdoors-chat-tools-3)
   - paths:
-      - agent_runtime/chat_tools/tool_search_downstream.py
-    kind: needs rewrite
-    why: "Its BM25 copy is gone (the tie path scores through _upstream_doors, FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER); still one file of several jobs (the never-defer set, the turn's defer, the bridge rebinds, the tool_describe schema) plus a baselined global (_unmatched_warned)."
-    by: rebuild in part (w1127m-hmdoors-chat-tools-3)
+      - agent_runtime/chat_tools/never_defer.py
+      - agent_runtime/chat_tools/turn_defer.py
+      - agent_runtime/chat_tools/tool_describe.py
+      - agent_runtime/chat_tools/bridge_rebinds.py
+    kind: good
+    why: "Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds."
+    by: rebuild (w1127m-hmdoors-chat-tools-4)
   - paths:
       - agent_runtime/chat_tools/approval_surface_policy.py
       - agent_runtime/chat_tools/bash_resolution_memo.py

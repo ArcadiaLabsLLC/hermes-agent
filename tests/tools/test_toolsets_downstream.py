@@ -34,7 +34,7 @@ class TestSkillSearchToolsetCoverage:
 
     It is the plugin's tool, registered into ``skills``; a platform bundle reaches it because
     upstream's resolver maps the bundle onto its member toolsets, and it stays eager through the
-    fork's never-defer set (``agent_runtime/chat_tools/tool_search_downstream.py``) - no longer by being named in
+    fork's never-defer set (``agent_runtime/chat_tools/never_defer.py``) - no longer by being named in
     upstream's ``toolsets.py`` (lane h11-fp, 2026-09-29).
     """
 
@@ -67,7 +67,7 @@ class TestSkillSearchToolsetCoverage:
     def test_skill_search_leaves_the_direct_list_without_the_never_defer_entry(self, monkeypatch):
         """Positive control for the eager guarantee: with ``skill_search`` out of the fork's
         never-defer set, upstream defers it like any plugin tool and the session loses it."""
-        import agent_runtime.chat_tools.tool_search_downstream as downstream
+        import agent_runtime.chat_tools.never_defer as downstream
 
         monkeypatch.setattr(downstream, "_NEVER_DEFER_TOOLS", downstream._NEVER_DEFER_TOOLS - {"skill_search"})
         names = _session_tool_names("cli")
