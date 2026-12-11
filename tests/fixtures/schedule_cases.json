@@ -1,0 +1,479 @@
+{
+ "about": "Shared schedule cases (RT-PKG-A-SCHEDULE-READS-THE-SAME-ON-EVERY-PLATFORM-FROM-OUR-OWN-SMALL-PARSER): a trigger as runtime.schedule.arm takes it, an instant `after`, and the next fires in UTC, each one after the one before. `refused` triggers are refused at arm. Any reader of a schedule runs every case.",
+ "cases": [
+  {
+   "name": "every 30 minutes",
+   "trigger": {
+    "kind": "every",
+    "minutes": 30
+   },
+   "after": "2027-01-04T12:10:00+00:00",
+   "next": [
+    "2027-01-04T12:40:00+00:00",
+    "2027-01-04T13:10:00+00:00",
+    "2027-01-04T13:40:00+00:00",
+    "2027-01-04T14:10:00+00:00"
+   ]
+  },
+  {
+   "name": "every 90 minutes keeps its length over the spring change",
+   "trigger": {
+    "kind": "every",
+    "minutes": 90
+   },
+   "after": "2027-03-14T05:30:00+00:00",
+   "next": [
+    "2027-03-14T07:00:00+00:00",
+    "2027-03-14T08:30:00+00:00",
+    "2027-03-14T10:00:00+00:00",
+    "2027-03-14T11:30:00+00:00"
+   ]
+  },
+  {
+   "name": "daily 09:00 UTC",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * * *",
+    "tz": "UTC"
+   },
+   "after": "2027-01-04T09:00:00+00:00",
+   "next": [
+    "2027-01-05T09:00:00+00:00",
+    "2027-01-06T09:00:00+00:00",
+    "2027-01-07T09:00:00+00:00",
+    "2027-01-08T09:00:00+00:00"
+   ]
+  },
+  {
+   "name": "daily 09:00 Toronto across the spring change",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * * *",
+    "tz": "America/Toronto"
+   },
+   "after": "2027-03-13T12:00:00+00:00",
+   "next": [
+    "2027-03-13T14:00:00+00:00",
+    "2027-03-14T13:00:00+00:00",
+    "2027-03-15T13:00:00+00:00",
+    "2027-03-16T13:00:00+00:00"
+   ]
+  },
+  {
+   "name": "daily 09:00 Toronto across the autumn change",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * * *",
+    "tz": "America/Toronto"
+   },
+   "after": "2027-11-06T12:00:00+00:00",
+   "next": [
+    "2027-11-06T13:00:00+00:00",
+    "2027-11-07T14:00:00+00:00",
+    "2027-11-08T14:00:00+00:00",
+    "2027-11-09T14:00:00+00:00"
+   ]
+  },
+  {
+   "name": "02:30 New York: the skipped wall time fires an hour later on the clock",
+   "trigger": {
+    "kind": "cron",
+    "expr": "30 2 * * *",
+    "tz": "America/New_York"
+   },
+   "after": "2027-03-13T12:00:00+00:00",
+   "next": [
+    "2027-03-14T07:30:00+00:00",
+    "2027-03-15T06:30:00+00:00",
+    "2027-03-16T06:30:00+00:00",
+    "2027-03-17T06:30:00+00:00"
+   ]
+  },
+  {
+   "name": "every 15 minutes through the skipped hour",
+   "trigger": {
+    "kind": "cron",
+    "expr": "*/15 * * * *",
+    "tz": "America/New_York"
+   },
+   "after": "2027-03-14T06:40:00+00:00",
+   "next": [
+    "2027-03-14T06:45:00+00:00",
+    "2027-03-14T07:00:00+00:00",
+    "2027-03-14T07:15:00+00:00",
+    "2027-03-14T07:30:00+00:00"
+   ]
+  },
+  {
+   "name": "02:30 New York armed just after the spring change still fires that day",
+   "trigger": {
+    "kind": "cron",
+    "expr": "30 2 * * *",
+    "tz": "America/New_York"
+   },
+   "after": "2027-03-14T07:10:00+00:00",
+   "next": [
+    "2027-03-14T07:30:00+00:00",
+    "2027-03-15T06:30:00+00:00",
+    "2027-03-16T06:30:00+00:00",
+    "2027-03-17T06:30:00+00:00"
+   ]
+  },
+  {
+   "name": "01:30 New York: the repeated wall time fires once",
+   "trigger": {
+    "kind": "cron",
+    "expr": "30 1 * * *",
+    "tz": "America/New_York"
+   },
+   "after": "2027-11-06T12:00:00+00:00",
+   "next": [
+    "2027-11-07T05:30:00+00:00",
+    "2027-11-08T06:30:00+00:00",
+    "2027-11-09T06:30:00+00:00",
+    "2027-11-10T06:30:00+00:00"
+   ]
+  },
+  {
+   "name": "every 20 minutes through the repeated hour fires its first pass only",
+   "trigger": {
+    "kind": "cron",
+    "expr": "*/20 * * * *",
+    "tz": "America/New_York"
+   },
+   "after": "2027-11-07T05:30:00+00:00",
+   "next": [
+    "2027-11-07T05:40:00+00:00",
+    "2027-11-07T07:00:00+00:00",
+    "2027-11-07T07:20:00+00:00",
+    "2027-11-07T07:40:00+00:00"
+   ]
+  },
+  {
+   "name": "weekdays 09:00 London over a weekend",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * * 1-5",
+    "tz": "Europe/London"
+   },
+   "after": "2027-01-08T10:00:00+00:00",
+   "next": [
+    "2027-01-11T09:00:00+00:00",
+    "2027-01-12T09:00:00+00:00",
+    "2027-01-13T09:00:00+00:00",
+    "2027-01-14T09:00:00+00:00"
+   ]
+  },
+  {
+   "name": "Sunday is 0 and 7",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 12 * * 7",
+    "tz": "UTC"
+   },
+   "after": "2027-01-04T00:00:00+00:00",
+   "next": [
+    "2027-01-10T12:00:00+00:00",
+    "2027-01-17T12:00:00+00:00",
+    "2027-01-24T12:00:00+00:00",
+    "2027-01-31T12:00:00+00:00"
+   ]
+  },
+  {
+   "name": "day of month and day of week both set match either",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 1 * 1",
+    "tz": "UTC"
+   },
+   "after": "2027-01-01T10:00:00+00:00",
+   "next": [
+    "2027-01-04T09:00:00+00:00",
+    "2027-01-11T09:00:00+00:00",
+    "2027-01-18T09:00:00+00:00",
+    "2027-01-25T09:00:00+00:00"
+   ]
+  },
+  {
+   "name": "day of month with a starred day of week must match both",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 */10 * 1",
+    "tz": "UTC"
+   },
+   "after": "2027-01-01T00:00:00+00:00",
+   "next": [
+    "2027-01-11T09:00:00+00:00",
+    "2027-02-01T09:00:00+00:00",
+    "2027-03-01T09:00:00+00:00",
+    "2027-05-31T09:00:00+00:00"
+   ]
+  },
+  {
+   "name": "29 February waits for a leap year",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 0 29 2 *",
+    "tz": "UTC"
+   },
+   "after": "2027-01-01T00:00:00+00:00",
+   "next": [
+    "2028-02-29T00:00:00+00:00",
+    "2032-02-29T00:00:00+00:00",
+    "2036-02-29T00:00:00+00:00",
+    "2040-02-29T00:00:00+00:00"
+   ]
+  },
+  {
+   "name": "31st skips short months",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 0 31 * *",
+    "tz": "UTC"
+   },
+   "after": "2027-01-31T00:00:00+00:00",
+   "next": [
+    "2027-03-31T00:00:00+00:00",
+    "2027-05-31T00:00:00+00:00",
+    "2027-07-31T00:00:00+00:00",
+    "2027-08-31T00:00:00+00:00"
+   ]
+  },
+  {
+   "name": "lists, ranges and steps",
+   "trigger": {
+    "kind": "cron",
+    "expr": "5,35 8-18/5 * 1,6 *",
+    "tz": "UTC"
+   },
+   "after": "2027-01-31T17:00:00+00:00",
+   "next": [
+    "2027-01-31T18:05:00+00:00",
+    "2027-01-31T18:35:00+00:00",
+    "2027-06-01T08:05:00+00:00",
+    "2027-06-01T08:35:00+00:00"
+   ]
+  },
+  {
+   "name": "a half-hour zone",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * * *",
+    "tz": "Asia/Kolkata"
+   },
+   "after": "2027-01-04T00:00:00+00:00",
+   "next": [
+    "2027-01-04T03:30:00+00:00",
+    "2027-01-05T03:30:00+00:00",
+    "2027-01-06T03:30:00+00:00",
+    "2027-01-07T03:30:00+00:00"
+   ]
+  },
+  {
+   "name": "Lord Howe's half-hour spring change",
+   "trigger": {
+    "kind": "cron",
+    "expr": "15 2 * * *",
+    "tz": "Australia/Lord_Howe"
+   },
+   "after": "2027-10-02T00:00:00+00:00",
+   "next": [
+    "2027-10-02T15:45:00+00:00",
+    "2027-10-03T15:15:00+00:00",
+    "2027-10-04T15:15:00+00:00",
+    "2027-10-05T15:15:00+00:00"
+   ]
+  },
+  {
+   "name": "a slot exactly at after is not the next one",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 * * * *",
+    "tz": "UTC"
+   },
+   "after": "2027-01-04T10:00:00+00:00",
+   "next": [
+    "2027-01-04T11:00:00+00:00",
+    "2027-01-04T12:00:00+00:00",
+    "2027-01-04T13:00:00+00:00",
+    "2027-01-04T14:00:00+00:00"
+   ]
+  },
+  {
+   "name": "seconds in after are dropped",
+   "trigger": {
+    "kind": "cron",
+    "expr": "* * * * *",
+    "tz": "UTC"
+   },
+   "after": "2027-01-04T10:00:59.500000+00:00",
+   "next": [
+    "2027-01-04T10:01:00+00:00",
+    "2027-01-04T10:02:00+00:00",
+    "2027-01-04T10:03:00+00:00",
+    "2027-01-04T10:04:00+00:00"
+   ]
+  },
+  {
+   "name": "year end",
+   "trigger": {
+    "kind": "cron",
+    "expr": "59 23 31 12 *",
+    "tz": "Pacific/Auckland"
+   },
+   "after": "2027-06-01T00:00:00+00:00",
+   "next": [
+    "2027-12-31T10:59:00+00:00",
+    "2028-12-31T10:59:00+00:00",
+    "2029-12-31T10:59:00+00:00",
+    "2030-12-31T10:59:00+00:00"
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "name": "six fields",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 0 9 * * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "four fields",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "a phrase",
+   "trigger": {
+    "kind": "cron",
+    "expr": "weekdays at 9am",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "an interval phrase",
+   "trigger": {
+    "kind": "cron",
+    "expr": "30m",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "day names",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * * MON",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "month names",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 1 JAN *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "minute 60",
+   "trigger": {
+    "kind": "cron",
+    "expr": "60 9 * * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "hour 24",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 24 * * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "day of month 0",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 0 * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "day of week 8",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 * * 8",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "a backwards range matches nothing",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9-5 * * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "a step of 0",
+   "trigger": {
+    "kind": "cron",
+    "expr": "*/0 * * * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "a step on a single value",
+   "trigger": {
+    "kind": "cron",
+    "expr": "5/10 * * * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "an empty list item",
+   "trigger": {
+    "kind": "cron",
+    "expr": "1,,2 * * * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "Vixie shorthand",
+   "trigger": {
+    "kind": "cron",
+    "expr": "@daily",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "Quartz question mark",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 9 ? * *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "31 February never exists",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 0 30,31 2 *",
+    "tz": "UTC"
+   }
+  },
+  {
+   "name": "an unknown zone",
+   "trigger": {
+    "kind": "cron",
+    "expr": "0 3 * * *",
+    "tz": "Mars/Olympus"
+   }
+  }
+ ]
+}

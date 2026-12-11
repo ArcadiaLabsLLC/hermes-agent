@@ -566,26 +566,36 @@ def test_a_paused_stretch_is_never_caught_up_and_counts_no_miss():
     assert fire["kind"] == "schedule.fire" and _last_result(scheduler, "p")["missed"] == 0
 
 
-@pytest.mark.parametrize("trigger", [Trigger.cron("* *"), Trigger.cron("0 3 * * *", tz="Mars/Olympus"),
-                                     Trigger.cron("30m")])
-def test_a_cron_trigger_upstream_cannot_read_is_refused_at_arm(trigger):
-    pytest.importorskip("croniter")
-    scheduler, _ = _scheduler()
-    with pytest.raises(WorkRefused) as refused:
-        scheduler.arm("bad", trigger, PROMPT)
-    assert refused.value.reason is Reason.SCHEDULE_INVALID and schedule_store.load_all() == []
-
-
-def test_the_serve_boot_path_loads_no_cron_module():
-    """Upstream's cron package facade loads its runner, ledger and delivery, so the schedule-maths door
-    imports it at call time. Killing mutation: import ``cron.jobs`` at the door module's top → red."""
+def test_the_serve_boot_path_and_a_clock_schedule_load_no_cron_module(tmp_path):
+    """Booting the serve, arming an EVERY and a CRON schedule and firing both load nothing of upstream's
+    cron package, whose facade loads its runner, ledger and delivery and which a phone does not ship.
+    Killing mutation: ``_clock_next`` reads a CRON spec through ``cron.jobs`` again -> red."""
 
     import subprocess
     import sys
 
-    probe = ("import sys; import hermes_cli.harness_parts.serve.boot, agent_runtime.work_store.serve_scheduler, "
-             "agent_runtime.work_store.schedule_ops; "
-             "print(sorted(m for m in sys.modules if m == 'cron' or m.startswith('cron.')))")
-    out = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=True,
+    probe = """
+import sys
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+import hermes_cli.harness_parts.serve.boot
+from agent_runtime.work_store import schedule_ops
+from agent_runtime.work_store.serve_scheduler import ServeTickScheduler
+now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]
+turns = SimpleNamespace(queue_prompt=lambda *_a, **_k: SimpleNamespace(run_id="r"))
+scheduler = ServeTickScheduler(executor=turns, clock=lambda: now[0], machine=lambda: "machine-a")
+action = {"type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "hi"}
+for key, trigger in (("every", {"kind": "every", "minutes": 5}),
+                     ("cron", {"kind": "cron", "expr": "*/5 * * * *", "tz": "Europe/London"})):
+    schedule_ops.execute("arm", {"key": key, "trigger": trigger, "action": action}, armed_by="operator",
+                         scheduler=scheduler)
+now[0] += timedelta(minutes=12)
+fires = [receipt["kind"] for receipt in scheduler.tick()]
+assert fires == ["schedule.fire", "schedule.fire"], fires
+print(sorted(m for m in sys.modules if m == "cron" or m.startswith("cron.") or m == "croniter"))
+"""
+    env = {**os.environ, "HERMES_HOME": str(tmp_path / "home")}
+    out = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, env=env,
                          cwd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))))
-    assert out.stdout.strip() == "[]"
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip().splitlines()[-1] == "[]"

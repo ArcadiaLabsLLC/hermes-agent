@@ -1685,6 +1685,11 @@ sorts:
     kind: good
     why: "Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman)."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/work_store/schedule_clock.py
+    kind: good
+    why: "Our own EVERY and five-field CRON maths, standard library only, so a schedule reads the same on desktop and phone and arming one loads no upstream cron (owner 2026-12-11, kept on purpose for platform parity)."
+    by: w1127m-hmsched2
   # lens
   - paths:
       - agent_runtime/lens/store.py

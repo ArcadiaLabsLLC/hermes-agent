@@ -14,6 +14,7 @@ receipts: the one log line each write emits;
 source: the SOURCE contract (dispatcher plan §2.1) — rows from the boards, the batching ``Domain``;
 executor: the EXECUTOR contract (dispatcher plan §2.2) — who runs a claimed row;
 scheduler: the SCHEDULER contract (dispatcher plan §2.3) and ``ManualScheduler``, the default;
+schedule_clock: our own EVERY / CRON maths, the same on every platform (no upstream cron);
 schedule_store: armed schedules on disk, ``store/schedules/<key>.json`` (B4);
 serve_scheduler: ``ServeTickScheduler`` — the serve's scheduler and its ticker thread (B4);
 schedule_ops: the ``arm | disarm | list | pause | resume`` verbs ``runtime.schedule.*`` and the tool share (B4);

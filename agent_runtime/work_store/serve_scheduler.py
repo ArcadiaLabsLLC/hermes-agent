@@ -1,8 +1,8 @@
 """``ServeTickScheduler`` — the desktop runtime's scheduler, ticked by the serve (dispatcher plan §2.3, §4; B4).
 
 RULED 2026-10-18 (``RT-DISPATCH-B4-SCHEDULER``, owner 2026-12-11: it stands): upstream cron's runner, ledger,
-lock, delivery and per-profile config are scrapped for this scheduler; it borrows only upstream's schedule
-maths, through ``_upstream_doors.schedule_next_run`` with the trigger's own zone. On a
+lock, delivery and per-profile config are scrapped for this scheduler, and its schedule maths are our own
+``schedule_clock`` (owner 2026-12-11: the same on every platform, no upstream cron loaded). On a
 phone a schedule rides the OS scheduler (the Launcher's ``OsReminderScheduler``); this module builds
 nothing mobile, and its wire (``schedule_store.ScheduleRecord.wire``) is what a mirror reads.
 
@@ -62,8 +62,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from .. import chat_root_send_queue as send_queue
-from .._upstream_doors import schedule_next_run
-from . import receipts, schedule_store
+from . import receipts, schedule_clock, schedule_store
 from .default_brain import this_machine
 from .reasons import Reason, WorkRefused
 from .schedule_store import ScheduleRecord
@@ -90,21 +89,15 @@ _SKIP_WAITS = "the task is waiting on your answer"
 _REPEATING = frozenset({TriggerKind.EVERY, TriggerKind.CRON})
 
 
-#: The fork's clock kinds -> the upstream ``parse_schedule`` kind its spec must read as.
-_UPSTREAM_KIND = {TriggerKind.EVERY: "interval", TriggerKind.CRON: "cron"}
-
-
 def _clock_next(trigger: Trigger, after: datetime) -> datetime:
-    """The first slot of an EVERY / CRON trigger strictly after ``after``, by upstream's maths in the trigger's zone."""
+    """The first slot of an EVERY / CRON trigger strictly after ``after``, in the trigger's zone."""
 
-    spec = trigger.expr if trigger.kind is TriggerKind.CRON else f"every {trigger.minutes}m"
+    if trigger.kind is TriggerKind.EVERY:
+        return schedule_clock.every_next(trigger.minutes, after)
     try:
-        kind, following = schedule_next_run(spec, after, trigger.tz)
+        return schedule_clock.parse_cron(trigger.expr).next_after(after, trigger.tz)
     except ValueError as exc:
-        raise WorkRefused(Reason.SCHEDULE_INVALID, f"{trigger.kind.value} {spec!r}: {exc}") from exc
-    if kind != _UPSTREAM_KIND[trigger.kind]:
-        raise WorkRefused(Reason.SCHEDULE_INVALID, f"{spec!r} reads as {kind}, not {trigger.kind.value}")
-    return following
+        raise WorkRefused(Reason.SCHEDULE_INVALID, f"cron {trigger.expr!r}: {exc}") from exc
 
 
 def _missed_slots(record: ScheduleRecord, now: datetime) -> int:

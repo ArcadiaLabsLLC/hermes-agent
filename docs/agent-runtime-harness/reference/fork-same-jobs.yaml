@@ -147,9 +147,9 @@ groups:
     side: upstream
     sort: overlap
     job: Run something at a time, on an interval or on a cron schedule, catching up missed runs.
-    keeps: both (upstream's schedule maths in cron/jobs.py, reached through agent_runtime/_upstream_doors.py schedule_next_run; the fork's own runner)
+    keeps: both (the fork's own runner and its own schedule maths in agent_runtime/work_store/schedule_clock.py, kept on purpose for platform parity)
     goes: []
-    rec: Done in 6ae8265d55 (hmsched1) — the fork borrows upstream's schedule maths and keeps its own runner by owner ruling (RT-DISPATCH-B4-SCHEDULER, reaffirmed 2026-12-11); whether the board and dispatch fold onto upstream's kanban is the owner's call.
+    rec: Kept on purpose (owner 2026-12-11, RT-PKG-A-SCHEDULE-READS-THE-SAME-ON-EVERY-PLATFORM-FROM-OUR-OWN-SMALL-PARSER) — a phone ships neither upstream's cron nor croniter, so the fork reads its four trigger kinds with its own small parser and keeps its own runner (RT-DISPATCH-B4-SCHEDULER); no upstream PR. Whether the board and dispatch fold onto upstream's kanban is the owner's call.
   - id: git-on-upstream
     side: upstream
     sort: overlap
