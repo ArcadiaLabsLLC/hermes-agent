@@ -27,9 +27,11 @@ from typing import Any
 
 import httpx
 
+from agent_runtime.observability import on_client_traced
+
 __layer__ = "policy"
 
-__all__ = ["install_summary_usage_hook", "is_summary_request", "usage_from_body"]
+__all__ = ["arm_summary_usage", "install_summary_usage_hook", "is_summary_request", "usage_from_body"]
 
 logger = logging.getLogger(__name__)
 
@@ -180,3 +182,13 @@ def install_summary_usage_hook(http_client: Any, agent_attr: str) -> None:
 
     setattr(_on_response, _HOOK_MARK, True)
     http_client.event_hooks = {**hooks, "response": [*hooks.get("response", ()), _on_response]}
+
+
+def arm_summary_usage() -> None:
+    """Register :func:`install_summary_usage_hook` where observability traces a turn's client
+    (idempotent: the registration dedupes)."""
+
+    on_client_traced(install_summary_usage_hook)
+
+
+arm_summary_usage()

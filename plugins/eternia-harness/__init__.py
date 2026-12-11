@@ -416,6 +416,9 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import register_summary_tasks
 
     register_summary_tasks(ctx)  # runtime.text.summarize's auxiliary slots (message_digest)
+    from agent_runtime.plugin_doors.harness import arm_summary_usage
+
+    arm_summary_usage()  # RT-ITERATION-SUMMARY-CALL-UNCOUNTED: the summary call's usage, read where a turn's client is traced
     from agent_runtime.plugin_doors.fork_tools import import_fork_tool_modules
 
     import_fork_tool_modules()  # agent chat, board and course tools: upstream's builtin list names only its own

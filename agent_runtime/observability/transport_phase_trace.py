@@ -40,11 +40,10 @@ import threading
 from typing import Any, Callable, Iterator
 
 from agent_runtime.observability.conversation import TRANSPORT_CLIENT_BUILT_STEP, TRANSPORT_REQUEST_SENT_STEP, TRANSPORT_RESPONSE_HEADERS_STEP, TRANSPORT_TLS_DONE_STEP, _emit_phase_marker
-from agent_runtime.prewarmed_system_prompt import run_deferred_turn_persist, deferred_turn_persist_duration_ms
 from agent_runtime.observability.send_window_receipt import SendWindow
 from agent_runtime.observability.transport_dispatch_evidence import AttemptFact, note_attempt
-from agent_runtime.title_upgrade_defer import start_held_title_upgrade
 from agent_runtime.observability.stream_gap_receipt import begin_send_window, begin_stream_gap_receipt, observe_anthropic_stream_events
+from agent_runtime.vocabulary.process_state import register_process_state
 
 __layer__ = "policy"
 
@@ -64,6 +63,60 @@ _HOOK_MARK = "_hermes_transport_phase_trace_hook"
 #: The agent whose turn the client's next request belongs to, re-pointed on
 #: every install: the hook outlives the agent that installed it (h-send-window).
 _CLIENT_AGENT_ATTR = "_hermes_transport_trace_agent"
+
+#: ``listener(agent) -> int | None``, run in order when a turn's request body has left
+#: (``request_sent``); a returned int is the ms of held writes it ran, charged to the send
+#: window's ``persist_ms``. Registered by their owners (``on_request_sent``).
+_REQUEST_SENT_LISTENERS: list[Callable[[Any], int | None]] = []
+#: ``listener(http_client, agent_attr_name)``, run where a turn's httpx client is traced
+#: (``on_client_traced``); the agent of the client's current turn is that attribute.
+_CLIENT_TRACED_LISTENERS: list[Callable[[Any, str], None]] = []
+
+
+def _keep_listeners() -> None:
+    """The reset keeps both lists: the listeners are import-time wiring declared by their
+    owning modules, and emptying them would lose wiring that no re-import puts back (the
+    lists are declarations, like ``process_state``'s own registry, not state)."""
+
+
+register_process_state(__name__, _keep_listeners, holds=("_REQUEST_SENT_LISTENERS", "_CLIENT_TRACED_LISTENERS"))
+
+
+def on_request_sent(listener: Callable[[Any], int | None], *, first: bool = False) -> None:
+    """Run *listener(agent)* at each turn's ``request_sent``; *first* puts it ahead of the rest."""
+
+    if listener in _REQUEST_SENT_LISTENERS:
+        return
+    if first:
+        _REQUEST_SENT_LISTENERS.insert(0, listener)
+    else:
+        _REQUEST_SENT_LISTENERS.append(listener)
+
+
+def on_client_traced(listener: Callable[[Any, str], None]) -> None:
+    """Run *listener(http_client, agent_attr_name)* wherever a turn's httpx client is traced."""
+
+    if listener not in _CLIENT_TRACED_LISTENERS:
+        _CLIENT_TRACED_LISTENERS.append(listener)
+
+
+def _run_request_sent(agent: Any, window: SendWindow | None) -> None:
+    for listener in tuple(_REQUEST_SENT_LISTENERS):
+        try:
+            persist_ms = listener(agent)
+        except Exception:
+            logger.debug("request-sent listener raised", exc_info=True)
+            continue
+        if persist_ms is not None and window is not None:
+            window.persist_ms = persist_ms
+
+
+def _run_client_traced(http_client: Any) -> None:
+    for listener in tuple(_CLIENT_TRACED_LISTENERS):
+        try:
+            listener(http_client, _CLIENT_AGENT_ATTR)
+        except Exception:
+            logger.debug("client-traced listener raised", exc_info=True)
 
 
 def phase_trace_for(
@@ -96,11 +149,9 @@ def phase_trace_for(
             if step == TRANSPORT_REQUEST_SENT_STEP:
                 note_attempt(agent, AttemptFact.SENT)
             if step == TRANSPORT_REQUEST_SENT_STEP and agent is not None:
-                # h-turn1-conn: the first turn's held persist writes, now that the request is out.
-                if run_deferred_turn_persist(agent) and window is not None:
-                    window.persist_ms = deferred_turn_persist_duration_ms(agent)
-                # h-title-defer: the turn-start title upgrade, held until the request is out.
-                start_held_title_upgrade(agent)
+                # h-turn1-conn's held persist writes (first), then h-title-defer's held title
+                # upgrade: their owners' listeners, now that the request is out.
+                _run_request_sent(agent, window)
         finally:
             if window is not None and started is not None:
                 window.callback_ms += max(0.0, (window.clock() - started) * 1000.0)
@@ -148,10 +199,9 @@ def install_transport_phase_trace(agent: Any, client: Any) -> None:
         if not isinstance(hooks, dict):
             return
         setattr(http_client, _CLIENT_AGENT_ATTR, agent)
-        from agent_runtime.summary_call_usage import install_summary_usage_hook
-
-        # RT-ITERATION-SUMMARY-CALL-UNCOUNTED: the summary call fires no post_api_request; read its usage here.
-        install_summary_usage_hook(http_client, _CLIENT_AGENT_ATTR)
+        # RT-ITERATION-SUMMARY-CALL-UNCOUNTED: the summary call fires no post_api_request; its owner's
+        # client-traced listener reads its usage here.
+        _run_client_traced(http_client)
         hooks = http_client.event_hooks
         if any(getattr(hook, _HOOK_MARK, False) for hook in hooks.get("request", ())):
             note_attempt(agent, AttemptFact.HOOKED)  # the per-attempt fact the settle reads
@@ -203,6 +253,8 @@ __all__ = [
     "TRACE_EVENT_STEPS",
     "install_request_client_trace",
     "install_transport_phase_trace",
+    "on_client_traced",
+    "on_request_sent",
     "phase_trace_for",
     "preconnect_checkout",
 ]

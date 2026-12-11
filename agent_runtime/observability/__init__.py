@@ -88,6 +88,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "log_files": "agent_runtime.observability.snapshot_build_census",
     "note_turn_context_part": "agent_runtime.observability.turn_context_timing",
     "observe_stream_event": "agent_runtime.observability.stream_gap_receipt",
+    "on_client_traced": "agent_runtime.observability.transport_phase_trace",
+    "on_request_sent": "agent_runtime.observability.transport_phase_trace",
     "open_attempt": "agent_runtime.observability.transport_dispatch_evidence",
     "parse_local": "agent_runtime.observability.turn_latency_check",
     "parse_build_line": "agent_runtime.observability.snapshot_build_census",

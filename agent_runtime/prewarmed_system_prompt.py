@@ -30,6 +30,8 @@ import logging
 import time
 from typing import Any, Callable, Optional
 
+from agent_runtime.observability import on_request_sent
+
 __layer__ = "policy"
 
 logger = logging.getLogger(__name__)
@@ -181,6 +183,18 @@ def run_deferred_turn_persist(agent: Any, ran_on: str = RAN_ON_REQUEST_SENT) -> 
 def deferred_turn_persist_duration_ms(agent: Any) -> int | None:
     """The duration from the same measurement used by the persistence receipt."""
     return getattr(agent, "_hermes_deferred_persist_ms", None)
+
+
+def _persist_on_request_sent(agent: Any) -> int | None:
+    """``request_sent`` listener (h-turn1-conn): the first turn's held persist writes, now that the
+    request is out; their ms when they ran."""
+
+    return deferred_turn_persist_duration_ms(agent) if run_deferred_turn_persist(agent) else None
+
+
+# Always imported (``agent/conversation_loop.py`` at load); first, so the persist runs before
+# the held title upgrade.
+on_request_sent(_persist_on_request_sent, first=True)
 
 
 __all__ = [

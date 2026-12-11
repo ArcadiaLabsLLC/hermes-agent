@@ -30,7 +30,6 @@
   "lens|serve": 2,
   "messaging|install-and-update": 3,
   "messaging|serve": 7,
-  "observability|chat-turn": 4,
   "places|snapshot": 16,
   "providers|install-and-update": 13,
   "realms|serve": 3,

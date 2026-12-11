@@ -21,6 +21,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
+from agent_runtime.observability import on_request_sent
+
 __layer__ = "policy"
 
 logger = logging.getLogger(__name__)
@@ -61,6 +63,16 @@ def start_held_title_upgrade(agent: Any) -> bool:
     except Exception:
         logger.debug("held title upgrade start failed", exc_info=True)
         return False
+
+
+def _title_on_request_sent(agent: Any) -> None:
+    """``request_sent`` listener (h-title-defer): the turn-start title upgrade, held until the request is out."""
+
+    start_held_title_upgrade(agent)
+
+
+# Imported at hold time, before any request_sent that needs it.
+on_request_sent(_title_on_request_sent)
 
 
 __all__ = ["TITLE_STARTED_RECEIPT", "TRACED_API_MODE", "hold_title_upgrade", "start_held_title_upgrade"]
