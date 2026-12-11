@@ -14,7 +14,7 @@
   "_refuse: agent_runtime/agents/characters/charsheet/fake_draftsman.py, tools/agent_chat_remote.py",
   "_resolve: agent_runtime/install_roots/process_stamp.py, scripts/doc_cite_report.py",
   "_safe_text: agent_runtime/persona_templates/rows.py, agent_runtime/projection_accountant.py, agent_runtime/store/events.py",
-  "_walk: agent_runtime/providers/local_llama/engine.py, agent_runtime/agents/characters/charsheet_payload_contract.py, scripts/dump_cli_contract.py",
+  "_walk: agent_runtime/agents/characters/charsheet_payload_contract.py, agent_runtime/providers/local_llama/engine.py, scripts/dump_cli_contract.py",
   "_write_manifest: agent_runtime/store/event_rotation.py, scripts/generate_agent_runtime_stream_fixtures.py"
  ]
 }
