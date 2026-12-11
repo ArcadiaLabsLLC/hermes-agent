@@ -43,6 +43,22 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.prefab.list`: hermes-scenes.maps
 - `runtime.prefab.set`: hermes-scenes.maps
 
+## Dependencies
+
+Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, observability, store, vocabulary.
+- Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, work, workspaces.
+- Uses (links): vocabulary (103), realms (23), snapshot (18, up), install-roots (13), store (11), agents (8), observability (3).
+- Used by (links): realms (41), serve (34), agents (23), harness-cli (20), snapshot (15), workspaces (5), chat-turn (4), install-roots (4, up), console (3), store (1, up), work (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **snapshot** (L3, 18): `agent_runtime/board_store/patches.py` 55, 83, 119, 149, 175; `agent_runtime/office_store/patches.py` 114, 174, 207, 252, 280; `agent_runtime/office_store/store.py` 91, 92
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/board_models.py` | board | 114 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | console, harness-cli, realms, serve, snapshot, workspaces |  |

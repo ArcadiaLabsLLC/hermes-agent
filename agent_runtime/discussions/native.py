@@ -16,7 +16,7 @@ from .attempt_store import AttemptStore
 from .native_context import NativeContext
 from .run_values import DiscussionError
 
-__layer__ = "stores"
+__layer__ = "lanes"  # runs instance-bound turns on its worker pool
 
 log = logging.getLogger(__name__)
 

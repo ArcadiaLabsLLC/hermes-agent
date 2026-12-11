@@ -149,6 +149,5 @@
   "tools/mcp_progress_relay.py|_adopted": "seeded 2026-10-16 from the census; reason owed",
   "tools/mcp_progress_relay.py|_by_args": "seeded 2026-10-16 from the census; reason owed",
   "tools/mcp_progress_relay.py|_by_token": "seeded 2026-10-16 from the census; reason owed",
-  "tools/tool_full_descriptions.py|FULL_TOOL_DESCRIPTIONS": "seeded 2026-10-16 from the census; reason owed",
-  "tools/tool_search_downstream.py|_unmatched_warned": "seeded 2026-10-16 from the census; reason owed"
+  "agent_runtime/chat_tools/tool_search_downstream.py|_unmatched_warned": "seeded 2026-10-16 from the census; reason owed"
 }

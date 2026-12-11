@@ -51,6 +51,7 @@ def test_the_worse_kind_wins_and_dead_says_why():
     assert verdict["pkg/new.py"].action == "move whole"
 
 
+@pytest.mark.timeout(300)  # draws the whole map: every production file parsed, ~32 s alone, over addopts' 30
 def test_the_map_inputs_check_clean():
     assert fmap.draw().problems == []
 
@@ -135,3 +136,28 @@ def test_check_flags_a_stale_eternia_callers_copy(tmp_path, monkeypatch, capsys)
     assert fmap.main(["--check"]) == 0  # no Eternia checkout named: Hermes passes without one
     assert fmap.main(["--check", "--eternia", str(eternia)]) == 1
     assert "stale against the Eternia checkout" in capsys.readouterr().out
+
+
+def test_a_cycle_is_listed_cut_and_the_waves_share_no_edge():
+    """Two same-layer features importing each other form a cycle: the lighter edge is cut, the upward edge
+    into it is cut first, and the waves order the rest lowest first."""
+    layers = {"a": "L1", "b": "L1", "c": "L2", "d": "L0"}
+    edges = {("a", "b"): [("a.py", 1)] * 3, ("b", "a"): [("b.py", 1)], ("c", "a"): [("c.py", 1)],
+             ("a", "c"): [("a.py", 2)], ("b", "d"): [("b.py", 2)]}
+
+    assert fmap.strong_components(sorted(layers), edges) == [["a", "b", "c"]]
+    cuts = fmap.cut_cycles(sorted(layers), edges, layers)
+    assert cuts == [("a", "c"), ("b", "a")]
+    assert fmap.waves_of(sorted(layers), [p for p in edges if p not in cuts]) == [["d"], ["b"], ["a"], ["c"]]
+
+
+def test_extraction_state_reads_the_door_the_home_and_the_open_row(tmp_path):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    feature = fmap.Feature("f", "F", "", "L2", "pkg/", "pkg/__init__.py", "none", [], extraction="ROW-F")
+
+    assert fmap.extraction_state(feature, ["pkg/__init__.py", "pkg/a.py"], set(), tmp_path) == "done"
+    assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], {"ROW-F"}, tmp_path) == "in progress"
+    assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path) == "not started"
+    assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path, frozenset({"ROW-F"})) == (
+        "held: row closed, 1 files outside its home")

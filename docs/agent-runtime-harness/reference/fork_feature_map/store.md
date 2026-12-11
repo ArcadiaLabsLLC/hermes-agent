@@ -8,6 +8,30 @@ Reads and writes the runtime's own files on disk: personas, workspaces, realms a
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 6 / 1,476; good 24 / 4,661; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, vocabulary.
+- Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces.
+- Uses (links): vocabulary (63), install-roots (14), agents (12, up), install-and-update (4, up), realms (4, up), work (4, up), workspaces (3, up), chat-turn (2, up), snapshot (2, up), observability (1), places (1, up), skills (1, up).
+- Used by (links): agents (72), realms (61), harness-cli (53), snapshot (34), devices (31), workspaces (21), work (16), serve (15), chats (14), vocabulary (13, up), chat-turn (11), places (11), providers (11), skills (11), chat-tools (10), console (10), observability (6), lens (5), discussions (4), messaging (4), mcp (3), prompt-observability (2), install-roots (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **agents** (L2, 12): `agent_runtime/config/knobs.py` 14; `agent_runtime/config/loader.py` 13; `agent_runtime/config/persona_records.py` 13, 195; `agent_runtime/store/base.py` 19, 20; `agent_runtime/store/listing.py` 25
+- to **install-and-update** (L5, 4): `agent_runtime/host_store/desktop_binding.py` 67, 74
+- to **realms** (L2, 4): `agent_runtime/store/listing.py` 23; `agent_runtime/store/rows.py` 7, 8, 9
+- to **work** (L2, 4): `agent_runtime/config/knobs.py` 10; `agent_runtime/config/sections.py` 12; `agent_runtime/store/listing.py` 30; `agent_runtime/store/rows.py` 10
+- to **workspaces** (L2, 3): `agent_runtime/store/rows.py` 11, 12
+- to **chat-turn** (L2, 2): `agent_runtime/dirty_state.py` 10
+- to **snapshot** (L3, 2): `agent_runtime/store/base.py` 125, 281
+- to **places** (L2, 1): `agent_runtime/store/workspaces.py` 264
+- to **skills** (L2, 1): `agent_runtime/store/realms.py` 251
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/config/__init__.py` |  | 105 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). | agents, chat-tools, chat-turn, chats, console, discussions, harness-cli, lens, observability, prompt-observability, providers, realms, serve, skills, snapshot, vocabulary, work |  |

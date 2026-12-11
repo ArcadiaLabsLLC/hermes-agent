@@ -831,7 +831,7 @@ def dispatch_tool_describe(args: dict[str, Any], *, current_tool_defs: list[dict
         fn = by_name.get(name)
         remote_fn = remote_schemas.get(name)
         if fn is not None:
-            from tools.tool_full_descriptions import full_tool_description
+            from agent_runtime.chat_tools import full_tool_description
             tools[name] = {"description": full_tool_description(name) or fn.get("description", ""),
                            "parameters": fn.get("parameters", {})}
         elif isinstance(remote_fn, dict):
@@ -1036,10 +1036,10 @@ def _resolve_active_context_length() -> int:
         return 0
 
 
-from tools.tool_search_downstream import attach_hit_parameters, direct_describe_defs, ensure_tool_describe_present, never_defer_tool_names, parse_never_defer, tool_describe_schema, with_turn_defer  # fork
-from tools.tool_search_downstream import admit_direct_in_resolve, admit_direct_in_scope, mark_direct_hits  # fork
+from agent_runtime.chat_tools import attach_hit_parameters, direct_describe_defs, ensure_tool_describe_present, never_defer_tool_names, parse_never_defer, tool_describe_schema, with_turn_defer  # fork
+from agent_runtime.chat_tools import admit_direct_in_resolve, admit_direct_in_scope, mark_direct_hits  # fork
 resolve_underlying_call = admit_direct_in_resolve(resolve_underlying_call)  # fork, additive: an in-scope eager name is dispatched, not refused
 scoped_deferrable_names = admit_direct_in_scope(scoped_deferrable_names)  # fork, additive: the bridge's scope is deferred OR eager, in scope
 dispatch_tool_search = mark_direct_hits(dispatch_tool_search)  # fork, additive: eager hits reported as directly_available
-from tools.tool_search_downstream import keep_tied_intent_words  # fork
+from agent_runtime.chat_tools import keep_tied_intent_words  # fork
 search_catalog = keep_tied_intent_words(search_catalog)  # fork seam: a rarity tie in the query keeps every tied word's tools (red-fix 2026-11-21)

@@ -72,6 +72,26 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.profiles.avatar`: hermes-connection.per-call-reads, remote-media
 - `runtime.profiles.avatar.set`: hermes-connection.per-call-reads, remote-media
 
+## Dependencies
+
+Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, prompt-observability, realms, serve, snapshot, work.
+- Uses (links): vocabulary (171), store (72), install-roots (42), chats (41), chat-turn (33), places (23), chat-tools (16), upstream-doors (15), skills (14), snapshot (13, up), providers (10), realms (9), mcp (6), harness-cli (5, up), install-and-update (5, up), observability (5), serve (4, up), prompt-observability (3, up), work (3), workspaces (3), discussions (2), console (1).
+- Used by (links): harness-cli (156), chats (108), serve (62), work (46), chat-turn (45), realms (44), snapshot (32), chat-tools (21), prompt-observability (18), store (12, up), vocabulary (10, up), console (9), devices (9), places (8), mcp (7), providers (7), skills (7), discussions (6), install-roots (6, up), messaging (4), lens (3), workspaces (2).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **snapshot** (L3, 13): `agent_runtime/agent_copy_delete.py` 256; `agent_runtime/persona_assignments/chat_binding.py` 33, 554, 555; `agent_runtime/persona_assignments/independent.py` 253; `agent_runtime/persona_assignments/replicate.py` 31; `agent_runtime/persona_assignments/retire.py` 28; `agent_runtime/persona_assignments/store.py` 49, 50; `agent_runtime/persona_templates/listing.py` 78
+- to **harness-cli** (L5, 5): `hermes_cli/charsheet_payload_contract.py` 345, 370, 458, 496, 527
+- to **install-and-update** (L5, 5): `agent_runtime/account_name.py` 57; `agent_runtime/persona_templates/listing.py` 79; `agent_runtime/profile_readiness.py` 6
+- to **serve** (L4, 4): `agent_runtime/harness_query/serve_route.py` 49; `agent_runtime/persona_instance_push.py` 21; `agent_runtime/skill_lends.py` 102
+- to **prompt-observability** (L3, 3): `agent_runtime/agent_file_handles.py` 124; `agent_runtime/persona_templates/listing.py` 171, 202
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent/charsheet/__init__.py` | characters | 66 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |

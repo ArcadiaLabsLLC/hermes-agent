@@ -6,7 +6,7 @@ def test_a_briefed_builtin_keeps_upstream_text_in_the_registry():
     the registry holds upstream's live text for ``tool_describe``, the wire gets the brief."""
     from tools.registry import discover_builtin_tools, registry
     from tools.terminal_tool import TERMINAL_SCHEMA
-    from tools.tool_full_descriptions import full_tool_description
+    from agent_runtime.chat_tools.tool_full_descriptions import full_tool_description
 
     discover_builtin_tools()
     registered = registry.get_entry("terminal").schema

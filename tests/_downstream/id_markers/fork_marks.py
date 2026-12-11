@@ -105,7 +105,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_xai_only_env_end_to_end_toolset_gate": (
         _fork_replaces(
             "model_tools.get_tool_definitions via agent_runtime.chat_tools.tool_defs_observability.with_tool_describe",
-            "tests/tools/test_tool_search_downstream.py",
+            "tests/agent_runtime/chat_tools/test_tool_search_downstream.py",
         ),
     ),
     # A UNC path to an unresolvable host: Path.resolve() waits out the host's SMB name
@@ -520,8 +520,8 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/tools/test_tool_search.py::TestRegression_OpenClawCron84141::"
     "test_unwrap_rejects_core_tool_attempt": (
         _fork_replaces(
-            "tools.deferral.resolve_underlying_call via tools.tool_search_downstream.admit_direct_in_resolve",
-            "tests/tools/test_tool_search_downstream.py",
+            "tools.deferral.resolve_underlying_call via agent_runtime.chat_tools.tool_search_downstream.admit_direct_in_resolve",
+            "tests/agent_runtime/chat_tools/test_tool_search_downstream.py",
         ),
     ),
     "tests/tools/test_tool_search_multiquery.py::TestBatchedDescribe::"
@@ -578,7 +578,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     **{
         f"tests/hermes_cli/test_shared_metrics_signals.py::{name}": (
             _fork_replaces(
-                "tools.tool_search_downstream.admit_direct_in_scope (eager in-session names are in scope)",
+                "agent_runtime.chat_tools.tool_search_downstream.admit_direct_in_scope (eager in-session names are in scope)",
                 "tests/hermes_cli/test_shared_metrics_signals_downstream.py",
             ),
         )
@@ -758,8 +758,8 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         f"tests/tools/test_managed_worker_tool_diagnostics.py::"
         f"test_core_tool_guidance_follows_the_session[{case}-Call it directly]": (
             _fork_replaces(
-                "tools.tool_search_downstream eager admission on the tool_call bridge",
-                "tests/tools/test_tool_search_downstream.py",
+                "agent_runtime.chat_tools.tool_search_downstream eager admission on the tool_call bridge",
+                "tests/agent_runtime/chat_tools/test_tool_search_downstream.py",
             ),
         )
         for case in ("clarify-toolsets1", "delegate_task-toolsets2")

@@ -22,6 +22,10 @@ Which tools ride a turn
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
 - ``registry_probe_accounting``: counts the registry's availability probes and rounds.
 - ``tool_defs_observability``: the tool-definition memo's per-thread hit and miss counters.
+- ``tool_search_downstream``: the fork's half of tool search: tools that never defer, a turn's own defer set,
+  top hits' parameters, the always-present ``tool_describe`` and the rebinds of upstream's bridge functions.
+- ``tool_full_descriptions``: the full descriptions ``tool_describe`` serves for fork tools whose wire text is
+  a brief.
 
 The agent's terminal
 - ``terminal_policy``: the terminal tool's gate: the envelope decision, the interactive-CLI refusal and the chat's
@@ -78,6 +82,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OFFICE_ACTOR_REMOVE_ACTION": "agent_runtime.chat_tools.coordinator_permissions",
     "OPERATOR_ACTORS": "agent_runtime.chat_tools.coordinator_permissions",
     "PERMISSION_MODE_READ_ONLY": "agent_runtime.chat_tools.tool_permissions",
+    "PROMOTED_MCP_TOOLS": "agent_runtime.chat_tools.tool_search_downstream",
     "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
     "ShellVars": "agent_runtime.chat_tools.self_repo_guard_vars",
@@ -85,11 +90,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_augment_chat_capabilities": "agent_runtime.chat_tools.chat_lane_scope",
     "_note_check_fn_probe": "agent_runtime.chat_tools.registry_probe_accounting",
     "_probe_round": "agent_runtime.chat_tools.registry_probe_accounting",
+    "admit_direct_in_resolve": "agent_runtime.chat_tools.tool_search_downstream",
+    "admit_direct_in_scope": "agent_runtime.chat_tools.tool_search_downstream",
     "apply_chat_lane_defer": "agent_runtime.chat_tools.chat_lane_tool_form",
     "apply_chat_lane_skill_scope": "agent_runtime.chat_tools.chat_lane_skill_index",
     "apply_chat_lane_tool_scope": "agent_runtime.chat_tools.chat_lane_scope",
     "approval_policy_mode": "agent_runtime.chat_tools.approval_surface_policy",
     "approval_policy_modes": "agent_runtime.chat_tools.approval_surface_policy",
+    "attach_hit_parameters": "agent_runtime.chat_tools.tool_search_downstream",
     "blocked_call_message": "agent_runtime.chat_tools.tool_blocks",
     "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
     "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",
@@ -111,10 +119,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
     "default_permission_mode": "agent_runtime.chat_tools.tool_permissions",
     "denotes_same_file": "agent_runtime.chat_tools.path_identity",
+    "direct_describe_defs": "agent_runtime.chat_tools.tool_search_downstream",
     "drop_blocked_request_tools": "agent_runtime.chat_tools.tool_blocks",
     "ensure_harness_core": "agent_runtime.chat_tools.harness_toolset",
     "ensure_lifecycle_placeholders": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "ensure_plugin_tools_discovered": "agent_runtime.chat_tools.tool_defs_observability",
+    "ensure_tool_describe_present": "agent_runtime.chat_tools.tool_search_downstream",
     "expand_target": "agent_runtime.chat_tools.self_repo_guard_vars",
     "expand_toolset_names": "agent_runtime.chat_tools.toolset_names",
     "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
@@ -124,6 +134,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
     "format_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "front_move_line": "agent_runtime.chat_tools.terminal_pinned_hermes",
+    "full_tool_description": "agent_runtime.chat_tools.tool_full_descriptions",
     "gated_terminal_call": "agent_runtime.chat_tools.terminal_policy",
     "generated_tree_read_result": "agent_runtime.chat_tools.generated_tree_teach",
     "generated_tree_write_refusal": "agent_runtime.chat_tools.generated_tree_teach",
@@ -131,13 +142,17 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_lifecycle_placeholder": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
     "is_unresolved": "agent_runtime.chat_tools.self_repo_guard_vars",
+    "keep_tied_intent_words": "agent_runtime.chat_tools.tool_search_downstream",
     "key_material_moves_since": "agent_runtime.chat_tools.chat_lane_bundle",
     "key_material_moves_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
     "log_serve_toolset_census": "agent_runtime.chat_tools.toolset_census",
     "long_tool_calls": "agent_runtime.chat_tools.long_tool_calls",
+    "mark_direct_hits": "agent_runtime.chat_tools.tool_search_downstream",
     "memoize_find_bash": "agent_runtime.chat_tools.bash_resolution_memo",
+    "never_defer_tool_names": "agent_runtime.chat_tools.tool_search_downstream",
     "not_computed": "agent_runtime.chat_tools.tool_surface",
     "not_shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
+    "parse_never_defer": "agent_runtime.chat_tools.tool_search_downstream",
     "path_clock_before": "agent_runtime.chat_tools.file_version_clocks",
     "path_identity": "agent_runtime.chat_tools.path_identity",
     "permission_mode_is_unbounded": "agent_runtime.chat_tools.tool_permissions",
@@ -155,9 +170,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "request_promotion": "agent_runtime.chat_tools.long_tool_calls",
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "review_coordinator_budget": "agent_runtime.chat_tools.coordinator_permissions",
+    "route_deferred_name": "agent_runtime.chat_tools.tool_search_downstream",
     "scan_registered_tools": "agent_runtime.chat_tools.toolset_scan",
     "scope_chat_lane_toolsets": "agent_runtime.chat_tools.chat_lane_toolsets",
     "scoped_approval_policy": "agent_runtime.chat_tools.approval_surface_policy",
+    "scoped_turn_defer": "agent_runtime.chat_tools.tool_search_downstream",
     "settle_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "settle_turn_tool_form": "agent_runtime.chat_tools.chat_lane_tool_form",
     "settled_surface_receipt": "agent_runtime.chat_tools.chat_lane_tool_form",
@@ -170,6 +187,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "terminal_envelope_scope_for_persona": "agent_runtime.chat_tools.terminal_envelope:scope_for_persona",
     "tool_definition_name": "agent_runtime.chat_tools.tool_blocks",
     "tool_defs_cache_misses_this_thread": "agent_runtime.chat_tools.tool_defs_observability",
+    "tool_describe_schema": "agent_runtime.chat_tools.tool_search_downstream",
     "turn_defer_tools": "agent_runtime.chat_tools.chat_lane_defer",
     "undeclared_registered_toolsets": "agent_runtime.chat_tools.toolset_census",
     "unknown_toolset_names": "agent_runtime.chat_tools.toolset_names",
@@ -178,9 +196,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "windows_timeout_result": "agent_runtime.chat_tools.terminal_timeout",
     "wire_tool_chars": "agent_runtime.chat_tools.downstream_schema",
     "with_tool_describe": "agent_runtime.chat_tools.tool_defs_observability",
+    "with_turn_defer": "agent_runtime.chat_tools.tool_search_downstream",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)
+
+__layer__ = "models"
 
 
 __getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
