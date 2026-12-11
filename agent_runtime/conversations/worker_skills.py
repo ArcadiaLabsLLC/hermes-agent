@@ -82,20 +82,20 @@ def _child_of(params: dict) -> dict | None:
         return None
     if len(given) != len(CHILD_PARAMS):
         raise ValueError("owner_scope, worker_generation and child_ref come together or not at all")
-    from agent_runtime.subagents.native import child_record
+    from agent_runtime.agents import child_record
 
     return child_record(params)
 
 
 def _subagent_refusal(rid, exc) -> dict:
-    from agent_runtime.subagents.model import ERROR_CODES
+    from agent_runtime.agents import ERROR_CODES
 
     return _skills_error(rid, ERROR_CODES[exc.reason], "Subagent inspection refused.", {"reason": exc.reason})
 
 
 def _read_method(operation: str):
     from tui_gateway import server
-    from agent_runtime.subagents.model import SubagentError
+    from agent_runtime.agents import SubagentError
 
     def inspect(rid, params):
         snapshot = server.handle_request({"jsonrpc": "2.0", "id": rid,
@@ -216,7 +216,7 @@ def _inspect(operation: str, snapshot: dict, skill_id: str | None, child: dict |
 
 
 def _lent_to_child(child: dict) -> tuple[str, ...]:
-    from agent_runtime.skill_lends import child_target, lent_to
+    from agent_runtime.agents import child_target, lent_to
 
     return lent_to(child_target(str(child["subagent_id"])))
 
@@ -277,8 +277,8 @@ def record_lend(child: dict, skills: list[str], mode: str, *, owner_session: str
     Runs under the profile whose skills resolve; the caller announces the change.
     """
     from agent_runtime.chat_verbs import queue_skill
-    from agent_runtime import skill_lends
-    from agent_runtime.subagents.native import child_registered
+    from agent_runtime.agents import skill_lends
+    from agent_runtime.agents import child_registered
 
     rejected = queue_skill._rejected_skills(skills) if mode == "lend" else {}
     if rejected:
@@ -295,14 +295,14 @@ def record_lend(child: dict, skills: list[str], mode: str, *, owner_session: str
 
 
 def _announce(params: dict, request_id: str, mode: str, skills: list[str]) -> bool:
-    from agent_runtime.subagents import native
+    from agent_runtime.agents import native
 
     return native.steer_child(params, lend_announcement(mode, skills), f"lend:{request_id}") == "queued"
 
 
 def lend_method(rid, params):
     """``eternia.skills.lend``: lend skills to (or revoke them from) the child the address names."""
-    from agent_runtime.subagents.model import SubagentError
+    from agent_runtime.agents import SubagentError
 
     if all(params.get(key) is None for key in CHILD_PARAMS):
         return _skills_invalid(rid, f"lend names a child (owner_scope, worker_generation, child_ref); a task's is {_TASK_HALF}")

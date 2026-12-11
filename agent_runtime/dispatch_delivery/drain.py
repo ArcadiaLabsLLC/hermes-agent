@@ -230,8 +230,8 @@ def sweep_unanswered_cancels() -> int:
 def sweep_skill_lends() -> int:
     """Drop the ``skill_lends`` records of children that are gone (p10-work S2); the count. Never raises."""
 
-    from ..skill_lends import sweep
-    from ..subagents.native import child_registered
+    from agent_runtime.agents import sweep
+    from agent_runtime.agents import child_registered
 
     try:
         return sweep(child_registered)

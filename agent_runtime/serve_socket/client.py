@@ -128,11 +128,11 @@ class ServeSocketClient:
         """Answer the server's challenge and return the single reply frame.
 
         ``call_attach`` names one of your other devices' install ids: the machine owner attaches to a
-        new lane of the call to it (``agent_runtime.devices.pair_call``); the reply is then ``call_attached``
+        new lane of the call to it (``agent_runtime.peer_calls.pair_call``); the reply is then ``call_attached``
         with the lane id, and every byte after it is that lane's.
 
         ``reverse_attach`` names a paired device whose parked reverse lane the
-        machine owner attaches to (``agent_runtime.devices.reverse_lane``): the reply is then
+        machine owner attaches to (``agent_runtime.peer_calls.reverse_lane``): the reply is then
         ``reverse_attached`` with the lane id, and every byte after it is the device's.
 
         The SERVER speaks first, so this reads before it writes: one
@@ -181,10 +181,10 @@ class ServeSocketClient:
         """The GATEWAY lane's hello: same frames, a per-device credential.
 
         ``reverse_lane`` offers this connection back as a reverse lane, under the
-        lane id this device minted (``agent_runtime.devices.reverse_lane``): the reply is then
+        lane id this device minted (``agent_runtime.peer_calls.reverse_lane``): the reply is then
         ``reverse_lane_parked``, and the install holds the connection for its owner.
         ``pair_call`` (``{"call", "install"}``) offers it as the call between this device's
-        engine and the install's (``agent_runtime.devices.pair_call``): the reply is then
+        engine and the install's (``agent_runtime.peer_calls.pair_call``): the reply is then
         ``pair_call_accepted``, and every byte after it is the call's.
 
         Structurally identical to :meth:`hello` — server speaks first, one
@@ -268,7 +268,7 @@ class ServeSocketClient:
         """A granted computer's hello to a PHONE's listener: the call, under the grant the phone minted.
 
         The device hello's shape, naming the computer's id on the phone and ``pair_call``
-        (``agent_runtime.devices.pair_call.listener``), with the proof bound to the port this client dialled
+        (``agent_runtime.peer_calls.pair_call.listener``), with the proof bound to the port this client dialled
         (``serve_gateway_auth.proof.grant_dial_proof``). The reply is ``pair_call_accepted``.
         """
 

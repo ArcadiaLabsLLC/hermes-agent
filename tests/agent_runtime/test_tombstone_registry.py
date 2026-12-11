@@ -1133,7 +1133,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CODE,
         "continuity return and child-return emission no longer stamp a stage row",
         "stage_id",
-        scope=("agent_runtime.continuity", "agent_runtime.child_events"),
+        scope=("agent_runtime.continuity", "agent_runtime.agents.subagents.child_events"),
     ),
     *rows(
         "s27",

@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.devices import serve_gateway_credentials as credentials
-from agent_runtime.devices.serve_gateway_credentials import CREDENTIAL_KINDS, CredentialKind, credential_kind
+from agent_runtime.peer_calls import serve_gateway_credentials as credentials
+from agent_runtime.peer_calls.serve_gateway_credentials import CREDENTIAL_KINDS, CredentialKind, credential_kind
 from hermes_cli.harness_parts.serve import handle_message
 from hermes_cli.harness_parts.serve.constants import HELLO_OP, OPS
 from hermes_cli.harness_parts.serve.end_reason import (

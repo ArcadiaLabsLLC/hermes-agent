@@ -501,7 +501,7 @@ class ComputeHost:
         """control.ack payload for one classified route, or ``{"error": message}``."""
         if frame.get("route_name") in {"eternia.subagents.steer", "eternia.subagents.stop",
                                        "eternia.subagents.spawning.set"}:
-            from agent_runtime.subagents.compute import control_ack
+            from agent_runtime.agents import control_ack
             return control_ack(server, frame, self._transport)
         sid = str(frame.get("sid") or "")
         route_name = str(frame.get("route_name") or "")

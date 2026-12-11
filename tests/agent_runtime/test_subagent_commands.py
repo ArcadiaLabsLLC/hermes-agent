@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent.interrupt_control import InterruptControlMixin
-from agent_runtime.subagents.commands import CommandReceipts
+from agent_runtime.agents import CommandReceipts
 from tests.agent_runtime.test_subagent_worker_ownership import gateway, request
 from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent
@@ -46,7 +46,7 @@ def guard(call, key="child"):
 
 @pytest.fixture(autouse=True)
 def fresh_receipts(monkeypatch):
-    from agent_runtime.subagents import commands
+    from agent_runtime.agents import commands
     monkeypatch.setattr(commands, "commands", CommandReceipts())
 
 
@@ -109,7 +109,7 @@ def test_changed_transport_wrong_reference_and_closed_steering_refuse(gateway):
 
 
 def test_receipt_capacity_never_evicts_a_replayable_live_command(gateway, monkeypatch):
-    from agent_runtime.subagents import commands
+    from agent_runtime.agents import commands
     monkeypatch.setattr(commands, "commands", CommandReceipts(limit=1))
     _, owner, transport, call = gateway
     child = register(owner, transport)
@@ -219,7 +219,7 @@ def test_a_classified_refusal_is_logged_with_its_reason(monkeypatch, caplog):
     import logging
 
     from agent_runtime.serve_rpc import operator_subagents
-    from agent_runtime.subagents.model import Refusal, SubagentError
+    from agent_runtime.agents import Refusal, SubagentError
 
     def refusal(*_):
         raise SubagentError(Refusal.STALE)

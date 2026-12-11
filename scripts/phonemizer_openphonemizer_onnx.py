@@ -12,7 +12,7 @@ the Launcher downloads next to a Piper voice:
     openphonemizer-en_us.onnx   the transformer, logits over phoneme tokens
     openphonemizer-en_us.json   tokenizers, char_repeats, and the word dictionary
 
-``agent_runtime/speech_phonemize.py`` (``OpenPhonemizer``) runs them on
+``agent_runtime/speech/phonemize.py`` (``OpenPhonemizer``) runs them on
 onnxruntime. ``--check N`` compares the ONNX model with the torch one over N
 dictionary words (argmax tokens must agree) and prints the result.
 

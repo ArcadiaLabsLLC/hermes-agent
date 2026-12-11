@@ -598,7 +598,7 @@ Eternia's QA lane; hermes never sees an account, so it cannot be the account gat
 A phone runs no listener (D3 2026-09-30; superseded 2026-11-23, see the note below), so a computer reaches a phone's engine over a
 connection the phone opens (Eternia row `MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-SO-A-COMPUTER-CAN-REACH-ITS-ENGINE`,
 plan `EterniaLauncher/docs/embedded_hermes/planned/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-21.md`, review
-w1118a.79). `agent_runtime/devices/reverse_lane/`:
+w1118a.79). `agent_runtime/peer_calls/reverse_lane/`:
 
 **2026-11-24 note (review w1122d.28).** The owner superseded "a phone runs no listener" on 2026-11-23: "when i heard the phone never listens is that right? why? shouldn't they both try to call". A phone now listens too whenever its OS lets it. Any two of your devices keep one call between them, and that call carries both directions. The reverse lane above becomes one lane of that call. Rows `RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST` and `RT-ACCOUNT-ONLY-A-CONNECTION-FROM-ANOTHER-MACHINE-THAN-THE-ONE-YOUR-DEVICE-PAIRED-WITH-IS-DROPPED-FIRST`. The ruling is in `EterniaLauncher/docs/embedded_hermes/subsystems/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-21.md` §18. The decision recorded as D3 2026-09-30, the phone's secrets vault (`docs/downstream/phone-gate-to-zero-plan-2026-09-30.md`), is unchanged. The no-listener rule was that plan's M5 premise.
 
@@ -653,7 +653,7 @@ w1118a.79). `agent_runtime/devices/reverse_lane/`:
   accepted phones, the phone's grants and when each phone's lane was last here (`seen`); a parked
   lane whose phone hung up is evicted on that read. Every verb but `offer` and `withdraw` is local console.
 
-Acceptance: `tests/agent_runtime/devices/test_reverse_lane.py` (the real phone `serve_loop`, the
+Acceptance: `tests/agent_runtime/peer_calls/test_reverse_lane.py` (the real phone `serve_loop`, the
 computer's real listeners) and `tests/agent_runtime/test_reverse_grant.py`.
 
 ### 1.2b The call — one connection between two of your devices, both directions on it
@@ -661,7 +661,7 @@ computer's real listeners) and `tests/agent_runtime/test_reverse_grant.py`.
 Row `RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST` (owner 2026-11-23:
 "whatever can open it should open it" / "both devices should try" / "in regards to using ones connection i meant
 the call" / "they should both be able to confirm that requests are applied"; 2026-11-24: "1 yes not confirmed").
-`agent_runtime/devices/pair_call/`:
+`agent_runtime/peer_calls/pair_call/`:
 
 - **Dial.** `runtime.gateway.call.dial` (local console only) hands the engine the far device's install id,
   endpoint, pin, machine id and this device's credential on it (held in memory only). A `CallDialer` per far
@@ -687,7 +687,7 @@ the call" / "they should both be able to confirm that requests are applied"; 202
 - **Confirmations.** An answer settles only the request that went out on its lane, by id. On a drop every
   waiting request fails `{"ok": false, "reason": "link_closed", "dispatched": true, "confirmed": false}`: not
   confirmed, never reported done; nothing is re-sent here.
-- **A phone listens too** (`agent_runtime/devices/pair_call/listener.py`,
+- **A phone listens too** (`agent_runtime/peer_calls/pair_call/listener.py`,
   `RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT`): while its Eternia is in
   front and signed in it calls `runtime.gateway.call.listen` (`host`, `port`, both optional; answered `host`, `port`,
   `cert_fingerprint`), and `runtime.gateway.call.unlisten` when it leaves the front, on sign-out and on an account
@@ -703,7 +703,7 @@ the call" / "they should both be able to confirm that requests are applied"; 202
 - **Not yet:** the reverse lane's own socket, the offer and withdraw one-shots and the peer methods move onto the
   call once Eternia uses it (`RT-ACCOUNT-ONLY-YOUR-DEVICES-HOLD-ONLY-THE-CALL-ONCE-ETERNIA-USES-IT`).
 
-Acceptance: `tests/agent_runtime/devices/test_pair_call.py` (two engines' real gateway listeners, TLS, pins and proofs;
+Acceptance: `tests/agent_runtime/peer_calls/test_pair_call.py` (two engines' real gateway listeners, TLS, pins and proofs;
 and the real phone `serve_loop` dialling a computer whose Eternia drives it on a lane) and
 `tests/agent_runtime/test_phone_listener.py` (the computer dialling the real phone `serve_loop`'s listener).
 
@@ -2647,7 +2647,7 @@ request_id}` is the worker half of lending (a write verb, RULED 2026-10-18; a ta
 `runtime.work.lend_skills`, and `lend` without a child says so): every lent skill is resolved first
 (`skills_not_loadable` + `rejected_skills`, nothing written), then the record
 `<store_root>/skill_lends/child_<subagent_id>.json` `{target, owner_session, skills, lent_at, lent_by, pid}`
-(`agent_runtime/skill_lends.py`), then the child's `_chat_lane_compact_skill_categories` = the parent's
+(`agent_runtime/agents/subagents/skill_lends.py`), then the child's `_chat_lane_compact_skill_categories` = the parent's
 compact set ∩ compact(lent) (an unscoped parent stays unscoped; nothing lent restores the unscoped child),
 then a steer (`Skills lent: …` / `Skills no longer lent: …`). Reply `{target, skills_lent, effective:
 "next_turn", steered}` — a body already loaded is not unloaded mid-turn. The `eternia.subagents.list` roster

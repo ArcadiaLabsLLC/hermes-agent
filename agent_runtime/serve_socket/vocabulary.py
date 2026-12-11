@@ -185,7 +185,7 @@ class RejectReason(StrEnum):
     EXTERNAL_ACCESS_OFF = "external_access_off"
 
     #: A hello that asked for a reverse lane (``reverse_lane`` / ``reverse_attach``,
-    #: ``agent_runtime.devices.reverse_lane``) from a caller or door that may not have one: a
+    #: ``agent_runtime.peer_calls.reverse_lane``) from a caller or door that may not have one: a
     #: park asked off the gateway or by anything but a paired device, an attach asked
     #: by anything but this machine's owner on the loopback lane, or both at once.
     #: Said only after the credential verified, and NOT an auth failure.
