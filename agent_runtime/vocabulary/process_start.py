@@ -31,7 +31,7 @@ import time
 
 __layer__ = "models"
 
-__all__ = ["ProcessGone", "process_started"]
+__all__ = ["ProcessGone", "process_start_ticks", "process_started"]
 
 #: The attribute :mod:`agent_runtime.psutil_stand_in` sets on its module (``STAND_IN_MARKER``,
 #: read by value here because that module sits in a higher layer).
@@ -40,6 +40,21 @@ _PSUTIL_STAND_IN_MARKER = "__hermes_psutil_stand_in__"
 _OWN_LOCK = threading.Lock()
 #: pid -> the start this process answered for itself (keyed by pid so a fork re-reads).
 _own: dict[int, float] = {}
+
+
+def process_start_ticks(pid: int) -> int | None:
+    """``pid``'s start in the serve register's unit (upstream's ``gateway.status.get_process_start_time``:
+    centiseconds since the epoch on Windows/macOS, ``/proc`` clock ticks on Linux), or None. Never raises.
+
+    The one owner of the register's identity unit: the serve register's probe and the Launcher's process
+    index both stamp a process with it, and the Launcher compares the two."""
+    try:
+        from gateway.status import get_process_start_time
+
+        value = get_process_start_time(int(pid))
+    except Exception:
+        return None
+    return None if value is None else int(value)
 
 
 class ProcessGone(Exception):

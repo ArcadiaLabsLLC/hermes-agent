@@ -209,6 +209,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "process_notifications": "agent_runtime.vocabulary.process_notifications",
     "process_start": "agent_runtime.vocabulary.process_start",
+    "process_start_ticks": "agent_runtime.vocabulary.process_start",
     "process_started": "agent_runtime.vocabulary.process_start",
     "process_state": "agent_runtime.vocabulary.process_state",
     "ProcessGone": "agent_runtime.vocabulary.process_start",

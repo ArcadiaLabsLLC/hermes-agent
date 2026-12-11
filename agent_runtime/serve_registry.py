@@ -180,7 +180,7 @@ from typing import Any, Callable
 
 from agent_runtime.install_roots import store_identity
 from agent_runtime.install_roots import SERVE_INSTANCES_DIRNAME
-from agent_runtime.vocabulary import write_json_atomic
+from agent_runtime.vocabulary import process_start_ticks, write_json_atomic
 
 __layer__ = "models"
 
@@ -1010,7 +1010,7 @@ def _header_field(header: str, key: str) -> str | None:
 
 def default_process_probe() -> ProcessProbe:
     return ProcessProbe(
-        alive=pid_alive, start_time=_process_start_time, cmdline=_process_cmdline
+        alive=pid_alive, start_time=process_start_ticks, cmdline=_process_cmdline
     )
 
 
@@ -1038,16 +1038,6 @@ def pid_alive(pid: int) -> bool | None:
         return bool(pid_exists(int(pid)))
     except Exception:
         return None
-
-
-def _process_start_time(pid: int) -> int | None:
-    try:
-        from gateway.status import get_process_start_time
-
-        value = get_process_start_time(int(pid))
-    except Exception:
-        return None
-    return None if value is None else int(value)
 
 
 def _process_cmdline(pid: int) -> str | None:

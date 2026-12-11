@@ -13,8 +13,8 @@ Launcher's ``test/fixtures/process_index/``).
 hermes children that can outlive the serve were invisible to it. This module is
 the ONE writer of hermes' entries: a spawn site calls :func:`record_child`
 after the child exists and :func:`forget_child` when it has ended. Identity is
-pid + start, ``started_at_ticks`` in the serve register's unit (upstream's
-``gateway.status.get_process_start_time``, which the register reads too: centiseconds
+pid + start, ``started_at_ticks`` in the serve register's unit
+(``agent_runtime.vocabulary.process_start_ticks``, which the register reads too: centiseconds
 since the epoch on Windows/macOS, ``/proc`` clock ticks on Linux -- the Launcher's
 ``missionServeObservedStart``). A forget removes only an entry THIS process
 recorded for that identity, never another writer's. Nothing here raises: a
@@ -30,6 +30,8 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
+
+from agent_runtime.vocabulary import process_start_ticks
 
 __layer__ = "stores"
 
@@ -74,17 +76,6 @@ def resolve_index_directory(environment: Mapping[str, str]) -> Path | None:
 def index_directory() -> Path | None:
     """This account's index directory, or None when neither variable resolves."""
     return resolve_index_directory(os.environ)
-
-
-def process_start_ticks(pid: int) -> int | None:
-    """``started_at_ticks`` for ``pid`` in the serve register's unit, or None."""
-    try:
-        from gateway.status import get_process_start_time
-
-        value = get_process_start_time(int(pid))
-    except Exception:
-        return None
-    return None if value is None else int(value)
 
 
 def _store_root_text() -> str:
