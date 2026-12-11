@@ -107,7 +107,7 @@ class _SkillObservabilityResolver:
         also re-ran once per projected persona; memoize it for the build."""
         if self._realm_rows is None:
             try:
-                from agent_runtime.skills import build_realm_publish_states
+                from agent_runtime.realm_sync import build_realm_publish_states
 
                 self._realm_rows = build_realm_publish_states()
             except Exception:

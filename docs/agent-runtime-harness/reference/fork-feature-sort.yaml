@@ -288,7 +288,7 @@ sorts:
       - agent_runtime/runtime_hud/ambient.py
       - agent_runtime/runtime_hud/capability.py
       - agent_runtime/runtime_hud/capability_account.py
-      - agent_runtime/runtime_hud/envelopes.py
+      - agent_runtime/vocabulary/row_envelopes.py
       - agent_runtime/runtime_hud/fields.py
       - agent_runtime/runtime_hud/hud.py
       - agent_runtime/suggestions/__init__.py
@@ -343,6 +343,7 @@ sorts:
       - agent_runtime/discussions/native_context.py
       - agent_runtime/discussions/room_commands.py
       - agent_runtime/discussions/room_definition.py
+      - agent_runtime/discussions/room_display.py
       - agent_runtime/discussions/room_owner.py
       - agent_runtime/discussions/room_state.py
       - agent_runtime/discussions/rpc.py
@@ -2110,6 +2111,7 @@ sorts:
       - agent_runtime/serve_socket/target.py
       - agent_runtime/serve_socket/vocabulary.py
       - agent_runtime/serve_socket/wire.py
+      - agent_runtime/serve_peer_directory_subscriptions.py
       - agent_runtime/serve_starter.py
       - agent_runtime/serve_workspace_subscriptions.py
     kind: good

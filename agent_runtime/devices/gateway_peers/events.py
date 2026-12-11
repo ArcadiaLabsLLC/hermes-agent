@@ -8,7 +8,7 @@ S2c). It is a stat taken on reads that were happening anyway, never a timer.
 Both pieces of process state live on one object, :data:`PEER_EVENTS`, declared through ``process_state``:
 
 * the listeners: who hears a peer event besides the EventLog, called at the SAME site the event is appended.
-  The serve's push lane registers ``serve_gateway_peers_rpc.publish_peer_event`` when it loads; a CLI process
+  The serve's push lane registers ``serve_peer_directory_subscriptions.publish_peer_event`` when it loads; a CLI process
   registers nothing and notifies no one. A list rather than an import, because a credential store must not
   depend on the serve's RPC surface.
 * the revision this process last saw per store root. Not a cache of CONTENT (the files are re-read every

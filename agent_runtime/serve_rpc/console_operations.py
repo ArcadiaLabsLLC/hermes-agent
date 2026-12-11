@@ -298,15 +298,11 @@ def persona_set_skills(rid, params, context=None):
 def _skills_sync(params):
     from dataclasses import asdict
 
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
-    from agent_runtime.skills import install_harness_skills, install_harness_skills_for_personas
+    from agent_runtime.skills import sync_harness_skills
 
     _exact(params, frozenset({"active_profile_only"}))
     _flags(params, "active_profile_only")
-    if params.get("active_profile_only"):
-        results = install_harness_skills()
-    else:
-        results = install_harness_skills_for_personas(ensure_persisted_personas(load_agent_runtime_config()))
+    results = sync_harness_skills(active_profile_only=bool(params.get("active_profile_only")))
     # ``ok`` is a RESULT here, never the refusal flag: a skill that failed to install is reported per row.
     return {"installed": [asdict(result) for result in results], "all_ok": all(result.ok for result in results)}
 

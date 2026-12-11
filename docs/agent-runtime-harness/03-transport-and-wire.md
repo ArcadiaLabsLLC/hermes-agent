@@ -97,6 +97,41 @@ sent. A newline-terminated line that will not decode is passed, not stalled on: 
 names it in `skipped: [{reason: journal_line_unreadable, from_cursor, to_cursor, bytes}]`; only a torn
 tail (no newline yet) ends a page for the next read to take whole. Plan: [launcher-event-cursor](planned/launcher-event-cursor-2026-10-28.md).
 
+## Discussion presentation and change notifications
+
+`runtime.discussion.run.get` returns a run, its members, tasks, progress and one
+transcript page. Member `display` has a stable `code` and canonical `label`.
+Codes are `ready`, `finished`, `queued`, `working`, `listening`,
+`waiting_input`, `uncertain`, `stopping`, `joining`, `removing`, `removed`,
+`failed` and `unknown`. Task `display` uses the same vocabulary and includes
+`pending`. The `progress` projection has `code`, `label`, `detail`,
+`phase_label`, the working, active, waiting and failed member IDs, `round`
+(one-based or null), and `round_limit`. Its current-topic evidence comes from
+the durable log at its watermark, independent of the requested transcript page
+and retained tasks. See `agent_runtime/discussions/room_display.py::room_display`
+and `gateway/hosted_room_history_pins.py::discussion_display_evidence`.
+
+Each detail task's `recovery_actions` contains only the offered operations.
+An offer carries `operation` (`retry` or `abandon`), `label`, `task_id`,
+`generation`, and `confirm: true`. Abandon also carries `native_id`. Commands
+revalidate the exact attempt and require positive evidence the execution is
+absent. A journal-confirmed terminal result is never offered for replay or
+abandon. `runtime.discussion.run.active` returns a scoped summary with the same
+member and progress facts, live task rows and no transcript or recovery
+descriptors. Both reads fold evidence without persisting it.
+See `agent_runtime/discussions/room_state.py::RoomState.presentation` and
+`agent_runtime/discussions/executions.py::SessionExecution.recovery_actions`.
+
+`runtime.discussion.subscribe` registers the connection for a workspace and
+returns the current scoped run marks. It then emits `runtime.discussion.changed`
+when the marks or attempt evidence change. The notification can repeat the same
+`revision`, `phase` and `latest_seq` when only an attempt, a request or a
+recovery offer changed. The existing hosted-room reconciliation loop observes
+vanished workers even when their process cannot send a callback.
+See `agent_runtime/discussions/service.py::DiscussionService.announce` and
+`agent_runtime/discussions/service.py::DiscussionService._observe_attempt_changes`.
+
+
 ## Operator text admission
 
 The method-lane manifest (`ready` / `hello_ok` / `version`, `rpc.limits`) carries

@@ -28,7 +28,7 @@ from agent_runtime.persona_chat_continuity import (
     safe_native_history,
     safe_native_message,
 )
-from agent_runtime.runtime_hud import (
+from agent_runtime.vocabulary import (
     RUNTIME_CONTEXT_CODEC,
     SKILL_PRELOAD_CODEC,
     SKILL_PRELOAD_DELIVERY_SNAPSHOT,

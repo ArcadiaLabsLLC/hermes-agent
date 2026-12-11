@@ -5,8 +5,9 @@ Entry points (what calls in):
 * ``status.realm_sync_status``, ``publish.publish_realm_sync``,
   ``pull.pull_realm_sync`` — the three verbs ``harness_parts/realm_commands``
   wires; ``realm_revert`` reads the drift rows and the repo helpers.
-* ``sidecar.read_realm_sync_sidecar`` — the only surface ``build_snapshot`` and
-  ``skills_inventory`` may read (zero git, zero artifact resolution).
+* ``sidecar.read_realm_sync_sidecar`` and ``sidecar.build_realm_publish_states`` (every realm's
+  publish/drift row) — the only surfaces ``build_snapshot``, prompt observability and the skills
+  inventory's caller may read (zero git, zero artifact resolution).
 * ``models`` / ``families`` — what ``realm_membership``, ``sync_admission`` and
   ``profile_artifact_sync`` import back; neither imports an applier, so the
   lazy cycles with the per-family appliers stay lazy.
@@ -151,6 +152,7 @@ from agent_runtime.realm_sync.drift import (
 )
 from agent_runtime.realm_sync.sidecar import (
     _append_realm_sync_event,
+    build_realm_publish_states,
     read_realm_sync_sidecar,
     realm_sync_sidecar_path,
 )
@@ -244,6 +246,7 @@ __all__ = [
     "_sync_repo_path",
     "_workspaces_for_realm",
     "apply_skill_inbox_pull",
+    "build_realm_publish_states",
     "is_secretish_path",
     "merge_deleted_workspace_ledgers",
     "merge_skill_tombstone_ledgers",

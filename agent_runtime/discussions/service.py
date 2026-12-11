@@ -25,6 +25,7 @@ from .definition_store import DefinitionStore
 from .native_context import NativeContext
 from .session_rpc import NativeSessionRPC
 from .run_store import DiscussionError, RunStore
+from .run_values import digest
 from .room_definition import RoomSpec
 from .executions import Executions
 from .room_state import PLACEMENT, RoomState
@@ -69,12 +70,13 @@ class DiscussionService:
             self.attempts, self.executions, self.checkpoints)
         self._lock = threading.RLock()
         self._started, self._closed, self._draining = False, False, False
-        #: run id -> the (revision, phase, latest_seq) last announced to watching clients
+        #: Run id -> last announced durable counters and attempt projection.
         self._announced: dict[str, tuple] = {}
         self.runtime = HostedRoomRuntime(
             store=self.store, placement=PLACEMENT, rooms=self.bindings, turn_lock=self._turn_lock,
             transport_resolver=self.transport, prepare_room=self.prepare,
-            publish_terminal=self.published, active_poll_interval_seconds=active_poll_interval,
+            publish_terminal=self.published, maintain=self._observe_attempt_changes,
+            active_poll_interval_seconds=active_poll_interval,
             poll_interval_seconds=2.0, turn_timeout_seconds=1830.0, lease_ttl_seconds=lease_ttl)
         self.commands = RoomCommands(self.state, self.runtime, context)
 
@@ -208,7 +210,7 @@ class DiscussionService:
                     reason = getattr(exc, "reason", "initialization_failed")
                     self.runs.report_error(run["run_id"], reason)
                     logger.warning("Discussion initialization held: %s (%s)", run["run_id"], reason)
-            self.announce(run["run_id"] for run in owned)
+            self.announce(run["run_id"] for run in owned if run["phase"] in {"initializing", "ending"})
             return result
 
     def _bring_to_hosted(self, run) -> bool:
@@ -300,30 +302,31 @@ class DiscussionService:
             self.commands.process(run)
             self.runtime.wakeup()
             self.announce((run_id,))
-            return self.state.view(workspace_id, run_id)
+            return self.view(workspace_id, run_id)
 
     def announce(self, run_ids: Iterable[str]) -> None:
-        """Tell the clients watching each run's workspace that it moved, once per change.
-
-        ``runtime.discussion.changed {workspace_id, run_id, revision, phase, latest_seq}``: a run's
-        revision and phase move on its own writes, ``latest_seq`` on each room event (a message,
-        an activity, a command's outcome). Called at the end of every service step that can write
-        a run or its room, so a burst of writes inside one step is one notification, and a step
-        that wrote nothing sends none. No text rides it; a client reads ``run.get`` for that."""
+        """Invalidate a watched read when its durable counters or attempt facts change."""
         from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS as feed
 
-        if not feed.has_subscribers():
+        if self._closed or not feed.has_subscribers():
             return
         for run_id in run_ids:
-            try:
-                run = self.runs.get(run_id)
-            except DiscussionError:
-                continue
-            if not feed.watching(run["workspace_id"]):
-                continue
-            change = self._change(run)
-            mark = (change["revision"], change["phase"], change["latest_seq"])
             with self._lock:
+                try:
+                    run = self.runs.get(run_id)
+                except DiscussionError:
+                    continue
+                if not feed.watching(run["workspace_id"]):
+                    continue
+                change = self._change(run)
+                try:
+                    attempts = (self.state.task_rows(run, accepting=self.accepting, live_only=True)
+                                if run["phase"] not in {"initializing", "ended", "failed"} else [])
+                except Exception:  # A projection failure cannot undo the committed mutation.
+                    logger.warning("Discussion change could not be observed: %s", run_id, exc_info=True)
+                    continue
+                mark = (change["revision"], change["phase"], change["latest_seq"],
+                        digest({"attempts": attempts}))
                 if self._announced.get(run_id) == mark:
                     continue
                 if run["phase"] in {"ended", "failed"}:
@@ -332,18 +335,19 @@ class DiscussionService:
                     self._announced[run_id] = mark
             feed.publish(run["workspace_id"], change, {"client_scope": room_client_scope(run)})
 
-    def _announce_activity(self, run_id: str) -> None:
-        """A pending request changes activity without a room event or revision."""
+    def _observe_attempt_changes(self) -> None:
+        """HostedRoomRuntime's existing reconciliation tick also observes vanished workers."""
         from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS as feed
 
-        if not feed.has_subscribers():
-            return
+        if feed.has_subscribers():
+            self.announce(run["run_id"] for run in self.runs.owned())
+
+    def _announce_activity(self, run_id: str) -> None:
+        """Promptly publish native activity; the reconciler retries a failed observation."""
         try:
-            run = self.runs.get(run_id)
-        except DiscussionError:
-            return
-        if feed.watching(run["workspace_id"]):
-            feed.publish(run["workspace_id"], self._change(run), {"client_scope": room_client_scope(run)})
+            self.announce((run_id,))
+        except Exception:  # Notification failure cannot change a turn's outcome.
+            logger.warning("Discussion change could not be observed: %s", run_id, exc_info=True)
 
     def _change(self, run: Mapping[str, Any]) -> dict[str, Any]:
         """One run as ``runtime.discussion.changed`` names it: ids, counters and phase, no text."""
@@ -358,8 +362,7 @@ class DiscussionService:
     def changes(self, workspace_id: str, *, client_scope: str | None = None,
                 include_owned: bool = True) -> list[dict[str, Any]]:
         """Every live run a subscriber of ``workspace_id`` would hear about, as the notification names it."""
-        return [self._change(room["run"]) for room in
-                self.active(workspace_id, client_scope=client_scope, include_owned=include_owned)]
+        return [self._change(run) for run in self._active_runs(workspace_id, client_scope, include_owned)]
 
     def _refuse_work_on_a_retired_group(self, workspace_id: str, run_id: str, operation: str) -> None:
         """A legacy profile group runs nothing any more: it can be stopped or ended, never sent to."""
@@ -367,7 +370,7 @@ class DiscussionService:
             raise DiscussionError(RETIRED_GROUP)
 
     def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100) -> dict[str, Any]:
-        return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit)
+        return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit, accepting=self.accepting)
 
     def respond(self, body: Mapping[str, Any]) -> dict[str, Any]:
         """Resolve the owning live attempt's approval using Hermes' queue."""
@@ -384,15 +387,17 @@ class DiscussionService:
             if row is None or row["native_id"] != body["native_id"] or row["stage"] != "running":
                 raise DiscussionError("stale_attempt")
             self.turns.respond_approval(row, body["request_id"], result["choice"])
-            return self.state.view(workspace_id, run_id)
+            return self.view(workspace_id, run_id)
 
     def active(self, workspace_id: str, *, client_scope: str | None = None,
                include_owned: bool = True) -> list[dict[str, Any]]:
         """Bounded scene/status projection; no transcript duplication per polling client."""
+        return [self.state.presentation(run, self._change(run)["latest_seq"], accepting=self.accepting, summary=True)
+                for run in self._active_runs(workspace_id, client_scope, include_owned)]
+
+    def _active_runs(self, workspace_id, client_scope, include_owned):
         self.validate_scope(workspace_id)
-        return [{"run": run, "members": self.runs.members(run["run_id"]),
-                 "tasks": self.state.task_rows(run["run_id"])}
-                for run in self.runs.owned() if run["workspace_id"] == workspace_id
+        return [run for run in self.runs.owned() if run["workspace_id"] == workspace_id
                 and (include_owned or room_client_scope(run) is None)
                 and (client_scope is None or room_client_scope(run) == client_scope)]
 

@@ -10,6 +10,7 @@ from gateway import hosted_rooms as rooms
 from gateway import hosted_room_history_pins as pins
 from .definitions import identifier, revision
 from .room_definition import execution_spec
+from .room_display import room_display, task_display
 from .run_values import DiscussionError, digest
 
 __layer__ = "lanes"
@@ -178,7 +179,8 @@ class RoomState:
             raise DiscussionError("stale_attempt")
         return task
 
-    def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100) -> dict[str, Any]:
+    def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100,
+             accepting: bool) -> dict[str, Any]:
         identifier(workspace_id, "workspace_id")
         revision(since_seq, "since_seq")
         if type(limit) is not int or not 1 <= limit <= 200:
@@ -190,28 +192,54 @@ class RoomState:
         except rooms.RoomNotFoundError:
             page = {"events": [], "cursor": 0, "latest_seq": 0, "has_more": False}
             room_error = None if run["phase"] == "initializing" else "room_history_unavailable"
-        tasks = self.task_rows(run_id)
-        return {"run": run, "members": self.runs.members(run_id), "tasks": tasks,
+        return {**self.presentation(run, page["latest_seq"], accepting=accepting),
                 "log": page, "commands": self.runs.commands(run_id), "history_error": room_error}
 
-    def task_rows(self, run_id: str) -> list[dict[str, Any]]:
+    def presentation(self, run, through_seq, *, accepting, summary=False):
+        run_id = run["run_id"]
+        tasks = self.task_rows(run, accepting=accepting, actions=not summary, live_only=summary)
+        evidence = pins.discussion_display_evidence(
+            self.store, placement=self.placement, room_id=run_id, through_seq=through_seq) if through_seq else {}
+        members, progress = room_display(run, self.runs.members(run_id), tasks, evidence,
+                                         round_limit=execution_spec(run).settings["rounds"])
+        if summary:
+            tasks = [task for task in tasks if task["display"]["pending"]]
+        return {"run": run, "members": members, "tasks": tasks, "progress": progress}
+
+    def task_rows(self, run, *, accepting, actions=True, live_only=False) -> list[dict[str, Any]]:
         tasks = []
-        run = self.runs.get(run_id)
+        run_id = run["run_id"]
+        if live_only:
+            _, driver_tasks = driver.room_task_summary(
+                self.store, placement=self.placement, room_id=run_id, statuses=(*_LIVE_TASKS, "deferred"))
+        else:
+            driver_tasks = driver.list_tasks(self.store, placement=self.placement, room_id=run_id)
+        if not driver_tasks:
+            return tasks
         limits = self.limits(run)
         execution = self.executions.for_run(run)
         attempts = execution.attempt_rows(run_id)
-        for task in driver.list_tasks(self.store, placement=self.placement, room_id=run_id):
+        for task in driver_tasks:
             row = execution.row(run_id, task, attempts, record=False)  # a view folds, never writes
             question = row["question"] if row else None
             if row is not None and row["stage"] == "running":
                 question = execution.approval_question(row)
-            tasks.append({"task_id": task["identity"].task_id, "member_id": task["payload"]["target_member_id"],
+            shown = {"task_id": task["identity"].task_id, "member_id": task["payload"]["target_member_id"],
                 "round_index": policy.task_round_index(task["identity"], limits=limits),
                 "source_event_seq": task["payload"]["source_event_seq"],
                 "generation": task["execution_generation"], "status": task["status"],
                 "attempt_stage": row["stage"] if row else None, "native_id": row["native_id"] if row else None,
                 "question": question,
-                "error": (row["receipt"] or {}).get("error") if row else None})
+                "error": (row["receipt"] or {}).get("error") if row else None}
+            shown["display"] = task_display(shown, run["phase"])
+            if actions:
+                offered = execution.recovery_actions(run, task, row, accepting=accepting)
+                shown["recovery_actions"] = [
+                    {"operation": operation, "label": "Retry task" if operation == "retry" else "Leave unresolved",
+                     "task_id": shown["task_id"], "generation": shown["generation"], "confirm": True,
+                     **({"native_id": shown["native_id"]} if operation == "abandon" else {})}
+                    for operation in offered]
+            tasks.append(shown)
         return tasks
 
     def task_plan(self, run, room, task):

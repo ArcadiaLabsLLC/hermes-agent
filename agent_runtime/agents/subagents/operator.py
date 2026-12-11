@@ -156,7 +156,7 @@ def inspect_operator_child_skills(operation: str, params: dict) -> dict:
     child's own working directory, tools and session; ``lend`` (``skills``, ``mode: lend | revoke``,
     ``request_id``) writes the child's lend and steers it, the worker lane's ``eternia.skills.lend`` in-serve.
     """
-    from agent_runtime.skills import activity as skill_activity
+    from agent_runtime.skills import skill_load_history
     from agent_runtime.skills import SkillInspectionError
     from agent_runtime.conversations.worker_skills import (
         child_reader_scope, lend_announcement, lend_request, read_skills, record_lend,
@@ -184,7 +184,7 @@ def inspect_operator_child_skills(operation: str, params: dict) -> dict:
                 def history() -> dict:
                     # A live child is running: its history is never complete.
                     messages = session.db.get_messages_as_conversation(key, include_ancestors=True) if key else []
-                    return {"loaded": skill_activity.skill_load_history(messages), "historyComplete": False}
+                    return {"loaded": skill_load_history(messages), "historyComplete": False}
 
                 try:
                     data = read_skills(operation, cwd=cwd, can_load=can_load, skill_id=params.get("skill_id"),

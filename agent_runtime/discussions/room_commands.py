@@ -128,12 +128,12 @@ class RoomCommands:
 
     def _retry(self, run, key, body, _op):
         task, row, execution = self._attempt(run, body)
-        execution.retry(row)
-        self.runtime.retry_indeterminate(task["identity"])
+        execution.retry(run, task, row)
+        self.runtime.retry_indeterminate(task["identity"], execution_generation=body["generation"])
         self.runs.finish_command(run["run_id"], key)
 
     def _abandon(self, run, key, body, _op):
         task, row, execution = self._attempt(run, body)
-        execution.abandon(row, body)
+        execution.abandon(run, task, row, body)
         self.runtime.request_reconciliation(task["identity"])
         self.runs.finish_command(run["run_id"], key)

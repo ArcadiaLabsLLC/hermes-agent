@@ -92,6 +92,9 @@ features:
           # upward edges into it turn around by moving the code down. The root config's redaction
           # mode reader went to the store's config knobs (lane w1127m-hmdoors-observability).
           - agent_runtime/vocabulary/redaction.py
+          # row_envelopes.py moved down from console's runtime_hud/envelopes.py (skills slice 4d): the
+          # grammar of a composed operator row is read by chat history, continuity, skills and the HUD.
+          - agent_runtime/vocabulary/row_envelopes.py
       - id: vocabulary.events
         name: The event log's words
         does: >-
@@ -896,7 +899,7 @@ features:
 
   - id: discussions
     name: Discussions
-    does: Several agents talking at one table about one topic.
+    does: Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions.
     layer: L2
     home: agent_runtime/discussions/
     door: agent_runtime/discussions/__init__.py
@@ -904,7 +907,7 @@ features:
     paths:
       - agent_runtime/discussions/
       - gateway/hosted_room_*.py
-    rows: [RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS]
+    rows: [RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS, RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS]
 
   - id: messaging
     name: Messaging platforms
@@ -1147,6 +1150,7 @@ features:
           - agent_runtime/serve_socket/
           - agent_runtime/serve_stream_hub.py
           - agent_runtime/serve_office_subscriptions.py
+          - agent_runtime/serve_peer_directory_subscriptions.py
           - agent_runtime/serve_workspace_subscriptions.py
           - agent_runtime/stream/
           - agent_runtime/stream_resume.py
