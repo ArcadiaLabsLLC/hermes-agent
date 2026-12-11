@@ -282,7 +282,7 @@ def test_a_retired_holder_whose_archive_cannot_be_read_is_still_dropped_by_desig
 ):
     """HC-H2's split survives for the one case the history cannot list: the holder is retired but its
     archive row will not read. Still ``instance_retired``, by design, never ``no_instance_match``."""
-    from agent_runtime.agents import retire as retire_module
+    from agent_runtime.agents.identity.persona_assignments import retire as retire_module
     from agent_runtime.projection_accountant import ProjectionAccountant
 
     store = PersonaInstanceStore()

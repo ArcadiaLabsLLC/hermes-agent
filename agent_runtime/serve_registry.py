@@ -181,6 +181,8 @@ from typing import Any, Callable
 from agent_runtime.install_roots import store_identity
 from agent_runtime.install_roots import SERVE_INSTANCES_DIRNAME
 from agent_runtime.vocabulary import process_start_ticks, write_json_atomic
+from agent_runtime.vocabulary.file_locks import HarnessLockUnavailable
+from agent_runtime.serve_lifecycle import registration_lock, remove_observed_registration
 
 __layer__ = "models"
 
@@ -410,7 +412,8 @@ def register_serve_instance(
         "build": dict(build) if isinstance(build, dict) else None,
     }
     try:
-        write_json_atomic(path, record)
+        with registration_lock(path.parent):
+            write_json_atomic(path, record)
     except Exception as exc:
         return ServeInstanceRegistration(
             outcome=f"error:{type(exc).__name__}",
@@ -603,13 +606,8 @@ def prune_stale_serve_instances(
     deleted: list[dict[str, Any]] = []
     kept: list[dict[str, Any]] = []
     for row in list_serve_instances(store_root, probe=probe):
-        summary = {
-            "pid": row.get("pid"),
-            "boot_id": row.get("boot_id"),
-            "path": row.get("path"),
-            "classification": row.get("classification"),
-            "classification_reason": row.get("classification_reason"),
-        }
+        summary_keys = ("pid", "boot_id", "path", "classification", "classification_reason")
+        summary = {key: row.get(key) for key in summary_keys}
         # The caller's OWN row is live by construction — this process is the
         # one pruning. Its command line is only a hint (a pytest process, or a
         # checkout whose path lacks ``hermes``, reads ``cmdline_not_serve_like``),
@@ -621,8 +619,14 @@ def prune_stale_serve_instances(
                 _emit_pruned_event(emit, summary, action="refused", boot_id=boot_id)
             continue
         try:
-            Path(str(row.get("path"))).unlink()
-        except OSError as exc:
+            if not remove_observed_registration(
+                Path(str(row.get("path"))), row, read_row=_read_json,
+                is_dead=lambda current: classify_serve_instance(current, probe=probe)[0] == CLASSIFICATION_STALE_DEAD_PID,
+            ):
+                kept.append(summary)
+                _emit_pruned_event(emit, summary, action="refused", boot_id=boot_id)
+                continue
+        except (OSError, HarnessLockUnavailable) as exc:
             summary["error"] = type(exc).__name__
             kept.append(summary)
             _emit_pruned_event(emit, summary, action="remove_failed", boot_id=boot_id)
