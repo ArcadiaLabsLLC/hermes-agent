@@ -7,7 +7,7 @@ from hermes_time import now
 
 from agent_runtime.observability.incidents import CRITICAL_INCIDENT_KINDS, MODEL_INVALID_OUTPUT
 from agent_runtime.vocabulary import Event, Incident
-from agent_runtime.vocabulary import safe_file_labels, scrub_display_text
+from agent_runtime.vocabulary import clip_display_text, safe_file_labels, scrub_display_text
 from agent_runtime.vocabulary import RunState
 from agent_runtime.store import ACTIVE_RUN_STATES
 
@@ -311,7 +311,7 @@ def _event_display_projection(event: Event) -> dict[str, Any]:
     payload = event.payload if isinstance(event.payload, dict) else {}
     kind = _event_display_kind(event.type, payload)
     title = _event_display_title(event.type, payload, kind)
-    summary = _safe_display_text(payload.get("summary") or payload.get("status") or payload.get("reason") or "")
+    summary = clip_display_text(payload.get("summary") or payload.get("status") or payload.get("reason") or "")
     refs: list[dict[str, str]] = []
     for key in ("proof_id", "evidence_id", "packet_id"):
         value = payload.get(key)
@@ -380,13 +380,6 @@ def _event_display_title(event_type: str, payload: dict[str, Any], kind: str) ->
     return title(payload, event_type) if title is not None else event_type
 
 
-def _safe_display_text(value: Any) -> str:
-    text = scrub_display_text(" ".join(str(value or "").strip().split()))
-    if not text:
-        return ""
-    return f"{text[:497]}..." if len(text) > 500 else text
-
-
 def _safe_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
     allowed = {
         "summary", "status", "tool", "tool_name", "state", "elapsed_seconds", "api_calls",
@@ -425,9 +418,9 @@ def _safe_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
                 safe[key] = labels
             continue
         if key == "reasoning_summary" and isinstance(value, str):
-            text = scrub_display_text(" ".join(value.strip().split()))
+            text = clip_display_text(value, ellipsis="…")
             if text:
-                safe[key] = f"{text[:497]}…" if len(text) > 500 else text
+                safe[key] = text
             continue
         if not isinstance(value, (str, int, float, bool)):
             continue
