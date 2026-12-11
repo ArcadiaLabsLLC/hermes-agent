@@ -9,6 +9,9 @@ loses nothing. A record carries the contract's ``Armed`` fields plus the tick's 
 A record also carries how it ends (``ends_after_fires`` / ``ends_until``, the wire's ``ends``), how many
 fires started a run (``fires``) and ``skip_while_running`` (``RT-SCHEDULE-PAUSE-END-AND-LAST-RESULT``).
 
+A record carries ``missed`` too: the slots its last fire stood in for (a catch-up after no serve ran),
+which :func:`record_wire` puts in that fire's ``last_result``.
+
 ``last_result`` — how the schedule's last fire ended — is its OWN file, ``store/schedules/results/<key>.json``,
 because two writers own it: the scheduler (a ``skipped`` or ``refused`` fire) and the Work engine (the fire's
 run settling, minutes later, on another thread). Each write replaces the whole value, so neither can lose
@@ -193,6 +196,8 @@ class ScheduleRecord:
     fires: int = 0
     #: A ``RunTask`` fire that finds the task's last run still live advances and records ``skipped``.
     skip_while_running: bool = False
+    #: The slots the last fire stood in for beyond its own (missed while no serve ran): it fired once for all.
+    missed: int = 0
 
     def armed(self) -> Armed:
         return Armed(self.key, self.trigger, self.action, self.next_fire, self.last_fire, self.enabled,
@@ -208,7 +213,7 @@ class ScheduleRecord:
                 "armed_at": _stamp(self.armed_at), "armed_by": self.armed_by, "idle_ticks": self.idle_ticks,
                 "held_since": _stamp(self.held_since),
                 "ends": {"after_fires": self.ends_after_fires, "until": _stamp(self.ends_until)},
-                "fires": self.fires, "skip_while_running": self.skip_while_running}
+                "fires": self.fires, "skip_while_running": self.skip_while_running, "missed": self.missed}
 
     @classmethod
     def from_wire(cls, raw: Mapping[str, Any]) -> ScheduleRecord:
@@ -219,7 +224,8 @@ class ScheduleRecord:
                    armed_by=str(raw.get("armed_by") or ""), idle_ticks=int(raw.get("idle_ticks") or 0),
                    held_since=_when(raw.get("held_since")),
                    **dict(zip(("ends_after_fires", "ends_until"), ends_from_wire(raw.get("ends")), strict=True)),
-                   fires=int(raw.get("fires") or 0), skip_while_running=bool(raw.get("skip_while_running", False)))
+                   fires=int(raw.get("fires") or 0), skip_while_running=bool(raw.get("skip_while_running", False)),
+                   missed=int(raw.get("missed") or 0))
 
 
 def _path(key: str) -> Path:
@@ -317,6 +323,17 @@ def last_result(key: str) -> dict[str, Any] | None:
 
 
 def record_wire(record: ScheduleRecord) -> dict[str, Any]:
-    """The record as the verbs answer it: its stored wire plus ``last_result``."""
+    """The record as the verbs answer it: its stored wire plus ``last_result``.
 
-    return {**record.wire(), "last_result": last_result(record.key)}
+    ``last_result.missed`` is the slots its fire stood in for: the record's ``missed`` when the result is
+    the latest fire's (written at or after ``last_fire``), else 0 — an older result is not that fire's.
+    """
+
+    result = last_result(record.key)
+    if result is not None:
+        at = _when(result["at"])
+        latest = record.last_fire is not None and at is not None and at >= record.last_fire.replace(microsecond=0)
+        # MUTATION: answer ``record.missed`` whatever the result's age and test_serve_tick_scheduler's
+        # "an older result carries no miss" reddens.
+        result = {**result, "missed": record.missed if latest else 0}
+    return {**record.wire(), "last_result": result}
