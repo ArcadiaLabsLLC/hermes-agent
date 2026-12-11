@@ -3,7 +3,7 @@
 Plan: ``docs/agent-runtime-harness/archive/tool-visibility-authority-split-2026-10-08.md`` §0
 and §3 slice 4. ``persona tool-diff`` reported 45 names for Neko while the turn shipped 27 — the
 preview never ran the persona's defer, availability or the bridge. Now the preview
-(``inspect_commands._preview_tool_surface``, on the chat-lane bundle's ``tool_contract``) and the
+(``permission_operations.preview_tool_surface``, on the chat-lane bundle's ``tool_contract``) and the
 factory (the tool form's owner, ``chat_lane_tool_form.apply_chat_lane_defer``) call one function
 on one input; this test is the join itself.
 """
@@ -21,9 +21,9 @@ _BLOCK = ("skill_manage",)
 
 def test_the_preview_and_the_factory_agree_on_one_input(harness_lane, monkeypatch):
     import agent_runtime.chat_tools.chat_lane_bundle as CLB
+    import agent_runtime.chat_tools.permission_operations as PO
     from agent_runtime.chat_tools.chat_lane_tool_form import apply_chat_lane_defer
     from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
-    from hermes_cli.harness_parts.persona import inspect_commands
 
     contract = {"enabled_toolsets": list(ENABLED), "blocked_tool_names": list(_BLOCK),
                 "chat_lane_defer_tools": sorted(NEKO_DEFER)}
@@ -35,8 +35,7 @@ def test_the_preview_and_the_factory_agree_on_one_input(harness_lane, monkeypatc
     agent = harness_lane.build_agent()
     apply_chat_lane_defer(agent, contract["chat_lane_defer_tools"], blocked=contract["blocked_tool_names"])
     factory = getattr(agent, AGENT_SURFACE_ATTR)
-    preview = inspect_commands._preview_tool_surface(
-        SimpleNamespace(id="neko_supervisor"), SimpleNamespace(session_id=None), "unbounded", {})
+    preview = PO.preview_tool_surface(SimpleNamespace(id="neko_supervisor"), None, "unbounded", {})
 
     assert preview["contract_source"] == "chat_lane_bundle"
     extra = sorted(set(preview["eager"]) - set(factory["eager"]))
@@ -101,9 +100,9 @@ def test_a_shell_preview_without_the_live_mcp_list_agrees_with_the_factory(harne
     import model_tools
 
     import agent_runtime.chat_tools.chat_lane_bundle as CLB
+    import agent_runtime.chat_tools.permission_operations as PO
     from agent_runtime.chat_tools.chat_lane_tool_form import apply_chat_lane_defer
     from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR, is_mcp_tool_name
-    from hermes_cli.harness_parts.persona import inspect_commands
 
     contract = {"enabled_toolsets": list(ENABLED), "blocked_tool_names": list(_BLOCK),
                 "chat_lane_defer_tools": sorted(NEKO_DEFER)}
@@ -122,8 +121,7 @@ def test_a_shell_preview_without_the_live_mcp_list_agrees_with_the_factory(harne
     monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **_kw: list(raw))
     for name in [n for n in harness_lane.registry.get_all_tool_names() if is_mcp_tool_name(n)]:
         harness_lane.registry.deregister(name)
-    preview = inspect_commands._preview_tool_surface(
-        SimpleNamespace(id="neko_supervisor"), SimpleNamespace(session_id=None), "unbounded", {})
+    preview = PO.preview_tool_surface(SimpleNamespace(id="neko_supervisor"), None, "unbounded", {})
 
     assert preview["mcp"] == {state: {} for state in ("eager", "deferred", "unavailable", "blocked")}
     assert preview["eager"] == factory["eager"]

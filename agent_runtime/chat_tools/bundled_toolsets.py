@@ -202,3 +202,32 @@ def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = 
     with _cache_lock:
         _cache.pop(str(path), None)
     return record
+
+
+#: The approve verb's modes, for a caller checking its input.
+APPROVAL_MODES = tuple(Mode)
+
+
+def approve_persona_toolset(persona: Any, toolset: str, *, mode: Mode | str, reason: str = "") -> dict:
+    """An operator grants or revokes ``persona``'s opt-in to ``toolset``; the answer the approve verb sends.
+
+    A typed refusal (``edition_not_bundled``, or why the profile will not let an agent opt in) is
+    ``{"ok": False, "reason": ..., "toolset": ...}``; otherwise the persona's ``toolset_approvals`` after the write."""
+    home = persona_home(persona)
+    try:
+        write_approval(home, toolset, mode=mode, reason=reason, granted_by="operator")
+    except ToolsetApprovalRefused as refused:
+        return {"ok": False, "reason": refused.reason.value, "toolset": toolset}
+    logging.getLogger(__name__).info("persona.toolset_approved persona_id=%s toolset=%s mode=%s",
+                                     persona.id, toolset, Mode(mode).value)
+    return {"persona_id": persona.id, "toolset": toolset, "mode": Mode(mode).value,
+            "toolset_approvals": [str(row["toolset"]) for row in read_approvals(home)]}
+
+
+def persona_toolset_offers(persona: Any) -> dict:
+    """The opt-in toolsets this edition offers ``persona``, each granted or not (the list verb's answer).
+
+    The Developer Edition offers none and says so with ``edition_not_bundled: true``."""
+    bundled = edition_bundled()
+    offers = toolset_offers(persona_home(persona)) if bundled else ()
+    return {"persona_id": persona.id, "edition_not_bundled": not bundled, "toolsets": list(offers)}

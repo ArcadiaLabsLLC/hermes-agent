@@ -15,7 +15,7 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 - Waits on: agents, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: chat-tools, chat-turn, harness-cli, lens.
 - Uses (links): upstream-doors (9), install-roots (8), agents (7), lens (7), vocabulary (6), store (3).
-- Used by (links): harness-cli (66), chat-tools (18), lens (7), agents (6), chat-turn (6), skills (1).
+- Used by (links): harness-cli (62), chat-tools (22), lens (7), agents (6), chat-turn (6), skills (1).
 
 ### Upward edges it owns
 
@@ -26,15 +26,15 @@ None.
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/guardrail_mcp_names.py` |  | 40 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | harness-cli |  |
-| `agent_runtime/mcp_admission/__init__.py` |  | 220 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | agents, chat-turn, harness-cli, store |  |
+| `agent_runtime/mcp_admission/__init__.py` |  | 220 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | agents, chat-tools, chat-turn, store |  |
 | `agent_runtime/mcp_admission/outcomes.py` |  | 413 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | chat-tools |  |
 | `agent_runtime/mcp_admission/registration.py` |  | 804 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. |  |  |
 | `agent_runtime/mcp_admission/resident.py` |  | 311 | needs rewrite | rewrite | Module-level mutable _RESIDENT_SCOPES registry (process global, allowlisted with its reason still owed) holds live admission scopes. | chat-turn |  |
-| `agent_runtime/mcp_admission/resolve.py` |  | 573 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | chat-tools, chat-turn, harness-cli |  |
+| `agent_runtime/mcp_admission/resolve.py` |  | 573 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | chat-tools, chat-turn |  |
 | `agent_runtime/mcp_admission/transport.py` |  | 285 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. |  |  |
 | `agent_runtime/mcp_admission/vocabulary.py` |  | 340 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | chat-tools, skills |  |
 | `agent_runtime/mcp_environment.py` |  | 80 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | upstream | hermes_cli/ (1), tools/ (1) |
-| `agent_runtime/mcp_lane.py` |  | 326 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | chat-tools, harness-cli |  |
+| `agent_runtime/mcp_lane.py` |  | 326 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | chat-tools |  |
 | `agent_runtime/mcp_server_templates.py` |  | 332 | needs rewrite | rewrite | Spelled with if-ladders on value type (isinstance chains in _freeze and _normalize_for_diff, grandfathered ladder routing). | agents |  |
 | `agent_runtime/plugin_doors/__init__.py` |  | 17 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. |  |  |
 | `agent_runtime/plugin_doors/fork_tools.py` |  | 40 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | harness-cli |  |

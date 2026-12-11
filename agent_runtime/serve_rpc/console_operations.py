@@ -71,8 +71,25 @@ def persona_context(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.set_context", _context_switches)
 
 
+def _permission_subject(subject):
+    """``(persona, refusal)`` for the conversation ``subject`` names: a profile conversation has no persona."""
+    from agent_runtime import chat_tools
+
+    if chat_tools.is_profile_subject(subject):
+        from hermes_cli.profiles import profile_exists
+
+        name = chat_tools.profile_subject_name(subject)
+        return None, (None if profile_exists(name) else {"ok": False, "error": f"profile not found: {name}"})
+    from agent_runtime.config import load_agent_runtime_config
+    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+
+    persona = _persona_by_id(load_agent_runtime_config(), subject)
+    return persona, (None if persona is not None else {"ok": False, "error": f"persona not found: {subject}"})
+
+
 def _permission(params, preview):
-    from hermes_cli.harness_parts.persona.inspect_commands import permission_operation_result
+    from agent_runtime import chat_tools
+
     for key in ("persona_id", "session_id"):
         _console_text(params, key, required=True)
     _console_text(params, "reason", required=not preview)
@@ -82,7 +99,19 @@ def _permission(params, preview):
     for key in ("ttl_seconds", "turns"):
         if params.get(key) is not None and (type(params[key]) is not int or params[key] < 1):
             raise ValueError(key)
-    return permission_operation_result(params, preview=preview)
+    persona, refusal = _permission_subject(params["persona_id"])
+    if refusal is not None:
+        return refusal
+    session_id, mode = params["session_id"], params.get("mode") or ""
+    if preview and persona is None:
+        return chat_tools.profile_permission_preview(params["persona_id"], session_id=session_id, permission_mode=mode)
+    if preview:
+        return chat_tools.persona_tool_diff(persona, session_id=session_id, permission_mode=mode,
+                                            explain_mcp=True, explain_envelope=True)
+    return chat_tools.set_chat_permission(
+        params["persona_id"] if persona is None else persona.id, persona, session_id=session_id, mode=mode,
+        reason=params.get("reason") or "", expires_at=params.get("expires_at"),
+        ttl_seconds=params.get("ttl_seconds"), turns=params.get("turns"))
 
 
 @method("runtime.persona.permission.preview", tier=TIER_CONSOLE)
@@ -156,31 +185,19 @@ def _toolset_persona(params):
 
 
 def _toolset_approve(params):
-    """Grant or revoke one persona's opt-in to a bundled-disabled toolset (``agent_runtime/bundled_toolsets``).
+    """Grant or revoke one persona's opt-in to a bundled-disabled toolset; a typed refusal is ``data.reason``."""
+    from agent_runtime import chat_tools
 
-    The bundled edition writes the record; the Developer Edition answers ``edition_not_bundled``. A typed
-    refusal is ``data.reason``; the reply carries the persona's ``toolset_approvals`` after the write."""
-    import logging
-
-    from agent_runtime.chat_tools import bundled_toolsets as bt
     for key in ("persona_id", "toolset"):
         _console_text(params, key, required=True)
     _console_text(params, "reason")
-    if params.get("mode") not in tuple(bt.Mode):
+    if params.get("mode") not in chat_tools.TOOLSET_APPROVAL_MODES:
         raise ValueError("mode")
     persona = _toolset_persona(params)
     if persona is None:
         return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
-    home = bt.persona_home(persona)
-    try:
-        bt.write_approval(home, params["toolset"], mode=params["mode"], reason=params.get("reason") or "",
-                          granted_by="operator")
-    except bt.ToolsetApprovalRefused as refused:
-        return {"ok": False, "reason": refused.reason.value, "toolset": params["toolset"]}
-    logging.getLogger(__name__).info("persona.toolset_approved persona_id=%s toolset=%s mode=%s",
-                                     params["persona_id"], params["toolset"], params["mode"])
-    return {"persona_id": params["persona_id"], "toolset": params["toolset"], "mode": params["mode"],
-            "toolset_approvals": [str(row["toolset"]) for row in bt.read_approvals(home)]}
+    return chat_tools.approve_persona_toolset(persona, params["toolset"], mode=params["mode"],
+                                              reason=params.get("reason") or "")
 
 
 @method("runtime.persona.toolset.approve", tier=TIER_CONSOLE)
@@ -189,18 +206,14 @@ def toolset_approve(rid, params, context=None):
 
 
 def _toolset_list(params):
-    """The opt-in toolsets this edition offers one persona, each granted or not (the approve verb's read).
+    """The opt-in toolsets this edition offers one persona; an unknown persona is ``persona_not_found``."""
+    from agent_runtime import chat_tools
 
-    The Developer Edition offers none and says so with ``edition_not_bundled: true``; an unknown persona
-    is the approve verb's ``persona_not_found`` refusal."""
-    from agent_runtime.chat_tools import bundled_toolsets as bt
     _console_text(params, "persona_id", required=True)
     persona = _toolset_persona(params)
     if persona is None:
         return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
-    bundled = bt.edition_bundled()
-    offers = bt.toolset_offers(bt.persona_home(persona)) if bundled else ()
-    return {"persona_id": params["persona_id"], "edition_not_bundled": not bundled, "toolsets": list(offers)}
+    return chat_tools.persona_toolset_offers(persona)
 
 
 @method("runtime.persona.toolset.list", tier=TIER_CONSOLE)
