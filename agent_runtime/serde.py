@@ -335,16 +335,26 @@ def write_json_atomic(path: Path, record: dict[str, Any]) -> None:
     for secret-bearing files) but opens the temp file in Python's default text
     mode, so on Windows it writes CRLF. Every record written through THIS one —
     the serve registry, the socket owner lock — is read back and compared as
-    LF-canonical bytes, which is why ``newline="\\n"`` is pinned here. Two
+    LF-canonical bytes, which is why the payload is LF and written untranslated. Two
     writers, two different guarantees, deliberately.
     """
 
+    write_text_atomic(path, json.dumps(record, ensure_ascii=False, default=str, indent=2) + "\n")
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    """tmp + rename for text, written byte for byte: no newline translation on any platform.
+
+    The text keeps whatever line endings it carries (an operator's CRLF config
+    stays CRLF; a JSON record written here is LF). The temp file lives in the
+    destination directory and is unlinked on any failure.
+    """
+
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(record, ensure_ascii=False, default=str, indent=2) + "\n"
     handle = tempfile.NamedTemporaryFile(
         "w",
         encoding="utf-8",
-        newline="\n",
+        newline="",
         dir=str(path.parent),
         prefix=f".{path.name}.",
         suffix=".tmp",
@@ -352,7 +362,7 @@ def write_json_atomic(path: Path, record: dict[str, Any]) -> None:
     )
     try:
         with handle:
-            handle.write(payload)
+            handle.write(text)
         os.replace(handle.name, path)
     except BaseException:
         try:
