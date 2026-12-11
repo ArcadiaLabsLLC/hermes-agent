@@ -83,12 +83,9 @@ sorts:
     by: copy sweep
   - paths:
       - agent_runtime/providers/local_llama/engine.py
-    kind: copy
-    into: hermes_cli/local_runtime/presets.py and bootstrap.py (upstream)
-    why: write_preset writes the same router models.ini sections (ctx-size, n-gpu-layers, cache types) as 
-      upstream's hermes_cli/local_runtime/presets.py render_presets / generate_presets, and scan repeats the 
-      model listing of hermes_cli/local_runtime/bootstrap.py staged_models over extra roots.
-    by: copy sweep
+    kind: good
+    why: "Re-read 2026-12-11 (w1127m-hmdoors-providers-3): not a copy. Upstream's presets.render_presets / generate_presets derive one INI per staged model from its context policy with no per-model override (the owner-ruled KEEP of the operator's load knobs, row 9), and bootstrap.staged_in globs models_dir() only, while scan walks the operator's extra model roots with link refusal, a deadline and shard grouping (GAP-PR-2). The process itself is upstream's LlamaServerSupervisor. Retires only when upstream grows per-model preset overrides and extra model roots."
+    by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/providers/__init__.py
       - agent_runtime/providers/sdk_free/
@@ -476,10 +473,9 @@ sorts:
   - paths:
       - agent_runtime/providers/local_llama/manager.py
       - agent_runtime/providers/local_llama/rpc.py
-    kind: needs rewrite
-    why: Operation dispatch is a six-arm and five-arm if-ladder on kind and operation instead of a handler 
-      table.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "Rebuilt 2026-12-11: the manager's operations are one table (_OPERATION_FIELDS, router-touching set) with a _check_<kind> / _run_<kind> step each; rpc.py is two handler tables (LIFECYCLE, SETUP) of tier, fields and handler."
+    by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/board_sync.py
       - agent_runtime/office_sync.py
