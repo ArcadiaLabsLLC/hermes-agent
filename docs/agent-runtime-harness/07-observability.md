@@ -133,7 +133,7 @@ forbids inventing a zero for a phase that did not run, this forbids the mirror:
 dropping the key for a lane that DID run and found nothing. Its sibling receipt
 is a domain event rather than a log line, and the honesty is the same kind: a
 replication mint emits `persona_instance.replicated`
-(`decision_contract_registry.py:170`) and never `persona_instance.created`,
+(`agent_runtime/vocabulary/event_contracts.py:172`) and never `persona_instance.created`,
 because that type means "this machine authored an agent" to every consumer that
 reads it, and one pull posing as N local creates is a lie no grep over the log
 can detect.
