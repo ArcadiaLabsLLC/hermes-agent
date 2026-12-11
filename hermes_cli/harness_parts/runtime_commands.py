@@ -16,7 +16,7 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import contract_manifest
 from agent_runtime.store import EventLog
-from agent_runtime.store import effective_config_summary, migration_status
+from agent_runtime.store import effective_config_summary, store_counts_status
 from agent_runtime.observability import build_observability
 from agent_runtime.providers import runtime_health
 from agent_runtime.status import build_status
@@ -410,7 +410,7 @@ def _cmd_config(args) -> int:
 
 
 def _cmd_migrate(args) -> int:
-    data = migration_status()
+    data = store_counts_status()
     data["check_only"] = bool(getattr(args, "check", False))
     print(emit_json(data) if args.json else f"migrations pending={data['pending']} schema={data['current_schema_version']}")
     return 0 if not data.get("pending") else 2

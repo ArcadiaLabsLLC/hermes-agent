@@ -101,7 +101,7 @@ class ReadModelConfig:
     #
     # THEY ARE STILL HERE, AND THAT IS A DEFERRAL RATHER THAN A KEEP. Deleting
     # them is not the grep-clean edit the retirement plan assumed: this dataclass
-    # reaches the WIRE. ``migrations.effective_config_summary`` does
+    # reaches the WIRE. ``config.report.effective_config_summary`` does
     # ``asdict(cfg)`` straight into ``snapshot.parity``-adjacent
     # ``core.runtime_config``, so all three names are bytes in every snapshot
     # core — verified in six committed goldens under

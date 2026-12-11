@@ -23,10 +23,10 @@ attribute access is not the only spelling:
   same way, one level down.
 
 **What does NOT count.** The definition module, plus two functions that touch
-every field by construction: ``migrations.validate_runtime_config`` (a range
+every field by construction: ``config.report.validate_runtime_config`` (a range
 check on a field nothing reads validates nothing — that is exactly how
 ``continuous_role_sessions`` and ``swarm`` looked governed for months) and
-``migrations.effective_config_summary`` (``asdict(cfg)``). ``config.py`` is NOT
+``config.report.effective_config_summary`` (``asdict(cfg)``). ``config.py`` is NOT
 excluded whole: its loaders read yaml via ``raw.get("name")``, which this scan
 does not count anyway, while the accessor helpers beside them are real readers.
 
@@ -78,15 +78,15 @@ EXCLUDED_FILES = frozenset({"agent_runtime/store/runtime_config.py"})
 #: (``mission_chat_dispatch_session_policy`` and friends) are REAL readers and
 #: must count. Only these two functions are skipped:
 #:
-#: * ``migrations.validate_runtime_config`` — a range check on a field nothing
+#: * ``config.report.validate_runtime_config`` — a range check on a field nothing
 #:   reads validates nothing. Counting it as a reader is exactly how
 #:   ``continuous_role_sessions`` and ``swarm`` looked governed for months.
-#: * ``migrations.effective_config_summary`` — ``asdict(cfg)``; it touches every
+#: * ``config.report.effective_config_summary`` — ``asdict(cfg)``; it touches every
 #:   field by definition, which is the whole problem this gate exists for.
 EXCLUDED_FUNCTIONS = frozenset(
     {
-        ("agent_runtime/store/migrations.py", "validate_runtime_config"),
-        ("agent_runtime/store/migrations.py", "effective_config_summary"),
+        ("agent_runtime/store/config/report.py", "validate_runtime_config"),
+        ("agent_runtime/store/config/report.py", "effective_config_summary"),
     }
 )
 

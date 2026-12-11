@@ -132,7 +132,7 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
     """Pure, redaction-safe provenance report comparing the top-level ``model:``
     authority against any ``agent_runtime.*`` override and per-persona pins.
 
-    Single source of truth for the migrations warning and the harness-doctor
+    Single source of truth for the config report's warning and the harness-doctor
     ``model_authority`` block, so the "shadowing vs redundant vs stale pin"
     classification is never re-derived divergently.
 

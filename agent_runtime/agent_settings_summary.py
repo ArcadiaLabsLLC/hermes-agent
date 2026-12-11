@@ -10,7 +10,7 @@ The block is an ALLOWLIST: :data:`SAFE_SETTINGS_FIELDS` is the one tuple of name
 is built from its own typed reader, key by key. Nothing here holds, filters or redacts a config
 dict, so a key outside the tuple (a base URL, a key, an MCP command, env or header) has no path
 into the reply. The source is the agent's own resolution, never the runtime's
-``migrations.effective_config_summary`` (that is the RUNTIME's config, redaction-based):
+``store.config.report.effective_config_summary`` (that is the RUNTIME's config, redaction-based):
 
 * ``model`` / ``provider`` — what a chat turn with no per-chat override runs on:
   :func:`agent_runtime.persona_runtime.turn_provider_model` over the seat's overrides

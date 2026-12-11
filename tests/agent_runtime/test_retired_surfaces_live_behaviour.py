@@ -28,7 +28,7 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime import persona_profile_binding, snapshot, status
-from agent_runtime.store import migrations
+from agent_runtime.store import effective_config_summary, validate_runtime_config
 from agent_runtime.install_roots import paths
 from agent_runtime.store import (
 
@@ -117,16 +117,16 @@ def test_an_operator_config_still_setting_retired_knobs_loads_ignores_them_and_k
     # The live keys in the SAME yaml still load: an ignore, not a parse failure.
     assert cfg.supervision.child_events_enabled is True
     assert cfg.lock_acquire_timeout_seconds == 33
-    assert migrations.validate_runtime_config(cfg)["ok"] is True
-    assert migrations.effective_config_summary(cfg).get("role_envelope") is None
+    assert validate_runtime_config(cfg)["ok"] is True
+    assert effective_config_summary(cfg).get("role_envelope") is None
 
 
 def test_the_validator_still_rejects_a_bad_live_value_and_passes_the_default():
-    bad = migrations.validate_runtime_config(AgentRuntimeConfig(lock_acquire_timeout_seconds=0))
+    bad = validate_runtime_config(AgentRuntimeConfig(lock_acquire_timeout_seconds=0))
     assert bad["ok"] is False
     assert any(item["field"] == "lock_acquire_timeout_seconds" for item in bad["errors"])
 
-    default = migrations.validate_runtime_config(AgentRuntimeConfig())
+    default = validate_runtime_config(AgentRuntimeConfig())
     assert default["ok"] is True and default["errors"] == []
 
 

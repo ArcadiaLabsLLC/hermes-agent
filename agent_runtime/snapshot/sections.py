@@ -16,7 +16,7 @@ from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from agent_runtime.store import CachedEventLog
-from agent_runtime.store import effective_config_summary, migration_status
+from agent_runtime.store import effective_config_summary, store_counts_status
 from agent_runtime.operator_channels import operator_channel_summary
 from agent_runtime.operator_channels.listing import operator_channel_rows
 from agent_runtime.persona_assignments import PersonaInstanceStore
@@ -203,7 +203,7 @@ class SnapshotFrameBuild:
             *self.agent_summaries,
             *instance_agent_rows(self.persona_instances, self.personas_by_id),
         ]
-        self.migration = migration_status()
+        self.migration = store_counts_status()
 
     def boards_offices(self) -> None:
         """The board and office projections, timed together as ``boards_offices``."""

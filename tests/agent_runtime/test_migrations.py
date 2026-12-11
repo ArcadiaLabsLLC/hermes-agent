@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from agent_runtime.store import AgentRuntimeConfig
-from agent_runtime.store import effective_config_summary, migration_status, validate_runtime_config
+from agent_runtime.store import effective_config_summary, store_counts_status, validate_runtime_config
 from utils import atomic_json_write
 
 
@@ -103,7 +103,7 @@ def test_migration_status_counts_existing_runtime_records(isolate_agent_runtime_
     atomic_json_write(root / "proofs" / "task_1" / "proof_p1.json", {"id": "p1", "schema_version": 1})
     (root / "deleted_archive" / "batch_1").mkdir(parents=True)
 
-    status = migration_status(root)
+    status = store_counts_status(root)
 
     assert status["pending"] is False
     assert "tasks" not in status["counts"]

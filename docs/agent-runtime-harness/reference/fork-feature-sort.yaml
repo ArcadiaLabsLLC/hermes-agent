@@ -734,10 +734,11 @@ sorts:
     by: lane w1127m-hmdoors-install-roots
   # store
   - paths:
-      - agent_runtime/store/migrations.py
-    kind: needs rewrite
-    why: "Its name says migrations, but it holds config validation, the effective-config summary and a store-count status; the name misleads and the jobs are not migration."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/store/config/report.py
+      - agent_runtime/store/counts.py
+    kind: good
+    why: "split out of migrations.py by w1127m-hmdoors-store"
+    by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/store/file_io.py
     kind: good

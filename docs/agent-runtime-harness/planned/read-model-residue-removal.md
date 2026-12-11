@@ -12,7 +12,7 @@ they are not forgotten.
 1. **The three dead config fields on the snapshot wire.**
    `ReadModelConfig.enabled` / `.serve_snapshot_from_db` / `.db_filename`
    (`agent_runtime/store/runtime_config.py`) have no reader anywhere, but
-   `migrations.effective_config_summary` does `asdict(cfg)` into
+   `config.report.effective_config_summary` does `asdict(cfg)` into
    `core.runtime_config`, so all three are bytes in every snapshot — present in
    six byte-pinned goldens under `tests/fixtures/stream_frames/` AND the
    launcher's byte-identical mirrors under `test/fixtures/harness_stream/`.

@@ -51,8 +51,8 @@ file_io_windows stores  the Windows half of ``file_io.narrow_windows_acl``: the
                     DACL, in-process
 conflicts   stores  sync-conflict sidecars and the revision check, for every store
                     that has them
-migrations  stores  the effective-config summary, config validation and the
-                    store's migration status
+counts      stores  the store's record counts for the status reads
+                    (``store_counts_status``) and the runtime schema version
 ==========  ======  ===========================================================
 
 Inner folders:
@@ -127,6 +127,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cached_file_sha256": "agent_runtime.store.parse_cache",
     "cached_yaml_file": "agent_runtime.store.parse_cache",
     "CachedEventLog": "agent_runtime.store.events",
+    "CURRENT_RUNTIME_SCHEMA_VERSION": "agent_runtime.store.counts",
     "chat_history_admission_lock": "agent_runtime.store.locks",
     "chat_history_mutation_lock": "agent_runtime.store.locks",
     "chat_lane_defer_tools": "agent_runtime.store.config.knobs",
@@ -145,7 +146,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "desktop": "agent_runtime.store.host_store.desktop",
     "DiskTier": "agent_runtime.store.parse_cache",
     "DISPATCH_SESSION_POLICIES": "agent_runtime.store.runtime_config",
-    "effective_config_summary": "agent_runtime.store.migrations",
+    "effective_config_summary": "agent_runtime.store.config.report",
     "emit_store_event": "agent_runtime.store.store_events",
     "ensure_persisted_personas": "agent_runtime.store.config.roster",
     "event_cursor": "agent_runtime.store.event_cursor",
@@ -176,8 +177,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MCP_ADMISSION_MAX_TOOL_CALLS_CEILING": "agent_runtime.store.config.schema",
     "McpAdmissionConfig": "agent_runtime.store.runtime_config",
     "merge_persisted_personas": "agent_runtime.store.config.persona_records",
-    "migration_status": "agent_runtime.store.migrations",
-    "migrations": "agent_runtime.store.migrations",
     "mission_chat_clarify_token_binding": "agent_runtime.store.config.knobs",
     "mission_chat_compaction_threshold_tokens": "agent_runtime.store.config.knobs",
     "mission_chat_default_max_seconds": "agent_runtime.store.config.knobs",
@@ -243,11 +242,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "slot_worktrees_lock": "agent_runtime.store.locks",
     "STICKY": "agent_runtime.store.runtime_config",
     "store_events": "agent_runtime.store.store_events",
+    "store_counts_status": "agent_runtime.store.counts",
     "store_lock": "agent_runtime.store.file_io",
     "STRICT": "agent_runtime.store.config.schema",
     "TerminalEnvelopeConfig": "agent_runtime.store.runtime_config",
     "unbind_host_store": "agent_runtime.store.host_store.binding",
-    "validate_runtime_config": "agent_runtime.store.migrations",
+    "validate_runtime_config": "agent_runtime.store.config.report",
     "validate_skill_slug": "agent_runtime.store.ledgers",
     "WINDOWS_STORE_GRANT": "agent_runtime.store.file_io",
     "workspace_create_lock": "agent_runtime.store.locks",

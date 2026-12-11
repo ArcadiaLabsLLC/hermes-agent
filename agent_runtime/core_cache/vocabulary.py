@@ -502,8 +502,8 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #:     name and its helper;
 #:   * ``paths.events_archive_dir``'s docstring — distinguishing prose only;
 #:   * ``event_rotation``'s module docstring — prose only;
-#:   * ``migrations.py``'s ``archive_batches`` counter — counts batch dirs for a
-#:     migration STATUS payload; a reader, and not the projection;
+#:   * ``store/counts.py``'s ``archive_batches`` counter — counts batch dirs for a
+#:     store-count STATUS payload; a reader, and not the projection;
 #:   * ``events.py::_archived_event_slices`` — a genuine READER of
 #:     ``deleted_archive/*/manifest.json``. See the exception below.
 #:

@@ -61,7 +61,7 @@ def current_pins(monkeypatch, root: Path) -> dict[str, object]:
     # The session store's schema lives with its backend since be3d6affc8 removed the old store.
     from persistence.sqlite import _schema_ddl as session_schema
     from agent_runtime import mission_chat_phases
-    from agent_runtime.store import migrations
+    from agent_runtime.store import CURRENT_RUNTIME_SCHEMA_VERSION
     from agent_runtime.vocabulary import (
         board_records,
         event_model,
@@ -84,7 +84,7 @@ def current_pins(monkeypatch, root: Path) -> dict[str, object]:
         "persistence.sqlite._schema_ddl.SCHEMA_VERSION": session_schema.SCHEMA_VERSION,
         "persistence.sqlite._schema_ddl.SCHEMA_SQL.sha256": hashlib.sha256(session_schema.SCHEMA_SQL.encode()).hexdigest(),
         "mission_chat_phases.TURN_RECORD_SCHEMA_VERSION": mission_chat_phases.TURN_RECORD_SCHEMA_VERSION,
-        "migrations.CURRENT_RUNTIME_SCHEMA_VERSION": migrations.CURRENT_RUNTIME_SCHEMA_VERSION,
+        "migrations.CURRENT_RUNTIME_SCHEMA_VERSION": CURRENT_RUNTIME_SCHEMA_VERSION,
         "models.schema_version_defaults": dict(sorted(defaults.items())),
         "paths.path_table.sha256": hashlib.sha256(json.dumps(table, sort_keys=True).encode()).hexdigest(),
         "paths.path_table.count": len(table),

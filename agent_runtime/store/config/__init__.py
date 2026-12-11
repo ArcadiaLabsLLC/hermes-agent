@@ -33,6 +33,9 @@ persona_records  policy  persona records from config, the ``${roots.…}``
                          expansion, the merge with a roster passed IN
 roster           stores  ``ensure_persisted_personas`` /
                          ``persona_skill_sources``: the persona-store read
+report           stores  ``effective_config_summary`` (the redaction-safe
+                         effective config) and ``validate_runtime_config``;
+                         not re-exported here (the store door serves both)
 ===============  ======  ======================================================
 
 The package door sits at ``stores`` because it re-exports ``roster``. So a
