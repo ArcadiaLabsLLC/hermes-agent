@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,385; good 84 / 16,322; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,385; good 84 / 16,323; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -83,7 +83,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/mission_chat_clarify.py` | engine | 145 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents |  |
 | `agent_runtime/mission_chat_door.py` | engine | 131 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | chats, discussions, harness-cli, lens, work |  |
 | `agent_runtime/mission_chat_outcome.py` | engine | 1133 | needs rewrite | rewrite | Store and policy code routes on operation or outcome strings with if-ladders and re-spelled vocabulary members instead of a table over the shared vocabulary. | agents, chats, harness-cli, providers, work |  |
-| `agent_runtime/mission_chat_persona.py` | engine | 36 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | devices, harness-cli |  |
+| `agent_runtime/mission_chat_persona.py` | engine | 37 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | devices, harness-cli |  |
 | `agent_runtime/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). | agents, chats, harness-cli |  |
 | `agent_runtime/mission_chat_prompts.py` | engine | 347 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, prompt-observability |  |
 | `agent_runtime/mission_chat_steer.py` | engine | 524 | needs rewrite | rewrite | _read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file. | harness-cli, work |  |

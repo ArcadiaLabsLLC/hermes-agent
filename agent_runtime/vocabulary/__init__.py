@@ -8,6 +8,8 @@ Words
 - ``address``: The one typed address: every segment carries its kind, so no bare id names anything (row
   ``RT-NAMING-ADDRESS-VALUE``).
 - ``errors``: The runtime's typed errors, each carrying the reason a reply names.
+- ``skill_pointer``: Where one of an agent's skills lives: ``local/<skill>`` or ``realm/<realm>/<skill>`` (row
+  ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``).
 - ``states``: The task, run, worker-session and lane states, as string enums.
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
 - ``operation_result``: Result delivery shared by local CLI and direct native operation adapters.
@@ -207,6 +209,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_cursor": "agent_runtime.vocabulary.journal_cursor",
     "parse_iso": "agent_runtime.vocabulary.clock",
     "parse_iso_utc": "agent_runtime.vocabulary.clock",
+    "parse_skill_pointer": "agent_runtime.vocabulary.skill_pointer",
     "payload_bytes": "agent_runtime.vocabulary.event_model",
     "PERMISSION_MODE_BOUNDED": "agent_runtime.vocabulary.permission_modes",
     "permission_mode_is_restriction": "agent_runtime.vocabulary.permission_modes",
@@ -298,11 +301,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "section_rows": "agent_runtime.vocabulary.serde",
     "serde": "agent_runtime.vocabulary.serde",
     "SHIPPED_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "skill_pointer": "agent_runtime.vocabulary.skill_pointer",
+    "skill_pointer_row": "agent_runtime.vocabulary.skill_pointer",
     "SKILL_PRELOAD_CODEC": "agent_runtime.vocabulary.row_envelopes",
     "skill_preload_delivery": "agent_runtime.vocabulary.row_envelopes",
     "SKILL_PRELOAD_DELIVERY_SNAPSHOT": "agent_runtime.vocabulary.row_envelopes",
     "SKILL_PRELOAD_DELIVERY_UNCHANGED": "agent_runtime.vocabulary.row_envelopes",
     "skill_preload_revision": "agent_runtime.vocabulary.row_envelopes",
+    "SkillPointer": "agent_runtime.vocabulary.skill_pointer",
+    "SkillPointerError": "agent_runtime.vocabulary.skill_pointer",
     "SkillTombstone": "agent_runtime.vocabulary.place_records",
     "SkillTombstoneRefused": "agent_runtime.vocabulary.errors",
     "sort_rows": "agent_runtime.vocabulary.cli_format",

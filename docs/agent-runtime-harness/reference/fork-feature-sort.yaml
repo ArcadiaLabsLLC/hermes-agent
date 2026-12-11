@@ -624,6 +624,11 @@ sorts:
     why: "Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only."
     by: w1127m-hmdoors-vocabulary-3
   - paths:
+      - agent_runtime/vocabulary/skill_pointer.py
+    kind: good
+    why: "New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): the skill pointer word (local/<skill>, realm/<realm>/<skill>), printed and parsed in one leaf, standard library only."
+    by: w1127m-skillptr2
+  - paths:
       - agent_runtime/vocabulary/journal_cursor.py
     kind: good
     why: "An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only."
@@ -1338,6 +1343,11 @@ sorts:
     why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)
   # skills
+  - paths:
+      - agent_runtime/skills/pointers.py
+    kind: good
+    why: "New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): which folder a skill pointer names (the shared folder, or the realm's folder through realm sync's realm_skills_dir) and its skill resolved in that folder alone."
+    by: w1127m-skillptr2
   - paths:
       - agent_runtime/skills/resolution.py
       - agent_runtime/skills/root_registry.py

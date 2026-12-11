@@ -62,6 +62,7 @@ __all__ = [
     "_sync_repo_path",
     "_sync_state",
     "push_step",
+    "realm_skills_dir",
     "run_sync_git",
     "sync_git",
     "sync_git_backend",
@@ -591,6 +592,14 @@ def _retire_shared_clone(legacy: Path) -> bool:
 
 def _realm_subtree(repo: Path, realm_id: str) -> Path:
     return repo / "realms" / paths.safe_path_token(realm_id)
+
+
+def realm_skills_dir(realm: Realm) -> Path:
+    """The realm's skills folder on this machine, inside its synced clone (``<subtree>/skills``): a
+    ``realm/<realm>/<skill>`` pointer resolves here (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
+    A read: it finds the clone through :func:`_sync_repo_location` and moves nothing."""
+
+    return _realm_subtree(_sync_repo_location(realm), realm.id) / "skills"
 
 
 def _git_state(repo: Path) -> dict[str, Any]:

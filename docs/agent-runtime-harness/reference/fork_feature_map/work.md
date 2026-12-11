@@ -11,7 +11,7 @@ Work agents hand each other and run in the background: dispatched tasks and thei
 - **boards** (Todo boards and batches): Work on the workspace todo boards, and the batch dispatcher that runs ready rows.
 - **course** (Course authoring): An agent authors a git course on a branch and opens its pull request.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 16 / 7,916; good 98 / 22,828; not sorted yet 1 / 93.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 16 / 7,916; good 98 / 22,830; not sorted yet 1 / 93.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.agent_chat.cancel`: no Eternia caller
@@ -55,7 +55,7 @@ Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **snapshot** (L3, 10): `agent_runtime/builds/unknowns.py` 26; `agent_runtime/running_work/build_rows.py` 46; `agent_runtime/running_work/lanes_build.py` 65; `agent_runtime/running_work/lanes_chat.py` 17; `agent_runtime/running_work/lanes_cron_ledger.py` 28; `agent_runtime/running_work/lanes_messaging.py` 15; `agent_runtime/running_work/lanes_process.py` 15; `agent_runtime/running_work/lanes_schedule.py` 17; `agent_runtime/running_work/rows.py` 10; `agent_runtime/running_work/surface.py` 10
 - to **serve** (L4, 9): `agent_runtime/batch/rpc.py` 24; `agent_runtime/dispatch_delivery/forge.py` 449; `agent_runtime/running_work/approval_presence.py` 76; `agent_runtime/work/rpc.py` 11
-- to **harness-cli** (L5, 3): `tools/agent_chat/addressing.py` 80; `tools/agent_chat/threads.py` 51, 166
+- to **harness-cli** (L5, 3): `tools/agent_chat/addressing.py` 80; `tools/agent_chat/threads.py` 52, 168
 
 ## Files
 
@@ -166,7 +166,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `tools/agent_chat/remote.py` | dispatch | 326 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
 | `tools/agent_chat/schemas.py` | dispatch | 257 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
 | `tools/agent_chat/send.py` | dispatch | 328 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
-| `tools/agent_chat/threads.py` | dispatch | 389 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). | devices |  |
+| `tools/agent_chat/threads.py` | dispatch | 391 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). | devices |  |
 | `tools/agent_chat_dispatch/__init__.py` | dispatch | 111 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
 | `tools/agent_chat_dispatch/cancel_watch.py` | dispatch | 97 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
 | `tools/agent_chat_dispatch/local.py` | dispatch | 512 | needs rewrite | rewrite | Process globals _CANCEL_REQUESTED, _executor and _executor_max_workers (on the process-globals census, reason owed) keep cancel and pool state outside the dispatch row. |  |  |

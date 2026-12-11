@@ -14,6 +14,7 @@ Installed skills
 
 Resolution and freshness
 - ``resolution``: which file backs a skill name (a duplicate is a collision, never a winner), and the preloads.
+- ``pointers``: which folder a skill pointer (``local/<skill>``, ``realm/<realm>/<skill>``) names, and its skill there.
 - ``root_registry``: one skill root's manifests and aliases, kept per root and rebuilt when its markdown changes.
 - ``policy``: a root's provenance and whether a skill may load on this turn's surface and mode.
 - ``content_hash``: the one content hash of a skill package, and the files it covers.
@@ -131,6 +132,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolution": "agent_runtime.skills.resolution",
     "resolve_held_skill": "agent_runtime.skills.sync",
     "resolve_skill": "agent_runtime.skills.resolution",
+    "resolve_skill_pointer": "agent_runtime.skills.pointers",
     "resolve_skill_runtime_defaults": "agent_runtime.skills.policy",
     "resolve_skills": "agent_runtime.skills.resolution",
     "revalidate_served_roots": "agent_runtime.skills.root_freshness",
@@ -153,6 +155,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_manifest_compatibility": "agent_runtime.skills.policy",
     "skill_package_content_hash": "agent_runtime.skills.content_hash",
     "skill_package_sync_hash": "agent_runtime.skills.promotion",
+    "skill_pointer_folder": "agent_runtime.skills.pointers",
     "skill_root_manifests": "agent_runtime.skills.root_registry",
     "skill_root_registry_scope": "agent_runtime.skills.root_registry",
     "skill_runtime_compatibility": "agent_runtime.skills.policy",

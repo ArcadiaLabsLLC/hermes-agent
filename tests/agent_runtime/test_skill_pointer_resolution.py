@@ -1,0 +1,43 @@
+"""A skill pointer resolves in the folder it names, through the skills door: a local and a realm skill with
+one name both resolve, each to its own copy, and a realm this machine does not know resolves to nothing."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from agent_runtime.install_roots import get_shared_skills_dir
+from agent_runtime.realm_sync import realm_skills_dir
+from agent_runtime.skills import resolve_skill_pointer
+from agent_runtime.store import RealmStore
+from agent_runtime.vocabulary import parse_skill_pointer
+
+pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
+
+
+def _skill(folder: Path, name: str, body: str) -> Path:
+    manifest = folder / name / "SKILL.md"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(f"---\nname: {name}\ndescription: {body}\n---\n{body}\n", encoding="utf-8")
+    return manifest
+
+
+def test_a_local_and_a_realm_skill_with_one_name_each_resolve_by_pointer():
+    # Mutation: skill_pointer_folder answering the shared folder for a realm pointer -> the realm pointer
+    # resolves to the local copy and this goes red.
+    realm = RealmStore().create(name="Team")
+    local = _skill(get_shared_skills_dir(), "review", "mine")
+    shared = _skill(realm_skills_dir(realm), "review", "the realm's")
+
+    mine = resolve_skill_pointer(parse_skill_pointer("local/review"))
+    theirs = resolve_skill_pointer(parse_skill_pointer(f"realm/{realm.id}/review"))
+
+    assert mine.status == theirs.status == "resolved"
+    assert mine.candidate.skill_md.resolve() == local.resolve()
+    assert theirs.candidate.skill_md.resolve() == shared.resolve()
+
+
+def test_a_pointer_into_an_unknown_realm_resolves_to_nothing():
+    _skill(get_shared_skills_dir(), "review", "mine")
+    assert resolve_skill_pointer(parse_skill_pointer("realm/no-such-realm/review")).status == "missing"

@@ -174,7 +174,7 @@ def tree(root: str, path: str | None = None, *, depth: int = DEFAULT_DEPTH, glob
 def _open_at_path(actual: str) -> int:
     """Open a canonical POSIX path from its filesystem anchor, one pinned directory at a time."""
     components = actual.split(os.sep)[1:]
-    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
     directory = os.open(os.sep, directory_flags)
     try:
         for part in components[:-1]:
@@ -204,16 +204,21 @@ def _opened_path(descriptor: int) -> str:
         size = final_path(handle, buffer, needed, 0)
         if not size or size >= needed:
             raise OSError("cannot verify the opened file path")
-        path = buffer.value
-        if path.startswith("\\\\?\\UNC\\"):
-            return "\\\\" + path[8:]
-        return path.removeprefix("\\\\?\\")
+        return buffer.value
     if sys.platform in ("darwin", "ios"):
         import fcntl
 
         return os.fsdecode(fcntl.fcntl(descriptor, getattr(fcntl, "F_GETPATH", 50),
                                        bytes(1024)).split(b"\0", 1)[0])
     return os.readlink(f"/proc/self/fd/{descriptor}")
+
+
+def _without_windows_prefix(path: str) -> str:
+    if os.name != "nt":
+        return path
+    if path[:8].upper() == "\\\\?\\UNC\\":
+        return "\\\\" + path[8:]
+    return path.removeprefix("\\\\?\\")
 
 
 def _file_bytes(base: str, actual: str, shown: str) -> bytes:
@@ -238,10 +243,12 @@ def _file_bytes(base: str, actual: str, shown: str) -> bytes:
             opened = _opened_path(fd)
         except OSError:
             raise ProjectFileRefusal("outside_root", f"cannot verify the opened file: {shown}") from None
-        expected = os.path.normcase(actual)
-        if os.path.normcase(opened) != expected:
+        opened = _without_windows_prefix(opened)
+        expected = _without_windows_prefix(actual)
+        if os.path.normcase(opened) != os.path.normcase(expected):
             raise ProjectFileRefusal("outside_root", f"the opened file changed: {shown}")
-        if is_never_listed(tuple(os.path.relpath(opened, base).split(os.sep))):
+        relative = os.path.relpath(opened, _without_windows_prefix(base))
+        if is_never_listed(tuple(relative.split(os.sep))):
             raise ProjectFileRefusal("ignored", f"the path leads into .git: {shown}")
         if status.st_size > MAX_READ_BYTES:
             raise ProjectFileRefusal("too_large", f"the file is over {MAX_READ_BYTES} bytes: {shown}")
