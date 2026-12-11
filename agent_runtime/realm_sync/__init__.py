@@ -27,7 +27,8 @@ families           policy  ``SyncFamily`` (the ONE family vocabulary) and
 ledgers            policy  the RD-11 ledger unions and the tombstone receipt rows
 git_port           models  ``SyncGit`` — the named git steps realm sync asks
                            for, and their typed answers (the ONE verb contract)
-git                stores  authorization, the sync repo, ``sync_git`` /
+git                stores  authorization, the sync repo and the realm's skills
+                           folder in it (``realm_skills_dir``), ``sync_git`` /
                            ``sync_git_backend`` (which git answers, per call),
                            ``_git`` (over ``agent_runtime.vocabulary.git_cmd.run_git``),
                            redaction
@@ -102,6 +103,7 @@ from agent_runtime.realm_sync.git import (
     _realm_subtree,
     _redact_text,
     _sync_repo_path,
+    realm_skills_dir,
 )
 from agent_runtime.realm_sync.publish_scans import (
     BoardPublishScan,
@@ -257,6 +259,7 @@ __all__ = [
     "read_realm_sync_sidecar",
     "realm_agent_selection_state",
     "realm_sync_sidecar_path",
+    "realm_skills_dir",
     "realm_sync_status",
     "resolve_realm_sync_artifacts",
     "skill_tombstone_rows",

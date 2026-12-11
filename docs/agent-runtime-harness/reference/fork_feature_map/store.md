@@ -15,7 +15,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-RUNTIMES-STO
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces.
 - Uses (links): vocabulary (77), install-roots (18), agents (2, up), snapshot (1, up).
-- Used by (links): agents (97), realms (76), snapshot (71), harness-cli (70), workspaces (30), work (25), chat-turn (24), chats (24), devices (23), serve (22), skills (16), office (14), console (13), providers (12), board (10), chat-tools (10), lens (9), peer-calls (6), install-and-update (5), discussions (4), messaging (4), mcp (3), install-roots (2), prompt-observability (2), observability (1).
+- Used by (links): agents (97), realms (76), snapshot (71), harness-cli (70), workspaces (30), work (25), chat-turn (24), chats (24), devices (23), serve (22), skills (17), office (14), console (13), providers (12), board (10), chat-tools (10), lens (9), peer-calls (6), install-and-update (5), discussions (4), messaging (4), mcp (3), install-roots (2), prompt-observability (2), observability (1).
 
 ### Upward edges it owns
 

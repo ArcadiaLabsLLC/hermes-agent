@@ -1344,6 +1344,11 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # skills
   - paths:
+      - agent_runtime/skills/pointers.py
+    kind: good
+    why: "New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): which folder a skill pointer names (the shared folder, or the realm's folder through realm sync's realm_skills_dir) and its skill resolved in that folder alone."
+    by: w1127m-skillptr2
+  - paths:
       - agent_runtime/skills/resolution.py
       - agent_runtime/skills/root_registry.py
       - agent_runtime/skills/content_hash.py
