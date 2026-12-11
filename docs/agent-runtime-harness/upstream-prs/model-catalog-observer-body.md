@@ -39,7 +39,7 @@ reading the credential itself.
 ## Downstream use
 
 `hermes_cli/codex_models.py` and `hermes_cli/models_reasoning_caps.py` each carry a two-line
-`# fork` hunk that calls `agent_runtime.reasoning_control_catalog` (`record_control_catalog`,
+`# fork` hunk that calls `agent_runtime.providers.reasoning_control_catalog` (`record_control_catalog`,
 `save_control_capabilities`), which keeps a per-profile-scope reasoning-control catalog. Once this
 lands both files return to upstream bytes (2 files), and the fork registers one
 `on_model_catalog_fetched` callback that calls the same two functions. Nothing else in the fork's

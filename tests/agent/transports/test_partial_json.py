@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent.transports.partial_json import parse_partial_json
+from agent_runtime.providers.sdk_free.partial_json import parse_partial_json
 
 jiter = pytest.importorskip("jiter")
 

@@ -483,7 +483,7 @@ def test_an_agent_whose_transport_this_build_lacks_is_refused_before_a_token(mon
     import pytest
 
     from agent_runtime.operator_gateway_turn import refuse_an_unshipped_transport
-    from agent_runtime.provider_dependency_error import ProviderDependencyError
+    from agent_runtime.providers.dependency_error import ProviderDependencyError
 
     claude = SimpleNamespace(api_mode="anthropic_messages", provider="anthropic", model="claude-opus-5-5")
     monkeypatch.setattr(transports, "get_transport", lambda mode: None)

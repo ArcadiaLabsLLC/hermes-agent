@@ -51,7 +51,7 @@ DOOR: dict[str, str] = {
     "handle_schedule_manage": "agent_runtime.work_store.schedule_tool",
     "register_phone_file_tools": "agent_runtime.phone_file_tools",
     # request / turn hooks
-    "route_persona_cache": "agent_runtime.cache_routing",
+    "route_persona_cache": "agent_runtime.providers",
     "drop_blocked_request_tools": "agent_runtime.tool_blocks",
     "reprune_turn_agent": "agent_runtime.tool_blocks",
     "blocked_tools_for": "agent_runtime.tool_blocks",
@@ -80,11 +80,11 @@ DOOR: dict[str, str] = {
     "transform_skill_view_result": "agent_runtime.skill_view_result",
     "on_post_api_request": "agent_runtime.usage_ledger",
     "answer_queue_status": "agent_runtime.gateway_queue_status",
-    "classify_challenge_refusal": "agent_runtime.provider_challenge",
+    "classify_challenge_refusal": "agent_runtime.providers",
     # registration
     "register_suggestion_task": "agent_runtime.console_suggestions.generation",
     "register_summary_tasks": "agent_runtime.text_summary",
-    "SharedProviderAccess": "agent_runtime.provider_access",
+    "SharedProviderAccess": "agent_runtime.providers",
 }
 
 __all__ = sorted(DOOR)

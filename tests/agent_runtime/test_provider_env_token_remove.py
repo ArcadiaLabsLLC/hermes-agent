@@ -10,7 +10,7 @@ import pytest
 
 import hermes_constants
 from agent import credential_pool
-from agent_runtime import provider_account
+from agent_runtime.providers import account as provider_account
 from agent_runtime.serve_rpc import provider as family
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
 

@@ -1,4 +1,4 @@
-"""``agent/transports/sdk_shapes.py`` is exactly what ``scripts/gen_sdk_shapes.py`` renders from the SDKs.
+"""``agent_runtime/providers/sdk_free/sdk_shapes.py`` is exactly what ``scripts/gen_sdk_shapes.py`` renders from the SDKs.
 
 The SDK-free clients build the SDKs' objects from that table; a stale table is a silent
 divergence (a field the SDK types that ours leaves raw, or omits from ``model_dump``). The

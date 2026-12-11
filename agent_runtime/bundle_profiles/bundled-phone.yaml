@@ -65,7 +65,7 @@ config:
   auth.adopt_external_logins: false
   providers.qwen-oauth.enabled: false
   telemetry.shared_metrics.enabled: false
-  # Stage 2 steps 6-7: no provider SDK (raw-HTTP client, agent/transports/httpx_client.py). The
+  # Stage 2 steps 6-7: no provider SDK (raw-HTTP client, agent_runtime/providers/sdk_free/client.py). The
   # conversation worker and provider sign-in run in process on every profile
   # (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT, RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES);
   # the snapshot build is a separate process off the phone only.
@@ -187,7 +187,7 @@ packaging:
       # The embedded entry registers this module's `openai` (the SDK-free classes under the SDK's
       # names), so upstream's unguarded import sites resolve; the closure proves each at run time.
       stand_in: agent_runtime.provider_sdk_shim
-      degrades: nothing on the provider wires — agent.provider_sdks false builds the SDK-free clients (agent/transports/httpx_client.py, httpx_responses.py, httpx_anthropic.py); OpenAI cloud STT (openai package check) and OpenAI streaming TTS are unavailable (the shim's client has no audio surface); mem0 OSS uses the SDK-free client
+      degrades: nothing on the provider wires — agent.provider_sdks false builds the SDK-free clients (agent_runtime/providers/sdk_free/client.py, httpx_responses.py, httpx_anthropic.py); OpenAI cloud STT (openai package check) and OpenAI streaming TTS are unavailable (the shim's client has no audio surface); mem0 OSS uses the SDK-free client
     - distribution: pillow-heif
       imports: [pillow_heif]
       degrades: nothing — the phone host transcodes HEIC/AVIF photos to JPEG before handing them to Hermes (owner D2 2026-09-30); agent.image_routing's HEIF opener registration is ImportError-guarded
@@ -384,7 +384,7 @@ packaging:
     - agent_runtime.work
     - agent_runtime.batch
     - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
-    - agent_runtime.local_llama_adapter
+    - agent_runtime.providers.local_llama
     - agent_runtime.speech_service
     - speech.synthesis.local
     - speech.transcription.local

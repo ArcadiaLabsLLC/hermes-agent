@@ -114,13 +114,13 @@ def _nous_usage_login_detected() -> bool:
 
 
 def _fetch_nous_usage():
-    from agent_runtime.provider_account_metadata import nous_usage_snapshot
+    from agent_runtime.providers import nous_usage_snapshot
 
     return nous_usage_snapshot()
 
 
 def _fetch_codex_usage():
-    from agent_runtime.provider_account_metadata import usage_snapshot
+    from agent_runtime.providers import usage_snapshot
 
     return usage_snapshot("openai-codex", fetch_codex_account_usage())
 

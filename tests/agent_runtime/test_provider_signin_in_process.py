@@ -29,8 +29,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import provider_signin
-from hermes_cli import provider_browser_login as wire
+from agent_runtime.providers import signin as provider_signin
+from agent_runtime.providers import browser_login as wire
 
 pytestmark = pytest.mark.timeout(60)
 

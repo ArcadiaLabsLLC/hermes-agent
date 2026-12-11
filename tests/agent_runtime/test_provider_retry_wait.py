@@ -20,7 +20,7 @@ from agent.turn_retry_state import TurnRetryState
 from agent_runtime.events import EventLog
 from agent_runtime.profile_runner.status import StatusEmitter
 from agent_runtime.progress import ChatProgressSink
-from agent_runtime.provider_retry_wait import (
+from agent_runtime.providers.retry_wait import (
     PROVIDER_RETRY_WAIT_PHASE,
     emit_provider_retry_wait,
     safe_provider_retry_wait,
@@ -211,7 +211,7 @@ def test_a_week_limit_429_ends_the_cycle_with_a_typed_refusal_naming_the_reset(s
     assert _of_type(frames, "provider.retry_wait") == []
     # handle_api_error's own _verdict stamps the terminal result on the way out; do the same here.
     from agent.agent_runtime_helpers import extract_api_error_context
-    from agent.provider_failure import attach_provider_failure
+    from agent_runtime.providers.failure import attach_provider_failure
 
     err = _anthropic_429(_WEEK_LIMIT_S)
     classified = classify_api_error(err, provider=agent.provider, model=agent.model, base_url=agent.base_url)
@@ -250,7 +250,7 @@ def test_fallback_runs_first_and_carries_the_reset():
     ],
 )
 def test_only_a_reset_beyond_the_remaining_capped_waits_ends_the_cycle(retry_after, retry_count, ends):
-    from agent_runtime.provider_retry_wait import reset_outlasts_retries
+    from agent_runtime.providers.retry_wait import reset_outlasts_retries
 
     err = _anthropic_429(retry_after)
     from agent.agent_runtime_helpers import extract_api_error_context

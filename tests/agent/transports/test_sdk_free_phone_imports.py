@@ -74,7 +74,7 @@ CHILD = textwrap.dedent('''
     out["shim"] = sorted(m for m in sys.modules if is_shim(sys.modules[m]))
     from agent.auxiliary_wire import prepare_chat_messages
     from agent.chat_completion_helpers import _is_sse_connection_error
-    from agent.transports.httpx_client import AsyncSdkFreeClient, ProviderStreamError
+    from agent_runtime.providers.sdk_free.client import AsyncSdkFreeClient, ProviderStreamError
     messages = [{"role": "user", "content": "x"}, {"role": "assistant", "content": "y",
                 "reasoning_details": [{"type": "reasoning.text", "text": "r"}]}]
     out["hygiene"] = [prepare_chat_messages(c, {"model": "m", "messages": messages})["messages"] is not messages

@@ -54,7 +54,7 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     "updates.checkout_bound": "agent_runtime/build_stamp.py::checkout_bound_enabled",
     "voice.mode_enabled": "tui_gateway/methods_voice.py::_voice_mode_available",
     # The phone switches (embedded-hermes plan Stage 2 steps 6 and 8, and the sign-in runner).
-    "agent.provider_sdks": "agent/transports/httpx_client.py::provider_sdks_enabled",
+    "agent.provider_sdks": "agent_runtime/providers/sdk_free/client.py::provider_sdks_enabled",
     # Default on: the snapshot build is its own process (owner 2026-11-21); the phone says off.
     "snapshot.subprocess_worker": "agent_runtime/snapshot_worker/worker.py::subprocess_worker_enabled",
     "tui_gateway.pydantic_contracts": "agent_runtime/gateway/contract_seam.py::pydantic_contracts_enabled",

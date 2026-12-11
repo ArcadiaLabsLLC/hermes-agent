@@ -417,7 +417,7 @@ reader it does reach — `hermes_cli.auth._global_auth_file_path`, on the provid
 probe — now reads `agent_runtime.profile_home.get_hermes_auth_home()`, which resolves the
 ContextVar first and the `HERMES_AUTH_HOME` env var second. The provider-access port
 (`agent/provider_access.py::current_access`) never runs plugin discovery: a bound read
-registers the harness's access itself (`agent_runtime.provider_access.
+registers the harness's access itself (`agent_runtime.providers.access.
 ensure_shared_provider_access_registered`), an unbound one takes the native path
 (`archive/v0216-plugin-discovery-seams.md` §1). The named residue is
 `HOME`: POSIX `os.path.expanduser` has no context-scoped hook, so a `~` expanded

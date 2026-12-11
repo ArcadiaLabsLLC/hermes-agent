@@ -48,7 +48,7 @@ from agent_runtime.operator_turn_runtime import (
 from agent_runtime.prewarmed_system_prompt import stash_prewarmed_system_prompt
 from agent_runtime.turn_lock_wait import log_root_lock_wait
 from agent_runtime.profile_context import PersonaProfileBinding, persona_profile_context
-from agent_runtime.provider_credential_source import refuse_an_unusable_chosen_credential
+from agent_runtime.providers import refuse_an_unusable_chosen_credential
 from agent_runtime.run_budget import (
     UNIT_CALLS,
     UNIT_SECONDS,

@@ -152,7 +152,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     # harness.py's globals; that stopped at H4 `d567f07f62` — it is an ordinary module now.)
     from agent_runtime.root_anchor import publish_store_root_anchor
     from agent_runtime.toolset_census import log_serve_toolset_census
-    from agent_runtime.runtime_default_model import reconcile_default_model_at_start
+    from agent_runtime.providers import reconcile_default_model_at_start
 
     def _wake_reader() -> None:
         """Unblock a reader parked on an idle protocol pipe after a drain.

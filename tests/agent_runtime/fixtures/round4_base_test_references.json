@@ -127,12 +127,12 @@
   "test_publish_secret_scan_fails_closed_on_card_prose": [["agent_runtime.board_store","BoardStore"],["agent_runtime.realm_sync","RealmSyncError"],["agent_runtime.realm_sync","_assert_no_secret_artifacts"],["agent_runtime.realm_sync","resolve_realm_sync_artifacts"]]
  },
  "tests/agent_runtime/test_cache_policy.py": {
-  "test_anthropic_is_contractual": [["agent_runtime.cache_policy","CACHE_MODE_EXPLICIT"],["agent_runtime.cache_policy","resolve_cache_policy"]],
-  "test_empty_identity_is_none": [["agent_runtime.cache_policy","CACHE_MODE_NONE"],["agent_runtime.cache_policy","resolve_cache_policy"]],
-  "test_openai_codex_is_estimated_automatic": [["agent_runtime.cache_policy","CACHE_MODE_AUTOMATIC"],["agent_runtime.cache_policy","resolve_cache_policy"]],
-  "test_plain_openai_chat_is_estimated_automatic": [["agent_runtime.cache_policy","CACHE_MODE_AUTOMATIC"],["agent_runtime.cache_policy","resolve_cache_policy"]],
-  "test_snapshot_fields_are_always_present": [["agent_runtime.cache_policy","resolve_cache_policy"]],
-  "test_unknown_provider_reports_none_not_a_guess": [["agent_runtime.cache_policy","CACHE_MODE_NONE"],["agent_runtime.cache_policy","resolve_cache_policy"]]
+  "test_anthropic_is_contractual": [["agent_runtime.providers.cache_policy","CACHE_MODE_EXPLICIT"],["agent_runtime.providers.cache_policy","resolve_cache_policy"]],
+  "test_empty_identity_is_none": [["agent_runtime.providers.cache_policy","CACHE_MODE_NONE"],["agent_runtime.providers.cache_policy","resolve_cache_policy"]],
+  "test_openai_codex_is_estimated_automatic": [["agent_runtime.providers.cache_policy","CACHE_MODE_AUTOMATIC"],["agent_runtime.providers.cache_policy","resolve_cache_policy"]],
+  "test_plain_openai_chat_is_estimated_automatic": [["agent_runtime.providers.cache_policy","CACHE_MODE_AUTOMATIC"],["agent_runtime.providers.cache_policy","resolve_cache_policy"]],
+  "test_snapshot_fields_are_always_present": [["agent_runtime.providers.cache_policy","resolve_cache_policy"]],
+  "test_unknown_provider_reports_none_not_a_guess": [["agent_runtime.providers.cache_policy","CACHE_MODE_NONE"],["agent_runtime.providers.cache_policy","resolve_cache_policy"]]
  },
  "tests/agent_runtime/test_chat_final_slim.py": {
   "test_slim_coerces_collection_fields_to_typed_empty": [["agent_runtime.prompt_observability","slim_chat_final_observability"]],
@@ -1699,7 +1699,7 @@
  },
  "tests/agent_runtime/test_provider_health.py": {
   "test_corrupt_jiter_from_json_is_reported_before_token_spend": [["hermes_cli.runtime_environment","importlib"],["hermes_cli.runtime_environment","missing_runtime_packages_for"],["hermes_cli.runtime_environment","runtime_environment_status"]],
-  "test_provider_health_reports_runtime_profile_and_interpreter": [["agent_runtime.provider_health","provider_health_for_personas"]],
+  "test_provider_health_reports_runtime_profile_and_interpreter": [["agent_runtime.providers.health","provider_health_for_personas"]],
   "test_status_includes_provider_runtime_health": [["agent_runtime.status","build_status"],["agent_runtime.store","TaskStore"]]
  },
  "tests/agent_runtime/test_queued_skills.py": {

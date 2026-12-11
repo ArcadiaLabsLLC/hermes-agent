@@ -70,7 +70,7 @@ from typing import Any
 
 __layer__ = "stores"
 
-from .model_route import ModelRoute
+from agent_runtime.providers import ModelRoute
 
 logger = logging.getLogger(__name__)
 

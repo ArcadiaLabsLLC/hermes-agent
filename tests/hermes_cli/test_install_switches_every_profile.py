@@ -68,7 +68,7 @@ def _reads() -> dict:
     from agent.credential_sources import adopt_external_logins_enabled
     from agent_runtime.realm_sync.git import sync_git_backend
     from hermes_cli.config_switches import config_switch
-    from hermes_cli.provider_login_catalog import provider_disabled
+    from agent_runtime.providers.login_catalog import provider_disabled
 
     return {
         "pydantic_contracts": config_switch("tui_gateway", "pydantic_contracts"),
@@ -85,7 +85,7 @@ def _desktop_reads() -> dict:
     from agent.credential_sources import adopt_external_logins_enabled
     from hermes_cli import runtime_provider as rp
     from hermes_cli.config_switches import config_switch
-    from hermes_cli.provider_login_catalog import provider_disabled
+    from agent_runtime.providers.login_catalog import provider_disabled
 
     resolver = (rp.load_config().get("providers") or {}).get("qwen-oauth") or {}
     return {

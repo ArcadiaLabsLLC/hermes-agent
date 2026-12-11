@@ -278,7 +278,7 @@ def test_a_cursor_naming_a_departed_entry_restarts_at_the_top(home, monkeypatch)
     lookup raises ``ValueError`` out of a credential selection.
     """
     from agent.credential_pool import load_pool
-    from agent_runtime.auth_extensions import write_pool_rotation_state
+    from agent_runtime.providers.auth_extensions import write_pool_rotation_state
 
     _seed(home, monkeypatch, [_entry(0, MARKER_A), _entry(1, MARKER_B)])
     write_pool_rotation_state(PROVIDER, {"last_selected_id": "cred-removed"})
@@ -301,7 +301,7 @@ def test_a_rotation_write_never_fsyncs_and_every_pick_still_reaches_disk(home, m
     The sidecar is reconstructible (a damaged file starts empty), and the rename alone publishes
     it to other processes, so the fsync bought nothing a reader can see (~4 ms a pick on Windows).
     Killing mutation: restore ``os.fsync(handle.fileno())`` in
-    ``agent_runtime.auth_extensions._write_rotation_state_file`` — the first pick raises here.
+    ``agent_runtime.providers.auth_extensions._write_rotation_state_file`` — the first pick raises here.
     """
     import os
 

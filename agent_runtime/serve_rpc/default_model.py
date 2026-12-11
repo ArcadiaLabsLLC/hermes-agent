@@ -1,6 +1,6 @@
 """``runtime.default_model.set`` / ``.get`` — the serve profile's runtime default pair.
 
-A translation shim over :func:`agent_runtime.runtime_default_model.set_runtime_default_model`,
+A translation shim over :func:`agent_runtime.providers.default_model.set_runtime_default_model`,
 which owns the validation (upstream ``switch_model``), the write (upstream
 ``save_config``), the closed refusal set and the event. Validation can fetch a
 provider catalog, so the call goes to the worker lane when the transport has one.
@@ -9,10 +9,10 @@ Params: ``provider`` and ``model`` (required), ``requested_by`` (optional, a
 label carried on the event). Result: ``{contract, ok, changed, profile, provider,
 model, api_mode, previous: {provider, model}, warning}``. A refusal is an error
 frame whose ``data.reason`` is one of
-:data:`~agent_runtime.runtime_default_model.DEFAULT_MODEL_REFUSAL_REASONS`.
+:data:`~agent_runtime.providers.default_model.DEFAULT_MODEL_REFUSAL_REASONS`.
 
 ``runtime.default_model.get`` (tier read, no params) answers
-:func:`~agent_runtime.runtime_default_model.read_runtime_default_model` on the
+:func:`~agent_runtime.providers.default_model.read_runtime_default_model` on the
 read lane: ``{contract, ok, profile, model, provider, api_mode, model_source,
 provider_source}`` — the snapshot frame's ``runtime_default`` block plus the
 ``contract`` / ``ok`` / ``profile`` stamps ``set`` answers with.
@@ -65,7 +65,7 @@ _REASON_CODES: dict[str, int] = {
 
 
 def _default_model_answer(rid: Any, provider: str | None, model: str | None, requested_by: str | None) -> dict:
-    from agent_runtime.runtime_default_model import DefaultModelRefused, set_runtime_default_model
+    from agent_runtime.providers import DefaultModelRefused, set_runtime_default_model
 
     try:
         result = set_runtime_default_model(provider=provider, model=model, requested_by=requested_by)
@@ -104,7 +104,7 @@ def _runtime_default_model_get(rid: Any, params: dict, context: RpcContext | Non
     """The serve profile's resolved runtime default, as the snapshot frame's ``runtime_default`` block. No params."""
 
     def answer() -> dict:
-        from agent_runtime.runtime_default_model import read_runtime_default_model
+        from agent_runtime.providers import read_runtime_default_model
 
         try:
             block = read_runtime_default_model()
