@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from hermes_cli import runtime_environment as runtime
+from hermes_cli.fork_install import runtime_environment as runtime
 
 
 @pytest.fixture

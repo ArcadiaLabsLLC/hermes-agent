@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 
 from hermes_cli import update_cmd
-from hermes_cli.update_history import HISTORY_REVIEW_EXIT
+from hermes_cli.fork_install.update_history import HISTORY_REVIEW_EXIT
 from tests.hermes_cli.test_update_diverged_rescue_ref import (  # the fixture
     GIT,
     _assert_reset_kept_local_commit,
@@ -35,7 +35,7 @@ def test_a_diverged_fork_checkout_is_preserved_for_review(diverged_checkout, mon
     checkout, local_sha = diverged_checkout
     # The fixture's history stands in for a fork checkout: its root is the fork root.
     root = _git(checkout, "rev-list", "--max-parents=0", "HEAD").stdout.split()[0]
-    monkeypatch.setattr("hermes_cli.update_history.FORK_ROOT_COMMIT", root)
+    monkeypatch.setattr("hermes_cli.fork_install.update_history.FORK_ROOT_COMMIT", root)
 
     with pytest.raises(SystemExit) as exc:
         _pull(checkout, monkeypatch)

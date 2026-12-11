@@ -9,7 +9,7 @@ reach. The plugin now exports ``HERMES_REGISTRY_WRITE_FENCE=1`` and ``hermes_boo
 Every write here goes to a throwaway key under ``HKCU\\Software``, never ``Environment``;
 the control child deletes its own key, and the parent only reads.
 
-A minimal tree that ships ``hermes_bootstrap`` without ``hermes_cli/_registry_write_fence.py``
+A minimal tree that ships ``hermes_bootstrap`` without ``hermes_cli/fork_install/registry_write_fence.py``
 must still start and still fence (the bootstrap's inline fallback): the ``absent`` case
 blocks that one module in the child.
 
@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 _ABSENT = (
     "class _Absent:\n"
     "    def find_spec(self, name, path=None, target=None):\n"
-    "        if name == 'hermes_cli._registry_write_fence':\n"
+    "        if name == 'hermes_cli.fork_install.registry_write_fence':\n"
     "            raise ModuleNotFoundError(f'No module named {name!r}', name=name)\n"
     "sys.meta_path.insert(0, _Absent())\n"
 )

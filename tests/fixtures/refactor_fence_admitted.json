@@ -77,7 +77,7 @@
  {
   "commit": "9c1f626359adde75d915668f83dbb14cf3722531",
   "path": "hermes_cli/update_inventory.py",
-  "reason": "footprint move (TASK-UPSTREAM-FOOTPRINT-LEDGER, FH-FOOTPRINT-UPDATE-INVENTORY-HISTORY; owner goal 2026-11-10: fewer fork lines in upstream files): the commit takes 16 fork lines OUT of this upstream file into hermes_cli/update_inventory_history.py; it adds none"
+  "reason": "footprint move (TASK-UPSTREAM-FOOTPRINT-LEDGER, FH-FOOTPRINT-UPDATE-INVENTORY-HISTORY; owner goal 2026-11-10: fewer fork lines in upstream files): the commit takes 16 fork lines OUT of this upstream file into hermes_cli/fork_install/update_inventory_history.py; it adds none"
  },
  {
   "commit": "4325df511fde4be0dd767c2f1431016448fcd5ef",

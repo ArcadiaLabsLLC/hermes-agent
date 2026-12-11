@@ -765,18 +765,18 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--format", choices=["json", *_SHELL_DIALECTS], default="json")
     options = parser.parse_args(argv)
     env = activation_environment(Path(__file__).resolve().parents[1])
-    from pm._fork_console import utf8_stdout  # fork: ledger row pm/environments.py
+    from hermes_cli.fork_install import utf8_stdout  # fork: ledger row pm/environments.py
     utf8_stdout()
     print(json.dumps(env) if options.format == "json" else shell_exports(env, options.format))
 
 
 # Fork (ledger row `pm/environments.py`): HERMES_DEPENDENCY_ROOT borrows a lender's environment, read-only.
 # No module-scope import: a boot tree that copies this file alone (upstream's minted-launcher
-# fixtures) still imports; pm._fork_dependency_borrow loads only once the variable is set.
+# fixtures) still imports; hermes_cli.fork_install.dependency_borrow loads only once the variable is set.
 def _fork_borrowing(original):
     def borrowed(*args):
         if os.environ.get("HERMES_DEPENDENCY_ROOT", "").strip():
-            from pm._fork_dependency_borrow import borrowed_dependency_root
+            from hermes_cli.fork_install import borrowed_dependency_root
 
             return borrowed_dependency_root() or original(*args)
         return original(*args)
@@ -792,7 +792,7 @@ owning_home_root = _fork_borrowing(owning_home_root)
 def _fork_borrowing_checkout(original):  # HERMES_DEPENDENCY_CHECKOUT: the lender checkout's key
     def borrowed(project_root):
         if os.environ.get("HERMES_DEPENDENCY_CHECKOUT", "").strip():
-            from pm import _fork_dependency_borrow as borrow
+            from hermes_cli import fork_install as borrow
 
             checkout = borrow.borrowed_checkout()
             return borrow.lender_install_state_dir(
@@ -806,11 +806,11 @@ def _fork_borrowing_checkout(original):  # HERMES_DEPENDENCY_CHECKOUT: the lende
 install_state_dir = _fork_borrowing_checkout(install_state_dir)
 
 
-def _fork_borrowed_home_environment(project_root):  # a borrowed home with no state: pm/_fork_borrowed_home.py
+def _fork_borrowed_home_environment(project_root):  # a borrowed home with no state: hermes_cli/fork_install/borrowed_home.py
     try:
-        from pm._fork_borrowed_home import borrowed_home_environment
+        from hermes_cli.fork_install import borrowed_home_environment
     except ModuleNotFoundError as exc:
-        if exc.name != "pm._fork_borrowed_home":
+        if exc.name not in ("hermes_cli", "hermes_cli.fork_install", "hermes_cli.fork_install.borrowed_home"):
             raise
         return None  # a minted boot tree that copies this file alone
     return borrowed_home_environment(project_root)

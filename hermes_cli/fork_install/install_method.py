@@ -13,7 +13,7 @@ def _install_method_project_root(project_root: Optional[Path] = None) -> Path:
     """
     if project_root is not None:
         return project_root
-    return Path(__file__).parent.parent.resolve()
+    return Path(__file__).parent.parent.parent.resolve()
 
 def stamp_install_method(method: str, project_root: Optional[Path] = None) -> None:
     """Write the install method next to the running code (code-scoped stamp).

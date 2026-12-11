@@ -261,7 +261,7 @@ def test_each_provider_sdk_the_wheel_omits_ships_as_its_own_pack():
     each extra the dependency report can name (``_PM_EXTRA_FOR_DISTRIBUTION``) that the core
     omits has a pack. Mutation: move ``bedrock`` into ``packaging.extras`` -> red (boto3 in the
     core); positive control: the speech pack is not a provider pack."""
-    from hermes_cli.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
+    from hermes_cli.fork_install.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
     from scripts.bundle_profile_closure import Graph, _lock, declared
 
     manifest = load_profile(PROFILE)

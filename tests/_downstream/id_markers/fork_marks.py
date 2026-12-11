@@ -497,7 +497,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     ),
     "tests/hermes_cli/test_version_info_startup_git.py::test_startup_checkout_sha_read_is_one_rev_parse": (
         _fork_replaces(
-            "hermes_cli.version_info_cache.memoize_run_git (rev-parse HEAD read from the git files)",
+            "hermes_cli.fork_install.version_info_cache.memoize_run_git (rev-parse HEAD read from the git files)",
             "tests/hermes_cli/test_version_info_startup_git_downstream.py",
         ),
     ),

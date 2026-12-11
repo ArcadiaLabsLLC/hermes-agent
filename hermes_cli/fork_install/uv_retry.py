@@ -4,7 +4,7 @@ Ledger row ``pm/environment.py`` (runtime R749, ``a7f6e167ef9``): ``PythonEnviro
 its result here through one call line. Windows "file in use" while uv unpacks a wheel into a fresh
 environment (``failed to remove directory ...pillow_heif-1.6.0.data ... os error 32``, twice on
 2026-10-15): an on-access scanner holding the just-written tree is the leading suspect; the sync is
-idempotent, so a short wait and a re-run finishes it. ``pm/_fork_extend_environment.py`` reuses it
+idempotent, so a short wait and a re-run finishes it. ``hermes_cli/fork_install/extra_install.py`` reuses it
 for its in-place ``pip install``. Pinned by ``tests/pm/test_uv_sync_sharing_violation.py``.
 """
 

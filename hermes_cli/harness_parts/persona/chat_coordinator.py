@@ -18,7 +18,7 @@ from agent_runtime.persona_assignments import (
     safe_assignment_text,
     safe_assignment_token,
 )
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install import list_flag_or_empty
 
 __layer__ = "lanes"
 __all__ = [

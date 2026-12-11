@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "comment": "The CPython every bundled-desktop target ships (plan D1 item 3). It is PM's own pin (pm/lock.json packages.python, python-build-standalone install_only, or install_only_stripped where pm/_fork_python_flavor.py PBS_FLAVOR says so), copied so the Launcher installer reads one file; tests/agent_runtime/test_bundle_interpreters_lock.py fails when the two disagree. Why this build and not python.org's embeddable zip, and the measured sizes: docs/downstream/bundled-desktop-closure-2026-09-28.md, 'Measured bundle'.",
+  "comment": "The CPython every bundled-desktop target ships (plan D1 item 3). It is PM's own pin (pm/lock.json packages.python, python-build-standalone install_only, or install_only_stripped where hermes_cli/fork_install/python_flavor.py PBS_FLAVOR says so), copied so the Launcher installer reads one file; tests/agent_runtime/test_bundle_interpreters_lock.py fails when the two disagree. Why this build and not python.org's embeddable zip, and the measured sizes: docs/downstream/bundled-desktop-closure-2026-09-28.md, 'Measured bundle'.",
   "version": "3.14.9+20261021",
   "artifacts": {
     "win32-x64": {

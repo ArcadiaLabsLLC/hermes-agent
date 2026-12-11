@@ -68,7 +68,7 @@ def _write_snapshot(name: str, data: dict) -> None:
 # ── hermes_cli.version_info ──────────────────────────────────────────────────
 
 def _hook_version_info(module) -> None:
-    from hermes_cli.version_info_cache import read_head
+    from hermes_cli.fork_install.version_info_cache import read_head
 
     real = module._git_version_info
     fields = ("base_version", "derived_version", "distance", "commit", "branch", "source", "dirty",

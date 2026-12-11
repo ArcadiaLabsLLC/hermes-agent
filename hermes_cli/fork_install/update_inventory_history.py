@@ -21,7 +21,7 @@ _PLAIN = frozenset({"equal", "fast_forward", "local_ahead"})
 
 def _origin_is_fork(git_cmd: list[str], root: Path) -> bool:
     from hermes_cli.update_cmd_git import OFFICIAL_REPO_URLS
-    from hermes_cli.update_history import _git
+    from hermes_cli.fork_install.update_history import _git
 
     origin = _git(git_cmd, root, "remote", "get-url", "origin").stdout.strip()
     official = {url.rstrip("/").removesuffix(".git") for url in OFFICIAL_REPO_URLS}
@@ -32,7 +32,7 @@ def inventory_history(git_cmd: list[str] | None = None, root: Path | None = None
     """The cached fork-history assessment of *root* (the running checkout), or ``{}`` for an
     official checkout or on any failure (an inventory probe never raises)."""
     try:
-        from hermes_cli.update_history import assess_history, has_fork_ancestry
+        from hermes_cli.fork_install.update_history import assess_history, has_fork_ancestry
 
         from agent_runtime.host_tools import git_command
 

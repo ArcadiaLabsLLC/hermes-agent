@@ -48,7 +48,7 @@ def test_an_obsolete_kept_launcher_is_reminted_on_its_own_interpreter(tmp_path, 
 
 @pytest.mark.platforms("posix")
 def test_a_kept_launcher_whose_mint_fails_is_kept(tmp_path, monkeypatch):
-    from hermes_cli.kept_launcher_refresh import refresh_kept_launcher
+    from hermes_cli.fork_install.kept_launcher_refresh import refresh_kept_launcher
 
     default_home, default_python = _make_home(tmp_path, "default")
     repo = _make_repo(tmp_path)
@@ -126,7 +126,7 @@ def test_a_reminted_cmd_replaces_the_old_file_whole_and_leaves_no_staging(tmp_pa
 
     Killing mutation (2026-11-10): drop ``os.replace`` in ``_replace_file`` -> red (the old
     script stays and the staged copy is left beside it)."""
-    from hermes_cli.kept_launcher_refresh import _remint_cmd
+    from hermes_cli.fork_install.kept_launcher_refresh import _remint_cmd
 
     repo = _make_repo(tmp_path)
     local = tmp_path / "bin"
@@ -194,7 +194,7 @@ def test_a_borrowing_home_whose_stamp_names_its_own_store_publishes_nothing_on_t
     # the borrower's interpreter is minted in the owner's name.
     import json
 
-    from hermes_cli.kept_launcher_refresh import _publish_on_owner_store
+    from hermes_cli.fork_install.kept_launcher_refresh import _publish_on_owner_store
 
     repo = _make_repo(tmp_path)
     owner_home, owner_python = _make_home(tmp_path, ".hermes")

@@ -51,7 +51,7 @@ remaining population. Existing fork-hygiene rows retain their repairs.
 | `tests/hermes_cli/test_doctor_structural_corruption.py` | 1✓ 1✗ |
 | `tests/hermes_cli/test_enable_no_capabilities.py` | 6e |
 | `tests/hermes_cli/test_fleet_matrix_down_state.py` | 5✓ 2✗ |
-| `tests/hermes_cli/test_flag_binding_boundary.py` | 13✓ 2✗ |
+| `tests/hermes_cli/fork_install/test_flag_binding_boundary.py` | 13✓ 2✗ |
 | `tests/hermes_cli/test_home_init_soul_symlink.py` | 2✓ 1✗ |
 | `tests/hermes_cli/test_install_cua_driver.py` | collection refused: stale markers |
 | `tests/hermes_cli/test_kanban_block_kinds.py` | 3✓ 1e |

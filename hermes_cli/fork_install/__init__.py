@@ -1,0 +1,132 @@
+"""Installing, starting and updating Hermes: the fork's door (fork feature ``install-and-update``).
+
+Upstream lines, ``pm``'s fork lines and other fork features reach this feature only through the
+names below; topic modules import one another, never this facade.
+
+Modules:
+
+- ``boot_clock``: monotonic anchors that split the CLI's import tax into named boot segments.
+- ``profile_bootstrap``: who may run the CLI's pre-argparse profile bootstrap.
+- ``registry_write_fence``: a fenced (sandboxed) process never writes the real Windows registry.
+- ``launch_relaunch`` / ``interpreter_abi``: the launch's relaunch step, and never activating a
+  dependency generation built for another Python.
+- ``child_interpreter``: the one builder of a child interpreter's leading argv.
+- ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
+- ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
+- ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
+- ``flag_binding``: absent is not empty, the argparse-to-store seam.
+- ``config_read_scope``: the context-local read projection of config.
+- ``runtime_environment`` / ``venv_integrity``: typed runtime-dependency health and the
+  venv-corruption shapes.
+- ``extra_install``: one extra installed into the running environment.
+- ``default_extras``, ``dependency_borrow``, ``borrowed_home``, ``python_flavor``, ``uv_retry``,
+  ``worker_exit``, ``utf8_console``: ``pm``'s fork additions (default extra set, a borrowed
+  dependency environment and home, the interpreter flavor, the sharing-violation retry, a slow
+  worker exit, UTF-8 activation output).
+- ``downstream_cli`` / ``postinstall_flags`` / ``install_method`` / ``path_setup`` /
+  ``windows_env``: ``hermes postinstall`` (its handler, flags, install provenance, the PATH shim
+  and registry-safe User environment on Windows).
+- ``kept_launcher_refresh``, ``gateway_windows_launcher``, ``windows_console``: the kept shared
+  launcher, the Windows gateway wrapper pin and terminal writes.
+- ``update_history`` / ``update_inventory_history`` / ``update_fleet_roster`` /
+  ``version_info_cache``: the updater's fork-history guard and plan block, the receipt's roster
+  reading, and the per-commit version-info cache.
+
+The surface is served lazily (PEP 562) because ``hermes_bootstrap`` imports this package before
+the dependency environment is verified: an eager import would pull every module above (and the
+packages ``runtime_environment`` and ``venv_integrity`` read) into the first lines of every boot.
+A name is looked up on its module at each access, so a test patches the module that owns it.
+"""
+
+import importlib
+
+# public name -> the module that owns it: the single source of truth for __all__ and __getattr__
+# (``scripts/bundle_profile_closure.py`` follows this table).
+_EXPORTS: dict[str, str] = {
+    "DEFAULT_EXTRAS": "default_extras",
+    "GatewayWrapperNotPinned": "gateway_windows_launcher",
+    "PM_EXTRA_FOR_DISTRIBUTION": "runtime_environment",
+    "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "runtime_environment",
+    "PROVIDER_PACKAGE_REQUIREMENTS": "runtime_environment",
+    "add_postinstall_arguments": "postinstall_flags",
+    "assert_named_profile_wrapper_is_pinned": "gateway_windows_launcher",
+    "borrowed_checkout": "dependency_borrow",
+    "borrowed_dependency_root": "dependency_borrow",
+    "borrowed_home_environment": "borrowed_home",
+    "canonical_distribution": "venv_integrity",
+    "checkout_launcher": "kept_launcher_refresh",
+    "child_python_argv": "child_interpreter",
+    "cmd_postinstall": "downstream_cli",
+    "declared_command_parser": "main_declared_parser",
+    "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
+    "extend_environment": "extra_install",
+    "flavor_python_downloads": "python_flavor",
+    "guard_fork_history": "update_history",
+    "has_fork_ancestry": "update_history",
+    "import_tax_segments": "boot_clock",
+    "install_gettext_find_memo": "gettext_find_memo",
+    "install_registry_write_fence": "registry_write_fence",
+    "install_registry_write_fence_if_requested": "registry_write_fence",
+    "installed_launcher_interpreter": "gateway_windows_launcher",
+    "inventory_history": "update_inventory_history",
+    "is_hermes_cli_entrypoint": "profile_bootstrap",
+    "launcher_interpreter": "gateway_windows_launcher",
+    "lender_install_state_dir": "dependency_borrow",
+    "list_flag_or_absent": "flag_binding",
+    "list_flag_or_empty": "flag_binding",
+    "make_release_version": "version_info_cache",
+    "mark_main_entered": "boot_clock",
+    "mark_main_import_completed": "boot_clock",
+    "mark_main_import_started": "boot_clock",
+    "memoize_run_git": "version_info_cache",
+    "missing_runtime_packages_for": "runtime_environment",
+    "print_inventory_history": "update_inventory_history",
+    "project_readonly_config": "config_read_scope",
+    "read_declared_cli_cache": "plugins_declared_cli_cache",
+    "readonly_config_scope": "config_read_scope",
+    "readonly_section_scope": "config_read_scope",
+    "record_bytecode_sweep_ms": "boot_clock",
+    "record_harness_parser_ms": "boot_clock",
+    "record_release": "version_info_cache",
+    "refuse_sync_while_borrowing": "dependency_borrow",
+    "relaunch_if_needed": "launch_relaunch",
+    "remember_last_good_refs": "config_read_scope",
+    "required_packages_for": "runtime_environment",
+    "retry_sync_on_sharing_violation": "uv_retry",
+    "roster_names": "update_fleet_roster",
+    "runtime_environment_status": "runtime_environment",
+    "runtime_environment_status_scope": "runtime_environment",
+    "utf8_stdout": "utf8_console",
+    "wait_for_slow_exit": "worker_exit",
+    "widen_target_selection": "default_extras",
+    "write_declared_cli_cache": "plugins_declared_cli_cache",
+    "write_task_script_or_warn": "gateway_windows_launcher",
+    "write_tty_windows": "windows_console",
+}
+
+# public name -> the owning module's own name for it, where the door names it differently.
+_RENAMED: dict[str, str] = {
+    "PM_EXTRA_FOR_DISTRIBUTION": "_PM_EXTRA_FOR_DISTRIBUTION",
+    "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "_PROVIDER_MODE_PACKAGE_REQUIREMENTS",
+    "PROVIDER_PACKAGE_REQUIREMENTS": "_PROVIDER_PACKAGE_REQUIREMENTS",
+    "assert_named_profile_wrapper_is_pinned": "_assert_named_profile_wrapper_is_pinned",
+    "declared_cli_manifest_fingerprint": "manifest_fingerprint",
+    "install_registry_write_fence": "install",
+    "install_registry_write_fence_if_requested": "install_if_requested",
+    "read_declared_cli_cache": "read_cache",
+    "write_declared_cli_cache": "write_cache",
+}
+
+__all__ = sorted(_EXPORTS)
+
+
+def __getattr__(name: str):
+    """Resolve a public name on its owning module at each access (PEP 562)."""
+    module = _EXPORTS.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return getattr(importlib.import_module(f"{__name__}.{module}"), _RENAMED.get(name, name))
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))

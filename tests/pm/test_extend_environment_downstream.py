@@ -1,4 +1,4 @@
-"""``pm._fork_extend_environment``: one extra INTO the running environment (w1015b-con-x).
+"""``hermes_cli.fork_install.extra_install``: one extra INTO the running environment (w1015b-con-x).
 
 Owner ruling 2026-10-15: install in place; a resolver conflict tells the caller to build a
 new generation; a held file (os error 32) is waited out before it raises.
@@ -37,7 +37,7 @@ def engine(monkeypatch, tmp_path):
 
 
 def test_pm_extends_the_environment_in_place_and_waits_out_a_held_file(engine, tmp_path):
-    from pm._fork_extend_environment import extend_environment
+    from hermes_cli.fork_install.extra_install import extend_environment
 
     fake = engine((2, "failed to remove directory x.data (os error 32)"), (0, ""))
     assert extend_environment(["anthropic==0.87.0"], environment=tmp_path) is True
@@ -46,7 +46,7 @@ def test_pm_extends_the_environment_in_place_and_waits_out_a_held_file(engine, t
 
 
 def test_pm_answers_a_resolver_conflict_with_false(engine, tmp_path):
-    from pm._fork_extend_environment import extend_environment
+    from hermes_cli.fork_install.extra_install import extend_environment
 
     engine((1, "No solution found when resolving dependencies"))
     assert extend_environment(["anthropic==0.87.0"], environment=tmp_path) is False
@@ -54,7 +54,7 @@ def test_pm_answers_a_resolver_conflict_with_false(engine, tmp_path):
 
 @pytest.mark.parametrize("requirements", ["anthropic==0.87.0", [], ["not a requirement ==="]])
 def test_pm_refuses_requirements_it_cannot_parse(engine, tmp_path, requirements):
-    from pm._fork_extend_environment import extend_environment
+    from hermes_cli.fork_install.extra_install import extend_environment
 
     fake = engine()
     with pytest.raises(ValueError):

@@ -1,4 +1,4 @@
-"""PM pins the python-build-standalone flavor pm/_fork_python_flavor.py names, and `pm update` keeps it.
+"""PM pins the python-build-standalone flavor hermes_cli/fork_install/python_flavor.py names, and `pm update` keeps it.
 
 RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED: the flavor was hard-coded `install_only`, so a hand
 re-pin of the stripped build would be undone by the next `pm update`.
@@ -10,11 +10,11 @@ import json
 from pathlib import Path
 
 from pm import cli
-from pm._fork_python_flavor import PBS_FLAVOR, pbs_flavor
+from hermes_cli.fork_install.python_flavor import PBS_FLAVOR, pbs_flavor
 from pm.registry import get_package
 from pm.update import Resolved
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def _name(url: str) -> str:

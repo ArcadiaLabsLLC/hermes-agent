@@ -1,4 +1,4 @@
-"""``pm._fork_default_extras``: the Developer Edition's default selection carries the provider SDKs.
+"""``hermes_cli.fork_install.default_extras``: the Developer Edition's default selection carries the provider SDKs.
 
 Owner ruling 2026-10-15 (wave w1015c-dev): first setup installs ``all`` plus every provider SDK
 the Launcher's Connections offers, from ONE fork-owned list read by setup / ``pm install``
@@ -49,8 +49,8 @@ def _select(package, recorded, *, extras=None, shipped=None, repair=False):
 
 
 def test_the_list_is_the_connections_provider_extras_and_upstream_all_is_untouched():
-    from hermes_cli.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
-    from pm._fork_default_extras import DEFAULT_EXTRAS, PROVIDER_SDK_EXTRAS
+    from hermes_cli.fork_install.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
+    from hermes_cli.fork_install.default_extras import DEFAULT_EXTRAS, PROVIDER_SDK_EXTRAS
 
     assert set(PROVIDER_SDK_EXTRAS) == set(_PM_EXTRA_FOR_DISTRIBUTION.values())
     assert PROVIDER_SDK_EXTRAS[0] == "anthropic"
@@ -62,7 +62,7 @@ def test_the_list_is_the_connections_provider_extras_and_upstream_all_is_untouch
 
 
 def test_the_test_environment_default_reads_the_same_list():
-    from pm._fork_default_extras import DEFAULT_EXTRAS
+    from hermes_cli.fork_install.default_extras import DEFAULT_EXTRAS
     from pm.testenv import DEFAULT_TEST_EXTRAS
 
     assert DEFAULT_TEST_EXTRAS == DEFAULT_EXTRAS

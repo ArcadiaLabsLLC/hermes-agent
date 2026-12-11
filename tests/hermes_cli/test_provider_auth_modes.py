@@ -5,7 +5,7 @@ or more, and offers a mode-conditional pack (``needed_when.auth_mode``) for the 
 """
 
 from hermes_cli.provider_login_catalog import PROVIDER_AUTH_MODES, provider_login_catalog
-from hermes_cli.runtime_environment import _PROVIDER_MODE_PACKAGE_REQUIREMENTS
+from hermes_cli.fork_install.runtime_environment import _PROVIDER_MODE_PACKAGE_REQUIREMENTS
 
 
 def test_azure_foundry_offers_api_key_and_keyless_entra_id():

@@ -375,7 +375,7 @@ platform reports one, else accept (the same rule `parse_cache._stamp` already ap
 **Verdict: INVESTIGATION** — the segments exist; which of them is I/O and which is CPU is not
 yet measured, and the two have different fixes.
 
-**What exists.** `hermes_cli/_boot_clock.import_tax_segments` already splits `interpreter_ms`
+**What exists.** `hermes_cli/fork_install/boot_clock.import_tax_segments` already splits `interpreter_ms`
 into `interpreter_boot_ms` (process start → `main.py` import start), `main_import_ms`,
 `dispatch_ms` (main entered → the serve's timeline start), with `bytecode_sweep_ms` and
 `harness_parser_ms` reported beside `dispatch_ms`; `serve/boot.py::_annotate_import_tax`

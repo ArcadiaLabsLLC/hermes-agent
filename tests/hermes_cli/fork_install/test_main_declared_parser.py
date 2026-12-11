@@ -1,6 +1,6 @@
 """``hermes <declared plugin command> …`` is parsed without building the other commands' parsers.
 
-``hermes_cli/main_declared_parser.py::declared_command_parser`` (RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS): ``main()``
+``hermes_cli/fork_install/main_declared_parser.py::declared_command_parser`` (RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS): ``main()``
 asks it first and builds the whole tree only when it answers None. Each guarantee carries its positive control.
 """
 
@@ -12,7 +12,7 @@ import textwrap
 import pytest
 
 import hermes_cli.main as main_mod
-from hermes_cli import main_declared_parser as declared_parser_mod
+from hermes_cli.fork_install import main_declared_parser as declared_parser_mod
 from hermes_cli import plugins as plugins_mod
 
 

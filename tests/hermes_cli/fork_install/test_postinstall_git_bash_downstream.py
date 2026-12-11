@@ -14,7 +14,7 @@ import pm
 import pm.shell
 import pytest
 
-from hermes_cli import _downstream_cli
+from hermes_cli.fork_install import downstream_cli as _downstream_cli
 
 GIT_BASH = r"C:\Program Files\Git\bin\bash.exe"
 

@@ -5,7 +5,7 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 
 import logging
 import pytest
-from hermes_cli import _boot_clock
+from hermes_cli.fork_install import boot_clock as _boot_clock
 from hermes_cli import main as hermes_main
 from hermes_cli import _bytecode_sweep as sweep
 

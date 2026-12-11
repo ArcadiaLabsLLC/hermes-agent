@@ -49,28 +49,28 @@ def repo(tmp_path, monkeypatch):
 
 
 def test_uv_generation_version_is_read_from_version_info(tmp_path):
-    from hermes_cli.interpreter_abi import generation_python_version
+    from hermes_cli.fork_install.interpreter_abi import generation_python_version
 
     (tmp_path / "pyvenv.cfg").write_text("home = X\nuv = 0.12.3\nversion_info = 3.14.7\n", encoding="utf-8")
     assert generation_python_version(tmp_path) == (3, 14)
 
 
 def test_foreign_generation_answers_its_own_interpreter(repo):
-    from hermes_cli.interpreter_abi import generation_interpreter_for_mismatch
+    from hermes_cli.fork_install.interpreter_abi import generation_interpreter_for_mismatch
 
     environment = _commit_generation(repo, f"uv = 0.12.3\nversion_info = {FOREIGN}.0\n")
     assert generation_interpreter_for_mismatch(repo) == venv_python(environment)
 
 
 def test_matching_generation_is_left_to_activation(repo):
-    from hermes_cli.interpreter_abi import generation_interpreter_for_mismatch
+    from hermes_cli.fork_install.interpreter_abi import generation_interpreter_for_mismatch
 
     _commit_generation(repo, f"uv = 0.12.3\nversion_info = {RUNNING}.0\n")
     assert generation_interpreter_for_mismatch(repo) is None
 
 
 def test_foreign_generation_without_interpreter_refuses(repo):
-    from hermes_cli.interpreter_abi import generation_interpreter_for_mismatch
+    from hermes_cli.fork_install.interpreter_abi import generation_interpreter_for_mismatch
 
     _commit_generation(repo, f"version_info = {FOREIGN}.0\n", interpreter=False)
     with pytest.raises(RuntimeError, match=f"built for Python {FOREIGN}"):
@@ -80,13 +80,14 @@ def test_foreign_generation_without_interpreter_refuses(repo):
 def test_bootstrap_relaunches_before_activating_a_foreign_generation(tmp_path, monkeypatch):
     """The seam and its positive control: same stubs, only the mismatch answer differs."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     code = """
 import subprocess
 import sys
 from pathlib import Path
 import pm.environments as environments
-from hermes_cli import _early_recovery, interpreter_abi, venv_sync
+from hermes_cli import _early_recovery, venv_sync
+from hermes_cli.fork_install import interpreter_abi
 foreign = sys.argv[1] == "foreign"
 venv_sync.prepare_launch = lambda *_: None
 _early_recovery.recover_if_needed = lambda *_: False

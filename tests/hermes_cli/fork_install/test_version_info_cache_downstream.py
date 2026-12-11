@@ -10,9 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli import version_info, version_info_cache
+from hermes_cli import version_info
+from hermes_cli.fork_install import version_info_cache
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 _GIT = ["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t",
         "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
 

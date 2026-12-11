@@ -35,7 +35,7 @@ from hermes_cli._subprocess_compat import suppress_platform_ver_console
 
 suppress_platform_ver_console()
 
-from hermes_cli import _boot_clock
+from hermes_cli import fork_install as _boot_clock
 _boot_clock.mark_main_import_started()
 
 import os
@@ -520,7 +520,7 @@ if __name__ == "__main__" and getattr(sys.modules.get("__main__"), "__file__", N
     # `python -m`: a later `import hermes_cli.main` reuses THIS module; a second copy would re-run the
     # override on the stripped argv, and `--profile default` would fall to the sticky profile.
     sys.modules.setdefault("hermes_cli.main", sys.modules["__main__"])
-from hermes_cli._profile_bootstrap import is_hermes_cli_entrypoint as _is_hermes_cli_entrypoint
+from hermes_cli.fork_install import is_hermes_cli_entrypoint as _is_hermes_cli_entrypoint
 if _is_hermes_cli_entrypoint(__name__):  # fork: only a process STARTED as the CLI pre-parses argv
     _apply_profile_override()
     # ``-p``/active_profile re-homed the process after hermes_bootstrap ran: re-point the temp vars
@@ -3231,7 +3231,7 @@ def _default_to_chat(args) -> None:
 def main():
     """Main entry point for hermes CLI."""
     _boot_clock.mark_main_entered()
-    from hermes_cli.gettext_find_memo import install_gettext_find_memo  # fork: HQ3 — argparse's gettext probes once, not per parser
+    from hermes_cli.fork_install import install_gettext_find_memo  # fork: HQ3 — argparse's gettext probes once, not per parser
     install_gettext_find_memo()
     _set_process_title()
     _warn_if_unsupervised_pid1()
@@ -3298,7 +3298,7 @@ def main():
     if _try_fast_chat_launch():
         return
 
-    from hermes_cli.main_declared_parser import declared_command_parser  # fork seam: a declared plugin command skips the other parsers
+    from hermes_cli.fork_install import declared_command_parser  # fork seam: a declared plugin command skips the other parsers
     parser, subparsers = declared_command_parser(_BUILTIN_SUBCOMMANDS) or _build_cli_parser()
 
     # NixOS container mode routes ALL invocations into the managed container.

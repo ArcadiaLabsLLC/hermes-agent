@@ -277,7 +277,7 @@ def register_hermes_command(hermes_home: Path) -> PathSetupResult:
         result.shim_path = shim
         result.path_dir = bin_dir
 
-        from hermes_cli import windows_env
+        from hermes_cli.fork_install import windows_env
         if _path_contains(bin_dir) or windows_env.add_user_path_entry(bin_dir):
             windows_env.broadcast_environment_change()
             result.path_registered = True

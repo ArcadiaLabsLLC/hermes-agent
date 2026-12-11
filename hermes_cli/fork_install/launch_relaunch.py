@@ -68,13 +68,13 @@ def relaunch_if_needed(root: Path, *, recover, exit_type: type[SystemExit]) -> N
     recover(root)
     # Fork seam: a generation built for another Python loses its compiled modules on this
     # interpreter (openai → pydantic_core); re-enter the generation's own. `pm` keeps its
-    # launch contract, as in prepare_launch. See hermes_cli/interpreter_abi.py.
+    # launch contract, as in prepare_launch. See hermes_cli/fork_install/interpreter_abi.py.
     # A tree without the fork's probe (upstream's boot fixtures copy only upstream's
     # boot files) boots as upstream does; any other import failure still raises.
     try:
-        from hermes_cli.interpreter_abi import generation_interpreter_for_mismatch
+        from hermes_cli.fork_install.interpreter_abi import generation_interpreter_for_mismatch
     except ModuleNotFoundError as abi_exc:
-        if abi_exc.name != "hermes_cli.interpreter_abi":
+        if abi_exc.name != "hermes_cli.fork_install.interpreter_abi":
             raise
         return
     if command_argv(sys.argv[1:])[:1] != ["pm"]:

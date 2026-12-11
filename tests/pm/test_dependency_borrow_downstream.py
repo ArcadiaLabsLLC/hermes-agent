@@ -1,4 +1,4 @@
-"""``pm._fork_dependency_borrow``: HERMES_DEPENDENCY_ROOT lends a root's environment, read-only.
+"""``hermes_cli.fork_install.dependency_borrow``: HERMES_DEPENDENCY_ROOT lends a root's environment, read-only.
 
 Owner ruling 2026-10-15 (wave w1015c-dev): QA's Developer Edition side runs under a QA-owned
 HERMES_HOME on the owner's installed environment, never one of its own; the borrower never
@@ -70,7 +70,7 @@ def test_positive_control_unset_the_sync_reaches_upstream(checkout):
 
 def test_a_relative_dependency_root_is_refused(checkout, monkeypatch):
     from pm import environments
-    from pm._fork_dependency_borrow import BorrowedEnvironmentReadOnly
+    from hermes_cli.fork_install.dependency_borrow import BorrowedEnvironmentReadOnly
 
     monkeypatch.setenv("HERMES_DEPENDENCY_ROOT", "relative/.hermes")
     with pytest.raises(BorrowedEnvironmentReadOnly):
@@ -155,7 +155,7 @@ def test_positive_control_without_the_checkout_variable_the_borrower_finds_nothi
 ])
 def test_a_checkout_borrow_that_cannot_be_honoured_refuses_by_name(pinned, tmp_path, monkeypatch, setup, reason):
     from pm import environments
-    from pm._fork_dependency_borrow import BorrowedEnvironmentReadOnly
+    from hermes_cli.fork_install.dependency_borrow import BorrowedEnvironmentReadOnly
 
     _, borrower, _, _ = pinned
     if setup == "no_root":
@@ -174,7 +174,7 @@ def test_a_checkout_borrow_that_cannot_be_honoured_refuses_by_name(pinned, tmp_p
 
 def test_a_one_byte_uv_lock_difference_refuses_dependency_inputs_differ(pinned):
     from pm import environments
-    from pm._fork_dependency_borrow import BorrowedEnvironmentReadOnly
+    from hermes_cli.fork_install.dependency_borrow import BorrowedEnvironmentReadOnly
 
     lender_checkout, borrower, _, venv = pinned
     assert environments.selected_venv(borrower) == venv.resolve()  # identical inputs select

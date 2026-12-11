@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_cli import runtime_environment
-from hermes_cli.runtime_environment import (
+from hermes_cli.fork_install import runtime_environment
+from hermes_cli.fork_install.runtime_environment import (
     install_command_for,
     missing_runtime_packages_for,
     required_packages_for,
@@ -76,7 +76,7 @@ def test_install_command_carries_the_provisioned_pin():
     from pm.extras import install_hint
 
     assert install_command_for("anthropic") == install_hint("anthropic")
-    pyproject = tomllib.loads((Path(__file__).resolve().parents[2] / "pyproject.toml").read_text(encoding="utf-8"))
+    pyproject = tomllib.loads((Path(__file__).resolve().parents[3] / "pyproject.toml").read_text(encoding="utf-8"))
     assert any(spec.startswith("anthropic==") for spec in pyproject["project"]["optional-dependencies"]["anthropic"])
 
 

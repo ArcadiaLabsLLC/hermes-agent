@@ -1013,7 +1013,7 @@ def _flag_binding_reader_names() -> frozenset[str]:
     """The declared readers that name their flag as an argument, off ``__all__``.
 
     THE THIRD SPELLING. ``a3b48a06a2`` routed twenty-five flag reads through
-    :mod:`hermes_cli.flag_binding`, where the dest is a string constant in the
+    :mod:`hermes_cli.fork_install.flag_binding`, where the dest is a string constant in the
     reader's ``name`` slot (``list_flag_or_empty(args, "fields")``) and the
     ``getattr`` happens a frame down against a variable. A census that knows
     only ``args.<dest>`` and the ``getattr`` string form reads such a handler as
@@ -1027,13 +1027,13 @@ def _flag_binding_reader_names() -> frozenset[str]:
     configuration here instead of being counted at a position it does not have.
     """
 
-    from hermes_cli import flag_binding
+    from hermes_cli.fork_install import flag_binding
 
     names = []
     for name in flag_binding.__all__:
         params = list(inspect.signature(getattr(flag_binding, name)).parameters)
         assert params[:2] == ["args", "name"], (
-            f"hermes_cli.flag_binding.{name} exports the shape {params} — this "
+            f"hermes_cli.fork_install.flag_binding.{name} exports the shape {params} — this "
             "census reads the dest out of the `name` argument, so a reader with "
             "a different shape has to be taught here rather than silently "
             "counted at the wrong position"
@@ -1399,7 +1399,7 @@ def test_stage42_honored_gate_credits_a_dest_read_through_a_flag_binding_reader(
     """The third reader spelling, on the census this gate is built from.
 
     `a3b48a06a2` re-spelled twenty-five flag reads onto
-    :mod:`hermes_cli.flag_binding`, where the dest is a STRING ARGUMENT to a
+    :mod:`hermes_cli.fork_install.flag_binding`, where the dest is a STRING ARGUMENT to a
     named reader and the ``getattr`` happens a frame down inside
     ``flag_binding._raw`` against a variable. This visitor knew two spellings —
     ``args.<dest>`` and the ``getattr(args, "<dest>")`` string form — so a

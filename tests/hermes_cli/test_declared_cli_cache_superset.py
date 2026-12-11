@@ -1,7 +1,7 @@
 """T1 of ``RT-HARNESS-ARGV-MANIFEST-SCAN``: the declared-command cache's fingerprint is a SUPERSET
 of what the upstream walk parses.
 
-``hermes_cli/plugins_declared_cli_cache.py::manifest_fingerprint`` decides whether
+``hermes_cli/fork_install/plugins_declared_cli_cache.py::manifest_fingerprint`` decides whether
 ``discover_declared_cli_commands`` may skip ``collect_directory_manifests``; a manifest the walk parses
 but the fingerprint never stats is a change the cache cannot see (a stale winner, a missed override).
 This builds both sets from the repo's real bundled tree and compares them.
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from hermes_cli import plugins as plugins_mod
-from hermes_cli import plugins_declared_cli_cache as cache_mod
+from hermes_cli.fork_install import plugins_declared_cli_cache as cache_mod
 from hermes_cli import plugins_declared_cli as declared_mod
 
 pytestmark = pytest.mark.gate
