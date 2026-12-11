@@ -32,6 +32,7 @@ from agent_runtime.state_patches.models import (
     OFFICE_SURFACE_ENTITY,
     PERSONA_ENTITY,
 )
+from agent_runtime.office import ARCHIVED_LEDGER_CAP
 from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_REMOVE, PATCH_OP_UPSERT, SCOPE_ENTITY
 
 __layer__ = "lanes"
@@ -42,8 +43,6 @@ __all__ = [
     "apply_running_work_section",
 ]
 
-#: ``office_store.models.ARCHIVED_LEDGER_CAP``: the store keeps the LAST this-many keys.
-_ARCHIVED_LEDGER_CAP = 5000
 
 #: The entities addressed as a top-level keyed table (Dart ``_entitySection``).
 _ENTITY_SECTION = {"persona_instance": "persona_instances", "incident": "incidents"}
@@ -258,7 +257,7 @@ def _folded_archive_ledger(held: Any, actor_key: str, *, archived: bool) -> list
         if present:
             return None
         ledger.append(actor_key)
-        return ledger[-_ARCHIVED_LEDGER_CAP:]
+        return ledger[-ARCHIVED_LEDGER_CAP:]  # the office store keeps the LAST this-many keys
     if not present:
         return None
     return [key for key in ledger if _text(key) != actor_key]
