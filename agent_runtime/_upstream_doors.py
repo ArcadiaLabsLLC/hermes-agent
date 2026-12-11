@@ -82,8 +82,6 @@ __all__ = [
     "nous_device_code_login",
     "nous_sync_pool_from_auth_store",
     "pid_exists",
-    "piper_engine_importable",
-    "piper_voice_for_config",
     "plugin_config_write_lock",
     "pool_source_is_manual",
     "profiles_root",
@@ -104,7 +102,6 @@ __all__ = [
     "session_db_execute_write",
     "session_db_list_row",
     "session_db_read_all",
-    "session_db_read_ctx",
     "session_db_resume_lineage_ids",
     "session_dedupe_display_generations",
     "session_fetch_conversation_rows",
@@ -624,12 +621,6 @@ def session_db_execute_write(session_db: object, fn, **kwargs: object):
     return session_store_holder(session_db)._execute_write(fn, **kwargs)
 
 
-def session_db_read_ctx(session_db: object):
-    """``StoreHolder._read_ctx`` — upstream's pooled read connection as a context manager, for a fork
-    read of several statements on one snapshot."""
-    return session_store_holder(session_db)._read_ctx()
-
-
 def session_db_active_clause(include_inactive: bool, include_compacted: bool) -> str:
     """``persistence.sqlite.conversation._store.messages._active_clause`` — the ``AND active ...``
     predicate the store's transcript reads use for a view; read by ``session_lineage_stamp``."""
@@ -756,26 +747,6 @@ def whisper_confident_text(segments, local_cfg: dict) -> str:
     from speech.transcription.local import _join_confident_segments
 
     return _join_confident_segments(segments, local_cfg)
-
-
-def piper_voice_for_config(tts_config: dict):
-    """``speech.synthesis.local._load_piper_voice_for_config`` — upstream's Piper resolve + load
-    into the shared LRU slot the ``speak`` tool also reads. Read by ``speech_service`` with an
-    explicit ``.onnx`` path. Returns ``(voice, piper_config)``."""
-    from speech.synthesis.local import _load_piper_voice_for_config
-
-    return _load_piper_voice_for_config(tts_config)
-
-
-def piper_engine_importable() -> bool:
-    """``tools.tts_tool._import_piper`` answers — the same probe upstream's provider table uses."""
-    from tools.tts_tool import _import_piper
-
-    try:
-        _import_piper()
-    except ImportError:
-        return False
-    return True
 
 
 def gguf_file_header(path: Path):
