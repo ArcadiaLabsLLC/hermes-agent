@@ -342,7 +342,7 @@ def code_tree_for(root: Path | str, head: str = "HEAD") -> CodeTree:
 
     RS-6 spells this ``code_tree_for(head)``; the checkout has to be named too,
     because ``build_stamp`` already resolved one and this module refuses to
-    resolve a second (see ``repo_root_for`` there — one walker, one answer).
+    resolve a second (see ``checkout_probe.repo_root_for`` — one walker, one answer).
     """
 
     try:

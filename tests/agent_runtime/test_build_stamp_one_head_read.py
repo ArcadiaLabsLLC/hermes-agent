@@ -15,10 +15,10 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import build_identity
+from agent_runtime.install_roots import checkout_probe
 from agent_runtime.install_roots import process_stamp as build_stamp_module
 from agent_runtime.install_roots import code_tree_for, code_tree_from_index, parse_ls_files_stage_z
 from agent_runtime.install_roots.process_stamp import (
-    _index_is_head,
     build_stamp,
     prefetch_build_stamp,
     reset_build_stamp_cache,
@@ -53,20 +53,20 @@ def repo(tmp_path, monkeypatch):
     (root / "docs" / "note.md").write_bytes(b"prose\n")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "one")
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: root)
-    monkeypatch.setattr(build_stamp_module, "checkout_bound_enabled", lambda: True)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: root)
+    monkeypatch.setattr(checkout_probe, "checkout_bound_enabled", lambda: True)
     return root
 
 
 def _count_ls_tree(monkeypatch) -> list:
     calls: list = []
-    real = build_stamp_module.code_tree_for
+    real = checkout_probe.code_tree_for
 
     def counted(root, *a, **k):
         calls.append(root)
         return real(root, *a, **k)
 
-    monkeypatch.setattr(build_stamp_module, "code_tree_for", counted)
+    monkeypatch.setattr(checkout_probe, "code_tree_for", counted)
     return calls
 
 
@@ -136,7 +136,7 @@ def test_an_intent_to_add_entry_reads_head(repo, monkeypatch):
     ],
 )
 def test_only_a_status_with_no_index_side_change_proves_the_index_is_head(porcelain, is_head):
-    assert _index_is_head(porcelain) is is_head
+    assert checkout_probe.index_is_head(porcelain) is is_head
 
 
 def test_an_index_with_a_conflict_stage_or_sparse_directory_cannot_stand_for_head():
@@ -154,7 +154,7 @@ def test_the_status_probe_has_the_code_trees_bound_not_the_two_second_one(repo, 
         seen.append((tuple(args), kwargs.get("timeout")))
         return real(args, **kwargs)
 
-    monkeypatch.setattr(build_stamp_module, "run_git", recording)
+    monkeypatch.setattr(checkout_probe, "run_git", recording)
 
     build_stamp(refresh=True)
 

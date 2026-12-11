@@ -14,6 +14,7 @@ import time
 
 import pytest
 
+from agent_runtime.install_roots import checkout_probe
 from agent_runtime.install_roots import process_stamp as build_stamp_module
 from agent_runtime.install_roots import CodeTree, code_tree_for, code_tree_rule
 from agent_runtime.install_roots import (
@@ -66,7 +67,7 @@ def real_repo(tmp_path):
 
 
 def test_stamp_reports_the_real_head_commit_and_clean_state(real_repo, monkeypatch):
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
 
     stamp = build_stamp(refresh=True)
 
@@ -87,7 +88,7 @@ def test_tracked_modification_is_dirty_but_an_untracked_file_is_not(
     ``dirty: true`` forever, and a flag that is always on carries no signal.
     """
 
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
 
     (real_repo / "untracked.txt").write_bytes(b"scratch\n")
     assert build_stamp(refresh=True).dirty is False
@@ -107,14 +108,14 @@ def test_worktree_dot_git_file_still_resolves_a_repo_root(real_repo, tmp_path):
     _git(real_repo, "worktree", "add", "-q", str(worktree), "-b", "probe")
     assert (worktree / ".git").is_file()
 
-    resolved = build_stamp_module.repo_root_for(worktree / "tracked.txt")
+    resolved = checkout_probe.repo_root_for(worktree / "tracked.txt")
 
     assert resolved == worktree
 
 
 def test_unresolvable_repo_yields_a_typed_unknown_never_a_fabricated_value(monkeypatch):
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: None)
-    monkeypatch.setattr(build_stamp_module, "_baked_sha", lambda root: None)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: None)
+    monkeypatch.setattr(checkout_probe, "baked_sha", lambda root: None)
 
     stamp = build_stamp(refresh=True)
 
@@ -128,13 +129,13 @@ def test_unresolvable_repo_yields_a_typed_unknown_never_a_fabricated_value(monke
 
 
 def test_a_hung_git_is_reported_as_a_timeout_and_never_raises(real_repo, monkeypatch):
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
-    monkeypatch.setattr(build_stamp_module, "_baked_sha", lambda root: None)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "baked_sha", lambda root: None)
 
     def hang(*args, **kwargs):
-        raise subprocess.TimeoutExpired(cmd="git", timeout=build_stamp_module.GIT_TIMEOUT_SECONDS)
+        raise subprocess.TimeoutExpired(cmd="git", timeout=checkout_probe.GIT_TIMEOUT_SECONDS)
 
-    monkeypatch.setattr(build_stamp_module.subprocess, "run", hang)
+    monkeypatch.setattr(checkout_probe.subprocess, "run", hang)
 
     stamp = build_stamp(refresh=True)
 
@@ -144,10 +145,10 @@ def test_a_hung_git_is_reported_as_a_timeout_and_never_raises(real_repo, monkeyp
 
 
 def test_a_missing_git_binary_is_reported_not_raised(real_repo, monkeypatch):
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
-    monkeypatch.setattr(build_stamp_module, "_baked_sha", lambda root: None)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "baked_sha", lambda root: None)
     monkeypatch.setattr(
-        build_stamp_module.subprocess,
+        checkout_probe.subprocess,
         "run",
         lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("git")),
     )
@@ -160,8 +161,8 @@ def test_a_known_commit_with_an_unreadable_status_keeps_the_commit_and_nulls_dir
 ):
     """Partial knowledge is reported partially, not rounded to either extreme."""
 
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
-    real_run = build_stamp_module.subprocess.run
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
+    real_run = checkout_probe.subprocess.run
 
     class _Failed:
         returncode = 1
@@ -173,7 +174,7 @@ def test_a_known_commit_with_an_unreadable_status_keeps_the_commit_and_nulls_dir
             return _Failed()
         return real_run(cmd, *args, **kwargs)
 
-    monkeypatch.setattr(build_stamp_module.subprocess, "run", selective)
+    monkeypatch.setattr(checkout_probe.subprocess, "run", selective)
 
     stamp = build_stamp(refresh=True)
 
@@ -187,8 +188,8 @@ def test_the_baked_sha_file_answers_when_there_is_no_git(tmp_path, monkeypatch):
     """The Docker path: ``.dockerignore`` drops ``.git`` entirely."""
 
     (tmp_path / ".hermes_build_sha").write_bytes(b"a" * 40 + b"\n")
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: None)
-    monkeypatch.setattr(build_stamp_module, "_fallback_repo_root", lambda: tmp_path)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: None)
+    monkeypatch.setattr(checkout_probe, "fallback_repo_root", lambda: tmp_path)
 
     stamp = build_stamp(refresh=True)
 
@@ -198,7 +199,7 @@ def test_the_baked_sha_file_answers_when_there_is_no_git(tmp_path, monkeypatch):
 
 
 def test_the_stamp_is_resolved_once_per_process(real_repo, monkeypatch):
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
     calls = {"n": 0}
     real_resolve = build_stamp_module._resolve
 
@@ -263,7 +264,7 @@ def test_a_git_checkout_stamps_a_code_tree_and_the_rule_that_made_it(
 ):
     """RS-6: the row carries the digest AND the rule, so the reader cannot drift."""
 
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
 
     stamp = build_stamp(refresh=True)
     block = stamp.frame_payload()
@@ -282,7 +283,7 @@ def test_a_docs_only_commit_leaves_the_code_tree_where_it_was(real_repo, monkeyp
     has nothing to restart.
     """
 
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
     before = build_stamp(refresh=True)
 
     (real_repo / "docs").mkdir(exist_ok=True)
@@ -303,8 +304,8 @@ def test_a_non_git_source_writes_no_code_tree_and_the_row_says_why(
     """A baked sha is a commit with no tree to read. Never a fabricated digest."""
 
     (tmp_path / ".hermes_build_sha").write_bytes(b"a" * 40 + b"\n")
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: None)
-    monkeypatch.setattr(build_stamp_module, "_fallback_repo_root", lambda: tmp_path)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: None)
+    monkeypatch.setattr(checkout_probe, "fallback_repo_root", lambda: tmp_path)
 
     block = build_stamp(refresh=True).frame_payload()
 
@@ -317,8 +318,8 @@ def test_a_non_git_source_writes_no_code_tree_and_the_row_says_why(
 
 
 def test_an_unresolvable_repo_says_not_git_unknown_rather_than_nothing(monkeypatch):
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: None)
-    monkeypatch.setattr(build_stamp_module, "_baked_sha", lambda root: None)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: None)
+    monkeypatch.setattr(checkout_probe, "baked_sha", lambda root: None)
 
     block = build_stamp(refresh=True).frame_payload()
 
@@ -332,16 +333,16 @@ def test_a_commit_whose_tree_could_not_be_read_keeps_the_commit_and_says_so(
 ):
     """Partial knowledge, reported partially — the same rule ``dirty`` follows."""
 
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
     monkeypatch.setattr(
-        build_stamp_module,
+        checkout_probe,
         "code_tree_for",
         lambda *a, **k: CodeTree(
             code_tree=None, reason="git_timeout", entry_count=None
         ),
     )
     # The index could not answer either, so HEAD was asked (and timed out).
-    monkeypatch.setattr(build_stamp_module, "code_tree_from_index", lambda root: None)
+    monkeypatch.setattr(checkout_probe, "code_tree_from_index", lambda root: None)
 
     block = build_stamp(refresh=True).frame_payload()
 
@@ -356,7 +357,7 @@ def test_the_code_tree_is_measured_once_per_process_like_the_commit(
 ):
     """One extra subprocess at boot, not one per caller — the stamp is memoised."""
 
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
     calls: list[object] = []
 
     def counted(root, head="HEAD"):
@@ -364,7 +365,7 @@ def test_the_code_tree_is_measured_once_per_process_like_the_commit(
         return CodeTree(code_tree="c" * 40, reason="", entry_count=1)
 
     # A clean checkout reads its code tree from the index (RT-FU-A-COLD-HARNESS-SERVE-REGISTERS-SECONDS-SOONER).
-    monkeypatch.setattr(build_stamp_module, "code_tree_from_index", counted)
+    monkeypatch.setattr(checkout_probe, "code_tree_from_index", counted)
 
     build_stamp(refresh=True)
     for _ in range(4):
@@ -383,10 +384,10 @@ def test_the_code_tree_probe_runs_beside_the_status_probe(real_repo, monkeypatch
 
     import threading
 
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
     status_started = threading.Event()
     overlapped: list[bool] = []
-    real_git = build_stamp_module._git
+    real_git = checkout_probe.git_answer
 
     def tree(root, head="HEAD"):
         overlapped.append(status_started.wait(timeout=5))
@@ -398,8 +399,8 @@ def test_the_code_tree_probe_runs_beside_the_status_probe(real_repo, monkeypatch
         return real_git(root, args, **kwargs)
 
     # A clean checkout's code tree is the index read (RT-FU-A-COLD-HARNESS-SERVE-REGISTERS-SECONDS-SOONER).
-    monkeypatch.setattr(build_stamp_module, "code_tree_from_index", tree)
-    monkeypatch.setattr(build_stamp_module, "_git", git)
+    monkeypatch.setattr(checkout_probe, "code_tree_from_index", tree)
+    monkeypatch.setattr(checkout_probe, "git_answer", git)
 
     stamp = build_stamp(refresh=True)
 
@@ -425,7 +426,7 @@ def test_the_frame_carries_the_build_triple_with_the_checkouts_uv_lock_hash(
     lock.write_bytes(b"version = 1\n[[package]]\nname = \"a\"\n")
     _git(real_repo, "add", "uv.lock")
     _git(real_repo, "commit", "-qm", "lock")
-    monkeypatch.setattr(build_stamp_module, "repo_root_for", lambda *a, **k: real_repo)
+    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
 
     block = build_stamp(refresh=True).frame_payload()
 
@@ -457,7 +458,7 @@ def test_a_bundle_reports_its_baked_commit_and_nulls_what_it_does_not_stamp(
     from agent_runtime.install_roots import baked_build_stamp
 
     (tmp_path / ".hermes_build_sha").write_bytes(b"b" * 40 + b"\n")
-    monkeypatch.setattr(build_stamp_module, "_fallback_repo_root", lambda: tmp_path)
+    monkeypatch.setattr(checkout_probe, "fallback_repo_root", lambda: tmp_path)
 
     bare = baked_build_stamp().frame_payload()
 

@@ -161,6 +161,7 @@ def test_piper_never_downloads_a_voice_by_name(monkeypatch, tmp_path):
 
 def test_checkout_bound_features_never_consult_git(monkeypatch):
     from agent_runtime import dirty_state
+    from agent_runtime.install_roots import checkout_probe
     from agent_runtime.install_roots import process_stamp as build_stamp
 
     git_calls: list = []
@@ -170,7 +171,7 @@ def test_checkout_bound_features_never_consult_git(monkeypatch):
         raise FileNotFoundError("git")
 
     resolved: list[str] = []
-    monkeypatch.setattr(build_stamp, "run_git", _no_git)
+    monkeypatch.setattr(checkout_probe, "run_git", _no_git)
     monkeypatch.setattr(dirty_state, "resolve_affected_repo_workdir", lambda repo: resolved.append(repo))
     try:
         # Positive control: this checkout HAS a .git, so the default stamp asks git.
