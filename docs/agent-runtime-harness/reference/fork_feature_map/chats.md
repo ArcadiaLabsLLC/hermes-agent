@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,097; good 90 / 17,365; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,098; good 90 / 17,365; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -95,7 +95,7 @@ Extraction: not started; wave 11 of the [extraction order](../fork-feature-map.m
 
 - Waits on: agents, chat-turn, console, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: chat-tools, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot.
-- Uses (links): vocabulary (126), chat-turn (117), agents (108), upstream-doors (58), install-roots (37), work (33), store (24), workspaces (20), providers (14), serve (13, up), console (9), skills (8), snapshot (2, up), harness-cli (1, up), observability (1).
+- Uses (links): vocabulary (126), chat-turn (117), agents (107), upstream-doors (58), install-roots (38), work (33), store (24), workspaces (20), providers (14), serve (13, up), console (9), skills (8), snapshot (2, up), harness-cli (1, up), observability (1).
 - Used by (links): harness-cli (113), serve (87), chat-turn (73), agents (42), snapshot (23), work (15), discussions (13), devices (8), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
@@ -208,7 +208,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/persona_chat_session.py` | sessions | 637 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, harness-cli, snapshot |  |
 | `agent_runtime/persona_open_chat.py` | sessions | 376 | needs rewrite | rewrite | Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without the RPC layer. | lens, serve |  |
 | `agent_runtime/session_control_store.py` | console | 38 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/session_controls.py` | console | 335 | needs rewrite | rewrite | The approval_notifiers map is a module-level registry from chat root to callable, holding per-chat state as a process global. | chat-turn, discussions, messaging, work |  |
+| `agent_runtime/session_controls.py` | console | 336 | needs rewrite | rewrite | The approval_notifiers map is a module-level registry from chat root to callable, holding per-chat state as a process global. | chat-turn, discussions, messaging, work |  |
 | `agent_runtime/session_extensions.py` | sessions | 110 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | harness-cli |  |
 | `agent_runtime/session_lineage_stamp.py` | sessions | 188 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | harness-cli |  |
 | `agent_runtime/session_model_catalog.py` | sessions | 87 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

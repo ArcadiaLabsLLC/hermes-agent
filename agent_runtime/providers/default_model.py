@@ -109,7 +109,7 @@ def _shadowing_pins(cfg: dict) -> list[str]:
 
 def _serve_profile() -> str:
     try:
-        from agent_runtime.profile_context import active_profile_name
+        from agent_runtime.install_roots import active_profile_name
 
         return active_profile_name()
     except Exception:  # a label, never a reason to refuse the write

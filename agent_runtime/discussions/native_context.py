@@ -63,7 +63,8 @@ class NativeContext:
         """One member's live binding. ``personas`` (id -> persona) lets a caller that
         resolves many members load the runtime config ONCE (``roster``)."""
         from agent_runtime.persona_assignments import PersonaInstanceStore
-        from agent_runtime.profile_context import resolve_persona_profile, active_profile_name
+        from agent_runtime.profile_context import resolve_persona_profile
+        from agent_runtime.install_roots import active_profile_name
         from agent_runtime.workspace_scope import effective_workspace_id
         from agent_runtime.persona_lifecycle import is_runtime_persona
 

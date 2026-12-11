@@ -415,7 +415,7 @@ def _created_profile_tokens(profiles: list[str]) -> list[str]:
     typed row, never a silent side effect."""
 
     from agent_runtime.install_roots import safe_path_token
-    from .profile_context import active_profile_name
+    from agent_runtime.install_roots import active_profile_name
 
     active = safe_path_token(active_profile_name())
     created: list[str] = []

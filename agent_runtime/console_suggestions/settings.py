@@ -28,7 +28,7 @@ class SuggestionRefused(ValueError):
 @contextmanager
 def suggestion_home(home: Path):
     """Never inherit a persona's model or projected config into background work."""
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
     from hermes_cli.fork_install import readonly_config_scope
     from agent.auxiliary_client import scoped_runtime_main
 
