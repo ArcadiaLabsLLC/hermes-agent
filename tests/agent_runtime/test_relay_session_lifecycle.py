@@ -40,7 +40,8 @@ from agent_runtime.persona_chat_history import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_history_summary,
 )
-from agent_runtime.profile_context import PersonaProfileBinding, persona_profile_context
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import PersonaProfileBinding
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_history_writes,
@@ -416,7 +417,7 @@ def test_explicit_head_home_is_stable_across_launcher_profile_selection(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
     from agent_runtime import snapshot
-    from agent_runtime.profile_context import persona_profile_context
+    from agent_runtime.agents import persona_profile_context
     from hermes_constants import get_hermes_home
     from agent_runtime.install_roots import get_hermes_head_home
 

@@ -58,7 +58,7 @@ def persona_tool_diff(
     """
 
     from agent_runtime.mcp_admission import LANE_MISSION_CHAT, resolve_mcp_admission
-    from agent_runtime.persona_profiles import declared_lane_toolsets
+    from agent_runtime.agents import declared_lane_toolsets
 
     # No mode => the RUNTIME DEFAULT, so the preview describes what a real turn gets.
     mode = str(permission_mode or "").strip() or default_permission_mode()

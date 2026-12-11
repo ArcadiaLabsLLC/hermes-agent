@@ -8,7 +8,7 @@ from agent_runtime.upstream_doors import agent_session_store, session_store, ses
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.operator_session_inspection import operator_session_read, inspection_identity, _inspection_persona
-from agent_runtime.profile_context import resolve_persona_profile, persona_profile_context
+from agent_runtime.agents.profiles.profile_context import resolve_persona_profile, persona_profile_context
 from agent_runtime.agents.subagents.model import HISTORY_OPERATIONS, SETTINGS_OPERATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError, public_capabilities, validate_request
 from agent_runtime.agents.subagents.native import inspect_records, registry_snapshot
 from agent_runtime.agents.subagents.references import references

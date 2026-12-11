@@ -6,7 +6,7 @@ revision store."* The serve child runs four pool workers in ONE process, so the
 second writer is as likely to be another THREAD as another process — both cases
 are here.
 
-Pure stdlib: this file drives :mod:`agent.charsheet.draft_lock` directly and
+Pure stdlib: this file drives :mod:`agent_runtime.agents.characters.charsheet.draft_lock` directly and
 never touches Pillow, matching the module it tests (the whole charsheet lock is
 stdlib by the same packaging boundary that keeps ``agent_runtime`` out of this
 package).
@@ -22,12 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from agent.charsheet.draft_lock import (
-    LOCK_FILENAME,
-    STALE_HOLDER_SECONDS,
-    draft_generation_lock,
-)
-from agent.charsheet.errors import CharsheetRefusal, DraftBusy
+from agent_runtime.agents import LOCK_FILENAME, STALE_HOLDER_SECONDS, draft_generation_lock
+from agent_runtime.agents import CharsheetRefusal, DraftBusy
 
 WAIT = 20.0
 

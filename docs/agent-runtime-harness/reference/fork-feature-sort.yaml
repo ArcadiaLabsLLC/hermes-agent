@@ -343,6 +343,7 @@ sorts:
       - agent_runtime/discussions/native_context.py
       - agent_runtime/discussions/room_commands.py
       - agent_runtime/discussions/room_definition.py
+      - agent_runtime/discussions/room_display.py
       - agent_runtime/discussions/room_owner.py
       - agent_runtime/discussions/room_state.py
       - agent_runtime/discussions/rpc.py
@@ -457,14 +458,14 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/persona_instance_identity.py
-      - agent_runtime/persona_profile_binding.py
+      - agent_runtime/agents/profiles/persona_profile_binding.py
       - agent_runtime/default_scope.py
     kind: needs rewrite
     why: God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, 
       archiving and event emission in single bodies.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/profile_readiness.py
+      - agent_runtime/agents/profiles/profile_readiness.py
       - agent_runtime/profile_artifact_sync.py
     kind: needs rewrite
     why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
@@ -828,12 +829,12 @@ sorts:
     why: "Imports upward into agent_runtime.state_patches (import_layers_grandfathered)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent/charsheet/_upstream_doors.py
+      - agent_runtime/agents/characters/charsheet/_upstream_doors.py
     kind: needs rewrite
     why: "Reaches private underscore names of agent.pet.generate.atlas and .prompts (eight entries in import_layers_grandfathered) instead of a public upstream door."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/charsheet_payload_contract.py
+      - agent_runtime/agents/characters/charsheet_payload_contract.py
     kind: needs rewrite
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
     by: design sweep (w1127m-hmsort1)
@@ -854,39 +855,39 @@ sorts:
     why: Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them.
     by: sort sweep (w1127m-hmsort1)
   - paths:
-      - agent/charsheet/__init__.py
-      - agent/charsheet/_support.py
-      - agent/charsheet/draft/__init__.py
-      - agent/charsheet/draft/cells.py
-      - agent/charsheet/draft/compose.py
-      - agent/charsheet/draft/directions.py
-      - agent/charsheet/draft/draft.py
-      - agent/charsheet/draft/installed.py
-      - agent/charsheet/draft/layout.py
-      - agent/charsheet/draft/payloads.py
-      - agent/charsheet/draft/recolour.py
-      - agent/charsheet/draft/rows.py
-      - agent/charsheet/draft/status.py
-      - agent/charsheet/draft/thumbs.py
-      - agent/charsheet/draft_lock.py
-      - agent/charsheet/errors.py
-      - agent/charsheet/fake_draftsman.py
-      - agent/charsheet/frame_bounds.py
-      - agent/charsheet/palette.py
-      - agent/charsheet/pipeline/__init__.py
-      - agent/charsheet/pipeline/compose.py
-      - agent/charsheet/pipeline/findings.py
-      - agent/charsheet/pipeline/generate.py
-      - agent/charsheet/pipeline/geometry.py
-      - agent/charsheet/pipeline/grounding.py
-      - agent/charsheet/pipeline/handedness.py
-      - agent/charsheet/pipeline/handedness_report.py
-      - agent/charsheet/pipeline/provider.py
-      - agent/charsheet/pipeline/registration.py
-      - agent/charsheet/prompts.py
-      - agent/charsheet/revisions.py
-      - agent/charsheet/spec.py
-      - agent/pet/generate/encoding.py
+      - agent_runtime/agents/characters/charsheet/__init__.py
+      - agent_runtime/agents/characters/charsheet/_support.py
+      - agent_runtime/agents/characters/charsheet/draft/__init__.py
+      - agent_runtime/agents/characters/charsheet/draft/cells.py
+      - agent_runtime/agents/characters/charsheet/draft/compose.py
+      - agent_runtime/agents/characters/charsheet/draft/directions.py
+      - agent_runtime/agents/characters/charsheet/draft/draft.py
+      - agent_runtime/agents/characters/charsheet/draft/installed.py
+      - agent_runtime/agents/characters/charsheet/draft/layout.py
+      - agent_runtime/agents/characters/charsheet/draft/payloads.py
+      - agent_runtime/agents/characters/charsheet/draft/recolour.py
+      - agent_runtime/agents/characters/charsheet/draft/rows.py
+      - agent_runtime/agents/characters/charsheet/draft/status.py
+      - agent_runtime/agents/characters/charsheet/draft/thumbs.py
+      - agent_runtime/agents/characters/charsheet/draft_lock.py
+      - agent_runtime/agents/characters/charsheet/errors.py
+      - agent_runtime/agents/characters/charsheet/fake_draftsman.py
+      - agent_runtime/agents/characters/charsheet/frame_bounds.py
+      - agent_runtime/agents/characters/charsheet/palette.py
+      - agent_runtime/agents/characters/charsheet/pipeline/__init__.py
+      - agent_runtime/agents/characters/charsheet/pipeline/compose.py
+      - agent_runtime/agents/characters/charsheet/pipeline/findings.py
+      - agent_runtime/agents/characters/charsheet/pipeline/generate.py
+      - agent_runtime/agents/characters/charsheet/pipeline/geometry.py
+      - agent_runtime/agents/characters/charsheet/pipeline/grounding.py
+      - agent_runtime/agents/characters/charsheet/pipeline/handedness.py
+      - agent_runtime/agents/characters/charsheet/pipeline/handedness_report.py
+      - agent_runtime/agents/characters/charsheet/pipeline/provider.py
+      - agent_runtime/agents/characters/charsheet/pipeline/registration.py
+      - agent_runtime/agents/characters/charsheet/prompts.py
+      - agent_runtime/agents/characters/charsheet/revisions.py
+      - agent_runtime/agents/characters/charsheet/spec.py
+      - agent_runtime/agents/characters/charsheet/encoding.py
       - agent_runtime/account_name.py
       - agent_runtime/agent_create/__init__.py
       - agent_runtime/agent_create/outcome.py
@@ -897,19 +898,19 @@ sorts:
       - agent_runtime/agent_create_phases.py
       - agent_runtime/agent_create_reservations.py
       - agent_runtime/agent_duplicate.py
-      - agent_runtime/agent_file_handles.py
-      - agent_runtime/agent_portrait.py
+      - agent_runtime/agents/profiles/agent_file_handles.py
+      - agent_runtime/agents/characters/agent_portrait.py
       - agent_runtime/agent_profile_create.py
       - agent_runtime/agent_retire.py
-      - agent_runtime/agent_settings_summary.py
+      - agent_runtime/agents/profiles/agent_settings_summary.py
       - agent_runtime/bundled_agents/__init__.py
       - agent_runtime/bundled_agents/catalog.py
       - agent_runtime/bundled_agents/fold_discovered.py
       - agent_runtime/bundled_agents/realm.py
       - agent_runtime/bundled_agents/resolve.py
       - agent_runtime/bundled_agents/sort_existing.py
-      - agent_runtime/character_assignment.py
-      - agent_runtime/character_assignment_service.py
+      - agent_runtime/agents/characters/character_assignment.py
+      - agent_runtime/agents/characters/character_assignment_service.py
       - agent_runtime/agents/subagents/child_events.py
       - agent_runtime/fresh_install_seed.py
       - agent_runtime/harness_query/__init__.py
@@ -933,13 +934,13 @@ sorts:
       - agent_runtime/persona_assignments/vocabulary.py
       - agent_runtime/persona_instance_changes.py
       - agent_runtime/persona_lifecycle.py
-      - agent_runtime/persona_profiles.py
+      - agent_runtime/agents/profiles/persona_profiles.py
       - agent_runtime/persona_templates/__init__.py
       - agent_runtime/persona_templates/listing.py
       - agent_runtime/personas.py
-      - agent_runtime/profile_avatar.py
-      - agent_runtime/profile_context.py
-      - agent_runtime/profile_persona_discovery.py
+      - agent_runtime/agents/profiles/profile_avatar.py
+      - agent_runtime/agents/profiles/profile_context.py
+      - agent_runtime/agents/profiles/profile_persona_discovery.py
       - agent_runtime/request_actor.py
       - agent_runtime/roster_reach.py
       - agent_runtime/seat_follow.py

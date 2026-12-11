@@ -507,7 +507,7 @@ def adopt_persona_def(
         if getattr(record, name) != value:
             updates[name] = value
     if updates:
-        from .character_assignment import CharacterAssignmentReplication
+        from agent_runtime.agents import CharacterAssignmentReplication
         character = updates.pop("character_assignment", record.character_assignment)
         # An older peer omitting the optional field cannot relinquish the
         # receiver's established record authority.
@@ -866,7 +866,7 @@ def persona_def_admission_refusal(persona_id: str, remote_body: dict[str, Any]):
     ``None`` — the door the pull holds, in the shape the revert lane reads."""
 
     from .sync_admission import Refusal, refuse_entity
-    from .character_assignment import CharacterAssignmentRefused, validate_character_record
+    from agent_runtime.agents import CharacterAssignmentRefused, validate_character_record
 
     try:
         validate_character_record(remote_body.get("character_assignment"), persona=True)

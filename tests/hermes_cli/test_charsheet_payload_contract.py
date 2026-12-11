@@ -2,7 +2,7 @@
 
 The verb exists because the launcher/hermes character payload is a cross-repo
 contract with no shared schema, and three field moves have already landed blind
-(`hermes_cli/charsheet_payload_contract.py` names them). Its whole value rests
+(`agent_runtime/agents/characters/charsheet_payload_contract.py` names them). Its whole value rests
 on one property: the dump is DERIVED from the producers, so a key a producer
 grows or drops is in it the same day. A dump built from a hand-written list
 would pass every shape assertion below and be exactly as blind as the captured
@@ -23,7 +23,7 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import emit_json
-from hermes_cli import charsheet_payload_contract as contract
+from agent_runtime.agents import charsheet_payload_contract as contract
 
 
 @pytest.fixture(scope="module")
@@ -89,7 +89,7 @@ def test_a_planted_key_in_the_producer_shows_up_in_the_dump():
     reader keeps a stale DEFAULT and acts on it. A dump that could only see
     additions would be blind to the instance that cost more.
     """
-    from agent.charsheet import draft as charsheet_draft
+    from agent_runtime.agents import draft as charsheet_draft
 
     real_sprite = charsheet_draft.sprite_payload
     real_thumb = charsheet_draft.CharacterDraft.row_thumb
@@ -300,7 +300,7 @@ def _resolve_producer(producer: str) -> list[str]:
     from pathlib import Path
 
     path, _, names = producer.partition("::")
-    if not (Path(contract.__file__).resolve().parents[1] / path).is_file():
+    if not (Path(contract.__file__).resolve().parents[3] / path).is_file():
         return [f"{path} (no such file)"]
     module = importlib.import_module(path.removesuffix(".py").replace("/", "."))
     missing = []
@@ -319,7 +319,7 @@ def test_every_payload_names_a_producer_that_exists(document):
     """The published ``producer`` is where a launcher reader goes to read the code.
 
     ``list`` named ``hermes_cli/harness.py::_characters_draft_summary`` for weeks
-    after the verbs moved into ``agent/charsheet/draft/`` (build-1011-C3).
+    after the verbs moved into ``agent_runtime/agents/characters/charsheet/draft/`` (build-1011-C3).
     """
     missing = [
         miss

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from agent_runtime.character_assignment import CharacterAssignmentReplication
+from agent_runtime.agents import CharacterAssignmentReplication
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments.chat_binding import _durable_chat_root

@@ -47,7 +47,7 @@ class ProfilePromoteRequest(BaseModel):
 async def promote_profile_endpoint(name: str, body: ProfilePromoteRequest):
     """Mint (and persist) an agent-runtime persona backed by a raw profile.
 
-    Promotion is :func:`agent_runtime.persona_profiles.promote_profile_to_persona`: an
+    Promotion is :func:`agent_runtime.agents.profiles.persona_profiles.promote_profile_to_persona`: an
     explicit matching persona template is cloned; otherwise a profile-backed
     persona is minted from the agent-runtime defaults while the supplied
     ``slot_role`` is retained as data.

@@ -285,7 +285,7 @@ def _chat_effective_model_payload(
     """
     default_provider = getattr(persona, "provider", None) or getattr(config, "default_provider", None)
     default_model = getattr(persona, "model", None) or getattr(config, "default_model", None)
-    from agent_runtime.profile_context import resolve_persona_profile, persona_profile_context
+    from agent_runtime.agents import resolve_persona_profile, persona_profile_context
     # An instance whose persona left the roster still gets a summary; it has no
     # profile to scope into, so only the instance and config tiers apply.
     binding = resolve_persona_profile(persona) if persona is not None else None

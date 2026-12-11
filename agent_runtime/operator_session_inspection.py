@@ -17,7 +17,7 @@ from .persona_chat_history.history_rows import _lineage_aggregate, _token_usage_
 from .persona_chat_session import (
     _persona_chat_native_history, _persona_chat_native_tip, next_turn_model_selection,
 )
-from .profile_context import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 
 __layer__ = "lanes"
 

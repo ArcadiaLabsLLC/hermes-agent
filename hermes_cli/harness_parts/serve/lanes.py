@@ -342,7 +342,7 @@ class ArgvLanes:
             #
             # Placed OUTSIDE ``request_cancel_scope`` and around the whole
             # dispatch, not around a resolver: the bled reader was
-            # ``agent.charsheet.draft.drafts_dir()``, four call frames deep
+            # ``agent_runtime.agents.characters.charsheet.draft.drafts_dir()``, four call frames deep
             # inside a ``_cmd_*`` handler, and there is no list of such
             # readers worth maintaining — every handler that resolves a home
             # is one. Binding at the seam covers all of them, including the

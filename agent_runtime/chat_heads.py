@@ -162,7 +162,7 @@ def chat_head_for(persona: Any) -> Path:
     only: the stamp that records it is the first-bind slice's.
     """
 
-    from agent_runtime.profile_context import resolve_persona_profile
+    from agent_runtime.agents import resolve_persona_profile
 
     home = resolve_persona_profile(persona).profile_home
     return Path(home) if home is not None else _scope.resolve_process_chat_scope().head_home

@@ -17,7 +17,7 @@ import json
 import textwrap
 
 from agent_runtime.store import AgentRuntimeConfig, merge_persisted_personas, persona_records_from_config
-from agent_runtime.persona_profiles import legacy_persona_toolsets_issues
+from agent_runtime.agents import legacy_persona_toolsets_issues
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import DeclarationIssueKind
 
@@ -57,7 +57,7 @@ def test_a_profile_config_carrying_the_key_keeps_the_producer_serving(monkeypatc
     config read the snapshot producer runs; it yields exactly ONE typed issue row."""
 
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.persona_profiles import declared_lane_toolsets
+    from agent_runtime.agents import declared_lane_toolsets
 
     path = _active_profile_config(monkeypatch, _LEGACY_PROFILE_CONFIG)
     cfg = load_agent_runtime_config()

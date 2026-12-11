@@ -556,7 +556,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     from .persona_chat_durability import persona_session_db_for
     from .persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
     from .persona_chat_continuity import persona_chat_runtime_registry
-    from .profile_context import resolve_persona_profile
+    from agent_runtime.agents import resolve_persona_profile
     from .profile_runner import AgentRunRequest, ProfileAgentRunner
     from agent_runtime.providers import assert_provider_health_for_persona
 

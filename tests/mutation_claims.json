@@ -986,7 +986,7 @@
     },
     {
       "id": "hh7-readiness-drops-the-half-that-makes-the-other-a-claim",
-      "path": "agent_runtime/profile_readiness.py",
+      "path": "agent_runtime/agents/profiles/profile_readiness.py",
       "symbol": "_skill_hash_split",
       "operator": "empty-the-absent-projection",
       "find": "        [state.skill for state in states if not state.compared],",
@@ -3405,7 +3405,7 @@
     },
     {
       "id": "longrun-draft-lock-admits-the-second-writer",
-      "path": "agent/charsheet/draft_lock.py",
+      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
       "symbol": "_claim",
       "operator": "admit-a-taken-lock",
       "find": "    except FileExistsError:\n        return False",
@@ -3420,7 +3420,7 @@
     },
     {
       "id": "longrun-a-reentrant-acquire-contends-with-itself",
-      "path": "agent/charsheet/draft_lock.py",
+      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
       "symbol": "draft_generation_lock",
       "operator": "deny-same-thread-reentry",
       "find": "        if entry is not None and entry[0] == ident:",
@@ -3435,7 +3435,7 @@
     },
     {
       "id": "longrun-rows-generates-without-the-draft-lock",
-      "path": "agent/charsheet/draft/rows.py",
+      "path": "agent_runtime/agents/characters/charsheet/draft/rows.py",
       "symbol": "RowStage.run_rows",
       "operator": "drop-the-generation-lock",
       "find": "        with draft.generation_lock(\"rows\"):",
@@ -3480,7 +3480,7 @@
     },
     {
       "id": "longrun-provider-deadline-never-refuses",
-      "path": "agent/charsheet/pipeline/provider.py",
+      "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
       "symbol": "_within_deadline",
       "operator": "never-notice-the-abandoned-call",
       "find": "    if worker.is_alive():",
@@ -3735,7 +3735,7 @@
     },
     {
       "id": "charsheet-no-sheet-still-reads-and-inlines-the-bytes",
-      "path": "agent/charsheet/draft/installed.py",
+      "path": "agent_runtime/agents/characters/charsheet/draft/installed.py",
       "symbol": "sprite_payload",
       "operator": "ignore-the-metadata-only-mode",
       "find": "            if include_sheet\n            else {\"sheet\": str(sheet_path)}",
@@ -4234,7 +4234,7 @@
     },
     {
       "id": "ph-draftsman-seam-never-honoured",
-      "path": "agent/charsheet/pipeline/provider.py",
+      "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
       "symbol": "_draftsman",
       "operator": "ignore-the-declared-seam",
       "find": "    fake = draftsman_from_env()\n    return _generate_image if fake is None else fake",
@@ -4250,7 +4250,7 @@
     },
     {
       "id": "ph-draftsman-resolved-once-per-process",
-      "path": "agent/charsheet/pipeline/provider.py",
+      "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
       "symbol": "_draftsman",
       "operator": "resolve-at-import-time",
       "find": "def _draftsman():",
@@ -4265,7 +4265,7 @@
     },
     {
       "id": "ph-any-value-arms-the-fake",
-      "path": "agent/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
       "symbol": "draftsman_from_env",
       "operator": "drop-the-exact-word-refusal",
       "find": "    if raw != FAKE_DRAFTSMAN:\n        _refuse(raw)\n        return None",
@@ -4280,7 +4280,7 @@
     },
     {
       "id": "ph-refusal-line-per-generation",
-      "path": "agent/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
       "symbol": "_refuse",
       "operator": "report-every-time",
       "find": "    if value in _REPORTED:\n        return\n    _REPORTED.add(value)",
@@ -4295,7 +4295,7 @@
     },
     {
       "id": "ph-fake-bytes-vary-per-call",
-      "path": "agent/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
       "symbol": "FakeDraftsman.__call__",
       "operator": "leak-the-call-index-into-the-picture",
       "find": "        image = self.draw(prompt, prefix)",
@@ -4310,7 +4310,7 @@
     },
     {
       "id": "ph-row-frames-not-read-from-the-request",
-      "path": "agent/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
       "symbol": "slots_for",
       "operator": "hardcode-the-frame-count",
       "find": "        frames = _layout_count(prompt, prefix)\n        facing = _ROW_FACING.search(prompt)",
@@ -4341,7 +4341,7 @@
     },
     {
       "id": "ph-payload-stamps-the-provider-door-too",
-      "path": "agent/charsheet/draft/payloads.py",
+      "path": "agent_runtime/agents/characters/charsheet/draft/payloads.py",
       "symbol": "draftsman",
       "operator": "name-the-real-door-as-well",
       "find": "    name = active_draftsman_name()\n    return {\"draftsman\": name} if name else {}",
@@ -4401,7 +4401,7 @@
     },
     {
       "id": "w18hd-an-occupied-lock-path-is-taken-on-both-hosts",
-      "path": "agent/charsheet/draft_lock.py",
+      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
       "symbol": "_claim",
       "operator": "drop-the-eacces-arm",
       "find": "    except PermissionError:\n        if path.exists():\n            return False\n        raise\n",
@@ -4416,7 +4416,7 @@
     },
     {
       "id": "w18hd-an-unwritable-draft-is-not-a-busy-one",
-      "path": "agent/charsheet/draft_lock.py",
+      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
       "symbol": "_claim",
       "operator": "read-every-eacces-as-a-held-lock",
       "find": "    except PermissionError:\n        if path.exists():\n            return False\n        raise\n",
@@ -4431,7 +4431,7 @@
     },
     {
       "id": "cxr1-codex-readiness-asks-the-pool-alone",
-      "path": "agent_runtime/profile_readiness.py",
+      "path": "agent_runtime/agents/profiles/profile_readiness.py",
       "symbol": "_codex_provider_issue",
       "operator": "narrow-authority-to-one-source",
       "find": "        from agent_runtime.providers import codex_credentials_resolvable_read_only\n\n        resolvable = codex_credentials_resolvable_read_only()",

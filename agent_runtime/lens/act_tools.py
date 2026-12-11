@@ -39,7 +39,7 @@ def chat_lane_tools(persona: Any) -> frozenset[str]:
     from agent_runtime.chat_tools import _augment_chat_capabilities
     from agent_runtime.chat_tools import chat_lane_tool_drops, scope_chat_lane_toolsets
     from agent_runtime.store import chat_lane_restore_toolsets
-    from ..persona_profiles import effective_toolsets
+    from agent_runtime.agents import effective_toolsets
 
     restore = chat_lane_restore_toolsets(persona.id)
     kept = scope_chat_lane_toolsets(_augment_chat_capabilities(persona, list(effective_toolsets(persona))),

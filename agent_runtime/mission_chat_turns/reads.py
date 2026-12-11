@@ -55,12 +55,13 @@ def mission_chat_turn_record(
     *,
     session_id: str | None,
     client_message_id: str | None,
+    read_only: bool = False,
 ) -> dict[str, Any] | None:
     session_key = safe_assignment_text(session_id, limit=240)
     message_key = safe_assignment_text(client_message_id, limit=240)
     if not session_key or not message_key:
         return None
-    record = _read_session(session_key).get(message_key)
+    record = _read_session(session_key, read_only=read_only).get(message_key)
     if not isinstance(record, dict):
         return None
     return _safe_record(record, client_message_id=message_key)

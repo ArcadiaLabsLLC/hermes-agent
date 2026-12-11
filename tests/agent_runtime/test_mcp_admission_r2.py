@@ -91,8 +91,9 @@ def _cfg(**kwargs) -> types.SimpleNamespace:
 
 
 def _bind_profile(monkeypatch, profile_home):
-    from agent_runtime import profile_context, profile_readiness
-    from agent_runtime.profile_context import PersonaProfileBinding
+    from agent_runtime.agents import profile_context
+    from agent_runtime.agents import profile_readiness
+    from agent_runtime.install_roots import PersonaProfileBinding
 
     binding = lambda persona: PersonaProfileBinding(  # one-line stub
         persona_id=persona.id,

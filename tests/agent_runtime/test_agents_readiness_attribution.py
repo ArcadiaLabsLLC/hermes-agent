@@ -106,7 +106,7 @@ def test_the_receipt_is_emitted_and_format_pinned(one_runtime_persona):
 
 
 def test_a_slow_readiness_walk_lands_on_the_walk_number(one_runtime_persona):
-    from agent_runtime import profile_readiness as profile_readiness_module
+    from agent_runtime.agents import profile_readiness as profile_readiness_module
 
     real = profile_readiness_module.profile_readiness_for_persona
     clock = [0.0]

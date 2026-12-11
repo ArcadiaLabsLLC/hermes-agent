@@ -13,7 +13,7 @@ That produced a lane that behaves two opposite ways for the same command, and
 BOTH were observed live on 2026-07-26 on the mission-chat Dev lane:
 
 * **fail-CLOSED** — a turn whose persona is bound to a Hermes profile runs
-  inside :func:`agent_runtime.profile_context.persona_profile_context`, which
+  inside :func:`agent_runtime.agents.profiles.profile_context.persona_profile_context`, which
   exports ``HERMES_AGENT_RUNTIME_ROOT``. The envelope fires and the agent gets
   ``git_push_requires_operator_approval`` with no channel to obtain that
   approval.

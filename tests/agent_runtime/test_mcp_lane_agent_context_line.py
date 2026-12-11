@@ -229,7 +229,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
     from agent_runtime.store import parse_cache
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import chat_lane_scope
-    from agent_runtime import profile_context
+    from agent_runtime.agents import profile_context
 
     def _never_config(*_args, **_kwargs):
         raise AssertionError("the flag-off path must not load root runtime config")
@@ -275,7 +275,7 @@ def test_a_broken_declaration_import_is_heard_not_read_as_no_declaration(
     nothing is logged, so the warning arm cannot pass by always logging.
     """
 
-    from agent_runtime import profile_readiness
+    from agent_runtime.agents import profile_readiness
 
     with caplog.at_level("WARNING", logger="agent_runtime.mcp_lane"):
         assert MCP_NOT_REGISTERED_ON_LANE in mission_chat_mcp_lane_line(

@@ -38,7 +38,7 @@ def test_an_arc_off_a_cold_line_is_not_reported_as_a_one_armed_branch():
     """Line 40 never ran, so its two arcs say nothing about the predicate."""
     document = _document(
         **{
-            "agent/charsheet/pipeline.py": _entry(
+            "agent_runtime/agents/characters/charsheet/pipeline.py": _entry(
                 statements=10,
                 missing_lines=[40, 41, 42],
                 branches=4,
@@ -58,7 +58,7 @@ def test_an_arc_off_a_line_that_DID_run_is_the_finding():
     """The knob no fixture distinguishes: evaluated always, one arm never won."""
     document = _document(
         **{
-            "agent/charsheet/palette.py": _entry(
+            "agent_runtime/agents/characters/charsheet/palette.py": _entry(
                 statements=10,
                 missing_lines=[],
                 branches=4,
@@ -77,7 +77,7 @@ def test_the_two_kinds_are_split_within_one_module():
     """A module carries both, and the mix is exactly what must not be summed."""
     document = _document(
         **{
-            "agent/charsheet/draft.py": _entry(
+            "agent_runtime/agents/characters/charsheet/draft.py": _entry(
                 statements=20,
                 missing_lines=[100, 101],
                 branches=8,
@@ -101,13 +101,13 @@ def test_modules_are_ordered_by_the_finding_not_by_coldness():
     """
     document = _document(
         **{
-            "agent/charsheet/cold.py": _entry(
+            "agent_runtime/agents/characters/charsheet/cold.py": _entry(
                 statements=90,
                 missing_lines=list(range(1, 90)),
                 branches=40,
                 missing_branches=[[i, i + 1] for i in range(1, 40)],
             ),
-            "agent/charsheet/warm.py": _entry(
+            "agent_runtime/agents/characters/charsheet/warm.py": _entry(
                 statements=10,
                 missing_lines=[],
                 branches=4,
@@ -117,8 +117,8 @@ def test_modules_are_ordered_by_the_finding_not_by_coldness():
     )
 
     assert [record["module"] for record in summarise(document)] == [
-        "agent/charsheet/warm.py",
-        "agent/charsheet/cold.py",
+        "agent_runtime/agents/characters/charsheet/warm.py",
+        "agent_runtime/agents/characters/charsheet/cold.py",
     ]
 
 

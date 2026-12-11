@@ -26,7 +26,7 @@ import pytest
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore
-from agent_runtime.profile_context import resolve_persona_profile
+from agent_runtime.agents import resolve_persona_profile
 
 
 @pytest.fixture

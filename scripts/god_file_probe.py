@@ -73,7 +73,7 @@ MAX_NESTING = 4
 LAYERS = ("models", "policy", "stores", "lanes", "wiring")
 #: The trees W0-G6 walks (every module must declare its layer, or be grandfathered);
 #: :func:`layered_roots` adds every fork-only tree it DISCOVERS under
-#: ``FORK_ONLY_PARENTS`` (``agent/charsheet/``, ``tools/agent_chat_dispatch/`` …).
+#: ``FORK_ONLY_PARENTS`` (``agent_runtime/agents/characters/charsheet/``, ``tools/agent_chat_dispatch/`` …).
 LAYERED_ROOTS = ("agent_runtime/", "hermes_cli/harness_parts/", "plugins/eternia-harness/")
 FORK_ONLY_PARENTS = ("agent/", "tools/")
 #: Q31 (ruled 2026-09-24, landed by lane B5): under these parents only PACKAGES are

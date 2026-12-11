@@ -313,7 +313,7 @@ def set_backing_profile(store: PersonaInstanceStore, persona_instance_id: str, p
     persona record.
 
     The ONE sanctioned caller is
-    :func:`agent_runtime.persona_profile_binding.rebind_persona_profile`,
+    :func:`agent_runtime.agents.profiles.persona_profile_binding.rebind_persona_profile`,
     which moves the persona authority and cascades every instance row in the
     same operation, refuses while any instance is in flight, and emits the
     single typed ``persona.profile_rebound`` event that accounts for every

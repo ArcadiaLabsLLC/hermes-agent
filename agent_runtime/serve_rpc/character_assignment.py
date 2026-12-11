@@ -5,8 +5,8 @@ owner of its character: an agent with no record has none until a choice is saved
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.character_assignment import CharacterAssignmentReason, CharacterAssignmentRefused
-from agent_runtime.character_assignment_service import read_character_assignment, restore_character_assignment, write_character_assignment
+from agent_runtime.agents import CharacterAssignmentReason, CharacterAssignmentRefused
+from agent_runtime.agents import read_character_assignment, restore_character_assignment, write_character_assignment
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
@@ -28,8 +28,8 @@ def _character_response(rid, params, handler):
 
 @method("runtime.character.appearance.set", tier=TIER_CONSOLE)
 def _runtime_character_appearance_set(rid, params, context=None):
-    from agent_runtime.agent_portrait import write_agent_appearance
-    from agent_runtime.profile_avatar import ProfileAvatarRefused
+    from agent_runtime.agents import write_agent_appearance
+    from agent_runtime.agents import ProfileAvatarRefused
     try:
         return _character_response(rid, params, write_agent_appearance)
     except ProfileAvatarRefused as exc:
@@ -38,7 +38,7 @@ def _runtime_character_appearance_set(rid, params, context=None):
 
 @method("runtime.character.portrait", tier=TIER_READ)
 def _runtime_character_portrait(rid, params, context=None):
-    from agent_runtime.agent_portrait import read_agent_portrait
+    from agent_runtime.agents import read_agent_portrait
     return _character_response(rid, params, read_agent_portrait)
 
 

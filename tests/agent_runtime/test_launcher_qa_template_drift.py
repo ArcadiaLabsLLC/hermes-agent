@@ -43,10 +43,7 @@ from agent_runtime.mcp_server_templates import (
     mcp_server_template_diffs,
     mcp_server_template_issues,
 )
-from agent_runtime.profile_readiness import (
-    READINESS_MCP_ATTENTION,
-    profile_readiness_for_persona,
-)
+from agent_runtime.agents import READINESS_MCP_ATTENTION, profile_readiness_for_persona
 from hermes_constants import get_default_hermes_root
 
 SERVER = "launcher_qa"
@@ -314,7 +311,7 @@ def test_drift_rides_the_binding_lane_by_default():
 def _readiness_for_config(tmp_path, monkeypatch, config_yaml: str, *, required: list[str]):
     """Readiness for a persona bound to a throwaway profile carrying ``config_yaml``."""
 
-    from agent_runtime import profile_context
+    from agent_runtime.agents import profile_context
     from agent_runtime.vocabulary import AgentPersona
 
     profile_home = tmp_path / "profiles" / "qa"

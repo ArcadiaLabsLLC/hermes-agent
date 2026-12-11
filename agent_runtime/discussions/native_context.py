@@ -63,7 +63,7 @@ class NativeContext:
         """One member's live binding. ``personas`` (id -> persona) lets a caller that
         resolves many members load the runtime config ONCE (``roster``)."""
         from agent_runtime.persona_assignments import PersonaInstanceStore
-        from agent_runtime.profile_context import resolve_persona_profile
+        from agent_runtime.agents import resolve_persona_profile
         from agent_runtime.install_roots import active_profile_name
         from agent_runtime.workspace_scope import effective_workspace_id
         from agent_runtime.persona_lifecycle import is_runtime_persona
@@ -174,10 +174,10 @@ class NativeContext:
             finally:
                 db.close()
 
-    def journal(self, session_id: str, native_id: str) -> dict[str, Any] | None:
+    def journal(self, session_id: str, native_id: str, *, read_only: bool = False) -> dict[str, Any] | None:
         from agent_runtime.mission_chat_turns import mission_chat_turn_record
         with self.scope():
-            return mission_chat_turn_record(session_id=session_id, client_message_id=native_id)
+            return mission_chat_turn_record(session_id=session_id, client_message_id=native_id, read_only=read_only)
 
 
 def _invoke_native(args: Any) -> int:

@@ -400,7 +400,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
             "key(s) outside the instance allowlist: " + ", ".join(unexpected),
         )
 
-    from ..character_assignment import CharacterAssignmentRefused, validate_character_record
+    from agent_runtime.agents import CharacterAssignmentRefused, validate_character_record
     try:
         validate_character_record(body.get("character_assignment"))
     except CharacterAssignmentRefused as exc:

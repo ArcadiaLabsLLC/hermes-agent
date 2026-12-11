@@ -12,8 +12,8 @@ import shutil
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.character_assignment import CharacterAssignmentRefused, resolve_character_assignment
-from agent_runtime.character_assignment_service import read_character_assignment, write_character_assignment
+from agent_runtime.agents import CharacterAssignmentRefused, resolve_character_assignment
+from agent_runtime.agents import read_character_assignment, write_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore

@@ -24,7 +24,7 @@ def heads(tmp_path, monkeypatch):
     """``HERMES_HEAD_HOME=profiles/base``; persona ``qa`` runs in profile ``alice``."""
 
     from agent_runtime.store import roster
-    from agent_runtime import profile_context
+    from agent_runtime.agents import profile_context
 
     root = tmp_path / ".hermes"
     store_root = root / "agent-runtime"

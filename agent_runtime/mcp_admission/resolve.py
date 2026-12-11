@@ -246,7 +246,7 @@ def _requested_servers(persona) -> list[str]:
     they were inert, and no production caller ever passed either.
     """
 
-    from ..profile_readiness import effective_required_mcp_servers, declared_mcp_server_names
+    from agent_runtime.agents import effective_required_mcp_servers, declared_mcp_server_names
 
     names: list[str] = []
     for source in (
@@ -264,8 +264,8 @@ def _configured_servers_for(persona) -> dict[str, Any]:
     """The persona profile's own ``mcp_servers`` map (never the ambient one)."""
 
     from agent_runtime.store import cached_yaml_file
-    from ..profile_context import resolve_persona_profile
-    from ..profile_readiness import configured_mcp_servers
+    from agent_runtime.agents import resolve_persona_profile
+    from agent_runtime.agents import configured_mcp_servers
 
     try:
         binding = resolve_persona_profile(persona)

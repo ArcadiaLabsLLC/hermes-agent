@@ -18,7 +18,7 @@ env being used."*
 enters `persona_profile_context(binding)` inside the serve child
 (`agent_runtime/profile_runner.py:798`), which redirects `HERMES_HOME` / `HOME` /
 `HERMES_AUTH_HOME` to the persona's bound profile home
-(`agent_runtime/profile_context.py:176-233`). The launcher's global `HERMES_HOME` is
+(`agent_runtime/agents/profiles/profile_context.py:176-233`). The launcher's global `HERMES_HOME` is
 already only the ambient default those turns swap away from. What the ruling asks for is
 not a new mechanism; it is closing the lanes that still bypass this one.
 

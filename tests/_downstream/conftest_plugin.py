@@ -312,7 +312,7 @@ _DOWNSTREAM_BEHAVIORAL_VARS = frozenset({
     # ── Path-shaped discovery overrides ──────────────────────────────────────
     # Every one of these REDIRECTS a lookup at a filesystem path the operator
     # controls: which profile name the kanban/author defaults resolve to
-    # (``agent_runtime/profile_context.py:129``, ``hermes_cli/kanban_db.py:9450``),
+    # (``agent_runtime/agents/profiles/profile_context.py:129``, ``hermes_cli/kanban_db.py:9450``),
     # which auth home and shared-secret dir the credential resolver reads, which
     # skill / MCP / plugin trees discovery walks, which ``hermes`` binary, TUI
     # bundle and web dist a launcher shells out to, and which home the ACP child

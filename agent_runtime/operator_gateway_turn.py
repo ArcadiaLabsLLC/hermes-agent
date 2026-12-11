@@ -151,7 +151,7 @@ def construct(sid: str) -> Any:
     build = _building.get()
     if build is None:
         raise RuntimeError("an operator chat session is built only by its own turn")
-    from agent_runtime.profile_context import persona_profile_context
+    from agent_runtime.agents import persona_profile_context
 
     execution = build.execution
     # The gateway binds its own (launch) scope around a build; the persona's profile is bound again

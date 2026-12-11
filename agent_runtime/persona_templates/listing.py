@@ -72,9 +72,9 @@ def persona_readiness(
     wanted); Home is still decided over every agent.
     """
 
-    from agent_runtime.persona_profiles import effective_toolsets
+    from agent_runtime.agents import effective_toolsets
     from agent_runtime.plugin_uses import admit_for_toolsets
-    from agent_runtime.profile_readiness import profile_readiness_for_persona
+    from agent_runtime.agents import profile_readiness_for_persona
     from agent_runtime.snapshot_turn_yield import snapshot_yield_point
     from hermes_cli.fork_install import runtime_environment_status_scope
 

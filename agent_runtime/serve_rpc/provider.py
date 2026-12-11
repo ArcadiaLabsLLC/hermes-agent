@@ -111,7 +111,7 @@ def _answer(rid: Any, method_name: str, work: Callable[[], dict]) -> dict:
     from agent_runtime.providers import ProviderRefused
     from agent_runtime.providers import SignInRefused
 
-    from agent_runtime.profile_context import profile_secret_fallback
+    from agent_runtime.agents import profile_secret_fallback
 
     try:
         # A key ``auth set-key`` / ``auth remove`` wrote from another process is seen before the read

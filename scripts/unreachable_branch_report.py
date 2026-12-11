@@ -45,7 +45,7 @@ finding as a question ("what case would reach this?") rather than a verdict.
 USAGE
 -----
     python scripts/unreachable_branch_report.py
-    python scripts/unreachable_branch_report.py --source agent/charsheet --source agent/pet
+    python scripts/unreachable_branch_report.py --source agent_runtime/agents/characters/charsheet --source agent/pet
     python scripts/unreachable_branch_report.py --suite tests/agent/test_charsheet_pipeline.py
     python scripts/unreachable_branch_report.py --json report.json -j 4
 
@@ -71,12 +71,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: file added tomorrow is measured without anyone remembering this constant.
 DEFAULT_SUITE = ("tests/agent/test_charsheet_*.py",)
 
-#: The modules the report is ABOUT. ``agent/charsheet`` is the pipeline package;
+#: The modules the report is ABOUT. ``agent_runtime/agents/characters/charsheet`` is the pipeline package;
 #: the atlas encoder it composes through lives in ``agent/pet/generate`` and is
 #: deliberately not included by default — it is a different module's suite's
 #: question, and a source root the suite barely enters reports as one big red
 #: block that buries the real findings.
-DEFAULT_SOURCES = ("agent/charsheet",)
+DEFAULT_SOURCES = ("agent_runtime/agents/characters/charsheet",)
 
 #: Tracing costs wall time per test, and the fork's test plugin defaults
 #: ``--timeout`` to 30 s (``tests/_downstream/conftest_plugin.py``). A traced run of an image-pipeline test can

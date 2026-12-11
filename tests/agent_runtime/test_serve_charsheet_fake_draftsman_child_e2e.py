@@ -178,7 +178,7 @@ def serve(tmp_path):
 
 
 def test_a_spawned_serve_runs_a_whole_batch_on_the_fake_draftsman(serve, tmp_path):
-    from agent.charsheet.fake_draftsman import square_image, strip_image
+    from agent_runtime.agents import square_image, strip_image
 
     assert not [name for name in serve.env if _CREDENTIAL.search(name)], "the child could authenticate a provider"
 

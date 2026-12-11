@@ -28,10 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.profile_avatar import (
-    AVATAR_EXTENSIONS, AVATAR_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused,
-    read_profile_avatar, replace_profile_avatar,
-)
+from agent_runtime.agents import AVATAR_EXTENSIONS, AVATAR_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, read_profile_avatar, replace_profile_avatar
 from agent_runtime.vocabulary import read_text
 from agent_runtime.serve_rpc.params import ParamRefused
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, err, ok
@@ -65,7 +62,7 @@ def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     """Params: ``profile`` (required) — the profile token, e.g. ``base`` or ``alice``."""
 
     from agent_runtime.devices import MEDIA_TYPES, handle_for_bytes
-    from agent_runtime.profile_context import _profile_home_for_token
+    from agent_runtime.agents import _profile_home_for_token
 
     params = params if isinstance(params, dict) else {}
     try:

@@ -254,7 +254,7 @@ def test_the_status_scope_answers_once_per_package_list(monkeypatch):
 def test_the_snapshot_walk_asks_once_per_package_list_not_per_persona(
     isolate_agent_runtime_root, monkeypatch
 ):
-    from agent_runtime import profile_readiness as pr
+    from agent_runtime.agents import profile_readiness as pr
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.store import AgentStore

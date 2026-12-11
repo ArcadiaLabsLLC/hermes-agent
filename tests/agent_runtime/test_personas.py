@@ -8,7 +8,7 @@ from agent_runtime.personas import (
     PERSONA_BLOCKED_TOOLS,
     validate_toolsets,
 )
-from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets
+from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 
 

@@ -57,7 +57,7 @@ def _stores_key(config_frozen: bool) -> tuple | None:
     head home, the pinned store root, and whether this worker reads a frozen config. None when a home cannot
     be resolved — the setup then runs unguarded."""
     try:
-        from agent_runtime.profile_context import RUNTIME_ROOT_ENV
+        from agent_runtime.agents import RUNTIME_ROOT_ENV
         from agent_runtime.install_roots import get_hermes_head_home
         from hermes_constants import get_hermes_home
 

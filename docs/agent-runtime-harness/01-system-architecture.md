@@ -844,7 +844,7 @@ So the check runs where the guarantee lives, on the machine:
 `scripts/verify_harness_skill_install.py` installs every canonical package and
 then fails if `harness_skill_hash_mismatches` is non-empty (`--check` verifies
 without writing). The runtime reports the same divergence passively as the
-`skill_hash_mismatch` readiness code (`agent_runtime/profile_readiness.py`),
+`skill_hash_mismatch` readiness code (`agent_runtime/agents/profiles/profile_readiness.py`),
 which is where to look when a persona is behaving like an older version of its
 own skill.
 
@@ -996,7 +996,7 @@ the HUD and skill preload trail the current user turn
 eight-step order, which put memory before history and history inside the
 prompt.
 
-Visual identity is a separate live lane: `agent/charsheet/` generates
+Visual identity is a separate live lane: `agent_runtime/agents/characters/charsheet/` generates
 directional character sheets behind `hermes harness` verbs
 (`hermes_cli/harness_parts/characters/`), and a placement carries its sprite as
 `OfficeItem.pet_slug` (`models.py:174`). Since 2026-08-31 the interactive
@@ -1014,12 +1014,12 @@ line.
 
 **One provider door, and a declared way to close it (RL-26, 2026-09-06).** Every
 generation in the charsheet package funnels through
-`agent/charsheet/pipeline.py::_generate_image` — nothing else there talks to a
+`agent_runtime/agents/characters/charsheet/pipeline.py::_generate_image` — nothing else there talks to a
 provider — and which door a call takes is resolved at CALL time by
-`agent/charsheet/pipeline.py::_draftsman`. Unset, that is the real door and the
+`agent_runtime/agents/characters/charsheet/pipeline.py::_draftsman`. Unset, that is the real door and the
 behaviour is what it has always been. Set to exactly `fake`, the environment
 variable `HERMES_CHARSHEET_DRAFTSMAN` binds it instead to the deterministic
-Pillow draftsman in `agent/charsheet/fake_draftsman.py` (`FakeDraftsman`), which
+Pillow draftsman in `agent_runtime/agents/characters/charsheet/fake_draftsman.py` (`FakeDraftsman`), which
 reads the built prompt for what to draw and answers the same bytes for the same
 request. Any other value is IGNORED — the real door stands — with one stderr
 line per distinct value per process; there is no CLI flag and no config key, on
@@ -1066,7 +1066,7 @@ continuity, scope and evidence.
 One thing was kept for a while: `agent_runtime/blueprints/resolve.py`, a
 re-export of `promote_profile_to_persona` for the profile-promotion endpoint; it
 was deleted 2026-12-10 and the endpoint's door imports
-`agent_runtime/persona_profiles.py` directly. (`TaskStoreStub`, kept under ruling R-3 for an import
+`agent_runtime/agents/profiles/persona_profiles.py` directly. (`TaskStoreStub`, kept under ruling R-3 for an import
 `tools/board_tool.py` later dropped, was deleted 2026-10-29 — RT-TASK-STORE-STUB-FATE.) Personas and profiles were **not** deleted:
 nothing under `.hermes/profiles/` was touched, only the hardcoded logic that
 declared them.
@@ -1188,7 +1188,7 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   mode, tasks-as-HUD and proof gates are history.
 - [02-execution-engine.md](archive/2026-08-22-pre-consolidation/02-execution-engine.md)
   — the removed stage-graph engine. Only its profile→persona promotion
-  substrate survives, in `agent_runtime/persona_profiles.py`.
+  substrate survives, in `agent_runtime/agents/profiles/persona_profiles.py`.
 - [08-blueprint-as-script-collapse.md](archive/2026-08-22-pre-consolidation/08-blueprint-as-script-collapse.md)
   — the root-node execution model; ancestor of "no judgment in Python", nothing
   more.
@@ -1200,7 +1200,7 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   and [neko_SOUL_draft.md](archive/2026-08-22-pre-consolidation/neko_SOUL_draft.md)
   — persona identity ownership; the SOUL text remains a live reference copy.
 - [CHARACTER_SHEET_8WAY_PLAN_2026-08-17.md](archive/2026-08-22-pre-consolidation/CHARACTER_SHEET_8WAY_PLAN_2026-08-17.md)
-  — built and merged; `agent/charsheet/` is live, and the sheet contract itself
+  — built and merged; `agent_runtime/agents/characters/charsheet/` is live, and the sheet contract itself
   is owned by the Launcher spec.
 - [SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md](archive/2026-08-22-pre-consolidation/SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md)
   — implemented as `agent_runtime/skills/promotion.py`, which names it as its

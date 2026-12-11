@@ -20,9 +20,9 @@ from .mission_chat_turns import last_turn_started_by_instance
 from .persona_assignments import PersonaInstanceStore
 from .persona_assignments.summary import persona_instance_mission_fields
 from .persona_lifecycle import is_runtime_persona
-from .profile_context import resolve_persona_profile
+from agent_runtime.agents import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
-from .profile_persona_discovery import reconcile_profile_personas
+from agent_runtime.agents import reconcile_profile_personas
 
 __layer__ = "stores"
 

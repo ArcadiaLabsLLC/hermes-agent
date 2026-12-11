@@ -35,7 +35,7 @@ pass writes ``skills.disabled = (current − previously seeded) ∪ computed``, 
 operator's entry survives, a skill that became compatible is released, and a
 name the operator already listed is never recorded as the seed's.
 
-Two callers: :func:`agent_runtime.persona_profiles.promote_profile_to_persona`
+Two callers: :func:`agent_runtime.agents.profiles.persona_profiles.promote_profile_to_persona`
 (the fork's persona-mint door) seeds the new persona's profile at once, and
 the plugin's startup sweep (:func:`seed_all_persona_profiles`) fills every
 persisted persona's profile — the latter is what reaches a persona whose
@@ -228,7 +228,7 @@ def seed_persona_profile(profile_home: Path | str) -> dict[str, Any]:
 def persona_profile_homes(personas: Iterable[Any]) -> list[Path]:
     """The distinct, existing profile homes ``personas`` are bound to."""
 
-    from .profile_context import resolve_persona_profile
+    from agent_runtime.agents import resolve_persona_profile
 
     homes: list[Path] = []
     for persona in personas:

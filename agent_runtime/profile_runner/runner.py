@@ -11,7 +11,7 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
-from agent_runtime.profile_context import persona_profile_context
+from agent_runtime.agents import persona_profile_context
 from agent_runtime.providers import refused_key_error
 from agent_runtime.providers import record_provider_refusal
 from agent_runtime.run_budget import (

@@ -64,13 +64,13 @@ IN_MODULE_SEAMS = (
     "agent_runtime/store/events.py::_event_view_cache_clear",
     "agent_runtime/launcher_client_requests.py::ClientRequests.open_count",
     "agent_runtime/store/parse_cache.py::clear_parse_cache",
-    "agent_runtime/profile_readiness.py::_provider_issue_cache_clear",
+    "agent_runtime/agents/profiles/profile_readiness.py::_provider_issue_cache_clear",
     "agent_runtime/skills/root_registry.py::clear_root_registry_cache",
     "agent_runtime/skills/root_registry.py::reset_skill_root_walks_for_tests",
     "agent_runtime/skills/root_registry.py::skill_root_rebuilds_this_thread",
     "agent_runtime/skills/root_registry.py::skill_root_walks_this_thread",
     "agent_runtime/snapshot_build_ledger.py::builds_in_flight",
-    "hermes_cli/charsheet_payload_contract.py::build_flag_inventory",
+    "agent_runtime/agents/characters/charsheet_payload_contract.py::build_flag_inventory",
     "agent_runtime/chat_tools/tool_defs_observability.py::tool_defs_cache_hits_this_thread",
 )
 
@@ -753,7 +753,7 @@ def reset_core_cache_process_state() -> None:
     reset_fingerprint_home()
 
 
-# ── The charsheet palette reader, from ``agent.charsheet.palette`` ───────────
+# ── The charsheet palette reader, from ``agent_runtime.agents.characters.charsheet.palette`` ───────────
 # Plan l5-17-test-only-names (bucket D, lane h5-deadcode): no production caller;
 # the pipeline suites assert the locked image's colours against it.
 

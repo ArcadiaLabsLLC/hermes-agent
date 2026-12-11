@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import register_process_state
-from agent_runtime.profile_readiness import profile_readiness_for_persona
+from agent_runtime.agents import profile_readiness_for_persona
 
 __layer__ = "stores"
 

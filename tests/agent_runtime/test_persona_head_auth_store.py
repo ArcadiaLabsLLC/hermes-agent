@@ -23,7 +23,7 @@ variable changed (the binding), and the resolution MUST happen. Together they
 say the binding is what does the work, which neither says alone.
 
 Killing mutation, applied and recorded in the commit that added this file: drop
-the ``HERMES_AUTH_HOME`` pin in ``agent_runtime/profile_context.py`` (the
+the ``HERMES_AUTH_HOME`` pin in ``agent_runtime/agents/profiles/profile_context.py`` (the
 ``auth_token = set_hermes_auth_home_override(...)`` line and the matching
 ``os.environ`` write). The in-context arm then resolves the persona's own empty
 store and raises ``codex_auth_missing`` — the file goes red on
@@ -34,10 +34,8 @@ import json
 
 import pytest
 
-from agent_runtime.profile_context import (
-    PersonaProfileBinding,
-    persona_profile_context,
-)
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import PersonaProfileBinding
 
 _HEAD_ACCESS_TOKEN = "head-codex-access-token"
 _HEAD_REFRESH_TOKEN = "head-codex-refresh-token"

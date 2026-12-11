@@ -276,14 +276,7 @@ features:
           - runtime.profiles.*
           - runtime.files.*
         paths:
-          - agent_runtime/persona_profile_binding.py
-          - agent_runtime/persona_profiles.py
-          - agent_runtime/profile_context.py
-          - agent_runtime/profile_readiness.py
-          - agent_runtime/profile_persona_discovery.py
-          - agent_runtime/profile_avatar.py
-          - agent_runtime/agent_settings_summary.py
-          - agent_runtime/agent_file_handles.py
+          - agent_runtime/agents/profiles/
       - id: agents.characters
         name: Agent looks
         does: Draws and keeps each agent's character, portrait and pet sprites.
@@ -292,12 +285,7 @@ features:
           - runtime.characters.*
           - runtime.pets.*
         paths:
-          - agent_runtime/character_assignment.py
-          - agent_runtime/character_assignment_service.py
-          - agent_runtime/agent_portrait.py
-          - agent/charsheet/
-          - agent/pet/generate/encoding.py
-          - hermes_cli/charsheet_payload_contract.py
+          - agent_runtime/agents/characters/
       - id: agents.subagents
         name: Agents an agent starts
         does: Tracks the child agents a running agent starts, and the skills lent to them.
@@ -913,7 +901,7 @@ features:
 
   - id: discussions
     name: Discussions
-    does: Several agents talking at one table about one topic.
+    does: Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions.
     layer: L2
     home: agent_runtime/discussions/
     door: agent_runtime/discussions/__init__.py
@@ -921,7 +909,7 @@ features:
     paths:
       - agent_runtime/discussions/
       - gateway/hosted_room_*.py
-    rows: [RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS]
+    rows: [RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS, RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS]
 
   - id: messaging
     name: Messaging platforms

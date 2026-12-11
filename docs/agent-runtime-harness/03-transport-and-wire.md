@@ -97,6 +97,41 @@ sent. A newline-terminated line that will not decode is passed, not stalled on: 
 names it in `skipped: [{reason: journal_line_unreadable, from_cursor, to_cursor, bytes}]`; only a torn
 tail (no newline yet) ends a page for the next read to take whole. Plan: [launcher-event-cursor](planned/launcher-event-cursor-2026-10-28.md).
 
+## Discussion presentation and change notifications
+
+`runtime.discussion.run.get` returns a run, its members, tasks, progress and one
+transcript page. Member `display` has a stable `code` and canonical `label`.
+Codes are `ready`, `finished`, `queued`, `working`, `listening`,
+`waiting_input`, `uncertain`, `stopping`, `joining`, `removing`, `removed`,
+`failed` and `unknown`. Task `display` uses the same vocabulary and includes
+`pending`. The `progress` projection has `code`, `label`, `detail`,
+`phase_label`, the working, active, waiting and failed member IDs, `round`
+(one-based or null), and `round_limit`. Its current-topic evidence comes from
+the durable log at its watermark, independent of the requested transcript page
+and retained tasks. See `agent_runtime/discussions/room_display.py::room_display`
+and `gateway/hosted_room_history_pins.py::discussion_display_evidence`.
+
+Each detail task's `recovery_actions` contains only the offered operations.
+An offer carries `operation` (`retry` or `abandon`), `label`, `task_id`,
+`generation`, and `confirm: true`. Abandon also carries `native_id`. Commands
+revalidate the exact attempt and require positive evidence the execution is
+absent. A journal-confirmed terminal result is never offered for replay or
+abandon. `runtime.discussion.run.active` returns a scoped summary with the same
+member and progress facts, live task rows and no transcript or recovery
+descriptors. Both reads fold evidence without persisting it.
+See `agent_runtime/discussions/room_state.py::RoomState.presentation` and
+`agent_runtime/discussions/executions.py::SessionExecution.recovery_actions`.
+
+`runtime.discussion.subscribe` registers the connection for a workspace and
+returns the current scoped run marks. It then emits `runtime.discussion.changed`
+when the marks or attempt evidence change. The notification can repeat the same
+`revision`, `phase` and `latest_seq` when only an attempt, a request or a
+recovery offer changed. The existing hosted-room reconciliation loop observes
+vanished workers even when their process cannot send a callback.
+See `agent_runtime/discussions/service.py::DiscussionService.announce` and
+`agent_runtime/discussions/service.py::DiscussionService._observe_attempt_changes`.
+
+
 ## Operator text admission
 
 The method-lane manifest (`ready` / `hello_ok` / `version`, `rpc.limits`) carries
@@ -266,11 +301,11 @@ name and meaning (the launcher decodes the sibling `chat_turns` off the `busy`
 frame by name), and `held_by_long_runs` is additive beside it because the WAIT
 differs — a chat turn ends in seconds, a `characters rows` batch may be fifteen
 minutes from done. The long-run hold is only bounded because the generation is:
-`agent/charsheet/pipeline.py::PROVIDER_TIMEOUT_SECONDS` puts a deadline on every
+`agent_runtime/agents/characters/charsheet/pipeline.py::PROVIDER_TIMEOUT_SECONDS` puts a deadline on every
 provider call, which is what stops one wedged image backend from holding a drain
 open forever. A long run being a generation is also why a sandboxed
 proof of this lane needs the draftsman seam: `HERMES_CHARSHEET_DRAFTSMAN=fake`
-(RL-26, `agent/charsheet/fake_draftsman.py`) is the declared, default-off way a
+(RL-26, `agent_runtime/agents/characters/charsheet/fake_draftsman.py`) is the declared, default-off way a
 SPAWNED serve runs `characters turnaround|rows|auto` to real, committed
 revisions with no provider call, and every `characters` `--json` result it draws
 says `"draftsman": "fake"`. Cancel semantics are unchanged — a RUNNING generation still
@@ -1314,12 +1349,12 @@ media_type, size_bytes, encoding: "base64", data}`.
 `image` (a chat's declared picture), `diff` (a patch call's diff artifact in the live
 `patch_diffs` directory, the path its trace row names) or `context_file` (SOUL.md, AGENTS.md or
 `.skills_prompt_snapshot.json`, as the newest prompt-context frames list them loaded), enumerated by
-`agent_runtime/agent_file_handles.py`, so a device driving this engine from elsewhere opens what the
+`agent_runtime/agents/profiles/agent_file_handles.py`, so a device driving this engine from elsewhere opens what the
 trace and the Context Inspector show by path. `config.yaml` is never a row (it can hold inline
 secrets; never served, owner 2026-11-22), nor are the memory files. An agent's safe settings reach a
 device instead as the `settings` block of `runtime.persona.instance.detail` (read tier, owner
 2026-11-22): exactly `{model, provider, toolsets}`, the one tuple
-`agent_runtime/agent_settings_summary.py` `SAFE_SETTINGS_FIELDS`, each read from its own resolver
+`agent_runtime/agents/profiles/agent_settings_summary.py` `SAFE_SETTINGS_FIELDS`, each read from its own resolver
 (the turn's model precedence, the bound profile's toolset declaration), never a filtered config. All three kinds are served
 at the verbs' `console` tier, the tier a chat's own history is read at. `peer.media.get` resolves
 images only.

@@ -47,7 +47,7 @@ def save_context_file(handle: str, text: str) -> ContextFileSaved | ContextFileR
     SOUL editor writes.
     """
 
-    from agent_runtime import agent_file_handles
+    from agent_runtime.agents import agent_file_handles
 
     size = len(text.encode("utf-8", "surrogatepass"))
     if size > MAX_FETCH_BYTES:

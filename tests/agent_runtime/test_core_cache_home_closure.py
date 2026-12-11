@@ -59,10 +59,8 @@ import pytest
 
 from agent_runtime import core_cache
 from tests._downstream import _seams
-from agent_runtime.profile_context import (
-    PersonaProfileBinding,
-    persona_profile_context,
-)
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import PersonaProfileBinding
 
 
 # --------------------------------------------------------------------------- #

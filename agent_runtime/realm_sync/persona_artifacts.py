@@ -16,7 +16,7 @@ from hermes_constants import get_config_path, get_hermes_home
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AgentPersona, Workspace
-from ..profile_context import resolve_persona_profile
+from agent_runtime.agents import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
 from .models import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
 from .families import SyncFamily, _destination_for_sync_path, _kind_for_sync_path, is_realm_bookkeeping_path
@@ -249,7 +249,7 @@ def _raw_active_config() -> dict[str, Any]:
 
 def _instance_portrait_artifacts(projection) -> tuple[list[RealmSyncArtifact], list[dict[str, str]]]:
     """Bytes for exactly the admitted realm instances, never a second census."""
-    from ..profile_avatar import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, agent_portrait_asset_path
+    from agent_runtime.agents import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, agent_portrait_asset_path
     from agent_runtime.devices import handle_for_bytes
     from .families import KIND_PROFILE_PORTRAIT, published_relative_path
 

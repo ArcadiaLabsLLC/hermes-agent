@@ -27,7 +27,8 @@ import json
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime import persona_profile_binding, snapshot, status
+from agent_runtime import snapshot, status
+from agent_runtime.agents import persona_profile_binding
 from agent_runtime.store import effective_config_summary, validate_runtime_config
 from agent_runtime.install_roots import paths
 from agent_runtime.store import (

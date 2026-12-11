@@ -10,7 +10,7 @@ store replaced on that module is the one the route asks. Published in ``hermes_c
 from __future__ import annotations
 
 from agent_runtime.install_roots import gate_model_download_routes
-from agent_runtime.persona_profiles import promote_profile_to_persona
+from agent_runtime.agents import promote_profile_to_persona
 
 __layer__ = "stores"
 __all__ = ["gate_model_download_routes", "normalize_profile_name", "profile_exists", "promote_profile_to_persona"]

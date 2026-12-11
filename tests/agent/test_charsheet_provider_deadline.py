@@ -1,6 +1,6 @@
 """A hung image provider is bounded by hermes, not only by the launcher.
 
-The defect: ``agent/charsheet/pipeline.py`` set no timeout on its one provider
+The defect: ``agent_runtime/agents/characters/charsheet/pipeline.py`` set no timeout on its one provider
 seam, and :func:`agent.pet.generate.imagegen.generate` has no ``timeout``
 parameter to pass one through — so the only bound was whatever the resolved
 backend set for ITSELF, and they disagree (300 s on openrouter, a 180 s poll
@@ -20,8 +20,8 @@ import time
 
 import pytest
 
-from agent.charsheet import pipeline
-from agent.charsheet.errors import CharsheetRefusal, ProviderTimeout
+from agent_runtime.agents import pipeline
+from agent_runtime.agents import CharsheetRefusal, ProviderTimeout
 
 
 def test_a_provider_that_never_answers_is_refused_within_the_deadline(monkeypatch):

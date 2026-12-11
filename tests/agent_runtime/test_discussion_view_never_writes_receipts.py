@@ -40,7 +40,7 @@ class _Journal:
     def __init__(self, record):
         self.record = record
 
-    def journal(self, session_id, native_id):
+    def journal(self, session_id, native_id, *, read_only=False):
         return self.record
 
 
@@ -84,7 +84,9 @@ def test_retry_records_a_dead_workers_settled_turn_before_it_judges(room):
     """``retry`` reads the STORED row (``room_commands._attempt``); it records the journal's answer first, so a
     turn that settled before its worker died is recorded settled, never judged on a stale ``running`` row."""
 
-    room.execution.retry(_stored(room))
+    from agent_runtime.discussions.run_values import DiscussionError
+    with pytest.raises(DiscussionError, match="recovery action unavailable"):
+        room.execution.retry({"phase": "open"}, {"status": "indeterminate"}, _stored(room))
     assert (_stored(room)["stage"], _stored(room)["receipt"]["status"]) == ("terminal", "settled")
 
 
@@ -116,11 +118,10 @@ def test_task_rows_reads_each_turn_as_a_view(room, monkeypatch):
     monkeypatch.setattr(room_state.policy, "task_round_index", lambda identity, limits: 0)
     state = room_state.RoomState.__new__(room_state.RoomState)
     state.store, state.placement = None, room_state.PLACEMENT
-    state.runs = SimpleNamespace(get=lambda run_id: {"run_id": run_id})
     state.limits = lambda run: None
     state.executions = SimpleNamespace(for_run=lambda run: room.execution)
 
-    rows = state.task_rows("run")
+    rows = state.task_rows({"run_id": "run", "phase": "open"}, accepting=True)
 
     assert [row["attempt_stage"] for row in rows] == ["terminal"]
     assert _stored(room)["stage"] == "running"

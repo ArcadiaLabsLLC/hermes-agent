@@ -96,7 +96,7 @@ def _characters_step_rows(draft, only: list[str] | None):
 
 
 def _characters_step_compose(draft, accept: list[str]):
-    from agent.charsheet import pipeline
+    from agent_runtime.agents import pipeline
 
     result = draft.compose(accept_handedness=accept)
     validation = result["validation"]

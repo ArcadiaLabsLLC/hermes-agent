@@ -82,7 +82,7 @@ def resolve_target_home(profile: Optional[str]) -> tuple[str, Optional[str]]:
     every other hermes surface would give.
 
     NOTE on ``HERMES_AUTH_HOME``: inside a profile context the runtime pins
-    that env var to the HEAD home (``agent_runtime/profile_context.py``) so a
+    that env var to the HEAD home (``agent_runtime/agents/profiles/profile_context.py``) so a
     persona shares the head credential store. Since the 2026-09-17 theme-7
     ruling that pin selects the ACTIVE store — ``hermes_cli.auth._auth_file_path``
     consumes it for reads AND writes — so under a binding the credential this

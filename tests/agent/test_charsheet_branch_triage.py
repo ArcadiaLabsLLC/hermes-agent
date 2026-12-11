@@ -37,18 +37,13 @@ from pathlib import Path
 
 import pytest
 
-from agent.charsheet import palette as palette_mod
+from agent_runtime.agents import palette as palette_mod
 from tests._downstream._seams import palette_colors
-from agent.charsheet import pipeline
-from agent.charsheet import prompts as prompts_mod
-from agent.charsheet.draft import (
-    DRAFT_FILENAME,
-    CharacterDraft,
-    _handedness_accepted,
-    stamp_recorded_home,
-)
-from agent.charsheet.revisions import ImageRevisionStore
-from agent.charsheet.spec import FOUR_WAY, SheetSpec, StateSpec, parse_directions
+from agent_runtime.agents import pipeline
+from agent_runtime.agents import prompts as prompts_mod
+from agent_runtime.agents import DRAFT_FILENAME, CharacterDraft, _handedness_accepted, stamp_recorded_home
+from agent_runtime.agents import ImageRevisionStore
+from agent_runtime.agents import FOUR_WAY, SheetSpec, StateSpec, parse_directions
 
 pytest.importorskip("PIL")
 
@@ -299,7 +294,7 @@ def test_a_draft_file_that_is_not_an_object_is_refused_by_every_reader(tmp_path)
 def test_loading_a_draft_whose_file_is_not_an_object_names_the_path(tmp_path, monkeypatch):
     """`draft.py:637→638` — `CharacterDraft.load`'s object guard."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
-    from agent.charsheet.draft import drafts_dir
+    from agent_runtime.agents import drafts_dir
 
     _write(drafts_dir() / "chara_y" / DRAFT_FILENAME, [1, 2, 3])
 

@@ -2,7 +2,7 @@
 
 THE DEFECT THESE TESTS PLANT
 ----------------------------
-``agent_runtime.profile_context.persona_profile_context`` used to mirror a
+``agent_runtime.agents.profiles.profile_context.persona_profile_context`` used to mirror a
 persona's ``HERMES_HOME`` / ``HOME`` / ``HERMES_AUTH_HOME`` into
 **process-global** ``os.environ``. That mirror retired after run-serialization S5
 (the binding is ContextVar-only now), but ANY ambient ``HERMES_HOME`` write is the
@@ -20,7 +20,7 @@ drafts directory under ``...\\profiles\\launcher-qa`` — another persona's home
 and reported a base-authored draft as nonexistent. Nothing was wrong with the
 draft; the request was simply asked to read the wrong disk.
 
-The victim was ``agent.charsheet.draft.drafts_dir()`` — at the time
+The victim was ``agent_runtime.agents.characters.charsheet.draft.drafts_dir()`` — at the time
 ``get_hermes_home() / "characters" / ".drafts"``, with no home argument to pass
 and no binding of its own, exactly like the handler that filed the incident.
 
@@ -65,10 +65,8 @@ import pytest
 
 from hermes_constants import get_hermes_home
 
-from agent_runtime.profile_context import (
-    PersonaProfileBinding,
-    persona_profile_context,
-)
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.install_roots import process_home_scope
 from hermes_cli.harness_parts.serve import serve_loop
 
@@ -170,7 +168,7 @@ def test_argv_request_answers_the_serve_home_while_a_persona_bind_holds_the_env(
             probe_done.set()
 
     def dispatch(argv: list[str]) -> int:
-        from agent.charsheet.draft import drafts_dir
+        from agent_runtime.agents import drafts_dir
 
         holder = threading.Thread(target=_hold_persona_bind, name="prewarm-stand-in")
         holder.start()

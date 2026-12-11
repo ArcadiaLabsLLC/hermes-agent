@@ -83,7 +83,7 @@
   },
   {
    "arms": 3,
-   "site": "hermes_cli/charsheet_payload_contract.py|_boolean_paths|isinstance|value"
+   "site": "agent_runtime/agents/characters/charsheet_payload_contract.py|_boolean_paths|isinstance|value"
   },
   {
    "arms": 7,

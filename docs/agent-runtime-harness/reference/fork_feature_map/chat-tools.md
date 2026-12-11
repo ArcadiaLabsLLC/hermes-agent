@@ -25,7 +25,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-WHAT-AN-AGENTS-T
 
 - Waits on: agents, chat-turn, chats, console, install-roots, mcp, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: devices, discussions, harness-cli, install-and-update, messaging, serve.
-- Uses (links): vocabulary (63), mcp (23), agents (22), install-roots (12), store (10), chat-turn (9), console (9), skills (5), work (5), upstream-doors (4), chats (2), install-and-update (1, up).
+- Uses (links): vocabulary (71), mcp (23), agents (14), install-roots (12), store (10), chat-turn (9), console (9), skills (5), work (5), upstream-doors (4), chats (2), install-and-update (1, up).
 - Used by (links): serve (8), harness-cli (6), agents (2), work (2), console (1), devices (1), discussions (1), install-and-update (1), messaging (1).
 
 ### Upward edges it owns

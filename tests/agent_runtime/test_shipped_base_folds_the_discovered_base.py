@@ -27,7 +27,7 @@ from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, apply_persona_config_pull
 from agent_runtime.persona_instance_identity import load_persona_instance_aliases
-from agent_runtime.profile_persona_discovery import reconcile_profile_personas
+from agent_runtime.agents import reconcile_profile_personas
 from agent_runtime.store import AgentStore
 from hermes_cli import profiles as profile_mod
 from hermes_cli.profiles import get_profile_dir

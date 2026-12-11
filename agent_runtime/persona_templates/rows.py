@@ -15,7 +15,7 @@ from agent_runtime.bundled_agents import directory_fields
 from agent_runtime.persona_assignments import persona_instance_visibility_ref
 from agent_runtime.persona_chat_history.vocabulary import _SECRET_RE
 from agent_runtime.persona_lifecycle import is_agent_copy
-from agent_runtime.persona_profiles import effective_toolsets
+from agent_runtime.agents import effective_toolsets
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.readiness_demand import READINESS_NOT_CHECKED
@@ -197,7 +197,7 @@ def _maybe_reconcile_profile_personas() -> None:
         ):
             return
         try:
-            from ..profile_persona_discovery import reconcile_profile_personas
+            from agent_runtime.agents import reconcile_profile_personas
 
             reconcile_profile_personas()
         except Exception:

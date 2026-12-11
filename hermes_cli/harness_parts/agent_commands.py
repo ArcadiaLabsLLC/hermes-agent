@@ -29,7 +29,7 @@ __all__ = [
 
 
 def _cmd_agent_list(args) -> int:
-    from agent_runtime.persona_profile_binding import binding_index
+    from agent_runtime.agents import binding_index
 
     rows: list[dict] = []
     if getattr(args, "all_profiles", False):
@@ -168,7 +168,7 @@ def _cmd_agent_set_profile(args) -> int:
     bug twice (the 2026-07-17 office verb family).
     """
 
-    from agent_runtime.persona_profile_binding import PersonaProfileRebindError, rebind_persona_profile
+    from agent_runtime.agents import PersonaProfileRebindError, rebind_persona_profile
 
     dry_run = bool(getattr(args, "dry_run", False))
     try:

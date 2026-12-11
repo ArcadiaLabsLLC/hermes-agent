@@ -328,9 +328,10 @@ def _iter_session_files() -> list[Path]:
         return []
 
 
-def _read_session(session_key: str) -> dict[str, Any]:
-    """Read one session's ``{client_message_id: record}`` map (migrate first)."""
-    _migrate_legacy_if_present()
+def _read_session(session_key: str, *, read_only: bool = False) -> dict[str, Any]:
+    """Read one session journal. A read-only caller never migrates disk state."""
+    if not read_only:
+        _migrate_legacy_if_present()
     return _read_session_map(_session_file_path(session_key))
 
 

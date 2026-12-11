@@ -11,7 +11,7 @@ from types import MappingProxyType
 from typing import Final
 
 from agent_runtime.vocabulary import emit_json_line
-from agent.charsheet.errors import CharsheetRefusal
+from agent_runtime.agents import CharsheetRefusal
 
 from .payloads import _CHARACTERS_EXPECTED, _characters_next
 from .steps import (
@@ -155,7 +155,7 @@ def _characters_auto_write(args, data: dict, human: str) -> None:
     stream mid-batch is exactly the reader who needs to know which door drew the
     rows it is watching land (RL-26).
     """
-    from agent.charsheet.draft.payloads import draftsman
+    from agent_runtime.agents import draftsman
     from agent_runtime.install_roots import attach_characters_home
 
     data = attach_characters_home(dict(data))  # each line states the home it read (D3.17)
@@ -226,7 +226,7 @@ def _characters_auto_next(step: str, draft) -> dict | None:
 
 
 def _cmd_characters_auto(args) -> int:
-    from agent.charsheet.draft import CharacterDraft
+    from agent_runtime.agents import CharacterDraft
 
     draft_id = str(getattr(args, "draft", "") or "").strip()
     through = str(getattr(args, "through", "compose") or "compose")

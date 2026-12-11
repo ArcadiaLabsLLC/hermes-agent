@@ -7,7 +7,7 @@ build one shape from one place.
 from __future__ import annotations
 
 from agent_runtime.vocabulary import emit_json
-from agent.charsheet.errors import CharsheetRefusal, DraftBusy
+from agent_runtime.agents import CharsheetRefusal, DraftBusy
 
 __layer__ = "lanes"
 __all__ = [
@@ -38,7 +38,7 @@ def _characters_error(args, exc: BaseException, **extra) -> int:
     nested object with a code taxonomy), and a launcher panel that already parses
     the pets shape should not have to learn a second one for its sibling verbs.
     """
-    from agent.charsheet.draft.payloads import draftsman
+    from agent_runtime.agents import draftsman
 
     data = {"ok": False, "error": str(exc)}
     data.update(extra)
@@ -87,7 +87,7 @@ def _characters_next(verb: str, *flags: str, alternatives=()) -> dict:
 
 def _characters_print(args, data: dict, human: str) -> int:
     """Print one payload as it stands: ``--json`` with the draftsman stamp, else the human line."""
-    from agent.charsheet.draft.payloads import draftsman
+    from agent_runtime.agents import draftsman
 
     sink = getattr(args, "operation_result_sink", None)
     if sink is not None:  # the typed ``runtime.characters.*`` door: the same payload, no stdout
@@ -189,7 +189,7 @@ def _characters_verb(args, call, on_error=None) -> int:
     failure that the flat error shape cannot carry. It runs only for refusals a
     caller can act on (`_CHARACTERS_EXPECTED`); a bug still keeps its traceback.
     """
-    from agent.charsheet.draft import CharacterDraft
+    from agent_runtime.agents import CharacterDraft
 
     draft_id = str(getattr(args, "draft", "") or "").strip()
     try:

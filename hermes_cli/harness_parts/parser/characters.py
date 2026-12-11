@@ -50,12 +50,12 @@ def add_pets(subs) -> None:
 
 def add_characters(subs) -> None:
     """``hermes harness characters``."""
-    # Character sheets — the QA bridge for `agent.charsheet`. Deliberately a
+    # Character sheets — the QA bridge for `agent_runtime.agents.characters.charsheet`. Deliberately a
     # sibling of `pets`, not an extension of it: character sheets carry their row
     # taxonomy as data and must never enter a pet read path (which infers the
     # taxonomy from sheet height and would misread a 16-row sheet as a 9-row pet).
     # Every verb here is a thin veneer over one CharacterDraft method; the stage
-    # machine, the pixels and the revision store all live in agent/charsheet/.
+    # machine, the pixels and the revision store all live in agent_runtime/agents/characters/charsheet/.
     characters = subs.add_parser("characters", help="Mission Control character-sheet bridge (8-way sheets + QA)")
     characters_subs = characters.add_subparsers(dest="characters_command", required=True)
 
