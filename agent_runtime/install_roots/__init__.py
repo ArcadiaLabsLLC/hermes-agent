@@ -44,6 +44,8 @@ import cycle, and most importers need one module of the twenty-odd.
 
 import importlib
 
+__layer__ = "models"
+
 # name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
 # last segment exports the module itself (``model_downloads`` is the module under ``bundle_profiles/``).
 _LAZY_EXPORTS: dict[str, str] = {
@@ -174,6 +176,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "namespace": "agent_runtime.install_roots.namespace",
     "namespace_admin": "agent_runtime.install_roots.namespace_admin",
     "namespace_config_guard": "agent_runtime.install_roots.namespace_config_guard",
+    "namespace_config_write_refusal": "agent_runtime.install_roots.namespace_config_guard",
     "namespace_kind": "agent_runtime.install_roots.namespace",
     "namespace_roots": "agent_runtime.install_roots.namespace_config_guard",
     "namespace_seed": "agent_runtime.install_roots.namespace_seed",
