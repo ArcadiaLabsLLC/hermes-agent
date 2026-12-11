@@ -1,7 +1,7 @@
 """``hermes harness gateway id`` / ``rename``: the install-identity verbs.
 
 Separate from ``gateway_commands`` (pairing, peers, devices) because the install
-identity is a different store (``agent_runtime.gateway_identity``) with its own
+identity is a different store (``agent_runtime.devices.gateway_identity``) with its own
 error families.
 """
 
@@ -22,7 +22,7 @@ __all__ = [
 
 # ── remote-gateway install identity (Stage 0b) ───────────────────────────────
 #
-# The operator's door onto `agent_runtime/gateway_identity.py`, which is the
+# The operator's door onto `agent_runtime/devices/gateway_identity.py`, which is the
 # service half Stage 0a shipped and tested. These two handlers hold no rule of
 # their own: WHAT a name may be, WHERE the record lives, and WHEN a record is
 # minted are all decided there, because the greeting frame
@@ -90,8 +90,8 @@ def _gateway_install_row(identity) -> dict:
     #   questions and a wildcard is the honest answer to the first.
     try:
         from agent_runtime import paths
-        from agent_runtime.gateway_capabilities import GATEWAY_CAPABILITIES
-        from agent_runtime.gateway_endpoints import (
+        from agent_runtime.devices import GATEWAY_CAPABILITIES
+        from agent_runtime.devices import (
             candidate_endpoints,
             dial_host,
             listener_endpoint,
@@ -116,7 +116,7 @@ def _gateway_install_row(identity) -> dict:
         row.setdefault("endpoints_source", "unknown")
         row.setdefault("listener", {"host": None, "port": None, "source": "unknown"})
         row.setdefault("dial_host", None)
-        from agent_runtime.gateway_capabilities import GATEWAY_CAPABILITIES
+        from agent_runtime.devices import GATEWAY_CAPABILITIES
 
         row.setdefault("capabilities", list(GATEWAY_CAPABILITIES))
     return row
@@ -173,7 +173,7 @@ def _cmd_gateway_id(args) -> int:
     """
 
     from agent_runtime import paths
-    from agent_runtime.gateway_identity import read_install_identity
+    from agent_runtime.devices import read_install_identity
 
     identity = read_install_identity(paths.store_root())
     if not identity.ok:
@@ -200,7 +200,7 @@ def _cmd_gateway_rename(args) -> int:
     """
 
     from agent_runtime import paths
-    from agent_runtime.gateway_identity import (
+    from agent_runtime.devices import (
         clean_display_name,
         read_install_identity,
         set_display_name,
@@ -246,7 +246,7 @@ def _cmd_gateway_rename(args) -> int:
         # install that is rarely dialled could be days. Best-effort and
         # off-thread; a rename does not wait on a LAN.
         try:
-            from agent_runtime.gateway_announce import announce_in_background
+            from agent_runtime.devices import announce_in_background
 
             announce_in_background(
                 root, {"display_name": identity.display_name}

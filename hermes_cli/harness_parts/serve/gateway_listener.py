@@ -7,10 +7,10 @@ from __future__ import annotations
 from functools import partial
 from typing import Any
 
-# The listen config moved DOWN to agent_runtime.gateway_endpoints (layout sheet
+# The listen config moved DOWN to agent_runtime.devices.gateway_endpoints (layout sheet
 # gateway_commands.md §1a); this lane keeps the name by import, and its own two
 # reads below go through this module's binding.
-from agent_runtime.gateway_endpoints.candidates import gateway_listen_config
+from agent_runtime.devices import gateway_listen_config
 from hermes_cli.harness_parts.serve.constants import (
     GATEWAY_TRANSPORT,
 )
@@ -142,7 +142,7 @@ def start_gateway_listener(
     if host is None:
         return None, _disabled_block(port)
 
-    from agent_runtime.gateway_tls import ensure_certificate, server_ssl_context
+    from agent_runtime.devices import ensure_certificate, server_ssl_context
     from agent_runtime.serve_socket.server import ServeSocketServer
 
     certificate = ensure_certificate(
@@ -246,7 +246,7 @@ def _gateway_authenticator(store_root: Any):
 
     FOUR hellos reach this seam — a device credential, a device pairing code, a
     peer credential and a peer join code — and the dispatch among them is a
-    TABLE: ``agent_runtime.serve_gateway_credentials.CREDENTIAL_KINDS``, keyed by
+    TABLE: ``agent_runtime.devices.serve_gateway_credentials.CREDENTIAL_KINDS``, keyed by
     ``credential_kind``, which refuses a frame that names more than one field.
     That module carries the reasoning for each arm (why a pairing code is safe in
     one round trip, why the peer join is the one arm that writes the far side's
@@ -254,6 +254,6 @@ def _gateway_authenticator(store_root: Any):
     binds the store root the listener was started on.
     """
 
-    from agent_runtime.serve_gateway_credentials import authenticate_hello
+    from agent_runtime.devices import authenticate_hello
 
     return partial(authenticate_hello, store_root)

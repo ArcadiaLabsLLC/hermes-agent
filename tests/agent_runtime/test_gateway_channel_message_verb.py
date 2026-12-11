@@ -10,7 +10,7 @@ through the real ceremony.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices.hello_address import hello_fields
 
 from contextlib import closing
 
@@ -26,7 +26,7 @@ from agent_runtime.call_authorization import (
     RpcCaller,
 )
 from agent_runtime.persona_chat_durability import default_persona_session_db
-from agent_runtime.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 from tests.agent_runtime.test_serve_gateway_lane import (
     device_client,
     gateway_on,  # fixture
@@ -98,7 +98,7 @@ def test_two_gateways_sharing_a_channel_key_never_share_a_session(placed_agent):
 
 
 def test_the_session_lists_in_the_instances_conversations(placed_agent):
-    from agent_runtime.gateway_identity import ensure_install_identity
+    from agent_runtime.devices.gateway_identity import ensure_install_identity
 
     instance = placed_agent["persona_instance_id"]
     sent = _send(_channel(instance), channel_key="telegram:42", turn="l-1")["result"]
@@ -156,7 +156,7 @@ _ACCOUNT = "a" * 64
 
 
 def _scoped_list(instance: str, client_scope: str) -> set[str]:
-    from agent_runtime.gateway_identity import ensure_install_identity
+    from agent_runtime.devices.gateway_identity import ensure_install_identity
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "scoped", "method": "runtime.operator.conversation.list",

@@ -26,7 +26,7 @@ from agent_runtime.batch.manifest import (
 )
 from agent_runtime.batch.planner import Member
 from agent_runtime.call_authorization import STDIO_OWNER
-from agent_runtime.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.machine_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service

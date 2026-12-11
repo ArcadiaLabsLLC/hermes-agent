@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import harness_settings
-from agent_runtime.gateway_endpoints.candidates import gateway_listen_config
+from agent_runtime.devices.gateway_endpoints.candidates import gateway_listen_config
 
 ROOT = Path(__file__).resolve().parents[2]
 

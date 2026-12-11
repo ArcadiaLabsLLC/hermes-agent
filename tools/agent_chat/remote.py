@@ -23,7 +23,7 @@ def _remote_thread_read(peer, *, session_id, limit):
             target_persona=peer.address,
         )
 
-    from agent_runtime.gateway_targets import peer_store_root
+    from agent_runtime.devices import peer_store_root
     from tools.agent_chat_remote import call_peer_method
 
     outcome = call_peer_method(
@@ -139,8 +139,8 @@ def machine_threads(machine, *, persona_id=None):
     expired / revoked-you reason). A fresh roster comes from ``agent_chat_installs(install=…)``.
     """
 
-    from agent_runtime.gateway_peers import usable_peers
-    from agent_runtime.gateway_targets import (
+    from agent_runtime.devices import usable_peers
+    from agent_runtime.devices import (
         REASON_MACHINE_NOT_PAIRED,
         REASON_UNKNOWN_INSTALL,
         TargetRefusal,
@@ -220,8 +220,8 @@ def agent_chat_installs(*, install=None, requested_by_session=None):
             "Tell the operator instead of retrying."
         )
 
-    from agent_runtime.gateway_peers import usable_peers
-    from agent_runtime.gateway_targets import peer_store_root
+    from agent_runtime.devices import usable_peers
+    from agent_runtime.devices import peer_store_root
 
     root = peer_store_root()
 
@@ -273,8 +273,8 @@ def agent_chat_installs(*, install=None, requested_by_session=None):
 def _install_roster(root, install_ref: str):
     """One machine's roster of addressable agents, fetched once and cached; its forged rows dropped."""
 
-    from agent_runtime.gateway_peers import cache_peer_roster, usable_peers
-    from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
+    from agent_runtime.devices import cache_peer_roster, usable_peers
+    from agent_runtime.devices import TargetRefusal, resolve_install_ref
     from tools.agent_chat_remote import call_peer_method
 
     resolved = resolve_install_ref(root, install_ref)
