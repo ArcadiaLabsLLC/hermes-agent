@@ -252,7 +252,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # actor fields are details. The persona rides the Event envelope's
     # persona_id column, not the payload.
     # A background-review skill change, applied or staged (RT-SKILL-CHANGE-EVENT,
-    # ``agent_runtime.review_skill_changes._announce``): one per changed skill, after the
+    # ``agent_runtime.skills.review_changes._announce``): one per changed skill, after the
     # fork's change record is written, so the launcher re-reads ``runtime.skills.changes.list``
     # on the event instead of a timed window after settle. ``turn`` is null for a deferred
     # review (the idle queue) — said, never guessed; ``staged_id`` rides a staged write only.

@@ -244,10 +244,7 @@ class SkillsPhase:
         return installed
 
     def _install(self, identifier: str) -> dict[str, Any]:
-        from ..skill_install import (
-            HarnessSkillInstallDiverged,
-            install_and_verify_harness_skill,
-        )
+        from agent_runtime.skills import HarnessSkillInstallDiverged, install_and_verify_harness_skill
 
         try:
             receipt = install_and_verify_harness_skill(identifier)
@@ -291,7 +288,7 @@ class SkillsPhase:
 
         if not self.ids:
             return
-        from agent_runtime.skill_resolution import resolve_skills
+        from agent_runtime.skills import resolve_skills
 
         resolutions = resolve_skills(list(self.ids))
         for identifier in self.ids:
@@ -416,7 +413,7 @@ def _observed_skills(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     raise.
     """
 
-    from ..skill_install import installed_harness_skill_hash
+    from agent_runtime.skills import installed_harness_skill_hash
 
     recorded = dict(result.get("skills") or {})
     instance_id = result.get("persona_instance_id")

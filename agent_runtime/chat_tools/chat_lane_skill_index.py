@@ -62,13 +62,13 @@ def compact_skill_categories(keep_skills: Iterable[str], roots: list[Path] | Non
     """Every top-level category under ``roots`` that holds none of ``keep_skills``.
 
     A skill is matched by its directory name or its frontmatter ``name`` (the
-    same aliases ``agent_runtime.skill_resolution`` resolves). ``roots`` defaults
+    same aliases ``agent_runtime.skills.resolution`` resolves). ``roots`` defaults
     to ``agent.skill_utils.get_all_skills_dirs()`` — call it inside the persona's
     profile context. The per-root registry is the shared, signature-validated
     one, so a warm root costs one listing walk.
     """
 
-    from agent_runtime.skill_resolution import skill_root_manifests, skill_search_roots
+    from agent_runtime.skills import skill_root_manifests, skill_search_roots
 
     if roots is None:
         roots = skill_search_roots()

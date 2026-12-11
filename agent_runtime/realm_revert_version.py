@@ -186,7 +186,7 @@ def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstre
     from .flow_graph_sync import read_remote_flow_graphs
     from .persona_config_sync import read_remote_persona_defs
     from .persona_instance_sync import read_remote_persona_instances
-    from .skill_promotion import iter_skill_packages, realm_inbox_dir, skill_package_sync_hash
+    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir, skill_package_sync_hash
 
     rows: list[StoreDriftItem] = []
     for ws in workspaces:

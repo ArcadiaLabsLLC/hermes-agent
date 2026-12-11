@@ -70,7 +70,7 @@ def _version_key(version: str | None) -> tuple[int, ...] | None:
 
 
 def _packages_named(root: Path, skill: str) -> Iterable[Path]:
-    from .skill_promotion import iter_skill_packages
+    from agent_runtime.skills.promotion import iter_skill_packages
 
     for slug, package_dir in iter_skill_packages(root):
         if slug == skill or slug.rsplit("/", 1)[-1] == skill:
@@ -78,7 +78,7 @@ def _packages_named(root: Path, skill: str) -> Iterable[Path]:
 
 
 def _shipped_copies(skill: str, live_slug: str) -> Iterable[tuple[str, Path]]:
-    from .skill_promotion import promotion_source_path, realm_inbox_root
+    from agent_runtime.skills.promotion import promotion_source_path, realm_inbox_root
 
     source = promotion_source_path(live_slug)
     if source is not None and (source / "SKILL.md").is_file():
@@ -99,7 +99,7 @@ def stale_skill(skill: str) -> StaleSkill | None:
     """
 
     from agent_runtime.install_roots import get_shared_skills_dir
-    from .skill_promotion import iter_skill_packages
+    from agent_runtime.skills.promotion import iter_skill_packages
 
     live = next(((slug, package_dir) for slug, package_dir in iter_skill_packages(get_shared_skills_dir())
                  if slug == skill or slug.rsplit("/", 1)[-1] == skill), None)
@@ -137,7 +137,7 @@ def stale_skills(skills: Iterable[str]) -> list[StaleSkill]:
 def render_stale_manual_clause(stale: Iterable[StaleSkill]) -> str:
     """One agent-visible sentence per stale operating manual, ``""`` when none is stale."""
 
-    from .mcp_admission.vocabulary import MCP_OPERATING_SKILL_STALE
+    from agent_runtime.mcp_admission.vocabulary import MCP_OPERATING_SKILL_STALE
 
     return "".join(
         f" Operating manual {item.skill} is stale ({MCP_OPERATING_SKILL_STALE}): your copy is "

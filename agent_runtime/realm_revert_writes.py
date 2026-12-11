@@ -62,7 +62,7 @@ def _install_skill_from_inbox(item: StoreDriftItem, source_dir, *, realm_id: str
     typed code.
     """
 
-    from .skill_promotion import classify_promotion, execute_promotion
+    from agent_runtime.skills import classify_promotion, execute_promotion
 
     plan = classify_promotion(item.item_key, source_dir)
     if plan.action == "refuse_invalid":
@@ -91,7 +91,7 @@ def _archive_local_skill(item: StoreDriftItem) -> None:
 
     from agent_runtime.install_roots import get_shared_skills_dir
 
-    from .skill_promotion import _archive_package
+    from agent_runtime.skills import _archive_package
 
     package = get_shared_skills_dir().joinpath(*item.item_key.split("/"))
     if package.is_dir():
@@ -363,7 +363,7 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
     if item.family == DRIFT_FAMILY_SKILL:
         from agent_runtime.install_roots import get_shared_skills_dir
 
-        from .skill_promotion import skill_package_sync_hash
+        from agent_runtime.skills import skill_package_sync_hash
 
         # The canonical package as it stands after the install, hashed with the
         # SYNC hash — the same hash the pull, the publish baseline and the resolve

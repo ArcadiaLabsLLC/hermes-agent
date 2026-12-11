@@ -2,7 +2,7 @@
 import pytest
 
 from agent import prompt_builder as pb
-from agent_runtime.skill_resolution import skill_frontmatter_runtime_compatibility, skill_runtime_scope
+from agent_runtime.skills import skill_frontmatter_runtime_compatibility, skill_runtime_scope
 
 
 @pytest.mark.parametrize("metadata,expected", [

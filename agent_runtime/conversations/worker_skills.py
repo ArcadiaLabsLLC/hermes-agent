@@ -176,7 +176,7 @@ def read_skills(operation: str, *, cwd: str | None, can_load: bool, skill_id: st
     A child's ``list`` also names what is lent to it. Raises ``ValueError`` for a bad ``skill_id``.
     """
     from agent.runtime_cwd import reset_session_cwd, set_session_cwd
-    from agent_runtime.skill_inspection import skill_inspection_reader
+    from agent_runtime.skills import skill_inspection_reader
 
     token = set_session_cwd(cwd)
     try:
@@ -194,7 +194,7 @@ def read_skills(operation: str, *, cwd: str | None, can_load: bool, skill_id: st
 
 
 def _inspect(operation: str, snapshot: dict, skill_id: str | None, child: dict | None = None) -> dict:
-    from agent_runtime import skill_activity
+    from agent_runtime.skills import activity as skill_activity
 
     cwd, can_load, key, running = _reader_scope(snapshot, child)
 

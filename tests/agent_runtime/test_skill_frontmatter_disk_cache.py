@@ -28,7 +28,7 @@ import pytest
 from agent_runtime import idle_turn_keeper
 from agent_runtime.store import parse_cache
 from agent_runtime.install_roots import paths
-from agent_runtime import skill_resolution as sr
+from agent_runtime.skills import resolution as sr
 
 _MANIFESTS = 40
 
@@ -51,7 +51,7 @@ _CHILD = """
 import sys
 from pathlib import Path
 from agent import skill_utils
-from agent_runtime import skill_resolution as sr
+from agent_runtime.skills import resolution as sr
 calls = [0]
 real = skill_utils.parse_frontmatter
 def counting(content):

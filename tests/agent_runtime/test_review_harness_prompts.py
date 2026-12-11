@@ -12,9 +12,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import review_prompts
+from agent_runtime.skills import review_prompts
 from agent_runtime.persona_turn_binding import bind_persona_turn_agent
-from agent_runtime.review_skill_gate import review_shared_skill_write
+from agent_runtime.skills import review_shared_skill_write
 
 
 # Mutation: drop a ``PUSH_CUTS`` row -> its phrase survives in a harness prompt. The upstream

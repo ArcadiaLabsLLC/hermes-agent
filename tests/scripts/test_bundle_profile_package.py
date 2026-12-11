@@ -545,7 +545,7 @@ def test_a_platform_filter_selecting_no_skill_is_not_a_typo_d_resource():
 
 def test_a_nested_resource_ships_file_for_file_or_verify_names_the_gap():
     """``--verify`` holds a repo-relative ``packaging.resources`` entry (the harness skills
-    ``agent_runtime.skill_install`` reads from ``app/docs/...``) to every tracked file under it."""
+    ``agent_runtime.skills.install`` reads from ``app/docs/...``) to every tracked file under it."""
     resources = (SKILLS, "skills")
     shipped = {f"{SKILLS}/harness-qa-verdict/SKILL.md", f"{SKILLS}/harness-qa-verdict/references/x.md",
                "skills/a/SKILL.md"}

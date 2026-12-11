@@ -41,7 +41,7 @@ groups:
       - 'agent_runtime/office_sync.py: its baseline read and write'
       - 'agent_runtime/flow_graph_sync.py: its baseline read and write'
       - 'agent_runtime/persona_config_sync.py: its baseline read and write'
-      - 'agent_runtime/skill_sync.py: its baseline read and write'
+      - 'agent_runtime/skills/sync.py: its baseline read and write'
       - 'agent_runtime/profile_artifact_sync.py: its baseline read and write'
       - 'agent_runtime/persona_instance_sync/sidecars.py: its baseline read and write'
     rec: Each family passes its baseline path to document_family's helpers; the seven private bodies go (map, level, prefab and Lens already do).
@@ -249,6 +249,6 @@ groups:
     side: upstream
     sort: read-alike
     job: Search skills.
-    keeps: both (agent_runtime/skill_search.py already calls upstream's tools/skills_hub_search.py unified_search and adds the installed skills)
+    keeps: both (agent_runtime/skills/search.py already calls upstream's tools/skills_hub_search.py unified_search and adds the installed skills)
     goes: []
     rec: No change.

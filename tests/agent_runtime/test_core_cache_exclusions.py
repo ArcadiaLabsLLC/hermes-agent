@@ -158,7 +158,7 @@ def _derived_cache() -> Iterator[None]:
     """D1.05 CF-2's skill frontmatter cache, flushed by its real writer on the idle path."""
 
     from agent_runtime.store import parse_cache
-    from agent_runtime import skill_resolution
+    from agent_runtime.skills import resolution as skill_resolution
 
     manifest = paths.store_root().parent / "derived-cache-skills" / "alpha" / "SKILL.md"
     manifest.parent.mkdir(parents=True, exist_ok=True)

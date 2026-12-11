@@ -708,7 +708,7 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
     from agent_runtime import mission_chat_turn_resolvers, runtime_hud
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.prompt_observability import load_workspace_agents_context
-    from agent_runtime.queued_skills import consume_skills_for_next_turn
+    from agent_runtime.skills import consume_skills_for_next_turn
 
     #: field -> (authority called, whether it is reached through the bundle)
     sources = {

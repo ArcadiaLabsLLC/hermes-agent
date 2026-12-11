@@ -29,7 +29,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from .skill_publishability import REASON_SHARED_ROOT
+from agent_runtime.skills.publishability import REASON_SHARED_ROOT
 
 __layer__ = "stores"
 
@@ -271,7 +271,7 @@ def build_skills_inventory(cfg=None) -> dict[str, Any]:
     """
     from agent_runtime.store import ensure_persisted_personas
 
-    from .skill_publishability import build_publishability_rows
+    from agent_runtime.skills.publishability import build_publishability_rows
 
     root, exists, catalog = build_shared_catalog()
     catalog_slugs = {entry["slug"] for entry in catalog}

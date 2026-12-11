@@ -33,9 +33,9 @@ from agent.skill_utils import (
     _external_dirs_cache_clear,
     get_skills_dir,
 )
-from agent_runtime.skill_resolution import _content_hash_cache_clear
-from agent_runtime import skill_publishability as sp
-from agent_runtime.skill_promotion import classify_promotion, execute_promotion
+from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills import publishability as sp
+from agent_runtime.skills import classify_promotion, execute_promotion
 from agent_runtime.install_roots import get_shared_skills_dir
 
 
@@ -307,7 +307,7 @@ def test_categorized_slug_is_refused_when_its_leaf_is_installer_managed(tmp_path
 def test_realm_inbox_source_is_never_installer_owned():
     """The inbox lives under the SHARED root, which is never installer-managed —
     a realm mirror must not be mistaken for a bundled package."""
-    from agent_runtime.skill_promotion import realm_inbox_dir
+    from agent_runtime.skills import realm_inbox_dir
 
     inbox_pkg = _write_package(realm_inbox_dir("realm_x"), "from-realm")
     assert sp.owning_profile_skills_root(inbox_pkg) is None
@@ -494,7 +494,7 @@ def test_cli_publishable_lists_every_tier_with_typed_reasons(capsys):
 
 
 def test_inventory_carries_publishability_on_shared_rows_and_a_full_sweep():
-    from agent_runtime.skills_inventory import build_skills_inventory
+    from agent_runtime.skills import build_skills_inventory
 
     _write_package(_shared(), "canonical-skill")
     _write_package(_profile_skills(), "mine")
@@ -535,7 +535,7 @@ def test_prompt_observability_publishability_agrees_with_the_inventory_vocabular
 
 
 def test_inbox_rows_do_not_advertise_a_promotion_the_door_would_refuse():
-    from agent_runtime.skill_promotion import list_inbox_packages, realm_inbox_dir
+    from agent_runtime.skills import list_inbox_packages, realm_inbox_dir
 
     _seed_bundled("gaming")
     _write_package(realm_inbox_dir("realm_x"), "gaming", body="# From a realm\n")

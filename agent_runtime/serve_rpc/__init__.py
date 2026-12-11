@@ -96,7 +96,7 @@ lens                     lanes   ``runtime.lens.*`` (Eternia Lens; code under
 lens_recipes             lanes   ``runtime.lens.recipe.list/share/withdraw/add`` (a
                                  workspace's shared Lens recipes; ``lens/recipe_shelf.py``)
 skills_pending           lanes   ``runtime.skills.pending.list/approve/reject`` (staged
-                                 skill writes; ``agent_runtime/review_skill_pending.py``)
+                                 skill writes; ``agent_runtime/skills/review_pending.py``)
                                  and ``runtime.skills.changes.list`` (applied changes)
 skill_grants             lanes   ``runtime.workspace.skills.list`` / ``.add`` / ``.remove`` and
                                  ``runtime.persona.instance.skills.give_from_realm`` (the

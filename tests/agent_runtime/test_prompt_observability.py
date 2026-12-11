@@ -349,7 +349,7 @@ def test_accessible_skills_hash_check_uses_persona_profile_home(monkeypatch, tmp
     # Without the home an isolated persona (e.g. base) shows a false hash_mismatch in
     # Mission Control while `harness status` reports the skill clean.
     from agent_runtime import prompt_observability as po
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
     from agent_runtime import profile_context
 
     home = tmp_path / "base_home"

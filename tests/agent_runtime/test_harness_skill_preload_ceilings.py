@@ -9,7 +9,7 @@ ceiling silently.
 
 from __future__ import annotations
 
-from agent_runtime.skill_install import HARNESS_SKILLS, harness_skill_size_overages, harness_skill_size_states
+from agent_runtime.skills import HARNESS_SKILLS, harness_skill_size_overages, harness_skill_size_states
 
 
 def test_no_canonical_harness_skill_preloads_over_its_ceiling():

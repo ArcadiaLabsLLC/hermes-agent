@@ -244,7 +244,7 @@ def _requeue_skills(bound: chat_goal.GoalBinding) -> None:
     origin = bound.turn_args.get(send_queue.ORIGIN_ARG)
     skills = list(origin.get(SKILLS_ORIGIN) or ()) if isinstance(origin, dict) else []
     if skills:
-        from ..queued_skills import queue_skills_for_next_turn
+        from agent_runtime.skills import queue_skills_for_next_turn
 
         queue_skills_for_next_turn(persona_id=str(bound.turn_args.get("persona_id") or ""),
                                    session_id=bound.root_session_id, skills=skills,

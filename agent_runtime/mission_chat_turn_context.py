@@ -746,7 +746,7 @@ def _resolve_skill_preload(
             # h-chatperf: the loader resolves through upstream's ``skill_view``,
             # which takes no registry map; the scope hands it the turn's, so the
             # roots the policy just validated are not walked a second time.
-            from .skill_resolution import skill_root_registry_scope
+            from agent_runtime.skills import skill_root_registry_scope
 
             with skill_root_registry_scope(root_registries):
                 prompt, loaded, missing = resolvers.build_preloaded_skills_prompt(

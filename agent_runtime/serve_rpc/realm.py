@@ -100,7 +100,7 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.realm_verbs import RealmSelectionInvalid
-    from agent_runtime.skill_sync import SkillResolveError
+    from agent_runtime.skills import SkillResolveError
     from agent_runtime.realm_sync.record_merge import RecordHoldResolveError
 
     try:

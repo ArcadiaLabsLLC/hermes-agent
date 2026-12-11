@@ -299,7 +299,7 @@ def _skills_sync(params):
     from dataclasses import asdict
 
     from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
-    from agent_runtime.skill_install import install_harness_skills, install_harness_skills_for_personas
+    from agent_runtime.skills import install_harness_skills, install_harness_skills_for_personas
 
     _exact(params, frozenset({"active_profile_only"}))
     _flags(params, "active_profile_only")

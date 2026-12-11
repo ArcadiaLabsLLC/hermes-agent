@@ -141,7 +141,7 @@ def test_a_skill_deleted_for_the_realm_waits_until_it_is_published(team):
     ``or skill_deletes_waiting`` from ``unpublished_changes`` -> the flag reads False over it, red."""
     from pathlib import Path
 
-    from agent_runtime.skill_promotion import iter_skill_packages
+    from agent_runtime.skills import iter_skill_packages
     from tests.agent_runtime.test_realm_leave import _git
 
     home = _own_realm(team, "desk", "Home")

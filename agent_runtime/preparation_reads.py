@@ -94,7 +94,7 @@ class SkillPreparationEpoch:
         self._closed = False
 
     def frontmatter(self, path: Path):
-        from agent_runtime.skill_resolution import _cached_skill_frontmatter
+        from agent_runtime.skills import _cached_skill_frontmatter
         key = os.path.normcase(str(path.absolute()))
         if self._closed:
             return _cached_skill_frontmatter(path)

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import skills_inventory as si
+from agent_runtime.skills import inventory as si
 
 
 def _make_skill(
@@ -210,7 +210,7 @@ def test_support_file_change_invalidates_shared_catalog_hash(tmp_path):
     (cache cleared), so the memo can never merely agree with itself.
     """
 
-    from agent_runtime import skills_inventory as inv
+    from agent_runtime.skills import inventory as inv
 
     skill_dir = _pkg(tmp_path, "alpha", support="print('one')\n")
 
@@ -265,7 +265,7 @@ def test_two_packages_are_cached_independently(tmp_path):
     """One entry per package: editing one must not invalidate or leak into the
     other, and must not evict it."""
 
-    from agent_runtime import skills_inventory as inv
+    from agent_runtime.skills import inventory as inv
 
     a = _pkg(tmp_path, "alpha", support="a = 1\n")
     b = _pkg(tmp_path, "beta", support="b = 1\n")
@@ -291,7 +291,7 @@ def test_the_fingerprint_covers_exactly_the_files_the_hash_reads(tmp_path):
     the precise failure this stage exists to avoid.
     """
 
-    from agent_runtime import skills_inventory as inv
+    from agent_runtime.skills import inventory as inv
 
     skill_dir = _pkg(tmp_path, "alpha", support="s = 1\n")
     (skill_dir / "references").mkdir()
@@ -321,7 +321,7 @@ def test_same_size_same_mtime_edit_is_a_known_fingerprint_limitation(tmp_path):
     owner rather than as a mystery.
     """
 
-    from agent_runtime import skills_inventory as inv
+    from agent_runtime.skills import inventory as inv
 
     skill_dir = _pkg(tmp_path, "alpha", support="aaaa\n")
     inv._content_hash_cache_clear()

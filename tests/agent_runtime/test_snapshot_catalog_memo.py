@@ -102,7 +102,7 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
     from types import SimpleNamespace
 
     from agent import skill_utils
-    from agent_runtime import skill_resolution
+    from agent_runtime.skills import resolution as skill_resolution
 
     root = tmp_path / "shared"
     names = [f"skill-{index}" for index in range(60)]

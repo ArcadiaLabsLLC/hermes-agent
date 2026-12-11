@@ -46,7 +46,7 @@ def skill_root(tmp_path, monkeypatch):
     _manifest(shared, "worker-only", "    surfaces: [mission_worker]\n")
     _manifest(shared, "root-node-only", "    modes: [root_node]\n")
     monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
-    monkeypatch.setattr("agent_runtime.skill_resolution.get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr("agent_runtime.skills.resolution.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
     return shared
 

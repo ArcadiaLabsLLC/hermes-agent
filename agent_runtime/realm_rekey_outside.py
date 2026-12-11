@@ -91,7 +91,7 @@ def _rekey_lens(mapping: Any) -> None:
 
 def _rekey_skills(mapping: Any) -> None:
     from .realm_rekey import merge_folder
-    from .skill_promotion import provenance_root, realm_inbox_dir
+    from agent_runtime.skills import provenance_root, realm_inbox_dir
 
     old, new = realm_inbox_dir(mapping.realm_old), realm_inbox_dir(mapping.realm_new)
     if old.is_dir():

@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
-from agent_runtime.skill_resolution import skill_runtime_scope
-from agent_runtime.skill_view_result import transform_skill_view_result
+from agent_runtime.skills import skill_runtime_scope
+from agent_runtime.skills import transform_skill_view_result
 from tests.tools.test_skills_tool import _make_skill
 
 _ROOT_ONLY = "metadata:\n  hermes:\n    surfaces: [mission_worker]\n    modes: [root_node]\n"

@@ -17,13 +17,7 @@ import json
 import pytest
 
 from agent_runtime.profile_context import process_home_scope
-from agent_runtime.review_skill_pending import (
-    SkillPendingError,
-    SkillPendingRefusal,
-    approve_staged,
-    list_staged,
-    reject_staged,
-)
+from agent_runtime.skills import SkillPendingError, SkillPendingRefusal, approve_staged, list_staged, reject_staged
 from agent_runtime.serve_rpc import skills_pending as rpc
 
 SKILL_MD = "---\nname: door-demo\ndescription: A staged demo skill.\n---\n\n# Door demo\n\nBody.\n"

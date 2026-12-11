@@ -32,7 +32,7 @@ from pathlib import Path
 import pytest
 
 from agent import skill_utils
-from agent_runtime import skill_resolution as sr
+from agent_runtime.skills import resolution as sr
 from hermes_cli.fork_install import runtime_environment as renv
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 

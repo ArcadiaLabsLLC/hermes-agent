@@ -3,7 +3,7 @@
 The post-turn skill review (``agent/background_review.py``, upstream) changes skills 30 s or more after
 the turn it reviewed, and nothing tied the change back to that turn: upstream's skill audit ledger
 (``tools/skill_ledger.py``) records every applied mutation with its before/after blobs but only the
-NATIVE session id, and a staged shared write (:mod:`agent_runtime.review_skill_gate`) records neither.
+NATIVE session id, and a staged shared write (:mod:`agent_runtime.skills.review_gate`) records neither.
 So the owner learned that Neko's trial turn re-wrote a skill only by asking (launcher
 ``MC-SKILL-CHANGE-VISIBLE``).
 
@@ -16,7 +16,7 @@ This module is the fork's record beside upstream's ledger, one JSONL file per pr
   so a later turn on the same agent cannot relabel it) and the ledger entries the call appended (same
   skill, same native session, inside the call's measured window).
 * ``staged`` — written by the gate when it stages a shared-skill write, keyed by the pending id;
-  ``approved`` / ``rejected`` by :mod:`agent_runtime.review_skill_pending` when the owner acts.
+  ``approved`` / ``rejected`` by :mod:`agent_runtime.skills.review_pending` when the owner acts.
 
 Each ``applied`` / ``staged`` record is announced on the stream as one ``persona_chat.skill_changed``
 event per skill (:func:`_announce`, RT-SKILL-CHANGE-EVENT) — ``{profile, skill, action, change, turn,
@@ -114,7 +114,7 @@ def _current_profile() -> str:
     from hermes_constants import get_hermes_home
 
     from agent_runtime.profile_context import active_profile_name
-    from agent_runtime.review_skill_pending import profile_homes
+    from agent_runtime.skills.review_pending import profile_homes
 
     home = get_hermes_home().resolve()
     for name, candidate in profile_homes():
@@ -186,7 +186,7 @@ def on_post_tool_call(tool_name: Any = None, args: Any = None, result: Any = Non
 
     if not is_background_review():
         return
-    from agent_runtime.review_skill_gate import write_targets
+    from agent_runtime.skills.review_gate import write_targets
 
     targets = [(action, name) for action, name in write_targets(args) if name]
     if not targets:
@@ -313,7 +313,7 @@ def list_changes(*, profile: str | None = None, skill: str | None = None, chat_s
     ``chat_session_id`` / ``turn_id`` list only the review changes that chat or turn made.
     """
     from agent_runtime.profile_context import process_home_scope
-    from agent_runtime.review_skill_pending import profile_homes
+    from agent_runtime.skills.review_pending import profile_homes
 
     count = LIMIT_MAX if limit is None else limit
     if type(count) is not int or not 1 <= count <= LIMIT_MAX:

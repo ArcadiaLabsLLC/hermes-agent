@@ -532,8 +532,8 @@ def _record_skill_publish_baseline(realm: Realm, *, subtree: Path) -> None:
     pull passes it, so this can never resurrect a deleted slug into the inbox.
     """
 
-    from ..skill_promotion import realm_inbox_dir, skill_package_sync_hash
-    from ..skill_sync import update_skill_baseline_after_publish
+    from agent_runtime.skills import realm_inbox_dir, skill_package_sync_hash
+    from agent_runtime.skills import update_skill_baseline_after_publish
 
     try:
         update_skill_baseline_after_publish(

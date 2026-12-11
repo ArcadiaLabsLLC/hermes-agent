@@ -571,11 +571,7 @@ features:
       - runtime.persona.instance.skills.*
     paths:
       - agent_runtime/skills/
-      - agent_runtime/skill_*.py
-      - agent_runtime/skills_inventory.py
-      - agent_runtime/external_skill_links.py
-      - agent_runtime/queued_skills.py
-      - agent_runtime/review_*.py
+    extraction: RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: providers

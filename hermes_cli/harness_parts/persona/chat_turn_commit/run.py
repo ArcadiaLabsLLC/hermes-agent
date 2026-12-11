@@ -52,7 +52,7 @@ from agent_runtime.prompt_observability import (
     persist_prompt_observability_context,
     turn_usage_from_result,
 )
-from agent_runtime.skill_root_freshness import TurnRootRegistries
+from agent_runtime.skills import TurnRootRegistries
 from agent_runtime.tool_turn_history import persist_tool_turn_actual
 from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.transport_dispatch_evidence import begin_turn_attempts
@@ -301,7 +301,7 @@ class _RunPhases:
         # h-chatperf: every resolve under the row -- including the per-name
         # receipts that reach ``resolve_skill`` without a map -- shares the
         # turn's registries instead of re-walking the roots.
-        from agent_runtime.skill_resolution import skill_root_registry_scope
+        from agent_runtime.skills import skill_root_registry_scope
 
         with skill_root_registry_scope(self.turn_root_registries):
             prompt_context = self._prompt_observability_row(turn_context, instance)

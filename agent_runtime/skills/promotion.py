@@ -93,7 +93,7 @@ class PromotionResult:
 
     ``reason_code`` is an optional MACHINE-readable companion to ``reason``:
     when the door refuses on installer-ownership policy it carries the matching
-    ``agent_runtime.skill_publishability`` ``BLOCK_*`` code so a
+    ``agent_runtime.skills.publishability`` ``BLOCK_*`` code so a
     UI can branch on the cause instead of pattern-matching prose. ``None`` for
     outcomes whose ``reason`` is already the whole story (promoted / noop / held
     / the structural refusals classified in :func:`classify_promotion`).
@@ -137,7 +137,7 @@ def promotion_source_path(skill: str) -> Path | None:
 
     Only a ``--from-path`` promotion names one (``source.kind == "path"``), and only an
     absolute path is answered: a relative one was recorded against a working directory
-    nobody knows now. Read by :mod:`agent_runtime.skill_freshness`, which compares the
+    nobody knows now. Read by :mod:`agent_runtime.skills.freshness`, which compares the
     live copy's ``version:`` with that source's (RT-SKILL-FRESHNESS-CHECK).
     """
 
@@ -175,7 +175,7 @@ def skill_package_sync_hash(package_dir: Path) -> str:
     """EOL-agnostic content hash of a skill package — the SYNC hash.
 
     Same walk, same exclusions, same digest shape as
-    :func:`agent_runtime.skill_resolution.skill_package_content_hash` (relative posix path,
+    :func:`agent_runtime.skills.resolution.skill_package_content_hash` (relative posix path,
     NUL, bytes, NUL, in sorted order) with ONE difference: each file's bytes go
     through :func:`agent_runtime.sync_text.canonicalize_text_bytes` first, so a
     CRLF working copy and an LF published copy of the same content hash equal.
@@ -196,7 +196,7 @@ def skill_package_sync_hash(package_dir: Path) -> str:
     hash is a wrong merge decision rather than a slow one.
     """
 
-    from .sync_text import canonicalize_text_bytes
+    from agent_runtime.sync_text import canonicalize_text_bytes
 
     package_dir = Path(package_dir)
     files = [
@@ -223,7 +223,7 @@ def skill_package_sync_hash(package_dir: Path) -> str:
 
 def _package_hash(package_dir: Path) -> str:
     """The hash every promotion DECISION is made on — EOL-agnostic since
-    2026-09-12. ``agent_runtime.skill_resolution.skill_package_content_hash`` — the BYTE hash
+    2026-09-12. ``agent_runtime.skills.resolution.skill_package_content_hash`` — the BYTE hash
     this module used to call here — is untouched and keeps its own consumers (the
     resolver cache, the installer-ownership manifest); it is simply no longer
     imported by this module, because a promotion decision never wants it."""
@@ -479,7 +479,7 @@ def execute_promotion(
     - ``refuse_*`` → ``refused``, no writes.
     - an installer-owned source, or a target slug the hermes installer manages
       in some profile → ``refused`` with a typed ``reason_code`` (see
-      :func:`agent_runtime.skill_publishability.promotion_refusal`); no writes,
+      :func:`agent_runtime.skills.publishability.promotion_refusal`); no writes,
       on the real run AND on a dry run.
     - ``dry_run`` on any actionable plan → ``dry_run``, no filesystem writes.
 
@@ -519,7 +519,7 @@ def execute_promotion(
     # collision-retiring dedupe lane and never touches the installer's copy —
     # that copy is byte-identical to canonical by definition of "identical").
     if action in ("promote_new", "hold_divergent"):
-        from .skill_publishability import promotion_refusal
+        from agent_runtime.skills.publishability import promotion_refusal
 
         refusal = promotion_refusal(plan.skill, plan.source_dir)
         if refusal is not None:
@@ -695,7 +695,7 @@ def list_inbox_packages(realm_token: str | None = None) -> list[dict]:
 
     ``decision`` and ``baseline_hash`` (additive, 2026-09-12) are the THREE-WAY
     verdict — ``converged`` / ``adopted`` / ``updated`` / ``kept_local`` / ``held``
-    / ``refused`` — from :func:`agent_runtime.skill_sync.classify_inbox_package`,
+    / ``refused`` — from :func:`agent_runtime.skills.sync.classify_inbox_package`,
     which is the same function the pull loop decides through. ``action`` alone
     cannot answer the operator's question: it has no baseline, so it reads a
     realm-side update and a local edit as one ``hold_divergent``. Read
@@ -704,8 +704,8 @@ def list_inbox_packages(realm_token: str | None = None) -> list[dict]:
     When ``realm_token`` is given only that realm's inbox is scanned.
     """
 
-    from .skill_publishability import promotion_refusal
-    from .skill_sync import classify_inbox_package, read_skill_baseline
+    from agent_runtime.skills.publishability import promotion_refusal
+    from agent_runtime.skills.sync import classify_inbox_package, read_skill_baseline
 
     root = realm_inbox_root()
     rows: list[dict] = []

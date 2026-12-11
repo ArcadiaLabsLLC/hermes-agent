@@ -266,7 +266,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # low-churn transitions (``agent_runtime.lens.store.LensStore._changed``). Red at 70 on that commit
 # and moved deliberately.
 # 74 (lane w1027f-h-rt, 2026-10-27, RT-SKILL-CHANGE-EVENT): ``persona_chat.skill_changed``, a
-# background-review skill change applied or staged (``agent_runtime.review_skill_changes._announce``).
+# background-review skill change applied or staged (``agent_runtime.skills.review_changes._announce``).
 # Red at 73 on that commit and moved deliberately.
 # 75 (lane w1112b-hm-turn2, 2026-11-12, RT-BUILD-GONE-SILENT-SENDS-NO-NEW-FRAME):
 # ``build.liveness_changed``, one per in-flight build whose wire status moved with no write

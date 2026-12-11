@@ -547,8 +547,8 @@ def published_skill_packages(realm: Realm) -> dict[str, Path]:
 
 
 def _published_skill_package(realm: Realm, slug: str, package_dir: Path) -> Path | None:
-    from ..skill_install import is_shipped_harness_skill_copy
-    from ..skill_promotion import realm_inbox_dir, skill_package_sync_hash
+    from agent_runtime.skills import is_shipped_harness_skill_copy
+    from agent_runtime.skills import realm_inbox_dir, skill_package_sync_hash
 
     # MUTATION: return ``package_dir`` always and
     # test_a_publish_never_ships_this_installs_built_in_skill_text reddens.
@@ -634,7 +634,7 @@ def _skill_slug_selected(slug: str, selection: set[str]) -> bool:
 def _append_skill_package_artifacts(
     artifacts: list[RealmSyncArtifact], root: Path, slug: str, package_dir: Path
 ) -> None:
-    from agent_runtime.skill_resolution import resolve_skill
+    from agent_runtime.skills import resolve_skill
 
     resolution = resolve_skill(slug)
     selected = resolution.candidate

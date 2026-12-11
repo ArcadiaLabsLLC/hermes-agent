@@ -1,7 +1,7 @@
 """Can a resolvable skill actually reach a realm — and may it be promoted?
 
 The resolver (:func:`agent.skill_utils.get_all_skills_dirs`) walks three tiers,
-already typed by :func:`agent_runtime.skill_resolution.skill_source_kind`:
+already typed by :func:`agent_runtime.skills.resolution.skill_source_kind`:
 
 ======================  ==========================================  ============
 ``source_kind``         root                                        publishes?
@@ -28,7 +28,7 @@ creates a second authority for the same artifact, turns every hermes version
 bump into HELD-divergent noise on every member's pull, and re-creates the
 multi-root collision class this repo already paid to retire. The answer for a
 profile-local skill is therefore *promotion into the shared root* through the
-existing guarded door (:mod:`agent_runtime.skill_promotion`), never a second
+existing guarded door (:mod:`agent_runtime.skills.promotion`), never a second
 publish source.
 
 Installer-owned packages are the exception that must NOT be offered for
@@ -49,7 +49,7 @@ Promoting one of those:
 
 Both refusals are enforced at the write paths of the guarded door (see
 :func:`promotion_refusal`, called from
-:func:`agent_runtime.skill_promotion.execute_promotion`) and reported ahead of
+:func:`agent_runtime.skills.promotion.execute_promotion`) and reported ahead of
 time on every inventory row, so the affordance is suppressed *and* the action is
 refused — never one without the other.
 
@@ -136,7 +136,7 @@ class SkillPublishability:
 
     ``root_label`` is a *label* (``shared`` / ``profile:<name>`` /
     ``external:<dirname>``), never an absolute path — the same discipline
-    :func:`agent_runtime.skill_resolution.skill_source_kind` follows so a runtime root is
+    :func:`agent_runtime.skills.resolution.skill_source_kind` follows so a runtime root is
     never leaked on the wire.
     """
 
@@ -263,7 +263,7 @@ def _cached_dir_hash(package_dir: Path) -> str | None:
     The digest is byte-identical to the uncached call; the cache only skips
     re-reading files whose ``(relpath, mtime_ns, size)`` stamp is unchanged —
     the same invalidation contract as
-    ``agent_runtime.skill_resolution._CONTENT_HASH_CACHE``. Returns ``None`` when the
+    ``agent_runtime.skills.resolution._CONTENT_HASH_CACHE``. Returns ``None`` when the
     upstream primitive is unavailable.
     """
 
@@ -315,7 +315,7 @@ def package_manifest_name(package_dir: Path) -> str:
 # ── Profile skills roots ───────────────────────────────────────────────────
 
 
-from .skill_resolution import _resolved_path as _resolved
+from agent_runtime.skills.resolution import _resolved_path as _resolved
 
 
 def profile_skills_roots() -> list[Path]:
@@ -591,7 +591,7 @@ def classify_publishability(
 ) -> SkillPublishability:
     """Full typed publishability + promotability for one resolvable package."""
 
-    from agent_runtime.skill_resolution import skill_source_kind
+    from agent_runtime.skills.resolution import skill_source_kind
 
     if source_kind is None:
         try:
@@ -640,13 +640,10 @@ def build_publishability_rows(roots: Iterable[Path] | None = None) -> list[dict[
     tier first so the unpublishable set reads as a block.
     """
 
-    from agent_runtime.skill_resolution import skill_search_roots
-    from agent_runtime.skill_resolution import (
-        skill_package_content_hash,
-        skill_source_kind,
-    )
+    from agent_runtime.skills.resolution import skill_search_roots
+    from agent_runtime.skills.resolution import skill_package_content_hash, skill_source_kind
 
-    from .skill_promotion import iter_skill_packages
+    from agent_runtime.skills.promotion import iter_skill_packages
 
     search_roots = list(roots) if roots is not None else skill_search_roots()
     rows: list[dict[str, Any]] = []

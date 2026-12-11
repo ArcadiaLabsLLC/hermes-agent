@@ -199,12 +199,8 @@ def _canonical_ids() -> list[str]:
 
 def _report(skills: list[str]) -> list[str]:
     """One line per canonical skill: repo size/hash vs installed size/hash."""
-    from agent_runtime.skill_resolution import skill_package_content_hash
-    from agent_runtime.skill_install import (
-        SKILL_SIZE_CEILINGS,
-        harness_skill_destination,
-        harness_skill_source,
-    )
+    from agent_runtime.skills import skill_package_content_hash
+    from agent_runtime.skills import SKILL_SIZE_CEILINGS, harness_skill_destination, harness_skill_source
 
     lines: list[str] = []
     for skill in skills:
@@ -246,7 +242,7 @@ def _by_state(skills: list[str]) -> dict[str, list[str]]:
     a canonical id with no package IN THE REPO, which used to pass this gate in
     silence whenever something was installed under its name — is named too.
     """
-    from agent_runtime.skill_install import harness_skill_hash_states
+    from agent_runtime.skills import harness_skill_hash_states
 
     buckets: dict[str, list[str]] = {}
     for row in harness_skill_hash_states(skills):
@@ -275,16 +271,8 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["HERMES_HOME"] = home
 
     try:
-        from agent_runtime.skill_install import (
-            SKILL_HASH_MISMATCH,
-            SKILL_HASH_NO_SOURCE,
-            SKILL_HASH_NOT_INSTALLED,
-            SKILL_SIZE_NO_CEILING,
-            get_shared_skills_dir,
-            harness_skill_size_overages,
-            harness_skill_source_root,
-            install_harness_skills,
-        )
+        from agent_runtime.skills import SKILL_HASH_MISMATCH, SKILL_HASH_NO_SOURCE, SKILL_HASH_NOT_INSTALLED, SKILL_SIZE_NO_CEILING, harness_skill_size_overages, harness_skill_source_root, install_harness_skills
+        from agent_runtime.install_roots import get_shared_skills_dir
     except Exception as exc:  # pragma: no cover - environment failure, reported not swallowed
         print(f"harness-skill-install: cannot import the installer: {exc}", file=sys.stderr)
         return 2
@@ -306,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
     # every persona that lists it, so its LENGTH is a standing context cost, and
     # hashes have no opinion about length: the charsheet package grew 70% in one
     # rewrite with this gate green throughout. The ceilings and their reasons
-    # live in ``agent_runtime.skill_install.SKILL_SIZE_CEILINGS``; raising one is
+    # live in ``agent_runtime.skills.install.SKILL_SIZE_CEILINGS``; raising one is
     # a one-line diff someone defends in the same change as the growth.
     #
     # Deliberately NOT on the serve-boot path: a boot repairs drift it did not
@@ -364,7 +352,7 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 "harness-skill-install: cut prose, move it to references/ (the turn gets "
                 "their PATHS and fetches one with skill_view only when it needs it), or "
-                "raise the ceiling in agent_runtime/skill_install.py and say why in the "
+                "raise the ceiling in agent_runtime/skills/install.py and say why in the "
                 "same diff.",
                 file=sys.stderr,
             )

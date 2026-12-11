@@ -81,8 +81,8 @@ def test_set_skills_writes_the_template_and_refuses_nothing_to_write(qa_persona)
 
 def test_skills_sync_reports_every_package(monkeypatch):
     """Mutation: call ``install_harness_skills`` for every request -> the persona route is never taken, red."""
-    from agent_runtime import skill_install
-    from agent_runtime.skill_install import SkillInstallResult
+    from agent_runtime.skills import install as skill_install
+    from agent_runtime.skills import SkillInstallResult
 
     row = SkillInstallResult(skill="harness-qa-verdict", source="s", destination="d", source_hash="h",
                              installed_hash="h", installed=True, changed=False, ok=True)

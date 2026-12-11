@@ -1366,7 +1366,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "harness_skill_installed_ok",
-        scope=("agent_runtime.skill_install",),
+        scope=("agent_runtime.skills.install",),
     ),
     *rows(
         "s43",
@@ -1374,7 +1374,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "RESULT_ACTIONS",
-        scope=("agent_runtime.skill_promotion",),
+        scope=("agent_runtime.skills.promotion",),
     ),
     *rows(
         "s43",
@@ -1382,7 +1382,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "PUBLISHABLE_REASONS",
-        scope=("agent_runtime.skill_publishability",),
+        scope=("agent_runtime.skills.publishability",),
     ),
     *rows(
         "s43",
@@ -1943,7 +1943,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "promotion_provenance",
-        scope=("agent_runtime.skill_promotion",),
+        scope=("agent_runtime.skills.promotion",),
     ),
     *rows(
         "s54",
@@ -2490,7 +2490,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the one-skill queue wrapper had no caller; the live command uses the atomic batch API",
         "queue_skill_for_next_turn",
-        scope=("agent_runtime.queued_skills",),
+        scope=("agent_runtime.skills.queued",),
     ),
     *rows(
         "s61",
@@ -3920,7 +3920,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "with_skill_evidence",
-        scope=("agent_runtime.skill_activity",),
+        scope=("agent_runtime.skills.activity",),
     ),
     *rows(
         "s-1015e-fh",

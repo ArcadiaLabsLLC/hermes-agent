@@ -33,11 +33,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.skill_resolution import (
-    _content_hash_cache_clear,
-    resolve_skills,
-    skill_package_content_hash,
-)
+from agent_runtime.skills import resolve_skills, skill_package_content_hash
+from agent_runtime.skills.resolution import _content_hash_cache_clear
 from agent_runtime.realm_sync import (
     publish_realm_sync,
     pull_realm_sync,
@@ -45,16 +42,8 @@ from agent_runtime.realm_sync import (
     realm_sync_status,
 )
 from agent_runtime.realm_sync import _mirror_realm_skill_inbox
-from agent_runtime.skill_promotion import (
-    list_inbox_packages,
-    realm_inbox_dir,
-    skill_package_sync_hash,
-)
-from agent_runtime.skill_sync import (
-    read_skill_baseline,
-    resolve_held_skill,
-    skill_baseline_key,
-)
+from agent_runtime.skills import list_inbox_packages, realm_inbox_dir, skill_package_sync_hash
+from agent_runtime.skills import read_skill_baseline, resolve_held_skill, skill_baseline_key
 from agent_runtime.store import RealmStore
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
 
@@ -1112,7 +1101,7 @@ def test_a_pre_baseline_install_reads_my_edit_as_drift_not_a_hold(tmp_path):
     and ``skills_changed == 0``."""
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.skill_promotion import list_inbox_packages
+    from agent_runtime.skills import list_inbox_packages
 
     realm, repo = _local_realm(tmp_path)
     _write_subtree_skill(repo, realm, "foo", files={"SKILL.md": "---\nname: foo\n---\n# Realm v1\n"})

@@ -20,17 +20,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from agent_runtime.skill_install import (
-    SKILL_HASH_MATCHES,
-    SKILL_HASH_MISMATCH,
-    SKILL_HASH_NO_SOURCE,
-    SKILL_HASH_NOT_INSTALLED,
-    harness_skill_destination,
-    harness_skill_hash_absences,
-    harness_skill_hash_mismatches,
-    harness_skill_hash_states,
-    install_harness_skill,
-)
+from agent_runtime.skills import SKILL_HASH_MATCHES, SKILL_HASH_MISMATCH, SKILL_HASH_NO_SOURCE, SKILL_HASH_NOT_INSTALLED, harness_skill_destination, harness_skill_hash_absences, harness_skill_hash_mismatches, harness_skill_hash_states, install_harness_skill
 
 
 SKILL = "harness-runtime-model"
@@ -94,7 +84,7 @@ def test_a_canonical_id_with_no_repo_package_is_named_rather_than_skipped(
     against — not because the bytes agree."""
 
     install_harness_skill(SKILL)
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     monkeypatch.setattr(
         skill_install, "harness_skill_source", lambda _name: tmp_path / "gone" / "SKILL.md"

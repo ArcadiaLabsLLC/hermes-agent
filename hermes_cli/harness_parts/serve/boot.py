@@ -539,11 +539,7 @@ def install_harness_skills_at_boot() -> str:
 
     from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
     from agent_runtime.install_roots import get_shared_skills_dir
-    from agent_runtime.skill_install import (
-        HARNESS_SKILLS,
-        install_harness_skills,
-        install_harness_skills_for_personas,
-    )
+    from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
 
     results = [
         *install_harness_skills(skills=sorted(HARNESS_SKILLS)),

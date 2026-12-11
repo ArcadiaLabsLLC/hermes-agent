@@ -34,7 +34,7 @@ class SkillInstallResult:
 
 
 def harness_skill_source_root() -> Path:
-    return Path(__file__).resolve().parent.parent / "docs" / "agent-runtime-harness" / "harness-skills"
+    return Path(__file__).resolve().parents[2] / "docs" / "agent-runtime-harness" / "harness-skills"
 
 
 def harness_skill_source(skill: str) -> Path:
@@ -55,7 +55,7 @@ def shipped_harness_skill_sync_hash(slug: str) -> str | None:
 
     if slug not in HARNESS_SKILLS:
         return None
-    from agent_runtime.skill_promotion import skill_package_sync_hash
+    from agent_runtime.skills.promotion import skill_package_sync_hash
 
     source = harness_skill_source_package(slug)
     return skill_package_sync_hash(source) if source.is_dir() else None
@@ -119,7 +119,7 @@ def harness_required_skills_for_persona(persona) -> list[str]:
 def install_harness_skill(skill: str, *, hermes_home: Path | None = None) -> SkillInstallResult:
     if skill not in HARNESS_SKILLS:
         raise ValueError(f"not a Harness skill: {skill}")
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills.resolution import skill_package_content_hash
 
     source_dir = harness_skill_source_package(skill)
     source = source_dir / "SKILL.md"
@@ -431,7 +431,7 @@ def harness_skill_hash_states(
     function's subject and never were.
     """
 
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills.resolution import skill_package_content_hash
 
     states: list[HarnessSkillHashState] = []
     for name in skill_names:
@@ -468,7 +468,7 @@ def installed_harness_skill_hash(skill: str, *, hermes_home: Path | None = None)
     names, answered positively rather than guessed.
     """
 
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills.resolution import skill_package_content_hash
 
     if skill not in HARNESS_SKILLS:
         return None

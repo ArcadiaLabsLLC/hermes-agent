@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import mission_chat_phases
-from agent_runtime import skill_resolution as sr
-from agent_runtime import skill_root_freshness as fresh
+from agent_runtime.skills import resolution as sr
+from agent_runtime.skills import root_freshness as fresh
 
 
 def _skill(root: Path, name: str) -> Path:

@@ -83,7 +83,7 @@
   },
   {
    "arms": 6,
-   "site": "agent_runtime/skill_promotion.py|execute_promotion|ladder|action"
+   "site": "agent_runtime/skills/promotion.py|execute_promotion|ladder|action"
   },
   {
    "arms": 4,

@@ -80,9 +80,10 @@ class _Windows:
     """Each turn's anchor -> request_sent window, and the per-turn work seen inside it."""
 
     def __init__(self, monkeypatch) -> None:
-        from agent_runtime import skill_resolution, skills_inventory
+        from agent_runtime.skills import resolution as skill_resolution
+        from agent_runtime.skills import inventory as skills_inventory
         from agent_runtime.mission_chat_phases import TurnPhaseMarks
-        from agent_runtime.skill_root_freshness import REVALIDATE_THREAD_NAME
+        from agent_runtime.skills import REVALIDATE_THREAD_NAME
 
         self.windows: list[list[float | None]] = []
         self.calls: list[tuple[str, float, str]] = []

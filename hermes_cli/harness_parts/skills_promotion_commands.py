@@ -50,7 +50,7 @@ __all__ = [
 
 
 def _source_from_realm(realm_id: str, skill: str, args):
-    from agent_runtime.skill_promotion import realm_inbox_dir
+    from agent_runtime.skills import realm_inbox_dir
 
     source_dir = realm_inbox_dir(realm_id).joinpath(*skill.split("/"))
     if not (source_dir / "SKILL.md").is_file():
@@ -124,7 +124,7 @@ def _resolve_promotion_source(args, skill: str):
     :class:`_PromotionSourceError` on failure.
     """
 
-    from agent_runtime.skill_promotion import list_inbox_packages
+    from agent_runtime.skills import list_inbox_packages
 
     given = [
         (flag, value, resolve)
@@ -150,7 +150,7 @@ def _resolve_promotion_source(args, skill: str):
 
 
 #: The ``PromotionResult.action`` the guarded door answers when it wrote
-#: nothing (``agent_runtime.skill_promotion.execute_promotion``); the one
+#: nothing (``agent_runtime.skills.promotion.execute_promotion``); the one
 #: action ``skills promote`` exits non-zero on.
 _REFUSED_ACTION = "refused"
 
@@ -168,7 +168,7 @@ def _cmd_skills_promote(args) -> int:
     into the canonical shared root. Honors --dry-run (stage42 gate); never
     deletes (displaced content is archived)."""
 
-    from agent_runtime.skill_promotion import classify_promotion, execute_promotion
+    from agent_runtime.skills import classify_promotion, execute_promotion
 
     skill = str(getattr(args, "skill", "") or "").strip()
     dry_run = bool(getattr(args, "dry_run", False))
@@ -188,7 +188,7 @@ def _cmd_skills_promote(args) -> int:
     # --adopt-divergent" for a promotion that adopting could never make legal.
     # Same seam, one authority — the CLI adds only the exit code and hint.
     if plan.action in ("promote_new", "hold_divergent"):
-        from agent_runtime.skill_publishability import promotion_refusal
+        from agent_runtime.skills import promotion_refusal
 
         refusal = promotion_refusal(skill, source_dir)
         if refusal is not None:
@@ -274,7 +274,7 @@ def _canonical_packages_covered(slug: str) -> list[tuple[str, Path]]:
     so ``foo`` can name both a top-level ``foo`` and a ``bar/foo``.
     """
 
-    from agent_runtime.skill_promotion import iter_skill_packages
+    from agent_runtime.skills import iter_skill_packages
     from agent_runtime.store import skill_tombstone_matches
     from agent_runtime.install_roots import get_shared_skills_dir
 
@@ -344,7 +344,7 @@ def _prune_inbox_packages(realm_id: str, slug: str) -> list[str]:
 
     import shutil
 
-    from agent_runtime.skill_promotion import iter_skill_packages, realm_inbox_dir
+    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir
     from agent_runtime.store import skill_tombstone_matches
 
     inbox = realm_inbox_dir(realm_id)
@@ -548,7 +548,7 @@ def _skill_delete_realms(store, args, slug: str, covered_slugs: list[str]) -> tu
 
 
 def _skill_package_hashes(covered) -> dict[str, str | None]:
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills import skill_package_content_hash
 
     hashes: dict[str, str | None] = {}
     for pkg_slug, pkg_dir in covered:
@@ -606,7 +606,7 @@ def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bo
 
 def _skill_delete_archive(covered, hashes: dict, dry_run: bool, warnings: list[dict]) -> list[dict]:
     """Archive each covered local package; a failure is a warning, never silent."""
-    from agent_runtime.skill_promotion import _archive_package
+    from agent_runtime.skills import _archive_package
 
     archived_rows: list[dict] = []
     for pkg_slug, pkg_dir in covered:

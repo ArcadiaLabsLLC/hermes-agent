@@ -2,12 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.external_skill_links import (
-    _create_dir_link,
-    _is_managed_link,
-    link_shared_skills_into_external_harnesses,
-    shared_skill_names,
-)
+from agent_runtime.skills import link_shared_skills_into_external_harnesses, shared_skill_names
+from agent_runtime.skills.external_links import _create_dir_link, _is_managed_link
 
 
 def _make_skill(root: Path, name: str, *, files: dict[str, str] | None = None) -> Path:

@@ -10,7 +10,7 @@ from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from .mcp_server_templates import mcp_server_issues
 from agent_runtime.store import cached_yaml_file
 from .profile_context import persona_profile_context, resolve_persona_profile
-from .skill_install import SKILL_HASH_MISMATCH, harness_skill_hash_states
+from agent_runtime.skills import SKILL_HASH_MISMATCH, harness_skill_hash_states
 
 __layer__ = "stores"
 
@@ -92,7 +92,7 @@ def _skill_hash_split(skills: list[str], *, hermes_home=None) -> tuple[list[str]
 #
 # What an HONEST key would therefore cost: the resolver walk to learn which
 # packages are selected, then the per-package stat set over each. That is
-# precisely the key ``agent_runtime.skill_resolution.skill_package_content_hash`` already
+# precisely the key ``agent_runtime.skills.resolution.skill_package_content_hash`` already
 # computes and already caches for the process (``_CONTENT_HASH_CACHE``, keyed on
 # every package file's mtime_ns+size), one layer below this function — so the
 # memo's key would duplicate, at this layer, the majority of the work it was
@@ -536,14 +536,10 @@ def _persona_path_token_issues(persona) -> list[dict[str, Any]]:
 def _resolve_skill_names(
     skill_names: list[str], *, skill_resolver=None
 ) -> list[dict[str, Any]]:
-    from agent_runtime.skill_resolution import (
-        resolve_skills,
-        skill_package_content_hash,
-        skill_runtime_compatibility,
-    )
+    from agent_runtime.skills import resolve_skills, skill_package_content_hash, skill_runtime_compatibility
     from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
-    from .skill_install import harness_skill_source
+    from agent_runtime.skills import harness_skill_source
 
     cleaned = [name for name in (str(item).strip() for item in skill_names) if name]
     if not cleaned:

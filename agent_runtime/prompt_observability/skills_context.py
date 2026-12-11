@@ -47,7 +47,7 @@ def available_skills_context(
     }
     shared_by_name, realm_rows = _shared_catalog_and_realm_rows(skill_resolver)
     installed = _installed_skill_catalog()
-    from agent_runtime.skill_resolution import resolve_skills
+    from agent_runtime.skills import resolve_skills
 
     installed_names = [
         safe_assignment_token(item.get("name"))
@@ -86,7 +86,7 @@ def _shared_catalog_and_realm_rows(
         # realm publish-state read instead of repeating both per persona.
         return skill_resolver.shared_catalog(), skill_resolver.realm_publish_states()
     try:
-        from ..skills_inventory import build_realm_publish_states, build_shared_catalog
+        from agent_runtime.skills import build_realm_publish_states, build_shared_catalog
 
         _, _, catalog = build_shared_catalog()
         shared_by_name = {
@@ -111,7 +111,7 @@ def _skill_row(
 ) -> dict[str, Any] | None:
     """One installed skill's catalog row, or ``None`` when it has no name or no resolution."""
 
-    from agent_runtime.skill_resolution import skill_runtime_compatibility
+    from agent_runtime.skills import skill_runtime_compatibility
 
     if not isinstance(skill, dict):
         return None
@@ -221,19 +221,14 @@ def _sorted_unique_rows(rows: list[dict[str, Any]], *, limit: int) -> list[dict[
 def _skill_publishability(source_kind: str | None) -> tuple[bool, str]:
     """``(publishable, typed_reason)`` for one resolved skill's source root.
 
-    Delegates the vocabulary to :mod:`agent_runtime.skill_publishability` so
+    Delegates the vocabulary to :mod:`agent_runtime.skills.publishability` so
     this row and the ``skills_inventory/v1`` rows can never disagree about what
     "publishable" means. An UNRESOLVED skill (no candidate) is reported as
     not publishable with an explicit ``unresolved`` reason rather than being
     silently defaulted either way.
     """
 
-    from ..skill_publishability import (
-        REASON_EXTERNAL_DIR_ONLY,
-        REASON_PROFILE_LOCAL_ONLY,
-        REASON_SHARED_ROOT,
-        REASON_UNKNOWN_ROOT,
-    )
+    from agent_runtime.skills import REASON_EXTERNAL_DIR_ONLY, REASON_PROFILE_LOCAL_ONLY, REASON_SHARED_ROOT, REASON_UNKNOWN_ROOT
 
     if source_kind is None:
         return False, "unresolved"
@@ -345,7 +340,7 @@ def used_skills_context(
 def _resolved_skill_receipt(
     name: str, *, root_registries: dict[str, Any] | None = None
 ) -> dict[str, Any]:
-    from agent_runtime.skill_resolution import resolve_skill, skill_package_content_hash
+    from agent_runtime.skills import resolve_skill, skill_package_content_hash
 
     # CP-5: one shared registry snapshot per root per turn, not one per NAME.
     resolution = resolve_skill(name, _root_registries=root_registries)

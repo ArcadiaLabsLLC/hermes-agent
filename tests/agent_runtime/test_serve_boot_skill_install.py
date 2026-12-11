@@ -30,7 +30,7 @@ def _frames(buffer: io.StringIO) -> list[dict]:
 
 
 def _result(skill: str, *, changed: bool = False, ok: bool = True):
-    from agent_runtime.skill_install import SkillInstallResult
+    from agent_runtime.skills import SkillInstallResult
 
     return SkillInstallResult(
         skill=skill,
@@ -135,7 +135,7 @@ def test_boot_install_runs_exactly_what_a_realm_pull_runs(monkeypatch):
     """
 
     from agent_runtime.store import config as runtime_config
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     calls: dict[str, object] = {}
     personas = [SimpleNamespace(id="qa"), SimpleNamespace(id="neko")]
@@ -173,7 +173,7 @@ def test_boot_install_summary_names_every_failed_package(monkeypatch):
     """A failure that is not NAMED is the false all-clear this lane retires."""
 
     from agent_runtime.store import config as runtime_config
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: object())
     patch_where_bound(monkeypatch, runtime_config, "ensure_persisted_personas", lambda _cfg: [])
@@ -229,7 +229,7 @@ def test_a_namespaced_boot_installs_into_its_namespace_not_the_base_root(tmp_pat
     """
 
     from agent_runtime.store import config as runtime_config
-    from agent_runtime.skill_install import HARNESS_SKILLS
+    from agent_runtime.skills import HARNESS_SKILLS
 
     base = tmp_path / "base"
     namespace = tmp_path / "namespaces" / "acct-0123456789abcdef"

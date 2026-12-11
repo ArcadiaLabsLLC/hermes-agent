@@ -92,7 +92,7 @@ class TestBuildSkillsSystemPromptConditional:
     _clear_skills_cache = _upstream.TestBuildSkillsSystemPromptConditional._clear_skills_cache
 
     def test_mission_chat_hides_root_node_only_skills(self, monkeypatch, tmp_path):
-        from agent_runtime.skill_resolution import skill_runtime_scope
+        from agent_runtime.skills import skill_runtime_scope
 
         monkeypatch.setenv("HERMES_HOME", str(tmp_path))
         root_only = tmp_path / "skills" / "harness" / "harness-mission-lead"
@@ -124,7 +124,7 @@ class TestBuildSkillsSystemPromptConditional:
     def test_registered_plugin_skills_respect_runtime_surface_and_mode(self, monkeypatch, tmp_path):
         import agent.prompt_builder as pb
         from hermes_cli import plugins
-        from agent_runtime.skill_resolution import skill_runtime_scope
+        from agent_runtime.skills import skill_runtime_scope
 
         manager = plugins.PluginManager()
         context = plugins.PluginContext(plugins.PluginManifest(name="runtimeprobe", source="user"), manager)

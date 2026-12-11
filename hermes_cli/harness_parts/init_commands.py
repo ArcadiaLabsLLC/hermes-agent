@@ -14,7 +14,7 @@ from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_co
 from agent_runtime.default_scope import ensure_default_scope
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
-from agent_runtime.skill_install import install_harness_skills, install_harness_skills_for_personas
+from agent_runtime.skills import install_harness_skills, install_harness_skills_for_personas
 from hermes_cli.harness_support import emit_harness_error
 
 __layer__ = "lanes"

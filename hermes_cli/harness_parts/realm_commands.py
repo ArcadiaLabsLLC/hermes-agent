@@ -316,7 +316,7 @@ def _cmd_realm_sync_held(args) -> int:
 
     from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
     from agent_runtime.realm_sync import _held_skill_packages_for_realm
-    from agent_runtime.skill_sync import skill_baseline_key
+    from agent_runtime.skills import skill_baseline_key
 
     summary = apply_profile_artifact_pull(args.realm_id, _realm_sync_subtree(args.realm_id), dry_run=True)
     rows = [
@@ -350,7 +350,7 @@ def _cmd_realm_sync_resolve(args) -> int:
 
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
     from agent_runtime.realm_sync.record_merge import RecordHoldResolveError
-    from agent_runtime.skill_sync import SkillResolveError
+    from agent_runtime.skills import SkillResolveError
 
     if not _require_yes(args):
         return 8

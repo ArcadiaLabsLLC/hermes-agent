@@ -450,7 +450,7 @@ class OperatorTurn:
             tool_execution_scope,
         )
         from agent_runtime.chat_tools import terminal_envelope_scope
-        from agent_runtime.skill_resolution import skill_runtime_scope
+        from agent_runtime.skills import skill_runtime_scope
         from agent_runtime.session_controls import session_approval_scope
 
         with (

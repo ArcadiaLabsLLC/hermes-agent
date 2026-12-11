@@ -21,7 +21,7 @@ PRELOAD_SURFACE = "mission_chat"
 
 
 def _default_consume_queued_skills(*, persona_id: str, session_id: str) -> list[str]:
-    from .queued_skills import consume_skills_for_next_turn
+    from agent_runtime.skills import consume_skills_for_next_turn
 
     return list(consume_skills_for_next_turn(persona_id=persona_id, session_id=session_id))
 
@@ -29,7 +29,7 @@ def _default_consume_queued_skills(*, persona_id: str, session_id: str) -> list[
 def _default_required_preload_skills(
     skills: Sequence[Any], *, root_registries: dict[str, Any] | None = None
 ) -> list[str]:
-    from agent_runtime.skill_resolution import required_preload_skill_ids
+    from agent_runtime.skills import required_preload_skill_ids
 
     return list(
         required_preload_skill_ids(

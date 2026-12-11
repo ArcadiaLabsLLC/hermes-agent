@@ -1,6 +1,6 @@
 """``hermes harness skills pending list|approve|reject`` — the argv twin of ``runtime.skills.pending.*``.
 
-Both lanes call :mod:`agent_runtime.review_skill_pending` (RT-REVIEW-STAGED-SKILL-DOOR); a
+Both lanes call :mod:`agent_runtime.skills.review_pending` (RT-REVIEW-STAGED-SKILL-DOOR); a
 refusal prints ``{ok: false, reason, detail}`` and exits 1. Both envelopes carry the
 ``resolution`` block (``agent_runtime/install_roots/root_observability.py``): the listing answers from the
 namespace's profiles, so an empty one must say which store root it scanned.
@@ -24,7 +24,7 @@ _REFUSED = 1
 
 
 def _emit_pending_command(args, body: Callable[[], dict[str, Any]], plain: Callable[[dict[str, Any]], None]) -> int:
-    from agent_runtime.review_skill_pending import SkillPendingError
+    from agent_runtime.skills import SkillPendingError
 
     try:
         payload = body()
@@ -46,20 +46,20 @@ def _print_listing(payload: dict[str, Any]) -> None:
 
 
 def _cmd_skills_pending_list(args) -> int:
-    from agent_runtime.review_skill_pending import list_staged
+    from agent_runtime.skills import list_staged
 
     return _emit_pending_command(args, lambda: list_staged(profile=getattr(args, "profile", None)), _print_listing)
 
 
 def _cmd_skills_pending_approve(args) -> int:
-    from agent_runtime.review_skill_pending import approve_staged
+    from agent_runtime.skills import approve_staged
 
     return _emit_pending_command(args, lambda: approve_staged(profile=args.profile, pending_id=args.id),
                                  lambda payload: print(f"Applied staged skill write {payload['id']} ({payload['profile']})."))
 
 
 def _cmd_skills_pending_reject(args) -> int:
-    from agent_runtime.review_skill_pending import reject_staged
+    from agent_runtime.skills import reject_staged
 
     return _emit_pending_command(args, lambda: reject_staged(profile=args.profile, pending_id=args.id),
                                  lambda payload: print(f"Rejected staged skill write {payload['id']} ({payload['profile']})."))

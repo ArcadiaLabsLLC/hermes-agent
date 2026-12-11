@@ -11,12 +11,7 @@ from hermes_constants import get_skills_dir
 from agent_runtime import idle_turn_keeper
 from agent_runtime.store import DiskTier
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
-from agent_runtime.skill_root_freshness import (
-    TurnRootRegistries,
-    needs_fresh_walk,
-    registry_for_turn,
-    walk_served_roots,
-)
+from agent_runtime.skills.root_freshness import TurnRootRegistries, needs_fresh_walk, registry_for_turn, walk_served_roots
 
 __layer__ = "stores"
 # Import skill_utils only inside consumers: its compatibility aliases import us.

@@ -104,7 +104,7 @@ def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
 def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, cwd: str | None) -> dict[str, Any]:
     from agent.runtime_cwd import reset_session_cwd, set_session_cwd
     from agent_runtime.chat_tools import apply_chat_lane_tool_scope
-    from .skill_inspection import skill_inspection_reader
+    from agent_runtime.skills import skill_inspection_reader
     from agent_runtime.chat_tools import permission_options_for_chat
     from agent_runtime.chat_tools import resolve_tool_visibility
 
@@ -121,7 +121,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
         try:
             reader = skill_inspection_reader()
             if params["operation"] == "list":
-                from .skill_resolution import required_preload_skill_ids
+                from agent_runtime.skills import required_preload_skill_ids
 
                 required = set(required_preload_skill_ids(
                     list(persona.skills or []), surface="mission_chat", root_node_mode=False))
@@ -141,7 +141,7 @@ def _operator_skill_history(db: Any, session_id: str) -> dict[str, Any]:
     from .chat_turn_reservations import unsettled_chat_receipts
     from .mission_chat_turns.reads import mission_chat_turn_records
     from .mission_chat_turns.states import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
-    from .skill_activity import skill_load_history
+    from agent_runtime.skills import skill_load_history
 
     tip = _persona_chat_native_tip(db, session_id)
     history = _persona_chat_native_history(db, tip)

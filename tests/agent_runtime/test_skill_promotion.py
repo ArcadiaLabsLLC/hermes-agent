@@ -1,6 +1,6 @@
 """C6 tests for the realm skill inbox + hash-guarded promotion core.
 
-Covers the pinned API in ``agent_runtime/skill_promotion.py`` and the C1
+Covers the pinned API in ``agent_runtime/skills/promotion.py`` and the C1
 resolver-invisibility change to ``agent/skill_utils.EXCLUDED_SKILL_DIRS``.
 
 Fixture pattern mirrors ``test_realm_sync.py``: the autouse
@@ -13,21 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.skill_resolution import (
-    _content_hash_cache_clear,
-    resolve_skills,
-    skill_package_content_hash,
-)
-from agent_runtime.skill_promotion import (
-    PromotionPlan,
-    PromotionResult,
-    classify_promotion,
-    execute_promotion,
-    list_inbox_packages,
-    realm_inbox_dir,
-    realm_inbox_root,
-    skill_package_sync_hash,
-)
+from agent_runtime.skills import resolve_skills, skill_package_content_hash
+from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills import PromotionPlan, PromotionResult, classify_promotion, execute_promotion, list_inbox_packages, realm_inbox_dir, realm_inbox_root, skill_package_sync_hash
 from agent_runtime.install_roots import get_shared_skills_dir
 
 
@@ -707,7 +695,7 @@ def test_list_inbox_packages_carries_the_three_way_decision(tmp_path):
     verdict, which is what ``_held_skill_packages_for_realm`` filters on so the
     sheet's held card and the pull result cannot disagree."""
 
-    from agent_runtime.skill_sync import skill_baseline_key, write_skill_baseline
+    from agent_runtime.skills import skill_baseline_key, write_skill_baseline
 
     _write_package(_shared(), "foo", body="# Mine v2\n")
     inbox_pkg = _write_package(realm_inbox_dir("realm_x"), "foo", body="# Realm v1\n")

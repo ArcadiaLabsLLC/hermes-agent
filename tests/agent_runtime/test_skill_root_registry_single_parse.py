@@ -19,7 +19,7 @@ import pytest
 
 from agent import skill_utils
 from agent_runtime.store import parse_cache
-from agent_runtime import skill_resolution as sr
+from agent_runtime.skills import resolution as sr
 
 
 @pytest.fixture(autouse=True)

@@ -48,7 +48,7 @@
   {
    "depth": 5,
    "lines": 32,
-   "unit": "agent_runtime/queued_skills.py|_queue_lock"
+   "unit": "agent_runtime/skills/queued.py|_queue_lock"
   },
   {
    "depth": 5,
@@ -68,7 +68,7 @@
   {
    "depth": 2,
    "lines": 173,
-   "unit": "agent_runtime/skill_promotion.py|execute_promotion"
+   "unit": "agent_runtime/skills/promotion.py|execute_promotion"
   },
   {
    "depth": 4,

@@ -179,7 +179,7 @@ def _resource_file(rel: str, excluded: dict[str, str]) -> bool:
 def _in_resource(rel: str, resources: tuple[str, ...]) -> bool:
     """``rel`` lies under a ``packaging.resources`` entry: a top-level resource
     (``skills``) or a repo-relative directory (``docs/agent-runtime-harness/harness-skills``,
-    the harness skills :mod:`agent_runtime.skill_install` copies at serve start)."""
+    the harness skills :mod:`agent_runtime.skills.install` copies at serve start)."""
     return any(rel.startswith(resource.rstrip("/") + "/") for resource in resources)
 
 

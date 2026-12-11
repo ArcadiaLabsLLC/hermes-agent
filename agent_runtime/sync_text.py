@@ -9,7 +9,7 @@ and the lift is proven by the existing EOL suite
 (``tests/agent_runtime/test_realm_sync_eol.py``) passing unmodified.
 
 Why it had to move: the skill lane needs an EOL-agnostic package hash, and
-:mod:`agent_runtime.skill_promotion` may NOT import :mod:`agent_runtime.realm_sync`
+:mod:`agent_runtime.skills.promotion` may NOT import :mod:`agent_runtime.realm_sync`
 (the pull pipeline imports the promotion door, so the dependency is
 one-directional — see that module's header). A second copy of this rule in the
 skill lane is exactly the defect that produced the phantom hold the note's §1

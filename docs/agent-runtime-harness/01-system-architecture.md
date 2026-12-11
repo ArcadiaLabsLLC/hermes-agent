@@ -469,7 +469,7 @@ What is true now:
 
 - **Baseline sidecar.** `paths.skill_baseline_path(realm_id)` →
   `<realm sync root>/<token>/skill_baseline.json`, keyed `skill::<slug>` → sync
-  hash; read/write/update helpers in `agent_runtime/skill_sync.py` beside the
+  hash; read/write/update helpers in `agent_runtime/skills/sync.py` beside the
   other families'. Written by pull (`converged` / `adopted` / `updated`), publish
   (every published package; entries for packages no longer published are DROPPED),
   resolve (both takes) and revert.
@@ -787,7 +787,7 @@ advisory `board` digest row of `HUD_FIELDS`.
 
 `docs/agent-runtime-harness/harness-skills/` is **installed source and stays
 live in place**. It is the repo-side origin
-(`skill_install.harness_skill_source_root`, `agent_runtime/skill_install.py:34`);
+(`skill_install.harness_skill_source_root`, `agent_runtime/skills/install.py:34`);
 `harness install-harness-skills` (`hermes_cli/harness_parts/init_commands.py::_cmd_install_harness_skills`) copies each
 package to the single shared canonical root, `get_shared_skills_dir()` —
 root-relative, not per-profile, so every persona references one copy and realm
@@ -1181,7 +1181,7 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   — built and merged; `agent/charsheet/` is live, and the sheet contract itself
   is owned by the Launcher spec.
 - [SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md](archive/2026-08-22-pre-consolidation/SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md)
-  — implemented as `agent_runtime/skill_promotion.py`, which names it as its
+  — implemented as `agent_runtime/skills/promotion.py`, which names it as its
   design authority.
 - [16-mission-lane-removal.md](archive/2026-08-22-pre-consolidation/16-mission-lane-removal.md)
   — superseded only for the *summary* above. It remains the authority for the
