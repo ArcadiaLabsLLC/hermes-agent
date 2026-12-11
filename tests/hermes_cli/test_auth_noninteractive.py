@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli import auth_noninteractive as nia
+from agent_runtime.providers import auth_noninteractive as nia
 
 
 SENTINEL = "sk-SENTINEL-DO-NOT-ECHO-0123456789"
@@ -342,7 +342,7 @@ def test_set_key_refuses_a_hidden_character(home, monkeypatch, hidden, where):
 def test_set_key_trims_a_trailing_space_and_newline(home, monkeypatch):
     """Whitespace around a pasted key is trimmed, not refused.
 
-    MUTATION (kill): drop ``.strip()`` in ``agent_runtime/api_key_check.py::clean_api_key`` — red
+    MUTATION (kill): drop ``.strip()`` in ``agent_runtime/providers/api_key_check.py::clean_api_key`` — red
     (the newline is a control character, so the save is refused)."""
     import hermes_cli.credential_lifecycle as lifecycle
 

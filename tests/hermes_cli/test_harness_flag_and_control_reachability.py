@@ -100,7 +100,7 @@ def _handler_modules_outside_the_lane() -> list[pathlib.Path]:
 
     A verb's handler may delegate to a module outside ``harness_parts/`` —
     ``harness auth``'s ``_set_key`` / ``_login`` hand ``args`` to
-    ``hermes_cli.auth_noninteractive``, which reads ``stdin`` and ``flow`` there.
+    ``agent_runtime.providers.auth_noninteractive``, which reads ``stdin`` and ``flow`` there.
     Enumerated from the parser's own ``from hermes_cli.<module> import`` lines,
     so a delegate added tomorrow is inside the census when it is written.
     """

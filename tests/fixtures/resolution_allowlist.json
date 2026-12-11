@@ -620,7 +620,7 @@
     "kind": "bare_which"
   },
   {
-    "path": "agent_runtime/local_llama_adapter/setup.py",
+    "path": "agent_runtime/providers/local_llama/setup.py",
     "symbol": "SetupManager.detect",
     "kind": "bare_which",
     "reason": "fork: llama-server is not a Hermes-managed runtime; PATH is one of the three scopes detect() reports it checked (configured, managed inventory, PATH)"

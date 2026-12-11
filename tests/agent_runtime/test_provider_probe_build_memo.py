@@ -24,7 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import profile_readiness, provider_probes
+from agent_runtime import profile_readiness
+from agent_runtime.providers import probes as provider_probes
 from agent_runtime.models import AgentPersona
 
 PROVIDER = "openai-codex"

@@ -2,7 +2,7 @@
 
 RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON: the phone ships switched-off modules kept
 code imports unguarded (pinned: ``agent_runtime.work``, ``agent_runtime.git_cmd``, the batch dispatcher,
-``agent_runtime.messaging``, ``agent_runtime.local_llama_adapter``, ``terminal_backends.process_registry``,
+``agent_runtime.messaging``, ``agent_runtime.providers.local_llama``, ``terminal_backends.process_registry``,
 ``hermes_cli.local_runtime``), so ``module_presence.shipped`` answers True there and every gate that asked
 it started a feature the phone's profile switches off. ``module_presence.runs_here`` asks the profile
 (``installed_profile``, ``models``) first.
@@ -202,7 +202,8 @@ def test_a_phone_asks_no_git_program(phone):
 def test_a_phone_has_no_local_engine(monkeypatch, phone):
     import contextlib
 
-    from agent_runtime import managed_local_floor, operator_turn_runtime
+    from agent_runtime import operator_turn_runtime
+    from agent_runtime.providers import managed_local_floor
     from agent_runtime.persona_chat_history import markers
     from agent_runtime.profile_runner import runner
 

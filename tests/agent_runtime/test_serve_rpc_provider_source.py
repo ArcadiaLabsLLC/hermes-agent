@@ -97,7 +97,7 @@ def test_source_set_refusals_write_nothing(home, monkeypatch):
 
 
 def test_list_rows_carry_the_block_for_a_declared_provider_and_null_otherwise(home, monkeypatch):
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-fake-key-for-tests-1111")
     rows = {row["id"]: row for row in provider_account.provider_list()["providers"]}

@@ -198,7 +198,7 @@ def refuse_an_unshipped_transport(agent: Any) -> None:
         return
     from types import SimpleNamespace
 
-    from agent_runtime.provider_dependency_error import ProviderDependencyError
+    from agent_runtime.providers.dependency_error import ProviderDependencyError
 
     provider = str(getattr(agent, "provider", "") or "")
     summary = (f"This build of the agent engine cannot send {mode} requests (no transport for it is "

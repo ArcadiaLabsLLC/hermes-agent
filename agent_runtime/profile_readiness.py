@@ -4,7 +4,7 @@ from typing import Any
 
 from hermes_cli.auth import AuthError
 from hermes_cli.runtime_environment import missing_runtime_packages_for
-from agent_runtime.provider_probes import probe_runtime_provider
+from agent_runtime.providers.probes import probe_runtime_provider
 
 from .machine_roots import contains_path_tokens, path_token_issues
 from .mcp_server_templates import mcp_server_issues
@@ -333,7 +333,7 @@ def _provider_issue(persona) -> tuple[str, str] | None:
     model = getattr(persona, "model", None)
     from .module_presence import runs_here
     # A profile that leaves the local engine out (the phone) has no local provider to read.
-    if runs_here("agent_runtime.local_llama_adapter") and _is_local_llama(provider):
+    if runs_here("agent_runtime.providers.local_llama") and _is_local_llama(provider):
         # Saved local identity is not an API-key credential. Live readiness is
         # checked at the model lease boundary; do not hide the configurable agent
         # merely because its local server is off or this probe is out of process.
@@ -414,7 +414,7 @@ def _codex_provider_issue() -> tuple[str, str] | None:
     succeeded.
 
     The order and both sources now live beside the run path they mirror, in
-    ``agent_runtime.provider_probes.codex_credentials_resolvable_read_only``; the
+    ``agent_runtime.providers.probes.codex_credentials_resolvable_read_only``; the
     reason they cannot be answered by simply calling the resolver is written
     there and at ``codex_auth_store_credentials_present``. What has NOT changed
     is why this branch exists at all (MCF-16): readiness refreshes no token,
@@ -424,7 +424,7 @@ def _codex_provider_issue() -> tuple[str, str] | None:
     """
 
     try:
-        from agent_runtime.provider_probes import (
+        from agent_runtime.providers.probes import (
             codex_credentials_resolvable_read_only,
         )
 
@@ -443,7 +443,7 @@ def _codex_provider_issue() -> tuple[str, str] | None:
 
 
 def _runtime_dependency_issue(persona) -> tuple[str, str] | None:
-    from agent.transports.httpx_client import packages_this_build_needs
+    from agent_runtime.providers.sdk_free.client import packages_this_build_needs
 
     # MUTATION: skip packages_this_build_needs and a phone persona on openai reads "Missing runtime
     # packages: openai" (tests/agent_runtime/test_provider_packages_one_answer.py).

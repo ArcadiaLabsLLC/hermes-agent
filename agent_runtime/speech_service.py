@@ -12,7 +12,7 @@ upstream's (``_upstream_doors.whisper_confident_text``). What this module adds i
 equivalent for: path validation that answers ``unavailable`` with a typed reason
 BEFORE any loader runs (so a missing or partial model can never fall through to
 a download), streaming sessions over pushed PCM chunks, and admission of every
-load through :mod:`agent_runtime.model_admission`.
+load through :mod:`agent_runtime.providers.model_admission`.
 
 No network: a model is only ever named by an absolute local path, an STT model
 is a directory (onnx-asr given a model type and an existing directory never
@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from agent_runtime import speech_stt_engines as stt_engines
-from agent_runtime.model_admission import AdmissionRefused, ModelAdmission, admission
+from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission, admission
 from agent_runtime.speech_stt_engines import nonempty as _nonempty
 
 __layer__ = "stores"

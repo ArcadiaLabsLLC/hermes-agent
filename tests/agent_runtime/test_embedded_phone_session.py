@@ -149,7 +149,7 @@ class Phone:
 
 @pytest.fixture()
 def app(tmp_path, monkeypatch):
-    from agent_runtime import provider_signin
+    from agent_runtime.providers import signin as provider_signin
 
     app_dir = tmp_path / "app"
     for name, value in app_folder_environment(app_dir).items():
@@ -289,8 +289,8 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
     Runs in the child interpreter the test starts (:data:`_CHILD`), so the phone wheel's absent
     modules are really absent and nothing an earlier test imported is already loaded.
     """
-    from agent_runtime import provider_signin
-    from hermes_cli import provider_browser_login as wire
+    from agent_runtime.providers import signin as provider_signin
+    from agent_runtime.providers import browser_login as wire
 
     for name, value in app_folder_environment(app).items():
         Path(value).mkdir(parents=True, exist_ok=True)

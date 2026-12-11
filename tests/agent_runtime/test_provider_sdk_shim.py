@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import provider_sdk_shim as shim
-from agent.transports import httpx_client as sdk_free
+from agent_runtime.providers.sdk_free import client as sdk_free
 
 _SHIM_NAMES = ("openai", "openai.types", "openai.types.chat", "openai.types.chat.chat_completion_message_tool_call")
 

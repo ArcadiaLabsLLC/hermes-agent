@@ -5,7 +5,7 @@
 status TTL). The pool-only fallback used to read ``last_error_reset_at`` alone,
 so a row the pool had just declared exhausted without a reset stamp was served.
 
-Killing mutation: drop ``codex_pool_row_refused`` (agent_runtime.auth_extensions) from ``_pool_codex_credential``
+Killing mutation: drop ``codex_pool_row_refused`` (agent_runtime.providers.auth_extensions) from ``_pool_codex_credential``
 -> ``test_a_row_exhausted_without_a_reset_stamp_is_not_served`` reds.
 """
 
@@ -64,7 +64,7 @@ def test_an_unparsable_pool_row_is_logged_not_silently_served(caplog, monkeypatc
     import logging
 
     from agent import credential_pool
-    from agent_runtime import auth_extensions
+    from agent_runtime.providers import auth_extensions
 
     def _unreadable(provider, payload):
         raise ValueError("unreadable row")

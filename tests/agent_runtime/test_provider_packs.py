@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import provider_dependencies as deps
-from agent_runtime import provider_packs
-from agent_runtime.provider_account import ProviderRefused
+from agent_runtime.providers import dependencies as deps
+from agent_runtime.providers import packs as provider_packs
+from agent_runtime.providers.account import ProviderRefused
 from hermes_cli import runtime_environment
 
 COMMIT = "c0ffee" * 6 + "abcd"

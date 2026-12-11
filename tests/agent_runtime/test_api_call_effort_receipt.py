@@ -12,7 +12,7 @@ import logging
 import pytest
 
 from agent_runtime.conversation_observability import time_provider_dispatch
-from agent_runtime.request_effort import request_effort
+from agent_runtime.providers.effort import request_effort
 
 
 @pytest.mark.parametrize(("request_payload", "effort"), [

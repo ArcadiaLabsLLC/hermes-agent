@@ -120,7 +120,7 @@ def ensure_psutil_stand_in() -> bool:
     """Register the stand-in when this profile ships no ``psutil``; True when it is in place."""
     if is_stand_in(sys.modules.get("psutil")):
         return True
-    from agent.transports.httpx_client import provider_sdks_enabled
+    from agent_runtime.providers.sdk_free.client import provider_sdks_enabled
 
     if provider_sdks_enabled() or _real_psutil_importable():
         return False

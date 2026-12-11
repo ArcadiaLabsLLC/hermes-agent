@@ -1461,7 +1461,7 @@ def test_a_prewarm_opens_the_provider_connection_through_the_actors_own_client(s
     with caplog.at_level("INFO"):
         timing = runner.prewarm(_request(prewarm_only=True, registry=registry))
 
-    from agent_runtime.provider_preconnect import PRECONNECT_CONNECTIONS
+    from agent_runtime.providers.preconnect import PRECONNECT_CONNECTIONS
 
     # h-turn1-conn: one HEAD per connection turn 1 needs (its request and its title upgrade).
     assert [(m, u) for m, u, _ in transport.requests] == [("HEAD", "https://provider.example.test/v1")] * PRECONNECT_CONNECTIONS
@@ -1476,7 +1476,7 @@ def test_a_prewarm_opens_the_provider_connection_through_the_actors_own_client(s
 
 
 def test_a_loopback_provider_is_never_pre_opened(stub_runtime):
-    from agent_runtime.provider_preconnect import preopen_provider_connection
+    from agent_runtime.providers.preconnect import preopen_provider_connection
 
     transport = _CountingTransport()
     agent = _client_agent_factory(transport)()
@@ -1585,7 +1585,7 @@ def test_a_prewarmed_actors_first_turn_opens_no_connection(stub_runtime, caplog)
     runner = ProfileAgentRunner(agent_factory=_pooled_agent_factory(transport))
     with caplog.at_level("INFO"):
         runner.prewarm(_request(prewarm_only=True, registry=registry))
-    from agent_runtime.provider_preconnect import PRECONNECT_CONNECTIONS
+    from agent_runtime.providers.preconnect import PRECONNECT_CONNECTIONS
 
     assert edge.connects == PRECONNECT_CONNECTIONS
 
@@ -1597,7 +1597,7 @@ def test_a_prewarmed_actors_first_turn_opens_no_connection(stub_runtime, caplog)
 
 
 def test_the_pre_connect_carries_identity_and_never_a_credential():
-    from agent_runtime.provider_preconnect import preopen_provider_connection
+    from agent_runtime.providers.preconnect import preopen_provider_connection
 
     transport = _CountingTransport()
     agent = _client_agent_factory(transport)()

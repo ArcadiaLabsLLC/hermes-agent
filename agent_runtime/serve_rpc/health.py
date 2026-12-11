@@ -4,7 +4,7 @@ The launcher's start-up probe (``probeHermesRuntimeHealth``) and its
 Connections probe (``provider_probe.dart``) both spawned a COLD process for one
 key: ``harness health``, or ``harness status`` and its ~3 MB projection read for
 ``runtime_health`` alone (argv census rows 20-21, 7.95 s measured). Both doors
-call :func:`agent_runtime.provider_health.runtime_health`, so the method's
+call :func:`agent_runtime.providers.health.runtime_health`, so the method's
 result IS the argv verb's JSON.
 
 Tier ``read``: it writes nothing, emits nothing and mints nothing — the
@@ -42,6 +42,6 @@ def _runtime_health(rid: Any, params: dict, context: RpcContext | None = None) -
     if params:
         return err(rid, ERR_INVALID_PARAMS, "runtime.health takes no parameters.",
                    {"reason": HEALTH_UNEXPECTED_PARAMS_REASON})
-    from agent_runtime.provider_health import runtime_health
+    from agent_runtime.providers.health import runtime_health
 
     return ok(rid, runtime_health())

@@ -1,8 +1,8 @@
 """``runtime.provider.*`` — provider catalog, sign-in, refresh, usage and sign-out.
 
-Translation shims and nothing else: the work is ``agent_runtime.provider_account``
+Translation shims and nothing else: the work is ``agent_runtime.providers.account``
 (list / usage / refresh / sign-out over upstream's own functions) and
-``agent_runtime.provider_signin`` (sign-in sessions over the machine sign-in
+``agent_runtime.providers.signin`` (sign-in sessions over the machine sign-in
 child). The contract a client integrates from is
 ``docs/agent-runtime-harness/runtime-provider-methods.md``.
 
@@ -108,8 +108,8 @@ def _stamp(result: dict) -> dict:
 def _answer(rid: Any, method_name: str, work: Callable[[], dict]) -> dict:
     """Run ``work`` and turn every outcome into ONE frame, credential-free."""
     from agent_runtime.home_env_freshness import refresh_home_env
-    from agent_runtime.provider_account import ProviderRefused
-    from agent_runtime.provider_signin import SignInRefused
+    from agent_runtime.providers.account import ProviderRefused
+    from agent_runtime.providers.signin import SignInRefused
 
     from agent_runtime.profile_context import profile_secret_fallback
 
@@ -159,7 +159,7 @@ def _login_id_or_refuse(rid: Any, method_name: str, params: dict) -> tuple[str |
 
 
 def _agent_target(params: dict):
-    from agent_runtime.provider_agent_scope import AgentProviderTarget
+    from agent_runtime.providers.agent_scope import AgentProviderTarget
 
     return AgentProviderTarget(_text_param(params, "persona_instance_id"), _text_param(params, "persona_id"))
 
@@ -173,8 +173,8 @@ def _runtime_provider_list(rid: Any, params: dict, context: RpcContext | None = 
     Params: ``persona_instance_id`` / ``persona_id`` optional — answer under that agent's profile.
     Sign-in runs inside this serve, so there is nothing to warm (``prewarm_signin``, which an older
     Eternia still sends, is ignored — RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES)."""
-    from agent_runtime import provider_account
-    from agent_runtime.provider_agent_scope import answer_for_agent
+    from agent_runtime.providers import account as provider_account
+    from agent_runtime.providers.agent_scope import answer_for_agent
 
     target = _agent_target(params)
     return _off_reader(rid, "runtime.provider.list", context,
@@ -211,8 +211,8 @@ def _runtime_provider_models(rid: Any, params: dict, context: RpcContext | None 
 def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Account limits / rate-limit windows. Params: ``provider``; ``persona_instance_id`` /
     ``persona_id`` optional — answer under that agent's profile, the way its turn runs."""
-    from agent_runtime import provider_account
-    from agent_runtime.provider_agent_scope import answer_for_agent
+    from agent_runtime.providers import account as provider_account
+    from agent_runtime.providers.agent_scope import answer_for_agent
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.usage", params)
     if refusal is not None:
@@ -225,7 +225,7 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
 @method("runtime.provider.dependency.install", tier=TIER_CONSOLE)
 def _runtime_provider_dependency_install(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Install the provider's one missing SDK extra into this runtime's environment. Params: ``provider``."""
-    from agent_runtime import provider_dependencies
+    from agent_runtime.providers import dependencies as provider_dependencies
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.dependency.install", params)
     if refusal is not None:
@@ -237,7 +237,7 @@ def _runtime_provider_dependency_install(rid: Any, params: dict, context: RpcCon
 @method("runtime.provider.pack.activate", tier=TIER_CONSOLE)
 def _runtime_provider_pack_activate(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Load an unpacked provider pack without a restart. Params: ``site_packages`` (absolute)."""
-    from agent_runtime import provider_packs
+    from agent_runtime.providers import packs as provider_packs
 
     site_packages = _text_param(params, "site_packages")
     if site_packages is None:
@@ -252,7 +252,7 @@ def _runtime_provider_pack_activate(rid: Any, params: dict, context: RpcContext 
 @method("runtime.provider.signin.begin", tier=TIER_CONSOLE)
 def _runtime_provider_signin_begin(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Start one sign-in. Params: ``provider``; ``flow``, ``profile`` optional."""
-    from agent_runtime import provider_signin
+    from agent_runtime.providers import signin as provider_signin
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.signin.begin", params)
     if refusal is not None:
@@ -265,7 +265,7 @@ def _runtime_provider_signin_begin(rid: Any, params: dict, context: RpcContext |
 @method("runtime.provider.signin.poll", tier=TIER_CONSOLE)
 def _runtime_provider_signin_poll(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The session's state. Params: ``login_id``."""
-    from agent_runtime import provider_signin
+    from agent_runtime.providers import signin as provider_signin
 
     login_id, refusal = _login_id_or_refuse(rid, "runtime.provider.signin.poll", params)
     if refusal is not None:
@@ -276,7 +276,7 @@ def _runtime_provider_signin_poll(rid: Any, params: dict, context: RpcContext | 
 @method("runtime.provider.signin.complete", tier=TIER_CONSOLE)
 def _runtime_provider_signin_complete(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Hand a ``paste_code`` session its pasted code. Params: ``login_id``, ``code``."""
-    from agent_runtime import provider_signin
+    from agent_runtime.providers import signin as provider_signin
 
     login_id, refusal = _login_id_or_refuse(rid, "runtime.provider.signin.complete", params)
     if refusal is not None:
@@ -291,7 +291,7 @@ def _runtime_provider_signin_complete(rid: Any, params: dict, context: RpcContex
 @method("runtime.provider.signin.cancel", tier=TIER_CONSOLE)
 def _runtime_provider_signin_cancel(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Stop an unfinished sign-in. Params: ``login_id``."""
-    from agent_runtime import provider_signin
+    from agent_runtime.providers import signin as provider_signin
 
     login_id, refusal = _login_id_or_refuse(rid, "runtime.provider.signin.cancel", params)
     if refusal is not None:
@@ -316,11 +316,11 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
     """Save a provider's API key in the serve's own home (RT-PHONE-PROVIDER-KEY-SAVED-BY-THE-ENGINE):
     ``hermes harness auth set-key --stdin`` without the child, for a phone that has no process to
     spawn. Params: ``provider``, ``key``; ``label`` optional (a custom pool's entry label).
-    Calls ``hermes_cli.auth_noninteractive.set_key`` unchanged, so the write goes through the one
+    Calls ``agent_runtime.providers.auth_noninteractive.set_key`` unchanged, so the write goes through the one
     credential choke point. The key lives in this call's params and one local; no frame and no log
     line carries it. On a phone the home ``.env`` is a host-store slot: unbound, it would be a
     plaintext file, so the method refuses (``host_store_unbound``)."""
-    from hermes_cli.auth_noninteractive import NonInteractiveAuthError, set_key
+    from agent_runtime.providers.auth_noninteractive import NonInteractiveAuthError, set_key
 
     name = "runtime.provider.key.set"
     provider, refusal = _provider_or_refuse(rid, name, params)
@@ -330,7 +330,7 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
     if key is None or len(key) > MAX_KEY_CHARS:
         return _refused(rid, name, "key_invalid", ERR_INVALID_PARAMS, max_chars=MAX_KEY_CHARS)
     # A CR, LF, NUL or other hidden character is the one key check's, in ``set_key``
-    # (``agent_runtime/api_key_check.py``): trimmed at the ends, refused ``api_key_control_character`` inside.
+    # (``agent_runtime/providers/api_key_check.py``): trimmed at the ends, refused ``api_key_control_character`` inside.
     if _on_phone():
         from agent_runtime.host_store import binding as host_store
 
@@ -342,10 +342,10 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
         try:
             ack = set_key(provider, key, label=label)
         except NonInteractiveAuthError as refused:  # its text names the provider; the code is enough
-            from agent_runtime.provider_account import ProviderRefused
+            from agent_runtime.providers.account import ProviderRefused
 
             raise ProviderRefused(refused.code, f"{name} refused: {refused.code}") from None
-        from agent_runtime.runtime_default_model import seed_default_model_after_signin
+        from agent_runtime.providers.default_model import seed_default_model_after_signin
 
         # An install that names no default model gets the provider's recommended one (never raises).
         seed_default_model_after_signin(ack.get("provider") or provider, requested_by=name)
@@ -360,7 +360,7 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
 @method("runtime.provider.refresh", tier=TIER_CONSOLE)
 def _runtime_provider_refresh(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Rotate one pooled OAuth grant. Params: ``provider``; ``credential`` optional."""
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.refresh", params)
     if refusal is not None:
@@ -374,7 +374,7 @@ def _runtime_provider_refresh(rid: Any, params: dict, context: RpcContext | None
 def _runtime_provider_env_token_remove(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Remove a stale env token sign-out reported. Params: ``provider``, ``variable`` (one of the
     signout answer's ``env_tokens[].variable``)."""
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.env_token.remove", params)
     if refusal is not None:
@@ -389,7 +389,7 @@ def _runtime_provider_env_token_remove(rid: Any, params: dict, context: RpcConte
 @method("runtime.provider.signout", tier=TIER_CONSOLE)
 def _runtime_provider_signout(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Clear this provider's sign-in. Params: ``provider``."""
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.signout", params)
     if refusal is not None:
@@ -402,7 +402,7 @@ def _runtime_provider_signout(rid: Any, params: dict, context: RpcContext | None
 def _runtime_provider_configure(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Set a multi-mode provider's ``model.auth_mode`` on the bound provider home.
     Params: ``provider``, ``auth_mode``; ``base_url`` optional. Selects the provider."""
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.configure", params)
     if refusal is not None:
@@ -421,7 +421,7 @@ def _runtime_provider_configure(rid: Any, params: dict, context: RpcContext | No
 def _runtime_provider_source_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Choose which stored credential the provider's turns spend (``providers.<id>.credential_source``).
     Params: ``provider``, ``source``. Selects nothing else."""
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     provider, refusal = _provider_or_refuse(rid, "runtime.provider.source.set", params)
     if refusal is not None:

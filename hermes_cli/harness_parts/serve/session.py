@@ -314,7 +314,7 @@ class ServeSession(
                     shutdown_discussions(root=self.discussion_owner.context.root)
             finally:
                 if self.local_llama_bound_root is not None:  # bound only with the socket lane
-                    from agent_runtime.local_llama_adapter.binding import shutdown as shutdown_local_llama
+                    from agent_runtime.providers.local_llama.binding import shutdown as shutdown_local_llama
                     shutdown_local_llama(root=self.local_llama_bound_root)
 
     def _boot_and_serve(self) -> int:

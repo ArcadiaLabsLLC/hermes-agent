@@ -210,7 +210,7 @@ def _local_engine_shipped() -> bool:
     so its scopes and construction arguments are neutral there."""
     from .module_presence import runs_here
 
-    return runs_here("agent_runtime.local_llama_adapter")
+    return runs_here("agent_runtime.providers.local_llama")
 
 
 def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):

@@ -147,7 +147,7 @@ def test_a_row_naming_a_function_the_module_lacks_fails_loudly(fake):
 
 
 def test_the_phone_entry_installs_only_when_the_profile_ships_no_provider_sdk(fake, monkeypatch):
-    from agent.transports import httpx_client
+    from agent_runtime.providers.sdk_free import client as httpx_client
 
     mod = importlib.import_module("fake_spawner")
     monkeypatch.setattr(httpx_client, "provider_sdks_enabled", lambda: True)  # desktop

@@ -15,11 +15,11 @@ import math
 import pytest
 from PIL import Image
 
-from agent_runtime.local_inference import service as inference
-from agent_runtime.local_inference.clip_bpe import ClipBpe
-from agent_runtime.local_inference.models import EMBED_MODELS, VISION_MODELS
-from agent_runtime.local_inference.wordpiece import WordPiece
-from agent_runtime.model_admission import ModelAdmission
+from agent_runtime.providers.local_inference import service as inference
+from agent_runtime.providers.local_inference.clip_bpe import ClipBpe
+from agent_runtime.providers.local_inference.models import EMBED_MODELS, VISION_MODELS
+from agent_runtime.providers.local_inference.wordpiece import WordPiece
+from agent_runtime.providers.model_admission import ModelAdmission
 from agent_runtime.serve_rpc import handle_request
 
 BGE, CLIP = "bge-small-en-v1.5", "clip-vit-base-patch32"

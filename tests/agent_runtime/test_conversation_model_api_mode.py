@@ -1,8 +1,8 @@
 """RT-CONV-MODEL-SELECT-STALE-API-MODE: a chat switched from Anthropic to ``openai-codex`` ran
 every GPT turn on the instance's ``anthropic_messages`` (``…/codex/v1/messages``, a Cloudflare
 403). ``api_mode`` belongs to the provider it was chosen with; a chat override onto another
-provider derives its own (``agent_runtime/model_api_mode.py::turn_api_mode``). And the 403 whose
-body is a challenge page is typed and named by its path (``agent_runtime/provider_challenge.py``).
+provider derives its own (``agent_runtime/providers/api_mode.py::turn_api_mode``). And the 403 whose
+body is a challenge page is typed and named by its path (``agent_runtime/providers/challenge.py``).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.model_api_mode import turn_api_mode
+from agent_runtime.providers.api_mode import turn_api_mode
 from agent_runtime.profile_runner import AgentRunResult
 from tests.agent_runtime.persona_samples import sample_personas
 
@@ -89,8 +89,8 @@ class _Forbidden(Exception):
 ])
 def test_a_challenge_403_is_typed_and_names_the_path_it_guarded(monkeypatch, path, reason, detail):
     from agent.error_classifier import FailoverReason, classify_api_error
-    from agent.provider_failure import attach_provider_failure
-    from agent_runtime.provider_challenge import classify_challenge_refusal
+    from agent_runtime.providers.failure import attach_provider_failure
+    from agent_runtime.providers.challenge import classify_challenge_refusal
     from hermes_cli import plugins
 
     monkeypatch.setattr(plugins, "invoke_hook", lambda name, **kwargs: (
@@ -119,6 +119,6 @@ def test_the_harness_plugin_registers_the_challenge_classifier():
             return lambda *args, **kwargs: None
 
     module.register(RecordingCtx())
-    from agent_runtime.provider_challenge import classify_challenge_refusal
+    from agent_runtime.providers.challenge import classify_challenge_refusal
 
     assert hooks.get("transform_api_error_classification") == [classify_challenge_refusal]

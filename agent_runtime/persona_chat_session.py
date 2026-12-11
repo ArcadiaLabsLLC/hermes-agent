@@ -311,8 +311,8 @@ def _chat_effective_model_payload(
     agent_model = instance_model or default_model
     provider = (override or {}).get("provider") or agent_provider
     model = (override or {}).get("model") or agent_model
-    from agent_runtime.model_api_mode import turn_api_mode
-    from agent_runtime.reasoning_capabilities import ReasoningCapabilities, reasoning_capabilities
+    from agent_runtime.providers.api_mode import turn_api_mode
+    from agent_runtime.providers.reasoning import ReasoningCapabilities, reasoning_capabilities
 
     # The agent tier's api_mode belongs to the agent tier's provider: a chat override onto
     # another provider derives its own (RT-CONV-MODEL-SELECT-STALE-API-MODE). The run

@@ -4,7 +4,7 @@ RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-WHEN-IT-IS-SAVED (re
 key pasted at ``hermes auth add`` kept a trailing NUL, and every Anthropic call failed as
 ``APIConnectionError`` (``Illegal header value``) for ~6 minutes of transport retries. The pool's
 fork seam (``agent/credential_pool.py::_available_entries``) asks the one key check
-(``agent_runtime/api_key_check.py``) and the turn's refusal names it. Every key here is fake text.
+(``agent_runtime/providers/api_key_check.py``) and the turn's refusal names it. Every key here is fake text.
 """
 
 from types import SimpleNamespace
@@ -46,7 +46,7 @@ def test_a_good_key_beside_it_is_leased():
 
 def test_a_turn_on_a_refused_key_names_the_hidden_character(monkeypatch):
     """Through upstream's init raise and the fork seam it already carries
-    (``agent_runtime/provider_login_expiry.py::named_missing_provider_error``).
+    (``agent_runtime/providers/login_expiry.py::named_missing_provider_error``).
 
     MUTATION (kill): ``pool_key_refused`` answering False — red (``credentials_reason`` is None)."""
     from agent import agent_init
@@ -77,7 +77,7 @@ def test_a_run_that_found_no_credential_names_the_refused_key(monkeypatch):
     runner asks ``refused_key_error`` on failure; any other error is left alone.
 
     MUTATION (kill): ``refused_key_error`` answering None — red."""
-    from agent_runtime.provider_login_expiry import refused_key_error
+    from agent_runtime.providers.login_expiry import refused_key_error
     from hermes_cli.auth_constants import AuthError
 
     pool = _pool(_row(BAD))
@@ -95,7 +95,7 @@ def test_a_run_that_found_no_credential_names_the_refused_key(monkeypatch):
 def test_the_runner_raises_the_named_refusal_in_place_of_the_bare_failure(tmp_path, monkeypatch):
     """MUTATION (kill): drop the ``refused_key_error`` arm in ``ProfileAgentRunner._run`` — red."""
     from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
-    from agent_runtime.provider_login_expiry import NamedProviderNotConfiguredError
+    from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
     from hermes_cli.auth_constants import AuthError
 
     class Boom:

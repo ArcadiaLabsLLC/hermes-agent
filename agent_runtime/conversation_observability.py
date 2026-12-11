@@ -175,7 +175,7 @@ def time_provider_dispatch(
     """
 
     from agent_runtime.persona_turn_binding import current_persona_turn_agent
-    from agent_runtime.request_effort import request_effort
+    from agent_runtime.providers.effort import request_effort
 
     logger.info(API_CALL_EFFORT_RECEIPT, api_call_count, model or "-", provider or "-", request_effort(request))
     agent = current_persona_turn_agent()

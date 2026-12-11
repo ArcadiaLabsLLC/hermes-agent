@@ -452,7 +452,7 @@ def test_a_local_llama_preset_saved_in_mission_control_is_offered_and_selected(p
     llamacpp server that is not running yet (``model_unavailable``)."""
     import uuid
 
-    from agent_runtime.local_llama_adapter import PROVIDER_ID, provider
+    from agent_runtime.providers.local_llama import PROVIDER_ID, provider
 
     saved, missing = str(uuid.uuid4()), str(uuid.uuid4())
     monkeypatch.setattr(provider, "catalog_visibility", lambda: {"models": [

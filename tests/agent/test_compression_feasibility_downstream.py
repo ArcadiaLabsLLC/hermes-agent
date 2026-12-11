@@ -22,7 +22,7 @@ from tests.agent.test_compression_feasibility import (  # upstream names the mov
 @patch("agent.auxiliary_client.get_text_auxiliary_client")
 def test_managed_local_compression_honors_verified_small_context(mock_get_client, mock_ctx_len):
     agent = _make_agent(main_context=8192)
-    from agent_runtime.local_llama_adapter.provider import construction_kwargs
+    from agent_runtime.providers.local_llama.provider import construction_kwargs
 
     # The marker the adapter really builds a managed turn with — not a copy of the literal.
     agent.requested_provider = construction_kwargs(
@@ -46,7 +46,7 @@ def test_managed_local_compression_honors_verified_small_context(mock_get_client
 
 def _probe_marker(monkeypatch) -> str:
     """Re-spell the adapter's marker: a seam that still compares a copy of the literal goes red."""
-    import agent_runtime.local_llama_adapter as lla
+    import agent_runtime.providers.local_llama as lla
 
     monkeypatch.setattr(lla, "FLOOR_EXEMPTION_REQUESTED_PROVIDER", "probe-managed-local")
     return lla.FLOOR_EXEMPTION_REQUESTED_PROVIDER

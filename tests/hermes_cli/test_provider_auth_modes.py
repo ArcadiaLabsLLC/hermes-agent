@@ -4,7 +4,7 @@ Auth modes are hermes' fact: the launcher's sign-in asks for a mode only when a 
 or more, and offers a mode-conditional pack (``needed_when.auth_mode``) for the chosen one.
 """
 
-from hermes_cli.provider_login_catalog import PROVIDER_AUTH_MODES, provider_login_catalog
+from agent_runtime.providers.login_catalog import PROVIDER_AUTH_MODES, provider_login_catalog
 from hermes_cli.runtime_environment import _PROVIDER_MODE_PACKAGE_REQUIREMENTS
 
 
@@ -25,7 +25,7 @@ def test_every_mode_with_a_package_requirement_is_a_declared_auth_mode():
 
 
 def test_the_provider_list_reply_carries_the_modes():
-    from agent_runtime.provider_account import provider_list
+    from agent_runtime.providers.account import provider_list
 
     catalog = {row["id"]: row for row in provider_list()["catalog"]}
     assert [mode["id"] for mode in catalog["azure-foundry"]["auth_modes"]] == ["api_key", "entra_id"]

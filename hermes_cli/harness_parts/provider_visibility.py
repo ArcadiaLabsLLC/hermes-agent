@@ -287,12 +287,12 @@ def _provider_visibility_catalog() -> list[dict]:
     """The `catalog` block: every CONNECTABLE provider, credential or not.
 
     Failure-isolated by its caller like every other v2 block. See
-    `hermes_cli.provider_login_catalog.provider_login_catalog` for why this exists —
+    `agent_runtime.providers.login_catalog.provider_login_catalog` for why this exists —
     in one line: without it a client cannot distinguish "never configured" from
     "configured and dead", because both render as an absence of usable models.
     """
-    from hermes_cli.provider_login_catalog import provider_login_catalog
-    from hermes_cli.provider_browser_login import supports_browser_login, browser_login_methods
+    from agent_runtime.providers.login_catalog import provider_login_catalog
+    from agent_runtime.providers.browser_login import supports_browser_login, browser_login_methods
 
     # The machine sign-in methods are the transport's to advertise, so they are
     # decorated here, on the one producer the Launcher reads, not in the catalog.
@@ -337,7 +337,7 @@ def _credential_source(provider: str) -> Optional[dict]:
     infers it from pool rows (the unchosen family can be pruned or benched). A raise reads as None:
     it never breaks the credential payload."""
     try:
-        from agent_runtime.provider_credential_source import credential_source_block
+        from agent_runtime.providers.credential_source import credential_source_block
 
         return credential_source_block(provider)
     except Exception:
@@ -353,13 +353,13 @@ def build_provider_visibility() -> dict:
     an absent one.
     """
     from agent.credential_pool import list_custom_pool_providers, load_pool
-    from agent_runtime.provider_credential_source import visible_entries
+    from agent_runtime.providers.credential_source import visible_entries
     from hermes_cli.auth import PROVIDER_REGISTRY
 
     provider_ids = sorted(
         {*PROVIDER_REGISTRY.keys(), "openrouter", *list_custom_pool_providers()}
     )
-    from hermes_cli.provider_login_catalog import provider_disabled
+    from agent_runtime.providers.login_catalog import provider_disabled
 
     providers_out = []
     stores: Optional[list] = None
@@ -417,7 +417,7 @@ def build_provider_visibility() -> dict:
     _record_visibility_block(payload, "environment", _provider_visibility_environment)
     _record_visibility_block(payload, "api_keys", _provider_visibility_api_keys)
     _record_visibility_block(payload, "auth_logins", _provider_visibility_auth_logins)
-    from agent_runtime.local_llama_adapter.provider import catalog_visibility as local_llama_catalog_visibility
+    from agent_runtime.providers.local_llama.provider import catalog_visibility as local_llama_catalog_visibility
     _record_visibility_block(payload, "local_llama", local_llama_catalog_visibility)
     # The `catalog` block (plan PL-1). Additive and failure-isolated exactly
     # like the three blocks above, and — deliberately — WITHOUT a schema bump.
@@ -442,7 +442,7 @@ def build_provider_visibility() -> dict:
     # interpreter cannot run for lack of their SDK, and the one extra that fixes
     # each — a Connections row's warning and its install action. Additive and
     # failure-isolated like the blocks above.
-    from agent_runtime.provider_dependencies import provider_dependency_report
+    from agent_runtime.providers.dependencies import provider_dependency_report
     _record_visibility_block(payload, "dependencies", provider_dependency_report)
     return payload
 
@@ -495,7 +495,7 @@ def _provider_visibility_auth_logins() -> list[dict]:
         get_nous_auth_status,
         get_qwen_auth_status,
     )
-    from hermes_cli.provider_login_catalog import provider_disabled
+    from agent_runtime.providers.login_catalog import provider_disabled
 
     logins: list[dict] = []
     for provider_id, name, probe in (

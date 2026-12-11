@@ -13,7 +13,7 @@ import pytest
 
 from agent.credential_pool import CredentialPool, PooledCredential, load_pool
 from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError
-from agent_runtime.provider_refusal_pool import record_provider_refusal, refused_entry
+from agent_runtime.providers.refusal_pool import record_provider_refusal, refused_entry
 from hermes_cli.auth import write_credential_pool
 from hermes_cli.harness_parts.provider_visibility import _credential_health
 

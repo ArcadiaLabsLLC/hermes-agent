@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from agent.account_usage import AccountUsageSnapshot
-from agent_runtime import provider_account_metadata as metadata
-from agent_runtime.provider_account import _usage_view
-from agent_runtime.provider_account_view import account_view
+from agent_runtime.providers import account_metadata as metadata
+from agent_runtime.providers.account import _usage_view
+from agent_runtime.providers.account_render import account_view
 from hermes_cli.harness_parts.usage.serialize import _serialize_usage_lane
 
 

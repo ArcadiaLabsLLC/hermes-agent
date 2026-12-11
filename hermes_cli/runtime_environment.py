@@ -1,6 +1,6 @@
 """Typed runtime-dependency health for the interpreter Hermes is running on.
 
-Consumed by ``agent_runtime.provider_health`` (which raises before a turn spends
+Consumed by ``agent_runtime.providers.health`` (which raises before a turn spends
 tokens), ``agent_runtime.profile_readiness``, and ``hermes harness status
 --json`` — whose ``runtime_health.issues`` the Eternia launcher renders with a
 copy button (``HermesRuntimeIssue`` / ``resolveHermesStartupHealth``). Every
@@ -62,7 +62,7 @@ _PROVIDER_PACKAGE_REQUIREMENTS = {
 # Provider -> {mode: DISTRIBUTIONS} a provider needs only in that one mode. Never
 # a hard requirement (an api-key Azure Foundry user never needs azure-identity),
 # so ``required_packages_for`` adds them only when the caller names the mode; the
-# dependency report (``agent_runtime.provider_dependencies``) names each one with
+# dependency report (``agent_runtime.providers.dependencies``) names each one with
 # its ``needed_when`` so the Launcher can offer the provider pack that carries it.
 # A provider here is never also a key of the hard table above: the report keys
 # one row per provider.

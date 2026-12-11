@@ -1951,8 +1951,8 @@ def _failed_turn_display_metadata(agent, result: dict) -> dict:
         surface = None
     error = str(result.get("error") or "").strip()[:_FAILED_TURN_ERROR_MAX_CHARS]
     if surface:
-        # Fork: the provider's own refusal code beside the unchanged ``code`` (agent/provider_failure.py).
-        from agent.provider_failure import provider_code_fields
+        # Fork: the provider's own refusal code beside the unchanged ``code`` (agent_runtime/providers/failure.py).
+        from agent_runtime.providers.failure import provider_code_fields
 
         surface.update(provider_code_fields(result))
     metadata = {k: v for k, v in (("error", error), ("error_surface", surface)) if v}

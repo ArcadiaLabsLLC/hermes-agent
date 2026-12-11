@@ -2,7 +2,8 @@
 import base64
 import json
 
-from hermes_cli import auth_codex, model_picker_policy
+from hermes_cli import auth_codex
+from agent_runtime.providers import picker_policy as model_picker_policy
 from hermes_cli.harness_parts.provider_visibility import build_provider_visibility
 
 

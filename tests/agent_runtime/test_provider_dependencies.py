@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import provider_dependencies as deps
-from agent_runtime.provider_account import ProviderRefused
+from agent_runtime.providers import dependencies as deps
+from agent_runtime.providers.account import ProviderRefused
 from hermes_cli import runtime_environment
 
 
@@ -124,7 +124,7 @@ def test_a_present_sdk_installs_nothing(sdks):
 
 
 def test_provider_list_carries_the_dependencies_block(sdks):
-    from agent_runtime import provider_account
+    from agent_runtime.providers import account as provider_account
 
     sdks({"anthropic": ["anthropic"]})
     payload = provider_account.provider_list()

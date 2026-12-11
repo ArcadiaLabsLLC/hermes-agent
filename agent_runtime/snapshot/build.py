@@ -379,7 +379,7 @@ def _build_snapshot_uncoalesced(
     # binding lived in the section below. The provider-probe scope answers each
     # read-only credential probe once per auth-store revision for this build
     # (D1.05 CF-3).
-    from agent_runtime.provider_probes import provider_probe_build_scope
+    from agent_runtime.providers.probes import provider_probe_build_scope
 
     with runtime_resolution_scope(), persona_session_db_scope() as session_db, provider_probe_build_scope():
         return _build_snapshot_in_runtime_scope(

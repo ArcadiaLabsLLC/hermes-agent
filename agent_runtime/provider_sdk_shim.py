@@ -7,7 +7,7 @@ function-local (``agent.chat_completion_helpers``, ``agent.codex_runtime``, the 
 cloud STT, streaming TTS). Each of those used to carry its own ``except ImportError`` fallback
 in upstream's file. This module retires them as a class: :func:`ensure_provider_sdk_shim`
 registers one ``openai`` module in ``sys.modules`` whose names ARE the SDK-free classes of
-:mod:`agent.transports.httpx_client`, so every upstream site keeps upstream's bytes and gets
+:mod:`agent_runtime.providers.sdk_free.client`, so every upstream site keeps upstream's bytes and gets
 the client the phone's chokepoints already build (``isinstance`` included).
 
 Phone-only, never a shadow: it installs only when ``agent.provider_sdks`` is off AND no real
@@ -62,7 +62,7 @@ def _module(name: str, **names: object) -> types.ModuleType:
 
 def stand_in_modules() -> dict[str, types.ModuleType]:
     """The ``sys.modules`` entries the shim registers (the packaging closure asks these too)."""
-    from agent.transports import httpx_client as sdk_free
+    from agent_runtime.providers.sdk_free import client as sdk_free
 
     tool_call, function = sdk_free.chat_tool_call_factories()
     modules = {
@@ -89,7 +89,7 @@ def ensure_provider_sdk_shim() -> bool:
     """Register the ``openai`` shim when this profile ships no SDK; True when it is in place."""
     if is_shim(sys.modules.get("openai")):
         return True
-    from agent.transports.httpx_client import provider_sdks_enabled
+    from agent_runtime.providers.sdk_free.client import provider_sdks_enabled
 
     if provider_sdks_enabled() or _real_openai_importable():
         return False
