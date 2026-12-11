@@ -142,15 +142,15 @@ def _default_brain_state(workspace_id):
 def _observed_brain_state(workspace_id):
     """``capabilities{observe: true}.default_brain.<ws>``: the same words, read without acting.
 
-    No creation or promotion (RT-WORK-OBSERVATION-READ). What the lifecycle WOULD do next is said as its
-    own word: ``missing`` (a full read would create the workspace brain).
+    No creation, promotion or credential lookup. The lifecycle would create a missing workspace brain, so
+    this read reports ``missing``.
     """
     from agent_runtime.work_store.board import default_board
     from agent_runtime.work_store.default_brain import remote_state
 
     try:
         live = default_board(workspace_id) is not None
-        return _worded(remote_state(workspace_id), "present") if live else {"state": "missing"}
+        return _worded(remote_state(workspace_id, include_offer=False), "present") if live else {"state": "missing"}
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
         return {"state": "unavailable", "reason": Reason.UNAVAILABLE.value}
 
@@ -164,7 +164,7 @@ def _personal_board_state(*, observe):
 
     try:
         if default_board(PERSONAL_BOARD_ID) is not None:
-            return _worded(remote_state(PERSONAL_BOARD_ID), "present")
+            return _worded(remote_state(PERSONAL_BOARD_ID, include_offer=not observe), "present")
         if observe:
             return {"state": "missing"}
         _require_git()
@@ -206,7 +206,7 @@ def _work_capabilities(install, *, observe=False):
             "owners": [scope.wire(_label(scope)) for scope in scopes(install)],
             "default_brain": {ws: brain_state(ws) for ws in ids},
             "personal_board": _personal_board_state(observe=observe),
-            "slot_brains": {ws: _slot_brain_states(ws) for ws in ids},
+            "slot_brains": {} if observe else {ws: _slot_brain_states(ws) for ws in ids},
             "limitations": list(LIMITATIONS)}
 
 
