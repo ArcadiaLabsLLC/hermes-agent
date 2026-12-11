@@ -25,7 +25,7 @@ class WorkspaceSkills:
     realm_added: bool = False
 
 
-def _workspace(workspace_id: str) -> Workspace:
+def _workspace_or_refused(workspace_id: str) -> Workspace:
     try:
         return WorkspaceStore().get(str(workspace_id or ""))
     except NotFound:
@@ -46,13 +46,13 @@ def _answer(workspace: Workspace, *, changed: bool = False, realm_added: bool = 
 
 
 def workspace_skills(workspace_id: str) -> WorkspaceSkills:
-    return _answer(_workspace(workspace_id))
+    return _answer(_workspace_or_refused(workspace_id))
 
 
 def add_workspace_skill(workspace_id: str, skill: str) -> WorkspaceSkills:
     """Add a skill to the workspace and to its realm's list (the realm first, so a refused realm
     write leaves the workspace as it was)."""
-    workspace, slug = _workspace(workspace_id), skill_slug(skill)
+    workspace, slug = _workspace_or_refused(workspace_id), skill_slug(skill)
     realm_added = False
     if workspace.realm_id:
         try:
@@ -67,7 +67,7 @@ def add_workspace_skill(workspace_id: str, skill: str) -> WorkspaceSkills:
 
 
 def remove_workspace_skill(workspace_id: str, skill: str) -> WorkspaceSkills:
-    workspace, slug = _workspace(workspace_id), skill_slug(skill)
+    workspace, slug = _workspace_or_refused(workspace_id), skill_slug(skill)
     changed = slug in workspace.skills
     if changed:
         workspace.skills = [s for s in workspace.skills if s != slug]

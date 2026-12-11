@@ -49,7 +49,7 @@ def agent_skill_grant(persona_instance_id: str | None) -> tuple[str, ...]:
         return ()
     try:
         instance = PersonaInstanceStore().get(persona_instance_id)
-    except NotFound:
+    except (NotFound, FileNotFoundError):  # the instance store raises the bare file error
         return ()
     return realm_skill_grant(agent_realm_id(instance))
 
@@ -97,7 +97,7 @@ def give_agent_realm_skill(persona_instance_id: str, realm_id: str, skill: str) 
     try:
         instance = store.get(persona_instance_id)
         persona = AgentStore().get(instance.persona_id)
-    except NotFound:
+    except (NotFound, FileNotFoundError):
         raise SkillGrantRefused(SkillGrantReason.AGENT_NOT_FOUND, "no such agent") from None
     if agent_realm_id(instance) != realm_id:
         raise SkillGrantRefused(SkillGrantReason.AGENT_NOT_IN_REALM, "the agent is not in that realm")

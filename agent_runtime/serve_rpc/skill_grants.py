@@ -14,7 +14,7 @@ _CODES = {"invalid_request": ERR_INVALID_PARAMS, "workspace_not_found": ERR_NOT_
           "realm_not_found": ERR_NOT_FOUND, "agent_not_found": ERR_NOT_FOUND}
 
 
-def _call(rid, params, keys: frozenset[str], call):
+def _skill_call(rid, params, keys: frozenset[str], call):
     from agent_runtime.skills import SkillGrantRefused
 
     if not isinstance(params, dict) or set(params) != keys or not all(
@@ -35,7 +35,7 @@ def runtime_workspace_skills_list(rid, params, context=None):
     """``{workspace_id}`` -> ``{workspace_id, realm_id, skills}``: the workspace's own skills, sorted."""
     from agent_runtime.skills import workspace_skills
 
-    return _call(rid, params, frozenset({"workspace_id"}),
+    return _skill_call(rid, params, frozenset({"workspace_id"}),
                  lambda: _workspace_row(workspace_skills(params["workspace_id"])))
 
 
@@ -50,7 +50,7 @@ def runtime_workspace_skills_add(rid, params, context=None):
         answer = add_workspace_skill(params["workspace_id"], params["skill"])
         return {**_workspace_row(answer), "added": answer.changed, "realm_added": answer.realm_added}
 
-    return _call(rid, params, frozenset({"workspace_id", "skill"}), call)
+    return _skill_call(rid, params, frozenset({"workspace_id", "skill"}), call)
 
 
 @method("runtime.workspace.skills.remove", tier=TIER_CONSOLE)
@@ -63,7 +63,7 @@ def runtime_workspace_skills_remove(rid, params, context=None):
         answer = remove_workspace_skill(params["workspace_id"], params["skill"])
         return {**_workspace_row(answer), "removed": answer.changed}
 
-    return _call(rid, params, frozenset({"workspace_id", "skill"}), call)
+    return _skill_call(rid, params, frozenset({"workspace_id", "skill"}), call)
 
 
 @method("runtime.persona.instance.skills.give_from_realm", tier=TIER_CONSOLE)
@@ -78,4 +78,4 @@ def runtime_persona_instance_skills_give_from_realm(rid, params, context=None):
         return {"persona_instance_id": given.persona_instance_id, "realm_id": given.realm_id,
                 "skill": given.skill, "fetched": given.fetched, "given": given.given, "skills": list(given.skills)}
 
-    return _call(rid, params, frozenset({"persona_instance_id", "realm_id", "skill"}), call)
+    return _skill_call(rid, params, frozenset({"persona_instance_id", "realm_id", "skill"}), call)
