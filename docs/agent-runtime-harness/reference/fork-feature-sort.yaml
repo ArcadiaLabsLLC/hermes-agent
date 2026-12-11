@@ -461,7 +461,6 @@ sorts:
       - agent_runtime/profile_readiness.py
       - agent_runtime/profile_artifact_sync.py
       - agent_runtime/skill_promotion.py
-      - agent_runtime/devices/serve_gateway_auth/pairing.py
     kind: needs rewrite
     why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
       branching instead of a typed result.
@@ -1837,6 +1836,7 @@ sorts:
       - agent_runtime/devices/reverse_lane/offer.py
       - agent_runtime/devices/serve_gateway_auth/__init__.py
       - agent_runtime/devices/serve_gateway_auth/devices.py
+      - agent_runtime/devices/serve_gateway_auth/pairing.py
       - agent_runtime/devices/serve_gateway_auth/proof.py
       - agent_runtime/devices/serve_gateway_auth/records.py
       - agent_runtime/devices/serve_gateway_auth/store.py
