@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 5 / 3,620; good 41 / 6,438; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 4 / 2,814; good 42 / 6,890; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -18,7 +18,7 @@ Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE
 
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, phone, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
-- Uses (links): install-and-update (45, up), vocabulary (31), work (22, up), workspaces (10, up), agents (6, up), serve (6, up), places (4, up), chats (2, up), upstream-doors (2), observability (1), realms (1, up), store (1).
+- Uses (links): install-and-update (45, up), vocabulary (29), work (22, up), workspaces (10, up), agents (6, up), serve (6, up), places (4, up), chats (2, up), upstream-doors (2), observability (1), realms (1, up), store (1).
 - Used by (links): harness-cli (103), realms (65), agents (42), chats (35), work (34), snapshot (28), chat-turn (27), serve (23), workspaces (18), skills (16), store (14), places (13), chat-tools (12), devices (12), vocabulary (9, up), mcp (8), providers (7), messaging (5), console (4), discussions (3), install-and-update (3), prompt-observability (3), phone (2), lens (1), upstream-doors (1, up).
 
 ### Upward edges it owns
@@ -30,14 +30,14 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 - to **agents** (L2, 6): `agent_runtime/install_roots/namespace_seed/instances.py` 42; `agent_runtime/install_roots/namespace_seed/shipped.py` 24; `agent_runtime/install_roots/profile_identity.py` 13, 33, 39
 - to **serve** (L4, 6): `agent_runtime/install_roots/namespace_admin.py` 70, 76
 - to **places** (L2, 4): `agent_runtime/install_roots/namespace_seed/instances.py` 40; `agent_runtime/install_roots/paths.py` 349, 360, 371
-- to **chats** (L2, 2): `agent_runtime/install_roots/root_anchor.py` 450; `agent_runtime/install_roots/root_observability.py` 73
+- to **chats** (L2, 2): `agent_runtime/install_roots/root_anchor.py` 446; `agent_runtime/install_roots/root_observability.py` 73
 - to **realms** (L2, 1): `agent_runtime/install_roots/namespace_seed/instances.py` 133
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/install_roots/__init__.py` | roots | 240 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, mcp, messaging, phone, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, upstream-doors, vocabulary, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (3), tui_gateway/ (5) |
+| `agent_runtime/install_roots/__init__.py` | roots | 242 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, mcp, messaging, phone, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, upstream-doors, vocabulary, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (3), tui_gateway/ (5) |
 | `agent_runtime/install_roots/boot_code_identity.py` | edition | 92 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/brain_paths.py` | roots | 199 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/brain_remote.py` | roots | 499 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
@@ -79,7 +79,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/process_stamp.py` | edition | 568 | needs rewrite | rewrite | Keeps a module-level cached stamp and a prefetch thread as process globals (listed in the process-globals census with the reason still owed), and mixes git probing with the stamp model in 568 lines. |  |  |
 | `agent_runtime/install_roots/profile_home.py` | roots | 366 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/profile_identity.py` | roots | 48 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
-| `agent_runtime/install_roots/root_anchor.py` | roots | 806 | needs rewrite | rewrite | An 806-line file holding four jobs: the anchor publish plan, a text-level YAML key merge, a config file lock with stale detection, and an atomic text write. |  |  |
+| `agent_runtime/install_roots/root_anchor.py` | roots | 450 | good | move whole | Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic. |  |  |
 | `agent_runtime/install_roots/root_observability.py` | roots | 134 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/run_provenance.py` | edition | 60 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/worktree_age.py` | roots | 13 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
