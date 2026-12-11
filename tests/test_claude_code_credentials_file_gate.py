@@ -46,6 +46,8 @@ import subprocess
 import warnings
 from pathlib import Path
 
+import os
+
 import pytest
 
 # ── Synthetic values. Never a real token; nothing here is read from disk. ────
@@ -119,6 +121,29 @@ def test_credentials_file_reader_is_the_neutralized_stub():
     assert getattr(
         aa._read_claude_code_credentials_from_file, "_hermes_neutralized", False
     ), "_read_claude_code_credentials_from_file is NOT neutralized in this test run"
+
+
+def test_a_config_dir_of_the_tests_own_is_read(tmp_path, monkeypatch):
+    """A test that moves Claude Code's config dir (``CLAUDE_CONFIG_DIR``) to its own file reads it."""
+    import json
+
+    import agent.anthropic_credentials as aa
+
+    (tmp_path / ".credentials.json").write_text(json.dumps({"claudeAiOauth": {"accessToken": "synthetic"}}))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    assert (aa._read_claude_code_credentials_from_file() or {}).get("accessToken") == "synthetic"
+
+
+def test_a_config_dir_at_the_host_file_stays_blocked(monkeypatch):
+    """``CLAUDE_CONFIG_DIR`` naming the operator's own ``~/.claude`` never reaches the real reader.
+
+    Kill proof: drop the host-file comparison in ``_neutralize_claude_code_credentials_file`` and
+    the stub calls the real reader here, red."""
+    import agent.anthropic_credentials as aa
+
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", os.path.join(os.path.expanduser("~"), ".claude"))
+    monkeypatch.setattr(aa, "_load_json_if_exists", lambda *_a, **_k: pytest.fail("the host file was read"))
+    assert aa._read_claude_code_credentials_from_file() is None
 
 
 # ── The writer ──────────────────────────────────────────────────────────────

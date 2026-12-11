@@ -655,7 +655,17 @@ def _neutralize_claude_code_credentials_file(request, monkeypatch, _hermetic_env
     except Exception:
         return counts
 
+    real_read = getattr(_anthropic_adapter, "_read_claude_code_credentials_from_file", None)
+    host_file = (Path(os.path.expanduser("~")) / ".claude" / ".credentials.json").resolve()
+
     def _blocked_read(*_args, **_kwargs):
+        # A test that moved Claude Code's config dir (``CLAUDE_CONFIG_DIR``, as the Claude CLI
+        # honours it) to a file of its own reads that file; the operator's own file never.
+        # MUTATION: drop the host-file comparison and test_a_config_dir_at_the_host_file_stays_blocked reddens.
+        if os.environ.get("CLAUDE_CONFIG_DIR", "").strip() and real_read is not None:
+            target = _anthropic_adapter.claude_code_credentials_path().resolve()
+            if target != host_file:
+                return real_read(*_args, **_kwargs)
         counts["read"] += 1
 
     def _blocked_write(*_args, **_kwargs):

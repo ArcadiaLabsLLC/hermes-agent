@@ -74,7 +74,9 @@ def test_organization_refusal_reports_the_providers_code(agent):
     agent.client.chat.completions.create.side_effect = organization_refusal()
     block = agent.run_conversation("test")["provider_error"]
     assert block["reason"] == "oauth_not_allowed_for_organization"
-    assert block["failure_reason"] == "auth"
+    # ``failure_reason`` is upstream's classifier word (``provider_policy_blocked`` since its
+    # organization-policy class); the fork reports the provider's own code beside it, never instead.
+    assert block["failure_reason"] and block["failure_reason"] != block["reason"]
 
 
 def test_recovered_error_never_labels_a_later_failure_or_turn(agent):
@@ -116,7 +118,8 @@ def test_a_saved_failed_turns_error_card_names_the_providers_own_refusal_code(ag
     result = agent.run_conversation("test")
     surface = _failed_turn_display_metadata(agent, result)["error_surface"]
     assert surface["provider_code"] == "oauth_not_allowed_for_organization"
-    assert surface["code"] == "auth"  # other clients branch on `code`; it stays the classifier's
+    # Other clients branch on `code`; it stays the classifier's, whatever upstream's word for it is.
+    assert surface["code"] == result["provider_error"]["failure_reason"]
 
 
 def test_a_refusal_without_a_detail_code_names_no_provider_code(agent):
