@@ -783,8 +783,10 @@ def test_harness_skill_cli_defaults_to_persona_profiles(monkeypatch, capsys):
     monkeypatch.setattr(agent_commands, "ensure_persisted_personas", lambda _cfg: ["qa"])
     monkeypatch.setattr(init_commands, "ensure_persisted_personas", lambda _cfg: ["qa"])
     monkeypatch.setattr(workspace_commands, "ensure_persisted_personas", lambda _cfg: ["qa"])
-    monkeypatch.setattr(init_commands, "install_harness_skills_for_personas", lambda _personas: calls.append("personas") or [result])
-    monkeypatch.setattr(init_commands, "install_harness_skills", lambda: calls.append("active") or [result])
+    from agent_runtime.skills import install as skill_install
+
+    monkeypatch.setattr(skill_install, "install_harness_skills_for_personas", lambda _personas: calls.append("personas") or [result])
+    monkeypatch.setattr(skill_install, "install_harness_skills", lambda: calls.append("active") or [result])
 
     assert init_commands._cmd_install_harness_skills(SimpleNamespace(active_profile_only=False, json=True)) == 0
     assert calls == ["personas"]
