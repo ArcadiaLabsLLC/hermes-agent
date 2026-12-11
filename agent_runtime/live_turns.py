@@ -12,7 +12,7 @@ other process finds nothing here and must keep saying "no live progress", which
 is the honest durable answer (hermes ``runtime-queue.md`` RW1-RW3).
 
 An MCP tool's server-reported progress joins the same way, on the same
-thread id, through :mod:`tools.mcp_progress_relay`.
+thread id, through :mod:`agent_runtime.chat_tools.mcp_progress_relay`.
 
 Writers: ``operator_turn_policy`` registers a turn around its conversation and
 feeds the runner's ``run.tool.started`` / ``run.tool.finished`` callbacks in.
@@ -59,7 +59,7 @@ __all__ = [
 ]
 
 _FOREGROUND_WATCH = "agent_runtime.chat_tools.foreground_watch"
-_MCP_PROGRESS_RELAY = "tools.mcp_progress_relay"
+_MCP_PROGRESS_RELAY = "agent_runtime.chat_tools.mcp_progress_relay"
 
 
 @dataclass(frozen=True)

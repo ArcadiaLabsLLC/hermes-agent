@@ -169,7 +169,7 @@ def test_the_writers_and_the_reader_resolve_the_same_directory(real_home):
 
     assert process_registry.checkpoint_path() == paths[0]
     assert _delegation_store_path() == paths[-1]
-    from tools import mcp_job_wake
+    from agent_runtime.chat_tools import mcp_job_wake
     assert mcp_job_wake._checkpoint_path() == str(paths[1])
     # ...and that shared directory is the operator's head, not the profile the
     # ambient env var happens to point at.
