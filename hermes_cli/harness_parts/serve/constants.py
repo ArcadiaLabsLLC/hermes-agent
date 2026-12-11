@@ -412,6 +412,7 @@ OPS_EVERY_TRANSPORT: Final[tuple[str, ...]] = (
     "connections",
     "drain",
     "drain_if_idle",
+    "drain_for_restart",
     # Launcher supervision (plan launcher-mutual-supervision-2026-10-27, W1): the
     # launcher's heartbeat. Its MEMBERSHIP is the launcher's gate for "this runtime
     # supervises me" (the launcher plan's L5/L6); local transports only.
@@ -479,7 +480,7 @@ GATEWAY_TRANSPORT = "gateway"
 #: stack. Local-only whatever Allow access says; no device or peer code sends either
 #: (``RT-FU-A-PAIRED-DEVICE-CAN-READ-THIS-COMPUTERS-THREAD-STACKS-AND-ITS-CONNECTION-LIST``).
 OPS_GATEWAY_DENIED: tuple[str, ...] = (
-    "connections", "drain", "drain_if_idle", "launcher_beat", "play_sessions_ack", "play_sessions_pending",
+    "connections", "drain", "drain_if_idle", "drain_for_restart", "launcher_beat", "play_sessions_ack", "play_sessions_pending",
     "settle_ack", "stacks")
 
 #: The push lanes ``{"op":"subscribe","lane":…}`` accepts. ONE today, and the

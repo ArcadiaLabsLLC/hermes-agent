@@ -212,6 +212,7 @@ class MessageHandling:
                 # cannot cause.
                 "service": self.service,
                 "starter_pid": self.starter_pid,
+                "owner_bound": getattr(self, "parent_pid", None) is not None,
                 "build": version_build,
                 "auth": self.auth_block,
                 # Re-askable like the two blocks above it. Resolved ONCE
@@ -535,8 +536,17 @@ class MessageHandling:
     ) -> str | None:
         return self._request_drain(message, sink, connection, only_if_idle=True)
 
+    def _op_drain_for_restart(
+        self, message: dict[str, Any], sink: Any, connection: Any
+    ) -> str | None:
+        if message.get("boot_id") != self.boot_id:
+            sink.emit({"event": "drain_deferred", "reason": "boot_changed"})
+            return None
+        return self._request_drain(message, sink, connection, only_if_idle=False, for_restart=True)
+
     def _request_drain(
-        self, message: dict[str, Any], sink: Any, connection: Any, *, only_if_idle: bool
+        self, message: dict[str, Any], sink: Any, connection: Any, *, only_if_idle: bool,
+        for_restart: bool = False,
     ) -> str | None:
         if _is_gateway(connection):
             # A paired device does not get to end a runtime other
@@ -595,6 +605,10 @@ class MessageHandling:
         # Claim admission and drain together; concurrent clients share one monitor.
         with self.inflight_lock:
             existing = self.drain_state
+            if for_restart and any(item.is_chat_turn for item in self.inflight.values()):
+                sink.emit({"event": "drain_deferred", "id": message.get("id"),
+                           "reason": "busy", "held_by": "chat_turn"})
+                return None
             if existing is None and only_if_idle:
                 from .idle_drain import claim_idle_drain
 
@@ -1198,6 +1212,7 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
         "connections": MessageHandling._op_connections,
         "drain": MessageHandling._op_drain,
         "drain_if_idle": MessageHandling._op_drain_if_idle,
+        "drain_for_restart": MessageHandling._op_drain_for_restart,
         "hello": MessageHandling._op_hello,
         "launcher_beat": LauncherSupervision._op_launcher_beat,
         "ping": MessageHandling._op_ping,

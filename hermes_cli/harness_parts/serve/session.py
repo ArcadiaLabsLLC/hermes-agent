@@ -247,10 +247,15 @@ class ServeSession(
         #: (``agent_runtime.launcher_supervision``, owned by ``launcher_watchdog``).
         self.parent_pid = parent_pid
         self.launcher_watchdog: Any = None
+        self._owner_admission = threading.Lock()
+        self._owner_end_before_admission: str | None = None
+        self._owner_admitted = False
 
     def run(self) -> int:
         """Boot, serve until the reader ends, unwind. The process's exit code."""
 
+        if self.parent_pid is not None:
+            self._arm_launcher_supervision()
         self._boot_prelude()
         from agent_runtime.store_epoch import refuse_unreadable_store
 
@@ -303,6 +308,8 @@ class ServeSession(
                     pass
             raise
         finally:
+            if self.launcher_watchdog is not None:
+                self.launcher_watchdog.stop()
             sys.stdout, sys.stderr = self.original_stdout, self.original_stderr
             try:
                 from agent_runtime.snapshot_worker.executor import unbind as unbind_snapshot_worker
@@ -343,11 +350,26 @@ class ServeSession(
         return self._serve_until_eof()
 
     def _arm_parent_watch(self) -> None:
-        """``--parent-pid``: drain when the owning process exits (after the pool exists)."""
-        self._arm_launcher_supervision()
+        """Transfer owner death from the boot fence to the running drain."""
+        with self._owner_admission:
+            self._owner_admitted = True
+            previous_end = self._owner_end_before_admission
+        if previous_end is not None:
+            self._on_parent_gone(previous_end)
+        elif self.parent_pid is None:
+            self._arm_launcher_supervision()
 
     def _on_parent_gone(self, reason: str = EndReason.PARENT_EXITED) -> None:
         """The owner is gone (or quit): the same drain a stdio ``drain`` asks for, named for why."""
+        with self._owner_admission:
+            if not self._owner_admitted:
+                self._owner_end_before_admission = reason
+                # The protocol cannot drain before admission. In the CLI the
+                # OS releases the listener and the next Hermes boot prunes
+                # any row this process already published.
+                if self.hard_exit is not None:
+                    self.hard_exit(DRAIN_TIMEOUT_EXIT_CODE)
+                return
         self._note_end(reason)
         gone = {"event": str(reason), "pid": os.getpid(), "boot_id": self.boot_id,
                 "parent_pid": self.parent_pid}

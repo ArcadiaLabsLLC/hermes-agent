@@ -2139,6 +2139,13 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # harness-cli
   - paths:
+      - agent_runtime/serve_lifecycle/__init__.py
+      - agent_runtime/serve_lifecycle/recovery.py
+      - hermes_cli/harness_parts/serve/recover_command.py
+    kind: good
+    why: The local command calls the one recovery facade and returns its result.
+    by: serve lifetime slice (2026-12-11)
+  - paths:
       - hermes_cli/harness_parts/persona/chat_events.py
     kind: needs rewrite
     why: '977 lines holding two jobs: event-log publishes and the protocol-v2 frame emitter.'
