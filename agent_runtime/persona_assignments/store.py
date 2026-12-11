@@ -19,7 +19,7 @@ from agent_runtime.config.roster import ensure_persisted_personas
 from agent_runtime.errors import PersonaInstancesUnreadable
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event, PersonaInstance
-from agent_runtime.persona_instance_changes import instance_may_have_changed
+from agent_runtime.persona_instance_changes import instance_listing_changed, instance_may_have_changed
 from agent_runtime.persona_assignments import (
     chat_binding as chat_binding_lane,
     profile_writes as profile_writes_lane,
@@ -96,6 +96,15 @@ _WORKING_FIELDS = ("state", "current_task_id", "goal_id", "current_assignment_id
 
 def _working_fields(row: dict) -> tuple:
     return tuple(row.get(name) if name == "state" else bool(row.get(name)) for name in _WORKING_FIELDS)
+
+
+#: The stored fields an agent list row shows its identity and place by: a write that moves one (or a
+#: new row) is a listing change (row RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME).
+_LISTING_FIELDS = ("persona_id", "display_name", "workspace_id")
+
+
+def _listing_fields(row: dict) -> tuple:
+    return tuple(row.get(name) for name in _LISTING_FIELDS)
 
 
 class PersonaInstanceStore:
@@ -592,6 +601,9 @@ class PersonaInstanceStore:
         if _working_fields(stored) != _working_fields(written):
             # MUTATION: drop this and test_a_state_write_pushes_the_agents_change reddens.
             instance_may_have_changed(instance.id)
+        if not stored or _listing_fields(stored) != _listing_fields(written):
+            # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
+            instance_listing_changed(instance.id, (stored.get("workspace_id"), written.get("workspace_id")))
         return instance
 
     def set_character_assignment(self, instance_id: str, change: CharacterAssignmentChange) -> PersonaInstance:

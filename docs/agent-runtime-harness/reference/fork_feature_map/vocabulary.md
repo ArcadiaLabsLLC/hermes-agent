@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log): Appends, rotates and reads back the runtime's own event log after a saved cursor.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 1 / 224; copy 1 / 359; needs rewrite 8 / 3,533; good 22 / 2,836; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 224; copy 1 / 359; needs rewrite 8 / 3,533; good 22 / 2,854; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
@@ -42,7 +42,7 @@ Kinds (files / lines): dead 1 / 224; copy 1 / 359; needs rewrite 8 / 3,533; good
 | `agent_runtime/serde.py` | words | 480 | needs rewrite | rewrite | Walk values with three-arm isinstance ladders instead of one typed dispatch. | agents, chat-tools, chat-turn, chats, console, devices, harness-cli, install-roots, mcp, messaging, places, prompt-observability, providers, realms, serve, snapshot, store, work, workspaces |  |
 | `agent_runtime/states.py` | words | 89 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, messaging, observability, store |  |
 | `agent_runtime/status.py` | words | 227 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. | harness-cli |  |
-| `agent_runtime/store_events.py` | events | 57 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | devices, lens, places, realms, snapshot, store, work |  |
+| `agent_runtime/store_events.py` | events | 75 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | devices, lens, other, places, realms, snapshot, store, work |  |
 | `agent_runtime/subprocess_pumps.py` | process | 224 | dead | delete-dead: unreached | Its only importer is tests/agent_runtime/test_agent_chat_dispatch.py; the child process it served retired and the prewarm modules never adopted it. |  |  |
 | `agent_runtime/windows_system_path.py` | process | 71 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | upstream | terminal_backends/ (1) |
 | `agent_runtime/yaml_io.py` | words | 60 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, providers, realms, store |  |

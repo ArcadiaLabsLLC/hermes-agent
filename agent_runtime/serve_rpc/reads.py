@@ -106,6 +106,10 @@ edge (null: none) and the agents it steers in that workspace.
 ``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` each time a
 delivery turn is forged into a chat (``dispatch_delivery.forge``): re-read ``runtime.operator.channel.get``.
 
+``runtime.lists.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes ``runtime.lists.changed {kind, ...}``
+when a list moves: ``workspaces {workspace_id, realm_id?, change}``, ``realms {realm_id, change}``, ``agents
+{persona_instance_id, workspace_ids}``, ``chats {persona_instance_id, session_id}`` (``serve.list_changes``).
+
 ``limit`` (1-200) cuts a list to its first rows. An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
@@ -141,6 +145,7 @@ __all__ = [
     "READ_METHOD_PARAMS",
     "_runtime_board_get",
     "_runtime_board_list",
+    "_runtime_lists_subscribe",
     "_runtime_operator_channel_deliveries_subscribe",
     "_runtime_operator_channel_get",
     "_runtime_operator_channel_list",
@@ -378,6 +383,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.chat.trace": ("persona_instance_id",),
     "runtime.operator.channel.get": ("channel_id",),
     "runtime.operator.channel.deliveries.subscribe": ("watch",),
+    "runtime.lists.subscribe": ("watch",),
     "runtime.persona.instance.resolve": ("persona_instance_ids",),
     "runtime.skills.installed.get": ("skill",),
 }
@@ -591,6 +597,32 @@ def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, conte
     if context is None or not DISPATCH_DELIVERY_SUBSCRIPTIONS.register(key, context.emit, DISPATCH_DELIVERY_WATCH_KEY):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "runtime.operator.channel.get instead.", {"reason": "no_push_channel"})
+    return ok(rid, {"subscribed": True})
+
+
+@method("runtime.lists.subscribe", tier=TIER_READ)
+def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Watch every list Eternia reads by call: ``{subscribed}``, then ``runtime.lists.changed {kind, ...}``
+    each time one moves (``serve.list_changes`` names the kinds and their ids); re-read only that list.
+    ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``)."""
+
+    import agent_runtime.serve  # registers the push on the stores' listener lists
+    from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY
+
+    method_name = "runtime.lists.subscribe"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    watching = params.get("watch", True)
+    if type(watching) is not bool:
+        return _bad_param(rid, "watch")
+    key = context.connection_key if context is not None else None
+    if not watching:
+        LIST_SUBSCRIPTIONS.unwatch(key, LIST_WATCH_KEY)
+        return ok(rid, {"subscribed": False})
+    if context is None or not LIST_SUBSCRIPTIONS.register(key, context.emit, LIST_WATCH_KEY):
+        return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
+                   "the lists by call instead.", {"reason": "no_push_channel"})
     return ok(rid, {"subscribed": True})
 
 

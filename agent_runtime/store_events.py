@@ -12,12 +12,17 @@ gesture token first), ``store`` (every workspace / realm / persona write),
 over a fresh ``EventLog()``) and ``gateway_peers`` (``_emit_peer_event``, with its
 nullable keys in ``keep_none``). ``serve``'s ``_emit`` is a FRAME
 writer, not this — it is named here so nobody folds it.
+
+A store event is also told to the listeners registered with :func:`add_store_event_listener`
+(``agent_runtime.serve.list_changes``: the push that says a workspace or realm list moved, row
+RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME). The stores call DOWN
+into the list; a listener's failure is logged and never the write's.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from hermes_time import now
@@ -27,7 +32,14 @@ from agent_runtime.models import Event
 
 __layer__ = "stores"
 
-__all__ = ["emit_store_event"]
+__all__ = ["add_store_event_listener", "emit_store_event"]
+
+_LISTENERS: list[Callable[[str, Mapping[str, Any]], None]] = []
+
+
+def add_store_event_listener(listener: Callable[[str, Mapping[str, Any]], None]) -> None:
+    if listener not in _LISTENERS:
+        _LISTENERS.append(listener)
 
 
 def emit_store_event(
@@ -55,3 +67,9 @@ def emit_store_event(
         logging.getLogger(__name__).warning(
             "%s event append failed: %s", domain, event_type, exc_info=True
         )
+        return
+    for listener in tuple(_LISTENERS):
+        try:
+            listener(event_type, body)
+        except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
+            logging.getLogger(__name__).warning("store event listener failed for %s", event_type, exc_info=True)

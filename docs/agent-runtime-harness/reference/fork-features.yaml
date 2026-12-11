@@ -1084,6 +1084,7 @@ features:
     truth: none
     calls:
       - runtime.events.*
+      - runtime.lists.*
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE

@@ -24,6 +24,11 @@ Two feeds ride it:
   RT-PKG-ETERNIA-HEARS-WHEN-AN-OPERATOR-CHANNELS-DELIVERIES-CHANGE-WITHOUT-THE-FRAME), published by
   ``dispatch_delivery.forge.forge_delivery_turn``. Every agent's channel is watched at once, under
   :data:`DISPATCH_DELIVERY_WATCH_KEY`.
+* :data:`LIST_SUBSCRIPTIONS` — ``runtime.lists.changed`` (rows
+  RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME,
+  RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME,
+  RT-PKG-ETERNIA-HEARS-WHEN-A-NEW-CHAT-IS-LISTED-WITHOUT-THE-FRAME), published by
+  ``serve.list_changes``. One feed for every list, under :data:`LIST_WATCH_KEY`.
 """
 
 from __future__ import annotations
@@ -43,6 +48,9 @@ __all__ = [
     "LENS_CHANGED_METHOD",
     "LENS_SUBSCRIPTIONS",
     "LENS_WATCH_KEY",
+    "LISTS_CHANGED_METHOD",
+    "LIST_SUBSCRIPTIONS",
+    "LIST_WATCH_KEY",
     "PERSONA_INSTANCE_CHANGED_METHOD",
     "PERSONA_INSTANCE_SUBSCRIPTIONS",
     "WorkspaceSubscriptions",
@@ -55,6 +63,8 @@ LENS_CHANGED_METHOD = "runtime.lens.changed"
 LENS_WATCH_KEY = "lens"
 DISPATCH_DELIVERIES_CHANGED_METHOD = "runtime.operator.channel.deliveries.changed"
 DISPATCH_DELIVERY_WATCH_KEY = "operator_channels"
+LISTS_CHANGED_METHOD = "runtime.lists.changed"
+LIST_WATCH_KEY = "lists"
 
 #: A subscription's own test of one change's facts (e.g. a run's account scope); ``None`` takes all.
 Accepts = Callable[[Mapping[str, Any]], bool]
@@ -140,8 +150,9 @@ PERSONA_INSTANCE_SUBSCRIPTIONS = WorkspaceSubscriptions(PERSONA_INSTANCE_CHANGED
 CHAT_APPROVAL_SUBSCRIPTIONS = WorkspaceSubscriptions("runtime.operator.conversation.approvals.changed")
 LENS_SUBSCRIPTIONS = WorkspaceSubscriptions(LENS_CHANGED_METHOD)
 DISPATCH_DELIVERY_SUBSCRIPTIONS = WorkspaceSubscriptions(DISPATCH_DELIVERIES_CHANGED_METHOD)
+LIST_SUBSCRIPTIONS = WorkspaceSubscriptions(LISTS_CHANGED_METHOD)
 _ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS,
-        DISPATCH_DELIVERY_SUBSCRIPTIONS)
+        DISPATCH_DELIVERY_SUBSCRIPTIONS, LIST_SUBSCRIPTIONS)
 
 
 def release_all(key: Any) -> None:
