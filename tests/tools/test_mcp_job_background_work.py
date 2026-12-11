@@ -1,6 +1,6 @@
 """A pending MCP background job shows in background work like a background terminal.
 
-The join, end to end: a tool result names a running ``job`` → ``tools/mcp_job_wake.py`` writes a
+The join, end to end: a tool result names a running ``job`` → ``agent_runtime/chat_tools/mcp_job_wake.py`` writes a
 row to ``mcp_jobs.json`` in the background-work home → the ``running_work`` projection's
 ``mcp_job`` lane (``agent_runtime/running_work/lanes_process.py``) ships it beside the
 ``terminal`` lane's rows → the finish notification turns it ready/failed → the serve drain
@@ -19,7 +19,7 @@ import pytest
 from agent_runtime.dispatch_delivery import completions
 from agent_runtime.dispatch_delivery.forge import DrainPolicy
 from agent_runtime.running_work import build_running_work
-from tests.tools.test_mcp_job_wake import (  # `registry` is the shared fixture
+from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is the shared fixture
     JOB,
     SERVER,
     SESSION,
@@ -29,7 +29,7 @@ from tests.tools.test_mcp_job_wake import (  # `registry` is the shared fixture
     _rebuilding_envelope,
     registry,
 )
-from tools import mcp_job_wake
+from agent_runtime.chat_tools import mcp_job_wake
 from unittest.mock import MagicMock
 
 COMMIT = "abc1234def5678"

@@ -988,7 +988,7 @@ An MCP call asks its server for progress: `tools/call` carries `_meta.progressTo
 chat stream's `tool.progress` beat (every `TOOL_HEARTBEAT_SECONDS`) as the `progress_*` fields —
 `progress_state`, `progress`, `progress_total`, `progress_message`, `progress_phase`, `expected_ms`,
 `seconds_since_progress`, `progress_updates`. The frame contract, field by field, is the docstring of
-`hermes_cli/harness_parts/persona/tool_heartbeat.py`; the relay is `tools/mcp_progress_relay.py`.
+`hermes_cli/harness_parts/persona/tool_heartbeat.py`; the relay is `agent_runtime/chat_tools/mcp_progress_relay.py`.
 The join is by IDENTITY, never by name: `registry.dispatch` opens a record on the tool's worker
 thread keyed by the `args` dict it hands the handler, the instrumented `session.call_tool` finds it
 by that same object, and `live_turns.live_turn_view` joins it on the thread id the foreground

@@ -1,4 +1,4 @@
-"""An MCP server's job-finished wake (``tools/mcp_job_wake.py``) survives the gateway's queue drain.
+"""An MCP server's job-finished wake (``agent_runtime/chat_tools/mcp_job_wake.py``) survives the gateway's queue drain.
 
 The gateway drain keeps the event types it injects and discards the rest as "handled by the
 per-process watcher"; an ``mcp_job_finished`` wake has no per-process watcher, so it must be

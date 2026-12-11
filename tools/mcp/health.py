@@ -11,7 +11,7 @@ from tools.mcp.errors import _is_method_not_found_error
 from tools.mcp.schema import mcp_prefixed_tool_name
 from tools.mcp.common import _core
 from tools.mcp import registration as _registration
-from tools import mcp_job_wake as _job_wake  # fork
+from agent_runtime.chat_tools import mcp_job_wake as _job_wake  # fork
 
 logger = logging.getLogger("tools.mcp.client")
 
