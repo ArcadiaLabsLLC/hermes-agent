@@ -18,7 +18,7 @@ Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE
 
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, peer-calls, phone, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
-- Uses (links): install-and-update (44, up), vocabulary (29), work (22, up), workspaces (10, up), serve (6, up), office (4, up), agents (2, up), chats (2, up), store (2), upstream-doors (2), realms (1, up).
+- Uses (links): install-and-update (44, up), vocabulary (31), work (22, up), workspaces (10, up), serve (6, up), office (4, up), chats (2, up), store (2), upstream-doors (2), realms (1, up).
 - Used by (links): harness-cli (115), realms (70), agents (48), work (40), chats (38), snapshot (38), chat-turn (37), serve (26), skills (21), workspaces (21), store (18), chat-tools (12), devices (12), providers (9), mcp (8), office (7), board (6), discussions (6), console (5), install-and-update (5), messaging (5), prompt-observability (3), peer-calls (2), phone (2), lens (1).
 
 ### Upward edges it owns
@@ -29,7 +29,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 - to **workspaces** (L2, 10): `agent_runtime/install_roots/brain_paths.py` 109; `agent_runtime/install_roots/brain_remote.py` 339, 378, 379, 433
 - to **serve** (L4, 6): `agent_runtime/install_roots/namespace_admin.py` 70, 76
 - to **office** (L2, 4): `agent_runtime/install_roots/namespace_seed/instances.py` 40; `agent_runtime/install_roots/paths.py` 349, 360, 371
-- to **agents** (L2, 2): `agent_runtime/install_roots/namespace_seed/shipped.py` 24
 - to **chats** (L2, 2): `agent_runtime/install_roots/root_anchor.py` 448; `agent_runtime/install_roots/root_observability.py` 73
 - to **realms** (L2, 1): `agent_runtime/install_roots/namespace_seed/instances.py` 133
 

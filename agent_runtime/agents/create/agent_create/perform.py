@@ -10,39 +10,13 @@ from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Any, Final
 
-from ..agent_create_reservations import (
-    STATE_DONE,
-    STATE_INSTANCE_MINTED,
-    STATE_PLACED,
-    STATE_ROLLED_BACK,
-)
-from agent_runtime.agents import RetiredPersonaInstanceError
-from ..persona_chat_durability import PersonaChatPersistenceError
-from .outcome import (
-    _RESERVATION_ROLLED_BACK,
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-    PHASE_INSTANCE,
-    AGENT_NAME_REQUIRED_MESSAGE,
-    AGENT_NAME_REQUIRED_REASON,
-    AGENT_NAME_TAKEN_REASON,
-    AgentCreateInvalid,
-    AgentCreateNameTaken,
-    AgentCreateOutcome,
-    AgentCreateSkillsRefused,
-    _skills_refusal,
-    refused,
-)
-from .phases import (
-    _inherited_skills_ack,
-    _reply,
-    _stamp_fresh_skills,
-    run_skills_phase,
-)
-from .placement_faults import refuse_placement
-from .request import normalize_agent_create
+from agent_runtime.agents.create.agent_create_reservations import STATE_DONE, STATE_INSTANCE_MINTED, STATE_PLACED, STATE_ROLLED_BACK
+from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
+from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+from agent_runtime.agents.create.agent_create.outcome import _RESERVATION_ROLLED_BACK, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, PHASE_INSTANCE, AGENT_NAME_REQUIRED_MESSAGE, AGENT_NAME_REQUIRED_REASON, AGENT_NAME_TAKEN_REASON, AgentCreateInvalid, AgentCreateNameTaken, AgentCreateOutcome, AgentCreateSkillsRefused, _skills_refusal, refused
+from agent_runtime.agents.create.agent_create.phases import _inherited_skills_ack, _reply, _stamp_fresh_skills, run_skills_phase
+from agent_runtime.agents.create.agent_create.placement_faults import refuse_placement
+from agent_runtime.agents.create.agent_create.request import normalize_agent_create
 
 __layer__ = "lanes"
 
@@ -256,7 +230,7 @@ class AgentCreate:
         return int((time.monotonic() - since) * 1000)
 
     def authorize(self) -> None:
-        from ..call_authorization import service_backstop
+        from agent_runtime.call_authorization import service_backstop
 
         # FIRST, and before ``normalize_agent_create``: a refusal here must be the
         # emptiest one on the method, and it is — nothing is read, nothing is
@@ -350,7 +324,7 @@ class AgentCreate:
         )
 
     def reserve(self) -> AgentCreateOutcome:
-        from ..agent_create_reservations import AgentCreateReservationError, reserve_agent_create
+        from agent_runtime.agents.create.agent_create_reservations import AgentCreateReservationError, reserve_agent_create
 
         try:
             with reserve_agent_create(
@@ -479,7 +453,7 @@ class AgentCreate:
         # prevent.
         from dataclasses import replace as _replace
 
-        from agent_runtime.agents import PersonaInstanceStore
+        from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
         self.request = _replace(
             self.request, placement_id=record.placement_id or self.request.placement_id
@@ -540,13 +514,8 @@ class AgentCreate:
     def mint(self, record: Any) -> AgentCreateOutcome | None:
         """The first durable write: the roster row and its chat root."""
 
-        from ..agent_create_phases import (
-            CreateSubphases,
-            log_create_subphases,
-            timed_create_subphase,
-            using_create_subphases,
-        )
-        from agent_runtime.agents import PersonaInstanceStore
+        from agent_runtime.agents.create.agent_create_phases import CreateSubphases, log_create_subphases, timed_create_subphase, using_create_subphases
+        from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
         request = self.request
         if not request.seated:
@@ -597,7 +566,7 @@ class AgentCreate:
         crash before it leaves no receipt, and the same key's retry finds its own
         agent (``create_agent_template``)."""
 
-        from agent_runtime.agents import PersonaInstanceStore
+        from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
         request = self.request
         started = time.monotonic()
@@ -668,7 +637,7 @@ class AgentCreate:
     def place(self) -> Any:
         """The second durable write; a store fault compensates the mint away."""
 
-        from .seat import write_seat
+        from agent_runtime.agents.create.agent_create.seat import write_seat
 
         request = self.request
         # D2/M10: the aim if there was one, otherwise the policy — resolved by
@@ -790,9 +759,9 @@ def mint_new_agent(store: Any, **identity: Any) -> Any:
     so no door keeps its own lock-and-create (review w1118a.69).
     """
 
-    from ..agent_duplicate import AGENT_NAME_LOCK
+    from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK
     from agent_runtime.store import agent_create_lock
-    from agent_runtime.agents import create_agent_template, create_independent_agent
+    from agent_runtime.agents.identity.persona_assignments.independent import create_agent_template, create_independent_agent
 
     with agent_create_lock(AGENT_NAME_LOCK):
         if not identity.get("workspace_id"):
@@ -928,7 +897,7 @@ def _mint_persist_failed(exc: Any, placement_id: str) -> AgentCreateOutcome:
     # no receipt was recorded under this key, same-key and
     # fresh-key retries are the SAME operation and the key
     # discipline the old sentence implied bought nothing.
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.mission_chat_outcome import ChatErrorKind
 
     return refused(
         ERR_HANDLER_FAILED,

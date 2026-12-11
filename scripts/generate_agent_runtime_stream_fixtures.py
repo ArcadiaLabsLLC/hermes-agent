@@ -722,7 +722,7 @@ def _build_agent_create_frames() -> tuple[dict, dict]:
 
     from agent_runtime.agents import persona_assignments
     from agent_runtime.install_roots import paths
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
     from agent_runtime.store import EventLog
     from agent_runtime.parity import events_position
     from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES

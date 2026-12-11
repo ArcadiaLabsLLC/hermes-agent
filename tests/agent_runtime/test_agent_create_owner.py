@@ -9,7 +9,7 @@ import os
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.agent_create import perform_agent_place
+from agent_runtime.agents import perform_agent_place
 from agent_runtime.conversation_access import validate_conversation_access
 from agent_runtime.conversation_owner import ConversationOwnerError, session_client_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity

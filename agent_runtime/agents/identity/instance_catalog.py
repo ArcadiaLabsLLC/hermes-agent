@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from agent_runtime.install_roots import paths
-from agent_runtime.bundled_agents import directory_fields, sync_shipped_agents
+from agent_runtime.agents.create.bundled_agents import directory_fields, sync_shipped_agents
 from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.devices import read_install_identity
 from agent_runtime.mission_chat_turns import last_turn_started_by_instance

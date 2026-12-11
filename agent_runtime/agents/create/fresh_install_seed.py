@@ -10,7 +10,7 @@ Personas otherwise stay data; this seed is narrow on purpose:
   at its next init (owner 2026-12-04, ``RT-FU-AN-INSTALL-THAT-ALREADY-HAS-AGENTS-GETS-NEKO-MISSION-LEAD-TOO``);
   nothing else is added and nothing present is rewritten;
 * it writes REFERENCES (``origin: "eternia"``): the definition and Neko's SOUL are
-  read from the build on every load (``agent_runtime.bundled_agents``), so a later
+  read from the build on every load (``agent_runtime.agents.create.bundled_agents``), so a later
   build updates them with no store write;
 * it never overwrites: a ``neko`` profile this seed did not stage keeps Neko out (and
   its discovered ``profile_neko`` is not folded); placing goes through
@@ -33,13 +33,13 @@ from hermes_cli.profiles import get_profile_dir
 from hermes_cli.profiles_initialization import finish_profile_layout
 
 from agent_runtime.vocabulary import yaml_io
-from .bundled_agents import shipped_agent
+from agent_runtime.agents.create.bundled_agents import shipped_agent
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
-from .persona_seed_defaults import persona_profile_homes, seed_persona_profile
-from .store import AgentStore
+from agent_runtime.agents.create.persona_seed_defaults import persona_profile_homes, seed_persona_profile
+from agent_runtime.store import AgentStore
 
 __layer__ = "stores"
 __all__ = ["BASE_PERSONA_ID", "NEKO_PERSONA_ID", "NEKO_PROFILE", "seed_fresh_install_persona", "stage_shipped_profile"]
@@ -121,7 +121,7 @@ def _neko_profile_is_ours() -> bool:
 def _place(persona_id: str, store: AgentStore) -> AgentPersona:
     """The shipped reference, through the one door that places it (an unedited discovery over its profile folds in)."""
 
-    from .bundled_agents.sort_existing import place_shipped
+    from agent_runtime.agents.create.bundled_agents.sort_existing import place_shipped
 
     place_shipped(shipped_agent(persona_id), store)
     return store.get(persona_id)

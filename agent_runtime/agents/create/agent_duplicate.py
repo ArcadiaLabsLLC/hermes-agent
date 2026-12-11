@@ -27,15 +27,15 @@ from pathlib import Path
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_hermes_home
 
-from .agent_profile_create import create_agent_profile, free_profile_name
-from .bundled_agents import SHIPPED_AGENTS, shipped_soul_for_turn
+from agent_runtime.agents.create.agent_profile_create import create_agent_profile, free_profile_name
+from agent_runtime.agents.create.bundled_agents import SHIPPED_AGENTS, shipped_soul_for_turn
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents import _carried_model_config
-from agent_runtime.agents import follow_seat
-from .store import AgentStore
+from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+from agent_runtime.agents.identity.persona_assignments.independent import _carried_model_config
+from agent_runtime.agents.identity.seat_follow import follow_seat
+from agent_runtime.store import AgentStore
 
 __layer__ = "stores"
 

@@ -15,13 +15,8 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.agent_create import perform_agent_create
-from agent_runtime.agent_create_reservations import (
-    STATE_DONE,
-    STATE_PLACED,
-    AgentCreateReservationError,
-    reserve_agent_create,
-)
+from agent_runtime.agents import perform_agent_create
+from agent_runtime.agents import STATE_DONE, STATE_PLACED, AgentCreateReservationError, reserve_agent_create
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_agent_create_reservations"
@@ -84,7 +79,7 @@ def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
     file it did not write.
     """
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
 
     first = perform_agent_create(
         {

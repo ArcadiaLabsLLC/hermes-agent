@@ -51,12 +51,9 @@ import logging
 
 import pytest
 
-from agent_runtime import agent_create_phases, persona_prewarm
-from agent_runtime.agent_create_phases import (
-    NO_PHASES,
-    PHASE_ORDER,
-    CreateSubphases,
-)
+from agent_runtime import persona_prewarm
+from agent_runtime.agents import agent_create_phases
+from agent_runtime.agents import NO_PHASES, PHASE_ORDER, CreateSubphases
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_create_subphase_test"
@@ -133,7 +130,7 @@ def _probe_rounds() -> int:
 def _create(persona_id: str, placement_id: str):
     """The REAL create path — the service function the RPC shim calls."""
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     outcome = perform_agent_create(
         {

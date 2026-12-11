@@ -14,7 +14,7 @@ from utils import atomic_json_write
 from agent_runtime.install_roots import paths
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import agent_record_write_lock
-from agent_runtime.agent_create_phases import timed_create_subphase
+from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
@@ -456,7 +456,7 @@ class PersonaInstanceStore:
         name = safe_assignment_text(display_name, limit=120)
         if not name:
             return display_name
-        from agent_runtime.agent_create.request import numbered_instance_name
+        from agent_runtime.agents.create.agent_create.request import numbered_instance_name
 
         try:
             others = [

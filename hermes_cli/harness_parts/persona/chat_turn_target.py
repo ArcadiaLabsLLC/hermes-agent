@@ -278,7 +278,7 @@ def resolve_turn_instance(
             persona_id=normalized_persona, relay_chain=list(relay_chain or ()),
             next_expected="call agent_add_instance for this agent, then send to the instance it returns",
         )
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
 
     # MUTATION: answer the hidden copy here and test_an_operator_bare_send_places_in_the_default_workspace reddens.
     instance_id, refusal = reuse_or_place(normalized_persona, place=place)

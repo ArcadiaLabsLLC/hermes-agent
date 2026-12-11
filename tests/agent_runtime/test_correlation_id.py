@@ -914,8 +914,8 @@ def test_a_create_logs_its_office_write_naming_the_token(caplog, monkeypatch):
     seed is the service's business, the line is the door's.
     """
 
-    from agent_runtime import agent_create
-    from agent_runtime.agent_create.outcome import AgentCreateOutcome
+    from agent_runtime.agents.create.agent_create import perform as agent_create
+    from agent_runtime.agents import AgentCreateOutcome
     from agent_runtime.serve_rpc import agent as agent_rpc
 
     result = {"persona_instance_id": QA_INSTANCE, "workspace_id": WORKSPACE, "actor_key": QA_INSTANCE,

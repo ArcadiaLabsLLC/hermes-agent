@@ -225,7 +225,7 @@ class PersonaPrewarmRefusal:
 class PersonaPrewarmOutcome:
     """Exactly one of ``result`` / ``refusal`` is set.
 
-    Mirrors :class:`agent_runtime.agent_create.AgentCreateOutcome` so the RPC
+    Mirrors :class:`agent_runtime.agents.create.agent_create.AgentCreateOutcome` so the RPC
     shim over this service is the same three lines the create's shim is.
     """
 
@@ -478,15 +478,7 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
     # module out of that dependency AND avoids minting a third spelling of
     # ``-32602``; the drift fence in ``test_agent_create_service.py`` still holds
     # the one copy to serve_rpc's.
-    from .agent_create import (
-        ERR_INVALID_PARAMS,
-        PERSONA_NOT_FOUND_REASON,
-        PERSONA_ROSTER_UNAVAILABLE_REASON,
-        PersonaRosterUnavailable,
-        persona_not_found_message,
-        persona_roster_unavailable_message,
-        resolve_persona,
-    )
+    from agent_runtime.agents import ERR_INVALID_PARAMS, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_not_found_message, persona_roster_unavailable_message, resolve_persona
 
     raw = params.get("persona_id")
     persona_id = raw.strip() if isinstance(raw, str) else ""

@@ -69,8 +69,8 @@ from agent_runtime.vocabulary import yaml_io
 
 from hermes_constants import get_config_path
 
-from .bundled_agents import shipped_agent
-from .bundled_agents.realm import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing, reference_body
+from agent_runtime.agents import shipped_agent
+from agent_runtime.agents import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing, reference_body
 from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
@@ -201,7 +201,7 @@ class PersonaConfigProjection:
     - ``missing`` — wanted ids with neither a record nor a usable override.
     - ``shipped`` — ``{id: version}`` of the shipped agents published as a
       reference (``bundled_agents.realm``): their body is
-      :data:`~agent_runtime.bundled_agents.realm.REFERENCE_BODY`, nothing more.
+      :data:`~agent_runtime.agents.create.bundled_agents.realm.REFERENCE_BODY`, nothing more.
     """
 
     personas: dict[str, dict[str, Any]] = field(default_factory=dict)

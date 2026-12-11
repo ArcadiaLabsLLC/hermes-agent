@@ -391,7 +391,7 @@ def adopt_global_rows(
 
 
 def _adopt(store, instance, entry, workspace, realm, *, apply: bool, stamp: str) -> dict[str, Any]:
-    from agent_runtime.agent_create.seat import ALREADY_SEATED, SEATED, WOULD_SEAT, seat_added_instance
+    from agent_runtime.agents.create.agent_create.seat import ALREADY_SEATED, SEATED, WOULD_SEAT, seat_added_instance
 
     adopted = replace(instance, workspace_id=workspace.id, realm_id=realm.id, adopted_from_global=stamp)
     # The desk first: a desk without the stamp is healed by the next run (``already_seated``);

@@ -10,11 +10,11 @@ Kinds (files / lines): dead 50 / 14,156; copy 0 / 0; needs rewrite 4 / 849; good
 
 ## Dependencies
 
-Extraction: not started; wave 16 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, board, chat-turn, chats, install-roots, lens, observability, office, prompt-observability, providers, realms, skills, store, upstream-doors, vocabulary, work, workspaces.
+- Waits on: board, chat-turn, chats, install-roots, lens, observability, office, prompt-observability, providers, realms, skills, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli.
-- Uses (links): store (71), vocabulary (53), install-roots (38), chats (23), chat-turn (11), office (10), work (8), board (6), lens (5), realms (4), serve (4, up), install-and-update (3, up), providers (3), upstream-doors (3), workspaces (3), prompt-observability (2), skills (2), agents (1), observability (1).
+- Uses (links): store (71), vocabulary (54), install-roots (38), chats (23), chat-turn (11), office (10), work (8), board (6), lens (5), realms (4), serve (4, up), install-and-update (3, up), providers (3), upstream-doors (3), workspaces (3), prompt-observability (2), skills (2), observability (1).
 - Used by (links): serve (46, up), harness-cli (27), agents (11, up), board (10, up), work (10, up), office (6, up), chat-turn (4, up), chats (2, up), realms (2, up), console (1, up), prompt-observability (1), store (1, up).
 
 ### Upward edges it owns

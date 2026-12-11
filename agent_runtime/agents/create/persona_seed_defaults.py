@@ -50,7 +50,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from .mcp_server_templates import MCP_HERMES_HOME_VALUE
+from agent_runtime.mcp_server_templates import MCP_HERMES_HOME_VALUE
 
 __layer__ = "stores"
 
@@ -228,7 +228,7 @@ def seed_persona_profile(profile_home: Path | str) -> dict[str, Any]:
 def persona_profile_homes(personas: Iterable[Any]) -> list[Path]:
     """The distinct, existing profile homes ``personas`` are bound to."""
 
-    from agent_runtime.agents import resolve_persona_profile
+    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
 
     homes: list[Path] = []
     for persona in personas:
@@ -245,7 +245,7 @@ def seed_all_persona_profiles(personas: Iterable[Any] | None = None) -> dict[str
     """Startup sweep: seed every persisted persona's bound profile (idempotent)."""
 
     if personas is None:
-        from .store import AgentStore
+        from agent_runtime.store import AgentStore
 
         personas = AgentStore().list_all()
     reports = [seed_persona_profile(home) for home in persona_profile_homes(personas)]

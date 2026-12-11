@@ -155,7 +155,7 @@ def test_the_marker_never_appears_without_the_capability_it_stands_for(qa_person
     slices.
     """
 
-    from agent_runtime.agent_create import normalize_agent_create
+    from agent_runtime.agents import normalize_agent_create
 
     assert "runtime.agent.retire" in serve_rpc.manifest()["methods"]
     request = normalize_agent_create(
@@ -177,7 +177,7 @@ def test_the_wire_ack_is_the_services_dict_key_for_key(qa_persona, seeded_worksp
     the service's ack carries fields the request never had.
     """
 
-    from agent_runtime.agent_retire import perform_agent_retire
+    from agent_runtime.agents import perform_agent_retire
 
     placed = _place()
     reply = _call({"persona_instance_id": placed["persona_instance_id"]})

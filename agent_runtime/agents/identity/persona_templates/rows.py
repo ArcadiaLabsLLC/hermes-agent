@@ -11,7 +11,7 @@ import threading
 import time
 
 from agent_runtime.install_roots import paths
-from agent_runtime.bundled_agents import directory_fields
+from agent_runtime.agents.create.bundled_agents import directory_fields
 from agent_runtime.agents.identity.persona_assignments import persona_instance_visibility_ref
 from agent_runtime.persona_chat_history.vocabulary import _SECRET_RE
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
@@ -279,7 +279,7 @@ def _available_persona_summary(agents) -> list[dict]:
         return []
     # Local import: ``agent_create`` reaches into the CLI's persona resolver,
     # and snapshot builds must not pay that import when there are no templates.
-    from agent_runtime.agent_create.request import accepted_persona_spellings
+    from agent_runtime.agents.create.agent_create.request import accepted_persona_spellings
 
     roster = list(agents or [])
     owners_by_profile: dict[str, list] = {}

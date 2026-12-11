@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .outcome import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, AgentCreateSkillsRefused
-from .request import AgentCreateRequest
+from agent_runtime.agents.create.agent_create.outcome import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, AgentCreateSkillsRefused
+from agent_runtime.agents.create.agent_create.request import AgentCreateRequest
 
 __layer__ = "stores"
 
@@ -308,7 +308,7 @@ class SkillsPhase:
         has ever done that (D5, F12/F13).
         """
 
-        from agent_runtime.agents import PersonaInstanceStore
+        from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
         try:
             updated = PersonaInstanceStore().update_profile(
@@ -415,7 +415,7 @@ def _observed_skills(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     if not instance_id:
         return recorded, False
     try:
-        from agent_runtime.agents import PersonaInstanceStore
+        from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
         instance = PersonaInstanceStore().get(str(instance_id))
         refreshed = dict(recorded)
@@ -567,8 +567,8 @@ def compensate_failed_placement(
     is the half-state this sequence exists to abolish, now with a lie on top.
     """
 
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import archive_failed_placement_identity
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.independent import archive_failed_placement_identity
 
     try:
         store = PersonaInstanceStore()

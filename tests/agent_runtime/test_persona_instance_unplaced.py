@@ -149,7 +149,7 @@ def test_the_placement_verb_really_does_refuse_this_id_shape(seeded_workspaces):
     ``PersonaInstanceStore.add_instance`` -> the ``pytest.raises`` below fails.
     """
 
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     outcome = perform_agent_create(
         {

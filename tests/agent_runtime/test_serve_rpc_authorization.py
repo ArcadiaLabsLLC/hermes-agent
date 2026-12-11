@@ -28,8 +28,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.agent_create import perform_agent_create
-from agent_runtime.agent_retire import perform_agent_retire
+from agent_runtime.agents import perform_agent_create
+from agent_runtime.agents import perform_agent_retire
 from agent_runtime.call_authorization import (
     LOCAL_CONSOLE_METHODS,
     REASON_SCOPE_DENIED,

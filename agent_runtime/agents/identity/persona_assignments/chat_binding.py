@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from agent_runtime.agent_create_phases import timed_create_subphase
+from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
@@ -56,7 +56,7 @@ def _durable_chat_root(
     nothing. Until 2026-08-20 the two mint fallbacks above handed that string
     straight to :meth:`PersonaInstanceStore.open_chat`, and only the argv
     handlers in ``hermes_cli`` ever made the row durable afterwards. The
-    one-call create lane (``agent_runtime.agent_create``, which is what the
+    one-call create lane (``agent_runtime.agents.create.agent_create``, which is what the
     launcher's drag-drop reaches over RPC) had no such step and could not have
     one — the durability helper lived in a CLI part ``agent_runtime`` must not
     import. So a dragged-in agent got a pointer to a transcript root that

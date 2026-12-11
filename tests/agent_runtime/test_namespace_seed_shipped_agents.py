@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import namespace_seed as seeding
-from agent_runtime.bundled_agents import reference_record, shipped_agent
+from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.vocabulary import AgentPersona, OfficeActor, OfficeItem, PersonaInstance
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState

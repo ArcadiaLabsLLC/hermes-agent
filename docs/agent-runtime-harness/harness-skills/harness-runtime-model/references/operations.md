@@ -222,7 +222,7 @@ python -m hermes_cli.main harness persona instance delete personainst_<placement
    - **The replay SWEEPS.** Deleting an already-deleted id is idempotent but **not inert**:
      the replay archives live actors still bound to the retired instance and reports
      per-actor failures, then answers with the same keys plus `already_retired: true`
-     (`agent_runtime/agent_retire.py`, `_sweep_live_placements`). So if a desk is still on
+     (`agent_runtime/agents/create/agent_retire.py`, `_sweep_live_placements`). So if a desk is still on
      the canvas after a delete, **asking again is the correct move** — it is the gesture
      that cleans it up, not a no-op.
    - **Archived actors refuse re-upsert, and the client must drop the row.** An

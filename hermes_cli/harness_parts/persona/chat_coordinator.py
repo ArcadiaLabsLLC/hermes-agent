@@ -66,7 +66,7 @@ def _coordinator_scope(coordinator_id: str) -> CoordinatorPermissionScope | None
     are gone: a caller never grants itself a budget or kill rights (review w1118a.62 D1).
     """
 
-    from agent_runtime.agent_create.staff import coordinator_scope
+    from agent_runtime.agents import coordinator_scope
 
     return coordinator_scope(coordinator_id)
 
@@ -74,7 +74,7 @@ def _coordinator_scope(coordinator_id: str) -> CoordinatorPermissionScope | None
 def _coordinator_spawn_refusal(action: str, coordinator_id: str, auth) -> dict[str, object]:
     """A refused spawn: the confirm payload plus the sentence naming the settings that grant one."""
 
-    from agent_runtime.agent_create.staff import spawn_refusal
+    from agent_runtime.agents import spawn_refusal
 
     return {**_coordinator_confirm_payload(action, coordinator_id, auth), **spawn_refusal(auth, coordinator_id)}
 

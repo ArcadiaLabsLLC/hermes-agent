@@ -19,7 +19,7 @@ import pytest
 # level import would make every test below pass even if the shim were the only
 # real implementation and the service a dead copy.
 from agent_runtime.install_roots import paths
-from agent_runtime.agent_create import perform_agent_create
+from agent_runtime.agents import perform_agent_create
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -334,7 +334,8 @@ def test_the_services_error_codes_are_serve_rpcs_error_codes():
     need not import the RPC registry. This is the fence that keeps the two
     spellings from drifting into two different wire contracts."""
 
-    from agent_runtime import agent_create, serve_rpc
+    from agent_runtime import serve_rpc
+    from agent_runtime.agents import agent_create
 
     assert agent_create.ERR_INVALID_PARAMS == serve_rpc.ERR_INVALID_PARAMS
     assert agent_create.ERR_HANDLER_FAILED == serve_rpc.ERR_HANDLER_FAILED
@@ -361,7 +362,7 @@ def test_an_unreadable_roster_is_its_own_reason_not_persona_not_found(
 ):
     """A runtime fault must not wear a bad id's costume."""
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
 
     # Patched at the CONFIG loader, not at ``persona_roster`` — so the real
     # wrapping runs and the test proves the typed fault is actually minted
@@ -399,7 +400,7 @@ def test_an_empty_roster_that_LOADED_still_refuses_as_persona_not_found(
     blanket excuse that reopens the hole UC-H2 closed.
     """
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
 
     monkeypatch.setattr(agent_create.request, "persona_roster", list)
 
@@ -440,7 +441,7 @@ def _invalid_reasons_declared_in_the_module() -> set[str]:
 
     import ast
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
 
     from tests._downstream.split_package_source import package_tree
 
@@ -511,7 +512,7 @@ def test_every_invalid_arm_has_a_case():
     by being forgotten.
     """
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
 
     declared = _invalid_reasons_declared_in_the_module()
     assert declared, "the AST walk found no arms at all"
@@ -556,7 +557,7 @@ def test_the_roster_fault_arm_stamps_rolled_back(monkeypatch, qa_persona):
     absence rather than the typed fault's presence.
     """
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
     from agent_runtime.store import config as runtime_config
 
     _seed_workspace()
@@ -743,10 +744,7 @@ def test_the_policy_excludes_the_actor_it_is_about_to_write(
     that knows which row is "mine".
     """
 
-    from agent_runtime.agent_create import (
-        normalize_agent_create,
-        placement_slot_for,
-    )
+    from agent_runtime.agents import normalize_agent_create, placement_slot_for
     from agent_runtime.office import OfficeStore
 
     store = _seed_workspace()
@@ -1773,7 +1771,7 @@ def test_a_traversal_shaped_skill_id_never_reaches_the_filesystem(
     i.e. the id was rejected before any root was consulted.
     """
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
 
     _seed_workspace()
 
@@ -1833,8 +1831,8 @@ def test_a_rolled_back_key_replays_its_recorded_refusal_and_writes_nothing(
     ``rolled_back``; the SAME key replayed answers the recorded refusal, marked
     a replay, and writes nothing — no second roster row, no actor."""
 
-    from agent_runtime.agent_create import ERR_CONFLICT
-    from agent_runtime.agent_create_reservations import STATE_ROLLED_BACK
+    from agent_runtime.agents import ERR_CONFLICT
+    from agent_runtime.agents import STATE_ROLLED_BACK
     from agent_runtime.vocabulary import StaleRevision
     from agent_runtime.office import OfficeStore
 
@@ -1874,7 +1872,7 @@ def test_extra_seats_are_numbered_with_a_dot_across_every_workspace(qa_persona):
     third lands in a second workspace and still counts the first two; a replay
     of the second's key and a re-place of its placement id mint no number."""
 
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
 
     _seed_workspace()
     _seed_workspace("ws-qa-other")
@@ -1908,7 +1906,7 @@ def test_a_sent_display_name_still_wins(qa_persona):
 
 
 def test_the_instance_numbering_rule():
-    from agent_runtime.agent_create.request import numbered_instance_name
+    from agent_runtime.agents import numbered_instance_name
 
     assert numbered_instance_name("Neko", []) == "Neko"
     assert numbered_instance_name("Neko", ["neko"]) == "Neko · 2"

@@ -165,7 +165,7 @@ the placement consequence is
 [06 — the placement verb](06-office-and-board.md#the-placement-verb--where-an-unaimed-create-lands-and-what-it-hands-back).
 
 **And ONE call takes it all away again.** `perform_agent_retire`
-(`agent_runtime/agent_retire.py`) is the inverse, over the store method that
+(`agent_runtime/agents/create/agent_retire.py`) is the inverse, over the store method that
 always did both halves (`PersonaInstanceStore.retire` archives the row AND, through
 `OfficeStore.archive_actors_for_instance`, every actor bound to the instance).
 What it adds is a DOOR (`runtime.agent.retire` and `persona instance retire`

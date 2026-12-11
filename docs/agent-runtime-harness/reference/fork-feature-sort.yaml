@@ -579,7 +579,7 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/operator_session_models.py
-      - agent_runtime/persona_seed_defaults.py
+      - agent_runtime/agents/create/persona_seed_defaults.py
       - agent_runtime/profile_runner/workdir.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
@@ -799,12 +799,12 @@ sorts:
     by: lane w1127m-hmdoors-store
   # agents
   - paths:
-      - agent_runtime/agent_create/perform.py
+      - agent_runtime/agents/create/agent_create/perform.py
     kind: needs rewrite
     why: "1008 lines; one AgentCreate class of about 570 lines plus five error mappers holds the whole mint (reservation, placement, skills, reply, compensation) as one job-pile."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agent_create/request.py
+      - agent_runtime/agents/create/agent_create/request.py
     kind: needs rewrite
     why: "713 lines holding several jobs: the request shape, the persona roster and its spellings, the display-name numbering and the placement-id minting, all behind one validation walk."
     by: design sweep (w1127m-hmsort1)
@@ -824,7 +824,7 @@ sorts:
     why: "A low-layer store module imports upward into agent_runtime.state_patches (import_layers_grandfathered) and carries a legacy custom_providers branch."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agent_copy_delete.py
+      - agent_runtime/agents/create/agent_copy_delete.py
     kind: needs rewrite
     why: "Imports upward into agent_runtime.state_patches (import_layers_grandfathered)."
     by: design sweep (w1127m-hmsort1)
@@ -889,30 +889,30 @@ sorts:
       - agent_runtime/agents/characters/charsheet/spec.py
       - agent_runtime/agents/characters/charsheet/encoding.py
       - agent_runtime/agents/identity/account_name.py
-      - agent_runtime/agent_create/__init__.py
-      - agent_runtime/agent_create/outcome.py
-      - agent_runtime/agent_create/phases.py
-      - agent_runtime/agent_create/placement_faults.py
-      - agent_runtime/agent_create/seat.py
-      - agent_runtime/agent_create/staff.py
-      - agent_runtime/agent_create_phases.py
-      - agent_runtime/agent_create_reservations.py
-      - agent_runtime/agent_duplicate.py
+      - agent_runtime/agents/create/agent_create/__init__.py
+      - agent_runtime/agents/create/agent_create/outcome.py
+      - agent_runtime/agents/create/agent_create/phases.py
+      - agent_runtime/agents/create/agent_create/placement_faults.py
+      - agent_runtime/agents/create/agent_create/seat.py
+      - agent_runtime/agents/create/agent_create/staff.py
+      - agent_runtime/agents/create/agent_create_phases.py
+      - agent_runtime/agents/create/agent_create_reservations.py
+      - agent_runtime/agents/create/agent_duplicate.py
       - agent_runtime/agents/profiles/agent_file_handles.py
       - agent_runtime/agents/characters/agent_portrait.py
-      - agent_runtime/agent_profile_create.py
-      - agent_runtime/agent_retire.py
+      - agent_runtime/agents/create/agent_profile_create.py
+      - agent_runtime/agents/create/agent_retire.py
       - agent_runtime/agents/profiles/agent_settings_summary.py
-      - agent_runtime/bundled_agents/__init__.py
-      - agent_runtime/bundled_agents/catalog.py
-      - agent_runtime/bundled_agents/fold_discovered.py
-      - agent_runtime/bundled_agents/realm.py
-      - agent_runtime/bundled_agents/resolve.py
-      - agent_runtime/bundled_agents/sort_existing.py
+      - agent_runtime/agents/create/bundled_agents/__init__.py
+      - agent_runtime/agents/create/bundled_agents/catalog.py
+      - agent_runtime/agents/create/bundled_agents/fold_discovered.py
+      - agent_runtime/agents/create/bundled_agents/realm.py
+      - agent_runtime/agents/create/bundled_agents/resolve.py
+      - agent_runtime/agents/create/bundled_agents/sort_existing.py
       - agent_runtime/agents/characters/character_assignment.py
       - agent_runtime/agents/characters/character_assignment_service.py
       - agent_runtime/agents/subagents/child_events.py
-      - agent_runtime/fresh_install_seed.py
+      - agent_runtime/agents/create/fresh_install_seed.py
       - agent_runtime/agents/identity/harness_query/__init__.py
       - agent_runtime/agents/identity/harness_query/core.py
       - agent_runtime/agents/identity/instance_catalog.py
@@ -944,7 +944,7 @@ sorts:
       - agent_runtime/agents/identity/request_actor.py
       - agent_runtime/agents/identity/roster_reach.py
       - agent_runtime/agents/identity/seat_follow.py
-      - agent_runtime/seed_souls/neko.md
+      - agent_runtime/agents/create/seed_souls/neko.md
       - agent_runtime/agents/subagents/skill_lends.py
       - agent_runtime/agents/subagents/__init__.py
       - agent_runtime/agents/subagents/commands.py

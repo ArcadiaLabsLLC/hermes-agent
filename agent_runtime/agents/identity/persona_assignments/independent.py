@@ -14,7 +14,7 @@ from hermes_constants import get_hermes_home
 
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths
-from agent_runtime.agent_profile_create import OWNER_FILE, create_agent_profile
+from agent_runtime.agents.create.agent_profile_create import OWNER_FILE, create_agent_profile
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
@@ -315,8 +315,8 @@ def create_agent_template(
         # test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent reddens
         # (the retry meets its own agent's name).
         if made is None and refuse_taken_name:
-            from agent_runtime.agent_create.outcome import AgentCreateNameTaken
-            from agent_runtime.agent_duplicate import name_is_taken
+            from agent_runtime.agents.create.agent_create.outcome import AgentCreateNameTaken
+            from agent_runtime.agents.create.agent_duplicate import name_is_taken
 
             if name_is_taken(display_name):
                 raise AgentCreateNameTaken(display_name)
@@ -379,8 +379,8 @@ def create_independent_agent(
             _provision(source_persona_id, persona_id, profile, display_name, source_instance)
             return existing
         if refuse_taken_name:
-            from agent_runtime.agent_create.outcome import AgentCreateNameTaken
-            from agent_runtime.agent_duplicate import name_is_taken
+            from agent_runtime.agents.create.agent_create.outcome import AgentCreateNameTaken
+            from agent_runtime.agents.create.agent_duplicate import name_is_taken
 
             if name_is_taken(display_name):
                 raise AgentCreateNameTaken(display_name)

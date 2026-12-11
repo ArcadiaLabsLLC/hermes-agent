@@ -78,7 +78,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import agent_create_lock
-from .conversation_owner import client_scope as validate_client_scope
+from agent_runtime.conversation_owner import client_scope as validate_client_scope
 
 __layer__ = "stores"
 

@@ -126,7 +126,7 @@ def _agent_definition_row(
     enumerated profile's config merge, not the active root's.
     """
 
-    from agent_runtime.agent_create import accepted_persona_spellings
+    from agent_runtime.agents import accepted_persona_spellings
 
     binding = (bindings or {}).get(persona.id)
     row = {

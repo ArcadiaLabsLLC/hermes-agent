@@ -192,7 +192,7 @@ def test_no_default_workspace_is_skipped_and_reported():
 
 def _adopted_beside_a_placed_desk() -> str:
     """The adopted row plus an ordinary placed instance's desk in the same workspace (the control)."""
-    from agent_runtime.agent_create.seat import seat_added_instance
+    from agent_runtime.agents import seat_added_instance
 
     ensure_default_scope(seed_active_pointers=False)
     _seed(default_chat_session_id=CHAT)

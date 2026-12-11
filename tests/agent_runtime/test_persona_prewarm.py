@@ -348,7 +348,7 @@ def test_an_unknown_persona_is_refused_with_the_CREATE_s_own_reason():
     the code come out of ``agent_create``'s spellings rather than a second copy
     minted here."""
 
-    from agent_runtime.agent_create import PERSONA_NOT_FOUND_REASON
+    from agent_runtime.agents import PERSONA_NOT_FOUND_REASON
 
     before = _probe_rounds()
     reply = _prewarm({"persona_id": "no_such_persona_at_all"})

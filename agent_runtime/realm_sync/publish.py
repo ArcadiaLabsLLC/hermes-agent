@@ -613,7 +613,7 @@ def publish_set_changes(
     if not realm_published_in_clone(repo, realm.id):
         return []
     from ..workspace_slots_sync import PUBLISHED_ROOT as SLOTS_ROOT, without_machine_reports
-    from ..bundled_agents.realm import is_shipped_profile_path
+    from agent_runtime.agents import is_shipped_profile_path
 
     subtree = _realm_subtree(repo, realm.id)
     desired = _desired_bytes(artifacts)

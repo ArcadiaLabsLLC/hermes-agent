@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .phases import placement_actor_payload, placement_position_policy
+from agent_runtime.agents.create.agent_create.phases import placement_actor_payload, placement_position_policy
 
 __layer__ = "stores"
 __all__ = [
@@ -112,7 +112,7 @@ def _seat_request(instance: Any, *, correlation_id: str | None) -> Any | None:
     """The placement request that names ``instance``; ``None`` for an id no placement mints."""
 
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
-    from .request import DEFAULT_AGENT_FOLDER, AgentCreateRequest
+    from agent_runtime.agents.create.agent_create.request import DEFAULT_AGENT_FOLDER, AgentCreateRequest
 
     instance_id = str(instance.id or "")
     if not instance_id.startswith(PERSONA_INSTANCE_ID_PREFIX):
@@ -191,7 +191,7 @@ def unseated_instances() -> list[SeatOutcome]:
     """Read only: every live placed instance whose workspace's level does not show it."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     office = OfficeStore()
     found = []
@@ -207,7 +207,7 @@ def unseated_instances() -> list[SeatOutcome]:
 def seat_unseated(*, dry_run: bool) -> list[SeatOutcome]:
     """Seat every instance :func:`unseated_instances` finds; ``dry_run`` writes nothing."""
 
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     found = unseated_instances()
     if dry_run:

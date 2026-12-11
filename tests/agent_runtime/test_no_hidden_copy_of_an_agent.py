@@ -43,7 +43,7 @@ def test_a_fresh_namespace_boot_and_snapshot_builds_write_no_hidden_copy():
 
 def test_the_first_new_chat_places_an_instance_in_the_default_workspace():
     """The operator's open of a bare agent places ``personainst_<persona>_agent_<hex>`` in ``ws_default``."""
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
 
     ensure_default_scope(seed_active_pointers=False)
     instance_id, refusal = reuse_or_place("dev")
@@ -109,7 +109,7 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
     keyed on the hidden-copy id → red."""
     import json
 
-    from agent_runtime.agent_duplicate import _check_instance
+    from agent_runtime.agents import _check_instance
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.vocabulary import WorkerSessionState

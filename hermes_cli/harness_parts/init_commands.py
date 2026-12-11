@@ -10,12 +10,12 @@ from contextlib import redirect_stdout
 from dataclasses import asdict
 import sys
 
-from agent_runtime.bundled_agents import sync_shipped_agents
+from agent_runtime.agents import sync_shipped_agents
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.default_scope import ensure_default_scope
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired
-from agent_runtime.fresh_install_seed import seed_fresh_install_persona
+from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.skills import sync_harness_skills
 from hermes_cli.fork_install import ensure_base_profile_runtime_config
 from hermes_cli.harness_support import emit_harness_error

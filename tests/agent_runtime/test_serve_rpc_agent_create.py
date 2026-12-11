@@ -1387,7 +1387,7 @@ def test_a_key_another_process_is_holding_refuses_to_claim_it_is_clean(qa_person
     which is what makes it distinguishable from an arm nobody thought about.
     """
 
-    from agent_runtime import agent_create_reservations
+    from agent_runtime.agents import agent_create_reservations
     from agent_runtime.vocabulary import HarnessLockUnavailable
 
     _seed_workspace()
@@ -1443,7 +1443,7 @@ def test_the_three_reservation_faults_do_not_all_answer_the_same_way():
     says; this one is about the policy staying three-valued.
     """
 
-    from agent_runtime.agent_create import _RESERVATION_ROLLED_BACK
+    from agent_runtime.agents import _RESERVATION_ROLLED_BACK
 
     assert _RESERVATION_ROLLED_BACK == {
         "idempotency_conflict": True,
@@ -1469,7 +1469,7 @@ def test_the_phase_vocabulary_is_the_one_the_launcher_documents():
     THIS side or nowhere.
     """
 
-    from agent_runtime import agent_create
+    from agent_runtime.agents import agent_create
 
     assert agent_create.PHASE_INSTANCE == "instance"
     assert agent_create.PHASE_PLACEMENT == "placement"
@@ -1501,7 +1501,7 @@ def test_each_refusal_names_the_half_it_failed_in(
     would be a new false claim in the same payload.
     """
 
-    from agent_runtime import agent_create_reservations
+    from agent_runtime.agents import agent_create_reservations
     from agent_runtime.vocabulary import HarnessLockUnavailable
     from agent_runtime.office import OfficeStore
     from agent_runtime.agents import PersonaInstanceStore

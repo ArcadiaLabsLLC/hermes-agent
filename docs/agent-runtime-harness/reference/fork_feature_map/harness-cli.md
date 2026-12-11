@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 15 / 10,422; good 1
 
 ## Dependencies
 
-Extraction: not started; wave 18 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, board, chat-tools, chat-turn, chats, console, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, upstream-doors, vocabulary, work, workspaces.
+- Waits on: board, chat-tools, chat-turn, chats, console, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: nothing.
-- Uses (links): vocabulary (339), chat-turn (221), install-roots (115), chats (113), serve (85), store (70), mcp (65), work (46), workspaces (42), install-and-update (35), realms (34), observability (29), skills (29), console (28), snapshot (27), agents (23), providers (22), board (12), prompt-observability (9), upstream-doors (8), phone (7), chat-tools (6), peer-calls (5), lens (4), office (4), discussions (3), messaging (3), speech (1).
+- Uses (links): vocabulary (362), chat-turn (221), install-roots (115), chats (113), serve (85), store (70), mcp (65), work (46), workspaces (42), install-and-update (35), realms (34), observability (29), skills (29), console (28), snapshot (27), providers (22), board (12), prompt-observability (9), upstream-doors (8), phone (7), chat-tools (6), peer-calls (5), lens (4), office (4), discussions (3), messaging (3), speech (1).
 - Used by (links): serve (15, up), agents (5, up), work (3, up), chat-turn (1, up), chats (1, up).
 
 ### Upward edges it owns

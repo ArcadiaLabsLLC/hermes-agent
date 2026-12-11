@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from agent_runtime import serve_rpc
-from agent_runtime.agent_retire import perform_agent_retire
+from agent_runtime.agents import perform_agent_retire
 from agent_runtime.vocabulary import LOCAL_CONSOLE, RpcCaller
 from agent_runtime.serve_rpc.protocol import RpcContext
 from tests.agent_runtime.test_agent_copy_delete import _copy, _delete
@@ -145,7 +145,7 @@ def test_an_agents_terminal_carries_its_chat_session(monkeypatch):
 def test_an_agents_terminal_retire_records_that_agent_not_you(qa_persona, seeded_workspace, capsys, monkeypatch):
     # Mutation: drop the session check in ``request_actor`` -> the agent's own ``--requested-by
     # operator`` wins, the receipt reads "operator" and the first assert reds.
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
     from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.store import AgentStore
 
@@ -183,7 +183,7 @@ def test_an_agents_terminal_office_remove_records_that_agent(qa_persona, seeded_
     # event reads "operator" (the verb's own ``updated_by``) and this reds.
     # The desk is one the lead spawned and its agent may remove its own (autonomous): since row
     # RT-FU-AN-AGENTS-TERMINAL-OFFICE-REMOVE-SKIPS-THE-COORDINATOR-REVIEW a seat you placed asks you.
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
     from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.store import AgentStore
 

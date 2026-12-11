@@ -58,7 +58,7 @@ def normalized_soul_sha(text: str) -> str:
 class ShippedAgent:
     id: str
     definition: dict[str, Any]
-    #: The SOUL file under ``agent_runtime/seed_souls/``; ``None`` leaves the
+    #: The SOUL file under ``agent_runtime/agents/create/seed_souls/``; ``None`` leaves the
     #: profile's own ``SOUL.md`` in charge (Base: the protocol-layer profile the
     #: owner ruled stays as it is, 2026-11-18).
     soul_file: str | None = None

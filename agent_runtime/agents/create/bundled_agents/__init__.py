@@ -17,17 +17,8 @@ update sync).
 
 from __future__ import annotations
 
-from .catalog import ORIGIN_ETERNIA, SHIPPED_AGENTS, ShippedAgent, shipped_agent
-from .resolve import (
-    directory_fields,
-    is_locally_changed,
-    prepare_save,
-    reference_record,
-    resolve_record,
-    shipped_reference,
-    shipped_soul_for_turn,
-    sync_shipped_agents,
-)
+from agent_runtime.agents.create.bundled_agents.catalog import ORIGIN_ETERNIA, SHIPPED_AGENTS, ShippedAgent, shipped_agent
+from agent_runtime.agents.create.bundled_agents.resolve import directory_fields, is_locally_changed, prepare_save, reference_record, resolve_record, shipped_reference, shipped_soul_for_turn, sync_shipped_agents
 
 __layer__ = "stores"
 

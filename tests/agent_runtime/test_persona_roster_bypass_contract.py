@@ -45,7 +45,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import agent_create
+from agent_runtime.agents import agent_create
 from tests.agent_runtime import _tree_index
 
 pytestmark = pytest.mark.gate
@@ -81,9 +81,9 @@ STRICT_RESOLVERS = {
 #: parameter, so the contract on it is the contract on ITS callers, which are
 #: themselves rows here.
 PERSONA_ARGUMENT_CONTRACT = {
-    ("agent_runtime/agent_create/request.py", "normalize_agent_create", "param:persona"),
-    ("agent_runtime/agent_create/perform.py", "normalize", "param:persona"),
-    ("agent_runtime/agent_create/request.py", "require_known_persona", "param:persona"),
+    ("agent_runtime/agents/create/agent_create/request.py", "normalize_agent_create", "param:persona"),
+    ("agent_runtime/agents/create/agent_create/perform.py", "normalize", "param:persona"),
+    ("agent_runtime/agents/create/agent_create/request.py", "require_known_persona", "param:persona"),
     ("agent_runtime/serve_rpc/agent.py", "_runtime_agent_create", "absent"),
     (
         "hermes_cli/harness_parts/persona/lifecycle_commands.py",

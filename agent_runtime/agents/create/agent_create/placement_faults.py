@@ -14,8 +14,8 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from agent_runtime.vocabulary import StaleRevision, SyncConflict
-from .outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, PHASE_PLACEMENT, AgentCreateOutcome, refused
-from .phases import compensate_failed_placement
+from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, PHASE_PLACEMENT, AgentCreateOutcome, refused
+from agent_runtime.agents.create.agent_create.phases import compensate_failed_placement
 
 __layer__ = "stores"
 

@@ -76,8 +76,8 @@ class _Staffing:
 def running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     """The bound discussion service's seated instances; ``None`` when this process holds none."""
 
-    from ..discussions.run_values import DiscussionError
-    from ..discussions.service import get_service
+    from agent_runtime.discussions.run_values import DiscussionError
+    from agent_runtime.discussions.service import get_service
 
     try:
         service = get_service()
@@ -94,14 +94,14 @@ def _chat_root_busy(root: str | None) -> bool:
 
     if not root:
         return False
-    from ..chat_root_send_queue import has_entries
-    from ..persona_chat_continuity import chat_root_is_busy
+    from agent_runtime.chat_root_send_queue import has_entries
+    from agent_runtime.persona_chat_continuity import chat_root_is_busy
 
     return has_entries(root) or chat_root_is_busy(root, probe_owner=_IDLE_PROBE_OWNER)
 
 
 def _instance_busy(store: Any, instance: Any, seated: frozenset[str]) -> bool:
-    from agent_runtime.agents import instance_busy_reason
+    from agent_runtime.agents.profiles.persona_profile_binding import instance_busy_reason
     from agent_runtime.vocabulary import to_jsonable
 
     if instance.id in seated:
@@ -131,8 +131,8 @@ def idle_instances(
 
     from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
-    from ..mission_chat_turns import last_turn_started_by_instance
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.mission_chat_turns import last_turn_started_by_instance
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     candidates = [
@@ -165,7 +165,7 @@ def reuse_or_place(
     ("the turn places one"). Only an operator door calls this; an agent's send never places.
     """
 
-    from ..default_scope import DEFAULT_WORKSPACE_ID
+    from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
 
     idle = idle_instances(persona_id, DEFAULT_WORKSPACE_ID, seated=seated)
     # MUTATION: drop the reuse and test_an_operator_send_from_another_workspace_reuses_the_idle_default_instance reddens.
@@ -183,9 +183,9 @@ def reuse_or_place(
 
 
 def _resolve_agent(agent: str) -> Any:
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
     from agent_runtime.vocabulary import safe_assignment_text
-    from .request import persona_roster
+    from agent_runtime.agents.create.agent_create.request import persona_roster
 
     wanted = safe_assignment_text(agent, limit=160)
     if not wanted:
@@ -214,9 +214,9 @@ def _resolve_agent(agent: str) -> Any:
 
 
 def _resolve_workspace(workspace: str | None, *, asking_session: str | None) -> str:
-    from agent_runtime.agents import sender_scope_workspace_id
+    from agent_runtime.agents.identity.persona_assignments.lookups import sender_scope_workspace_id
     from agent_runtime.vocabulary import safe_assignment_text
-    from ..store import WorkspaceStore
+    from agent_runtime.store import WorkspaceStore
 
     wanted = safe_assignment_text(workspace, limit=160) if workspace else ""
     if not wanted:
@@ -275,8 +275,8 @@ def _budget_refusal(review: Any, asker: str, *, wanted: int, have: int) -> dict[
 
 def _asker_autonomy(asker: str) -> Any:
     from agent_runtime.vocabulary import AutonomyLevel
-    from agent_runtime.agents import PersonaInstanceStore
-    from .request import resolve_persona
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents.create.agent_create.request import resolve_persona
 
     try:
         persona = resolve_persona(PersonaInstanceStore().get(asker).persona_id)
@@ -298,8 +298,8 @@ def coordinator_scope(asker: str) -> Any:
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.chat_tools import coordinator_scope_for_persona as scope_for_persona
-    from agent_runtime.agents import PersonaInstanceStore
-    from .request import resolve_persona
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents.create.agent_create.request import resolve_persona
 
     try:
         asking = PersonaInstanceStore().get(asker)
@@ -372,7 +372,7 @@ def staff_agent_instances(
 
 
 def _place(persona_id: str, workspace_id: str, *, requested_by: str) -> Any:
-    from .perform import perform_agent_place
+    from agent_runtime.agents.create.agent_create.perform import perform_agent_place
 
     # No name, no placement id, no position: the runtime numbers the seat, mints the placement and
     # picks the desk. The key is fresh per seat — each loop turn is one more instance by design.
@@ -393,7 +393,7 @@ def _row(instance: Any, *, reused: bool) -> dict[str, Any]:
 
 
 def _placed_row(result: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     instance = PersonaInstanceStore().get(result["persona_instance_id"])
     return _row(instance, reused=False)

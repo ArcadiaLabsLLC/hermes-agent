@@ -20,8 +20,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .catalog import ORIGIN_ETERNIA, SHIPPED_AGENTS, shipped_agent
-from .resolve import shipped_reference
+from agent_runtime.agents.create.bundled_agents.catalog import ORIGIN_ETERNIA, SHIPPED_AGENTS, shipped_agent
+from agent_runtime.agents.create.bundled_agents.resolve import shipped_reference
 
 __layer__ = "stores"
 
@@ -92,7 +92,7 @@ def is_shipped_profile_path(rel: str) -> bool:
     ``profiles/<home>/…``.
     """
 
-    from ..realm_sync.families import PROFILE_FILES_ROOT
+    from agent_runtime.realm_sync.families import PROFILE_FILES_ROOT
 
     parts = str(rel).replace("\\", "/").split("/")
     root = PROFILE_FILES_ROOT.split("/")
@@ -114,8 +114,8 @@ def place_if_missing(persona_id: str, *, dry_run: bool) -> bool:
     """
 
     from agent_runtime.store import ensure_persisted_personas
-    from ..store import AgentStore
-    from .sort_existing import place_shipped
+    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.create.bundled_agents.sort_existing import place_shipped
 
     shipped = shipped_agent(persona_id)
     if shipped is None or any(persona.id == persona_id for persona in ensure_persisted_personas()):

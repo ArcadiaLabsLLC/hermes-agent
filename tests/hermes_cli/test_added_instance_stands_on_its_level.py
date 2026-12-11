@@ -70,7 +70,7 @@ def test_instance_create_add_instance_seats_it_on_its_workspace_level(qa_persona
 
 
 def test_a_reseat_of_a_standing_instance_writes_nothing(qa_persona, capsys):
-    from agent_runtime.agent_create.seat import seat_added_instance
+    from agent_runtime.agents import seat_added_instance
     from agent_runtime.office import OfficeStore
     from agent_runtime.agents import PersonaInstanceStore
 

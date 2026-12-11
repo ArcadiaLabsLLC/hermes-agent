@@ -74,7 +74,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime.agents import request_actor
+from agent_runtime.agents.identity.request_actor import request_actor
 
 __layer__ = "lanes"
 
@@ -135,7 +135,7 @@ def _refused(code: int, message: Any, data: dict[str, Any]) -> AgentRetireOutcom
 
 
 def _canonical_instance_id(raw: Any) -> str | None:
-    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.agents.identity.persona_assignments.identity import canonical_persona_instance_id
     from agent_runtime.vocabulary import safe_assignment_token
 
     token = safe_assignment_token(raw)
@@ -279,7 +279,7 @@ def _already_retired_ack(
 
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.office import OfficeStore
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
     from agent_runtime.vocabulary import from_jsonable
 
     persona_id: str | None = None
@@ -404,8 +404,9 @@ def perform_agent_retire(
     (:func:`call_authorization.service_backstop`).
     """
 
-    from .call_authorization import service_backstop
-    from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
+    from agent_runtime.call_authorization import service_backstop
+    from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     # FIRST — before the id is even normalised. This refusal reads nothing and
     # writes nothing, which is the only honest place for a scope refusal to sit:

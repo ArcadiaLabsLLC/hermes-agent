@@ -99,7 +99,7 @@ roster, the office actor, the agent-create reservation receipt, and the
 instance's skill overrides. Siblings ``agent_create_phases`` and
 ``agent_create_reservations`` stay modules of their own.
 
-Every name an importer or a test takes from ``agent_runtime.agent_create`` is
+Every name an importer or a test takes from ``agent_runtime.agents.create.agent_create`` is
 re-exported below, so no importer changes with the package.
 """
 
@@ -112,72 +112,10 @@ from agent_runtime.vocabulary import (
     looks_like_deliberate_placement,
     placement_id_not_discriminable_message,
 )
-from .outcome import (
-    AgentCreateInvalid,
-    AgentCreateOutcome,
-    AgentCreateRefusal,
-    AgentCreateSkillsRefused,
-    DEFAULT_AGENT_FOLDER,
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-    MAX_IDEMPOTENCY_KEY_LENGTH,
-    PERSONA_NOT_FOUND_REASON,
-    PERSONA_ROSTER_UNAVAILABLE_REASON,
-    PHASE_INSTANCE,
-    PHASE_PLACEMENT,
-    PHASE_SKILLS,
-    PHASES,
-    PersonaRosterUnavailable,
-    _RESERVATION_ROLLED_BACK,
-    _SKILLS_RETRY_SENTENCE,
-    refused,
-    _skills_refusal,
-    persona_roster_unavailable_message,
-)
-from .request import (
-    AgentCreateRequest,
-    MAX_SKILLS,
-    PERSONA_CHOICE_LIST_LIMIT,
-    _persona_is_unknown,
-    _placeable_persona_choice_text,
-    _position,
-    _skills,
-    accepted_persona_spellings,
-    honest_default_display_name,
-    mint_placement_id,
-    normalize_agent_create,
-    persona_not_found_message,
-    persona_roster,
-    require_known_persona,
-    resolve_persona,
-)
-from .phases import (
-    _inherited_skills_ack,
-    _live_actor,
-    _observed_skills,
-    _reply,
-    _stamp_fresh_skills,
-    compensate_failed_placement,
-    placement_actor_payload,
-    placement_position_policy,
-    placement_slot_for,
-    SkillsPhase,
-    run_skills_phase,
-)
-from .placement_faults import (
-    PLACEMENT_FAULTS,
-    refuse_placement,
-)
-from .perform import (
-    MINT_FAULTS,
-    RESUME_ACTIONS,
-    AgentCreate,
-    AgentPlace,
-    mint_new_agent,
-    perform_agent_create,
-    perform_agent_place,
-)
+from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, AgentCreateOutcome, AgentCreateRefusal, AgentCreateSkillsRefused, DEFAULT_AGENT_FOLDER, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, MAX_IDEMPOTENCY_KEY_LENGTH, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PHASE_INSTANCE, PHASE_PLACEMENT, PHASE_SKILLS, PHASES, PersonaRosterUnavailable, _RESERVATION_ROLLED_BACK, _SKILLS_RETRY_SENTENCE, refused, _skills_refusal, persona_roster_unavailable_message
+from agent_runtime.agents.create.agent_create.request import AgentCreateRequest, MAX_SKILLS, PERSONA_CHOICE_LIST_LIMIT, _persona_is_unknown, _placeable_persona_choice_text, _position, _skills, accepted_persona_spellings, honest_default_display_name, mint_placement_id, normalize_agent_create, persona_not_found_message, persona_roster, require_known_persona, resolve_persona
+from agent_runtime.agents.create.agent_create.phases import _inherited_skills_ack, _live_actor, _observed_skills, _reply, _stamp_fresh_skills, compensate_failed_placement, placement_actor_payload, placement_position_policy, placement_slot_for, SkillsPhase, run_skills_phase
+from agent_runtime.agents.create.agent_create.placement_faults import PLACEMENT_FAULTS, refuse_placement
+from agent_runtime.agents.create.agent_create.perform import MINT_FAULTS, RESUME_ACTIONS, AgentCreate, AgentPlace, mint_new_agent, perform_agent_create, perform_agent_place
 
 __layer__ = "lanes"

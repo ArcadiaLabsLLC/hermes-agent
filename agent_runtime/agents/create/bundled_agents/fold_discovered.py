@@ -31,8 +31,8 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import AgentPersona
-from .catalog import DEFINITION_FIELDS, ShippedAgent
-from .resolve import _definition_value, reference_record, shipped_reference
+from agent_runtime.agents.create.bundled_agents.catalog import DEFINITION_FIELDS, ShippedAgent
+from agent_runtime.agents.create.bundled_agents.resolve import _definition_value, reference_record, shipped_reference
 
 __layer__ = "stores"
 
@@ -94,8 +94,8 @@ def _archive_record(persona_id: str) -> str:
 def fold_discovered(shipped: ShippedAgent, record: AgentPersona, store) -> dict[str, Any]:
     """Make ``shipped`` the one agent over ``record``'s profile; returns the fold's receipt."""
 
-    from ..agent_duplicate import _repoint
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.create.agent_duplicate import _repoint
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     held = next((persona for persona in store.list_all() if persona.id == shipped.id), None)
     if held is not None and shipped_reference(held) is not None:

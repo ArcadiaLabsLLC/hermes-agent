@@ -50,7 +50,7 @@ AGENT_ADD_INSTANCE_SCHEMA = {
 def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_session=None) -> str:
     """Staff ``workspace`` with ``count`` instances of ``agent``; the answer is the runtime's, as JSON."""
 
-    from agent_runtime.agent_create.staff import StaffRefused, staff_agent_instances
+    from agent_runtime.agents import StaffRefused, staff_agent_instances
     from agent_runtime.agents import chat_session_owner_instance_id
     from agent_runtime.agents import request_actor
 

@@ -3,7 +3,7 @@
  ],
  "name_groups": [
   "_bounded_refs: agent_runtime/agents/subagents/child_events.py, agent_runtime/continuity.py",
-  "_correlation_id: agent_runtime/agent_retire.py, agent_runtime/chat_turn.py",
+  "_correlation_id: agent_runtime/agents/create/agent_retire.py, agent_runtime/chat_turn.py",
   "_decode: agent_runtime/devices/gateway_identity.py, agent_runtime/devices/media_proxy.py",
   "_drain: agent_runtime/persona_chat_actor_prewarm.py, agent_runtime/persona_prewarm.py",
   "_ensure_worker: agent_runtime/persona_chat_actor_prewarm.py, agent_runtime/persona_prewarm.py",

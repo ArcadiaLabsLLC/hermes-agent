@@ -27,9 +27,9 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.agents import follows_persona
+from agent_runtime.agents.characters.character_assignment import follows_persona
 from agent_runtime.vocabulary import AgentPersona
-from .catalog import DEFINITION_FIELDS, ORIGIN_ETERNIA, ShippedAgent, normalized_soul_sha, shipped_agent
+from agent_runtime.agents.create.bundled_agents.catalog import DEFINITION_FIELDS, ORIGIN_ETERNIA, ShippedAgent, normalized_soul_sha, shipped_agent
 
 __layer__ = "stores"
 
@@ -188,8 +188,8 @@ def _reset_stale_soul(shipped: ShippedAgent) -> None:
 def _reset_stale_seats(shipped: ShippedAgent) -> None:
     """Clear a changed seat's skills, character and name; its model lane stays (owner answer 2)."""
 
-    from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentMode
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentMode
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     for seat in store.scan_all().instances:
@@ -232,7 +232,7 @@ def prepare_save(persona: AgentPersona, stored_version: str | None) -> AgentPers
 def sync_shipped_agents() -> list[str]:
     """Persist the update's reset on every reference written under an older build."""
 
-    from ..store import AgentStore
+    from agent_runtime.store import AgentStore
 
     store = AgentStore()
     synced: list[str] = []

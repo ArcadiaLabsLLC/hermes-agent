@@ -34,9 +34,9 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import AgentPersona
-from .catalog import SHIPPED_AGENTS, ShippedAgent
-from .fold_discovered import discovered_over, fold_discovered
-from .resolve import _definition, _soul_edited, reference_record, shipped_reference
+from agent_runtime.agents.create.bundled_agents.catalog import SHIPPED_AGENTS, ShippedAgent
+from agent_runtime.agents.create.bundled_agents.fold_discovered import discovered_over, fold_discovered
+from agent_runtime.agents.create.bundled_agents.resolve import _definition, _soul_edited, reference_record, shipped_reference
 
 __layer__ = "stores"
 
@@ -52,7 +52,7 @@ def _differences(record: AgentPersona, shipped: ShippedAgent) -> list[str]:
 def _instances_of(persona_id: str) -> tuple[list[str], list[str]]:
     """(placed instance ids, held instance ids) of ``persona_id``: a row standing in no workspace is held."""
 
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     placed, held = [], []
     for instance in PersonaInstanceStore().scan_all().instances:
@@ -64,7 +64,7 @@ def _instances_of(persona_id: str) -> tuple[list[str], list[str]]:
 
 
 def _sort_entry(shipped: ShippedAgent, stored: dict[str, AgentPersona], names: dict[str, str], roster) -> dict[str, Any]:
-    from ..agent_duplicate import name_is_taken
+    from agent_runtime.agents.create.agent_duplicate import name_is_taken
 
     record = stored.get(shipped.id)
     entry: dict[str, Any] = {"persona_id": shipped.id, "shipped_name": shipped.name}
@@ -95,7 +95,7 @@ def plan_sort(names: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """What :func:`apply_sort` would do, read only."""
 
     from agent_runtime.store import ensure_persisted_personas
-    from ..store import AgentStore
+    from agent_runtime.store import AgentStore
 
     roster = ensure_persisted_personas()
     stored = {persona.id: persona for persona in AgentStore().list_all()}
@@ -111,7 +111,7 @@ def place_shipped(shipped: ShippedAgent, store) -> dict[str, Any] | None:
 
     from hermes_cli.profiles import get_profile_dir
 
-    from ..fresh_install_seed import stage_shipped_profile
+    from agent_runtime.agents.create.fresh_install_seed import stage_shipped_profile
 
     soul = shipped.soul_text()
     home = get_profile_dir(shipped.definition["hermes_profile"])
@@ -125,7 +125,7 @@ def place_shipped(shipped: ShippedAgent, store) -> dict[str, Any] | None:
 
 
 def _copy_aside(entry: dict[str, Any], shipped: ShippedAgent, record: AgentPersona, store) -> dict[str, Any]:
-    from ..agent_duplicate import _repoint, duplicate_agent
+    from agent_runtime.agents.create.agent_duplicate import _repoint, duplicate_agent
 
     copy = duplicate_agent(shipped.id, entry["copy_name"]).persona
     for instance_id in entry["instances_moved"]:
@@ -163,7 +163,7 @@ _SORT_ACTIONS = {"adopt": _adopt, "place": _place, "copy": _copy_then_fold, "fol
 def apply_sort(names: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Carry out :func:`plan_sort`; returns the receipt (the plan, with what was made)."""
 
-    from ..store import AgentStore
+    from agent_runtime.store import AgentStore
 
     store = AgentStore()
     stored = {persona.id: persona for persona in store.list_all()}

@@ -21,8 +21,8 @@ import pytest
 from agent_runtime.agents import instance_catalog
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths, profile_home
-from agent_runtime.bundled_agents import reference_record, shipped_agent
-from agent_runtime.bundled_agents.realm import REFERENCE_BODY
+from agent_runtime.agents import reference_record, shipped_agent
+from agent_runtime.agents import REFERENCE_BODY
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, apply_persona_config_pull

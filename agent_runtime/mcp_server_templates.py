@@ -61,7 +61,7 @@ def _freeze(value: Any) -> Any:
 #: The persona seed's line 1 value for ``mcp_servers.<s>.env.HERMES_HOME``
 #: (interpolated by ``_load_mcp_config`` from ``os.environ``). Defined HERE, the
 #: lower layer, so the canonical template and the seed writer
-#: (:mod:`agent_runtime.persona_seed_defaults`, which imports it) name one value:
+#: (:mod:`agent_runtime.agents.create.persona_seed_defaults`, which imports it) name one value:
 #: a seeded profile matches the template with zero drift by construction
 #: (RT-MCP-TEMPLATE-VS-SEED-HERMES-HOME).
 MCP_HERMES_HOME_VALUE = "${HERMES_HOME}"

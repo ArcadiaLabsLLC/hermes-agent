@@ -17,17 +17,9 @@ from agent_runtime.vocabulary import (
     looks_like_deliberate_placement,
     placement_id_not_discriminable_message,
 )
-from agent_runtime.agents import _display_name_for_template, _normalize_instance_source_persona
+from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from .outcome import (
-    AgentCreateInvalid,
-    DEFAULT_AGENT_FOLDER,
-    MAX_IDEMPOTENCY_KEY_LENGTH,
-    PERSONA_NOT_FOUND_REASON,
-    PERSONA_ROSTER_UNAVAILABLE_REASON,
-    PersonaRosterUnavailable,
-    persona_roster_unavailable_message,
-)
+from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, DEFAULT_AGENT_FOLDER, MAX_IDEMPOTENCY_KEY_LENGTH, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_roster_unavailable_message
 
 __layer__ = "stores"
 
@@ -85,7 +77,7 @@ class AgentCreateRequest:
 
     @property
     def persona_instance_id(self) -> str:
-        from agent_runtime.agents import persona_instance_id_for_placement
+        from agent_runtime.agents.identity.persona_assignments.identity import persona_instance_id_for_placement
 
         return persona_instance_id_for_placement(self.placement_id)
 
@@ -170,7 +162,7 @@ def placed_instance_display_names(persona_id: str) -> list[str]:
     keeps the plain name. An unreadable store counts nothing.
     """
 
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     persona = _normalize_instance_source_persona(persona_id)
     try:
@@ -687,7 +679,7 @@ def normalize_agent_create(
         else None
     )
 
-    from ..conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
     try:
         owner = request_client_scope(params)
     except ConversationOwnerError as exc:

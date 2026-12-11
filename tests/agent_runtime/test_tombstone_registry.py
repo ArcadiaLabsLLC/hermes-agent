@@ -3174,7 +3174,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "dead-code audit pass 2 HB-3 — a write-only outcome field and a "
         "test-only predicate with a production twin",
         "mcp_admission.McpAdmissionOutcome.registered_tool_names",
-        "agent_create.AgentCreateOutcome.ok",
+        "agents.create.agent_create.AgentCreateOutcome.ok",
         scope=_AR,
     ),
     # -- S72 stage HB-4 — orphans from ML-8's chokepoint. -----------------
@@ -4080,7 +4080,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "capture_create_subphases",
-        scope=("agent_runtime.agent_create_phases",),
+        scope=("agent_runtime.agents.create.agent_create_phases",),
     ),
     *rows(
         "s-h5-deadcode",

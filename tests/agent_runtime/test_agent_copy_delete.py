@@ -18,7 +18,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import ensure_persisted_personas
-from agent_runtime.fresh_install_seed import seed_fresh_install_persona
+from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import AgentStore, RealmStore
@@ -49,7 +49,7 @@ def _copy(name: str = "QA Agent copy") -> dict:
     its first New chat, which places its first instance in the Default workspace (the unseated
     create makes the template only, RT-FU-CREATE-INDEPENDENT-COPY-LEAVES-AN-INSTANCE-PLACED-NOWHERE)."""
 
-    from agent_runtime.agent_create.staff import reuse_or_place
+    from agent_runtime.agents import reuse_or_place
     from agent_runtime.default_scope import ensure_default_scope
 
     reply = _rpc("runtime.agent.create", rid=name, persona_id="qa", display_name=name,

@@ -248,7 +248,7 @@ def manifest() -> dict[str, Any]:
     runtime from before it, revision 0.
     """
 
-    from ..agent_create.request import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS
+    from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS
     from ..chat_turn import CHAT_TURN_METHOD_PARAMS
     from ..instance_history import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS
     from ..operator_files import files_limits

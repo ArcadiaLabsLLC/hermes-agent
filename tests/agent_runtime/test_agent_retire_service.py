@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.agent_retire import perform_agent_retire
+from agent_runtime.agents import perform_agent_retire
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -63,7 +63,7 @@ def seeded_workspace():
 def _place(placement_id: str = "qa_retire_1_agent_2", persona_id: str = "qa") -> dict:
     """A REAL placement through the real create door. Returns its ack."""
 
-    from agent_runtime.agent_create import perform_agent_place
+    from agent_runtime.agents import perform_agent_place
 
     outcome = perform_agent_place(
         {
@@ -337,7 +337,8 @@ def test_the_error_codes_equal_serve_rpcs(qa_persona):
     copies from disagreeing.
     """
 
-    from agent_runtime import agent_retire, serve_rpc
+    from agent_runtime import serve_rpc
+    from agent_runtime.agents import agent_retire
 
     assert agent_retire.ERR_INVALID_PARAMS == serve_rpc.ERR_INVALID_PARAMS
     assert agent_retire.ERR_NOT_FOUND == serve_rpc.ERR_NOT_FOUND
@@ -907,7 +908,7 @@ def test_the_conflict_vocabulary_is_the_stores_own_raise_sites():
     import inspect
     import textwrap
 
-    from agent_runtime.agent_retire import CONFLICT_REASONS
+    from agent_runtime.agents import CONFLICT_REASONS
     from agent_runtime.agents import PersonaInstanceStore
 
     tree = ast.parse(textwrap.dedent(inspect.getsource(PersonaInstanceStore.retire)))
@@ -937,7 +938,7 @@ def test_every_conflict_reason_reaches_the_caller_as_4090_and_its_own_word(
     refusal as ``unknown``.
     """
 
-    from agent_runtime.agent_retire import ERR_CONFLICT
+    from agent_runtime.agents import ERR_CONFLICT
     from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     placed = _place(placement_id=f"qa_conflict_{reason}_agent_3")
@@ -968,7 +969,7 @@ def test_a_store_code_nobody_listed_is_not_silently_a_conflict(
     unlisted one answers the generic handler failure with its word intact.
     """
 
-    from agent_runtime.agent_retire import CONFLICT_REASONS, ERR_HANDLER_FAILED
+    from agent_runtime.agents import CONFLICT_REASONS, ERR_HANDLER_FAILED
     from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     assert "guard_nobody_listed" not in CONFLICT_REASONS

@@ -835,7 +835,7 @@ def skills_create_fixture(tmp_path, monkeypatch):
 
 
 def _create_with_skills(*skills: str, placement: str, key: str):
-    from agent_runtime.agent_create import perform_agent_create
+    from agent_runtime.agents import perform_agent_create
 
     return perform_agent_create(
         {

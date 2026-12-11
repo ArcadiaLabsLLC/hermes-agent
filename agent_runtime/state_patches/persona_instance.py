@@ -214,7 +214,7 @@ def project_persona_instance_full_wire_row(instance: Any) -> dict[str, Any]:
     ``test_state_patches.py`` is what holds that claim.
     """
 
-    from ..agent_create_phases import timed_create_subphase
+    from agent_runtime.agents import timed_create_subphase
     from agent_runtime.agents import persona_instance_summary
 
     # W3-H1: the projection alone, so the create receipt can separate it from

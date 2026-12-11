@@ -16,7 +16,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from ..bundled_agents import prepare_save, resolve_record
+from agent_runtime.agents import prepare_save, resolve_record
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store.locks import agent_record_write_lock
 from agent_runtime.vocabulary import NotFound

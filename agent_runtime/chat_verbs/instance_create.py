@@ -29,7 +29,7 @@ def create_persona_instance(params: dict, *, caller: Any | None = None) -> dict:
     ``session_id`` (= ``default_chat_session_id``), ``display_name``, ``mode``,
     the rest of the argv row. ``add_instance`` / ``independent_agent`` true: refused
     ``placing_door_moved``."""
-    from ..agent_create.outcome import PLACING_DOORS, placing_door_moved
+    from agent_runtime.agents import PLACING_DOORS, placing_door_moved
     from ..conversation_owner import ConversationOwnerError, request_client_scope
     from ..mission_chat_door import INSTANCE_CREATE_VERB
     from ..persona_open_chat import KILL_ACTIVE_RETIRED, KILL_ACTIVE_RETIRED_MESSAGE, _first_text

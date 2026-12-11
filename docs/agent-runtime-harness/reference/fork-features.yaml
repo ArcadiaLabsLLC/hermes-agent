@@ -227,16 +227,7 @@ features:
           - runtime.agent.*
           - runtime.persona.instance.create
         paths:
-          - agent_runtime/agent_create/
-          - agent_runtime/agent_create_*.py
-          - agent_runtime/agent_profile_create.py
-          - agent_runtime/agent_duplicate.py
-          - agent_runtime/agent_copy_delete.py
-          - agent_runtime/agent_retire.py
-          - agent_runtime/fresh_install_seed.py
-          - agent_runtime/seed_souls/
-          - agent_runtime/bundled_agents/
-          - agent_runtime/persona_seed_defaults.py
+          - agent_runtime/agents/create/
       - id: agents.identity
         name: Who each agent is
         does: >-

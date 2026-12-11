@@ -3,12 +3,12 @@
 Eternia row ``MC-AGENTS-A-LEAD-ADDED-LAST-NIGHT-ARE-NOT-ON-THE-OFFICE-LEVEL``: an
 instance the argv ``--add-instance`` doors added before they seated it holds its
 workspace and stands on no level. An explicit run, never on boot, so the owner
-reads ``--dry-run`` first. The scan and the write: ``agent_runtime.agent_create.seat``.
+reads ``--dry-run`` first. The scan and the write: ``agent_runtime.agents.create.agent_create.seat``.
 """
 
 from __future__ import annotations
 
-from agent_runtime.agent_create.seat import seat_unseated
+from agent_runtime.agents import seat_unseated
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
 

@@ -23,8 +23,8 @@ import subprocess
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.agent_create import perform_agent_create
-from agent_runtime.agent_retire import perform_agent_retire
+from agent_runtime.agents import perform_agent_create
+from agent_runtime.agents import perform_agent_retire
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
