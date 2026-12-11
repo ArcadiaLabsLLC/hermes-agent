@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.profile_context import persona_profile_context
+from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding, get_hermes_head_home, hermes_head_home_is_authoritative
 from agent_runtime.profile_runner import AgentRunResult, ProfileAgentRunner
 from hermes_cli.config import atomic_config_replace, atomic_config_write

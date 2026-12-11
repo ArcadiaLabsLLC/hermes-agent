@@ -121,7 +121,7 @@ def _frame_context_paths(frame: Any) -> list[str]:
 
 def _context_files(limit: int) -> list[tuple[str, str, str]]:
     try:
-        from .prompt_observability.context_store import load_latest_prompt_observability_contexts
+        from agent_runtime.prompt_observability.context_store import load_latest_prompt_observability_contexts
 
         frames = load_latest_prompt_observability_contexts()[:_CONTEXT_FRAMES]
     except Exception:

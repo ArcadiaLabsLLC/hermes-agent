@@ -114,7 +114,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
     from agent_runtime import vocabulary as models
 
     monkeypatch.setattr(models, "apply_instance_model_overrides", lambda p, i: p)
-    monkeypatch.setattr("agent_runtime.profile_context.resolve_persona_profile", lambda p: None)
+    monkeypatch.setattr("agent_runtime.agents.profiles.profile_context.resolve_persona_profile", lambda p: None)
 
     answer = core._next_models(helper)
 

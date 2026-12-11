@@ -297,7 +297,7 @@ def mission_chat_mcp_lane_line(persona: Any, *, lane: str | None = None) -> str:
         # Local import: ``profile_readiness`` pulls in ``hermes_cli`` and this
         # module is imported by every visibility resolve. A second copy of the
         # role policy would be worse than reaching across for the first one.
-        from .profile_readiness import effective_required_mcp_servers
+        from agent_runtime.agents import effective_required_mcp_servers
 
         declared = effective_required_mcp_servers(persona)
     except Exception as exc:  # never fail a turn; never silent

@@ -23,7 +23,7 @@ from .mission_chat_prompts import (
 )
 from .mission_chat_workdir import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
 from .mission_chat_workdir_words import TURN_WORKDIR_KEY
-from .profile_context import resolve_persona_profile
+from agent_runtime.agents import resolve_persona_profile
 from agent_runtime.providers import assert_provider_health_for_persona
 from agent_runtime.chat_tools import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
 from .profile_runner import (

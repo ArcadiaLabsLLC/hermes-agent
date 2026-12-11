@@ -228,7 +228,7 @@ def packages_this_build_needs(packages: Iterable[str]) -> list[str]:
     """``packages`` (a provider's required or missing distributions) less the SDKs this build's
     SDK-free clients replace — the ONE answer to "which provider libraries does this build need",
     asked by the turn preflight (``agent_runtime.providers.health``) and agent readiness
-    (``agent_runtime.profile_readiness``). The dependency report (``agent_runtime.providers.dependencies``)
+    (``agent_runtime.agents.profiles.profile_readiness``). The dependency report (``agent_runtime.providers.dependencies``)
     answers a different question — what can be INSTALLED — and an SDK-free build installs nothing, so
     it stops at ``provider_sdks_enabled`` before listing anything
     (RT-PHONE-AGENT-READINESS-ASKS-FOR-PROVIDER-LIBRARIES-THE-PHONE-DOES-NOT-USE)."""

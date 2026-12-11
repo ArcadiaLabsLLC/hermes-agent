@@ -45,7 +45,7 @@ def _seed(keys: list[str]) -> CredentialPool:
 def _health(entry_id: str) -> dict:
     # Read as the serve's own profile: a turn on the engine leaves the process multiplexed, and an
     # unscoped secret read then fails closed (``profile_context.profile_secret_fallback``).
-    from agent_runtime.profile_context import profile_secret_fallback
+    from agent_runtime.agents import profile_secret_fallback
 
     with profile_secret_fallback(None):
         entry = next(e for e in load_pool(PROVIDER).entries() if e.id == entry_id)

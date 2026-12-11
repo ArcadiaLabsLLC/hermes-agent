@@ -830,7 +830,7 @@ def test_selection_profile_fallback_and_effort_are_one_authority(tmp_path, monke
     from types import SimpleNamespace
     from contextlib import nullcontext
     from agent_runtime import persona_chat_session as selection
-    from agent_runtime import profile_context
+    from agent_runtime.agents import profile_context
     from agent_runtime.store import config
     monkeypatch.setattr(profile_context, "resolve_persona_profile",
         lambda persona: SimpleNamespace(readiness="ready"))

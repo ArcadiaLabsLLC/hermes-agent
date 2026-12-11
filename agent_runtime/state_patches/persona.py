@@ -70,7 +70,7 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
 
     from hermes_cli.fork_install import runtime_environment_status_scope
 
-    from ..profile_readiness import profile_readiness_for_persona
+    from agent_runtime.agents import profile_readiness_for_persona
     from ..persona_templates.rows import _agent_summary
 
     with runtime_environment_status_scope():

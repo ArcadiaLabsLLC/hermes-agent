@@ -109,7 +109,7 @@ def _readiness_row(monkeypatch, home):
     unrelated probes stubbed — provider auth and runtime packages are not this
     module's subject and answering them costs a real network-shaped resolve."""
 
-    from agent_runtime import profile_readiness
+    from agent_runtime.agents import profile_readiness
 
     monkeypatch.setattr(
         profile_readiness,
@@ -185,7 +185,7 @@ def _bind_ready(monkeypatch, home):
     """Same stubs as ``_readiness_row``: the walk must REACH the skill-hash
     split, which it only does for a persona whose profile binding resolves."""
 
-    from agent_runtime import profile_readiness
+    from agent_runtime.agents import profile_readiness
 
     monkeypatch.setattr(
         profile_readiness,

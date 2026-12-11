@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import profile_readiness
+from agent_runtime.agents import profile_readiness
 from agent_runtime.providers import health as provider_health
 
 

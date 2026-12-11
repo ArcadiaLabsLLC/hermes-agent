@@ -74,7 +74,7 @@ def _caller_may_write_context_files(context: RpcContext | None) -> bool:
 def _index_row(artifact: Any, may_write: bool) -> dict[str, Any]:
     """One index row with ``writable`` STATED (false on images, diffs, the skills snapshot, remote rows)."""
 
-    from agent_runtime import agent_file_handles
+    from agent_runtime.agents import agent_file_handles
     from agent_runtime.devices import MediaArtifact
 
     row = artifact.describe()
@@ -365,7 +365,7 @@ def _runtime_media_context_file_write(
     writes, not a person's save at console tier.
     """
 
-    from agent_runtime import agent_file_handles
+    from agent_runtime.agents import agent_file_handles
     from agent_runtime.devices import HANDLE_RE, MAX_FETCH_BYTES, REASON_ARTIFACT_TOO_LARGE, REASON_HANDLE_INVALID, REASON_UNKNOWN_HANDLE, build_media_scope, handle_for_bytes
 
     try:

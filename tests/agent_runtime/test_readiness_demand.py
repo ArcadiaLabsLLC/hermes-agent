@@ -69,7 +69,7 @@ def three_agents(isolate_agent_runtime_root):
 def walked(monkeypatch):
     """The persona ids the readiness walk ran for."""
 
-    from agent_runtime import profile_readiness
+    from agent_runtime.agents import profile_readiness
 
     seen: list[str] = []
     real = profile_readiness.profile_readiness_for_persona

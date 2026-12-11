@@ -1057,10 +1057,8 @@ def test_the_config_document_a_turn_resolves_is_AMBIENT(tmp_path, monkeypatch):
     import threading
 
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.profile_context import (
-        PersonaProfileBinding,
-        persona_profile_context,
-    )
+    from agent_runtime.agents import persona_profile_context
+    from agent_runtime.install_roots import PersonaProfileBinding
 
     turn_home = tmp_path / "profiles" / "base"
     walked_home = tmp_path / "profiles" / "qa"
@@ -1149,7 +1147,8 @@ def _readiness_walk_gate(monkeypatch, walked_home):
 
     import threading
 
-    from agent_runtime import profile_context, profile_readiness
+    from agent_runtime.agents import profile_context
+    from agent_runtime.agents import profile_readiness
     from agent_runtime.vocabulary import AgentPersona
     from hermes_constants import get_hermes_home
 
@@ -1297,7 +1296,8 @@ def _prompt_observability_walk_gate(monkeypatch, walked_home):
 
     import threading
 
-    from agent_runtime import profile_context, prompt_observability
+    from agent_runtime import prompt_observability
+    from agent_runtime.agents import profile_context
     from hermes_constants import get_hermes_home
 
     entered = threading.Event()

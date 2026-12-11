@@ -2,7 +2,7 @@
 
 THE DEFECT THESE TESTS PLANT
 ----------------------------
-``agent_runtime.profile_context.persona_profile_context`` used to mirror a
+``agent_runtime.agents.profiles.profile_context.persona_profile_context`` used to mirror a
 persona's ``HERMES_HOME`` / ``HOME`` / ``HERMES_AUTH_HOME`` into
 **process-global** ``os.environ``. That mirror retired after run-serialization S5
 (the binding is ContextVar-only now), but ANY ambient ``HERMES_HOME`` write is the
@@ -65,10 +65,8 @@ import pytest
 
 from hermes_constants import get_hermes_home
 
-from agent_runtime.profile_context import (
-    PersonaProfileBinding,
-    persona_profile_context,
-)
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.install_roots import process_home_scope
 from hermes_cli.harness_parts.serve import serve_loop
 

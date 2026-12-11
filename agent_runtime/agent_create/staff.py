@@ -101,7 +101,7 @@ def _chat_root_busy(root: str | None) -> bool:
 
 
 def _instance_busy(store: Any, instance: Any, seated: frozenset[str]) -> bool:
-    from ..persona_profile_binding import instance_busy_reason
+    from agent_runtime.agents import instance_busy_reason
     from agent_runtime.vocabulary import to_jsonable
 
     if instance.id in seated:

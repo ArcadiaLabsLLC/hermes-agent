@@ -186,7 +186,7 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
     import base64
 
     from agent_runtime.devices import handle_for_bytes
-    from .profile_avatar import ProfileAvatarRefused, _portrait_png
+    from agent_runtime.agents import ProfileAvatarRefused, _portrait_png
     from .sync_admission import content_refusal
 
     found = content_refusal(data)
@@ -398,7 +398,7 @@ def _may_write(local_hash: str | None, baseline_hash: str | None) -> bool:
 
 
 def _profile_home(token: str) -> Path | None:
-    from .profile_context import _profile_home_for_token
+    from agent_runtime.agents import _profile_home_for_token
 
     return _profile_home_for_token(token)
 

@@ -6,7 +6,7 @@ contracts those later stages will lean on:
 
 1. (retired: the ``TaskStore`` stub, deleted with RT-TASK-STORE-STUB-FATE once
    ``tools/board_tool.py`` stopped importing it),
-2. ``promote_profile_to_persona`` at its new home in ``agent_runtime.persona_profiles``,
+2. ``promote_profile_to_persona`` at its new home in ``agent_runtime.agents.profiles.persona_profiles``,
    still reachable from the upstream import path.
 
 Items 3-5 were the Stage C Python capture extractions, retired in S14 by operator
@@ -26,14 +26,14 @@ from agent_runtime.install_roots import paths
 
 
 def test_promote_profile_to_persona_lives_in_persona_profiles():
-    from agent_runtime.persona_profiles import promote_profile_to_persona
+    from agent_runtime.agents import promote_profile_to_persona
 
-    assert promote_profile_to_persona.__module__ == "agent_runtime.persona_profiles"
+    assert promote_profile_to_persona.__module__ == "agent_runtime.agents.profiles.persona_profiles"
 
 
 def test_promotion_clones_the_role_template_and_binds_the_profile():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_profiles import promote_profile_to_persona
+    from agent_runtime.agents import promote_profile_to_persona
     from agent_runtime.store import AgentStore
 
     template = AgentPersona(
@@ -61,7 +61,7 @@ def test_promotion_clones_the_role_template_and_binds_the_profile():
 
 def test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.persona_profiles import promote_profile_to_persona
+    from agent_runtime.agents import promote_profile_to_persona
     from agent_runtime.store import AgentStore
 
     store = AgentStore()

@@ -99,7 +99,7 @@ def log_serve_toolset_census() -> ToolsetCensus | None:
 
     try:
         from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
-        from agent_runtime.persona_profiles import declared_lane_toolsets
+        from agent_runtime.agents import declared_lane_toolsets
 
         personas = ensure_persisted_personas(load_agent_runtime_config())
         census = toolset_census(declared_lane_toolsets(persona) for persona in personas)

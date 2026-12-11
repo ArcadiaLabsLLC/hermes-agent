@@ -52,7 +52,7 @@ def homes(monkeypatch, tmp_path):
     active_home = profiles_root / "alice"
     active_home.mkdir(parents=True)
     # Every realm_sync module that reads either name as a global.
-    from agent_runtime import profile_context  # _profile_home_for_token's home (lane LAYERS L4)
+    from agent_runtime.agents import profile_context  # _profile_home_for_token's home (lane LAYERS L4)
 
     # An explicit table, patched with ``raising=True`` (monkeypatch's default): a
     # global that moves out of one of these modules fails the fixture by name

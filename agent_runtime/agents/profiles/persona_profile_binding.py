@@ -211,7 +211,7 @@ def binding_index(cfg=None) -> dict[str, EffectiveBinding]:
     """
 
     from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
-    from .store import AgentStore
+    from agent_runtime.store import AgentStore
 
     cfg = cfg or load_agent_runtime_config()
     config_rows = {persona.id: persona for persona in persona_records_from_config(cfg)}
@@ -267,7 +267,7 @@ def _instance_rows_for_persona(persona_id: str, *, event_log: EventLog | None = 
     one row ``ensure_for_persona`` used to heal.
     """
 
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.vocabulary import to_jsonable
 
     store = PersonaInstanceStore(event_log=event_log)
@@ -306,8 +306,8 @@ def binding_files(persona: AgentPersona) -> dict[str, Any]:
     — reporting a path the runtime will never load would be a fake affordance.
     """
 
-    from .profile_context import resolve_persona_profile
-    from .prompt_sources import resolve_persona_system_prompt_path
+    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+    from agent_runtime.prompt_sources import resolve_persona_system_prompt_path
 
     binding = resolve_persona_profile(persona)
     profile_home = binding.profile_home
@@ -358,8 +358,8 @@ def _persona_realm_artifacts(persona_id: str) -> list[dict[str, Any]]:
     in a directory named after a DIFFERENT persona would be mis-attributed.
     """
 
-    from .realm_sync import resolve_realm_sync_artifacts
-    from .store import RealmStore
+    from agent_runtime.realm_sync import resolve_realm_sync_artifacts
+    from agent_runtime.store import RealmStore
 
     realms: list[dict[str, Any]] = []
     try:
@@ -446,7 +446,7 @@ def _projected_artifact_delta(
     and always reappear.
     """
 
-    from .realm_sync.families import published_relative_path
+    from agent_runtime.realm_sync.families import published_relative_path
 
     old_prefix = published_relative_path(paths.safe_path_token(old_profile), "") if old_profile else None
     new_prefix = published_relative_path(paths.safe_path_token(new_profile), "")
@@ -522,8 +522,8 @@ def rebind_persona_profile(
     """
 
     from hermes_cli.profiles import normalize_profile_name, profile_exists
-    from .profile_context import resolve_persona_profile
-    from .store import AgentStore
+    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+    from agent_runtime.store import AgentStore
 
     persona_id = str(persona_id or "").strip()
     log = event_log or EventLog()
@@ -730,7 +730,7 @@ def _cascade_instance_profiles(
     success rather than claiming a clean one.
     """
 
-    from .persona_assignments import PersonaInstanceStore
+    from agent_runtime.persona_assignments import PersonaInstanceStore
 
     store = PersonaInstanceStore(event_log=event_log)
     moved: list[dict[str, Any]] = []

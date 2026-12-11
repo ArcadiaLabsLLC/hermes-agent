@@ -511,6 +511,6 @@ def held_toolsets() -> frozenset[str]:
 def admit_for_agents(agents: Iterable[Any]) -> None:
     """:func:`admit_for_toolsets` for the toolsets these agents' profiles declare."""
 
-    from .persona_profiles import effective_toolsets
+    from agent_runtime.agents import effective_toolsets
 
     admit_for_toolsets(name for agent in agents for name in effective_toolsets(agent))

@@ -9,7 +9,7 @@ from .operator_session_inspection import (
 )
 from .operator_session_models import _require_idle
 from .persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
-from .profile_context import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 from .session_control_store import SessionControlStore
 from .session_controls import APPROVAL_CHOICES, pending_session_approvals, resolved_session_controls
 

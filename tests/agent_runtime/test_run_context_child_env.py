@@ -23,7 +23,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.profile_context import PersonaProfileBinding, persona_profile_context
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
 
 _KEYS = ("HERMES_AGENT_RUNTIME_ROOT", "HERMES_AUTH_HOME", "HERMES_HOME")

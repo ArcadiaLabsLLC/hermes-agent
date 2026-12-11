@@ -54,7 +54,7 @@ def _neko() -> AgentPersona:
 
 
 def _issues(persona: AgentPersona):
-    from agent_runtime.persona_profiles import declared_lane_toolsets
+    from agent_runtime.agents import declared_lane_toolsets
 
     return [issue for issue in declared_lane_toolsets(persona).issues if issue.kind is _KIND]
 

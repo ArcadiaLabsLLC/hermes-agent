@@ -452,14 +452,14 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/persona_instance_identity.py
-      - agent_runtime/persona_profile_binding.py
+      - agent_runtime/agents/profiles/persona_profile_binding.py
       - agent_runtime/default_scope.py
     kind: needs rewrite
     why: God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, 
       archiving and event emission in single bodies.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/profile_readiness.py
+      - agent_runtime/agents/profiles/profile_readiness.py
       - agent_runtime/profile_artifact_sync.py
     kind: needs rewrite
     why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
@@ -887,11 +887,11 @@ sorts:
       - agent_runtime/agent_create_phases.py
       - agent_runtime/agent_create_reservations.py
       - agent_runtime/agent_duplicate.py
-      - agent_runtime/agent_file_handles.py
+      - agent_runtime/agents/profiles/agent_file_handles.py
       - agent_runtime/agents/characters/agent_portrait.py
       - agent_runtime/agent_profile_create.py
       - agent_runtime/agent_retire.py
-      - agent_runtime/agent_settings_summary.py
+      - agent_runtime/agents/profiles/agent_settings_summary.py
       - agent_runtime/bundled_agents/__init__.py
       - agent_runtime/bundled_agents/catalog.py
       - agent_runtime/bundled_agents/fold_discovered.py
@@ -923,13 +923,13 @@ sorts:
       - agent_runtime/persona_assignments/vocabulary.py
       - agent_runtime/persona_instance_changes.py
       - agent_runtime/persona_lifecycle.py
-      - agent_runtime/persona_profiles.py
+      - agent_runtime/agents/profiles/persona_profiles.py
       - agent_runtime/persona_templates/__init__.py
       - agent_runtime/persona_templates/listing.py
       - agent_runtime/personas.py
-      - agent_runtime/profile_avatar.py
-      - agent_runtime/profile_context.py
-      - agent_runtime/profile_persona_discovery.py
+      - agent_runtime/agents/profiles/profile_avatar.py
+      - agent_runtime/agents/profiles/profile_context.py
+      - agent_runtime/agents/profiles/profile_persona_discovery.py
       - agent_runtime/request_actor.py
       - agent_runtime/roster_reach.py
       - agent_runtime/seat_follow.py

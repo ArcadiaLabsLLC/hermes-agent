@@ -548,8 +548,9 @@ def test_an_operator_can_raise_or_lower_the_bound():
 
 
 def test_the_resolved_admission_carries_the_configured_bound(monkeypatch, tmp_path):
-    from agent_runtime import profile_context, profile_readiness
-    from agent_runtime.profile_context import PersonaProfileBinding
+    from agent_runtime.agents import profile_context
+    from agent_runtime.agents import profile_readiness
+    from agent_runtime.install_roots import PersonaProfileBinding
 
     home = tmp_path / "profile"
     home.mkdir()

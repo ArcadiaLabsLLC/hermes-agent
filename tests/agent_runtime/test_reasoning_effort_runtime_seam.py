@@ -43,7 +43,7 @@ def _make_runner(monkeypatch, captured: dict):
     monkeypatch.setattr(operator_turn_runtime, "_resolve_request_runtime", lambda request, timing=None: {})
     monkeypatch.setattr(operator_turn_policy, "persona_profile_context", lambda *a, **k: contextlib.nullcontext())
     # The engine's agent build binds the persona's profile again around the construction.
-    monkeypatch.setattr("agent_runtime.profile_context.persona_profile_context", lambda *a, **k: contextlib.nullcontext())
+    monkeypatch.setattr("agent_runtime.agents.profiles.profile_context.persona_profile_context", lambda *a, **k: contextlib.nullcontext())
     monkeypatch.setattr(pr.workdir, "_agent_workdir", lambda *a, **k: contextlib.nullcontext())
     monkeypatch.setattr(operator_turn_policy, "_agent_workdir", lambda *a, **k: contextlib.nullcontext())
     return pr.ProfileAgentRunner(agent_factory=fake_factory)

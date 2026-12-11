@@ -205,7 +205,7 @@ def _live_log_root() -> Path | None:
 def _fold_agent_files(artifacts: dict[str, MediaArtifact], max_artifacts: int) -> bool:
     """Add each enumerated agent-written file under its kind; ``True`` when the cap cut the list."""
 
-    from agent_runtime.agent_file_handles import agent_written_files
+    from agent_runtime.agents import agent_written_files
 
     room = max(0, max_artifacts - len(artifacts))
     rows = agent_written_files(limit=room + 1)

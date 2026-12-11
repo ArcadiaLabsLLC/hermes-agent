@@ -24,7 +24,7 @@ def two_profiles(tmp_path, monkeypatch):
     reads the profile config only when no default is set), so the profile tier shows only when the serve's
     config is silent — the fresh-install case the Eternia guess got wrong."""
 
-    from agent_runtime import profile_context
+    from agent_runtime.agents import profile_context
 
     root = tmp_path / ".hermes"
     base, neko = root / "profiles" / "base", root / "profiles" / "neko"

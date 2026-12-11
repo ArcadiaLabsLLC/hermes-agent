@@ -9,7 +9,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import validate_toolsets
-from agent_runtime.persona_profiles import effective_toolsets
+from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from hermes_cli.harness_parts import agent_commands
 from hermes_cli.harness_parts import init_commands
@@ -702,7 +702,7 @@ def test_a_repair_archives_the_package_it_displaces_rather_than_destroying_it(
 
 
 def test_harness_skill_install_allows_readiness_from_temp_home(tmp_path, monkeypatch):
-    from agent_runtime.profile_readiness import profile_readiness_for_persona
+    from agent_runtime.agents import profile_readiness_for_persona
     from agent_runtime.skills import install_harness_skills
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))

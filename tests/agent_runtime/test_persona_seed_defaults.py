@@ -83,7 +83,7 @@ def test_the_seed_fills_absent_keys_and_keeps_every_operator_value(bundled_perso
 def test_minting_a_persona_seeds_its_profile(bundled_persona_profiles):
     """S1 at the fork's persona-create door; the control is a profile no persona is bound to."""
 
-    from agent_runtime.persona_profiles import promote_profile_to_persona
+    from agent_runtime.agents import promote_profile_to_persona
 
     class _Store:
         def list_all(self):

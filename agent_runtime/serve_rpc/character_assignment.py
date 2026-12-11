@@ -29,7 +29,7 @@ def _character_response(rid, params, handler):
 @method("runtime.character.appearance.set", tier=TIER_CONSOLE)
 def _runtime_character_appearance_set(rid, params, context=None):
     from agent_runtime.agents import write_agent_appearance
-    from agent_runtime.profile_avatar import ProfileAvatarRefused
+    from agent_runtime.agents import ProfileAvatarRefused
     try:
         return _character_response(rid, params, write_agent_appearance)
     except ProfileAvatarRefused as exc:

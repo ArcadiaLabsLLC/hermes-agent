@@ -7,9 +7,9 @@ from hermes_cli.fork_install import missing_runtime_packages_for
 from agent_runtime.providers import probe_runtime_provider
 
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
-from .mcp_server_templates import mcp_server_issues
+from agent_runtime.mcp_server_templates import mcp_server_issues
 from agent_runtime.store import cached_yaml_file
-from .profile_context import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents.profiles.profile_context import persona_profile_context, resolve_persona_profile
 from agent_runtime.skills import SKILL_HASH_MISMATCH, harness_skill_hash_states
 
 __layer__ = "stores"
@@ -310,7 +310,7 @@ def _dominant_issue(issues: list[tuple[str, str]]) -> tuple[str, str]:
 # Both components resolve through the ContextVar-first accessors INSIDE this
 # call, so the key reflects the CALLER's active binding rather than whatever
 # scope happens to own the process env right now (env writes are process-wide;
-# the ContextVars are per-task — see agent_runtime/profile_context.py).
+# the ContextVars are per-task — see agent_runtime/agents/profiles/profile_context.py).
 _PROVIDER_ISSUE_TTL_SECONDS = 60.0
 _provider_issue_memo: dict[tuple[str, str, str, str], dict[str, Any]] = {}
 

@@ -26,9 +26,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, store, upstream-doors, vocabulary.
+- Waits on: console, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, harness-cli, prompt-observability, realms, serve, snapshot, work.
 - Uses (links): install-roots (20), vocabulary (17), store (15), upstream-doors (7), console (2), agents (1), realms (1).
 - Used by (links): realms (53), harness-cli (30), prompt-observability (22), serve (15), agents (14), chats (8), chat-tools (5), chat-turn (5), snapshot (2), work (1).

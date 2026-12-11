@@ -19,22 +19,7 @@ from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.persona_profile_binding import (
-    BINDING_SOURCE_CONFIG,
-    BINDING_SOURCE_STORE,
-    BINDING_SOURCE_UNBOUND,
-    BUSY_ACTIVE_RUN,
-    BUSY_ASSIGNMENT_IN_FLIGHT,
-    BUSY_LIVE_BINDING,
-    BUSY_NON_IDLE_STATE,
-    REBIND_EVENT_TYPE,
-    PersonaProfileRebindError,
-    binding_files,
-    binding_index,
-    instance_busy_reason,
-    rebind_persona_profile,
-    resolve_effective_binding,
-)
+from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_ACTIVE_RUN, BUSY_ASSIGNMENT_IN_FLIGHT, BUSY_LIVE_BINDING, BUSY_NON_IDLE_STATE, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, instance_busy_reason, rebind_persona_profile, resolve_effective_binding
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
 from hermes_time import now
@@ -378,8 +363,8 @@ def test_preflight_refusals_are_typed(profiles, persona_id, profile, expected_co
 
 
 def test_profile_not_ready_is_refused(profiles, monkeypatch):
-    from agent_runtime import profile_context
-    from agent_runtime.profile_context import PersonaProfileBinding
+    from agent_runtime.agents import profile_context
+    from agent_runtime.install_roots import PersonaProfileBinding
 
     _seed(_persona())
 
@@ -608,7 +593,7 @@ def test_a_failing_row_is_isolated_accounted_and_still_emits_evidence(profiles, 
     """
 
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_profile_binding import STATUS_PARTIALLY_APPLIED
+    from agent_runtime.agents import STATUS_PARTIALLY_APPLIED
 
     _seed(_persona(), placements=("agent_aaa", "agent_bbb", "agent_ccc", "agent_ddd"))
     real = PersonaInstanceStore.set_backing_profile

@@ -10,7 +10,7 @@ from agent_runtime.store import AgentRuntimeConfig, persona_records_from_config
 from agent_runtime.install_roots import MachineRoots
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import blocked_tool_names
-from agent_runtime.persona_profiles import effective_toolsets
+from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime import repo_context
 from agent_runtime.repo_context import resolve_affected_repo_workdir, safe_affected_repo_labels

@@ -33,7 +33,7 @@ from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
 from agent_runtime.mcp_lane import mission_chat_mcp_lane_line
 from agent_runtime.mission_chat_workdir import mission_chat_workdir_for_persona
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.persona_profiles import effective_toolsets
+from agent_runtime.agents import effective_toolsets
 from agent_runtime.persona_seed_defaults import PERSONA_ROOT_NODE_MODE, PERSONA_SKILL_SURFACE
 from agent_runtime.personas import _blocked_tool_names_with_registry_hygiene, blocked_tool_names
 from agent_runtime.chat_tools.tool_permissions import (

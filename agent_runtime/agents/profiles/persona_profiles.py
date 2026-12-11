@@ -15,7 +15,7 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, AgentPersona
-from .personas import (
+from agent_runtime.personas import (
     _UPSTREAM_DEFAULT_TOOLSETS,
     HARNESS_LANE_DEFAULT_TOOLSETS,
     TOOLSET_SOURCE_LANE_DEFAULT,
@@ -117,7 +117,7 @@ def declared_lane_toolsets(persona: AgentPersona) -> ToolsetDeclaration:
     config_path = None
     try:
         from agent_runtime.store import cached_yaml_file
-        from .profile_context import resolve_persona_profile
+        from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
 
         binding = resolve_persona_profile(persona)
         profile_name = binding.hermes_profile or profile_name

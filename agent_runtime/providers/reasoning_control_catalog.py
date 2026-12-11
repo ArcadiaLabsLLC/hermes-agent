@@ -43,7 +43,7 @@ def _control_catalog_key(provider: str) -> str:
     """
     from agent.secret_scope import get_secret
     from agent_runtime.providers import authentication_owner_stamps
-    from agent_runtime.profile_context import profile_secret_fallback
+    from agent_runtime.agents import profile_secret_fallback
     from hermes_constants import get_hermes_home
     from providers import get_provider_profile
     from hermes_cli.config import load_config_readonly

@@ -1895,7 +1895,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "current_profile_context_rows",
         "mcp_owner_profile_name",
         "MCP_SERVER_PERSONA_OWNERS",
-        scope=("agent_runtime.profile_context",),
+        scope=("agent_runtime.agents.profiles.profile_context",),
     ),
     *rows(
         "s54",
@@ -1903,7 +1903,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "_missing_skill_names",
-        scope=("agent_runtime.profile_readiness",),
+        scope=("agent_runtime.agents.profiles.profile_readiness",),
     ),
     *rows(
         "s54",
@@ -2043,7 +2043,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the busy reason for a worker state nothing can enter",
         "BUSY_ACTIVE_WORKER",
-        scope=("agent_runtime.persona_profile_binding",),
+        scope=("agent_runtime.agents.profiles.persona_profile_binding",),
     ),
     *rows(
         "s56",
@@ -2223,7 +2223,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "receiver-aware production scan found no caller",
         "persona_bound_profile_name",
-        scope=("agent_runtime.profile_context",),
+        scope=("agent_runtime.agents.profiles.profile_context",),
     ),
     *rows(
         "s58",
@@ -2482,7 +2482,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "test-only or compatibility wrappers with no production caller",
         "diverged_bindings",
-        scope=("agent_runtime.persona_profile_binding",),
+        scope=("agent_runtime.agents.profiles.persona_profile_binding",),
     ),
     *rows(
         "s61",
@@ -4182,7 +4182,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "run-serialization S5), so the context-local alias folded into it "
         "(lane r-deadcode)",
         "persona_profile_scope",
-        scope=("agent_runtime.profile_context",),
+        scope=("agent_runtime.agents.profiles.profile_context",),
     ),
     *rows(
         "s-r-deadcode",

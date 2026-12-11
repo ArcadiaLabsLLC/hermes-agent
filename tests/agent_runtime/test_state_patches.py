@@ -36,7 +36,7 @@ from agent_runtime.vocabulary import allowed_event_types, validate_event_payload
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
 from agent_runtime.vocabulary import AgentPersona, Event
-from agent_runtime.persona_profiles import effective_toolsets
+from agent_runtime.agents import effective_toolsets
 from types import SimpleNamespace
 
 Task = SimpleNamespace

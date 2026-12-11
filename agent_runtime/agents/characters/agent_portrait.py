@@ -11,7 +11,7 @@ import base64
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.agents.characters.character_assignment_service import _character_subject, write_character_assignment
 from agent_runtime.devices import handle_for_bytes
-from agent_runtime.profile_avatar import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, _portrait_png, agent_portrait_asset_path
+from agent_runtime.agents.profiles.profile_avatar import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, _portrait_png, agent_portrait_asset_path
 
 __layer__ = "stores"
 
@@ -29,7 +29,7 @@ def write_agent_appearance(params: dict) -> dict:
         profile = record.profile_id
         if not profile:
             from agent_runtime.store import ensure_persisted_personas
-            from agent_runtime.profile_context import resolve_persona_profile
+            from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
             from agent_runtime.install_roots import active_profile_name
             persona = next((p for p in ensure_persisted_personas() if p.id == record.persona_id), None)
             binding = resolve_persona_profile(persona) if persona is not None else None

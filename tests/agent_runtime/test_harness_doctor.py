@@ -178,7 +178,7 @@ def test_harness_doctor_rejects_the_removed_mission_era_parameters(isolate_agent
 
 
 def _diverged_binding() -> object:
-    from agent_runtime.persona_profile_binding import EffectiveBinding
+    from agent_runtime.agents import EffectiveBinding
 
     return EffectiveBinding(
         persona_id="dev",
@@ -204,7 +204,7 @@ def test_harness_doctor_verdict_spans_the_persona_binding_section(
     """
 
     monkeypatch.setattr(
-        "agent_runtime.persona_profile_binding.binding_index",
+        "agent_runtime.agents.profiles.persona_profile_binding.binding_index",
         lambda *_a, **_k: {"dev": _diverged_binding()},
     )
 

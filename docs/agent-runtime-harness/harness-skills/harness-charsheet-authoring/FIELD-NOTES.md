@@ -47,7 +47,7 @@ pre-push gate compares, so a file here is a file the gate reinstalls.)
 ## Environment
 
 - **[READ] A persona's `HERMES_HOME` is not the serve process's.**
-  `agent_runtime/profile_context.py::persona_profile_context` rebinds `HERMES_HOME` per
+  `agent_runtime/agents/profiles/profile_context.py::persona_profile_context` rebinds `HERMES_HOME` per
   turn from the persona's own `hermes_profile` binding, via both a ContextVar and
   `os.environ`. The launcher's spawn line is a default and says so in its own comment
   ("one process, N personas, no single HERMES_HOME that is right"). It early-returns

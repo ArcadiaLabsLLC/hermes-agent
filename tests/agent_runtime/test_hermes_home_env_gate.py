@@ -93,7 +93,7 @@ ALLOWED: dict[str, str] = {
         "``configured_hermes_home`` is the HERMES_HOME rung a rung-reporting "
         "diagnostic (``root_observability``) asks for instead of the environment."
     ),
-    "agent_runtime/profile_context.py": (
+    "agent_runtime/agents/profiles/profile_context.py": (
         "The profile-binding chokepoint, and the only sanctioned WRITER: it "
         "rebinds HERMES_HOME process-globally when a profile is entered, and "
         "captures the prior value to restore it on exit."

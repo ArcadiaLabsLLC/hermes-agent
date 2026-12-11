@@ -188,7 +188,7 @@ def _persona() -> AgentPersona:
 
 @pytest.fixture(autouse=True)
 def _clear_provider_issue_memo():
-    from agent_runtime import profile_readiness
+    from agent_runtime.agents import profile_readiness
 
     profile_readiness._provider_issue_cache_clear()
     yield
@@ -206,7 +206,7 @@ def test_readiness_pass_leaves_credential_store_byte_identical(monkeypatch):
     cursor is written to the sidecar and the digest moves (recorded red,
     lane TESTS 2026-09-24).
     """
-    from agent_runtime.profile_readiness import profile_readiness_for_persona
+    from agent_runtime.agents import profile_readiness_for_persona
 
     auth_path = _seed_round_robin_store()
     counts = _count_pool_selections(monkeypatch)

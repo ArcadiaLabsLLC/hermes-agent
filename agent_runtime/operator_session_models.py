@@ -24,7 +24,7 @@ from .persona_chat_session import (
     _chat_model_override_from_config, _persist_chat_model_override, _session_model_config,
     log_model_selection, reasoning_effort_label,
 )
-from .profile_context import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 from .session_model_catalog import choices, facts, inventory_provider, model_key, provider_id
 
 __layer__ = "lanes"

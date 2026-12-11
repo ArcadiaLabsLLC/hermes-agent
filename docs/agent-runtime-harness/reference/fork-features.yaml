@@ -271,14 +271,7 @@ features:
           - runtime.profiles.*
           - runtime.files.*
         paths:
-          - agent_runtime/persona_profile_binding.py
-          - agent_runtime/persona_profiles.py
-          - agent_runtime/profile_context.py
-          - agent_runtime/profile_readiness.py
-          - agent_runtime/profile_persona_discovery.py
-          - agent_runtime/profile_avatar.py
-          - agent_runtime/agent_settings_summary.py
-          - agent_runtime/agent_file_handles.py
+          - agent_runtime/agents/profiles/
       - id: agents.characters
         name: Agent looks
         does: Draws and keeps each agent's character, portrait and pet sprites.

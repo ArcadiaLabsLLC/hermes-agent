@@ -139,12 +139,12 @@ REMOVED = {
     ),
     "agent_runtime.store.locks": ("tick_lock",),
     "agent_runtime.install_roots.paths": ("stagec_artifacts_dir",),
-    "agent_runtime.profile_context": (
+    "agent_runtime.agents.profiles.profile_context": (
         "current_profile_context_rows",
         "mcp_owner_profile_name",
         "MCP_SERVER_PERSONA_OWNERS",
     ),
-    "agent_runtime.profile_readiness": ("_missing_skill_names",),
+    "agent_runtime.agents.profiles.profile_readiness": ("_missing_skill_names",),
     "agent_runtime.prompt_observability": (
         "load_final_model_input_for_context",
         "_mission_chat_template_prompt_chars",
@@ -170,7 +170,7 @@ KEPT = {
     "agent_runtime.observability.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
     "agent_runtime.store.locks": ("task_lock",),
     "agent_runtime.install_roots.paths": ("store_root",),
-    "agent_runtime.profile_readiness": ("_missing_skill_ids", "_resolve_skill_names"),
+    "agent_runtime.agents.profiles.profile_readiness": ("_missing_skill_ids", "_resolve_skill_names"),
     "agent_runtime.prompt_observability": ("load_persisted_context_row", "snapshot_prompt_observability"),
     "agent_runtime.install_roots.runtime_resolution": ("RuntimeResolution",),
 }

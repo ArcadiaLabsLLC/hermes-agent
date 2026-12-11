@@ -75,7 +75,7 @@ Contract
 
 THE HERMES_HOME TRAP (read before touching the path resolution)
 ---------------------------------------------------------------
-``agent_runtime.profile_context.persona_profile_context`` flips
+``agent_runtime.agents.profiles.profile_context.persona_profile_context`` flips
 ``os.environ["HERMES_HOME"]`` **process-globally** to ``profiles/<persona>``
 for the duration of a persona turn — which is precisely when these writes
 happen. Resolving the directory from the ambient home at write time would

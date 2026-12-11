@@ -39,7 +39,7 @@ from __future__ import annotations
 import time
 from hermes_cli.profiles import get_profile_dir, normalize_profile_name, profile_exists
 from hermes_cli.runtime_provider import resolve_runtime_provider
-from agent_runtime.profile_context import persona_profile_context
+from agent_runtime.agents import persona_profile_context
 from agent_runtime.profile_runner import (  # every family, in the original definition order
     errors,
     models,

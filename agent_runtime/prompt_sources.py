@@ -23,7 +23,7 @@ def resolve_persona_system_prompt_path(persona: Any) -> Path | None:
 
     candidates: list[Path] = []
     try:
-        from .profile_context import resolve_persona_profile
+        from agent_runtime.agents import resolve_persona_profile
 
         binding = resolve_persona_profile(persona)
         if binding.profile_home is not None:

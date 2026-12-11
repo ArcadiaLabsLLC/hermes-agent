@@ -12,14 +12,14 @@ import threading
 from typing import TYPE_CHECKING
 
 from agent_runtime.vocabulary import AgentPersona
-from .personas import AutonomyLevel
+from agent_runtime.personas import AutonomyLevel
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 
 __layer__ = "stores"
 
 if TYPE_CHECKING:
     from agent_runtime.store import AgentRuntimeConfig
-    from .store import AgentStore
+    from agent_runtime.store import AgentStore
 
 _LOG = logging.getLogger(__name__)
 _DISCOVERY_LOCK = threading.Lock()
@@ -40,8 +40,8 @@ def reconcile_profile_personas(
     from hermes_cli.profiles import list_profile_names
     from hermes_constants import named_profile_has_servable_identity
     from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
-    from .persona_lifecycle import independent_profile_persona_id
-    from .store import AgentStore
+    from agent_runtime.persona_lifecycle import independent_profile_persona_id
+    from agent_runtime.store import AgentStore
 
     with _DISCOVERY_LOCK:
         store = store or AgentStore()

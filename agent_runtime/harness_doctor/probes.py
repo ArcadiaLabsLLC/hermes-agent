@@ -76,7 +76,7 @@ def _event_log_report(_context: _DoctorProbeContext | None = None) -> dict[str, 
 
 def _persona_binding_report(_context: _DoctorProbeContext | None = None) -> dict[str, Any]:
     try:
-        from ..persona_profile_binding import binding_index
+        from agent_runtime.agents import binding_index
 
         index = binding_index()
     except Exception as exc:

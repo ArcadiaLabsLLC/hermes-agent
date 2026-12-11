@@ -115,7 +115,7 @@ def persona_home(persona: Any) -> Path:
     """The persona's bound profile home; a persona bound to no profile uses the active home."""
     from hermes_constants import get_hermes_home
 
-    from agent_runtime.profile_context import resolve_persona_profile
+    from agent_runtime.agents import resolve_persona_profile
 
     return resolve_persona_profile(persona).profile_home or get_hermes_home()
 
