@@ -500,7 +500,6 @@ sorts:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
       - agent_runtime/mission_chat_outcome.py
-      - agent_runtime/providers/pool_rotation.py
       - agent_runtime/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
@@ -1330,6 +1329,11 @@ sorts:
       - agent_runtime/providers/signin.py
     kind: good
     why: "Rebuilt 2026-12-11: the serve session owns its sign-in sessions and hands them to the RPC methods through RpcContext.provider_signins (no process registry). The stop stays an async exception in the driver's thread because upstream's drivers take no cancel callback (fork route first)."
+    by: w1127m-hmdoors-providers-2
+  - paths:
+      - agent_runtime/providers/pool_rotation.py
+    kind: good
+    why: "Rebuilt 2026-12-11: the strategy pick is a table over upstream's own strategy names (agent.credential_pool STRATEGY_*), built on first pick because that module imports this one. It stays a mixin: upstream's CredentialPool takes its selection hooks that way."
     by: w1127m-hmdoors-providers-2
   - paths:
       - agent_runtime/providers/preconnect.py

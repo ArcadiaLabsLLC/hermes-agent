@@ -11,7 +11,7 @@ Connects agents to model providers: sign-in, keys and credentials, usage, health
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **local** (Models on this device): Runs and admits local models (llama, embeddings, image tags) within this device's budget.
 
-Kinds (files / lines): dead 0 / 0; copy 1 / 307; needs rewrite 9 / 2,704; good 58 / 8,804; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 1 / 307; needs rewrite 8 / 2,485; good 59 / 9,041; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.embed.texts`: hermes-connection
@@ -86,7 +86,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 | `agent_runtime/providers/model_route.py` | models | 34 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/packs.py` | accounts | 139 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/picker_policy.py` | models | 166 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
-| `agent_runtime/providers/pool_rotation.py` | accounts | 219 | needs rewrite | rewrite | Store and policy code routes on operation or outcome strings with if-ladders and re-spelled vocabulary members instead of a table over the shared vocabulary. |  |  |
+| `agent_runtime/providers/pool_rotation.py` | accounts | 237 | good | move whole | Rebuilt 2026-12-11: the strategy pick is a table over upstream's own strategy names (agent.credential_pool STRATEGY_*), built on first pick because that module imports this one. It stays a mixin: upstream's CredentialPool takes its selection hooks that way. |  |  |
 | `agent_runtime/providers/pool_snapshot.py` | accounts | 77 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/pool_verify.py` | accounts | 37 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/preconnect.py` | connections | 81 | good | move whole | Rebuilt 2026-12-11: one typed ConnectionTarget (connection_target) feeds three one-job modules: the pre-connect, its keep-warm chain, and the idle keeper, whose table is weakly keyed by the actor object (never id(agent)) and reset through process_state. |  |  |
