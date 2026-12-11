@@ -26,7 +26,7 @@ What is ours, what is upstream's, and where the two touch. This is the map every
 - `apps/desktop/src/app/skills/` and 32 desktop files; `plugins/model-providers/` (2).
 - `scripts/` (23 fork scripts: contract dumps, mutation check, doc-cite adjacency, unattended suite, fixture generators, `upstream_sync_gate.py`, `refactor_census.py`).
 - `tests/agent_runtime/` (474), `tests/hermes_cli/` (94 fork-only), `tests/fixtures/` (51), `tests/scripts/`, `tests/agent/`, `tests/tools/`.
-- `docs/agent-runtime-harness/` (267), `docs/downstream-development.md`, `docs/downstream/`, `docs/architecture/mcp-expansion*`, `agent_runtime/docs/`, `.githooks/post-merge`, `CLAUDE.md`, this vault.
+- `docs/agent-runtime-harness/` (267), `docs/downstream-development.md`, `docs/downstream/`, `docs/architecture/mcp-expansion*`, `agent_runtime/docs/`, `.githooks/post-merge`, `CLAUDE.md`, `docs/agent_context/`, this vault.
 
 ## Where the fork touches upstream (the seams)
 
