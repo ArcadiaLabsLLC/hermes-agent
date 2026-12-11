@@ -210,18 +210,18 @@ def test_support_file_change_invalidates_shared_catalog_hash(tmp_path):
     (cache cleared), so the memo can never merely agree with itself.
     """
 
-    from agent_runtime.skills import resolution as inv
+    from agent_runtime.skills import content_hash
 
     skill_dir = _pkg(tmp_path, "alpha", support="print('one')\n")
 
     def cached_hash():
-        return inv.skill_package_content_hash(skill_dir, skill_dir / "SKILL.md")
+        return content_hash.skill_package_content_hash(skill_dir, skill_dir / "SKILL.md")
 
     def uncached_hash():
-        inv._content_hash_cache_clear()
-        return inv.skill_package_content_hash(skill_dir, skill_dir / "SKILL.md")
+        content_hash.clear_content_hash_cache()
+        return content_hash.skill_package_content_hash(skill_dir, skill_dir / "SKILL.md")
 
-    inv._content_hash_cache_clear()
+    content_hash.clear_content_hash_cache()
     first = cached_hash()
     assert cached_hash() == first, "a second call on an unchanged package is stable"
     assert uncached_hash() == first, "the memo must agree with a cold recompute"
@@ -265,18 +265,18 @@ def test_two_packages_are_cached_independently(tmp_path):
     """One entry per package: editing one must not invalidate or leak into the
     other, and must not evict it."""
 
-    from agent_runtime.skills import resolution as inv
+    from agent_runtime.skills import content_hash
 
     a = _pkg(tmp_path, "alpha", support="a = 1\n")
     b = _pkg(tmp_path, "beta", support="b = 1\n")
-    inv._content_hash_cache_clear()
+    content_hash.clear_content_hash_cache()
 
-    a_first = inv.skill_package_content_hash(a, a / "SKILL.md")
-    b_first = inv.skill_package_content_hash(b, b / "SKILL.md")
+    a_first = content_hash.skill_package_content_hash(a, a / "SKILL.md")
+    b_first = content_hash.skill_package_content_hash(b, b / "SKILL.md")
     assert a_first != b_first, "distinct packages hash distinctly"
 
     (a / "scripts" / "helper.py").write_text("a = 'changed and longer'\n", encoding="utf-8")
-    assert inv.skill_package_content_hash(a, a / "SKILL.md") != a_first
-    assert inv.skill_package_content_hash(b, b / "SKILL.md") == b_first, (
+    assert content_hash.skill_package_content_hash(a, a / "SKILL.md") != a_first
+    assert content_hash.skill_package_content_hash(b, b / "SKILL.md") == b_first, (
         "one package's edit must not disturb another's memoized hash"
     )

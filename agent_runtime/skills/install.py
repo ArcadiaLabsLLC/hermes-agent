@@ -117,7 +117,7 @@ def harness_required_skills_for_persona(persona) -> list[str]:
 def install_harness_skill(skill: str) -> SkillInstallResult:
     if skill not in HARNESS_SKILLS:
         raise ValueError(f"not a Harness skill: {skill}")
-    from agent_runtime.skills.resolution import skill_package_content_hash
+    from agent_runtime.skills.content_hash import skill_package_content_hash
 
     source_dir = harness_skill_source_package(skill)
     source = source_dir / "SKILL.md"
@@ -429,7 +429,7 @@ def harness_skill_hash_states(
     function's subject and never were.
     """
 
-    from agent_runtime.skills.resolution import skill_package_content_hash
+    from agent_runtime.skills.content_hash import skill_package_content_hash
 
     states: list[HarnessSkillHashState] = []
     for name in skill_names:
@@ -466,7 +466,7 @@ def installed_harness_skill_hash(skill: str) -> str | None:
     names, answered positively rather than guessed.
     """
 
-    from agent_runtime.skills.resolution import skill_package_content_hash
+    from agent_runtime.skills.content_hash import skill_package_content_hash
 
     if skill not in HARNESS_SKILLS:
         return None

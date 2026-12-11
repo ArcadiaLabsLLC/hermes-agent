@@ -13,7 +13,12 @@ Installed skills
 - ``view_result``: the ``skill_view`` result, applied through upstream's ``transform_tool_result`` hook.
 
 Resolution and freshness
-- ``resolution``: canonical shared-skill resolution, provenance and per-turn policy.
+- ``resolution``: which file backs a skill name (a duplicate is a collision, never a winner), and the preloads.
+- ``root_registry``: one skill root's manifests and aliases, kept per root and rebuilt when its markdown changes.
+- ``policy``: a root's provenance and whether a skill may load on this turn's surface and mode.
+- ``content_hash``: the one content hash of a skill package, and the files it covers.
+- ``frontmatter``: a manifest's parsed frontmatter, memoized by mtime and kept across processes.
+- ``scan``: one directory listing with its stats, and a path's resolved form.
 - ``root_freshness``: a warm chat turn reads its skill roots from the process registry and re-walks them.
 - ``freshness``: whether a skill's live copy is older than the source that ships it.
 - ``activity``: evidence of skill loads, never a claim about the model's reasoning.
@@ -36,7 +41,7 @@ Background review
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
 ``tools.skills_tool`` import this door while the modules here import upstream code, so eager submodule
-imports would close an import cycle, and most importers need one module of the twenty.
+imports would close an import cycle, and most importers need one module of the twenty-five.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -62,11 +67,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_realm_publish_states": "agent_runtime.skills.inventory",
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
-    "cached_skill_frontmatter": "agent_runtime.skills.resolution",
+    "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",
     "classify_inbox_package": "agent_runtime.skills.sync",
     "classify_promotion": "agent_runtime.skills.promotion",
     "consume_skills_for_next_turn": "agent_runtime.skills.queued",
-    "current_skill_runtime_context": "agent_runtime.skills.resolution",
+    "current_skill_runtime_context": "agent_runtime.skills.policy",
     "execute_promotion": "agent_runtime.skills.promotion",
     "external_links": "agent_runtime.skills.external_links",
     "format_report": "agent_runtime.skills.external_links",
@@ -124,7 +129,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolution": "agent_runtime.skills.resolution",
     "resolve_held_skill": "agent_runtime.skills.sync",
     "resolve_skill": "agent_runtime.skills.resolution",
-    "resolve_skill_runtime_defaults": "agent_runtime.skills.resolution",
+    "resolve_skill_runtime_defaults": "agent_runtime.skills.policy",
     "resolve_skills": "agent_runtime.skills.resolution",
     "REVALIDATE_THREAD_NAME": "agent_runtime.skills.root_freshness",
     "review_changes": "agent_runtime.skills.review_changes",
@@ -133,7 +138,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "root_freshness": "agent_runtime.skills.root_freshness",
     "shared_skill_names": "agent_runtime.skills.external_links",
     "skill_baseline_key": "agent_runtime.skills.sync",
-    "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.resolution",
+    "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.policy",
     "SKILL_HASH_MATCHES": "agent_runtime.skills.install",
     "SKILL_HASH_MISMATCH": "agent_runtime.skills.install",
     "SKILL_HASH_NO_SOURCE": "agent_runtime.skills.install",
@@ -142,14 +147,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SKILL_KEY_PREFIX": "agent_runtime.skills.sync",
     "skill_load_evidence": "agent_runtime.skills.activity",
     "skill_load_history": "agent_runtime.skills.activity",
-    "skill_manifest_compatibility": "agent_runtime.skills.resolution",
-    "skill_package_content_hash": "agent_runtime.skills.resolution",
+    "skill_manifest_compatibility": "agent_runtime.skills.policy",
+    "skill_package_content_hash": "agent_runtime.skills.content_hash",
     "skill_package_sync_hash": "agent_runtime.skills.promotion",
-    "skill_root_manifests": "agent_runtime.skills.resolution",
-    "skill_root_registry_scope": "agent_runtime.skills.resolution",
-    "skill_runtime_compatibility": "agent_runtime.skills.resolution",
-    "skill_runtime_scope": "agent_runtime.skills.resolution",
-    "skill_runtime_snapshot_metadata": "agent_runtime.skills.resolution",
+    "skill_root_manifests": "agent_runtime.skills.root_registry",
+    "skill_root_registry_scope": "agent_runtime.skills.root_registry",
+    "skill_runtime_compatibility": "agent_runtime.skills.policy",
+    "skill_runtime_scope": "agent_runtime.skills.policy",
+    "skill_runtime_snapshot_metadata": "agent_runtime.skills.policy",
     "skill_search": "agent_runtime.skills.search",
     "skill_search_roots": "agent_runtime.skills.resolution",
     "SKILL_SIZE_CEILINGS": "agent_runtime.skills.install",

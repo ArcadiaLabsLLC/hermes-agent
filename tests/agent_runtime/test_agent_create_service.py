@@ -1126,7 +1126,7 @@ def isolated_shared_skills(tmp_path, monkeypatch):
     packages the operator's live agents load.
 
     The ENV var and not a monkeypatched attribute: ``skill_install`` and
-    ``agent_runtime.skills.resolution.skill_source_kind`` both resolve the shared root
+    ``agent_runtime.skills.policy.skill_source_kind`` both resolve the shared root
     independently, and patching one would leave the resolver classifying the
     installed copy as ``external`` — which is ``invalid_source`` for a canonical
     id, i.e. a test failing for a reason that has nothing to do with its subject.

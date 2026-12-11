@@ -31,6 +31,8 @@ import pytest
 
 from agent import skill_utils
 from agent_runtime.skills import resolution as sr
+from agent_runtime.skills import content_hash
+from agent_runtime.skills import root_registry
 
 
 def _write(path: Path, text: str) -> Path:
@@ -54,26 +56,26 @@ def root(tmp_path):
     _skill(root, "alpha")
     _skill(root / "cat", "beta")
     _write(root / "loose.md", "legacy flat skill")
-    sr._skill_root_registry_cache_clear()
-    sr._walk_state.rebuilds = 0
+    root_registry.clear_root_registry_cache()
+    root_registry._walk_state.rebuilds = 0
     return root
 
 
 def _rebuilds() -> int:
-    return sr.skill_root_rebuilds_this_thread()
+    return root_registry.skill_root_rebuilds_this_thread()
 
 
 def test_an_unchanged_root_is_validated_without_a_rebuild(root):
-    first = sr._skill_root_registry(root)
+    first = root_registry.skill_root_registry(root)
     assert _rebuilds() == 1
     for _ in range(3):
-        assert sr._skill_root_registry(root) is first
+        assert root_registry.skill_root_registry(root) is first
     assert _rebuilds() == 1, "an unchanged root must not re-filter or re-read anything"
 
 
 @pytest.mark.parametrize("edit", ["frontmatter", "new_legacy", "delete", "new_package"])
 def test_every_input_edit_rebuilds_the_registry(root, edit):
-    first = sr._skill_root_registry(root)
+    first = root_registry.skill_root_registry(root)
     if edit == "frontmatter":
         manifest = root / "alpha" / "SKILL.md"
         manifest.write_text("---\nname: renamed-alpha\n---\nbody changed\n", encoding="utf-8")
@@ -84,7 +86,7 @@ def test_every_input_edit_rebuilds_the_registry(root, edit):
         (root / "loose.md").unlink()
     else:
         _skill(root / "cat", "gamma")
-    second = sr._skill_root_registry(root)
+    second = root_registry.skill_root_registry(root)
     assert second is not first
     assert _rebuilds() == 2
     if edit == "frontmatter":
@@ -95,25 +97,25 @@ def test_every_input_edit_rebuilds_the_registry(root, edit):
 
 def test_retired_org_marker_does_not_change_the_signature(root):
     marker = _write(root / "_org" / ".active_org", "org-1")
-    first = sr._skill_root_registry(root)
+    first = root_registry.skill_root_registry(root)
     marker.write_text("org-22", encoding="utf-8")  # an org switch: no markdown moved
-    assert sr._skill_root_registry(root) is first
+    assert root_registry.skill_root_registry(root) is first
 
 
 def test_the_turn_scope_reaches_a_resolver_that_takes_no_map(root, monkeypatch):
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [root])
     registries: dict = {}
-    sr.reset_skill_root_walks_for_tests()
-    with sr.skill_root_registry_scope(registries):
+    root_registry.reset_skill_root_walks_for_tests()
+    with root_registry.skill_root_registry_scope(registries):
         sr.resolve_skills(["alpha"])
         for _ in range(3):
             assert sr.resolve_skill("alpha").status == "resolved"
-    assert sr.skill_root_walks_this_thread() == 1, "one turn, one walk of its one root"
+    assert root_registry.skill_root_walks_this_thread() == 1, "one turn, one walk of its one root"
     # Positive control: outside the scope every call walks again.
-    sr.reset_skill_root_walks_for_tests()
+    root_registry.reset_skill_root_walks_for_tests()
     sr.resolve_skill("alpha")
     sr.resolve_skill("alpha")
-    assert sr.skill_root_walks_this_thread() == 2
+    assert root_registry.skill_root_walks_this_thread() == 2
 
 
 def _reference_hash(skill_dir: Path) -> str:
@@ -151,7 +153,7 @@ def test_package_hash_matches_the_rglob_enumeration(tmp_path):
     excluded = next(n for n in sorted(skill_utils.EXCLUDED_SKILL_DIRS) if not n.startswith("."))
     _write(package / excluded / "junk.js", "skipped")
     _write(package / "deep" / excluded / "junk.md", "skipped")
-    sr._content_hash_cache_clear()
-    assert sr.skill_package_content_hash(package, package / "SKILL.md") == _reference_hash(package)
-    stamps = [relative for relative, _p, _m, _s in sr._package_file_stamps(package)]
+    content_hash.clear_content_hash_cache()
+    assert content_hash.skill_package_content_hash(package, package / "SKILL.md") == _reference_hash(package)
+    stamps = [relative for relative, _p, _m, _s in content_hash._package_file_stamps(package)]
     assert not any(excluded in part.split("/") or part.startswith(".") for part in stamps), stamps

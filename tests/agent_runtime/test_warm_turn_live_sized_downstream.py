@@ -80,8 +80,8 @@ class _Windows:
     """Each turn's anchor -> request_sent window, and the per-turn work seen inside it."""
 
     def __init__(self, monkeypatch) -> None:
-        from agent_runtime.skills import resolution as skill_resolution
         from agent_runtime.skills import inventory as skills_inventory
+        from agent_runtime.skills import root_registry
         from agent_runtime.mission_chat_phases import TurnPhaseMarks
         from agent_runtime.skills import REVALIDATE_THREAD_NAME
 
@@ -104,7 +104,7 @@ class _Windows:
 
         monkeypatch.setattr(TurnPhaseMarks, "__init__", init)
         monkeypatch.setattr(TurnPhaseMarks, "mark", mark)
-        for owner, attr, kind in ((skill_resolution, "_skill_root_signature", "skill_root_walk"),
+        for owner, attr, kind in ((root_registry, "_skill_root_signature", "skill_root_walk"),
                                   (skills_inventory, "build_shared_catalog", "shared_catalog_build")):
             self._count(monkeypatch, owner, attr, kind, REVALIDATE_THREAD_NAME)
 

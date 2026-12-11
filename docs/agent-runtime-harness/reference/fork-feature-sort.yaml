@@ -1346,9 +1346,14 @@ sorts:
   # skills
   - paths:
       - agent_runtime/skills/resolution.py
-    kind: needs rewrite
-    why: "837 lines mixing the root registry, provenance, compatibility policy and a content hash, with module-level _CONTENT_HASH_CACHE and _SKILL_ROOT_REGISTRY_CACHE on the process-globals allowlist."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/skills/root_registry.py
+      - agent_runtime/skills/content_hash.py
+      - agent_runtime/skills/policy.py
+      - agent_runtime/skills/frontmatter.py
+      - agent_runtime/skills/scan.py
+    kind: good
+    why: "Rebuilt 2026-12-11 from the 837-line resolution.py: name resolution (one resolve core for one name or many), the per-root registry (one declared cache object), the package content hash (declared cache), provenance and surface/mode policy, the frontmatter memo, and the shared disk listing, one job each."
+    by: w1127m-hmdoors-skills-2
   - paths:
       - agent_runtime/skills/publishability.py
     kind: needs rewrite

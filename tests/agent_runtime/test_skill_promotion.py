@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.skills import resolve_skills, skill_package_content_hash
-from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.skills import PromotionPlan, PromotionResult, classify_promotion, execute_promotion, list_inbox_packages, realm_inbox_dir, realm_inbox_root, skill_package_sync_hash
 from agent_runtime.install_roots import get_shared_skills_dir
 
@@ -23,9 +23,9 @@ from agent_runtime.install_roots import get_shared_skills_dir
 def _clean_hash_cache(monkeypatch):
     # A stray HERMES_SHARED_SKILLS from the ambient env would break isolation.
     monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     yield
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
 
 
 # ── helpers ────────────────────────────────────────────────────────────────
@@ -213,7 +213,7 @@ def test_classify_refuses_categorized_child_of_existing_bare_skill(tmp_path):
     assert plan.action == "refuse_invalid"
     assert str(shared / "foo") in plan.reason
     # Parent package is untouched by the pure classification.
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     assert _pkg_hash(foo) == foo_hash_before
     assert not (shared / "foo" / "bar").exists()
 
@@ -309,7 +309,7 @@ def test_execute_adopt_divergent_archives_previous_and_records_previous_hash(tmp
     assert first.action == "promoted"
     v1_hash = _sync_hash(v1)
 
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     v2 = _write_package(tmp_path / "src2", "demo", body="# V2 diverged content\n")
     plan = classify_promotion("demo", v2)
     assert plan.action == "hold_divergent"
@@ -347,7 +347,7 @@ def test_execute_hold_divergent_without_adopt_writes_nothing(tmp_path):
     )
 
     before = _snapshot(shared)
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     diverged = _write_package(tmp_path / "src", "demo", body="# Diverged\n")
     plan = classify_promotion("demo", diverged)
     assert plan.action == "hold_divergent"

@@ -34,7 +34,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.skills import resolve_skills, skill_package_content_hash
-from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.realm_sync import (
     publish_realm_sync,
     pull_realm_sync,
@@ -53,9 +53,9 @@ def _clean_hash_cache(monkeypatch):
     # A stray HERMES_SHARED_SKILLS from the ambient env would break isolation;
     # a warm package content-hash cache would let one test see another's bytes.
     monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     yield
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
 
 
 # ── helpers ────────────────────────────────────────────────────────────────
@@ -398,7 +398,7 @@ def test_pull_refuses_categorized_into_existing_bare_skill(tmp_path):
     # gate. Pull completes; foo's hash is unchanged; no new ``bar`` resolves.
     realm, repo = _local_realm(tmp_path)
     foo = _seed_canonical("foo", body="# Foo bare\n")
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     foo_hash_before = skill_package_content_hash(foo, foo / "SKILL.md")
     foo_snapshot = _snapshot(_canonical("foo"))
     _write_subtree_skill(repo, realm, "healthy", files={"SKILL.md": "---\nname: healthy\n---\n# H\n"})
@@ -411,7 +411,7 @@ def test_pull_refuses_categorized_into_existing_bare_skill(tmp_path):
     assert "foo/bar" in result["skill_sync"]["refused"]
     assert "foo/bar" not in result["skill_sync"]["adopted"]
     # foo's package hash unchanged; no ``bar`` injected inside it.
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     assert (
         skill_package_content_hash(_canonical("foo"), _canonical("foo") / "SKILL.md")
         == foo_hash_before
@@ -559,7 +559,7 @@ def test_pull_archives_the_local_canonical_copy_of_a_tombstoned_skill(tmp_path):
     # and gone from the mirror too — reported as tombstoned, not as removed.
     assert "doomed" in _archived_package_names()
     assert not _canonical("doomed").exists()
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     assert resolve_skills(["doomed"], roots=[get_shared_skills_dir()])["doomed"].status == "missing"
     assert result["skill_sync"]["tombstoned"] == ["doomed"]
     assert result["skill_sync"]["removed"] == []

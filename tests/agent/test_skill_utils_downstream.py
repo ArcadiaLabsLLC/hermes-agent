@@ -6,6 +6,7 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 from agent import skill_utils
 import pytest
 from agent_runtime.skills import resolution as skill_resolution
+from agent_runtime.skills import policy, root_registry
 from agent.skill_utils import extract_skill_conditions
 from agent_runtime.skills import required_preload_skill_ids, resolve_skill, skill_frontmatter_runtime_compatibility, skill_package_content_hash, skill_runtime_compatibility
 
@@ -94,7 +95,7 @@ def test_canonical_harness_skill_refuses_non_shared_source_and_duplicates(
     shared = tmp_path / "shared"
     local.mkdir()
     shared.mkdir()
-    monkeypatch.setattr(skill_resolution, "get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr(policy, "get_shared_skills_dir", lambda: shared)
     _write_skill(local, "harness-runtime-model")
 
     assert resolve_skill(
@@ -112,7 +113,7 @@ def test_required_preload_policy_uses_resolver_and_compatibility(tmp_path, monke
 
     shared = tmp_path / "shared"
     shared.mkdir()
-    monkeypatch.setattr(skill_resolution, "get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr(policy, "get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
     _write_skill(
         shared,
@@ -192,9 +193,9 @@ def test_skill_package_content_hash_mtime_cache_invalidates_on_edit(tmp_path):
     import os
 
     from agent_runtime.skills import skill_package_content_hash
-    from agent_runtime.skills.resolution import _content_hash_cache_clear
+    from agent_runtime.skills.content_hash import clear_content_hash_cache
 
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     skill_dir = tmp_path / "s"
     skill_dir.mkdir()
     md = skill_dir / "SKILL.md"
@@ -212,7 +213,7 @@ def test_skill_package_content_hash_mtime_cache_invalidates_on_edit(tmp_path):
 
     # The cached value equals a freshly-cleared (uncached) recompute — caching is
     # transparent, only cost differs.
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     assert skill_package_content_hash(skill_dir, md) == h2
 
 
@@ -282,7 +283,7 @@ def test_skill_root_registry_reuses_unchanged_roots_and_invalidates_only_changed
 ):
     import os
 
-    from agent_runtime.skills.resolution import _skill_root_registry, _skill_root_registry_cache_clear
+    from agent_runtime.skills.root_registry import skill_root_registry, clear_root_registry_cache
 
     root_a = tmp_path / "a"
     root_b = tmp_path / "b"
@@ -290,19 +291,19 @@ def test_skill_root_registry_reuses_unchanged_roots_and_invalidates_only_changed
     root_b.mkdir()
     _write_skill(root_a, "alpha")
     _write_skill(root_b, "beta")
-    _skill_root_registry_cache_clear()
+    clear_root_registry_cache()
 
-    first_a = _skill_root_registry(root_a)
-    first_b = _skill_root_registry(root_b)
-    assert _skill_root_registry(root_a) is first_a
-    assert _skill_root_registry(root_b) is first_b
+    first_a = skill_root_registry(root_a)
+    first_b = skill_root_registry(root_b)
+    assert skill_root_registry(root_a) is first_a
+    assert skill_root_registry(root_b) is first_b
 
     changed = root_a / "alpha" / "SKILL.md"
     changed.write_text("---\nname: renamed-alpha\n---\nchanged\n", encoding="utf-8")
     os.utime(changed, ns=(1, 6_000_000_000))
 
-    assert _skill_root_registry(root_a) is not first_a
-    assert _skill_root_registry(root_b) is first_b
+    assert skill_root_registry(root_a) is not first_a
+    assert skill_root_registry(root_b) is first_b
 
 
 def test_cached_skill_registry_preserves_root_precedence_and_profile_classification(
@@ -316,10 +317,10 @@ def test_cached_skill_registry_preserves_root_precedence_and_profile_classificat
     shared.mkdir()
     _write_skill(local, "same")
     _write_skill(shared, "same")
-    skill_resolution._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
 
-    monkeypatch.setattr(skill_resolution, "get_skills_dir", lambda: local)
-    monkeypatch.setattr(skill_resolution, "get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr(policy, "get_skills_dir", lambda: local)
+    monkeypatch.setattr(policy, "get_shared_skills_dir", lambda: shared)
     first = skill_resolution.resolve_skills(["same"], roots=[local, shared])["same"]
     assert first.status == "collision"
     assert [candidate.root for candidate in first.candidates] == [local, shared]
@@ -331,7 +332,7 @@ def test_cached_skill_registry_preserves_root_precedence_and_profile_classificat
     # Reuse the same physical registries under another profile classification;
     # source metadata is projected per call, never cached into the root entry.
     other_profile = tmp_path / "other-profile"
-    monkeypatch.setattr(skill_resolution, "get_skills_dir", lambda: other_profile)
+    monkeypatch.setattr(policy, "get_skills_dir", lambda: other_profile)
     second = skill_resolution.resolve_skills(["same"], roots=[shared, local])["same"]
     assert [candidate.root for candidate in second.candidates] == [shared, local]
     assert [candidate.source_kind for candidate in second.candidates] == [
@@ -360,11 +361,11 @@ def test_one_registry_fingerprint_walk_per_root_per_turn(tmp_path, monkeypatch):
     _write_skill(shared, "beta")
     roots = [local, shared]
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: list(roots))
-    skill_resolution._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
 
     # One turn: one map, handed to every site.
     registries: dict = {}
-    skill_resolution.reset_skill_root_walks_for_tests()
+    root_registry.reset_skill_root_walks_for_tests()
 
     skill_resolution.required_preload_skill_ids(
         ["alpha"], surface="mission_chat", _root_registries=registries
@@ -373,7 +374,7 @@ def test_one_registry_fingerprint_walk_per_root_per_turn(tmp_path, monkeypatch):
     for name in ("alpha", "beta", "alpha", "beta"):
         skill_resolution.resolve_skill(name, _root_registries=registries)
 
-    walks = skill_resolution.skill_root_walks_this_thread()
+    walks = root_registry.skill_root_walks_this_thread()
     assert walks == len(roots), (
         f"one turn must walk each root exactly once; walked {walks} times for "
         f"{len(roots)} roots"
@@ -382,9 +383,9 @@ def test_one_registry_fingerprint_walk_per_root_per_turn(tmp_path, monkeypatch):
     # A SECOND turn is a second map, and must re-validate the filesystem — the
     # freshness half of CP-4a. "Zero additional walks" is within a turn, never
     # forever.
-    skill_resolution.reset_skill_root_walks_for_tests()
+    root_registry.reset_skill_root_walks_for_tests()
     skill_resolution.resolve_skills(["alpha"], _root_registries={})
-    assert skill_resolution.skill_root_walks_this_thread() == len(roots), (
+    assert root_registry.skill_root_walks_this_thread() == len(roots), (
         "a later turn must re-stat its roots; a memo that outlived the turn "
         "would be a staleness window, which CP-4 refuses"
     )
@@ -401,13 +402,13 @@ def test_unshared_resolution_still_walks_per_site(tmp_path, monkeypatch):
     local = tmp_path / "local"
     _write_skill(local, "alpha")
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [local])
-    skill_resolution._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
 
-    skill_resolution.reset_skill_root_walks_for_tests()
+    root_registry.reset_skill_root_walks_for_tests()
     skill_resolution.resolve_skills(["alpha"])
     skill_resolution.resolve_skill("alpha")
     skill_resolution.resolve_skill("alpha")
-    assert skill_resolution.skill_root_walks_this_thread() == 3, (
+    assert root_registry.skill_root_walks_this_thread() == 3, (
         "each unshared site pays its own walk — if this drops, the counter is "
         "measuring calls rather than filesystem work"
     )
@@ -430,7 +431,7 @@ def test_next_turn_manifest_add_edit_delete_and_org_flip_invalidate(
     _write_skill(shared, "beta")
     roots = [local, shared]
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: list(roots))
-    skill_resolution._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
 
     first = skill_resolution.resolve_skills(["alpha", "beta", "gamma"], _root_registries={})
     assert first["alpha"].status == "resolved"
@@ -477,15 +478,15 @@ def test_a_shared_map_is_keyed_by_root_so_lanes_with_different_roots_are_safe(
     b = tmp_path / "b"
     _write_skill(a, "alpha")
     _write_skill(b, "beta")
-    skill_resolution._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
 
     registries: dict = {}
-    skill_resolution.reset_skill_root_walks_for_tests()
+    root_registry.reset_skill_root_walks_for_tests()
 
     # Lane one sees only `a`.
     first = skill_resolution.resolve_skills(["alpha"], roots=[a], _root_registries=registries)
     assert first["alpha"].status == "resolved"
-    assert skill_resolution.skill_root_walks_this_thread() == 1
+    assert root_registry.skill_root_walks_this_thread() == 1
 
     # Lane two sees `a` and `b`: it reuses `a` and walks only the new root.
     second = skill_resolution.resolve_skills(
@@ -493,7 +494,7 @@ def test_a_shared_map_is_keyed_by_root_so_lanes_with_different_roots_are_safe(
     )
     assert second["alpha"].status == "resolved"
     assert second["beta"].status == "resolved"
-    assert skill_resolution.skill_root_walks_this_thread() == 2, (
+    assert root_registry.skill_root_walks_this_thread() == 2, (
         "the second lane must walk only the root the first had not already taken"
     )
 

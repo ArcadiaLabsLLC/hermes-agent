@@ -92,8 +92,8 @@ def _skill_hash_split(skills: list[str]) -> tuple[list[str], list[str]]:
 #
 # What an HONEST key would therefore cost: the resolver walk to learn which
 # packages are selected, then the per-package stat set over each. That is
-# precisely the key ``agent_runtime.skills.resolution.skill_package_content_hash`` already
-# computes and already caches for the process (``_CONTENT_HASH_CACHE``, keyed on
+# precisely the key ``agent_runtime.skills.content_hash.skill_package_content_hash`` already
+# computes and already caches for the process (``content_hash._CONTENT_HASH_CACHE``, keyed on
 # every package file's mtime_ns+size), one layer below this function — so the
 # memo's key would duplicate, at this layer, the majority of the work it was
 # added to skip.

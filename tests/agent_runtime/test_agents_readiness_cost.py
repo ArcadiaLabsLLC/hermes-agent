@@ -33,6 +33,9 @@ import pytest
 
 from agent import skill_utils
 from agent_runtime.skills import resolution as sr
+from agent_runtime.skills import policy
+from agent_runtime.skills import root_registry
+from agent_runtime.skills import scan
 from hermes_cli.fork_install import runtime_environment as renv
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
@@ -64,11 +67,11 @@ class _home:
 
 @pytest.fixture(autouse=True)
 def _fresh_memos():
-    sr._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
     skill_utils._raw_config_cache_clear()
     skill_utils._external_dirs_cache_clear()
     yield
-    sr._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
     skill_utils._raw_config_cache_clear()
     skill_utils._external_dirs_cache_clear()
 
@@ -85,17 +88,17 @@ def _reference_resolve_skills(names, roots):
     seen = {name: set() for name in names}
 
     def record(name, root, skill_dir, skill_md):
-        key = sr._resolved_path(skill_md)
+        key = scan.resolved_path(skill_md)
         if key in seen[name]:
             return
         seen[name].add(key)
         found[name].append(sr.SkillResolutionCandidate(
             root=root, skill_dir=skill_dir, skill_md=skill_md,
-            source_kind=sr.skill_source_kind(root),
+            source_kind=policy.skill_source_kind(root),
         ))
 
     for root in roots:
-        registry = sr._skill_root_registry(root)
+        registry = root_registry.skill_root_registry(root)
         for name in names:
             direct_manifest = root / name / "SKILL.md"
             for skill_dir, manifest in registry.manifests:
@@ -132,7 +135,7 @@ def test_resolve_skills_matches_the_scan_it_replaced(tmp_path):
     with _home(home):
         roots = [local, other]
         expected = _reference_resolve_skills(names, roots)
-        sr._skill_root_registry_cache_clear()
+        root_registry.clear_root_registry_cache()
         actual = sr.resolve_skills(names, roots=roots, _root_registries={})
     assert actual == expected
     statuses = {name: res.status for name, res in actual.items()}
