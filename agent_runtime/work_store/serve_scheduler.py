@@ -1,7 +1,8 @@
 """``ServeTickScheduler`` — the desktop runtime's scheduler, ticked by the serve (dispatcher plan §2.3, §4; B4).
 
-RULED 2026-10-18 (``RT-DISPATCH-B4-SCHEDULER``): upstream cron is scrapped for this scheduler; nothing
-here imports upstream's cron runner, and ``Trigger.from_cron_job`` is the one compatibility door. On a
+RULED 2026-10-18 (``RT-DISPATCH-B4-SCHEDULER``, owner 2026-12-11: it stands): upstream cron's runner, ledger,
+lock, delivery and per-profile config are scrapped for this scheduler; it borrows only upstream's schedule
+maths, through ``_upstream_doors.schedule_next_run`` with the trigger's own zone. On a
 phone a schedule rides the OS scheduler (the Launcher's ``OsReminderScheduler``); this module builds
 nothing mobile, and its wire (``schedule_store.ScheduleRecord.wire``) is what a mirror reads.
 
@@ -25,6 +26,9 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
   schedule (``schedule.abandoned``, ``reason: row_gone``).
 * **``arm(..., replace=True)``** overwrites the record under the key (an edit); without it a second arm
   joins the first. An edit keeps the schedule's ``fires`` count and its ``last_result``.
+* **A missed slot fires once.** A record due while no serve ran (or held past several slots) fires ONCE
+  on the next tick and its next fire counts from now; the slots it stood in for are counted (up to
+  :data:`MAX_COUNTED_SLOTS`) into the record's ``missed``, which its ``last_result`` carries.
 * **Pause / resume** (``RT-SCHEDULE-PAUSE-END-AND-LAST-RESULT``) flip ``enabled``; a paused record never
   fires, and ``resume`` computes ``next_fire`` from now (a paused hour is not caught up).
 * **An end.** ``ends_after_fires`` / ``ends_until``: a schedule whose started fires reached the count, or
@@ -57,9 +61,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
-
 from .. import chat_root_send_queue as send_queue
+from .._upstream_doors import schedule_next_run
 from . import receipts, schedule_store
 from .default_brain import this_machine
 from .reasons import Reason, WorkRefused
@@ -67,7 +70,7 @@ from .schedule_store import ScheduleRecord
 from .scheduler import KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger, TriggerKind
 
 __layer__ = "lanes"
-__all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "ORIGIN_KEY", "TICK_SECONDS", "ServeTickScheduler",
+__all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "MAX_COUNTED_SLOTS", "ORIGIN_KEY", "TICK_SECONDS", "ServeTickScheduler",
            "fire_request_id", "start_schedule_ticker"]
 
 logger = logging.getLogger(__name__)
@@ -75,6 +78,8 @@ logger = logging.getLogger(__name__)
 TICK_SECONDS = 60.0
 DEFAULT_MAX_PARALLEL = 4
 ABANDON_AFTER = timedelta(minutes=15)
+#: Counting a catch-up walks the schedule slot by slot; a once-a-minute schedule off for a month stops here.
+MAX_COUNTED_SLOTS = 1000
 #: The send-queue origin key a scheduled fire carries (the ``scheduled_turn`` lane reads it).
 ORIGIN_KEY = send_queue.SCHEDULE_ORIGIN_KEY
 _ONE_SHOT = frozenset({TriggerKind.AT, TriggerKind.WHEN_IDLE})
@@ -85,24 +90,43 @@ _SKIP_WAITS = "the task is waiting on your answer"
 _REPEATING = frozenset({TriggerKind.EVERY, TriggerKind.CRON})
 
 
-def _cron_next(trigger: Trigger, after: datetime) -> datetime:
+#: The fork's clock kinds -> the upstream ``parse_schedule`` kind its spec must read as.
+_UPSTREAM_KIND = {TriggerKind.EVERY: "interval", TriggerKind.CRON: "cron"}
+
+
+def _clock_next(trigger: Trigger, after: datetime) -> datetime:
+    """The first slot of an EVERY / CRON trigger strictly after ``after``, by upstream's maths in the trigger's zone."""
+
+    spec = trigger.expr if trigger.kind is TriggerKind.CRON else f"every {trigger.minutes}m"
     try:
-        from croniter import croniter
-    except ImportError as exc:  # upstream's own rule (cron/jobs.py::_ensure_croniter): no croniter, no CRON
-        raise WorkRefused(Reason.SCHEDULE_INVALID, "a CRON trigger needs the croniter package") from exc
-    try:
-        local = after.astimezone(ZoneInfo(trigger.tz))
-        return croniter(trigger.expr, local).get_next(datetime).astimezone(UTC)
-    except (KeyError, ValueError) as exc:
-        raise WorkRefused(Reason.SCHEDULE_INVALID, f"CRON {trigger.expr!r}: {exc}") from exc
+        kind, following = schedule_next_run(spec, after, trigger.tz)
+    except ValueError as exc:
+        raise WorkRefused(Reason.SCHEDULE_INVALID, f"{trigger.kind.value} {spec!r}: {exc}") from exc
+    if kind != _UPSTREAM_KIND[trigger.kind]:
+        raise WorkRefused(Reason.SCHEDULE_INVALID, f"{spec!r} reads as {kind}, not {trigger.kind.value}")
+    return following
+
+
+def _missed_slots(record: ScheduleRecord, now: datetime) -> int:
+    """How many slots after the due one also passed by ``now``: the fire about to run stands in for them all."""
+
+    if record.trigger.kind not in _REPEATING or record.next_fire is None:
+        return 0
+    missed, cursor = 0, record.next_fire
+    while missed < MAX_COUNTED_SLOTS:
+        cursor = _clock_next(record.trigger, cursor)
+        if cursor > now:
+            break
+        missed += 1
+    return missed
 
 
 #: Trigger kind -> its next fire after ``now`` (None: it never fires on the clock).
 _NEXT_FIRE: dict[TriggerKind, Callable[[Trigger, datetime], datetime | None]] = {
     TriggerKind.MANUAL: lambda _t, _now: None,
     TriggerKind.AT: lambda t, _now: t.at.astimezone(UTC),
-    TriggerKind.EVERY: lambda t, now: now + timedelta(minutes=t.minutes),
-    TriggerKind.CRON: _cron_next,
+    TriggerKind.EVERY: _clock_next,
+    TriggerKind.CRON: _clock_next,
     TriggerKind.WHEN_IDLE: lambda _t, _now: None,
 }
 
@@ -379,6 +403,9 @@ class ServeTickScheduler:
             return [receipts.emit("schedule.abandoned", key=record.key, trigger=record.trigger.kind.value,
                                   action=type(record.action).__name__, fire=fire_id,
                                   reason=refused.reason.value, detail=refused.detail)]
+        # A missed slot fires once: the next fire counts from now, never from the slots this fire stood in for.
+        # MUTATION: advance from ``record.next_fire`` instead of ``now`` and test_serve_tick_scheduler's
+        # "a missed slot fires once" reddens (each tick fires one more of the missed slots).
         nxt = None if record.trigger.kind in _ONE_SHOT else _NEXT_FIRE[record.trigger.kind](record.trigger, now)
         live_run = refused.data.get("live_run") if refused is not None else None
         # A repeating task whose last run asked the owner a question is skipped until it is answered,
@@ -388,7 +415,7 @@ class ServeTickScheduler:
         # MUTATION: count every fire (``fires + 1`` unconditionally) and test_serve_tick_scheduler's "a refused
         # fire counts nothing" reddens.
         after = record.evolve(next_fire=nxt, last_fire=now, held_since=None, idle_ticks=0,
-                              fires=record.fires + (1 if refused is None else 0))
+                              fires=record.fires + (1 if refused is None else 0), missed=_missed_slots(record, now))
         if skipped:
             schedule_store.write_result(record.key, "skipped", at=now, run_id=None if waits else str(live_run),
                                         detail=_SKIP_WAITS if waits else _SKIP_RUNNING)

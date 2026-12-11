@@ -47,7 +47,9 @@ kanban ~1,300 s, messaging adapters ~610 s. Evidence for the wider suite timing:
 - Cron, 2026-10-18 (`RT-DISPATCH-B4-SCHEDULER`, owner RULED: scrap upstream cron for the fork's own
   scheduler): the "launcher-clock cron" this ADR anticipated is `agent_runtime/work_store/serve_scheduler.py::ServeTickScheduler`
   (dispatcher plan §2.3, §4). The serve imports nothing of upstream's cron runner and `cronjob` stays out of
-  `harness_core`; `Trigger.from_cron_job` is the one compatibility door; on a phone a schedule rides the OS
+  `harness_core`; the scheduler borrows only upstream's schedule maths (`parse_schedule`, `compute_next_run`)
+  through `_upstream_doors.schedule_next_run`, imported at call time (owner 2026-12-11: the ruling stands,
+  `RT-PKG-THE-SCHEDULER-READS-SCHEDULES-WITH-UPSTREAMS-MATHS-AND-CATCHES-UP-A-MISSED-SLOT-ONCE`); on a phone a schedule rides the OS
   (`MC-MOBILE-SCHEDULES-OS`). Cron stays on this list as a feature the fork does not run; moving its test
   files to the skip list is a separate ruling.
 - Kanban is unused for fork code too (2026-10-18, Work W5): the fork's kanban modules (`hermes_cli/kanban_blocked_pm.py`, `kanban_blocked_pm_tick.py`, `kanban_crash_evidence.py`) and the plugin's two `on_kanban_*` hooks are deleted; Work is the markdown todo board (`docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`), guarded by `tests/plugins/test_eternia_harness_registers_no_kanban_hook.py` and `tests/agent_runtime/test_no_kanban_dependency.py`.
