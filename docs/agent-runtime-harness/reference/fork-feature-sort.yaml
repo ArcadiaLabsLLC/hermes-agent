@@ -1356,9 +1356,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/skills/root_freshness.py
-    kind: needs rewrite
-    why: "Holds _PENDING and _REVALIDATION as process-wide mutable globals (allowlist, reason owed), so profiles in one process share revalidation state."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt 2026-12-11: one owned _RootRewalks per process, with its reason: it re-walks resolution's process-wide registry cache keyed by root, so sharing it across profiles is the design, not a leak."
+    by: w1127m-hmdoors-skills
   - paths:
       - agent_runtime/skills/inventory.py
     kind: good

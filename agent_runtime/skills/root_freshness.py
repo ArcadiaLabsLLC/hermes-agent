@@ -40,17 +40,27 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.mission_chat_phases import on_request_sent
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
 
-#: Work a turn deferred to its ``request_sent``: ``key -> refresh``. A root served from the cache
-#: (``root:<root_key>``) and the shared skill catalog served from its memo are the two kinds.
-_PENDING: dict[str, Callable[[], Any]] = {}
-_PENDING_LOCK = threading.Lock()
-#: The one re-walk in flight, if any; kept for a test to join.
-_REVALIDATION: dict[str, threading.Thread | None] = {"thread": None}
+class _RootRewalks:
+    """The re-walks turns deferred to their ``request_sent``, and the one background run doing them.
+
+    One per process on purpose: what it refreshes is :mod:`resolution`'s process-wide registry cache, keyed by
+    root, so two profiles in one process that read the same root share its entry and its one re-walk. Keyed
+    by ``root:<root_key>`` (a root served from the cache) or the shared catalog's memo key.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.pending: dict[str, Callable[[], Any]] = {}
+        self.thread: threading.Thread | None = None
+
+
+_REWALKS = _RootRewalks()
 
 REVALIDATE_THREAD_NAME = "skill-root-revalidate"
 
@@ -88,8 +98,8 @@ def registry_for_turn(root: Path, root_key: str, turn_map: TurnRootRegistries) -
 def queue_after_request_sent(key: str, refresh: Callable[[], Any]) -> None:
     """Run ``refresh`` on the background re-walk the next ``request_sent`` starts (in the caller's context)."""
 
-    with _PENDING_LOCK:
-        _PENDING[key] = functools.partial(contextvars.copy_context().run, refresh)
+    with _REWALKS.lock:
+        _REWALKS.pending[key] = functools.partial(contextvars.copy_context().run, refresh)
 
 
 def needs_fresh_walk(turn_map: Any, resolutions: dict[str, Any]) -> bool:
@@ -127,9 +137,9 @@ def _revalidate(refreshes: dict[str, Callable[[], Any]]) -> None:
             except Exception:
                 logger.debug("deferred refresh %s failed", key, exc_info=True)
     finally:
-        with _PENDING_LOCK:
-            _REVALIDATION["thread"] = None
-            again = bool(_PENDING)
+        with _REWALKS.lock:
+            _REWALKS.thread = None
+            again = bool(_REWALKS.pending)
         if again:
             revalidate_served_roots()
 
@@ -138,19 +148,18 @@ def revalidate_served_roots() -> threading.Thread | None:
     """Start the one background run of every queued refresh. Never raises; the thread, if started."""
 
     try:
-        with _PENDING_LOCK:
-            if _REVALIDATION["thread"] is not None or not _PENDING:
+        with _REWALKS.lock:
+            if _REWALKS.thread is not None or not _REWALKS.pending:
                 return None
-            refreshes = dict(_PENDING)
-            _PENDING.clear()
+            refreshes, _REWALKS.pending = _REWALKS.pending, {}
             thread = threading.Thread(target=_revalidate, args=(refreshes,), name=REVALIDATE_THREAD_NAME, daemon=True)
-            _REVALIDATION["thread"] = thread
+            _REWALKS.thread = thread
         thread.start()
         return thread
     except Exception:
         logger.debug("skill root re-walk not started", exc_info=True)
-        with _PENDING_LOCK:
-            _REVALIDATION["thread"] = None
+        with _REWALKS.lock:
+            _REWALKS.thread = None
         return None
 
 
@@ -158,13 +167,17 @@ on_request_sent(revalidate_served_roots)
 
 
 def pending_refreshes_for_tests() -> list[str]:
-    with _PENDING_LOCK:
-        return sorted(_PENDING)
+    with _REWALKS.lock:
+        return sorted(_REWALKS.pending)
 
 
 def reset_for_tests() -> None:
-    with _PENDING_LOCK:
-        _PENDING.clear()
+    with _REWALKS.lock:
+        _REWALKS.pending.clear()
+
+
+#: One per process by design (see :class:`_RootRewalks`); a reset drops the queued re-walks.
+register_process_state(__name__, reset_for_tests, holds=("_REWALKS",))
 
 
 __all__ = [

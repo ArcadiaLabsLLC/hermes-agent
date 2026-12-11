@@ -82,8 +82,6 @@
   "agent_runtime/skills/publishability.py|_MANIFEST_CACHE": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/skills/resolution.py|_CONTENT_HASH_CACHE": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/skills/resolution.py|_SKILL_ROOT_REGISTRY_CACHE": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/skills/root_freshness.py|_PENDING": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/skills/root_freshness.py|_REVALIDATION": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot/build_log.py|_RECEIPT_PID": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/persona_templates/rows.py|_profile_persona_reconcile_tick": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_build_ledger.py|_next_token": "seeded 2026-10-16 from the census; reason owed",
