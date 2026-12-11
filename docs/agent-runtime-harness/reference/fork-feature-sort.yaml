@@ -2331,14 +2331,8 @@ sorts:
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py
     kind: needs rewrite
-    why: Each carries a private atomic file write that serde.write_json_atomic already owns, and mission_chat_steer
-      also a private safe-token copy of paths.safe_path_token (fork-same-jobs.yaml atomic-json-write, safe-id-token).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/tool_turn_history.py
-      - agent_runtime/events.py
-    kind: needs rewrite
-    why: Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token).
+    why: Each carries a private atomic file write that serde.write_json_atomic already owns (fork-same-jobs.yaml
+      atomic-json-write).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work_store/tasks.py
