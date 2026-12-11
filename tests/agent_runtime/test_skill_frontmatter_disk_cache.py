@@ -133,7 +133,7 @@ def test_the_write_back_waits_for_the_idle_tick(root):
 
     refreshed, _ = idle_turn_keeper.tick_once()
 
-    assert "skill_frontmatter_disk" in refreshed
+    assert idle_turn_keeper.DISK_TIERS_REFRESH in refreshed
     assert len(json.loads(_cache_file().read_text(encoding="utf-8"))["entries"]) == _MANIFESTS
     assert idle_turn_keeper.tick_once()[0] == [], "nothing new to write: the second tick is a no-op"
 

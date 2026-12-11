@@ -113,7 +113,7 @@ def test_plugin_registers_the_middleware_and_returns_the_rewrite():
 def test_final_wire_tool_metrics_survive_post_turn_agent_refresh():
     import json
     from types import SimpleNamespace
-    from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+    from agent_runtime.vocabulary import bind_persona_turn_agent
     from agent_runtime.profile_runner.model_input_observability import (
         _agent_tool_names, _agent_tools_json_bytes, _agent_wire_tool_chars,
     )

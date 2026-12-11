@@ -1,7 +1,7 @@
 """RT-SKILL-CHANGE-RECORD — a background-review skill change names the chat and turn it came from.
 
 The review fork changes a skill after the turn, so the record is keyed by what the turn bound
-(``persona_turn_binding.current_turn_origin``, copied into the review thread's context), joined to
+(the vocabulary's ``current_turn_origin``, copied into the review thread's context), joined to
 upstream's skill ledger entry the call appended; ``runtime.skills.changes.list`` reads a skill's
 history with diffs, or one turn's changes, and the staged writes with their turn and status.
 """
@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.skills import review_changes as changes
-from agent_runtime.persona_turn_binding import bind_persona_turn_agent, current_turn_origin
+from agent_runtime.vocabulary import bind_persona_turn_agent, current_turn_origin
 from agent_runtime.profile_context import process_home_scope
 from agent_runtime.skills import list_staged, reject_staged
 from agent_runtime.serve_rpc import skills_pending as rpc
