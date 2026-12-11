@@ -159,7 +159,8 @@ def _factory_agent(lane):
 
 
 def test_the_wire_names_are_the_surface_eager_set_plus_bridge(harness_lane):
-    from agent_runtime.persona_turn_binding import bind_persona_turn_agent, capture_final_request_tools
+    from agent_runtime.vocabulary import bind_persona_turn_agent
+    from agent_runtime.persona_turn_binding import capture_final_request_tools
     from agent_runtime.chat_tools.tool_surface import receipt_names, unaliased_wire_names
 
     agent = _factory_agent(harness_lane)

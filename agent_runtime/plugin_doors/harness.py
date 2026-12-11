@@ -58,7 +58,7 @@ DOOR: dict[str, str] = {
     "blocked_call_message": "agent_runtime.chat_tools",
     "brief_request_tools": "agent_runtime.chat_tools",
     "capture_final_request_tools": "agent_runtime.persona_turn_binding",
-    "current_persona_turn_agent": "agent_runtime.persona_turn_binding",
+    "current_persona_turn_agent": "agent_runtime.vocabulary",
     "settle_turn_tool_form": "agent_runtime.chat_tools",
     "arm_review_prompts": "agent_runtime.skills.review_prompts",
     "fold_review_timing": "agent_runtime.skills.review_prompts:on_post_tool_call",

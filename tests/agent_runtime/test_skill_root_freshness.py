@@ -49,6 +49,8 @@ def test_a_turn_reads_the_cached_root_and_rewalks_it_after_request_sent(root):
     assert root_registry.skill_root_walks_this_thread() == 0
     assert fresh.pending_refreshes_for_tests() == [f"root:{scan.resolved_path(root)}"]
 
+    from hermes_cli.harness_parts.persona.chat_turn_commit import run  # noqa: F401 — the turn that makes the map wires it
+
     assert fresh.revalidate_served_roots in mission_chat_phases._REQUEST_SENT_LISTENERS
     thread = fresh.revalidate_served_roots()  # what every turn's request_sent mark runs
     assert thread is not None and thread.name == fresh.REVALIDATE_THREAD_NAME

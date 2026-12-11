@@ -212,7 +212,7 @@ def route_persona_cache(request: Any, *, api_mode: Any = None, **_context: Any) 
 
     if api_mode != "codex_responses" or not isinstance(request, dict):
         return None
-    from agent_runtime.persona_turn_binding import current_persona_turn_agent
+    from agent_runtime.vocabulary import current_persona_turn_agent
 
     agent = current_persona_turn_agent()
     if agent is None:

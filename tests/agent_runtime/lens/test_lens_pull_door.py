@@ -364,7 +364,7 @@ def _propose_as(persona: str | None, monitor_id: str, store: LensStore) -> dict:
     import httpx
 
     from agent_runtime.live_turns import live_turn
-    from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+    from agent_runtime.vocabulary import bind_persona_turn_agent
     from agent_runtime.lens.tool import propose_monitor
 
     client = _client(lambda request: httpx.Response(200, json={"latency": 1}))

@@ -121,6 +121,9 @@ features:
           - agent_runtime/vocabulary/process_notifications.py
           - agent_runtime/vocabulary/process_env_defaults.py
           - agent_runtime/vocabulary/windows_system_path.py
+          # turn_binding.py moved down from chat-turn's persona_turn_binding (skills slice 4b): the turn's
+          # bound agent is a ContextVar a dozen features read; skills' review read it from above.
+          - agent_runtime/vocabulary/turn_binding.py
 
   - id: install-roots
     name: Where this install lives

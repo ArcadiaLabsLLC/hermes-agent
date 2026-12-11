@@ -56,7 +56,7 @@ def _calls(door, hooks, monkeypatch, *calls):
     seen: list = []
 
     def during(args):
-        import agent_runtime.persona_turn_binding as binding
+        import agent_runtime.vocabulary as binding
 
         agent = SimpleNamespace(_persona_chat_client_message_id=args.client_message_id)
         monkeypatch.setattr(binding, "current_persona_turn_agent", lambda: agent)

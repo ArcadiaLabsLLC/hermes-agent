@@ -165,7 +165,7 @@ def on_provider_call(usage: Any) -> None:
     if not _ARMED or usage is None:
         return
     try:
-        from .persona_turn_binding import current_persona_turn_agent
+        from agent_runtime.vocabulary import current_persona_turn_agent
 
         agent = current_persona_turn_agent()
         key = str(getattr(agent, "_persona_chat_client_message_id", None) or "")
