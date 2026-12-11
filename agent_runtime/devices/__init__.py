@@ -20,7 +20,7 @@ Paired installs
 - ``gateway_capabilities``: what this build can do on the peer lane.
 - ``peer_directory``: what a paired install may look at here (the roster, one thread's tail).
 - ``peer_chat_cancel``: stopping a turn a paired install asked this one to run.
-- ``serve_gateway_peers_rpc``: the serve's peer-directory door for its own Eternia.
+- ``serve_gateway_peers_rpc``: the peer directory as the serve's own Eternia reads it, and each change as a notification.
 
 Media across devices
 - ``media_handles/``: chat media as content handles (grammar, declarations, mint, scope, remote rows, context-file save).
@@ -65,6 +65,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OPERATOR_FILES_DIRNAME": "agent_runtime.devices.media_handles.grammar",
     "OPERATOR_FILE_EXTENSIONS": "agent_runtime.devices.media_handles.grammar",
     "PEER_CANCEL_OUTCOMES": "agent_runtime.devices.peer_chat_cancel",
+    "PEER_DIRECTORY_CHANGED_METHOD": "agent_runtime.devices.serve_gateway_peers_rpc",
     "PEER_DIRECTORY_CONTRACT": "agent_runtime.devices.serve_gateway_peers_rpc",
     "PEER_REQUESTED_BY_PREFIX": "agent_runtime.devices.gateway_peers.models",
     "PEER_THREAD_CONTRACT": "agent_runtime.devices.peer_directory",
@@ -83,6 +84,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "StoreRefusal": "agent_runtime.devices.serve_gateway_auth",
     "TargetRefusal": "agent_runtime.devices.gateway_targets",
     "WILDCARD_HOSTS": "agent_runtime.devices.gateway_endpoints.addresses",
+    "add_peer_event_listener": "agent_runtime.devices.gateway_peers.events",
     "announce_in_background": "agent_runtime.devices.gateway_announce",
     "announce_roster_changed": "agent_runtime.devices.gateway_announce",
     "announce_to_peers": "agent_runtime.devices.gateway_announce",
@@ -133,6 +135,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "own_namespace": "agent_runtime.devices.hello_address",
     "pairing_store_path": "agent_runtime.devices.serve_gateway_auth",
     "parse_media_declaration": "agent_runtime.devices.media_handles.declarations",
+    "peer_directory_change": "agent_runtime.devices.serve_gateway_peers_rpc",
     "peer_directory_rows": "agent_runtime.devices.serve_gateway_peers_rpc",
     "peer_proof": "agent_runtime.devices.gateway_peers",
     "peer_roster": "agent_runtime.devices.peer_directory",
@@ -153,7 +156,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_peer": "agent_runtime.devices.gateway_peers",
     "redeem_pairing_code": "agent_runtime.devices.serve_gateway_auth",
     "redeem_peer_code": "agent_runtime.devices.gateway_peers",
-    "release_peer_directory": "agent_runtime.devices.serve_gateway_peers_rpc",
     "resolve_far_target_scope": "agent_runtime.devices.peer_directory",
     "resolve_handle": "agent_runtime.devices.media_handles.scope",
     "resolve_install_ref": "agent_runtime.devices.gateway_targets",
@@ -169,7 +171,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_gateway_listen": "agent_runtime.devices.gateway_listen_setting",
     "stdlib_ssl_context": "agent_runtime.devices.gateway_tls",
     "stored_peer_verifier": "agent_runtime.devices.gateway_peers",
-    "subscribe_peer_directory": "agent_runtime.devices.serve_gateway_peers_rpc",
     "unusable_reason": "agent_runtime.devices.gateway_peers",
     "usable_peers": "agent_runtime.devices.gateway_peers",
     "verify_device_proof": "agent_runtime.devices.serve_gateway_auth",
