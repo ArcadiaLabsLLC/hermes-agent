@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.skills import review_prompts
-from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+from agent_runtime.vocabulary import bind_persona_turn_agent
 from agent_runtime.skills import review_shared_skill_write
 
 

@@ -352,7 +352,7 @@ def _calling_persona() -> str | None:
     the global proposal cap alone applies). Read from the turn binding, never from the tool call."""
 
     from agent_runtime.live_turns import persona_instance_of
-    from agent_runtime.persona_turn_binding import current_persona_turn_agent
+    from agent_runtime.vocabulary import current_persona_turn_agent
 
     agent = current_persona_turn_agent()
     return persona_instance_of(agent) if agent is not None else None

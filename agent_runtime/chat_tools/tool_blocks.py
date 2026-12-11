@@ -185,7 +185,7 @@ def reprune_turn_agent(session_id: Any = None) -> None:
     read the agent's own set. Pruning again at every request keeps that set blocked.
     """
 
-    from agent_runtime.persona_turn_binding import current_persona_turn_agent
+    from agent_runtime.vocabulary import current_persona_turn_agent
 
     agent = current_persona_turn_agent()
     if agent is None:

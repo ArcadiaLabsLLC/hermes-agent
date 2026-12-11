@@ -23,6 +23,7 @@ from agent_runtime.observability import ContextBuildLaps
 from agent_runtime.mission_chat_phases import (
     TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY,
     mark_from_trace_payload as _mark_turn_phase_from_trace_payload,
+    on_request_sent,
     phase_timing_marker_step,
 )
 from agent_runtime.mission_chat_steer import start_active_mission_chat_turn
@@ -52,7 +53,7 @@ from agent_runtime.prompt_observability import (
     persist_prompt_observability_context,
     turn_usage_from_result,
 )
-from agent_runtime.skills import TurnRootRegistries
+from agent_runtime.skills import TurnRootRegistries, revalidate_served_roots
 from agent_runtime.tool_turn_history import persist_tool_turn_actual
 from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.observability import begin_turn_attempts
@@ -85,6 +86,10 @@ __layer__ = "lanes"
 __all__ = ["_RunPhases"]
 
 logger = logging.getLogger(__name__)
+
+#: The roots a turn's ``TurnRootRegistries`` served from the process cache are re-walked once its request
+#: has left: the turn that makes the map registers the skills feature's re-walk on ``request_sent``.
+on_request_sent(revalidate_served_roots)
 
 
 
