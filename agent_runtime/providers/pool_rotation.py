@@ -1,5 +1,6 @@
 """Typed downstream credential-selection state; credentials and priorities are never rotation cursors."""
 from __future__ import annotations
+import functools
 import logging
 import random
 from contextlib import contextmanager
@@ -189,17 +190,17 @@ class PoolRotationMixin:
     # ``choose`` and ``commit`` call them). The fork's rule: round-robin advances a typed cursor in its
     # own sidecar instead of renumbering every row's priority, and ``least_used`` reads its usage vector
     # from that sidecar; a pick writes the cursor and nothing else (MCF-16 / MCF-44 / MCF-45).
+    def _pick_least_used(self, available):
+        self._sync_usage_counts_from_store()
+        synced = {e.id: e for e in self._entries}
+        return min((synced.get(e.id, e) for e in available), key=lambda e: e.request_count)
+
     def _strategy_pick(self, available):
-        from agent.credential_pool import STRATEGY_RANDOM, STRATEGY_LEAST_USED, STRATEGY_ROUND_ROBIN
-        if self._strategy == STRATEGY_RANDOM:
-            return random.choice(available)
-        if self._strategy == STRATEGY_LEAST_USED and len(available) > 1:
-            self._sync_usage_counts_from_store()
-            synced = {e.id: e for e in self._entries}
-            return min((synced.get(e.id, e) for e in available), key=lambda e: e.request_count)
-        if self._strategy == STRATEGY_ROUND_ROBIN and len(available) > 1:
-            return self._next_after_cursor(available)
-        return available[0]
+        """The pool strategy's pick; a single candidate, or a strategy with no picker, takes the first."""
+        pick = _strategy_pickers().get(self._strategy)
+        if pick is None or len(available) < 2:
+            return available[0]
+        return pick(self, available)
 
     def _record_pick(self, entry, available, *, count=True, persist_rotation=None):
         if persist_rotation is None:
@@ -217,3 +218,20 @@ class PoolRotationMixin:
         """One pick and its record, as upstream's ``_select_unlocked`` makes them."""
         return self._record_pick(self._strategy_pick(available), available, count=count,
                                  persist_rotation=persist_rotation)
+
+
+def _pick_random(pool, available):
+    return random.choice(available)
+
+
+@functools.cache
+def _strategy_pickers() -> dict[str, Any]:
+    """Upstream's strategy names (``agent.credential_pool``) -> this pool's picker.
+
+    Built on first pick: ``agent.credential_pool`` imports this module while it loads.
+    """
+    from agent.credential_pool import STRATEGY_LEAST_USED, STRATEGY_RANDOM, STRATEGY_ROUND_ROBIN
+
+    return {STRATEGY_RANDOM: _pick_random, STRATEGY_LEAST_USED: PoolRotationMixin._pick_least_used,
+            STRATEGY_ROUND_ROBIN: PoolRotationMixin._next_after_cursor}
+

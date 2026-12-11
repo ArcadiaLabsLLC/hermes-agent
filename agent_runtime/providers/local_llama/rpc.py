@@ -1,4 +1,10 @@
-"""JSON-RPC registration for ``runtime.local_llama.*``; the manager binding is ``binding.py``."""
+"""JSON-RPC registration for ``runtime.local_llama.*``; the manager binding is ``binding.py``.
+
+Two handler tables, one per surface: :data:`LIFECYCLE` (the router and its models, read or
+queued as a manager operation) and :data:`SETUP` (installing and choosing a llama.cpp build).
+Each row is ``suffix -> (tier, fields, handler)``; a handler takes the manager and the checked
+params. No method has logic of its own.
+"""
 from __future__ import annotations
 
 from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
@@ -8,59 +14,66 @@ from agent_runtime.providers.local_llama.config import OPERATION_GUARDS, LocalLl
 
 __layer__ = "lanes"
 
-METHODS = {"status": TIER_READ, "config.get": TIER_CONSOLE, "config.set": TIER_CONSOLE,
-           "catalog.scan": TIER_CONSOLE, "start": TIER_CONSOLE, "stop": TIER_CONSOLE,
-           "load": TIER_CONSOLE, "unload": TIER_CONSOLE, "logs.get": TIER_CONSOLE}
+
+def _submit(operation):
+    return lambda manager, params: manager.submit(operation, params)
+
+
+def _setup_submit(kind):
+    return lambda manager, params: manager.setup.submit(kind, params)
+
+
+def _cancel(manager, params):
+    identifier(params.get("request_id"), "request_id")
+    return manager.setup.cancel(params.get("operation_id"), params.get("request_id"))
+
+
+#: The router lifecycle: reads answer at once, every other verb is a queued manager operation
+#: (the manager checks its own fields).
+LIFECYCLE = {
+    "status": (TIER_READ, lambda m, p: m.status(operation_id=p.get("operation_id"), request_id=p.get("request_id"))),
+    "config.get": (TIER_CONSOLE, lambda m, p: m.config_get()),
+    "logs.get": (TIER_CONSOLE, lambda m, p: m.logs_get(cursor=p.get("cursor"), limit=p.get("limit", 100))),
+    **{verb: (TIER_CONSOLE, _submit(verb)) for verb in ("config.set", "catalog.scan", "start", "stop", "load", "unload")},
+}
+
 GUARDS = set(OPERATION_GUARDS)
-SETUP_FIELDS = {
-    "setup.capabilities": set(), "setup.status": {"request_id", "operation_id"},
-    "installations.detect": set(), "installations.validate": {"executable_path"},
-    "host_paths.validate": {"path", "purpose"}, "hardware.get": set(), "releases.list": set(),
+
+#: Setup: the fields each verb accepts (anything else is refused) and its handler.
+SETUP = {
+    "setup.capabilities": (TIER_READ, set(), lambda m, p: m.setup.capabilities()),
+    "setup.status": (TIER_CONSOLE, {"request_id", "operation_id"}, lambda m, p: m.setup.status(**p)),
+    "installations.detect": (TIER_CONSOLE, set(), lambda m, p: m.setup.detect()),
+    "installations.validate": (TIER_CONSOLE, {"executable_path"}, lambda m, p: m.setup.validate(p.get("executable_path"))),
+    "host_paths.validate": (TIER_CONSOLE, {"path", "purpose"}, lambda m, p: m.setup.paths(p.get("path"), p.get("purpose"))),
+    "hardware.get": (TIER_CONSOLE, set(), lambda m, p: m.setup.hardware()),
+    "releases.list": (TIER_CONSOLE, set(), lambda m, p: m.setup.releases()),
     # ``destination_parent``: accepted and ignored (PM installs into its store) until the
     # launcher stops sending it; then it leaves this set.
-    "installation.plan": {"tag", "release_id", "variant_id", "destination_parent"},
-    "installation.apply": GUARDS | {"plan_id", "plan_revision", "acknowledged_warning_ids"},
-    "installations.activate": GUARDS | {"installation_id", "validation_token", "expect_inventory_revision"},
-    "operations.cancel": {"request_id", "operation_id"},
+    "installation.plan": (TIER_CONSOLE, {"tag", "release_id", "variant_id", "destination_parent"},
+                          lambda m, p: m.setup.plan(p)),
+    "installation.apply": (TIER_CONSOLE, GUARDS | {"plan_id", "plan_revision", "acknowledged_warning_ids"},
+                           _setup_submit("install")),
+    "installations.activate": (TIER_CONSOLE, GUARDS | {"installation_id", "validation_token", "expect_inventory_revision"},
+                               _setup_submit("activate")),
+    "operations.cancel": (TIER_CONSOLE, {"request_id", "operation_id"}, _cancel),
 }
 
 
-def _lifecycle(operation, params):
-    manager = get_manager()
-    if operation == "status":
-        return manager.status(operation_id=params.get("operation_id"), request_id=params.get("request_id"))
-    if operation == "config.get":
-        return manager.config_get()
-    if operation == "logs.get":
-        return manager.logs_get(cursor=params.get("cursor"), limit=params.get("limit", 100))
-    return manager.submit(operation, params)
-
-
 def _setup(operation, params):
-    if not isinstance(params, dict) or set(params) - SETUP_FIELDS[operation]:
+    _tier, fields, handler = SETUP[operation]
+    if not isinstance(params, dict) or set(params) - fields:
         raise LocalLlamaError("invalid_parameter", "Unknown setup parameters")
-    setup = get_manager().setup
-    simple = {"setup.capabilities": setup.capabilities, "installations.detect": setup.detect,
-              "hardware.get": setup.hardware, "releases.list": setup.releases}
-    if operation in simple:
-        return simple[operation]()
-    if operation == "setup.status":
-        return setup.status(**params)
-    if operation == "installations.validate":
-        return setup.validate(params.get("executable_path"))
-    if operation == "host_paths.validate":
-        return setup.paths(params.get("path"), params.get("purpose"))
-    if operation == "installation.plan":
-        return setup.plan(params)
-    if operation == "operations.cancel":
-        identifier(params.get("request_id"), "request_id")
-        return setup.cancel(params.get("operation_id"), params.get("request_id"))
-    return setup.submit("install" if operation == "installation.apply" else "activate", params)
+    return handler(get_manager(), params)
+
+
+def _lifecycle(operation, params):
+    return LIFECYCLE[operation][1](get_manager(), params)
 
 
 def register(method, ok, err):
-    verbs = [(suffix, tier, _lifecycle) for suffix, tier in METHODS.items()]
-    verbs += [(suffix, TIER_READ if suffix == "setup.capabilities" else TIER_CONSOLE, _setup) for suffix in SETUP_FIELDS]
+    verbs = [(suffix, tier, _lifecycle) for suffix, (tier, _handler) in LIFECYCLE.items()]
+    verbs += [(suffix, tier, _setup) for suffix, (tier, _fields, _handler) in SETUP.items()]
     for suffix, tier, dispatch in verbs:
         def handler(rid, params, context, operation=suffix, dispatch=dispatch):
             try:
