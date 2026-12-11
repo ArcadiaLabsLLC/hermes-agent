@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
+from agent_runtime.upstream_doors import pid_exists
 
 __layer__ = "stores"
 __all__ = ["CHILD_PREFIX", "LendRecord", "child_target", "lend", "lent_to", "revoke", "sweep"]
@@ -99,10 +100,8 @@ def lent_to(target: str) -> tuple[str, ...]:
 
 
 def _gone(record: LendRecord, alive: Callable[[str], bool], pid: int) -> bool:
-    from agent_runtime.parent_watch import process_alive
-
     if record.pid != pid:
-        return not process_alive(record.pid)
+        return not pid_exists(record.pid)
     return not alive(record.target[len(CHILD_PREFIX):])
 
 
