@@ -267,7 +267,7 @@ def test_a_recorded_head_survives_a_persona_profile_flip(tmp_path, monkeypatch):
     where the operator's projection reads it.
     """
 
-    from agent_runtime.profile_home import record_hermes_head_home_if_unset, reset_hermes_head_home
+    from agent_runtime.install_roots import record_hermes_head_home_if_unset, reset_hermes_head_home
     from terminal_backends import process_registry
 
     operator = tmp_path / "operator"
@@ -2406,7 +2406,7 @@ _OWNED_ROOT = f"persona_chat_{_FIXTURE_INSTANCE}_0123456789ab"
 def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PERSONA):
     """Write one persona instance through the real store."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.models import PersonaInstance, WorkerSessionState
     from agent_runtime.persona_assignments import PersonaInstanceStore
 

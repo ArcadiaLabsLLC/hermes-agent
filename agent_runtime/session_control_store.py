@@ -5,7 +5,7 @@ import hashlib
 import json
 from threading import RLock
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .serde import write_json_atomic
 
 __layer__ = "stores"

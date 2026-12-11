@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.harness_settings import PLUGIN_ID
 from agent_runtime.messaging import credentials, rpc, serve_lane
 from agent_runtime.messaging.bindings import Binding, BindingStore

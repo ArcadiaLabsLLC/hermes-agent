@@ -27,7 +27,7 @@ edition it refuses ``namespace_dev_only`` (exit 2, nothing touched) and its modu
 the bundle; ``probe``, ``list``, ``reset`` and ``delete`` ship everywhere (the launcher's spawn path
 calls ``probe``, its account removal ``delete``).
 
-The verbs live in ``agent_runtime/namespace_admin.py`` (``seed``: ``agent_runtime/namespace_seed/``);
+The verbs live in ``agent_runtime/install_roots/namespace_admin.py`` (``seed``: ``agent_runtime/install_roots/namespace_seed/``);
 they are not gated by the external-access rule (they name every namespace explicitly and run no
 agent in one).
 """
@@ -89,14 +89,14 @@ def _absent(verb: str, exc: ImportError) -> ns.NamespaceRefused:
 def _seeding():
     _developer_edition_only("seed")
     try:
-        from agent_runtime import namespace_seed
+        from agent_runtime.install_roots import namespace_seed
     except ImportError as exc:  # the bundled closure switches it off
         raise _absent("seed", exc) from exc
     return namespace_seed
 
 
 def _admin():
-    from agent_runtime import namespace_admin  # the runtime half; probe stays stdlib-fast
+    from agent_runtime.install_roots import namespace_admin  # the runtime half; probe stays stdlib-fast
 
     return namespace_admin
 

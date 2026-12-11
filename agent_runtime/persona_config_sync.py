@@ -656,7 +656,7 @@ def stored_persona_ids() -> set[str]:
 
 
 def read_persona_config_baseline(realm_id: str) -> dict[str, str]:
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.persona_config_baseline_path(realm_id)
     if not path.exists():
@@ -672,7 +672,7 @@ def read_persona_config_baseline(realm_id: str) -> dict[str, str]:
 def write_persona_config_baseline(realm_id: str, entries: dict[str, str]) -> None:
     from utils import atomic_json_write
 
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     atomic_json_write(
         paths.persona_config_baseline_path(realm_id),

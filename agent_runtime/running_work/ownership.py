@@ -41,10 +41,7 @@ def _head_home() -> tuple[Path | None, str]:
     """
 
     try:
-        from agent_runtime.profile_home import (
-            get_hermes_background_work_home,
-            hermes_head_home_is_authoritative,
-        )
+        from agent_runtime.install_roots import get_hermes_background_work_home, hermes_head_home_is_authoritative
 
         home = Path(get_hermes_background_work_home())
     except Exception:

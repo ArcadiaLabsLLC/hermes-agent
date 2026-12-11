@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import threading
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.persona_chat_mints import reserve_persona_chat_mint
 
 

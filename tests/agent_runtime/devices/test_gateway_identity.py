@@ -23,7 +23,7 @@ from agent_runtime.devices.gateway_identity import (
     read_install_identity,
     set_display_name,
 )
-from agent_runtime.paths import install_record_path
+from agent_runtime.install_roots import install_record_path
 
 
 # ── mint, then never again ──────────────────────────────────────────────────

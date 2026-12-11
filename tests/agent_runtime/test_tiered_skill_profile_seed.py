@@ -14,7 +14,7 @@ stays external, and the realm inbox / provenance trees are never scanned.
 from __future__ import annotations
 
 from agent import skill_utils
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 from hermes_cli.profiles_initialization import finish_profile_layout as _finish_profile_layout
 
 

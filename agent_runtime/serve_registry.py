@@ -178,8 +178,8 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Callable
 
-from .namespace import store_identity
-from .paths import SERVE_INSTANCES_DIRNAME
+from agent_runtime.install_roots import store_identity
+from agent_runtime.install_roots import SERVE_INSTANCES_DIRNAME
 from .serde import write_json_atomic
 
 __layer__ = "models"

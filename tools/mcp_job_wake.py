@@ -131,7 +131,7 @@ def _checkpoint_path() -> str:
     thread a persona turn's head-home scope is recorded on (the same place a ``terminal``
     spawned by this turn resolves ``processes.json``). Empty when no home resolves."""
     try:
-        from agent_runtime.profile_home import get_hermes_background_work_home
+        from agent_runtime.install_roots import get_hermes_background_work_home
         return str(Path(get_hermes_background_work_home()) / CHECKPOINT_FILENAME)
     except Exception:
         logger.debug("MCP job checkpoint home unresolved", exc_info=True)

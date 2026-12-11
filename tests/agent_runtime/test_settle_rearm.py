@@ -15,7 +15,7 @@ from datetime import timedelta
 import pytest
 
 from agent_runtime import chat_turn_settles as settles
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn_settles import (
     STATE_ACKED,
     STATE_PENDING,

@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from typing import Any, Callable
 
 from .chat_root_send_queue import ORIGIN_ARG
-from .paths import MISSION_CHAT_STEER_DIRNAME, unlink_quietly
+from agent_runtime.install_roots import MISSION_CHAT_STEER_DIRNAME, unlink_quietly
 
 __layer__ = "lanes"
 

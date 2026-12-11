@@ -119,7 +119,7 @@ def _run_serve(pipe: _Pipe, sink: _Sink, **kwargs) -> dict:
 
 
 def _instances():
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.serve_registry import list_serve_instances
 
     return list_serve_instances(paths.store_root())

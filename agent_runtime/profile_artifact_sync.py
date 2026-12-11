@@ -107,7 +107,7 @@ __layer__ = "stores"
 def read_profile_artifact_baseline(realm_id: str) -> dict[str, str]:
     import json
 
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.profile_artifact_baseline_path(realm_id)
     if not path.exists():
@@ -123,7 +123,7 @@ def read_profile_artifact_baseline(realm_id: str) -> dict[str, str]:
 def write_profile_artifact_baseline(realm_id: str, entries: dict[str, str]) -> None:
     from utils import atomic_json_write
 
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     atomic_json_write(
         paths.profile_artifact_baseline_path(realm_id),
@@ -414,7 +414,7 @@ def _created_profile_tokens(profiles: list[str]) -> list[str]:
     """Profile homes this pull would MATERIALIZE (W-H4, plan §5.1): adoption is a
     typed row, never a silent side effect."""
 
-    from .paths import safe_path_token
+    from agent_runtime.install_roots import safe_path_token
     from .profile_context import active_profile_name
 
     active = safe_path_token(active_profile_name())

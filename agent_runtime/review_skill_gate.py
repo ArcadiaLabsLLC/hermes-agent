@@ -7,7 +7,7 @@ trial, turn ``agent-chat-send-4743c92d-af53-4bbb-ab40-5438eaa74895``).
 
 The eternia-harness plugin's ``pre_tool_call`` hook asks :func:`review_shared_skill_write` before
 every tool call. A ``skill_manage`` call made under the ``background_review`` write origin whose
-target resolves inside :func:`agent_runtime.profile_home.get_shared_skills_dir` is:
+target resolves inside :func:`agent_runtime.install_roots.profile_home.get_shared_skills_dir` is:
 
 1. **staged** through upstream's own write-approval store (``approval.write_approval.stage_write``,
    the ``skills`` subsystem, ``origin: background_review``) — the same record ``/skills pending``,
@@ -90,7 +90,7 @@ def review_shared_skill_write(tool_name: Any, args: Any) -> dict[str, Any] | Non
 
     if not is_background_review():
         return None
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     shared_root = get_shared_skills_dir()
     packages = {

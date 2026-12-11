@@ -10,7 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_goal, chat_goal_loop, paths
+from agent_runtime import chat_goal, chat_goal_loop
+from agent_runtime.install_roots import paths
 from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime.work_store import goal_turns
 from agent_runtime.work_store.persona_turn import (

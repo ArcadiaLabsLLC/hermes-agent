@@ -54,7 +54,7 @@ __all__ = [
 #:
 #: WHY "RESOLVE THROUGH THE HEAD" IS NOT ON ITS OWN THE FIX. This is the whole
 #: soundness argument, so it lives here rather than in a commit message.
-#: :func:`agent_runtime.profile_home.get_hermes_head_home` FALLS BACK to
+#: :func:`agent_runtime.install_roots.profile_home.get_hermes_head_home` FALLS BACK to
 #: ``get_hermes_home()`` whenever no head authority is present — and under an
 #: active persona override that fallback IS the override. Worse, the authority it
 #: consults first is a ContextVar, and ContextVars do not cross a thread
@@ -106,7 +106,7 @@ def _capture_fingerprint_home_locked(*, eager: bool) -> tuple[Path, bool]:
     """Take the capture. The caller holds :data:`_fingerprint_home_lock`."""
 
     global _fingerprint_home, _fingerprint_home_eager
-    from agent_runtime.profile_home import get_hermes_head_home, hermes_head_home_is_authoritative
+    from agent_runtime.install_roots import get_hermes_head_home, hermes_head_home_is_authoritative
 
     _fingerprint_home = (
         Path(get_hermes_head_home()),
@@ -186,7 +186,7 @@ def capture_fingerprint_home() -> tuple[Path, bool]:
 def resolved_fingerprint_home() -> tuple[Path, bool]:
     """``(home, authoritative)`` for this process — captured once, then frozen.
 
-    ``authoritative`` is :func:`agent_runtime.profile_home.hermes_head_home_is_authoritative`
+    ``authoritative`` is :func:`agent_runtime.install_roots.profile_home.hermes_head_home_is_authoritative`
     as it read AT CAPTURE TIME. ``False`` means the head had degenerated to the
     ambient resolution, so the recorded home is only as good as the moment it was
     taken. That is a fact a demote should be able to name, which is why it is

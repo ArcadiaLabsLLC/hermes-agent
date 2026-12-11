@@ -12,7 +12,7 @@ revert-addressable (``--item`` refuses the family).
 
 from __future__ import annotations
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, recipe_document
 from agent_runtime.lens.store import LensStore
 from agent_runtime.realm_revert import revert_realm_sync

@@ -714,7 +714,7 @@ def test_a_conflict_resolution_archive_still_emits_the_remove_even_with_emit_fal
 
     import json as _json
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     set_delta_patches(True)
     actor_key = "personainst_qa_agent_0001"
@@ -832,7 +832,7 @@ def test_a_workspace_that_reads_SHORT_keeps_the_honest_refresh_too(
     assertion reds.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     def _agent_only(x: float) -> dict:
         # DESK-LESS, and it no longer HAS to be. Until 2026-09-18 the deleted
@@ -1819,7 +1819,7 @@ def seeded_conflict(seeded_office):
     a resolve that GIVES you a desk and the ledger row that must ride with it.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     def _write(actor_key: str, *, remote: bool) -> None:
         path = paths.office_conflict_path(WORKSPACE, actor_key)

@@ -144,7 +144,7 @@ def phone():
 
 
 def _phone_root() -> Path:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return paths.store_root()
 

@@ -33,7 +33,7 @@ from agent_runtime.profile_context import (
     PersonaProfileBinding,
     persona_profile_context,
 )
-from agent_runtime.profile_home import get_hermes_auth_home
+from agent_runtime.install_roots import get_hermes_auth_home
 
 
 def _profile(tmp_path: Path, name: str, *, with_home: bool = True) -> Path:

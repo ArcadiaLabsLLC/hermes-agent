@@ -14,7 +14,8 @@ from types import SimpleNamespace
 import pytest
 from hermes_time import now
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.launcher_invocation import launcher_invocation
 from agent_runtime.models import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
@@ -179,7 +180,7 @@ def test_no_module_but_the_fold_and_recall_opens_the_shared_stores():
     Positive control: the walk finds the two modules that ARE allowed, so it is reading the tree.
     """
     pattern = re.compile(r"\b(?:workspace_chat_store_(?:path|home)|open_shared_store|shared_store_reader)\b")
-    allowed = {"agent_runtime/workspace_chat_fold.py", "agent_runtime/workspace_chat_recall.py", "agent_runtime/paths.py"}
+    allowed = {"agent_runtime/workspace_chat_fold.py", "agent_runtime/workspace_chat_recall.py", "agent_runtime/install_roots/paths.py"}
     hits = set()
     for root in ("agent_runtime", "agent", "tools", "hermes_cli", "plugins"):
         for path in (REPO / root).rglob("*.py"):

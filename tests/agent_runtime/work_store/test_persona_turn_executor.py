@@ -14,7 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_goal, mission_chat_door, paths
+from agent_runtime import chat_goal, mission_chat_door
+from agent_runtime.install_roots import paths
 from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime.work_store.executor import (
     Assignment, Brief, GoalMode, RunStatus, StopReason, Verdict,

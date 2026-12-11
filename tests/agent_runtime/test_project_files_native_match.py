@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import phone_file_tools as tools
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.project_files import fallback_match, native_match
 from agent_runtime.project_files.patterns import Deadline
 from agent_runtime.project_files.rules import ProjectFileRefusal

@@ -35,7 +35,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .events import EventLog
 from .flow_graph import (
     GRAPH_HELD_REASON_OWNER_ALIASED,
@@ -201,7 +201,7 @@ def backed_persona_identity(
             agents = AgentStore().list_all()
         except Exception:
             agents = []
-    from .profile_home import profile_is_tombstoned
+    from agent_runtime.install_roots import profile_is_tombstoned
 
     for agent in agents or []:
         hp = _extract_field(agent, "hermes_profile")

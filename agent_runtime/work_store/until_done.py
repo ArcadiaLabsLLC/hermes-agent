@@ -28,7 +28,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..serde import write_json_atomic
 from .grammar import RowRef
 from .reasons import Reason, WorkRefused

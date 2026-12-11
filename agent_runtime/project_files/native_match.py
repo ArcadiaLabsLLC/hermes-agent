@@ -23,7 +23,7 @@ fallback is ``fallback_match``, and Python ``re`` never runs on a caller's patte
   read); else the ``eternia-project-files-match`` wheel's locator, ``eternia_project_files_match.LIBRARY``,
   imported inside an ImportError guard (an Android phone's bundle: row
   ``RT-PHONE-REGEX-SEARCH-SHIPS-ON-ANDROID``, built by ``scripts/native/build_project_files_match.py`` and
-  pinned in ``agent_runtime/bundle_profiles/phone_wheels.lock.json``). With neither this module is
+  pinned in ``agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json``). With neither this module is
   unavailable, says why once in the log, and the search falls back (a desktop has no wheel).
 """
 

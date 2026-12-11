@@ -248,7 +248,7 @@ def _cmd_work_restart(args) -> int:
     the same path as every row (owner call 2) — the row already shows what it will run.
     """
 
-    from agent_runtime.root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
     from agent_runtime.builds.control import restart_build
     from agent_runtime.running_work import find_work_row
     from agent_runtime.running_work.surface import _cancel_is_superseded

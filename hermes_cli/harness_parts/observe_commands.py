@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 from datetime import datetime, UTC
 from pathlib import Path
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 
 __layer__ = "wiring"
 __all__ = ["_cmd_observe_snapshot_builds", "_cmd_observe_turn_check", "_cmd_observe_turn_timing", "qa_namespace_paths"]
@@ -50,7 +50,7 @@ def _cmd_observe_snapshot_builds(args) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.turn_timing_census import live_serve_home
     from hermes_cli.logs import LOG_FILES
 
@@ -90,7 +90,7 @@ def _cmd_observe_turn_timing(args) -> int:
     import json
     from datetime import timezone
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.cli_format import emit_json
     from agent_runtime.snapshot_build_census import default_log_path, parse_duration
     from agent_runtime.turn_timing_census import (
@@ -140,7 +140,7 @@ def _cmd_observe_turn_check(args) -> int:
     runs in), and the Launcher diag log when one exists. Exit 1 on any FAIL, 2 when nothing to judge.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.cli_format import emit_json
     from agent_runtime.snapshot_build_census import default_log_path, read_lines
     from agent_runtime.turn_latency_check import (

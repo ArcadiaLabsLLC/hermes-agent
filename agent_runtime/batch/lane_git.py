@@ -243,7 +243,7 @@ class LaneGit:
         """``head`` onto the default branch, fast-forward only (never ``--force``); a QA namespace pushes to a
         local origin only (``namespace.qa_blocked_push_url``, RT-BATCH-QA-NAMESPACE-PUSH-FENCE)."""
 
-        from ..namespace import qa_blocked_push_url
+        from agent_runtime.install_roots import qa_blocked_push_url
 
         target = f"refs/heads/{site.clone.default_branch}"
         if site.clone.local:

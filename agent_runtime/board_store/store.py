@@ -13,7 +13,8 @@ from typing import Any
 
 from hermes_time import now
 
-from .. import board_models, paths, realm_held
+from .. import board_models, realm_held
+from agent_runtime.install_roots import paths
 from ..errors import (
     AlreadyExists,
     NotFound,

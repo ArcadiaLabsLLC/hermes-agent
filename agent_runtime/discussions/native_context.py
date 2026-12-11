@@ -8,9 +8,7 @@ from typing import Any, Callable, Iterator, Mapping
 from agent_runtime.resolution import resolve_runtime, runtime_resolution_scope
 from agent_runtime.errors import NotFound
 from hermes_constants import set_hermes_home_override, reset_hermes_home_override
-from agent_runtime.profile_home import (
-    record_hermes_head_home_if_unset, reset_hermes_head_home, get_hermes_head_home,
-)
+from agent_runtime.install_roots import record_hermes_head_home_if_unset, reset_hermes_head_home, get_hermes_head_home
 from .definitions import ParticipantRef
 from .run_values import DiscussionError
 from .app_functions import DiscussionAppFunctions

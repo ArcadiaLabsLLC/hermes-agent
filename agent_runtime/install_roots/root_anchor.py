@@ -82,7 +82,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from .resolution import (
+from agent_runtime.resolution import (
     PROBE_ROOT_PREFIX,
     STORE_MARKER_DIRS,
     RuntimeResolution,
@@ -90,7 +90,7 @@ from .resolution import (
     resolve_runtime,
 )
 from .namespace import namespace_named
-from . import host_tools  # the root is read through the module, so the test seal can point it at the sandbox
+from agent_runtime import host_tools  # the root is read through the module, so the test seal can point it at the sandbox
 
 __layer__ = "stores"
 
@@ -447,7 +447,7 @@ def _resolved_chat_scope() -> Any:
     """
 
     try:
-        from .chat_session_scope import resolve_process_chat_scope
+        from agent_runtime.chat_session_scope import resolve_process_chat_scope
 
         return resolve_process_chat_scope()
     except Exception:  # pragma: no cover - defensive
@@ -711,7 +711,7 @@ def _lock_is_stale(lock_path: Path) -> bool:
 
 
 _ANCHOR_COMMENT = (
-    "# Machine root anchor - published by `harness serve` (agent_runtime/root_anchor.py)\n"
+    "# Machine root anchor - published by `harness serve` (agent_runtime/install_roots/root_anchor.py)\n"
     "# so ambient processes resolve the operator's real runtime root and chat head home\n"
     "# instead of the platform-default shadow. Written only while absent; your edits win.\n"
 )

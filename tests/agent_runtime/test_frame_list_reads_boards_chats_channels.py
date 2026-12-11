@@ -87,7 +87,7 @@ def _lean_of(frame_row: dict, lean: dict) -> dict:
 
 @pytest.fixture
 def boards_in_two_workspaces():
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.board_store import BoardStore
     from agent_runtime.store import WorkspaceStore
 

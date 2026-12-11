@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.chat_tools.flutter_build_guard import flutter_builds
-from agent_runtime.machine_roots import machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
 
 BUILD = "flutter build windows --debug --target lib/main_marionette.dart"
 

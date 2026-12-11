@@ -41,7 +41,7 @@ from typing import Any
 
 from utils import rmtree_readonly as _remove_tree
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .locks import workspace_realm_assign_lock
 from .realm_rekey import owe_rekey
 from .realm_sync.revocation import (

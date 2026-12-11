@@ -63,7 +63,7 @@ from hermes_cli.harness_parts.serve.request_pool import RequestPool, TurnClaims
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 from hermes_cli.harness_parts.serve.shell import ServeShell, default_shell
 from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
-from agent_runtime.namespace import namespace_stamp
+from agent_runtime.install_roots import namespace_stamp
 
 __layer__ = "lanes"
 
@@ -509,7 +509,7 @@ class ServeSession(
                 "serve_head_fallback head_home=%s reason=no_head_authority", self.serve_head_home
             )
         self.timeline.mark("head_publish_ms")
-        from agent_runtime.profile_home import get_hermes_head_home
+        from agent_runtime.install_roots import get_hermes_head_home
 
         self.serve_suggestion_home = get_hermes_head_home() if self.serve_head_home is None else self.serve_head_home
 
@@ -1276,7 +1276,7 @@ def serve_loop(reader: TextIO, writer: TextIO, **options: Any) -> int:
     injected seams, ``socket_lane``, ``service``, …) with the same defaults.
     """
 
-    from agent_runtime.bundle_profiles.model_downloads import apply_model_download_switch
+    from agent_runtime.install_roots import apply_model_download_switch
 
     apply_model_download_switch()  # before any speech loader imports huggingface_hub
     return ServeSession(reader, writer, **options).run()

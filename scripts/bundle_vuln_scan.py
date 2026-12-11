@@ -48,7 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-WAIVERS = ROOT / "agent_runtime" / "bundle_profiles" / "vulnerability-waivers.json"
+WAIVERS = ROOT / "agent_runtime" / "install_roots" / "bundle_profiles" / "vulnerability-waivers.json"
 OSV_API = "https://api.osv.dev/v1"
 _PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?==([^\s;\\]+)")
 
@@ -85,7 +85,7 @@ def pins_from_bundles(dirs: list[Path]) -> dict[str, str]:
 
 
 def exported_pins(profile: str, target: str | None, uv: str = "uv") -> dict[str, str]:
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_package import evaluate_markers, export_requirements, locked_python_version
     from scripts.bundles.targets import marker_env
 

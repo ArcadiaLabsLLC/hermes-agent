@@ -113,7 +113,7 @@ def test_the_phone_gate_answers_spawns_inside_a_dropped_handler_only(tmp_path):
     in any other handler, nor for a profile that keeps its SDKs (positive controls).
 
     Killing mutation (2026-11-10): ``_registered_method`` ignores the decorator name -> red."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_gate import dropped_method_seams, module_findings
 
     path = tmp_path / "handlers.py"

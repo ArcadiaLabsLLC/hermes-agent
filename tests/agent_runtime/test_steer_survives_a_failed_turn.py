@@ -17,7 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue, paths
+from agent_runtime import chat_root_send_queue
+from agent_runtime.install_roots import paths
 from agent_runtime.mission_chat_steer import (
     start_active_mission_chat_turn,
     submit_mission_chat_steer,

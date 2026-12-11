@@ -23,7 +23,7 @@
 from __future__ import annotations
 
 
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import (
     _object_envelope,
     _print_stage42,

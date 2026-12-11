@@ -445,7 +445,7 @@ def chat_lane_bundle_key_material(
     ``sha256(this)``.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.mcp_lane import current_entry_point_lane
 
     root_config, active_config = _config_revisions()

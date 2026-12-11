@@ -174,7 +174,7 @@ def test_an_agent_create_projects_its_row_before_its_record_lands(
     below ``_write_model`` (project after the write) — this goes red.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.state_patches import persona as persona_lane
     from agent_runtime.stream.fingerprint import FAMILY_SCOPE, scope_reading
 

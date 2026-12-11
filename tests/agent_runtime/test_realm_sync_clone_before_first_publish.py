@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync, realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git

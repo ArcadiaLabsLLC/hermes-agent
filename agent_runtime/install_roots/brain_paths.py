@@ -19,7 +19,7 @@ Three brains, one shape (``{path, brain_dir, behind}``):
   the folder holding ``TODO.md`` and ``20 — Active Initiatives/``), null when there is none.
 
 ``brain_dir`` is relative to ``path``; ``behind`` is the upstream commit count the remote check
-(:mod:`agent_runtime.brain_remote`) last measured, null when unmeasured or the brain has no upstream.
+(:mod:`agent_runtime.install_roots.brain_remote`) last measured, null when unmeasured or the brain has no upstream.
 
 :func:`changed` is the one call every write chokepoint makes (workspaces, slot fills, slot documents, default-brain bindings, brain creation, a realm pull) and the serve calls once at boot before any
 heavy boot work. It never raises into its caller; an unchanged list is not rewritten (``written_at`` aside).
@@ -87,14 +87,14 @@ def _brain(path: Path | None, queue_dir: str | None, behind: Mapping[str, int | 
 
 
 def _default_brain(owner: str, behind: Mapping[str, int | None]) -> dict[str, Any]:
-    from .work_store.board import default_board
+    from agent_runtime.work_store.board import default_board
 
     board = default_board(owner)
     if board is None:
         return _brain(None, None, behind)
     root = board.checkout
     if board.local:
-        from .work_store.writer import Writer
+        from agent_runtime.work_store.writer import Writer
 
         # Local brains have no upstream to pull. Accepted writes live in the
         # native writer's worktree; the seed checkout is only the initial view.
@@ -105,8 +105,8 @@ def _default_brain(owner: str, behind: Mapping[str, int | None]) -> dict[str, An
 
 
 def _slots(workspace_id: str, behind: Mapping[str, int | None]) -> list[dict[str, Any]]:
-    from .work_store.board import brain_dir_of
-    from .workspace_slots import bound_path, live_slots, load_document
+    from agent_runtime.work_store.board import brain_dir_of
+    from agent_runtime.workspace_slots import bound_path, live_slots, load_document
 
     slots = []
     for name, declaration in sorted(live_slots(load_document(workspace_id)).items()):
@@ -119,8 +119,8 @@ def _slots(workspace_id: str, behind: Mapping[str, int | None]) -> list[dict[str
 def build_brain_paths(*, behind: Mapping[str, int | None] | None = None, now: datetime | None = None) -> dict[str, Any]:
     """The list as it stands on this machine now. ``behind`` maps a brain's ``path`` to its upstream count."""
 
-    from .store import WorkspaceStore
-    from .work_store.board import PERSONAL_BOARD_ID
+    from agent_runtime.store import WorkspaceStore
+    from agent_runtime.work_store.board import PERSONAL_BOARD_ID
 
     counts = dict(behind or {})
     workspaces: dict[str, Any] = {}

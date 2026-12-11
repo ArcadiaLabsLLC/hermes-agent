@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from types import SimpleNamespace
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.launcher_supervision import play_sessions
 from agent_runtime.launcher_supervision.game_watch import GameRecord, Outcome, _write_game_record
 from hermes_cli.harness_parts.serve import handle_message

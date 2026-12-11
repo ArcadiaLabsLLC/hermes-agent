@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from agent_runtime.agent_create.seat import seat_unseated
 from agent_runtime.cli_format import emit_json
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 
 __layer__ = "lanes"
 __all__ = ["_cmd_persona_seat_unseated"]

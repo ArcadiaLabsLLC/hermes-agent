@@ -25,7 +25,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .git_cmd import run_git
 from .host_tools import git_runs
 

@@ -1,7 +1,7 @@
 """Package a bundle profile: only its import closure, for one target OS and CPython.
 
 Fork-owned (bundled desktop, plan D1). Given a profile manifest
-(``agent_runtime/bundle_profiles/<profile>.yaml``), a target (``win32-x64``,
+(``agent_runtime/install_roots/bundle_profiles/<profile>.yaml``), a target (``win32-x64``,
 ``darwin-arm64``, ... — the target names of ``pm/lock.json``) and a CPython
 version, it writes::
 
@@ -11,7 +11,7 @@ version, it writes::
                            dist-info (upstream's ``scripts/build/agent.write_metadata``)
       phone_forced/        only with ``packaging.forced_sibling_tree``: the forced set's
                            ``tools`` / ``plugins`` modules, out of reach of upstream's
-                           directory scans (``agent_runtime/bundle_profiles/forced_tree.py``)
+                           directory scans (``agent_runtime/install_roots/bundle_profiles/forced_tree.py``)
       site-packages/       only the third-party distributions the closure needs
       bundle-manifest.json what was packaged, from which commit, for which target
       licenses.json        every shipped component's licence, licence files, wheel
@@ -42,7 +42,7 @@ Phases:
    D4: the bundle matches its manifest). The build exits non-zero on a problem.
 
 No interpreter is packaged here: the target interpreter is pinned in
-``agent_runtime/bundle_profiles/interpreters.lock.json`` (PM's own
+``agent_runtime/install_roots/bundle_profiles/interpreters.lock.json`` (PM's own
 python-build-standalone pin) and placed by the installer. ``--bake-with PYTHON`` compiles the bundle's bytecode with that
 interpreter (``unchecked-hash``, as ``scripts/bundles/bytecode.py`` does).
 
@@ -74,8 +74,8 @@ if str(ROOT) not in sys.path:
 
 from scripts.bundle_licenses import copy_first_party_licence, write_licence_records
 from scripts.bundle_profile_closure import _lock, module_index, stale_against_lock
-from agent_runtime.bundle_profiles.forced_tree import FORCED_TREE_DIR
-from agent_runtime.bundle_profiles.manifest import PHONE_TARGETS, PoolScope
+from agent_runtime.install_roots import FORCED_TREE_DIR
+from agent_runtime.install_roots import PHONE_TARGETS, PoolScope
 from scripts.bundles.bundle_files import (
     BAKED_MARKER, BUILD_SHA_FILE, BUNDLE_MANIFEST, ENGINE_PACKS_ENV, ENGINE_PACKS_PTH, ENGINE_PACKS_PTH_LINE,
     PACK_MANIFEST, Dist, _data_file, _excluded, _in_resource, _is_noise, _is_test, _resource_file, read_site,
@@ -308,7 +308,7 @@ def write_bundle(plan: Plan, manifest, dists: dict[str, Dist], stage: Path, out:
                             text=True, check=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
                                 capture_output=True, text=True, check=True).stdout.strip())
-    # The build stamp a checkout-less Hermes reads (agent_runtime.build_stamp, beside the package).
+    # The build stamp a checkout-less Hermes reads (agent_runtime.install_roots.process_stamp, beside the package).
     (app / BUILD_SHA_FILE).write_text(commit + "\n", encoding="utf-8")
     third_party = _copy_distributions(plan.distributions, dists, stage, site, manifest.excluded_data)
     if manifest.packaging_packs:
@@ -347,7 +347,7 @@ def bake(out: Path, python: Path) -> int:
 
 def locked_python_version() -> str:
     """``3.14.7`` from the bundle interpreter lock (``3.14.7+20260901``)."""
-    lock = ROOT / "agent_runtime" / "bundle_profiles" / "interpreters.lock.json"
+    lock = ROOT / "agent_runtime" / "install_roots" / "bundle_profiles" / "interpreters.lock.json"
     return json.loads(lock.read_text(encoding="utf-8-sig"))["version"].split("+")[0]
 
 
@@ -356,7 +356,7 @@ def main(argv=None) -> int:
     parser.add_argument("--profile", default="bundled-desktop")
     parser.add_argument("--target", choices=sorted(TARGETS))
     parser.add_argument("--python-version", default=None,
-                        help="target CPython (default: agent_runtime/bundle_profiles/interpreters.lock.json; "
+                        help="target CPython (default: agent_runtime/install_roots/bundle_profiles/interpreters.lock.json; "
                              "a phone target has no pin and must name it)")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--stage", type=Path, help="pool directory (default: OUT.pool)")
@@ -385,7 +385,7 @@ def main(argv=None) -> int:
     args.python_version = args.python_version or locked_python_version()
     args.seed_sites = args.seed_sites or [Path(sysconfig.get_paths()["purelib"])]
 
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     manifest = load_profile(args.profile)
     index = module_index(plugins=manifest.packaging_plugins)

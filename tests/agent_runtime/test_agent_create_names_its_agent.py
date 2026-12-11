@@ -11,7 +11,8 @@ nothing written. Driven through ``runtime.agent.create``, the door Eternia uses.
 
 from __future__ import annotations
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
 from agent_runtime.store import AgentStore

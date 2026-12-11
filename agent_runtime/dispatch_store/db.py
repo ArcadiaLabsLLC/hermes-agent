@@ -45,7 +45,7 @@ def dispatch_db_path() -> Path:
     story, for no isolation this lane actually needs.
     """
 
-    from agent_runtime.profile_home import get_hermes_background_work_home
+    from agent_runtime.install_roots import get_hermes_background_work_home
 
     return Path(get_hermes_background_work_home()) / "state.db"
 

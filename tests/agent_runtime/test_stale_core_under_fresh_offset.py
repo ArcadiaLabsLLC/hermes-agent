@@ -59,7 +59,8 @@ from datetime import datetime, timezone, UTC
 
 import pytest
 
-from agent_runtime import core_cache, paths
+from agent_runtime import core_cache
+from agent_runtime.install_roots import paths
 from agent_runtime.core_cache.write_queue import drain_write_backs
 from tests._downstream import _seams
 from agent_runtime.events import EventLog

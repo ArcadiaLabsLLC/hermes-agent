@@ -118,7 +118,7 @@ def _live_keys(workspace_id: str = WORKSPACE) -> list[str]:
 
 
 def _archive_bytes(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.office_archived_actor_path(workspace_id, actor_key)
     return path.read_bytes() if path.exists() else None
@@ -251,7 +251,7 @@ def test_an_unreadable_archive_on_the_idempotent_arm_is_typed_not_a_crash():
     ``test_serve_rpc_office_upsert.py``'s twin pins from the other side.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed()
     _remove("r1", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
@@ -331,7 +331,7 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
     is the only thing standing between it and ``internal_error``.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from tests.agent_runtime.test_office_class_key_guard import _run_harness
 
     _seed()
@@ -408,7 +408,7 @@ def test_an_unknown_workspace_is_refused_workspace_not_found_and_authors_nothing
     and is honest about being unable to see the ordering one on its own.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed()
     reply = _remove("r-ws", {"workspace_id": "ws_typo", "actor_key": QA_INSTANCE})

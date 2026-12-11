@@ -331,7 +331,7 @@ def machine_root_issue_codes() -> frozenset[str]:
     ``root_target_missing``, …), enumerated from that module's own ``ISSUE_*``
     constants — never re-typed here. Imported lazily, as resolution imports it."""
 
-    from .. import machine_roots
+    from agent_runtime.install_roots import machine_roots
 
     return frozenset(
         value

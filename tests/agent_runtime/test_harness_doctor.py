@@ -517,7 +517,7 @@ def test_placement_census(isolate_agent_runtime_root):
     partition — it can only produce all-placed or all-orphan.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     workspace = "ws_census"
     _qa_persona_saved()
@@ -698,7 +698,7 @@ def test_the_census_repairs_nothing(isolate_agent_runtime_root):
     gestures against two stores the doctor sees one snapshot of.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     workspace = "ws_census_readonly"
     _qa_persona_saved()
@@ -757,7 +757,7 @@ def test_the_census_is_unknown_when_the_office_is_unreadable(
     which are ``None`` — "not observed" — rather than ``0``.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     office_root = paths.office_root()
     office_root.parent.mkdir(parents=True, exist_ok=True)
@@ -795,7 +795,7 @@ def test_a_short_world_is_unknown_rather_than_a_fabricated_orphan(
     orphaned — inventing a defect out of an outage.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     workspace = "ws_census_short"
     _qa_persona_saved()
@@ -892,7 +892,7 @@ def test_a_workspace_of_generic_desks_produces_no_census_finding_at_all(
     working as designed — one declaration, four derived rosters.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     workspace = "ws_generic_desks"
     _qa_persona_saved()
@@ -1333,7 +1333,7 @@ def test_an_unreadable_office_actor_file_is_named_in_the_unreadable_list(
     orphan because the file that would not decode is its actor's.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     workspace = "ws_census_short_office"
     _qa_persona_saved()
@@ -1464,7 +1464,7 @@ def test_the_census_names_a_retire_that_left_its_desk_standing(
     still passes and the ``retire_incomplete`` assertion reds.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.agent_retire import perform_agent_retire
     from agent_runtime.office_store import OfficeStore
 

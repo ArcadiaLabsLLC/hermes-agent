@@ -61,9 +61,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .builds.unknowns import UnknownsIndex
-from .machine_roots import _ROOT_NAME_RE
+from agent_runtime.install_roots import ROOT_NAME_RE
 from .workspace_slots import (
     REASON_INVALID_DECLARATION,
     REASON_INVALID_SLOT_NAME,
@@ -333,7 +333,7 @@ def _held_machine(entry: Any, now: float, refused: list[dict[str, str]], label: 
     slots = {}
     for name in sorted(entry["slots"], key=str):
         try:
-            if not isinstance(name, str) or not _ROOT_NAME_RE.match(name):
+            if not isinstance(name, str) or not ROOT_NAME_RE.match(name):
                 raise _ReportRefused()
             slots[name] = _held_report_row(entry["slots"][name], now)
         except _ReportRefused as exc:
@@ -372,7 +372,7 @@ def _held_category(name: str, entry: Any, now: float) -> dict[str, Any] | None:
         return None
     slot, subpath, shared, revision = entry.get("slot"), entry.get("subpath"), entry.get("shared"), entry.get("revision")
     issued_at = entry.get("issued_at")
-    if (not (slot is None or (isinstance(slot, str) and _ROOT_NAME_RE.match(slot))) or not isinstance(shared, bool)
+    if (not (slot is None or (isinstance(slot, str) and ROOT_NAME_RE.match(slot))) or not isinstance(shared, bool)
             or type(revision) is not int or revision < 0 or not isinstance(issued_at, (str, type(None)))
             or stamp_in_future(issued_at, now=now)):
         return None
@@ -451,7 +451,7 @@ def held_document(remote: dict[str, Any], *, me: str | None = None,
         issued = ""
     machines = _held_machines(remote.get("machines"), me=me, now=now, refused=refused)
     raw = remote.get("slots") or {}
-    names = frozenset(name for name in raw if isinstance(name, str) and _ROOT_NAME_RE.match(name))
+    names = frozenset(name for name in raw if isinstance(name, str) and ROOT_NAME_RE.match(name))
     slots: dict[str, Any] = {}
     for name in sorted(raw, key=str):
         if name not in names:

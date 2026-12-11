@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..models import Realm
 from ..store import RealmStore, skill_tombstoned
 from .models import (

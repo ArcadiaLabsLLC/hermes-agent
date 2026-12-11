@@ -24,7 +24,7 @@ import time
 from collections.abc import Iterable
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..serde import safe_id
 from .game_watch import GameRecord, load_records
 

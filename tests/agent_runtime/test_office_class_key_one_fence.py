@@ -989,7 +989,7 @@ def _blind_the_sibling(workspace_id: str) -> pathlib.Path:
     read, which is the state a reader spending only ``scan.actors`` reports as
     "absent"."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.office_actor_path(workspace_id, INSTANCE)
     assert path.exists()
@@ -1022,7 +1022,7 @@ def test_an_unreadable_sibling_makes_the_fence_refuse_typed_instead_of_guessing(
     can rescue the mutant.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.errors import ActorsUnreadable
 
     workspace = _duplicate_only_workspace("Blinded Fence Office")

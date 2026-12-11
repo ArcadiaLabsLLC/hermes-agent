@@ -11,7 +11,7 @@ switch Hermes already has:
   in-code default, named in :data:`KEYS_READ_OUTSIDE_DEFAULTS`);
 * ``environment`` -> variables an existing dependency already honours;
 * ``refused_routes`` -> upstream routes refused caller-side
-  (:mod:`agent_runtime.bundle_profiles.route_gate`);
+  (:mod:`agent_runtime.install_roots.bundle_profiles.route_gate`);
 * ``packaging`` -> the import-closure walk's roots and switched-off modules,
   the optional extras the bundle ships, and the base distributions it omits
   (``scripts/bundle_profile_closure.py``); for a phone profile also its targets,
@@ -51,7 +51,7 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     "tts.piper.download_voices": "speech/synthesis/local.py::_load_piper_voice_for_config",
     "terminal.external_backends": "terminal_backends/backends.py::external_backends_allowed",
     "gateway.platform_adapters": "gateway/run_adapters.py::platform_adapters_allowed",
-    "updates.checkout_bound": "agent_runtime/build_stamp.py::checkout_bound_enabled",
+    "updates.checkout_bound": "agent_runtime/install_roots/process_stamp.py::checkout_bound_enabled",
     "voice.mode_enabled": "tui_gateway/methods_voice.py::_voice_mode_available",
     # The phone switches (embedded-hermes plan Stage 2 steps 6 and 8, and the sign-in runner).
     "agent.provider_sdks": "agent_runtime/providers/sdk_free/client.py::provider_sdks_enabled",
@@ -65,7 +65,7 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     # is an empty mapping, so no slug is a default key).
     "providers.qwen-oauth.enabled": "hermes_cli/config_providers.py::is_provider_enabled",
     # The Launcher is the one model downloader (embedded-hermes plan D1-D3): default on = full Hermes.
-    "local_models.downloads": "agent_runtime/bundle_profiles/model_downloads.py::model_downloads_enabled",
+    "local_models.downloads": "agent_runtime/install_roots/bundle_profiles/model_downloads.py::model_downloads_enabled",
     # Default ``binary`` (the git program); the phone profile picks ``dulwich`` (plan phone-realm-sync-dulwich-2026-11-16).
     "realm_sync.git_backend": "agent_runtime/realm_sync/git.py::sync_git_backend",
     # Default OFF: sign-ins in the OS secure store (owner ruling 2026-09-28 item 4).
@@ -156,7 +156,7 @@ class ProfileManifest:
     #: (owner RULED 2026-11-16 for dulwich: one behaviour on both phones, nothing compiled to admit)
     packaging_pure_wheels: tuple[str, ...] = ()
     #: ship the forced set's scanned-package modules under the sibling root the embedded entry mounts
-    #: (``agent_runtime/bundle_profiles/forced_tree.py``), never under the scanned ``tools/`` / ``plugins/``
+    #: (``agent_runtime/install_roots/bundle_profiles/forced_tree.py``), never under the scanned ``tools/`` / ``plugins/``
     packaging_forced_sibling_tree: bool = False
     #: ship first-party modules without their ``#`` comments, line for line (scripts/bundles/strip_comments.py)
     packaging_strip_comments: bool = False

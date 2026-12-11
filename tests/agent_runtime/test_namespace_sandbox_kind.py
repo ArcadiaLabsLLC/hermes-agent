@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import namespace_admin as admin
-from agent_runtime import namespace_seed as seeding
+from agent_runtime.install_roots import namespace_admin as admin
+from agent_runtime.install_roots import namespace_seed as seeding
 from hermes_cli import _namespace_bootstrap as ns
 
 HEX = "0123456789abcdef"

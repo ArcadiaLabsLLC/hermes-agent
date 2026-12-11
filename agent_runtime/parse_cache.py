@@ -148,7 +148,7 @@ def _arm_exit_flush() -> None:
 
 def _derived_cache_target(filename: str) -> Path | None:
     try:
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
 
         return paths.derived_cache_dir() / filename
     except Exception:  # an unresolvable / probe-fenced store root: no disk tier

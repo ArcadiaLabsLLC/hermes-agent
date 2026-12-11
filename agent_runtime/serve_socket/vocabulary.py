@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from agent_runtime.paths import SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME
+from agent_runtime.install_roots import SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME
 
 __layer__ = "models"
 

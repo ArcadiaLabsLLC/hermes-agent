@@ -16,7 +16,7 @@ from agent_runtime.call_authorization import (
     CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, TIER_CONSOLE, authorize_call,
 )
 from agent_runtime.devices import read_install_identity
-from agent_runtime.paths import store_root
+from agent_runtime.install_roots import store_root
 
 from . import store
 from agent_runtime.chat_goal import MAX_PASSES
@@ -63,7 +63,7 @@ def execute(operation, params, caller):
 def git_shipped():
     """Whether the git program's runner runs here: the phone ships ``agent_runtime.git_cmd`` pinned but its
     profile switches it off (``module_presence.runs_here``)."""
-    from agent_runtime.module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     return runs_here("agent_runtime.git_cmd")
 
@@ -181,7 +181,7 @@ def _slot_brain_states(workspace_id):
     """``capabilities.slot_brains.<ws>``: ``{<slot>: brain_remote.checkout_remote_state}`` for each Project
     checkout bound on this machine — what "Make this brain remote" would create and push, before the press
     (RT-SLOT-BRAIN-OFFER-NAMES-REPO-AND-BRANCH). A workspace whose slots cannot be read lists none."""
-    from agent_runtime.brain_remote import checkout_remote_state
+    from agent_runtime.install_roots import checkout_remote_state
     from agent_runtime.work_store.board import boards
 
     try:

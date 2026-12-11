@@ -62,13 +62,13 @@ def gate_model_download_routes(app: Any) -> frozenset[str]:
     """Refuse :data:`MODEL_DOWNLOAD_ROUTES` on ``app`` when downloads are off; return what is refused.
 
     Every refused path must be a route upstream's router still mounts — a renamed path is a loud
-    :class:`~agent_runtime.bundle_profiles.route_gate.RouteGateError`, never a gate that refuses
+    :class:`~agent_runtime.install_roots.bundle_profiles.route_gate.RouteGateError`, never a gate that refuses
     nothing. Asked of the router, not ``app.openapi()``: this runs while the app is still being
     assembled, and the OpenAPI schema would be cached without the routes mounted after it.
     """
     if model_downloads_enabled():
         return frozenset()
-    from agent_runtime.bundle_profiles.route_gate import ProfileRouteGate, RouteGateError
+    from .route_gate import ProfileRouteGate, RouteGateError
     from hermes_cli.web_routers.local_models import router
 
     state = getattr(app, "state", None)

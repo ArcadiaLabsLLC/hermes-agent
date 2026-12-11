@@ -56,7 +56,7 @@ from agent_runtime.skill_sync import (
     skill_baseline_key,
 )
 from agent_runtime.store import RealmStore
-from agent_runtime.profile_home import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
+from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
 
 
 @pytest.fixture(autouse=True)
@@ -440,7 +440,7 @@ def test_pull_refuses_reserved_name_package_and_completes(tmp_path, monkeypatch)
     # dir/file can't be materialized on Windows (the OS forbids it / redirects to
     # the device), so a benign marker stands in for the device name here; the
     # reserved-name recognition itself is proven in test_skill_promotion.py.
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     monkeypatch.setattr(
         paths,
@@ -522,7 +522,7 @@ def _publish_subtree_realm_record(repo: Path, realm) -> None:
     (``store/realms/<token>.json`` → the local realm record).
     """
 
-    from agent_runtime import paths as runtime_paths
+    from agent_runtime.install_roots import paths as runtime_paths
 
     token = runtime_paths.safe_path_token(realm.id)
     dest = repo / "realms" / realm.id / "store" / "realms" / f"{token}.json"
@@ -1092,7 +1092,7 @@ def _forget_the_baseline(realm_id: str) -> None:
     """Simulate an install from before 2026-09-12: the inbox was mirrored by an
     old pull, but no ``skill_baseline.json`` was ever written."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     sidecar = paths.skill_baseline_path(realm_id)
     assert sidecar.exists(), "the pull above should have recorded a baseline"
@@ -1111,7 +1111,7 @@ def test_a_pre_baseline_install_reads_my_edit_as_drift_not_a_hold(tmp_path):
     ``realm_sync_status`` → the second status reports ``skills_drift == ["foo"]``
     and ``skills_changed == 0``."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.skill_promotion import list_inbox_packages
 
     realm, repo = _local_realm(tmp_path)

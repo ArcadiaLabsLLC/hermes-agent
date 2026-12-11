@@ -33,7 +33,7 @@ from hermes_cli._namespace_bootstrap import (
     validate_id,
 )
 
-from .errors import AgentRuntimeError
+from agent_runtime.errors import AgentRuntimeError
 
 __layer__ = "models"
 
@@ -85,7 +85,7 @@ def install_stamp(env: Mapping[str, str] | None = None) -> dict[str, str | None]
         root: str | None = str(base_root(os.environ if env is None else env))
     except Exception:
         root = None
-    bundled = is_bundled_payload(Path(__file__).resolve().parents[1])
+    bundled = is_bundled_payload(Path(__file__).resolve().parents[2])
     return {"base_root": root, "edition": "bundled" if bundled else "developer"}
 
 

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.build_stamp import build_stamp
+from agent_runtime.install_roots import build_stamp
 from agent_runtime.serve_registry import (
     CLASSIFICATION_LIVE,
     CLASSIFICATION_STALE_DEAD_PID,

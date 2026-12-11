@@ -37,7 +37,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from .module_presence import runs_here
+from agent_runtime.install_roots import runs_here
 
 __layer__ = "models"
 __all__ = [

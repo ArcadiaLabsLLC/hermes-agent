@@ -384,7 +384,7 @@ def chat_folder_path_for(instance_id: str | None, chat_session_id: str | None) -
     if not str(instance_id or "").strip() or not str(chat_session_id or "").strip():
         return None
     try:
-        from .paths import chat_folder
+        from agent_runtime.install_roots import chat_folder
 
         return str(chat_folder(str(instance_id), str(chat_session_id)))
     except Exception:  # an unresolvable store root never fails a turn

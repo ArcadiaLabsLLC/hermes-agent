@@ -10,7 +10,7 @@ import uuid
 
 from hermes_time import now
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..errors import AlreadyExists, NotFound, WorkspaceDeleteBlocked
 from ..events import EventLog
 from ..locks import _file_lock
@@ -35,9 +35,9 @@ __layer__ = "stores"
 
 
 def _brain_paths_changed(reason: str) -> None:
-    """The workspace half of ``agent_runtime.brain_paths.changed`` (RT-BRAIN-PATHS-PLAIN-LIST)."""
+    """The workspace half of ``agent_runtime.install_roots.brain_paths.changed`` (RT-BRAIN-PATHS-PLAIN-LIST)."""
 
-    from ..brain_paths import changed
+    from agent_runtime.install_roots import changed
 
     changed(reason)
 

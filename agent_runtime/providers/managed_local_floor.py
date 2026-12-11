@@ -25,7 +25,7 @@ def managed_local_marker():
 
     A wheel without the adapter (the bundled phone) has no managed local turn: None, never imported.
     """
-    from agent_runtime.module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
     if not runs_here("agent_runtime.providers.local_llama"):
         return None
     import agent_runtime.providers.local_llama as _lla

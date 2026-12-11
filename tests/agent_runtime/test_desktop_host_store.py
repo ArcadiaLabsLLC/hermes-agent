@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+from agent_runtime.install_roots import apply_to_config, load_profile
 from agent_runtime.host_store import binding, desktop, desktop_binding, secret_files
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..core_cache.walk import sqlite_fingerprint_triples
 
 __layer__ = "stores"

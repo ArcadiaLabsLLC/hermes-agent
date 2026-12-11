@@ -44,7 +44,7 @@ def test_leaving_a_realm_removes_its_clone_with_read_only_objects(clone):
 def test_removing_a_namespace_entry_removes_read_only_objects(clone):
     """Mutation: ``shutil.rmtree`` back in place of ``rmtree_readonly`` in ``namespace_admin._rm`` -> raises
     PermissionError, red."""
-    from agent_runtime import namespace_admin
+    from agent_runtime.install_roots import namespace_admin
 
     namespace_admin._rm(clone)
 

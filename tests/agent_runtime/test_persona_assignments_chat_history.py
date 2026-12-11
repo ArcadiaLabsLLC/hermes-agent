@@ -315,7 +315,7 @@ def test_retired_persona_instance_ids_lists_only_retirement_tombstones(
     # are tombstones. A reconcile/prune archive row means something else entirely,
     # and reading it as "retired" would classify a live-lineage id's orphaned
     # session as by-design lifecycle.
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import retired_persona_instance_ids
 
     store = PersonaInstanceStore()

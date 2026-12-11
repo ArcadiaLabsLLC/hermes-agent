@@ -54,7 +54,7 @@ def current_access() -> ProviderAccess | None:
     # access itself; an unbound process has no authority to find.
     bound = _bound_access()
     if not bound:
-        from agent_runtime.profile_home import get_hermes_auth_home
+        from agent_runtime.install_roots import get_hermes_auth_home
 
         if get_hermes_auth_home():
             from agent_runtime.providers import ensure_shared_provider_access_registered

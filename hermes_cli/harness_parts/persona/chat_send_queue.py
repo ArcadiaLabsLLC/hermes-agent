@@ -133,7 +133,7 @@ def _live_serve_on_this_store() -> bool:
     so the answer only ever says "until the runtime starts" when that is proven."""
 
     try:
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
         from agent_runtime.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
 
         return any(

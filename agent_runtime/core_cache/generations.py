@@ -38,7 +38,7 @@ __all__ = [
 
 
 def _cache_dir() -> Path:
-    from .. import paths as _paths
+    from agent_runtime.install_roots import paths as _paths
 
     return _paths.store_root() / CORE_CACHE_DIRNAME
 

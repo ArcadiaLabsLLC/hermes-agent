@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from agent_runtime import yaml_io
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_instance_sync import (
     PROJECTION_KIND,

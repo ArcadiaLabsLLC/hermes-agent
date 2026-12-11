@@ -33,9 +33,7 @@ build       lanes   ``build_snapshot``: consult, coalesce, lead, persist
 from __future__ import annotations
 
 import time
-from agent_runtime.profile_home import (
-    available_profile_template_summaries as available_profile_templates,
-)
+from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.persona_instance_identity import classify_orphan_persona_instances

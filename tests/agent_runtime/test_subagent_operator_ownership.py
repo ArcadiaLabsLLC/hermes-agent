@@ -60,7 +60,7 @@ def test_operator_children_remain_private_to_exact_conversation(placed_agent, tm
 
 def test_operator_subagent_capabilities_declare_the_enforced_execution_guard(placed_agent):
     """RT-SUBAGENTS-CAPS-EXECUTION-GUARD: a client that sends ``execution_id`` needs the flag to trust the reply."""
-    from agent_runtime.execution_identity import execution_identity
+    from agent_runtime.install_roots import execution_identity
     from tests.agent_runtime.test_operator_session_inspection import LOCAL_CONSOLE
 
     params = target(placed_agent["persona_instance_id"])

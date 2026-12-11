@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 
 from .artifacts import MediaArtifact, MediaRefusal, MediaScope, RemoteMediaArtifact
 from .grammar import (

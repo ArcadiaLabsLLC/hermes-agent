@@ -444,7 +444,7 @@ def test_the_projection_never_writes_the_journal_it_reads(isolate_agent_runtime_
     store — a projection that writes is how a read path starts inventing
     history."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _settle(
         session_id="s-readonly",

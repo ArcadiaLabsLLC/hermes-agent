@@ -534,7 +534,7 @@ def test_record_peer_refuses_the_unwritable_family_rather_than_writing_unlocked(
     seconds a test cannot afford to wait are not."""
 
     from agent_runtime.devices import gateway_peers
-    from agent_runtime.paths import gateway_dir
+    from agent_runtime.install_roots import gateway_dir
     from agent_runtime.devices.gateway_peers import PeerRecord, peer_store_path
 
     real_store_lock = gateway_peers.store_lock

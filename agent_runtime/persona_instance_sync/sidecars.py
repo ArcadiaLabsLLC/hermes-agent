@@ -26,7 +26,7 @@ __layer__ = "stores"
 
 
 def read_persona_instance_baseline(realm_id: str) -> dict[str, str]:
-    from .. import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.persona_instance_baseline_path(realm_id)
     if not path.exists():
@@ -42,7 +42,7 @@ def read_persona_instance_baseline(realm_id: str) -> dict[str, str]:
 def write_persona_instance_baseline(realm_id: str, entries: dict[str, str]) -> None:
     from utils import atomic_json_write
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
 
     atomic_json_write(
         paths.persona_instance_baseline_path(realm_id),
@@ -69,7 +69,7 @@ def read_dropped_steering_ledger(realm_id: str) -> dict[str, dict[str, Any]]:
     the parent alone cannot say whether the realm has moved since.
     """
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.persona_instance_dropped_steering_path(realm_id)
     if not path.exists():
@@ -117,7 +117,7 @@ def write_dropped_steering_ledger(realm_id: str, entries: dict[str, dict[str, An
 
     from utils import atomic_json_write
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
 
     atomic_json_write(
         paths.persona_instance_dropped_steering_path(realm_id),
@@ -144,7 +144,7 @@ def instance_conflict_path(realm_id: str, instance_id: str):
     only exit "pull again and hope".
     """
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
 
     return (
         paths.realm_sync_root()

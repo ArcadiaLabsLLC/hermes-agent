@@ -35,7 +35,7 @@ _ENTRY_KEYS = {"id", "date", "store", "breaking", "reason", "pins_sha256"}
 
 def _path_table(monkeypatch, root: Path) -> dict[str, str]:
     """name -> the store-relative path each public ``paths`` builder returns (the budget test's walk)."""
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     monkeypatch.delenv("HERMES_NAMESPACE", raising=False)
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))

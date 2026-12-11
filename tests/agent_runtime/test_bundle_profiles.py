@@ -17,12 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import (
-    ProfileManifestError,
-    apply_to_config,
-    load_profile,
-    parse_manifest,
-)
+from agent_runtime.install_roots import ProfileManifestError, apply_to_config, load_profile, parse_manifest
 
 PROFILE = "bundled-desktop"
 
@@ -85,7 +80,7 @@ def test_invented_config_key_is_refused():
 def test_the_realm_sync_git_backend_is_a_switch_a_profile_may_set():
     """The phone profile picks realm sync's pure-Python git (plan phone-realm-sync-dulwich-2026-11-16 S6)."""
 
-    from agent_runtime.bundle_profiles.manifest import KEYS_READ_OUTSIDE_DEFAULTS
+    from agent_runtime.install_roots import KEYS_READ_OUTSIDE_DEFAULTS
 
     assert parse_manifest(_raw(config={"realm_sync.git_backend": "dulwich"})).config["realm_sync.git_backend"] == "dulwich"
     reader = KEYS_READ_OUTSIDE_DEFAULTS["realm_sync.git_backend"]
@@ -186,7 +181,7 @@ def _local_models_app(gated: bool):
     app = FastAPI()
     app.include_router(local_models.router)
     if gated:
-        from agent_runtime.bundle_profiles.route_gate import install_route_gate
+        from agent_runtime.install_roots import install_route_gate
 
         install_route_gate(app, load_profile(PROFILE))
     return app
@@ -221,7 +216,7 @@ def test_switched_off_download_route_refuses():
 def test_gate_refuses_to_install_over_a_missing_route():
     from fastapi import FastAPI
 
-    from agent_runtime.bundle_profiles.route_gate import RouteGateError, install_route_gate
+    from agent_runtime.install_roots import RouteGateError, install_route_gate
 
     with pytest.raises(RouteGateError, match="name no mounted route"):
         install_route_gate(FastAPI(), load_profile(PROFILE))
@@ -317,7 +312,7 @@ def _downloads(value):
 
 @pytest.mark.parametrize("profile", ["bundled-desktop", "bundled-phone"])
 def test_both_bundled_profiles_switch_model_downloads_off(profile):
-    from agent_runtime.bundle_profiles.model_downloads import FEATURE, MODEL_DOWNLOAD_ROUTES
+    from agent_runtime.install_roots import FEATURE, MODEL_DOWNLOAD_ROUTES
 
     manifest = load_profile(profile)
     assert manifest.config["local_models.downloads"] is False
@@ -341,7 +336,7 @@ def test_the_serve_loop_goes_offline_when_downloads_are_off(monkeypatch):
 
 
 def test_a_host_chosen_offline_value_is_kept(monkeypatch):
-    from agent_runtime.bundle_profiles.model_downloads import apply_model_download_switch
+    from agent_runtime.install_roots import apply_model_download_switch
 
     _downloads(False)
     environ = {"HF_HUB_OFFLINE": "0"}
@@ -393,8 +388,8 @@ def test_the_harness_dashboard_refuses_model_downloads_when_they_are_off(monkeyp
 def test_the_model_download_gate_refuses_to_install_over_a_renamed_route(monkeypatch):
     from fastapi import FastAPI
 
-    from agent_runtime.bundle_profiles import model_downloads
-    from agent_runtime.bundle_profiles.route_gate import RouteGateError
+    from agent_runtime.install_roots import model_downloads
+    from agent_runtime.install_roots import RouteGateError
 
     _downloads(False)
     monkeypatch.setattr(model_downloads, "MODEL_DOWNLOAD_ROUTES", model_downloads.MODEL_DOWNLOAD_ROUTES | {"/api/local-models/gone"})
@@ -408,7 +403,7 @@ def test_the_pool_scope_is_an_enum_the_phone_declares_and_the_desktop_defaults()
     value outside the Enum is refused naming it.
 
     Killing mutation: read ``packaging.pool`` as a bare string -> the ``is PoolScope.CLOSURE`` red."""
-    from agent_runtime.bundle_profiles.manifest import PoolScope
+    from agent_runtime.install_roots import PoolScope
 
     assert load_profile("bundled-phone").packaging_pool is PoolScope.CLOSURE
     assert load_profile("bundled-desktop").packaging_pool is PoolScope.EXPORT

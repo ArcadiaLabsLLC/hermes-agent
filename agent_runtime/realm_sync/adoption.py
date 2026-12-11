@@ -29,7 +29,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from .git import sync_git
 from .sidecar import _timestamp_file
 

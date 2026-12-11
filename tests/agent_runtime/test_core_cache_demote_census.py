@@ -373,7 +373,7 @@ def test_the_census_reads_a_receipt_the_real_cache_lane_wrote(
     from utils import atomic_json_write
     import json as _json
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seams.reset_core_cache_process_state()
     try:

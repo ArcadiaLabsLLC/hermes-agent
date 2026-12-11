@@ -2221,7 +2221,7 @@
       "symbol": "PullPass._row_context",
       "operator": "treat-upstream-absent-as-a-delete",
       "find": "            if local_hash is not None:\n                self.summary.upstream_absent.append(instance_id)\n            else:\n                self.baseline.pop(key, None)\n            return None",
-      "replace": "            self.baseline.pop(key, None)\n            __import__('agent_runtime.paths', fromlist=['x']).persona_instance_path(instance_id).unlink(missing_ok=True)\n            return None",
+      "replace": "            self.baseline.pop(key, None)\n            __import__('agent_runtime.install_roots.paths', fromlist=['x']).persona_instance_path(instance_id).unlink(missing_ok=True)\n            return None",
       "test": [
         "{python}",
         "-m",
