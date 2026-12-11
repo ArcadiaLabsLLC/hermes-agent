@@ -39,9 +39,7 @@ __all__ = [
     "JournalRefusal",
     "Page",
     "SkippedSpan",
-    "format_cursor",
     "journal_id",
-    "parse_cursor",
     "read_after",
 ]
 
@@ -114,19 +112,6 @@ def _read_journal_id(path) -> str | None:
         return None
     value = raw.get("journal_id") if isinstance(raw, dict) else None
     return value if isinstance(value, str) and value and ":" not in value else None
-
-
-def format_cursor(journal: str, offset: int) -> str:
-    return f"{journal}:{int(offset)}"
-
-
-def parse_cursor(cursor: str) -> tuple[str, int] | None:
-    """``(journal_id, offset)``, or ``None`` for a string that is not a cursor."""
-
-    journal, sep, offset = cursor.rpartition(":")
-    if not sep or not journal or not offset.isdigit():
-        return None
-    return journal, int(offset)
 
 
 def read_after(

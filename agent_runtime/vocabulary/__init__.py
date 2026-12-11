@@ -19,10 +19,11 @@ Words
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
 
-The event log
+The event log's words
 - ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
   catalogue's hash.
 - ``event_record``: One event-log line's record shape.
+- ``journal_cursor``: An event-log cursor as text: ``<journal id>:<logical offset>``, written and read back.
 - ``event_cursor``: Reading the event log after a durable cursor (row ``RT-LAUNCHER-EVENT-CURSOR``).
 - ``event_rotation``: Size-gated, offset-safe rotation of the append-only event log (Stage C6a).
 - ``store_events``: The one way a store appends its DOMAIN event (program rule 15).
@@ -113,7 +114,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "EventPayloadTooLarge": "agent_runtime.vocabulary.errors",
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
     "file_locks": "agent_runtime.vocabulary.file_locks",
-    "format_cursor": "agent_runtime.vocabulary.event_cursor",
+    "format_cursor": "agent_runtime.vocabulary.journal_cursor",
     "from_jsonable": "agent_runtime.vocabulary.serde",
     "generated_tree_path": "agent_runtime.vocabulary.redaction",
     "GENERATED_TREE_ROOTS": "agent_runtime.vocabulary.redaction",
@@ -137,6 +138,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_secret_field_name": "agent_runtime.vocabulary.redaction",
     "iso_stamp": "agent_runtime.vocabulary.clock",
     "iso_timestamp": "agent_runtime.vocabulary.clock",
+    "journal_cursor": "agent_runtime.vocabulary.journal_cursor",
     "journal_id": "agent_runtime.vocabulary.event_cursor",
     "JournalRefusal": "agent_runtime.vocabulary.event_cursor",
     "KANBAN_CLAIM_TTL_SECONDS": "agent_runtime.vocabulary.process_env_defaults",
@@ -164,7 +166,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Page": "agent_runtime.vocabulary.event_cursor",
     "param_readers": "agent_runtime.vocabulary.param_readers",
     "parse": "agent_runtime.vocabulary.address",
-    "parse_cursor": "agent_runtime.vocabulary.event_cursor",
+    "parse_cursor": "agent_runtime.vocabulary.journal_cursor",
     "parse_iso": "agent_runtime.vocabulary.clock",
     "parse_iso_utc": "agent_runtime.vocabulary.clock",
     "PERMISSION_MODE_BOUNDED": "agent_runtime.vocabulary.permission_modes",
