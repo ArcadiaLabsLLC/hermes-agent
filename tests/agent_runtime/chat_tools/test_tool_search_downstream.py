@@ -126,7 +126,7 @@ class TestNeverDeferMatchesRegistration:
         real MCP path. Anti-vacuity: the fixture holds every name kind the set carries."""
         from hermes_cli.plugins import discover_plugins
         from tools.registry import discover_builtin_tools, registry
-        from agent_runtime.chat_tools.tool_search_downstream import _NEVER_DEFER_TOOLS
+        from agent_runtime.chat_tools.never_defer import _NEVER_DEFER_TOOLS
 
         discover_builtin_tools()
         discover_plugins()
@@ -144,7 +144,7 @@ class TestNeverDeferMatchesRegistration:
         """The runtime surface: a config name spelled as the bare verb is reported with the name
         the registry uses. Positive control: the registered spelling reports nothing."""
         from tools.deferral import ToolSearchConfig
-        from agent_runtime.chat_tools.tool_search_downstream import UnmatchedNeverDefer, unmatched_never_defer
+        from agent_runtime.chat_tools.never_defer import UnmatchedNeverDefer, unmatched_never_defer
 
         bare = _LAUNCHER_QA_CONTROL_VERB
         with _launcher_qa_registration() as (reg, registered):
@@ -156,12 +156,12 @@ class TestNeverDeferMatchesRegistration:
     def test_runtime_check_reports_a_hardcoded_promotion_its_server_never_produced(self, monkeypatch, caplog):
         """A hardcoded launcher_qa promotion respelled bare is reported — once its server is
         registered — and logged at WARNING with the registry's spelling."""
-        import agent_runtime.chat_tools.tool_search_downstream as downstream
+        import agent_runtime.chat_tools.never_defer as downstream
         from tools.deferral import ToolSearchConfig
 
         verb = _LAUNCHER_QA_CORE_VERBS[0]
         monkeypatch.setattr(downstream, "_MCP_NEVER_DEFER", {"launcher_qa": frozenset({verb})})
-        monkeypatch.setattr(downstream, "_unmatched_warned", set())
+        monkeypatch.setattr(downstream, "UNMATCHED_WARNED", set())
         cfg = ToolSearchConfig.from_raw(None)
         with _launcher_qa_registration() as (reg, registered):
             with caplog.at_level("WARNING", logger="tools.deferral"):
@@ -174,7 +174,7 @@ class TestNeverDeferMatchesRegistration:
         """No launcher_qa registration -> its promotions are owed nothing (not a false alarm)."""
         from tools.registry import ToolRegistry
         from tools.deferral import ToolSearchConfig
-        from agent_runtime.chat_tools.tool_search_downstream import unmatched_never_defer
+        from agent_runtime.chat_tools.never_defer import unmatched_never_defer
 
         assert unmatched_never_defer(ToolRegistry(), ToolSearchConfig.from_raw(None)) == ()
 
@@ -377,7 +377,7 @@ class TestRegression_ToolsetScoping:
 
     def test_search_hits_include_parameters_for_top_hits(self):
         from tools.deferral import ToolSearchConfig, dispatch_tool_search
-        from agent_runtime.chat_tools.tool_search_downstream import _SEARCH_HIT_SCHEMA_TOP_N
+        from agent_runtime.chat_tools.tool_describe import _SEARCH_HIT_SCHEMA_TOP_N
 
         props: dict[str, Any] = {}
         defs: list[dict[str, Any]] = []
@@ -411,7 +411,7 @@ class TestRegression_ToolsetScoping:
             )
     def test_search_hit_schema_cap_omits_oversized(self):
         from tools.deferral import ToolSearchConfig, dispatch_tool_search
-        from agent_runtime.chat_tools.tool_search_downstream import _SEARCH_HIT_SCHEMA_MAX_CHARS
+        from agent_runtime.chat_tools.tool_describe import _SEARCH_HIT_SCHEMA_MAX_CHARS
 
         name = "mcp_oversized_sch_tool"
         self._register(name, "mcp-oversized-sch")
@@ -669,7 +669,7 @@ class TestOneDoorForAnEagerName:
         assert "call them by name" in parsed["direct_rule"]
 
     def test_the_call_rule_says_an_eager_tool_is_called_by_name(self):
-        from agent_runtime.chat_tools.tool_search_downstream import LOCAL_CALL_RULE
+        from agent_runtime.chat_tools.tool_describe import LOCAL_CALL_RULE
 
         assert "called by name" in LOCAL_CALL_RULE
         # Upstream batches local deferred tools now; the rule must not forbid it.
@@ -715,7 +715,7 @@ class TestRarityTieKeepsEveryTiedWord:
     "owned echo" over a catalog where ``owned`` and ``echo`` each sit in one tool returned
     ``process_manage`` and never the editor's ``echo`` (seen as a hang in
     ``tests/acp_adapter/test_gateway_editor_mcp.py``). The fork rebind
-    (``tool_search_downstream.keep_tied_intent_words``) ranks both instead."""
+    (``bridge_rebinds.keep_tied_intent_words``) ranks both instead."""
 
     _register = staticmethod(_UpstreamToolsetScoping._register)
 
@@ -760,7 +760,7 @@ class TestRarityTieKeepsEveryTiedWord:
         tokens come through the public ``build_catalog``, and must not drift from upstream's tokenizer.
         Upstream's private ``_tokenize`` is read here, in a test, only to pin that parity."""
         from tools.tool_search_catalog import _tokenize
-        from agent_runtime.chat_tools.tool_search_downstream import _query_tokens
+        from agent_runtime.chat_tools.bridge_rebinds import _query_tokens
 
         for query in ("owned echo", "Managing Issues, e.g. GitHub's", "filler widget 3", "", "  _ - "):
             assert _query_tokens(query) == _tokenize(query), query

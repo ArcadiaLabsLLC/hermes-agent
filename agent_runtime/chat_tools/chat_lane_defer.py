@@ -15,7 +15,7 @@ doors, both fork-only:
   eternia-harness ``pre_llm_call`` hook): upstream's ``assemble_tool_defs`` over the lane's
   raw definitions with the persona's names deferred;
 * **the bridge** — the run binds the same names for its turn
-  (``agent_runtime.chat_tools.tool_search_downstream.scoped_turn_defer``), so ``tool_search`` finds them and
+  (``agent_runtime.chat_tools.turn_defer.scoped_turn_defer``), so ``tool_search`` finds them and
   ``tool_call`` resolves them as it does any curated deferred tool.
 """
 
@@ -30,7 +30,7 @@ AGENT_DEFER_ATTR = "_chat_lane_defer_tools"
 
 
 def turn_defer_tools(agent: Any) -> frozenset[str]:
-    """The defer set a turn binds for the bridge (``tool_search_downstream.scoped_turn_defer``)."""
+    """The defer set a turn binds for the bridge (``turn_defer.scoped_turn_defer``)."""
 
     return frozenset(getattr(agent, AGENT_DEFER_ATTR, None) or ())
 

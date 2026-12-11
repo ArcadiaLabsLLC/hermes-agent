@@ -520,7 +520,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/tools/test_tool_search.py::TestRegression_OpenClawCron84141::"
     "test_unwrap_rejects_core_tool_attempt": (
         _fork_replaces(
-            "tools.deferral.resolve_underlying_call via agent_runtime.chat_tools.tool_search_downstream.admit_direct_in_resolve",
+            "tools.deferral.resolve_underlying_call via agent_runtime.chat_tools.bridge_rebinds.admit_direct_in_resolve",
             "tests/agent_runtime/chat_tools/test_tool_search_downstream.py",
         ),
     ),
@@ -574,11 +574,11 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     },
     # Upstream v0.23.1 (6393828580) anchors "a shipped built-in the session lacks" on an eager,
     # available browser_exec; the fork's tool_search scope holds eager in-session names too
-    # (tool_search_downstream.admit_direct_in_scope), so that browser_exec is in the session.
+    # (bridge_rebinds.admit_direct_in_scope), so that browser_exec is in the session.
     **{
         f"tests/hermes_cli/test_shared_metrics_signals.py::{name}": (
             _fork_replaces(
-                "agent_runtime.chat_tools.tool_search_downstream.admit_direct_in_scope (eager in-session names are in scope)",
+                "agent_runtime.chat_tools.bridge_rebinds.admit_direct_in_scope (eager in-session names are in scope)",
                 "tests/hermes_cli/test_shared_metrics_signals_downstream.py",
             ),
         )
@@ -752,13 +752,13 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         )
         for case in ("no-url", "unmatched", "missing-ca", "config-error")
     },
-    # The fork's tool_call bridge admits an in-scope EAGER tool (tool_search_downstream
+    # The fork's tool_call bridge admits an in-scope EAGER tool (bridge_rebinds
     # admit_direct_in_resolve), so a reachable core tool is dispatched, not told "call it directly".
     **{
         f"tests/tools/test_managed_worker_tool_diagnostics.py::"
         f"test_core_tool_guidance_follows_the_session[{case}-Call it directly]": (
             _fork_replaces(
-                "agent_runtime.chat_tools.tool_search_downstream eager admission on the tool_call bridge",
+                "agent_runtime.chat_tools.bridge_rebinds eager admission on the tool_call bridge",
                 "tests/agent_runtime/chat_tools/test_tool_search_downstream.py",
             ),
         )

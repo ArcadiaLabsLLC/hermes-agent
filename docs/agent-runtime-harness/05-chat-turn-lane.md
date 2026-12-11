@@ -681,7 +681,7 @@ does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat
   `agent_runtime/chat_tools/chat_lane_defer.py`) is posture-independent: the listed tools leave the eager array
   for the `tool_search` listing on every posture, `unbounded` included, and stay callable through
   `tool_call` (the turn binds the list for the bridge's config reads,
-  `agent_runtime/chat_tools/tool_search_downstream.py::scoped_turn_defer`). Deferring is never a grant. Each turn's
+  `agent_runtime/chat_tools/turn_defer.py::scoped_turn_defer`). Deferring is never a grant. Each turn's
   model-input record carries `tool_schema.per_tool_chars` and `prompt_surface` (chars of the wire
   form, by part), and a first turn logs one `prompt_surface …` line.
 - The turn's tool form has ONE owner, `agent_runtime/chat_tools/chat_lane_tool_form.py::settle_turn_tool_form`
@@ -728,7 +728,7 @@ sender's tools because it binds the sender's link (`hermes_cli/harness_parts/ser
 One door for a name the session already has (lane bridge-direct, 2026-10-08). A `tool_call`
 that names an in-scope eager tool is dispatched by name, not refused: upstream's "directly-listed
 tool, not a deferred one" correction cost a full provider round trip for an unambiguous call
-(`launcher_generated_list`, turn `agent-chat-send-db7a2d34`). `agent_runtime/chat_tools/tool_search_downstream.py`
+(`launcher_generated_list`, turn `agent-chat-send-db7a2d34`). `agent_runtime/chat_tools/bridge_rebinds.py`
 rebinds `resolve_underlying_call`, `scoped_deferrable_names` and `dispatch_tool_search` at
 `tool_search.py`'s fork seam: the bridge's scope is the session's own definitions, eager or
 deferred (one function read by both the dispatcher and the executor's unwrap), an unknown name

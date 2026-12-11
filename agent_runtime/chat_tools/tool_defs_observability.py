@@ -78,7 +78,7 @@ def with_tool_describe(filtered_tools, skip_tool_search_assembly: bool):
     tool-search assembly is skipped or the list is empty; a failure leaves it as it was.
     Also surfaces every never-defer name that matches no registered tool (lane h-defer)."""
     try:
-        from agent_runtime.chat_tools.tool_search_downstream import warn_unmatched_never_defer
+        from agent_runtime.chat_tools.never_defer import warn_unmatched_never_defer
 
         warn_unmatched_never_defer()
     except Exception as exc:  # pragma: no cover — a diagnostic never breaks tool loading
@@ -86,7 +86,7 @@ def with_tool_describe(filtered_tools, skip_tool_search_assembly: bool):
     if skip_tool_search_assembly or not filtered_tools:
         return filtered_tools
     try:
-        from agent_runtime.chat_tools.tool_search_downstream import ensure_tool_describe_present
+        from agent_runtime.chat_tools.tool_describe import ensure_tool_describe_present
 
         return ensure_tool_describe_present(filtered_tools)
     except Exception as exc:
