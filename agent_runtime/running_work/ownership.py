@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .._upstream_doors import pid_exists
+from agent_runtime.upstream_doors import pid_exists
 from ..builds.vocabulary import BUILD_REGISTRY_DIRNAME
 
 from .rows import bounded_operator_text

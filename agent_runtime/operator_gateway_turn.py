@@ -506,7 +506,7 @@ def _gateway_peer(home: Path) -> _StorePeer:
 def _store_home(execution: Any) -> Path:
     """The profile home whose store holds the chat (the runner's ``session_db``), else the head's."""
 
-    from agent_runtime._upstream_doors import session_store_path
+    from agent_runtime.upstream_doors import session_store_path
 
     path = session_store_path(getattr(execution.runner, "_session_db", None))
     if path:
@@ -645,7 +645,7 @@ def _ensure_session_row(execution: Any, home: Path, tip: str) -> None:
     from persistence.conversation.sessions import NewSession
     from persistence_assembly import open_persistence, profile_scope
 
-    from agent_runtime._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
     from agent_runtime.persona_runtime import PERSONA_CHAT_SCRATCH_SOURCE
 
     # The runner's ``_session_db`` is the storage interface handle upstream's gateway keeps.

@@ -263,7 +263,7 @@ def per_profile_read_heads(
 
     from agent_runtime.models import CHAT_HEAD_KIND_PER_PROFILE
 
-    from agent_runtime._upstream_doors import session_store_path
+    from agent_runtime.upstream_doors import session_store_path
 
     process_path = session_store_path(process_db)
     process_key = _scope._normalized(Path(process_path)) if process_path else None

@@ -206,7 +206,7 @@ def _persist_chat_model_override(
         return current
     from persistence.conversation.sessions import ReplaceSessionConfig
 
-    from ._upstream_doors import is_session_store, session_store
+    from agent_runtime.upstream_doors import is_session_store, session_store
 
     if is_session_store(session_db):
         session_store(session_db).sessions.replace_session_config(session_id, ReplaceSessionConfig(
@@ -563,7 +563,7 @@ def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: st
 
 
 def _persona_chat_native_tip(session_db, root_session_id: str) -> str:
-    from ._upstream_doors import is_session_store, session_store
+    from agent_runtime.upstream_doors import is_session_store, session_store
 
     if not is_session_store(session_db):
         return root_session_id
@@ -625,7 +625,7 @@ def _persona_chat_native_revision_of_read(
     ``safe_history``, when given, IS ``safe_native_history(history)`` and is hashed as is.
     """
 
-    from ._upstream_doors import is_session_store
+    from agent_runtime.upstream_doors import is_session_store
 
     if is_session_store(session_db) and callable(getattr(session_db, "get_messages_as_conversation", None)):
         try:

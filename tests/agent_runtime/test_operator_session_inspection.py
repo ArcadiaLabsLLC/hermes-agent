@@ -1,5 +1,5 @@
 """Native instance inspection preserves account, profile and transcript ownership."""
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from contextlib import closing
 from dataclasses import replace
 import json

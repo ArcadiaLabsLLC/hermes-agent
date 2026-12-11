@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 from persistence.sqlite import _registry as writers
-from agent_runtime._upstream_doors import session_store_holder
+from agent_runtime.upstream_doors import session_store_holder
 from agent_runtime.chat_session_writer import ChatSessionWriterLease, chat_session_writer_owner
 from agent_runtime.mission_chat_outcome import MissionChatDeferredFinalization
 from agent_runtime.persona_chat_durability import default_persona_session_db

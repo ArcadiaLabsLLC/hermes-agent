@@ -2,7 +2,7 @@
 import queue
 import time
 
-from agent_runtime import _upstream_doors as upstream
+from agent_runtime import upstream_doors as upstream
 from .model import VERSION, ERROR_CODES, MUTATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError
 from .references import references
 

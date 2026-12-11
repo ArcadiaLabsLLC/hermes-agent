@@ -12,7 +12,7 @@ Two things the fork used to write inside ``tools/skills_tool.py::skill_view`` an
 
 The frontmatter is read from the SKILL.md the result was served from: the result's
 ``skill_dir``, else upstream's own lookup run again through the skills-tool door
-(``_upstream_doors.skills_tool_inspection_doors``: search dirs + locate — a linked-file view
+(``upstream_doors.skills_tool_inspection_doors``: search dirs + locate — a linked-file view
 names no directory), or the plugin registry's public ``find_plugin_skill`` — with upstream's
 public ``agent.skill_utils.parse_frontmatter``. Upstream 7dcb1b4cfdb dropped the internal
 ``_source_path`` field this used to read (RT-SKILL-VIEW-SOURCE-PATH). This covers the MODEL path
@@ -53,7 +53,7 @@ def _skill_md(args: dict, payload: dict) -> tuple[Path | None, bool]:
             return manifest, False
     if not name or ":" in name:
         return None, False
-    from agent_runtime._upstream_doors import skills_tool_inspection_doors
+    from agent_runtime.upstream_doors import skills_tool_inspection_doors
 
     *_catalog, search_dirs, locate = skills_tool_inspection_doors()
     try:

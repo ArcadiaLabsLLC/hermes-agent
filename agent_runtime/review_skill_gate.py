@@ -48,7 +48,7 @@ _REPLAY_KEYS = ("action", "name", "content", "category", "file_path", "file_cont
 
 
 def _shared_package_dir(name: Any, shared_root: Path) -> Path | None:
-    from agent_runtime._upstream_doors import skill_manage_target
+    from agent_runtime.upstream_doors import skill_manage_target
 
     if not isinstance(name, str) or not name.strip():
         return None

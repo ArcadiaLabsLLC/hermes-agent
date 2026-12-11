@@ -756,7 +756,7 @@ class TestRarityTieKeepsEveryTiedWord:
             assert search_catalog(catalog, query, limit=3) == upstream_search(catalog, query, limit=3), query
 
     def test_the_fork_tie_path_tokenizes_exactly_as_upstream(self):
-        """The tie path scores through upstream's own BM25 (``agent_runtime._upstream_doors``); its query
+        """The tie path scores through upstream's own BM25 (``agent_runtime.upstream_doors``); its query
         tokens come through the public ``build_catalog``, and must not drift from upstream's tokenizer.
         Upstream's private ``_tokenize`` is read here, in a test, only to pin that parity."""
         from tools.tool_search_catalog import _tokenize

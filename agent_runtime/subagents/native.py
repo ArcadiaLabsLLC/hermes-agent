@@ -8,7 +8,7 @@ import json
 import time
 from pathlib import Path
 
-from agent_runtime import _upstream_doors as upstream
+from agent_runtime import upstream_doors as upstream
 from agent_runtime.redaction import scrub_secret_values
 from agent_runtime.skill_lends import child_target, lent_to
 from .model import (VERSION, TAIL_BYTES, LIVE_OPERATIONS, SPAWNING_OPERATIONS, WRITES, Refusal, SubagentError,
@@ -24,7 +24,7 @@ MAX_CHILDREN = 256
 
 
 def same_native_profile(record, parent, home):
-    from .._upstream_doors import agent_session_store, session_store_path
+    from agent_runtime.upstream_doors import agent_session_store, session_store_path
 
     child = record.get("agent")
     child_db = session_store_path(agent_session_store(child))

@@ -7,7 +7,7 @@ from __future__ import annotations
 import time
 from typing import Any, Iterable, Mapping, Sequence
 
-from .._upstream_doors import (
+from agent_runtime.upstream_doors import (
     mcp_key_name,
     mcp_register_server_tools,
     mcp_resolve_server_key,
@@ -108,7 +108,7 @@ def mcp_sdk_available() -> bool:
     """Does this RUNTIME have an MCP client at all?
 
     The single place ``agent_runtime`` reads ``tools/mcp_tool._MCP_AVAILABLE``
-    (through its door, ``_upstream_doors.mcp_sdk_available_flag``).
+    (through its door, ``upstream_doors.mcp_sdk_available_flag``).
     That flag is set once at import from ``try: from mcp import ClientSession``,
     so it answers exactly one question — is the optional ``mcp`` pip extra in
     this venv — and it answers it for the life of the process. A pip install

@@ -11,7 +11,7 @@ dispatching chat's owner. Another account's scope is still refused.
 from __future__ import annotations
 
 from persistence.conversation.sessions import ReplaceSessionConfig
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from argparse import Namespace
 
 import pytest

@@ -109,7 +109,7 @@ def _stop_agent(row: dict[str, Any], reason: str) -> dict[str, Any]:
 
 
 def _stop_announced(row: dict[str, Any], reason: str) -> dict[str, Any]:
-    from agent_runtime._upstream_doors import terminate_host_pid
+    from agent_runtime.upstream_doors import terminate_host_pid
     from agent_runtime.builds.registry import stop_request_path
 
     record = announced_record(row) or {}
@@ -124,7 +124,7 @@ def _stop_announced(row: dict[str, Any], reason: str) -> dict[str, Any]:
 
 
 def _stop_detected(row: dict[str, Any], reason: str) -> dict[str, Any]:
-    from agent_runtime._upstream_doors import terminate_host_pid
+    from agent_runtime.upstream_doors import terminate_host_pid
 
     if not _slot_still_bound(row):
         return _error(row["work_id"], "cancel_refused", CONTROL_REASON_SLOT_UNBOUND)

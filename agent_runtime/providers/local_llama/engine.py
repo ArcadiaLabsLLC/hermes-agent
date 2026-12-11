@@ -219,7 +219,7 @@ def validate_model(path: Path) -> dict:
         # whole model (first part's metadata) whichever member it is handed. gguf-split
         # writes the model's metadata into the first part only, so a later part is held
         # to its split.* keys and to whichever general.* keys it happens to carry.
-        from agent_runtime._upstream_doors import gguf_file_header
+        from agent_runtime.upstream_doors import gguf_file_header
 
         for index in range(count):
             shard = path.with_name(f"{match[1]}-{index + 1:05d}-of-{count:05d}.gguf")

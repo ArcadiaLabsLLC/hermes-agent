@@ -1033,7 +1033,7 @@ def pid_alive(pid: int) -> bool | None:
     """
 
     try:
-        from ._upstream_doors import pid_exists
+        from agent_runtime.upstream_doors import pid_exists
 
         return bool(pid_exists(int(pid)))
     except Exception:

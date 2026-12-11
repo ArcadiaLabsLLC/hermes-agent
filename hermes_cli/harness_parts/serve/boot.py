@@ -410,7 +410,7 @@ def _provider_warm_steps() -> None:
     CA-bundle preflight left to run.
     """
     try:
-        from agent_runtime._upstream_doors import load_openai_cls
+        from agent_runtime.upstream_doors import load_openai_cls
 
         load_openai_cls()
     except Exception:

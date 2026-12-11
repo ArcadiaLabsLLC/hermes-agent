@@ -8,7 +8,7 @@ Hermes LOADS the models from explicit local paths and runs inference, served as
 
 Enable, never reimplement: both STT engines load through onnx-asr
 (:mod:`agent_runtime.speech_stt_engines`) and the Whisper silence gate is
-upstream's (``_upstream_doors.whisper_confident_text``). What this module adds is what upstream has no
+upstream's (``upstream_doors.whisper_confident_text``). What this module adds is what upstream has no
 equivalent for: path validation that answers ``unavailable`` with a typed reason
 BEFORE any loader runs (so a missing or partial model can never fall through to
 a download), streaming sessions over pushed PCM chunks, and admission of every
@@ -216,7 +216,7 @@ class SpeechEngines:
         return model.model.transcribe(pcm)
 
     def _load_whisper(self, path: Path, device: str, compute_type: str) -> Any:
-        from agent_runtime._upstream_doors import whisper_confident_text
+        from agent_runtime.upstream_doors import whisper_confident_text
 
         # Upstream's silence-hallucination gate, with the user's ``stt.local`` thresholds.
         local = _stt_config().get("local") or {}

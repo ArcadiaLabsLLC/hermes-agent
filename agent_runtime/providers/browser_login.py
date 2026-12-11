@@ -18,13 +18,13 @@ from typing import Callable, Iterator
 
 def _persist(provider_id: str, state: dict) -> None:
     """Save a fresh login to the selected store without changing inference selection."""
-    from agent_runtime._upstream_doors import auth_persist_provider_state
+    from agent_runtime.upstream_doors import auth_persist_provider_state
     auth_persist_provider_state(provider_id, state, set_active=False)
 
 
 def _codex(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """Connect an account in the selected store without choosing an inference route."""
-    from agent_runtime import _upstream_doors as doors
+    from agent_runtime import upstream_doors as doors
     state = (doors.codex_browser_login(open_browser=False, on_verification=verify, on_expiry=expiry)
              if flow == "browser" else doors.codex_device_code_login(on_verification=verify, on_expiry=expiry))
     doors.codex_save_tokens(state["tokens"], last_refresh=state["last_refresh"], set_active=False)
@@ -32,14 +32,14 @@ def _codex(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
 
 def _xai(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """A fresh grant belongs to this profile, never the account it previously borrowed."""
-    from agent_runtime._upstream_doors import xai_device_code_login
+    from agent_runtime.upstream_doors import xai_device_code_login
     state = xai_device_code_login(open_browser=False, on_verification=verify, on_expiry=expiry)
     _persist("xai-oauth", {**state, "auth_mode": "oauth_device_code"})
 
 
 def _minimax(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """Connect without changing the selected provider or model."""
-    from agent_runtime._upstream_doors import minimax_oauth_login
+    from agent_runtime.upstream_doors import minimax_oauth_login
     state = minimax_oauth_login(open_browser=False, on_verification=verify, persist=False, on_expiry=expiry)
     _persist("minimax-oauth", state)
 
@@ -47,7 +47,7 @@ def _minimax(verify: Callable[[str, str], None], flow: str, expiry=None) -> None
 def _nous(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
     """Preserve free-tier connectors, or connect a fresh account to this profile."""
     from hermes_cli import anon_auth
-    from agent_runtime import _upstream_doors as doors
+    from agent_runtime import upstream_doors as doors
 
     current = anon_auth.current_nous_state()
     if current and anon_auth.is_guest_state(current):

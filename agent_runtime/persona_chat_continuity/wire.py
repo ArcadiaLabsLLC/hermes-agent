@@ -318,7 +318,7 @@ def safe_native_history(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def native_lineage_summary(session_db: Any, root_session_id: str) -> dict[str, Any]:
     """Resolve a root's current native tip and validated compression depth."""
 
-    from .._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     root = safe_assignment_text(root_session_id, limit=240)
     tip = session_store(session_db).lineage.resolve_resume_target(root)
@@ -341,7 +341,7 @@ def native_lineage_summary(session_db: Any, root_session_id: str) -> dict[str, A
 
 
 def native_history_revision(session_db: Any, root_session_id: str) -> str:
-    from .._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     tip = session_store(session_db).lineage.resolve_resume_target(root_session_id)
     history = session_db.get_messages_as_conversation(tip, include_ancestors=True, repair_alternation=True)

@@ -166,7 +166,7 @@ def apply_persona_cache_routing(
     request is untouched. Either way the observability block describes the final bytes.
     """
 
-    from agent_runtime._upstream_doors import (
+    from agent_runtime.upstream_doors import (
         codex_bounded_prompt_cache_key as _bounded_prompt_cache_key,
         codex_cache_scope_from_session_id as _cache_scope_from_session_id,
         codex_content_cache_key as _content_cache_key,

@@ -9,7 +9,7 @@ import json
 from typing import Any, Callable
 import re
 
-from agent_runtime._upstream_doors import terminal_foreground_timeouts
+from agent_runtime.upstream_doors import terminal_foreground_timeouts
 from agent_runtime.redaction import has_secret_value, safe_file_labels, scrub_display_text, scrub_secret_values
 from agent_runtime.serde import strict_int
 from agent_runtime.mission_chat_turns.records import TODO_STATUSES

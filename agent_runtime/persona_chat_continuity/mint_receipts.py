@@ -337,7 +337,7 @@ class Mint:
             meta["_dispatched_from"] = lineage
         from persistence.conversation.sessions import ReplaceSessionConfig
 
-        from .._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
         session_store(self.session_db).sessions.replace_session_config(
             self.root, ReplaceSessionConfig(model_config=meta))
@@ -345,7 +345,7 @@ class Mint:
 
     def write_title(self) -> None:
         title = safe_assignment_text(self.title, limit=120)
-        from .._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
         if not title or session_store(self.session_db).sessions.get_title(self.root):
             return

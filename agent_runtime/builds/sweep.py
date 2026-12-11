@@ -93,7 +93,7 @@ def _end_agent(row: dict[str, Any]) -> bool:
 
 
 def _end_announced(row: dict[str, Any], record: dict[str, Any] | None) -> bool:
-    from agent_runtime._upstream_doors import terminate_host_pid
+    from agent_runtime.upstream_doors import terminate_host_pid
     from agent_runtime.builds.registry import stop_request_path
 
     controls = (record or {}).get("controls") or {}

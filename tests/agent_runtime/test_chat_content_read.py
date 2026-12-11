@@ -3,7 +3,7 @@ from contextlib import closing
 import json
 import pytest
 
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from agent_runtime import serve_rpc
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.persona_chat_history.content import CONTENT_WINDOW_CHARS

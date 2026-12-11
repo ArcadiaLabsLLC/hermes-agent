@@ -7,7 +7,7 @@ from contextlib import closing
 from typing import Any
 
 from . import chat_heads, chat_session_scope
-from ._upstream_doors import session_chain_search_where, session_db_read_all
+from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
 from .conversation_owner import ConversationOwnerError, request_client_scope, require_session_owner
 from .instance_selection import verify_instance_install, InstanceSelectionError
 from .instance_sessions import instance_session_clause

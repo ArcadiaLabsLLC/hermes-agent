@@ -4,14 +4,14 @@ Upstream's ``gateway.session_context`` owns ``_SESSION_ASYNC_DELIVERY`` and its
 ``_UNSET`` sentinel and exposes ``declare_stateless_channel`` /
 ``async_delivery_supported``. The harness needs the other two halves — a
 positive declaration and "was it declared at all" — so they live here and read
-the same contextvar, through the package's door (``_upstream_doors``, lane
+the same contextvar, through the package's door (``upstream_doors``, lane
 W3-B). Reading the two module-private names edits no upstream file; they retire
 with a two-function upstream PR (ledger row ``gateway/session_context.py``).
 """
 
 from __future__ import annotations
 
-from ._upstream_doors import session_async_delivery_unset, session_async_delivery_var
+from agent_runtime.upstream_doors import session_async_delivery_unset, session_async_delivery_var
 
 __layer__ = "stores"
 

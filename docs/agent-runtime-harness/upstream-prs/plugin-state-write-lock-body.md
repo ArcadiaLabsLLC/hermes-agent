@@ -22,5 +22,5 @@ reach it by its private name.
 
 ## What the fork drops when it merges
 
-`agent_runtime/_upstream_doors.py::plugin_config_write_lock` calls the public name (with
+`agent_runtime/upstream_doors/cli_home.py::plugin_config_write_lock` calls the public name (with
 `config_lock()` from FH-UP-CONFIG-SHARES-ITS-LOCK-AND-LAST-GOOD-READ); one W0-G6 row leaves the fixture.

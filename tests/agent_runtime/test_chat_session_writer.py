@@ -15,7 +15,7 @@ import pytest
 
 from hermes_state import SessionDB
 from persistence.sqlite import _registry as holders
-from agent_runtime._upstream_doors import is_session_store, session_store_holder
+from agent_runtime.upstream_doors import is_session_store, session_store_holder
 from agent_runtime.chat_session_scope import (
     ChatHeadSource, ChatSessionScope, SessionDbAccess, open_chat_session_db,
 )

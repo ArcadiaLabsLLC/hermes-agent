@@ -35,7 +35,7 @@ def _command_name(text: Any) -> str:
 async def queue_status_report(gateway: Any, event: Any) -> str:
     """The /queue-status report: active-run and queue visibility for the sender's session."""
     from terminal_backends.process_registry import format_uptime_short
-    from ._upstream_doors import gateway_agent_pending_sentinel
+    from agent_runtime.upstream_doors import gateway_agent_pending_sentinel
 
     source = event.source
     # Must go through the awaited facade, not the raw sync store: this is

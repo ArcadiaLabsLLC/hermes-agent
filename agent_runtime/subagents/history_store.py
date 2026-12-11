@@ -22,7 +22,7 @@ def owned_history_sessions(db, session_id):
     Branch/reset children have no matching _delegate_from and are never swept
     into another conversation's history merely because they share a parent.
     """
-    from .._upstream_doors import session_store, session_store_path
+    from agent_runtime.upstream_doors import session_store, session_store_path
 
     lineage = session_store(db).lineage
     owned = set(lineage.lineage(session_id))

@@ -146,7 +146,7 @@ def _emit_phase_marker(agent: Any, step: str) -> None:
 
 def _dispatch_streams(agent: Any) -> bool:
     try:
-        from ._upstream_doors import dispatch_streams
+        from agent_runtime.upstream_doors import dispatch_streams
 
         return dispatch_streams(agent)
     except Exception:

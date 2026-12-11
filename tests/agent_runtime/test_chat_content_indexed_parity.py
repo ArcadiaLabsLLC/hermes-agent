@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from agent_runtime._upstream_doors import session_db_execute_write, session_store_holder
+from agent_runtime.upstream_doors import session_db_execute_write, session_store_holder
 from agent_runtime.persona_chat_history import content
 from hermes_state import SessionDB
 from persistence.sqlite.conversation._store.messages import _clone_message_rows

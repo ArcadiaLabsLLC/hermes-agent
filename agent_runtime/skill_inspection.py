@@ -82,7 +82,7 @@ def skill_inspection_reader():
 
 def _inspection_entries():
     from agent.skill_utils import skill_matches_platform
-    from agent_runtime._upstream_doors import skills_tool_inspection_doors
+    from agent_runtime.upstream_doors import skills_tool_inspection_doors
     from hermes_cli.plugins import get_plugin_manager
     _find_all_skills, _sort_skills = skills_tool_inspection_doors()[:2]
     rows = _find_all_skills(skip_disabled=True)
@@ -94,7 +94,7 @@ def _inspection_entries():
 
 
 def _inspection_location(identifier):
-    from agent_runtime._upstream_doors import skills_tool_inspection_doors
+    from agent_runtime.upstream_doors import skills_tool_inspection_doors
     from agent_runtime.skill_resolution import skill_source_kind
     from hermes_cli.plugins import get_plugin_manager
     _skill_lookup_path_error, _skill_search_dirs, _locate_skill = skills_tool_inspection_doors()[2:]

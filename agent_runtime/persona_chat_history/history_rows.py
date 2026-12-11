@@ -98,7 +98,7 @@ def _session_rows_by_id(db: Any, session_ids: list[str], *, project_tips: bool) 
 
     # A store the doors cannot read raises inside them; the ``except`` below answers ``None``.
     try:
-        from .._upstream_doors import (
+        from agent_runtime.upstream_doors import (
             session_db_list_row, session_db_read_all, session_list_columns_sql, session_store_holder,
         )
 
@@ -178,7 +178,7 @@ def _history_row(
         deliveries = chat_dispatch_deliveries(session_db, session_id)
     active_session_id = session_id
     try:
-        from .._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
         active_session_id = session_store(session_db).lineage.resolve_resume_target(session_id)
     except Exception:

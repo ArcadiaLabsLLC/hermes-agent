@@ -71,7 +71,7 @@ runbook, "Part 3 — Procedure B: add a new feature", read by heading. What diff
 
 1. **Upstream first.** Read the map's [Upstream areas](fork-feature-map.md#upstream-areas) and
    [Same job twice](fork-feature-map.md#same-job-twice). If upstream already does the job, build on it
-   through its public functions or a door in `agent_runtime/_upstream_doors.py`. If it lacks a hook, draft
+   through its public functions or a door in `agent_runtime/upstream_doors/`. If it lacks a hook, draft
    an upstream PR body under `docs/agent-runtime-harness/upstream-prs/`; the owner opens upstream PRs.
    Never redo an upstream job beside it. Borrowing a piece (a parser, a formula) never pulls in upstream's
    runner, store or per-profile config when a ruling scrapped them (for example `RT-DISPATCH-B4-SCHEDULER`).

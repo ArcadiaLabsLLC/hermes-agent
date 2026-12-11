@@ -1,7 +1,7 @@
 """The SessionDB lineage stamp moves on every message write and on nothing else (plan S1)."""
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_db_execute_write, session_db_read_all, session_store
+from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_store
 from hermes_state import SessionDB
 
 from agent_runtime.session_lineage_stamp import TRIGGER_NAMES, lineage_stamp

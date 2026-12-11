@@ -86,7 +86,7 @@ So the root is **captured once** per process
 (:func:`capture_chat_live_log_root`) and reused for every later write:
 
 1. the directory of the chat ``SessionDB`` handed to the persist seam
-   (``_upstream_doors.session_store_path(session_db).parent``) — the strongest answer, because it is
+   (``upstream_doors.session_store_path(session_db).parent``) — the strongest answer, because it is
    literally where the transcript this mirrors landed;
 2. otherwise ``chat_session_scope.resolve_process_chat_scope().head_home`` —
    the same head-home ladder the SessionDB acquisition itself uses.

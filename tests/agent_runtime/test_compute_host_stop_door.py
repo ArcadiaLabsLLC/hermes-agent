@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import _upstream_doors
+from agent_runtime import upstream_doors
 from agent_runtime.conversations import in_process_peer
 
 
@@ -43,7 +43,7 @@ def test_the_worker_stops_the_supervisor_upstreams_getter_made(server):
     made = server._get_compute_host_supervisor()
 
     assert server.existing_compute_host_supervisor() is made
-    assert _upstream_doors.subagent_compute_supervisor() is made
+    assert upstream_doors.subagent_compute_supervisor() is made
     in_process_peer.stop_compute_host()
     assert made.stopped == 1
 
@@ -53,7 +53,7 @@ def test_no_supervisor_is_made_to_be_stopped(server):
 
     assert _Supervisor.made == []
     assert server.existing_compute_host_supervisor() is None
-    assert _upstream_doors.subagent_compute_supervisor() is None
+    assert upstream_doors.subagent_compute_supervisor() is None
 
 
 class _RetireServer:

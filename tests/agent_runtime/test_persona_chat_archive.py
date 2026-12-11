@@ -15,7 +15,7 @@ Killing mutations (run 2026-11-21):
 
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_db_execute_write
+from agent_runtime.upstream_doors import session_db_execute_write
 from contextlib import closing
 
 from agent_runtime import serve_rpc

@@ -1163,7 +1163,19 @@ features:
     truth: none
     extraction: RT-PKG-THE-DOORS-ONTO-UPSTREAM-INTERNALS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
-      - agent_runtime/_upstream_doors.py
+      - agent_runtime/upstream_doors/__init__.py
+      - agent_runtime/upstream_doors/sessions.py
+      - agent_runtime/upstream_doors/mcp_client.py
+      - agent_runtime/upstream_doors/tool_guards.py
+      - agent_runtime/upstream_doors/skill_lookups.py
+      - agent_runtime/upstream_doors/agent_loop.py
+      - agent_runtime/upstream_doors/subagents.py
+      - agent_runtime/upstream_doors/gateway_state.py
+      - agent_runtime/upstream_doors/cli_home.py
+      - agent_runtime/upstream_doors/model_transports.py
+      - agent_runtime/upstream_doors/credentials.py
+      - agent_runtime/upstream_doors/sign_in.py
+      - agent_runtime/upstream_doors/transcription.py
       - agent/steering.py
       - plugins/memory/_module_publish.py
       - agent_runtime/docs/upstream_sync_workflow.md

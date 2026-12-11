@@ -54,7 +54,7 @@ from .persona_assignments import (
 )
 from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .conversation_owner import client_scope as validate_client_scope, require_session_owner
-from ._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from .persona_instance_changes import chat_listed
 
 logger = logging.getLogger(__name__)

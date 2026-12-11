@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Final, Optional
 
-from agent_runtime._upstream_doors import (
+from agent_runtime.upstream_doors import (
     anthropic_account_usage,
     codex_account_usage,
     openrouter_account_usage,

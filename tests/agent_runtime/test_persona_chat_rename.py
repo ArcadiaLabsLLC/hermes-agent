@@ -5,7 +5,7 @@ directory still returns the old title after the RPC.
 """
 
 from persistence.conversation.sessions import TitleSource
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from contextlib import closing
 
 from agent_runtime import serve_rpc

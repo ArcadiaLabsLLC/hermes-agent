@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from hermes_state import SessionDB
-from agent_runtime._upstream_doors import session_store_path
+from agent_runtime.upstream_doors import session_store_path
 from agent.subagents import background as ad
 from agent.subagents.child_run import _build_result_entry, _SchemaOutcome
 from tests.waiting import wait_until

@@ -56,7 +56,7 @@ def authentication_owner_stamps() -> tuple:
     """Revision identities of the auth stores provider resolution reads (the profile's and the
     shared one). No credential is read; creation, rotation, replacement and sign-out all change
     the identity, so a caller memoising on it needs no separate auth-path cascade."""
-    from agent_runtime._upstream_doors import auth_store_paths
+    from agent_runtime.upstream_doors import auth_store_paths
 
     stamps = []
     for path in auth_store_paths():

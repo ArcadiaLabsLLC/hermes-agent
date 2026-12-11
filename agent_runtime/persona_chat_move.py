@@ -83,7 +83,7 @@ class ChatMoved:
 def _write_owner(session_db: Any, session_id: str, config: dict[str, Any]) -> None:
     from persistence.conversation.sessions import ReplaceSessionConfig
 
-    from ._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     session_store(session_db).sessions.replace_session_config(session_id, ReplaceSessionConfig(model_config=config))
 

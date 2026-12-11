@@ -187,7 +187,7 @@ def _sync_primitives():
     """
 
     try:
-        from ._upstream_doors import skills_sync_primitives
+        from agent_runtime.upstream_doors import skills_sync_primitives
 
         return skills_sync_primitives()
     except Exception:  # any import failure means "unknown"

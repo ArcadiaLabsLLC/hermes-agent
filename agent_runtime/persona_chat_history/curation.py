@@ -308,7 +308,7 @@ def _read_raw_messages(session_db: Any, session_id: str) -> Any:
     from ..chat_session_scope import is_canonical_session_persistence
 
     lineage_loader = getattr(session_db, "get_messages_as_conversation", None)
-    from .._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     try:
         native_tip = session_store(session_db).lineage.resolve_resume_target(session_id)

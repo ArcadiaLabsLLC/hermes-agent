@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from hermes_state import SessionDB
 from tui_gateway import event_replay, server, server_requests
 from agent_runtime.gateway import session_execution, session_retirement

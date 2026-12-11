@@ -30,7 +30,7 @@ import time
 from typing import Any
 
 from agent_runtime import idle_turn_keeper, live_turns, turn_budget
-from agent_runtime._upstream_doors import sanitize_surrogates
+from agent_runtime.upstream_doors import sanitize_surrogates
 from agent_runtime.first_turn_warmup import warm_first_turn_paths
 from agent_runtime import operator_turn_runtime
 from agent_runtime.operator_turn_runtime import (

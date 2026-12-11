@@ -12,7 +12,7 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from agent_runtime._upstream_doors import (
+from agent_runtime.upstream_doors import (
     classify_exhausted_status,
     configured_model_label,
     display_source,

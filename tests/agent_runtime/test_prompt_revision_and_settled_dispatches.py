@@ -47,7 +47,7 @@ def test_an_agents_prompt_revision_moves_with_its_system_prompt(chatting_agent):
     """KILLING MUTATION (seen red): ``read_prompt_revision`` answering no ``system_prompt_hash`` (the
     revision no longer moves when the stored system prompt does)."""
 
-    from agent_runtime._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     agent_id, session_id, db = chatting_agent
     before = _result("runtime.prompt_observability.revision", {"instance_id": agent_id})["revision"]

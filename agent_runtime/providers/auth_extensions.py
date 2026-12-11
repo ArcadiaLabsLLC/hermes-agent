@@ -198,7 +198,7 @@ def codex_pool_row_refused(entry: dict[str, Any], rows: list[dict[str, Any]]) ->
     served anyway. Same rule, same sole-credential TTL, read from the persisted row.
     """
     from agent.credential_pool import STATUS_DEAD, PooledCredential
-    from agent_runtime._upstream_doors import exhausted_until
+    from agent_runtime.upstream_doors import exhausted_until
     try:
         credential = PooledCredential.from_dict("openai-codex", entry)
     except Exception as exc:

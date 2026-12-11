@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .._upstream_doors import cron_pools_present
+from agent_runtime.upstream_doors import cron_pools_present
 from ..projection_accountant import ProjectionAccountant
 
 from .ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome

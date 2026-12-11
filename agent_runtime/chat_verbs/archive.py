@@ -81,7 +81,7 @@ def _write_archive(chat: SavedChat, session_id: str, *, archived: bool, requeste
     def write() -> dict:
         from session_retention import emit_session_deleted
 
-        from .._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
         current = chat.db.get_session(session_id)
         store = session_store(chat.db) if current is not None else None

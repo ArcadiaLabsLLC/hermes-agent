@@ -44,7 +44,7 @@ def test_nous_uses_the_existing_portal_report(monkeypatch):
 
 def test_codex_claims_must_match_the_usage_credential(monkeypatch):
     from hermes_cli import auth
-    from agent_runtime._upstream_doors import codex_account_claims
+    from agent_runtime.upstream_doors import codex_account_claims
     claims = {"sub": "subject", "https://api.openai.com/auth": {"chatgpt_account_id": "account"}, "https://api.openai.com/profile": {"email": "fixture@example.invalid"}}
     encoded = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
     token = "e30." + encoded + ".signature"

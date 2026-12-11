@@ -163,7 +163,7 @@ def _write_plugin_configuration(update, *, paths: set[tuple[str, ...]]) -> None:
     The callback runs under upstream's cross-process plugin-state writer lock, so revision
     checks and multi-field changes cannot lose another setting writer's update.
     """
-    from agent_runtime._upstream_doors import plugin_config_write_lock
+    from agent_runtime.upstream_doors import plugin_config_write_lock
     from hermes_cli import config as config_mod, managed_scope
 
     if config_mod.is_managed() or any(managed_scope.is_key_managed(".".join(path)) for path in paths):

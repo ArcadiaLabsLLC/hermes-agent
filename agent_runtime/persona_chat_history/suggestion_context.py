@@ -19,7 +19,7 @@ from .text import _curate_chat_message_text
 from .vocabulary import logical_persona_chat_client_message_id, MessageRole
 from agent.redact import redact_for_egress
 from agent_runtime.relay_policy import parse_relay_sender_marker, parse_harness_delivery_marker, parse_lens_episode_marker
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 
 __layer__ = "lanes"
 
@@ -49,7 +49,7 @@ def _session_turn_is_active(db, session_id: str) -> bool:
     store holder's own connection helpers, so the lease key spelling stays upstream's (the
     coordination repository's ``turn_lease_expires_at`` reads one named holder's lease only).
     """
-    from .._upstream_doors import session_store_holder, session_turn_lease_key
+    from agent_runtime.upstream_doors import session_store_holder, session_turn_lease_key
 
     with session_store_holder(db)._read_ctx() as conn:
         row = conn.execute(

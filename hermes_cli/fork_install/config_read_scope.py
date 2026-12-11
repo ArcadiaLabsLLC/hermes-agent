@@ -25,7 +25,7 @@ def _list_refs(node: list):
 def _string_refs(node: str):
     if "${" not in node:
         return None
-    from agent_runtime._upstream_doors import config_env_ref_pattern, config_env_ref_var_name
+    from agent_runtime.upstream_doors import config_env_ref_pattern, config_env_ref_var_name
 
     return "".join(
         match.group() for match in config_env_ref_pattern().finditer(node) if config_env_ref_var_name(match.group(1))
@@ -43,7 +43,7 @@ class _LastGoodConfig(dict):
     def credential_source_refs(self):
         # Importing the terminal policy initializes its registries. Ordinary config reads
         # (including the standalone CLI installer) do not need the terminal or its plugins.
-        from agent_runtime._upstream_doors import config_credential_env_refs
+        from agent_runtime.upstream_doors import config_credential_env_refs
 
         return frozenset(config_credential_env_refs(self._references))
 

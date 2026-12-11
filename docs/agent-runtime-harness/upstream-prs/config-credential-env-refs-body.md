@@ -28,5 +28,5 @@ the grammar and drift from the loader.
 
 ## What the fork drops when it merges
 
-`agent_runtime/_upstream_doors.py::config_env_ref_pattern`, `config_env_ref_var_name` and
+`agent_runtime/upstream_doors/cli_home.py::config_env_ref_pattern`, `config_env_ref_var_name` and
 `config_credential_env_refs` call the public names; three W0-G6 rows leave the fixture.

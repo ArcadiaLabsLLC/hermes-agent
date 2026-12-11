@@ -17,7 +17,7 @@ from hermes_cli.harness_parts.persona.chat_history_writes import (
 from hermes_cli.harness_parts.persona.chat_open import _ensure_persona_chat_session
 from agent_runtime.persona_chat_session import _persona_chat_session_owner
 from agent_runtime.persona_chat_continuity import safe_native_history
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 
 
 @pytest.fixture

@@ -23,7 +23,7 @@ D1/D2 are fixed here too, and pinned below.
 
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_store_path
+from agent_runtime.upstream_doors import session_store_path
 import json
 import re
 

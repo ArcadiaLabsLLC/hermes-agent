@@ -337,7 +337,7 @@ def test_an_investigate_episode_forges_one_titled_turn_with_lens_provenance(door
     receipt = store.receipt(episode_id)
     assert (receipt["outcome"], receipt["session_id"], receipt["tool_admission"]) == (
         "forged", "persona_chat_qa_1", "read_only")
-    from agent_runtime._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
     from agent_runtime.persona_chat_durability import default_persona_session_db
 
     assert session_store(default_persona_session_db()).sessions.get_title("persona_chat_qa_1") == "status · cpu_hot · #1"

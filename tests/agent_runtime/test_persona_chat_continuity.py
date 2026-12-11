@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 import json
 import time
 

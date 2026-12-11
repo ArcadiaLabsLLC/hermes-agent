@@ -246,7 +246,7 @@ def _collect_profile_inputs(entries: list[FingerprintEntry]) -> bool:
     """
 
     try:
-        from .._upstream_doors import default_hermes_home, profiles_root as _profiles_root
+        from agent_runtime.upstream_doors import default_hermes_home, profiles_root as _profiles_root
 
         profiles_root = _profiles_root()
         entries.append(_stat_entry(profiles_root))

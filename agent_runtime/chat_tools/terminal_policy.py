@@ -11,7 +11,7 @@ import logging
 import re
 from typing import Any, Optional
 
-from agent_runtime._upstream_doors import (
+from agent_runtime.upstream_doors import (
     looks_like_help_or_version_command as _looks_like_help_or_version_command,
     strip_quotes as _strip_quotes,
 )

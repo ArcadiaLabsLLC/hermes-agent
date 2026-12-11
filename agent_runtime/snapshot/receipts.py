@@ -88,7 +88,7 @@ def _runtime_paths_diagnostic(available_personas: list) -> dict:
     except Exception as exc:  # pragma: no cover - diagnostic only
         out["error"] = repr(exc)
     try:
-        from .._upstream_doors import profiles_root
+        from agent_runtime.upstream_doors import profiles_root
 
         root = profiles_root()
         out["profiles_root"] = str(root)

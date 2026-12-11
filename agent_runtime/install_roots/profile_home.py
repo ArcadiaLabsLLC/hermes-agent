@@ -299,7 +299,7 @@ def available_profile_template_summaries() -> list[ProfileTemplateInfo]:
     from hermes_cli.profiles import read_profile_meta
     from hermes_constants import PROFILE_ID_RE
 
-    from agent_runtime._upstream_doors import iter_named_profile_dirs
+    from agent_runtime.upstream_doors import iter_named_profile_dirs
 
     profiles: list[ProfileTemplateInfo] = []
     try:

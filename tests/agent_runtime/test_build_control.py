@@ -69,10 +69,10 @@ def identity(monkeypatch):
 
 @pytest.fixture
 def terminated(monkeypatch):
-    from agent_runtime import _upstream_doors
+    from agent_runtime import upstream_doors
 
     calls = []
-    monkeypatch.setattr(_upstream_doors, "terminate_host_pid", lambda pid, start: calls.append((pid, start)))
+    monkeypatch.setattr(upstream_doors, "terminate_host_pid", lambda pid, start: calls.append((pid, start)))
     return calls
 
 

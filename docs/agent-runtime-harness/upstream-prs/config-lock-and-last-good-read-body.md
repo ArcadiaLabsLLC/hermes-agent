@@ -27,6 +27,6 @@ the two private names, so any rename in a release breaks it silently at import t
 
 ## What the fork drops when it merges
 
-`agent_runtime/_upstream_doors.py::config_last_expanded` and the `_CONFIG_LOCK` half of
+`agent_runtime/upstream_doors/cli_home.py::config_last_expanded` and the `_CONFIG_LOCK` half of
 `plugin_config_write_lock` call the public names; the two W0-G6 rows for `hermes_cli.config`
 `_CONFIG_LOCK` and `_LAST_EXPANDED_CONFIG_BY_PATH` leave the fixture.

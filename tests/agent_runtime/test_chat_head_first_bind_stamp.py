@@ -59,7 +59,7 @@ def _session_ids(home) -> set[str]:
 
     if not (home / "state.db").is_file():
         return set()
-    from agent_runtime._upstream_doors import session_db_read_all
+    from agent_runtime.upstream_doors import session_db_read_all
 
     db = SessionDB(db_path=home / "state.db", read_only=True)
     try:

@@ -26,7 +26,7 @@ from agent_runtime.snapshot import build_snapshot
 from agent_runtime.states import RunState, WorkerSessionState
 from agent_runtime.status import build_status
 from agent_runtime.store import RunStore
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     chat_open,
     instance_commands,

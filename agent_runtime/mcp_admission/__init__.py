@@ -102,7 +102,7 @@ subtracts AT REGISTRATION TIME rather than relying on ``blocked_tool_names``
 
 The warm path reaches upstream privates in eight places (``tools.mcp.client``,
 ``_scope``, ``_loop``, ``_registration``), every one through a door in
-``agent_runtime/_upstream_doors.py`` with a held widening row. It fails
+``agent_runtime/upstream_doors/`` with a held widening row. It fails
 CLOSED — an unavailable seam registers nothing, which surfaces as a typed
 ``mcp_not_registered_on_lane`` denial rather than a silently full surface — and
 ``tests/agent_runtime/test_mcp_admission_r2.py`` pins the seam so upstream drift
@@ -128,7 +128,7 @@ first; no module imports one above it (W0-G6)::
                                 resolve_mcp_admission (Resolution: gate -> configured ->
                                 resolve_roots -> admission), scope_toolsets_to_admission,
                                 admitted_operating_skill_ids, admission_requirement_failures
-      transport.py      stores  the process's warm transports, behind agent_runtime._upstream_doors:
+      transport.py      stores  the process's warm transports, behind agent_runtime.upstream_doors:
                                 _default_registrar, classify_admission_transport,
                                 mcp_sdk_available, the live / parked reads, the parked wake,
                                 the warm re-registration

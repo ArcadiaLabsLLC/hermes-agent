@@ -33,7 +33,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from ._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 
 __layer__ = "lanes"
 

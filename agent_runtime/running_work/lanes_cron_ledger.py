@@ -51,7 +51,7 @@ _SELECT = ("SELECT id, job_id, pid, process_started_at, status, claimed_at, star
 def cron_homes() -> list[Path]:
     """Every home whose cron store the gateway may tick, each once (head, default, ``profiles/*``)."""
 
-    from agent_runtime._upstream_doors import default_hermes_home, profiles_root
+    from agent_runtime.upstream_doors import default_hermes_home, profiles_root
 
     candidates: list[Path] = []
     head, _provenance = _head_home()

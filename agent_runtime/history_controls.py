@@ -17,7 +17,7 @@ import hashlib
 import json
 import time
 
-from ._upstream_doors import (
+from agent_runtime.upstream_doors import (
     is_session_store, session_active_transcript_counts, session_check_transcript_write_guards,
     session_clone_message_rows, session_db_resume_lineage_ids, session_dedupe_display_generations,
     session_fetch_conversation_rows, session_rows_to_conversation, session_store_holder,
@@ -33,7 +33,7 @@ class HistoryControlError(ValueError):
 
 
 def store_holder(store):
-    """The SQLite holder behind ``store`` (``_upstream_doors.session_store_holder``)."""
+    """The SQLite holder behind ``store`` (``upstream_doors.session_store_holder``)."""
     return session_store_holder(store)
 
 

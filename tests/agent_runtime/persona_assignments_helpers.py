@@ -75,7 +75,7 @@ class _TranscriptDB(SessionDB):
     defined HERE is deliberately NOT canonical persistence (its class module is not
     ``hermes_state``), so the ``unknown_chat_session`` / ``foreign_chat_session`` guards decline
     to refuse against it. The fork's reads of retired ``SessionDB`` methods go through the store
-    handle it keeps (``agent_runtime._upstream_doors.session_store``), so they answer from the
+    handle it keeps (``agent_runtime.upstream_doors.session_store``), so they answer from the
     same rows. ``close()`` keeps the handle, as the old double's did: one test hands the same
     store to several chat commands, each of which closes what it was given.
     """

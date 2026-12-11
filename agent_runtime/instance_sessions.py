@@ -38,7 +38,7 @@ def instance_session_ids(db: Any, instance_id: str, *, limit: int | None = None)
     if limit is not None:
         sql += " LIMIT ?"
         args = [*args, int(limit)]
-    from ._upstream_doors import session_db_read_all
+    from agent_runtime.upstream_doors import session_db_read_all
 
     return [str(row["id"]) for row in session_db_read_all(db, sql, args)]
 

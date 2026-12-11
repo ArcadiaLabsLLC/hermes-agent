@@ -1,5 +1,5 @@
 """The real RPC resolves one chat's workspace/profile and restores only its files."""
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from contextlib import closing
 from types import SimpleNamespace
 import sys

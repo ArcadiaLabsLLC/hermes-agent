@@ -452,7 +452,7 @@ def _chat_metadata(
     source = None
     if session_db is not None:
         try:
-            from .._upstream_doors import session_store
+            from agent_runtime.upstream_doors import session_store
 
             title = safe_assignment_text(session_store(session_db).sessions.get_title(safe_id), limit=160)
         except Exception:

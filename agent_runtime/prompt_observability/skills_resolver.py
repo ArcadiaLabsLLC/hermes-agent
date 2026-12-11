@@ -15,7 +15,7 @@ from typing import Any, Iterable
 
 from .. import idle_turn_keeper
 from ..process_state import register_process_state
-from .._upstream_doors import skills_walker
+from agent_runtime.upstream_doors import skills_walker
 from ..persona_assignments import safe_assignment_token
 from ..skill_root_freshness import TurnRootRegistries, queue_after_request_sent
 from .context_budget import _profile_snapshot_skill_names

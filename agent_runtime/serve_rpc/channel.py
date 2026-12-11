@@ -152,7 +152,7 @@ def _stamp_source(instance: Any, session_id: Any, source: str, channel_key: str)
 
     from contextlib import closing
 
-    from agent_runtime._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
     from agent_runtime.chat_heads import resolve_conversation_chat_scope
     from agent_runtime.persona_chat_durability import default_persona_session_db, persona_session_db_for
 

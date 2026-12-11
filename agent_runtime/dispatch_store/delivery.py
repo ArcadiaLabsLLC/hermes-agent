@@ -302,7 +302,7 @@ def _identity_state(pid: Any, baseline: Any) -> str:
     try:
         from gateway.status import get_process_start_time
 
-        from .._upstream_doors import pid_exists as _pid_exists
+        from agent_runtime.upstream_doors import pid_exists as _pid_exists
     except Exception:  # pragma: no cover - defensive
         return "unproven"
     if not pid:

@@ -12,7 +12,7 @@ import time
 import weakref
 from dataclasses import dataclass
 
-from agent_runtime import _upstream_doors as upstream
+from agent_runtime import upstream_doors as upstream
 from .model import Refusal, SubagentError
 from .references import references
 

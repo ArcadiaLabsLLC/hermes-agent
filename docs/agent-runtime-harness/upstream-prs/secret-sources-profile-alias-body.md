@@ -25,5 +25,5 @@ drifts the day the alias suffixes change.
 
 ## What the fork drops when it merges
 
-`agent_runtime/_upstream_doors.py::secret_profile_name` and `secret_profile_alias_target` call the
+`agent_runtime/upstream_doors/cli_home.py::secret_profile_name` and `secret_profile_alias_target` call the
 public names; two W0-G6 rows leave the fixture.

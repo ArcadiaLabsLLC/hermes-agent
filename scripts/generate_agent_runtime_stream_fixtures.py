@@ -545,7 +545,7 @@ def _seed_running_work_owner() -> None:
     # honesty fields a reviewer most needs to see. The row is still carried, and
     # carrying it is the point: owner attribution is independent of whether the
     # runtime could prove the process is alive.
-    from agent_runtime._upstream_doors import session_db_execute_write
+    from agent_runtime.upstream_doors import session_db_execute_write
     from agent_runtime.install_roots import get_hermes_background_work_home
     from persistence_assembly import open_persistence, profile_scope
 

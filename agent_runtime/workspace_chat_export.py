@@ -176,7 +176,7 @@ def writer_file_name() -> str:
 
 
 def _tip(session_db: Any, session_id: str) -> str:
-    from ._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     try:
         return str(session_store(session_db).lineage.tip(session_id) or session_id)

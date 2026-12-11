@@ -33,7 +33,7 @@ class ChatSessionWriterLease:
     def serves(self, db) -> bool:
         """Whether ``db`` reads and writes the store generation this lease's writer does (upstream's
         ``serves_same_store``); a closed or storeless ``db`` does not."""
-        from ._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
         try:
             return session_store(self.db).serves_same_store(session_store(db))

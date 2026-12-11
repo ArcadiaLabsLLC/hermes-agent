@@ -1,8 +1,8 @@
 """A cheap "has this chat's native history changed?" stamp over the session store.
 
-Free functions over a session store handle (``_upstream_doors.session_store``): its
+Free functions over a session store handle (``upstream_doors.session_store``): its
 lineage repository, and the store holder's own read and write connections
-(``_upstream_doors.session_store_holder``) for the fork-owned table below.
+(``upstream_doors.session_store_holder``) for the fork-owned table below.
 
 The stamp is a fork-owned table, ``fork_session_revision``, bumped by SQLite
 triggers on every ``messages`` INSERT, UPDATE and DELETE. Messages are updated in
@@ -103,7 +103,7 @@ def _installed_epoch(conn) -> Optional[str]:
 
 def ensure_installed(db: Any) -> Optional[str]:
     """Install the table and triggers if any part is missing; return the epoch (``None``: read-only store)."""
-    from ._upstream_doors import session_store, session_store_holder
+    from agent_runtime.upstream_doors import session_store, session_store_holder
 
     holder = session_store_holder(db)
     with holder._read_ctx() as conn:
@@ -130,7 +130,7 @@ def lineage_stamp(db: Any, root_session_id: str) -> Optional[LineageStamp]:
     ``None`` when the store cannot carry a stamp (read-only and not installed, or no
     session store behind ``db``): the caller then reads as it always did.
     """
-    from ._upstream_doors import is_session_store, session_store, session_store_holder
+    from agent_runtime.upstream_doors import is_session_store, session_store, session_store_holder
 
     if not is_session_store(db):
         return None
@@ -170,7 +170,7 @@ def lineage_tool_rows(db: Any, root_session_id: str, *, tool_call_id: str, field
     """
     if field not in ("tool_input", "tool_result") or not _PLAIN_ID.fullmatch(tool_call_id or ""):
         return None
-    from ._upstream_doors import (
+    from agent_runtime.upstream_doors import (
         is_session_store, session_db_active_clause, session_db_display_messages, session_store, session_store_holder,
     )
 

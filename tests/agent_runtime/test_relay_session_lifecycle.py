@@ -25,7 +25,7 @@ that a send refused on its own arguments mints nothing at all.
 
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_store_path
+from agent_runtime.upstream_doors import session_store_path
 from pathlib import Path
 
 import pytest

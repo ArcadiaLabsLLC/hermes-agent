@@ -13,7 +13,7 @@ __layer__ = "lanes"
 
 def inspect_history(operation, params, *, owner, db, session_id, home, revalidate, delegation_db_path=None):
     validate_request(operation, params)
-    from .._upstream_doors import session_store_path
+    from agent_runtime.upstream_doors import session_store_path
 
     db_path = session_store_path(db)
     delegation_db_path = delegation_db_path or db_path

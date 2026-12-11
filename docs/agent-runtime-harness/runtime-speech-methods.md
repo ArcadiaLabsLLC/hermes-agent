@@ -17,7 +17,7 @@ manifest set without moving `RPC_CONTRACT_VERSION`.
 | Step | Code used |
 |---|---|
 | STT load, Whisper | onnx-asr 0.12.0 `load_model("whisper", <dir>, quantization="int8", providers=["CPUExecutionProvider"])` (`agent_runtime/speech_stt_engines.py::load_whisper`) |
-| STT decode, Whisper | `WhisperDecoder`: greedy, over onnx-asr's encoder and decoder step, per 10 s chunk; upstream's `_join_confident_segments` gate (via `_upstream_doors.whisper_confident_text`) over each chunk |
+| STT decode, Whisper | `WhisperDecoder`: greedy, over onnx-asr's encoder and decoder step, per 10 s chunk; upstream's `_join_confident_segments` gate (via `upstream_doors.whisper_confident_text`) over each chunk |
 | STT load + decode, Parakeet | onnx-asr 0.12.0 `load_model("nemo-conformer-tdt", <dir>, quantization="int8", providers=["CPUExecutionProvider"])`, then `recognize` per chunk (`agent_runtime/speech_stt_engines.py`) |
 | TTS load | fork `agent_runtime/speech_onnx_voice.py::load_voice` — a Piper or Kokoro voice on onnxruntime, with its phonemizer artifact; unload drops the object |
 | TTS synth | the same runner, one chunk per sentence |

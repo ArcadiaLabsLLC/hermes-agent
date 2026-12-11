@@ -34,7 +34,7 @@ def _effective_status(effective: str, truncate: Callable[[Any], str],
                       token_status: Callable[[str, str, dict], dict]) -> Optional[dict]:
     from agent import anthropic_credentials as creds
 
-    from agent_runtime._upstream_doors import anthropic_env, anthropic_oauth_file
+    from agent_runtime.upstream_doors import anthropic_env, anthropic_oauth_file
     from agent_runtime.providers.credential_source import API_KEY
 
     if effective == API_KEY:

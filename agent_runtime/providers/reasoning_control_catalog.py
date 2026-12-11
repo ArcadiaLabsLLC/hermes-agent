@@ -2,7 +2,7 @@
 
 Moved out of the upstream ``hermes_cli/models_reasoning_caps.py`` (footprint audit
 2026-10-15, lane R). It shares that module's disk cache file and TTL through
-``agent_runtime/_upstream_doors.py`` (``reasoning_caps_disk_*``); upstream keeps one
+``agent_runtime/upstream_doors/`` (``reasoning_caps_disk_*``); upstream keeps one
 two-line hook in ``_seed_reasoning_caps`` that records the OpenRouter/Nous catalogs here.
 Writer: ``hermes_cli/codex_models.py::_fetch_models_from_api`` (openai-codex; upstream v0.23.1
 moved Copilot out of core, so nothing records a Copilot catalog). Readers: the openai-codex
@@ -16,7 +16,7 @@ import json
 import logging
 from typing import Any, Optional
 
-from agent_runtime import _upstream_doors as doors
+from agent_runtime import upstream_doors as doors
 
 __layer__ = "stores"
 logger = logging.getLogger(__name__)

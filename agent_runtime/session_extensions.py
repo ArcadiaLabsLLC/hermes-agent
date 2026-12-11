@@ -1,7 +1,7 @@
 """Fork-specific native compression lineage deletion for a SessionDB.
 
 Free functions over a session store handle: one writer transaction through the store holder
-(``_upstream_doors.session_db_execute_write``), then upstream's ``session_retention.remove_session_files``.
+(``upstream_doors.session_db_execute_write``), then upstream's ``session_retention.remove_session_files``.
 """
 from pathlib import Path
 from typing import Any, List, Optional
@@ -17,12 +17,12 @@ def delete_compression_lineage(
     """Delete a root and only its native compression continuation chain.
 
     A child is lineage when its parent ended in ``'compression'`` and upstream's
-    non-continuation predicate (``_upstream_doors.non_continuation_child_filter``)
+    non-continuation predicate (``upstream_doors.non_continuation_child_filter``)
     does not reject it: branch, delegate and reset forks of THAT parent, and
     ``source='tool'`` children, are preserved and detached, matching
     ``delete_session``'s public child semantics.
     """
-    from agent_runtime._upstream_doors import non_continuation_child_filter
+    from agent_runtime.upstream_doors import non_continuation_child_filter
 
     child_filter = non_continuation_child_filter("c.")
     parent_binds = child_filter.count("?")
@@ -103,7 +103,7 @@ def purge_retired_scratch_sessions(db: Any, sessions_dir: Optional[Path] = None)
 def _write_and_remove_files(db: Any, write, removed: list[str], sessions_dir: Optional[Path]) -> None:
     from session_retention import remove_session_files
 
-    from agent_runtime._upstream_doors import session_db_execute_write
+    from agent_runtime.upstream_doors import session_db_execute_write
 
     session_db_execute_write(db, write)
     if removed:

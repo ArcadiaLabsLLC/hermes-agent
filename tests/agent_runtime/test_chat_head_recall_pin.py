@@ -9,7 +9,7 @@ chat (cross-agent recall). CH2 flips the last assertions: the turn searches its 
 from __future__ import annotations
 
 from agent.agent_init_session import stand_in_interface
-from agent_runtime._upstream_doors import session_store_path
+from agent_runtime.upstream_doors import session_store_path
 import json
 from types import SimpleNamespace
 

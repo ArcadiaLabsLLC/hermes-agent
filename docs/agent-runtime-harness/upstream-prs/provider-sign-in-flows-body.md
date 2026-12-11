@@ -33,5 +33,5 @@ A host that drives them breaks on any rename.
 
 ## What the fork drops when it merges
 
-The eight doors in `agent_runtime/_upstream_doors.py` under "provider sign-in flows" and
+The eight doors in `agent_runtime/upstream_doors/` under "provider sign-in flows" and
 `auth_store_paths` call the public names; their eleven W0-G6 rows leave `tests/fixtures/import_layers_grandfathered.json`.

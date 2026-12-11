@@ -58,7 +58,7 @@ def _send(caller: RpcCaller, *, channel_key: str, text: str = "hello", turn: str
 
 
 def _meta(session_id: str) -> dict:
-    from agent_runtime._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     with closing(default_persona_session_db()) as db:
         sessions = session_store(db).sessions

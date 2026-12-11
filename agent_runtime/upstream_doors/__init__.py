@@ -1,0 +1,159 @@
+"""The one place fork code reaches a private name inside upstream Hermes, so a release merge shows what may break.
+
+The door of the fork feature ``upstream-doors``: upstream code, the serve's RPC methods and every other fork feature
+import only the names in ``__all__``; the modules here import one another, never this door.
+
+Owner ruling 2026-12-11 ("Yes, both"): a ``_private`` upstream name is reached only through this folder, on a
+shrink-only list (W0-G6 ``private_upstream_imports``, ``tests/fixtures/import_layers_grandfathered.json``: its rows
+for this folder may only shrink), so an upstream release that renames one breaks one door instead of N call sites.
+Each module names the ``FH-UP-*`` hook-PR rows its doors wait on; a door goes when upstream ships the public name.
+Each door imports its upstream name at CALL time, so a stub on the upstream module still reaches the call.
+
+Its modules, by upstream area:
+- ``sessions``: the session store's handle and holder, and the SQL pieces of upstream's conversation store.
+- ``mcp_client``: the MCP client's server cache, keys, session wait and tool re-registration.
+- ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, the approval verdict.
+- ``skill_lookups``: the skills tools' lookups and sync hash.
+- ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
+- ``subagents``: the live subagent registry and the delegation settings.
+- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel and cron pools.
+- ``cli_home``: profile roots, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases.
+- ``model_transports``: Codex cache keys and efforts, the reasoning caps cache, GGUF headers.
+- ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
+- ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
+- ``transcription``: local Whisper's confident-segment join.
+
+Layer ``models``, the lowest, so every layer may use a door without an upward import (W0-G6). The surface is exported
+lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the twelve.
+"""
+
+import importlib
+
+__layer__ = "models"
+
+# name -> module owning it: the single source of truth for __all__ and __getattr__.
+_LAZY_EXPORTS: dict[str, str] = {
+    "agent_session_store": "agent_runtime.upstream_doors.sessions",
+    "anthropic_account_usage": "agent_runtime.upstream_doors.credentials",
+    "anthropic_env": "agent_runtime.upstream_doors.credentials",
+    "anthropic_oauth_file": "agent_runtime.upstream_doors.credentials",
+    "anthropic_pool_account_token": "agent_runtime.upstream_doors.credentials",
+    "anthropic_prefer_refreshable_token": "agent_runtime.upstream_doors.credentials",
+    "anthropic_resolve_claude_code_token": "agent_runtime.upstream_doors.credentials",
+    "anthropic_token_unless_benched": "agent_runtime.upstream_doors.credentials",
+    "approval_verdict_reasoning": "agent_runtime.upstream_doors.tool_guards",
+    "auth_persist_provider_state": "agent_runtime.upstream_doors.sign_in",
+    "auth_store_paths": "agent_runtime.upstream_doors.sign_in",
+    "classify_exhausted_status": "agent_runtime.upstream_doors.credentials",
+    "codex_account_claims": "agent_runtime.upstream_doors.credentials",
+    "codex_account_usage": "agent_runtime.upstream_doors.credentials",
+    "codex_bounded_prompt_cache_key": "agent_runtime.upstream_doors.model_transports",
+    "codex_browser_login": "agent_runtime.upstream_doors.sign_in",
+    "codex_cache_scope_from_session_id": "agent_runtime.upstream_doors.model_transports",
+    "codex_content_cache_key": "agent_runtime.upstream_doors.model_transports",
+    "codex_device_code_login": "agent_runtime.upstream_doors.sign_in",
+    "codex_profile_declared_efforts": "agent_runtime.upstream_doors.model_transports",
+    "codex_save_tokens": "agent_runtime.upstream_doors.sign_in",
+    "compression_threshold_for_model": "agent_runtime.upstream_doors.agent_loop",
+    "config_credential_env_refs": "agent_runtime.upstream_doors.cli_home",
+    "config_env_ref_pattern": "agent_runtime.upstream_doors.cli_home",
+    "config_env_ref_var_name": "agent_runtime.upstream_doors.cli_home",
+    "config_last_expanded": "agent_runtime.upstream_doors.cli_home",
+    "configured_model_label": "agent_runtime.upstream_doors.credentials",
+    "cron_pools_present": "agent_runtime.upstream_doors.gateway_state",
+    "default_hermes_home": "agent_runtime.upstream_doors.cli_home",
+    "delegation_knobs": "agent_runtime.upstream_doors.subagents",
+    "delegation_managed_keys": "agent_runtime.upstream_doors.subagents",
+    "dispatch_streams": "agent_runtime.upstream_doors.agent_loop",
+    "display_source": "agent_runtime.upstream_doors.credentials",
+    "doctor_section": "agent_runtime.upstream_doors.cli_home",
+    "effective_provider_label": "agent_runtime.upstream_doors.credentials",
+    "ensure_terminal_env_bridged": "agent_runtime.upstream_doors.tool_guards",
+    "exhausted_until": "agent_runtime.upstream_doors.credentials",
+    "file_tool_path_for_task": "agent_runtime.upstream_doors.tool_guards",
+    "first_env_value": "agent_runtime.upstream_doors.credentials",
+    "format_exhausted_status": "agent_runtime.upstream_doors.credentials",
+    "gateway_agent_pending_sentinel": "agent_runtime.upstream_doors.gateway_state",
+    "gguf_file_header": "agent_runtime.upstream_doors.model_transports",
+    "is_session_store": "agent_runtime.upstream_doors.sessions",
+    "iter_named_profile_dirs": "agent_runtime.upstream_doors.cli_home",
+    "load_auth_store": "agent_runtime.upstream_doors.credentials",
+    "load_openai_cls": "agent_runtime.upstream_doors.agent_loop",
+    "looks_like_help_or_version_command": "agent_runtime.upstream_doors.tool_guards",
+    "main_model_and_provider": "agent_runtime.upstream_doors.agent_loop",
+    "mcp_key_name": "agent_runtime.upstream_doors.mcp_client",
+    "mcp_register_server_tools": "agent_runtime.upstream_doors.mcp_client",
+    "mcp_resolve_server_key": "agent_runtime.upstream_doors.mcp_client",
+    "mcp_sdk_available_flag": "agent_runtime.upstream_doors.mcp_client",
+    "mcp_server_map": "agent_runtime.upstream_doors.mcp_client",
+    "mcp_wait_for_session": "agent_runtime.upstream_doors.mcp_client",
+    "minimax_oauth_login": "agent_runtime.upstream_doors.sign_in",
+    "non_continuation_child_filter": "agent_runtime.upstream_doors.sessions",
+    "nous_device_code_login": "agent_runtime.upstream_doors.sign_in",
+    "nous_sync_pool_from_auth_store": "agent_runtime.upstream_doors.sign_in",
+    "openrouter_account_usage": "agent_runtime.upstream_doors.credentials",
+    "pid_exists": "agent_runtime.upstream_doors.gateway_state",
+    "plugin_config_write_lock": "agent_runtime.upstream_doors.cli_home",
+    "pool_source_is_manual": "agent_runtime.upstream_doors.credentials",
+    "profiles_root": "agent_runtime.upstream_doors.cli_home",
+    "reasoning_caps_disk_load": "agent_runtime.upstream_doors.model_transports",
+    "reasoning_caps_disk_save": "agent_runtime.upstream_doors.model_transports",
+    "reasoning_caps_disk_ttl": "agent_runtime.upstream_doors.model_transports",
+    "sanitize_surrogates": "agent_runtime.upstream_doors.agent_loop",
+    "secret_profile_alias_target": "agent_runtime.upstream_doors.cli_home",
+    "secret_profile_name": "agent_runtime.upstream_doors.cli_home",
+    "session_active_transcript_counts": "agent_runtime.upstream_doors.sessions",
+    "session_async_delivery_unset": "agent_runtime.upstream_doors.gateway_state",
+    "session_async_delivery_var": "agent_runtime.upstream_doors.gateway_state",
+    "session_chain_search_where": "agent_runtime.upstream_doors.sessions",
+    "session_check_transcript_write_guards": "agent_runtime.upstream_doors.sessions",
+    "session_clone_message_rows": "agent_runtime.upstream_doors.sessions",
+    "session_db_active_clause": "agent_runtime.upstream_doors.sessions",
+    "session_db_display_messages": "agent_runtime.upstream_doors.sessions",
+    "session_db_execute_write": "agent_runtime.upstream_doors.sessions",
+    "session_db_list_row": "agent_runtime.upstream_doors.sessions",
+    "session_db_read_all": "agent_runtime.upstream_doors.sessions",
+    "session_db_resume_lineage_ids": "agent_runtime.upstream_doors.sessions",
+    "session_dedupe_display_generations": "agent_runtime.upstream_doors.sessions",
+    "session_fetch_conversation_rows": "agent_runtime.upstream_doors.sessions",
+    "session_list_columns_sql": "agent_runtime.upstream_doors.sessions",
+    "session_rows_to_conversation": "agent_runtime.upstream_doors.sessions",
+    "session_store": "agent_runtime.upstream_doors.sessions",
+    "session_store_holder": "agent_runtime.upstream_doors.sessions",
+    "session_store_path": "agent_runtime.upstream_doors.sessions",
+    "session_turn_lease_key": "agent_runtime.upstream_doors.sessions",
+    "skill_manage_target": "agent_runtime.upstream_doors.skill_lookups",
+    "skills_sync_primitives": "agent_runtime.upstream_doors.skill_lookups",
+    "skills_tool_inspection_doors": "agent_runtime.upstream_doors.skill_lookups",
+    "skills_walker": "agent_runtime.upstream_doors.skill_lookups",
+    "status_api_keys": "agent_runtime.upstream_doors.credentials",
+    "strip_quotes": "agent_runtime.upstream_doors.tool_guards",
+    "subagent_compute_supervisor": "agent_runtime.upstream_doors.subagents",
+    "subagent_registry": "agent_runtime.upstream_doors.subagents",
+    "subagent_session_authority": "agent_runtime.upstream_doors.subagents",
+    "subagent_transport_matches": "agent_runtime.upstream_doors.subagents",
+    "subagent_uses_compute": "agent_runtime.upstream_doors.subagents",
+    "subagent_visible_records": "agent_runtime.upstream_doors.subagents",
+    "terminal_foreground_timeouts": "agent_runtime.upstream_doors.tool_guards",
+    "terminate_host_pid": "agent_runtime.upstream_doors.tool_guards",
+    "tool_search_bm25_score": "agent_runtime.upstream_doors.tool_guards",
+    "tool_search_corpus_stats": "agent_runtime.upstream_doors.tool_guards",
+    "whisper_confident_text": "agent_runtime.upstream_doors.transcription",
+    "xai_device_code_login": "agent_runtime.upstream_doors.sign_in",
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+
+
+def __getattr__(name: str):
+    """Resolve a public name from its module on every read (PEP 562).
+
+    Not cached here, so a test that replaces a name on its own module is what every caller of the door gets."""
+    module_name = _LAZY_EXPORTS.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return getattr(importlib.import_module(module_name), name)
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))

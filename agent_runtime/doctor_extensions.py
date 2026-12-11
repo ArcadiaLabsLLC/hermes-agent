@@ -2,7 +2,7 @@
 from pathlib import Path
 from hermes_cli.doctor_report import check_fail, check_info, check_ok, check_warn, doctor_check, Finding
 
-from ._upstream_doors import doctor_section as _section
+from agent_runtime.upstream_doors import doctor_section as _section
 
 __layer__ = "stores"
 

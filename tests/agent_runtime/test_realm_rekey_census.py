@@ -5,7 +5,7 @@ The realm is seeded through the real stores, published to a bare team repository
 ``runtime.realm.revoked``, edited and synced while local (a re-key test without a sync run made while local
 proved nothing for lane hm-leftrealm), then re-keyed. The census reads every file name and every file's content
 under the store root. Killing mutations are named per test."""
-from agent_runtime._upstream_doors import session_db_read_all
+from agent_runtime.upstream_doors import session_db_read_all
 import inspect
 import json
 import shutil

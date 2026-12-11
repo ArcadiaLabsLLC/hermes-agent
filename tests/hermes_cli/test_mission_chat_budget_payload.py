@@ -112,7 +112,7 @@ class _TranscriptDB(SessionDB):
     the ``unknown_chat_session`` / ``foreign_chat_session`` guards correctly decline to refuse
     against it — see ``agent_runtime.chat_session_scope.is_canonical_session_persistence``.
     The fork's reads of retired ``SessionDB`` methods go through the store handle it keeps
-    (``agent_runtime._upstream_doors.session_store``), so they answer from the same rows.
+    (``agent_runtime.upstream_doors.session_store``), so they answer from the same rows.
     """
 
     def __init__(self):

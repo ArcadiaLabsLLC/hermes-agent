@@ -43,7 +43,7 @@ _ACCOUNT_ENV = ("ANTHROPIC_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN")
 
 
 def _env(*names: str) -> str:
-    from agent_runtime._upstream_doors import anthropic_env
+    from agent_runtime.upstream_doors import anthropic_env
 
     return anthropic_env(*names)
 
@@ -67,7 +67,7 @@ def _account_token() -> Optional[str]:
 
     from agent import anthropic_credentials as creds
 
-    from agent_runtime import _upstream_doors as doors
+    from agent_runtime import upstream_doors as doors
 
     token = _env(*_ACCOUNT_ENV)
     if borrowed_login_fenced():  # never the borrowed login, not even to swap a static env token for it
@@ -86,7 +86,7 @@ def resolve_chosen_anthropic_token(model: Optional[str] = None) -> Optional[str]
 
     Fenced it never answers None: unset runs the ladder's order here, without the borrowed
     login, so upstream's ladder never reaches it."""
-    from agent_runtime import _upstream_doors as doors
+    from agent_runtime import upstream_doors as doors
     from agent_runtime.providers.credential_source import chosen_credential_source
 
     chosen = chosen_credential_source("anthropic")
@@ -123,7 +123,7 @@ def _stored_account_token() -> Optional[str]:
 def _manual_families() -> set[str]:
     from agent.credential_pool import PooledCredential, read_credential_pool
 
-    from agent_runtime._upstream_doors import pool_source_is_manual
+    from agent_runtime.upstream_doors import pool_source_is_manual
 
     families: set[str] = set()
     for payload in read_credential_pool("anthropic"):

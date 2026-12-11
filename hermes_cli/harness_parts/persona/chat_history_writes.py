@@ -504,7 +504,7 @@ def _update_persona_chat_token_counts(*, session_db, session_id: str, result) ->
     ):
         return
     try:
-        from agent_runtime._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
         from persistence.conversation.usage import BillingRoute, TokenCounts, UsageDelta
 
         model = getattr(result, "model", None)

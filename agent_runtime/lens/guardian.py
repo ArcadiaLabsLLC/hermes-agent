@@ -9,7 +9,7 @@ here instead of a seam split into the upstream file:
 * the same auxiliary task (``approval``), so the same model, provider and timeout
   (``auxiliary.approval.*``; ``call_llm`` resolves the configured timeout when none is passed);
 * the same request — temperature 0, 16 tokens out, the guardian's own reasoning setting (read through
-  ``agent_runtime._upstream_doors.approval_verdict_reasoning``, never copied);
+  ``agent_runtime.upstream_doors.approval_verdict_reasoning``, never copied);
 * the same answer handling — one word, ``APPROVE`` / ``DENY``, anything else, an empty answer or any
   failure is ``escalate``.
 
@@ -43,7 +43,7 @@ def guardian_verdict(system_prompt: str, user_prompt: str, *, usage: dict | None
     try:
         from agent.auxiliary_client import call_llm
 
-        from agent_runtime._upstream_doors import approval_verdict_reasoning
+        from agent_runtime.upstream_doors import approval_verdict_reasoning
 
         response = call_llm(
             task=GUARDIAN_TASK, temperature=0, max_tokens=VERDICT_MAX_TOKENS,

@@ -13,7 +13,7 @@ _MCP_ENV_OVERRIDE_PREFIX = "HERMES_MCP_ENV_"
 
 def last_good_credential_sources(names):
     """Add the active in-memory snapshot's refs to the upstream credential policy."""
-    from agent_runtime._upstream_doors import config_last_expanded, secret_profile_alias_target, secret_profile_name
+    from agent_runtime.upstream_doors import config_last_expanded, secret_profile_alias_target, secret_profile_name
     from hermes_cli.config import get_config_path
     from hermes_constants import get_hermes_home
 

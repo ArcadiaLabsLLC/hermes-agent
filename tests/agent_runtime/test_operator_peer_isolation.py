@@ -7,7 +7,7 @@ from threading import Event
 import pytest
 
 from agent_runtime import operator_gateway_turn as gateway
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from agent_runtime.chat_session_scope import ChatHeadSource, ChatSessionScope
 from agent_runtime.chat_session_writer import ChatSessionWriterLease
 from agent_runtime.conversations.in_process_peer import InProcessPeer

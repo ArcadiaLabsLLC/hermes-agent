@@ -2091,7 +2091,7 @@ substituted for account identity. Legacy `plan` remains available.
 
 `provider_account_metadata.nous_usage_snapshot` reuses the existing portal report's
 email/organisation and usage plan. `usage_snapshot` reads existing Codex credentials
-without refresh and uses `_upstream_doors.codex_account_claims` only when their
+without refresh and uses `upstream_doors.codex_account_claims` only when their
 principal matches the usage snapshot identity. Codex email comes from that JWT's
 profile claim; organisation stays null when not reported. The current Anthropic
 OAuth usage reader provides no identity or plan; these remain null until a trusted
@@ -2669,7 +2669,7 @@ Settings require `install_id`; writes use `expected_revision` and only changed f
 `cooldown_seconds`, `auxiliary_override` (null resets
 provider/model/base_url while preserving the host's other task policy). The sole writer
 is `agent_runtime.console_suggestions.settings._write_plugin_configuration`, with managed-key
-enforcement and upstream's plugin-state and config locks (`_upstream_doors.plugin_config_write_lock`). Defaults are false / 4 / 3. Missing, malformed or invalid
+enforcement and upstream's plugin-state and config locks (`upstream_doors.plugin_config_write_lock`). Defaults are false / 4 / 3. Missing, malformed or invalid
 configuration never enables generation; invalid optional tuning remains repairable.
 With no saved mode, legacy enabled false/absent maps to Off and true maps to Auto,
 without writing on read. A mode write also sets the legacy flag true only for Auto,

@@ -228,7 +228,7 @@ def _codex_catalog_profile(profile: Any) -> bool:
 
 def declared_reasoning_efforts(provider: str, model: str, base_url: str | None = None) -> tuple | None:
     """Read-only public projection of the transport's endpoint-first declaration (never warms)."""
-    from agent_runtime._upstream_doors import codex_profile_declared_efforts
+    from agent_runtime.upstream_doors import codex_profile_declared_efforts
 
     return codex_profile_declared_efforts(provider, model, base_url, allow_warm=False)
 

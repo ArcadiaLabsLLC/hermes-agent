@@ -109,7 +109,7 @@ def _stale_chat_ids(db: Any, instance: Any, moved_from: str) -> list[str]:
     the seat holds under any other stamp was bound to it some other way and is left alone
     (seen 2026-11-20: a probe instance's chat bound by an id-prefix match to ``personainst_qa``)."""
 
-    from ._upstream_doors import session_db_read_all
+    from agent_runtime.upstream_doors import session_db_read_all
     from .instance_sessions import instance_session_clause
 
     clause, args = instance_session_clause(instance.id)
@@ -169,7 +169,7 @@ def _follow_actor(office: Any, actor: Any, instance: Any) -> None:
 
 
 def _restamp(db: Any, ids: list[str], persona_id: str) -> None:
-    from ._upstream_doors import session_db_execute_write
+    from agent_runtime.upstream_doors import session_db_execute_write
 
     marks = ",".join("?" * len(ids))
     session_db_execute_write(db, lambda conn: conn.execute(

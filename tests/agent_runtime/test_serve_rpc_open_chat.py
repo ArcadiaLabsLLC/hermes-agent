@@ -26,7 +26,7 @@ serve's LANES carry is a different question and lives in
 
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 import argparse
 import json
 

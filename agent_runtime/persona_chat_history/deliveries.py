@@ -36,7 +36,7 @@ def chat_dispatch_deliveries(session_db: Any, session_id: str) -> list[dict[str,
         return None
     # A store the doors cannot read raises inside them; the ``except`` below answers ``None``.
     try:
-        from .._upstream_doors import session_db_read_all, session_db_resume_lineage_ids, session_store
+        from agent_runtime.upstream_doors import session_db_read_all, session_db_resume_lineage_ids, session_store
 
         tip = session_store(session_db).lineage.resolve_resume_target(session_id)
         session_ids = [value for value in session_db_resume_lineage_ids(session_db, tip) if value]

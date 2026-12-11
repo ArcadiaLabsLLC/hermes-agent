@@ -73,7 +73,7 @@ def _agent_workdir(workdir: Path | None):
         yield
         return
     if current is None:
-        from agent_runtime._upstream_doors import ensure_terminal_env_bridged
+        from agent_runtime.upstream_doors import ensure_terminal_env_bridged
         from agent_runtime.install_roots import runs_here
 
         if runs_here("tools.terminal_tool"):  # a profile with no terminal (the phone) has no env to bridge

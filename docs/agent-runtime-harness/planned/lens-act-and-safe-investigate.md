@@ -61,7 +61,7 @@ Lens's own safety-check layer, `agent_runtime/lens/guardian.py::guardian_verdict
 2026-11-14, "shouldn't we have our own safety check layer on our owned files": moved out of a seam in
 `tools/approval_smart.py`, which is back in its upstream form): the same `approval` auxiliary task,
 request and one-word answer handling, the guardian's reasoning setting read through
-`agent_runtime/_upstream_doors.py::approval_verdict_reasoning`; the Lens prompt
+`agent_runtime/upstream_doors/tool_guards.py::approval_verdict_reasoning`; the Lens prompt
 and the fenced request are `agent_runtime/lens/rules_check.py`. The door runs it in `LensForge._forge`,
 after the caps, the level and the evidence, for every investigate turn and once per digest. A refusal is
 receipt `notified_by_rules` (counted by the daily cap like `notified`); every checked receipt carries

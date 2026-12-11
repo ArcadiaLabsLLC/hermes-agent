@@ -5,7 +5,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.call_authorization import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime._upstream_doors import session_db_execute_write
+from agent_runtime.upstream_doors import session_db_execute_write
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_serve_rpc_open_chat import (

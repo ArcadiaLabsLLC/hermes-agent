@@ -6,7 +6,7 @@ The Launcher's worker snapshots all come from ``runtime.operator.conversation.su
 it. Real dispatcher, stores and native child registry; the skill reader and the steer are fakes that
 record what they were asked; the ``skill_lends`` record is the real one.
 """
-from agent_runtime._upstream_doors import session_store_path
+from agent_runtime.upstream_doors import session_store_path
 from contextlib import closing
 from types import SimpleNamespace
 

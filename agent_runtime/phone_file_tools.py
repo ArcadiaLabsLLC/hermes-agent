@@ -578,7 +578,7 @@ def _is_openai_family_main() -> bool:
     test_phone_file_tools: test_the_v4a_layer_follows_upstreams_rule reds when the two disagree."""
 
     try:
-        from agent_runtime._upstream_doors import main_model_and_provider
+        from agent_runtime.upstream_doors import main_model_and_provider
 
         model, provider = (value.strip().lower() for value in main_model_and_provider())
     except Exception:  # health: allow BLE001 -- upstream's own fail-closed probe

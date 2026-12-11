@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from agent_runtime import _upstream_doors as upstream
+from agent_runtime import upstream_doors as upstream
 from .model import VERSION, Refusal, SubagentError, validate_request
 from .references import references
 

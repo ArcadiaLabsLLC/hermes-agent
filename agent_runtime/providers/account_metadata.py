@@ -13,7 +13,7 @@ def usage_snapshot(provider: str, snapshot):
     """Enrich the existing report before policy-only serialization, without refresh."""
     if provider != "openai-codex" or not getattr(snapshot, "identity", None):
         return snapshot
-    from agent_runtime._upstream_doors import codex_account_claims
+    from agent_runtime.upstream_doors import codex_account_claims
     from hermes_cli.auth import resolve_codex_runtime_credentials
     try:
         runtime = resolve_codex_runtime_credentials(read_only=True)

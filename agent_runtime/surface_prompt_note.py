@@ -85,7 +85,7 @@ def prompt_in_force(agent: Any) -> str:
     cached = getattr(agent, "_cached_system_prompt", None)
     if isinstance(cached, str) and cached:
         return cached
-    from ._upstream_doors import agent_session_store
+    from agent_runtime.upstream_doors import agent_session_store
 
     store = agent_session_store(agent)
     session_id = getattr(agent, "session_id", None)

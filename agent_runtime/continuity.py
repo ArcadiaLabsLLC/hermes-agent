@@ -54,7 +54,7 @@ def return_summary_to_parent_session(
     session_db = _session_db(safe_session)
     from persistence.conversation.sessions import NewSession
 
-    from ._upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_store
 
     session_store(session_db).sessions.create(NewSession(session_id=safe_session, source="agent_runtime_persona_chat"))
     # Wrapped in the live-log seam like every other explicit persona-chat

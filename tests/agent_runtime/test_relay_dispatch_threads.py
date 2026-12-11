@@ -77,7 +77,7 @@ class _DispatchTranscriptDB:
     """The profile's real session store behind the handler, under this test's own name.
 
     v0.23.6: the handler reaches the store through upstream's storage interface
-    (``agent_runtime._upstream_doors.session_store``), which an in-memory double cannot
+    (``agent_runtime.upstream_doors.session_store``), which an in-memory double cannot
     answer, so this wraps a real ``hermes_state.SessionDB`` on the test home's ``state.db``
     (the ``dispatch_home`` fixture) and keeps the double's own name: the canonical-persistence
     predicate reads it as a double unless a subclass opts in. The readers below are the
@@ -91,7 +91,7 @@ class _DispatchTranscriptDB:
         self._before = set(self._rows())  # the double started empty: rows already stored are not its
 
     def _rows(self) -> dict[str, dict]:
-        from agent_runtime._upstream_doors import session_db_read_all
+        from agent_runtime.upstream_doors import session_db_read_all
 
         rows = session_db_read_all(self, "SELECT id, source FROM sessions ORDER BY started_at, rowid")
         return {row[0]: {"source": row[1]} for row in rows}
@@ -111,7 +111,7 @@ class _DispatchTranscriptDB:
         return {sid: row for sid, row in self._rows().items() if sid not in self._before}
 
     def get_session_title(self, session_id):
-        from agent_runtime._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
         return session_store(self).sessions.get_title(session_id)
 
@@ -119,7 +119,7 @@ class _DispatchTranscriptDB:
         import json as _json
 
         from persistence.conversation.sessions import ReplaceSessionConfig
-        from agent_runtime._upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
         session_store(self).sessions.replace_session_config(
             session_id, ReplaceSessionConfig(model_config=_json.loads(model_config_json)))

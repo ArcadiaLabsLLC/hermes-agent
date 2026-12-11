@@ -189,12 +189,24 @@ sorts:
       design fault (board and office store families are parallel by design, not copies).
     by: full sort
   - paths:
-      - agent_runtime/_upstream_doors.py
-    kind: needs rewrite
-    why: _upstream_doors.py is an 852-line god file of about 79 doors serving twenty features (grandfathered),
-      and three of its doors (session_db_read_ctx, piper_voice_for_config, piper_engine_importable) have no 
-      production caller.
-    by: full sort
+      - agent_runtime/upstream_doors/__init__.py
+      - agent_runtime/upstream_doors/sessions.py
+      - agent_runtime/upstream_doors/mcp_client.py
+      - agent_runtime/upstream_doors/tool_guards.py
+      - agent_runtime/upstream_doors/skill_lookups.py
+      - agent_runtime/upstream_doors/agent_loop.py
+      - agent_runtime/upstream_doors/subagents.py
+      - agent_runtime/upstream_doors/gateway_state.py
+      - agent_runtime/upstream_doors/cli_home.py
+      - agent_runtime/upstream_doors/model_transports.py
+      - agent_runtime/upstream_doors/credentials.py
+      - agent_runtime/upstream_doors/sign_in.py
+      - agent_runtime/upstream_doors/transcription.py
+    kind: good
+    why: Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one
+      module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no
+      production caller were deleted and the harness parts' second doors file folded in.
+    by: w1127m-hmdoors-upstream-doors
   - paths:
       - agent/steering.py
       - plugins/memory/_module_publish.py

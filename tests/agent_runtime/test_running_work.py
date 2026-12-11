@@ -1219,12 +1219,12 @@ def test_chat_turn_rows_never_carry_message_content(home, isolate_agent_runtime_
 def cron_homes(home, tmp_path, monkeypatch):
     """The head home plus a default home with one ``profiles/neko``: every store the gateway ticks."""
 
-    from agent_runtime import _upstream_doors
+    from agent_runtime import upstream_doors
 
     default = tmp_path / "default"
     (default / "profiles" / "neko").mkdir(parents=True)
-    monkeypatch.setattr(_upstream_doors, "default_hermes_home", lambda: default)
-    monkeypatch.setattr(_upstream_doors, "profiles_root", lambda: default / "profiles")
+    monkeypatch.setattr(upstream_doors, "default_hermes_home", lambda: default)
+    monkeypatch.setattr(upstream_doors, "profiles_root", lambda: default / "profiles")
     return home, default, default / "profiles" / "neko"
 
 

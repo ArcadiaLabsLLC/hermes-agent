@@ -8,7 +8,7 @@ def child_model_config(agent):
     root_id = getattr(agent, "_persona_chat_root_session_id", None)
     if not root_id:
         return config
-    from ._upstream_doors import agent_session_store
+    from agent_runtime.upstream_doors import agent_session_store
 
     try:
         record = agent_session_store(agent).sessions.get(root_id)

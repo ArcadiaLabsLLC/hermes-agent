@@ -11,7 +11,7 @@ import functools
 import json
 from typing import Any, Iterable, Optional
 
-from agent_runtime._upstream_doors import tool_search_bm25_score, tool_search_corpus_stats
+from agent_runtime.upstream_doors import tool_search_bm25_score, tool_search_corpus_stats
 from tools.tool_search_catalog import BRIDGE_TOOL_NAMES, TOOL_CALL_NAME
 
 __layer__ = "models"

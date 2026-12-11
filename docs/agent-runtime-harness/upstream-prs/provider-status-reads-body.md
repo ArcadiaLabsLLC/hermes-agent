@@ -30,5 +30,5 @@ private: `agent.credential_pool._exhausted_until`,
 ## What the fork drops when it merges
 
 The eight doors under "credential health and the status box" in
-`agent_runtime/_upstream_doors.py` call the public names; their eight W0-G6 rows leave
+`agent_runtime/upstream_doors/` call the public names; their eight W0-G6 rows leave
 `tests/fixtures/import_layers_grandfathered.json`.

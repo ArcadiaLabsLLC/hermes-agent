@@ -163,7 +163,7 @@ def write_paths(tool_name: str, args: dict) -> list[str]:
 def _host_path(filepath: str, task_id: str) -> Path | None:
     """The host path the file tool writes, or None for a container or remote task."""
 
-    from agent_runtime._upstream_doors import file_tool_path_for_task
+    from agent_runtime.upstream_doors import file_tool_path_for_task
 
     try:
         resolved = file_tool_path_for_task(filepath, task_id or "default")

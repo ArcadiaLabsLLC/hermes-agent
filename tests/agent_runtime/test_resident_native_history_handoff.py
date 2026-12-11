@@ -1,7 +1,7 @@
 """A resident actor hands its stamped history to the next turn only while the stamp holds (lineage-stamp S3)."""
 from __future__ import annotations
 
-from agent_runtime._upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store
 from hermes_state import SessionDB
 
 from agent_runtime.persona_chat_continuity.runtime_registry import PersonaChatRuntimeRegistry
