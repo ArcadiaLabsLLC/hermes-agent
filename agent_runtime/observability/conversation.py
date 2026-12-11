@@ -161,6 +161,8 @@ def time_provider_dispatch(
     api_mode: Any = None,
     provider: Any = None,
     model: Any = None,
+    agent: Any = None,
+    effort: Any = None,
     **_context: Any,
 ) -> Any:
     """``llm_execution`` middleware: the ``request_assembled`` instant and the
@@ -170,15 +172,12 @@ def time_provider_dispatch(
     span runs from here to the provider's return. One loss against the old in-body mark:
     the instant lands BEFORE the Codex transport preflight, so a Codex token refresh is
     charged to the provider side. Provider first-byte time stays upstream's
-    ``post_api_request`` ``first_chunk_at`` — no second copy here. Unbound (no persona
-    turn) -> a pass-through.
+    ``post_api_request`` ``first_chunk_at`` — no second copy here. The caller resolves the
+    bound persona ``agent`` and the request's ``effort``; unbound (``agent`` None) -> a
+    pass-through.
     """
 
-    from agent_runtime.persona_turn_binding import current_persona_turn_agent
-    from agent_runtime.providers import request_effort
-
-    logger.info(API_CALL_EFFORT_RECEIPT, api_call_count, model or "-", provider or "-", request_effort(request))
-    agent = current_persona_turn_agent()
+    logger.info(API_CALL_EFFORT_RECEIPT, api_call_count, model or "-", provider or "-", effort)
     if agent is None:
         return next_call()
     meta = {"api_call_count": api_call_count, "api_mode": api_mode, "provider": provider, "model": model}

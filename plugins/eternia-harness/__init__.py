@@ -340,11 +340,13 @@ def time_provider_dispatch(**kwargs):
 
     It runs in the turn's thread, so it also names the bound persona agent for the
     stream observers below, which run on upstream's hook dispatcher thread."""
-    from agent_runtime.plugin_doors.harness import remember_stream_agent
+    from agent_runtime.plugin_doors.harness import current_persona_turn_agent, remember_stream_agent, request_effort
     from agent_runtime.plugin_doors.harness import time_provider_dispatch as _time
 
-    remember_stream_agent()
-    return _time(**kwargs)
+    agent = current_persona_turn_agent()
+    effort = request_effort(kwargs.get("request"))
+    remember_stream_agent(agent)
+    return _time(agent=agent, effort=effort, **kwargs)
 
 
 def skill_view_result(**kwargs):
