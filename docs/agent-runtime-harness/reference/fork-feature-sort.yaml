@@ -2207,9 +2207,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - hermes_cli/fork_install/update_restart_truth.py
-    kind: needs rewrite
-    why: "Imports five private names from hermes_cli.update_restart_recovery (five baselined import-layer offenders), so the receipt truth sits on another module's internals."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt 2026-12-11 on upstream's public restart_profiles, read_record and get_active_profile_name; the one upstream internal left is the caller's own serve-unit gate."
+    by: lane w1127m-hmdoors-install-and-update
   - paths:
       - hermes_cli/fork_install/__init__.py
     kind: good

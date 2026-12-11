@@ -1161,7 +1161,6 @@ features:
       - hermes_cli/main_plugin_cli.py
       - hermes_cli/plugins_declared_cli.py
       - hermes_cli/plugins_manifest_cli_commands.py
-      - hermes_cli/update_*.py
       - hermes_read_only_invocation.py
     rows: []
 

@@ -33,7 +33,7 @@ def owed_gateway(monkeypatch):
     monkeypatch.setattr("hermes_cli.update_cmd_maint._refresh_dashboard_after_update", lambda **k: set())
     monkeypatch.setattr("hermes_cli.gateway_migrate.maybe_auto_migrate_after_update", lambda: None)
     monkeypatch.setattr(update_receipt, "collect_fleet_versions", lambda **k: [])
-    monkeypatch.setattr(update_restart_recovery, "_launch_profile", lambda: "default")
+    monkeypatch.setattr(truth, "_launch_profile", lambda: "default")
     restart = fleet._GatewayRestartOutcome(True, ["gateway relaunch failed"], [], [], [], [], [], set())
     update_receipt.begin_update_receipt()
     fleet._write_fleet_restart_pending_marker(expected_sha="new")

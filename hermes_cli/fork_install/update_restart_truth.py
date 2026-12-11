@@ -23,8 +23,6 @@ Harness never self-updates, so the words and the recourse are a developer's.
 
 from __future__ import annotations
 
-import json
-import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import Enum
@@ -54,37 +52,39 @@ def recourse_command(profile: str) -> str:
     return "hermes gateway restart" if profile in ("", "default") else f"hermes -p {profile} gateway restart"
 
 
-def _host_gateway_pid() -> int:
-    """The live host gateway's pid from its rendezvous record, or 0."""
-    from hermes_cli import update_restart_recovery as recovery
+def _launch_profile() -> str:
+    """The profile this update runs as; a home outside the profiles root is the default profile's."""
+    from hermes_cli.profiles import get_active_profile_name
 
-    try:
-        with open(os.path.join(recovery._host_state_dir(), "host-gateway.json"), encoding="utf-8-sig") as handle:
-            record = json.load(handle)
-    except (OSError, UnicodeDecodeError, ValueError):
-        return 0
-    pid = record.get("pid") if isinstance(record, dict) and record.get("role") == "gateway" else None
-    return pid if isinstance(pid, int) and pid > 0 and recovery._pid_is_live(pid) else 0
+    name = get_active_profile_name()
+    return "default" if name == "custom" else name
+
+
+def _host_gateway_pid() -> int:
+    """The live host gateway's pid from its published rendezvous record, or 0."""
+    from gateway.host_rendezvous import read_record
+
+    record = read_record("gateway")
+    return record.pid if record is not None and record.pid > 0 else 0
 
 
 def retry_gateway_restart(profile: str) -> RetryOutcome:
-    """Run the recourse once, in a fresh interpreter; RESTARTED only on proof of a NEW process."""
-    import subprocess
-
-    from hermes_cli import update_restart_recovery as recovery
+    """Run the recourse once through upstream's own profile restart; RESTARTED only on proof of a NEW
+    process (a new live host gateway, or systemd reporting the profile's unit active)."""
+    from hermes_cli.update_restart_recovery import restart_profiles
 
     before = _host_gateway_pid()
-    if not recovery._run_profile_restart(profile, run=subprocess.run):
+    result = restart_profiles([profile], supervisors={profile: "systemd"})
+    if profile in result["failed"]:
         return RetryOutcome.FAILED
+    if profile in result["verified"]:
+        return RetryOutcome.RESTARTED
     after = _host_gateway_pid()
-    if after and after != before:
-        return RetryOutcome.RESTARTED
-    if recovery._systemd_verified_active(profile, run=subprocess.run):
-        return RetryOutcome.RESTARTED
-    return RetryOutcome.NOT_PROVEN
+    return RetryOutcome.RESTARTED if after and after != before else RetryOutcome.NOT_PROVEN
 
 
 def _serve_units(units: Iterable[Any]) -> bool:
+    # The caller's own serve/dashboard name gate: the one upstream internal this module reads.
     from hermes_cli.update_cmd_fleet_verify import _is_serve_unit
 
     return any(_is_serve_unit(unit) for unit in units)
@@ -123,9 +123,7 @@ def settle_owed_restart(
         record_stage("restart", "failed", owed="serve")
         return Settlement(None, "", "")
     if profile is None:
-        from hermes_cli import update_restart_recovery as recovery
-
-        profile = recovery._launch_profile()
+        profile = _launch_profile()
     command = recourse_command(profile)
     say(f"  → The gateway did not restart; retrying once: {command}")
     try:
