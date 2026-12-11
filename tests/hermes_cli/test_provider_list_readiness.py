@@ -10,7 +10,7 @@ import pytest
 
 from agent import credential_pool
 from agent_runtime import serve_rpc
-from hermes_cli.harness_parts import provider_visibility
+from agent_runtime.providers import visibility as provider_visibility
 from tests.hermes_cli.test_provider_visibility_token_fold_downstream import _namespace, _Pool, _pool_entry
 
 

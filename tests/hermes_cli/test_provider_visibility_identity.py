@@ -1,6 +1,6 @@
 """Display labels never become provider routing identities."""
 
-from hermes_cli.harness_parts.provider_visibility import _provider_visibility_auth_logins
+from agent_runtime.providers.visibility import _provider_visibility_auth_logins
 from agent_runtime.providers.login_catalog import provider_login_catalog
 
 

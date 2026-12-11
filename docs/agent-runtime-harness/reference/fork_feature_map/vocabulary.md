@@ -19,7 +19,7 @@ Extraction: not started; wave 2 of the [extraction order](../fork-feature-map.md
 - Waits on: upstream-doors.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): observability (13, up), store (13, up), agents (10, up), chats (9, up), install-roots (9, up), snapshot (7, up), chat-turn (4, up), providers (3, up), install-and-update (2, up), serve (1, up), upstream-doors (1), work (1, up).
-- Used by (links): harness-cli (220), agents (171), serve (170), chats (119), places (103), chat-turn (100), realms (90), work (83), store (63), snapshot (48), chat-tools (37), install-roots (29), workspaces (25), console (22), devices (19), lens (15), prompt-observability (15), providers (12), skills (7), mcp (6), messaging (6), discussions (4), observability (4), install-and-update (2).
+- Used by (links): harness-cli (219), agents (171), serve (170), chats (119), places (103), chat-turn (100), realms (90), work (83), store (63), snapshot (48), chat-tools (37), install-roots (29), workspaces (25), console (22), devices (19), lens (15), prompt-observability (15), providers (12), skills (7), mcp (6), messaging (6), discussions (4), observability (4), install-and-update (2).
 
 ### Upward edges it owns
 
@@ -42,7 +42,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/__init__.py` | words | 24 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, lens, store |  |
 | `agent_runtime/address.py` | words | 182 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, chats, devices, work, workspaces |  |
-| `agent_runtime/cli_format.py` | words | 66 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, chats, harness-cli, realms, work |  |
+| `agent_runtime/cli_format.py` | words | 66 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, chats, harness-cli, other, realms, work |  |
 | `agent_runtime/clock.py` | process | 243 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, console, devices, harness-cli, providers, realms, serve, work |  |
 | `agent_runtime/continuity.py` | words | 185 | needs rewrite | rewrite | Spells its own _bounded_refs with its own limits next to child_events._bounded_refs (listed in the duplicate-bodies baseline), so the ref bound is kept twice. | harness-cli |  |
 | `agent_runtime/errors.py` | words | 331 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, chats, discussions, harness-cli, install-roots, places, realms, serve, skills, store, work, workspaces |  |

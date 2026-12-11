@@ -48,7 +48,7 @@ class ProviderRefused(Exception):
 
 
 def provider_list() -> dict:
-    from hermes_cli.harness_parts.provider_visibility import build_provider_visibility
+    from agent_runtime.providers.visibility import build_provider_visibility
 
     return build_provider_visibility()
 

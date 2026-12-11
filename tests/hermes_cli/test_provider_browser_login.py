@@ -20,7 +20,7 @@ def events(capsys):
 
 def test_catalog_advertises_only_real_machine_methods():
     """Killing mutation: drop the ``anthropic`` arm of ``browser_login_methods`` -> device_code, red."""
-    from hermes_cli.harness_parts.provider_visibility import _provider_visibility_catalog
+    from agent_runtime.providers.visibility import _provider_visibility_catalog
 
     catalog = {row["id"]: row for row in _provider_visibility_catalog()}
     supported = {key for key, row in catalog.items() if row["browser_login"]}

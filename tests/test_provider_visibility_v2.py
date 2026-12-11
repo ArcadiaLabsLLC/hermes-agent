@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_cli.harness_parts import provider_visibility
+from agent_runtime.providers import visibility as provider_visibility
 
 
 def test_v2_schema_and_credential_payload_intact(monkeypatch):
