@@ -113,7 +113,7 @@ def place_if_missing(persona_id: str, *, dry_run: bool) -> bool:
     would be) added.
     """
 
-    from ..config import ensure_persisted_personas
+    from agent_runtime.store import ensure_persisted_personas
     from ..store import AgentStore
     from .sort_existing import place_shipped
 

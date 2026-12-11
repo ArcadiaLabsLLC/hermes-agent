@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ..host_store import secret_files
+from agent_runtime.store import secret_files
 from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.vocabulary import write_json_atomic
 from .models import MessagingRefused, Platform, Reason

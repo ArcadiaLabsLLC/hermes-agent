@@ -1269,7 +1269,7 @@ the census rules as code, run by `scripts/core_cache_demote_census.py`.
 
 ## The parse cache
 
-`agent_runtime/parse_cache.py` is process-wide and mtime-keyed, for hot
+`agent_runtime/store/parse_cache.py` is process-wide and mtime-keyed, for hot
 idempotent leaf loads — YAML config/meta files, skill frontmatter, file hashes. A
 build re-resolves the same profile and skill tree several times per persona
 (readiness plus four tool-visibility passes), and YAML scanning profiled as the

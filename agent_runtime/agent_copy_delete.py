@@ -44,9 +44,9 @@ from agent_runtime.install_roots import paths
 from .agent_duplicate import AGENT_NAME_LOCK
 from .bundled_agents import shipped_reference
 from .bundled_agents.realm import is_shipped_id, shipped_profile_tokens
-from .config import load_agent_runtime_config
-from .config.persona_records import persona_records_from_config
-from .config.roster import ensure_persisted_personas
+from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.store import persona_records_from_config
+from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from .persona_assignments import PersonaInstanceStore

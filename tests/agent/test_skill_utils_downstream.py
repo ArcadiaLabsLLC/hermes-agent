@@ -231,7 +231,7 @@ def test_skill_runtime_compatibility_mtime_cache_reflects_edit(tmp_path):
         SkillResolutionCandidate,
         skill_runtime_compatibility,
     )
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
 
     clear_parse_cache()
     skill_dir = tmp_path / "s"

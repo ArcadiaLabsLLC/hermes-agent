@@ -102,7 +102,7 @@ class NativeContext:
 
     @staticmethod
     def _personas() -> dict[str, Any]:
-        from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 
         return {p.id: p for p in ensure_persisted_personas(load_agent_runtime_config())}
 

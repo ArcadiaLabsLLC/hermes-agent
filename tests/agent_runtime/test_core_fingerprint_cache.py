@@ -1857,7 +1857,7 @@ def test_the_fingerprint_covers_every_named_input_class(isolate_agent_runtime_ro
 
     from agent.skill_utils import get_all_skills_dirs
     from agent_runtime.chat_session_scope import chat_session_db_path
-    from agent_runtime.config import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
     from agent_runtime.running_work import running_work_store_paths
     from hermes_cli.profiles import _get_profiles_root
     from hermes_constants import get_config_path

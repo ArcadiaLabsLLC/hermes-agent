@@ -431,7 +431,7 @@ def test_key_set_on_a_phone_lands_in_the_host_store_and_writes_no_plaintext_env(
     """The phone shape: a bound host store over the app folder holding the home. Killing mutation:
     drop the bound branch of ``hermes_cli/config.py``'s ``.env`` writer (the ``_host_secrets.write_text``
     fork seam) -> a plaintext ``.env`` at the disk path and an empty slot, red."""
-    from agent_runtime.host_store.binding import unbind_host_store
+    from agent_runtime.store import unbind_host_store
     from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 
     app = tmp_path / "app"

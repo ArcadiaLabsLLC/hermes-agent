@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from agent_runtime.config import AgentRuntimeConfig
+from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.vocabulary import from_jsonable, to_jsonable

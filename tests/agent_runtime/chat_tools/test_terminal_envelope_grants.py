@@ -61,10 +61,12 @@ from agent_runtime.chat_tools.terminal_envelope import (
     resolve_terminal_envelope_grants,
     terminal_envelope_scope,
 )
-from agent_runtime.runtime_config import TerminalEnvelopeConfig
+from agent_runtime.store import (
 
 
 # ── fixtures / helpers ──────────────────────────────────────────────────────
+    TerminalEnvelopeConfig,
+)
 
 
 def _cfg(**grants) -> types.SimpleNamespace:
@@ -274,7 +276,7 @@ def test_config_load_fault_grants_nothing(monkeypatch, tmp_path):
 
     # grants imports it from the policy submodule inside the reader (the package
     # door is ``stores``), so the loader's attribute is the one it looks up.
-    monkeypatch.setattr("agent_runtime.config.loader.load_root_runtime_config", _boom)
+    monkeypatch.setattr("agent_runtime.store.config.loader.load_root_runtime_config", _boom)
     decision = envelope_decision("git push origin main", scope=_dev_scope(tmp_path))
     assert decision.outcome == OUTCOME_REFUSE
     assert decision.failure_class == ENVELOPE_COMMAND_REQUIRES_GRANT
@@ -332,7 +334,7 @@ def test_root_config_grant_is_honored_over_a_shadowing_profile(tmp_path, monkeyp
 def test_root_config_parses_the_grant_stanza_end_to_end(tmp_path):
     """The documented YAML stanza is the one the parser accepts."""
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     path = tmp_path / "config.yaml"
     path.write_text(

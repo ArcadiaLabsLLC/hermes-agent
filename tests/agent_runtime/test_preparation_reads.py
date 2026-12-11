@@ -213,7 +213,7 @@ def test_concurrent_skill_preparation_requests_keep_profiles_separate(tmp_path):
 
 def test_manifest_read_denial_does_not_leak_into_fresh_request(tmp_path, monkeypatch):
     candidate = skill(tmp_path, surface="mission_worker")
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     clear_parse_cache()
     original = Path.read_text
     def denied(path, *args, **kwargs):

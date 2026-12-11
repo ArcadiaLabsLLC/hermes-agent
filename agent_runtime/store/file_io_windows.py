@@ -1,4 +1,4 @@
-"""The Windows half of :func:`agent_runtime.store_file_io.narrow_windows_acl`: the DACL, in-process.
+"""The Windows half of :func:`agent_runtime.store.file_io.narrow_windows_acl`: the DACL, in-process.
 
 A sibling module so the store helpers carry no Win32 binding on a platform with no
 Windows: the bundled phone profile switches this module off, and ``store_file_io``

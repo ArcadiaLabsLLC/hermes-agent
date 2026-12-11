@@ -239,7 +239,7 @@ def test_a_root_config_edit_rebuilds_the_bundle():
     kill switch and ``chat_lane_restore_toolsets`` — an operator edit must not
     wait for a restart."""
 
-    from agent_runtime.config import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
 
     persona = _persona()
     path = harness_root_config_path()

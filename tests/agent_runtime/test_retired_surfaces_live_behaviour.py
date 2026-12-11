@@ -27,11 +27,15 @@ import json
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime import migrations, persona_profile_binding, snapshot, status
+from agent_runtime import persona_profile_binding, snapshot, status
+from agent_runtime.store import migrations
 from agent_runtime.install_roots import paths
-from agent_runtime.config import AgentRuntimeConfig, load_agent_runtime_config
+from agent_runtime.store import (
 
 #: One historical row per retired event family, each written before its
+    AgentRuntimeConfig,
+    load_agent_runtime_config,
+)
 #: deregistration: role envelopes (S44), operator takeover (S49), repo-bundle
 #: writes (S52), lane transitions (S53).
 _HISTORICAL_ROWS = (

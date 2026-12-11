@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Iterable
 
-from ..config import AgentRuntimeConfig, ensure_persisted_personas
+from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas
 from ..character_assignment import resolve_character_assignment
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
@@ -64,7 +64,7 @@ def _persona_instance_wire_row(instance: Any, persona: Any) -> dict[str, Any]:
     to the instance overrides), mirroring the summary's
     ``getattr(visibility_persona, ...)`` exactly."""
 
-    from ..config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from ..persona_chat_session import next_turn_model_selection
 
     overrides = instance.skill_overrides

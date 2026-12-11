@@ -39,7 +39,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ..config import AgentRuntimeConfig
+from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
 from agent_runtime.store import emit_store_event

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from agent_runtime.install_roots import paths
-from .config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from .operator_conversation import OperatorConversationRefused
 from .operator_session_inspection import (
     inspection_identity, inspect_operator_settings, operator_session_read, _inspection_persona,

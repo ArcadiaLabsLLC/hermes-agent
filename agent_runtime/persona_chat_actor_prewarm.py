@@ -545,7 +545,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
 
     from agent_runtime.install_roots import paths
     from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
-    from .config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from .mission_chat_turn_context import (
         mission_chat_runtime_signature_components,
         mission_chat_runtime_signature_digests,
@@ -942,7 +942,7 @@ def prewarm_chat_actors_on_boot() -> dict[str, int]:
 
     Runs on ``serve``'s existing prewarm thread, AFTER the read-model build and the
     provider warmup (ordering doctrine: ``serve.py``). Gated on ``hot_sessions_enabled``
-    and nothing else (see :class:`agent_runtime.runtime_config.PersonaChatConfig`).
+    and nothing else (see :class:`agent_runtime.store.runtime_config.PersonaChatConfig`).
 
     Returns the pass's counts (also emitted as :data:`CHAT_ACTOR_PREWARM_PASS_RECEIPT`);
     it never raises, because a warm that did not happen costs latency and never correctness.

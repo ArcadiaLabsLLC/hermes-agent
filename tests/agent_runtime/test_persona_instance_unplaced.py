@@ -429,7 +429,7 @@ def test_reconcile_is_idempotent_on_the_unplaced_lane(seeded_workspaces):
 
 
 def _snapshot_warnings(monkeypatch) -> list[dict]:
-    from agent_runtime.config import AgentRuntimeConfig
+    from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.snapshot import build_snapshot
 
     cfg = AgentRuntimeConfig()

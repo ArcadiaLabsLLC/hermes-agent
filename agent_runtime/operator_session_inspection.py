@@ -6,9 +6,9 @@ from collections.abc import Iterator
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from .config import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
-from .config.schema import AgentRuntimeConfig
+from agent_runtime.store import AgentRuntimeConfig
 from .operator_conversation import OperatorConversationRefused, exact_operator_target
 from .persona_chat_history.messages import (
     ChatSessionReadRefused, ExistingChatSession, existing_chat_session,

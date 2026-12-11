@@ -120,7 +120,7 @@ def _seed_qa_placement(monkeypatch, tmp_path, placement_id="qa_agent_f24601ba"):
     """
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
-    from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
     from agent_runtime.persona_assignments import PersonaInstanceStore
     from agent_runtime.store import AgentStore
     from tests.agent_runtime.persona_samples import sample_persona

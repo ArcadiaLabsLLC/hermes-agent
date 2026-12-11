@@ -519,6 +519,6 @@ def harness_skill_hash_absences(skill_names: list[str], *, hermes_home: Path | N
 def file_sha256(path: Path) -> str:
     # mtime-cached: skill-hash checks run per skill × per persona × per resolver
     # pass during a snapshot build, all hashing the same unchanged files.
-    from .parse_cache import cached_file_sha256
+    from agent_runtime.store import cached_file_sha256
 
     return cached_file_sha256(path)

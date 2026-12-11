@@ -1,6 +1,6 @@
 """Persona records declared in config, and their merge with a persisted roster the caller passes in.
 
-Map: ``agent_runtime/config/__init__.py``. The store READ is ``config.roster``
+Map: ``agent_runtime/store/config/__init__.py``. The store READ is ``config.roster``
 (``stores``); everything here takes the roster as an argument.
 """
 
@@ -10,11 +10,11 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
-from ..personas import PROFILE_ROLE_SENTINEL, DeclarationIssue, DeclarationIssueKind
+from agent_runtime.personas import PROFILE_ROLE_SENTINEL, DeclarationIssue, DeclarationIssueKind
 from agent_runtime.vocabulary import positive_float, positive_int
-from .loader import load_agent_runtime_config
-from .schema import AgentRuntimeConfig
-from .sections import _string_list
+from agent_runtime.store.config.loader import load_agent_runtime_config
+from agent_runtime.store.config.schema import AgentRuntimeConfig
+from agent_runtime.store.config.sections import _string_list
 
 logger = logging.getLogger(__name__)
 
@@ -192,8 +192,8 @@ def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
 
     from hermes_constants import get_config_path
 
-    from ..personas import persona_id_aliases
-    from .loader import _profile_config_paths, scan_misplaced_root_only_keys
+    from agent_runtime.personas import persona_id_aliases
+    from agent_runtime.store.config.loader import _profile_config_paths, scan_misplaced_root_only_keys
 
     ids = {persona_id, *persona_id_aliases(persona_id)}
     paths = _profile_config_paths()

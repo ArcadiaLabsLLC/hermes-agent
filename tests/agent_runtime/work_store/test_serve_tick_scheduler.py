@@ -321,7 +321,7 @@ def test_max_parallel_is_the_root_config_knob_read_each_tick(raw, cap):
     """RT-SCHEDULE-SYNC-AND-KNOB: ``agent_runtime.scheduler.max_parallel`` in the ROOT config, read at call time.
     Killing mutation: ``_cap`` returns ``DEFAULT_MAX_PARALLEL`` without reading the knob → the ``1``/``0`` rows red."""
 
-    from agent_runtime.config import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
 
     path = harness_root_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)

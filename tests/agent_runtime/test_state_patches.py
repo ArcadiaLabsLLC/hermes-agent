@@ -31,7 +31,7 @@ import pytest
 from hermes_time import now
 
 from agent_runtime import state_patches as sp
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import allowed_event_types, validate_event_payload
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from . import chat_session_scope
 from agent_runtime.install_roots import paths
 from .chat_turn_reservations import unsettled_chat_receipts
-from .config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from .conversation_owner import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
 from .mission_chat_turns.reads import mission_chat_turn_records

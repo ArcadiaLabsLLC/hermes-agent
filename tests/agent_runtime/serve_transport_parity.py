@@ -64,7 +64,7 @@ def run_stdio(requests, app_dir: Path, monkeypatch, **options) -> list[dict]:
 def run_in_memory(requests, app_dir: Path, monkeypatch, **options) -> list[dict]:
     """The embedded serve: the same loop over the in-memory pipe, embedded shell, with a fake
     host secure store bound over the app folder for the leg (the entry refuses without one)."""
-    from agent_runtime.host_store.binding import unbind_host_store
+    from agent_runtime.store import unbind_host_store
     from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 
     _use_app_folder(app_dir, monkeypatch)

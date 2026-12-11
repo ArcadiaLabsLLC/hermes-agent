@@ -161,8 +161,8 @@ def test_no_list_leaves_the_constructor_form_alone(lane):
 
 
 def test_the_knob_is_read_per_persona_from_the_root_config(tmp_path):
-    from agent_runtime.config.knobs import chat_lane_defer_tools
-    from agent_runtime.config.loader import load_agent_runtime_config
+    from agent_runtime.store import chat_lane_defer_tools
+    from agent_runtime.store import load_agent_runtime_config
 
     path = tmp_path / "config.yaml"
     path.write_text(textwrap.dedent("""\
@@ -192,8 +192,8 @@ def test_a_pre_fold_vault_defer_list_still_defers_the_folded_vault(lane, tmp_pat
     list replaces the curated default wholesale), so only the persona list can defer it."""
     import tools.deferral as ts
     from agent_runtime.chat_tools.chat_lane_tool_form import apply_chat_lane_defer
-    from agent_runtime.config.knobs import chat_lane_defer_tools
-    from agent_runtime.config.loader import load_agent_runtime_config
+    from agent_runtime.store import chat_lane_defer_tools
+    from agent_runtime.store import load_agent_runtime_config
 
     path = tmp_path / "config.yaml"
     path.write_text("agent_runtime:\n  personas:\n    neko_supervisor:\n"

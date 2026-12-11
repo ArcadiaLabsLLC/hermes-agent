@@ -31,7 +31,7 @@ from hermes_cli.harness_parts.persona import (
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import paths
-from agent_runtime.config import AgentRuntimeConfig, ensure_persisted_personas
+from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
@@ -814,7 +814,7 @@ def test_cli_instance_set_model_stores_llamacpp(monkeypatch, capsys):
 
 
 def test_instance_summary_inherits_runtime_default(monkeypatch):
-    import agent_runtime.config as config_module
+    from agent_runtime.store import config as config_module
     persona = _persona(model=None, provider=None)
     instance, _ = _two_instances(PersonaInstanceStore(), persona)
     patch_where_bound(monkeypatch, config_module, "load_agent_runtime_config", lambda *a, **k: _cfg())
@@ -830,7 +830,8 @@ def test_selection_profile_fallback_and_effort_are_one_authority(tmp_path, monke
     from types import SimpleNamespace
     from contextlib import nullcontext
     from agent_runtime import persona_chat_session as selection
-    from agent_runtime import profile_context, config
+    from agent_runtime import profile_context
+    from agent_runtime.store import config
     monkeypatch.setattr(profile_context, "resolve_persona_profile",
         lambda persona: SimpleNamespace(readiness="ready"))
     monkeypatch.setattr(profile_context, "persona_profile_context", lambda binding: nullcontext())

@@ -19,13 +19,13 @@ Host contract (the Stage 3 C shim is its caller):
    module-level constants resolve it at import. ``namespace=`` names the signed-in account's
    namespace (``<app>/hermes-namespaces/<id>``, resolved as the desktop CLI resolves it); without
    it the Hermes home is the base root ``<app>/hermes``;
-2. ``agent_runtime.host_store.binding.bind_host_store(...)`` with the OS secure
+2. ``agent_runtime.store.host_store.binding.bind_host_store(...)`` with the OS secure
    store's callbacks, over a store root that contains the app folder's Hermes home,
    INCLUDING ``protect_history_dir``: :meth:`EmbeddedServe.start` hands it the Hermes
    home before the serve thread exists, and the host puts the OS's file protection
    and a no-cloud-backup mark on it (the chat history is upstream's plain SQLite and
    JSONL; the OS protection is its at-rest encryption). :meth:`EmbeddedServe.start`
-   refuses (:class:`~agent_runtime.host_store.binding.HostStoreNotBound` /
+   refuses (:class:`~agent_runtime.store.host_store.binding.HostStoreNotBound` /
    ``OutsideStoreRoot`` / ``HistoryProtectionMissing``) without them: unbound, every
    credential would be a plaintext file, and unprotected, the history could reach a
    cloud backup;
@@ -232,7 +232,7 @@ def require_bound_host_store(home: Path | None = None) -> None:
     actually write under — never a second read of the environment.
     """
 
-    from agent_runtime.host_store.binding import OutsideStoreRoot, require
+    from agent_runtime.store import OutsideStoreRoot, require
     from hermes_constants import get_hermes_home
 
     bound = require()
@@ -245,12 +245,12 @@ def protect_history_folder(home: Path | None = None) -> Path:
     """Have the host protect the Hermes home that holds the chat history; return it.
 
     The phone boot's one call to the host contract's ``protect_history_dir`` (see
-    :mod:`agent_runtime.host_store.binding`). ``home`` defaults to the resolved root,
+    :mod:`agent_runtime.store.host_store.binding`). ``home`` defaults to the resolved root,
     as in :func:`require_bound_host_store`. Raises ``HistoryProtectionMissing`` when the
     host bound no such callback, and whatever the host raises when it cannot protect.
     """
 
-    from agent_runtime.host_store.binding import require
+    from agent_runtime.store import require
     from hermes_constants import get_hermes_home
 
     home = Path(os.path.abspath(home if home is not None else get_hermes_home()))

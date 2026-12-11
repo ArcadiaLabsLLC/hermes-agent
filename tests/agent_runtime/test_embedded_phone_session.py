@@ -39,7 +39,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.host_store import binding
+from agent_runtime.store import binding
 from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, app_folder_environment
 
 if __name__ == "phone_turn_scenario":

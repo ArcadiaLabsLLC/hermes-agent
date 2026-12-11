@@ -20,7 +20,7 @@ from agent_runtime.office_store.files import _write_surface
 from agent_runtime.office_store.noop import WriteOutcome, unchanged
 from agent_runtime.office_store.normalize import _normalize_folders, _safe_actor_ref
 from agent_runtime.vocabulary import safe_id
-from agent_runtime.store_conflicts import check_revision
+from agent_runtime.store import check_revision
 
 if TYPE_CHECKING:
     from agent_runtime.office_store.store import OfficeStore

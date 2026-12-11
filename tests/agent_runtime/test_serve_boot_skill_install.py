@@ -134,7 +134,7 @@ def test_boot_install_runs_exactly_what_a_realm_pull_runs(monkeypatch):
     this must not drift into a variant of it.
     """
 
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
     from agent_runtime import skill_install
 
     calls: dict[str, object] = {}
@@ -172,7 +172,7 @@ def test_boot_install_runs_exactly_what_a_realm_pull_runs(monkeypatch):
 def test_boot_install_summary_names_every_failed_package(monkeypatch):
     """A failure that is not NAMED is the false all-clear this lane retires."""
 
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
     from agent_runtime import skill_install
 
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: object())
@@ -228,7 +228,7 @@ def test_a_namespaced_boot_installs_into_its_namespace_not_the_base_root(tmp_pat
     the summary names the root it wrote.
     """
 
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
     from agent_runtime.skill_install import HARNESS_SKILLS
 
     base = tmp_path / "base"

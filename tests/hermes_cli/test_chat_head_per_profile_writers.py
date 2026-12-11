@@ -30,7 +30,7 @@ class _ProviderReached(RuntimeError):
 def heads(tmp_path, monkeypatch):
     """The launcher's layout: ``HERMES_HEAD_HOME=profiles/base``, a profile ``alice``."""
 
-    from agent_runtime.config import AgentRuntimeConfig
+    from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 

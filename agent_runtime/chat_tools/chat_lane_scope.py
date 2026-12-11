@@ -21,7 +21,7 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
     chat_lane_toolset_drops,
     scope_chat_lane_toolsets,
 )
-from agent_runtime.config import chat_lane_restore_toolsets
+from agent_runtime.store import chat_lane_restore_toolsets
 from agent_runtime.mcp_admission.outcomes import render_mcp_admission_line
 from agent_runtime.mcp_admission.resolve import (
     admission_enabled,

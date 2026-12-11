@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime.config import AgentRuntimeConfig
+from agent_runtime.store import AgentRuntimeConfig
 from types import SimpleNamespace
 
 Task = SimpleNamespace

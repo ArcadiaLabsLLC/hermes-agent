@@ -1,7 +1,7 @@
 """ROOT-scope config resolution must never reach the operator's live runtime.
 
 ``agent_runtime`` has a whole class of policy — ``config.ROOT_ONLY_CONFIG_KEYS``
-(``agent_runtime/config/schema.py:109``) — that is read ONLY through
+(``agent_runtime/store/config/schema.py:109``) — that is read ONLY through
 ``config.harness_root_config_path()``, i.e. through ``HERMES_HOME`` as resolved
 by ``hermes_constants.get_default_hermes_root()``. Four live readers hang off
 it: ``state_patches.delta_patches_enabled``, ``mcp_admission.admission_config``,
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.config import harness_root_config_path, load_root_runtime_config
+from agent_runtime.store import harness_root_config_path, load_root_runtime_config
 from agent_runtime.state_patches import delta_patches_enabled
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_hermes_head_home
@@ -78,7 +78,7 @@ def test_root_gated_reader_answers_from_the_shipped_default_not_a_live_file():
     whatever an operator's file happens to say.
     """
 
-    from agent_runtime.runtime_config import SHIPPED_DELTA_PATCHES
+    from agent_runtime.store import SHIPPED_DELTA_PATCHES
 
     assert not harness_root_config_path().exists()
     assert delta_patches_enabled() is SHIPPED_DELTA_PATCHES

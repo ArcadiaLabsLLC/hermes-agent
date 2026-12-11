@@ -71,7 +71,7 @@ from hermes_constants import get_config_path
 
 from .bundled_agents import shipped_agent
 from .bundled_agents.realm import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing, reference_body
-from .config.persona_records import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS
+from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS
 from .sync_merge import PullAction, classify_three_way_pull
 
 __layer__ = "stores"
@@ -409,7 +409,7 @@ def resolved_persona_records(config_path: Path | None = None) -> dict[str, Any]:
     """The resolved persona records — ``config.ensure_persisted_personas``, the
     same roster the publish projects — keyed by id."""
 
-    from .config import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 
     return {
         persona.id: persona

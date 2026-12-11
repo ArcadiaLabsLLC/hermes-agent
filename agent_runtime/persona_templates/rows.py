@@ -142,7 +142,7 @@ def _first_chat_model(agent) -> dict[str, str | None]:
     ``None`` (no answer), never a guess.
     """
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.persona_chat_session import next_turn_model_selection
 
     try:

@@ -567,7 +567,7 @@ def test_the_warm_fills_the_exact_toolset_key_the_create_reads(
     import textwrap
 
     from agent_runtime.chat_tools import tool_names, tool_visibility
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     from agent_runtime.chat_tools.chat_lane_bundle import apply_chat_lane_tool_scope
     from agent_runtime.chat_tools.tool_permissions import permission_options_for_chat
 

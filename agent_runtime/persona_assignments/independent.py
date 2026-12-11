@@ -15,7 +15,7 @@ from hermes_constants import get_hermes_home
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths
 from ..agent_profile_create import OWNER_FILE, create_agent_profile
-from ..config.roster import ensure_persisted_personas
+from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides

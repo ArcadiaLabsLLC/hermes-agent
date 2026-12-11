@@ -166,7 +166,7 @@ class ConfigStore:
         return validate_config(document.get("local_llama", default_config()), check_paths=False)
 
     def write(self, config):
-        from agent_runtime.store_file_io import store_lock
+        from agent_runtime.store import store_lock
         from utils import atomic_roundtrip_yaml_update
         with store_lock(self.path.with_suffix(".local_llama.lock")):
             atomic_roundtrip_yaml_update(self.path, "local_llama", config)
@@ -174,7 +174,7 @@ class ConfigStore:
 
 def recover_journal(directory, store):
     """Finish or roll back a ``config.set`` publication a crash interrupted."""
-    from agent_runtime.store_file_io import read_json_object
+    from agent_runtime.store import read_json_object
     from utils import atomic_json_write
     path = directory / "config-journal.json"
     if not path.exists():

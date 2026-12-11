@@ -28,7 +28,7 @@ def provider_profile():
 
 
 def catalog_visibility():
-    from agent_runtime.config import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
     config = ConfigStore(harness_root_config_path()).read()
     return {"schema": "hermes.local_llama.catalog/v1", "provider_id": PROVIDER_ID,
             "display_name": DISPLAY_NAME, "configured": bool(config.get("executable_path")),

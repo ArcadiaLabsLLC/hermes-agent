@@ -1,6 +1,6 @@
 import pytest
 
-from agent_runtime.config import (
+from agent_runtime.store import (
     describe_runtime_default_authority,
     load_agent_runtime_config,
     persona_records_from_config,
@@ -669,7 +669,7 @@ def _section_fields() -> dict[str, type]:
 
     import dataclasses
 
-    from agent_runtime.runtime_config import RuntimeConfig
+    from agent_runtime.store import RuntimeConfig
 
     sections = {}
     for f in dataclasses.fields(RuntimeConfig):
@@ -703,7 +703,7 @@ _KNOB_CASES = (
 
 @pytest.mark.parametrize("reader,line,expected", _KNOB_CASES)
 def test_a_knob_reads_an_explicit_config(tmp_path, reader, line, expected):
-    from agent_runtime import config
+    from agent_runtime.store import config
 
     p = tmp_path / "config.yaml"
     p.write_text(f"agent_runtime:\n  mission_chat:\n    {line}\n", encoding="utf-8")
@@ -715,9 +715,9 @@ def test_a_knob_degrades_to_the_built_in_default_on_a_root_fault(monkeypatch, tm
     """The fault arm, with its positive control: the same ROOT config yields the
     configured value until the root load faults, then the built-in default."""
 
-    from agent_runtime import config
-    from agent_runtime.config import knobs, loader
-    from agent_runtime.runtime_config import MissionChatConfig
+    from agent_runtime.store import config
+    from agent_runtime.store import knobs, loader
+    from agent_runtime.store import MissionChatConfig
 
     root = tmp_path / "config.yaml"
     root.write_text(f"agent_runtime:\n  mission_chat:\n    {line}\n", encoding="utf-8")
@@ -733,7 +733,7 @@ def test_a_knob_degrades_to_the_built_in_default_on_a_root_fault(monkeypatch, tm
 
 @pytest.mark.parametrize("keyed,asked", [("neko_supervisor", "alice_supervisor"), ("alice_supervisor", "neko_supervisor")])
 def test_the_supervisor_alias_is_honoured_in_both_directions(tmp_path, keyed, asked):
-    from agent_runtime.config import chat_lane_restore_toolsets, mission_chat_workdir
+    from agent_runtime.store import chat_lane_restore_toolsets, mission_chat_workdir
 
     p = tmp_path / "config.yaml"
     p.write_text(
@@ -751,6 +751,6 @@ def test_the_section_table_has_one_row_per_config_section():
     """``SECTION_PARSERS`` is what the loader iterates: a section with no row keeps
     its dataclass default silently, so its keys are pinned to the dataclass."""
 
-    from agent_runtime.config import SECTION_PARSERS
+    from agent_runtime.store import SECTION_PARSERS
 
     assert set(SECTION_PARSERS) == set(_section_fields())

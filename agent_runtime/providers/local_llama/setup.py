@@ -26,7 +26,7 @@ import time
 import uuid
 
 from agent_runtime.vocabulary import iso_stamp
-from agent_runtime.store_file_io import read_json_object
+from agent_runtime.store import read_json_object
 from utils import atomic_json_write
 
 from agent_runtime.providers.local_llama import SETUP_SCHEMA

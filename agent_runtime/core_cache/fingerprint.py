@@ -288,9 +288,11 @@ def _collect_config_authorities(entries: list[FingerprintEntry]) -> bool:
     try:
         from hermes_constants import get_config_path
 
-        from ..config import harness_root_config_path
+        from agent_runtime.store import (
 
         # PINNED: ``get_config_path()`` is ``get_hermes_home() / "config.yaml"``,
+            harness_root_config_path,
+        )
         # so a persona scope swaps the file being stat'd.
         #
         # NAMED RESIDUAL, measured rather than assumed. In the standard profile

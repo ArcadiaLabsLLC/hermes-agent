@@ -58,7 +58,7 @@ from agent_runtime.mcp_admission import (
     teardown_mcp_admission,
 )
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.runtime_config import McpAdmissionConfig
+from agent_runtime.store import McpAdmissionConfig
 from tests._downstream.split_package_source import patch_where_bound
 
 #: sha256 of the vendored snapshot of the LAUNCHER's own per-profile allowlist.

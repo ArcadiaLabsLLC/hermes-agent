@@ -17,7 +17,7 @@ from .personas import AutonomyLevel, PROFILE_ROLE_SENTINEL
 __layer__ = "stores"
 
 if TYPE_CHECKING:
-    from .config import AgentRuntimeConfig
+    from agent_runtime.store import AgentRuntimeConfig
     from .store import AgentStore
 
 _LOG = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ def reconcile_profile_personas(
     from agent_runtime.install_roots import available_profile_template_summaries
     from hermes_cli.profiles import list_profile_names
     from hermes_constants import named_profile_has_servable_identity
-    from .config import load_agent_runtime_config, persona_records_from_config
+    from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
     from .persona_lifecycle import independent_profile_persona_id
     from .store import AgentStore
 

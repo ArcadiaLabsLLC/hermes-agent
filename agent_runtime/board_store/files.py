@@ -17,7 +17,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import CardAmbiguous, NotFound
 from agent_runtime.vocabulary import Board, BoardCard
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
-from ..store_conflicts import guard_no_conflict
+from agent_runtime.store import guard_no_conflict
 from .models import ARCHIVED_LEDGER_CAP, CardScan, _safe_actor
 
 __layer__ = "stores"

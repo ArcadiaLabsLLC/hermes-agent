@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 from hermes_constants import get_skills_dir
 from agent_runtime import idle_turn_keeper
-from agent_runtime.parse_cache import DiskTier
+from agent_runtime.store import DiskTier
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
 from agent_runtime.skill_root_freshness import (
     TurnRootRegistries,
@@ -756,7 +756,7 @@ def _cached_skill_frontmatter(skill_md: Path) -> dict[str, Any]:
     mutated, so sharing the cached dict is safe.
     """
     from agent import skill_utils as _skills
-    from agent_runtime.parse_cache import cached_by_mtime
+    from agent_runtime.store import cached_by_mtime
 
     def _load(path: Path) -> dict[str, Any]:
         frontmatter, _ = _skills.parse_frontmatter(path.read_text(encoding="utf-8"))

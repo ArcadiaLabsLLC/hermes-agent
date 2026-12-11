@@ -100,7 +100,7 @@ validator — but they now WARN, because an unannounced off is the failure mode
 this lane already lost its whole life to.
 
 The flag SHIPS ON as of 2026-08-14
-(:data:`agent_runtime.runtime_config.SHIPPED_DELTA_PATCHES`); off is now an
+(:data:`agent_runtime.store.runtime_config.SHIPPED_DELTA_PATCHES`); off is now an
 operator's explicit ROOT-config ``false``, or an accounted fault.
 
 History

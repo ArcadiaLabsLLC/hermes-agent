@@ -1,6 +1,6 @@
 """Harness config keys live under ``plugins.entries.eternia-harness.settings``.
 
-One reader (``agent_runtime.harness_settings``), declared in the plugin
+One reader (``agent_runtime.store.harness_settings``), declared in the plugin
 manifest's ``config_schema``. The legacy top-level ``remote_gateway.*`` /
 ``charsheet.*`` keys are retired (RT-RETIRE-LEGACY-TOP-LEVEL): never read, and a
 config still holding them reads the setting as unset (no start-time move, owner 2026-11-23).
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import harness_settings
+from agent_runtime.store import harness_settings
 from agent_runtime.devices.gateway_endpoints.candidates import gateway_listen_config
 
 ROOT = Path(__file__).resolve().parents[2]

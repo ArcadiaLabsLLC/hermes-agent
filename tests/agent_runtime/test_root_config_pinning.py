@@ -49,7 +49,7 @@ def _write_root_and_profile(tmp_path, monkeypatch, *, root_yaml: str, profile_ya
 def test_root_pin_maps_profile_home_back_to_root(tmp_path, monkeypatch):
     # Guardrail for the harness: the root-config path must resolve to
     # <root>/config.yaml even though HERMES_HOME points into the profile.
-    from agent_runtime.config import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
 
     root, _profile_home = _write_root_and_profile(
         tmp_path,
@@ -171,7 +171,7 @@ def test_neko_extension_cap_config_loads_and_is_ignored(tmp_path, monkeypatch):
     # The FIXTURE is kept (both yamls still set the key) so this proves
     # load-and-ignore, and the root-over-profile property the test actually
     # guards is re-asserted on a field that is still live.
-    from agent_runtime.config import load_root_runtime_config
+    from agent_runtime.store import load_root_runtime_config
 
     _write_root_and_profile(
         tmp_path,
@@ -204,7 +204,7 @@ def test_swarm_config_resolves_from_root(tmp_path, monkeypatch):
     # still carries a removed block must LOAD AND BE IGNORED, never start
     # refusing to load. The removal itself is owned by
     # tests/agent_runtime/test_s56_config_block_removal.py.
-    from agent_runtime.config import load_root_runtime_config
+    from agent_runtime.store import load_root_runtime_config
 
     _write_root_and_profile(
         tmp_path,

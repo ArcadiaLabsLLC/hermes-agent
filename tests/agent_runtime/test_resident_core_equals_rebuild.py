@@ -41,7 +41,7 @@ WORKSPACE_B = "ws_resident_b"
 def patches_on(monkeypatch):
     from agent_runtime import state_patches as sp
     from agent_runtime import stream as st
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     def _loader(*args, **kwargs):
         cfg = load_agent_runtime_config(*args, **kwargs)

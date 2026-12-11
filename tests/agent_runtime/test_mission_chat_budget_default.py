@@ -18,16 +18,18 @@ import textwrap
 
 import pytest
 
-from agent_runtime.config import (
+from agent_runtime.store import (
     MISSION_CHAT_MAX_MAX_SECONDS,
     MISSION_CHAT_MIN_MAX_SECONDS,
     load_agent_runtime_config,
     mission_chat_default_max_seconds,
     resolve_mission_chat_max_seconds,
 )
-from agent_runtime.runtime_config import MissionChatConfig
+from agent_runtime.store import (
 
 #: The value the CLI parser hardcoded before this block existed.
+    MissionChatConfig,
+)
 LEGACY_DEFAULT = 240.0
 
 
@@ -101,7 +103,7 @@ def test_a_malformed_value_degrades_instead_of_failing_every_turn():
 
 
 def test_a_config_fault_degrades_to_the_built_in_default(monkeypatch):
-    import agent_runtime.config.knobs as config_module
+    from agent_runtime.store import knobs as config_module
 
     def _boom():
         raise RuntimeError("config unreadable")
@@ -185,7 +187,7 @@ def test_a_nonsense_request_falls_back_rather_than_arming_a_dead_budget():
 def test_an_attended_turn_that_states_no_budget_has_no_wall_clock():
     """RT-CHAT-TURN-FOUR-MINUTE-CLOCK (owner 2026-11-12): ``None`` is "no wall clock", not 240 s."""
 
-    from agent_runtime.config import resolve_mission_chat_turn_seconds
+    from agent_runtime.store import resolve_mission_chat_turn_seconds
 
     cfg = _cfg(
         """
@@ -271,7 +273,7 @@ def test_absent_flag_resolves_to_the_configured_lane_default():
 
 
 def test_absent_stanza_dispatches_to_a_fresh_thread_per_task():
-    from agent_runtime.config import mission_chat_dispatch_session_policy
+    from agent_runtime.store import mission_chat_dispatch_session_policy
     from agent_runtime.dispatch_session_policy import NEW_PER_DISPATCH
 
     assert MissionChatConfig().dispatch_session_policy == NEW_PER_DISPATCH
@@ -282,7 +284,7 @@ def test_absent_stanza_dispatches_to_a_fresh_thread_per_task():
 
 
 def test_sticky_is_configurable_deployment_wide():
-    from agent_runtime.config import mission_chat_dispatch_session_policy
+    from agent_runtime.store import mission_chat_dispatch_session_policy
     from agent_runtime.dispatch_session_policy import STICKY
 
     cfg = _cfg(
@@ -300,7 +302,7 @@ def test_sticky_is_configurable_deployment_wide():
 
 
 def test_a_misspelled_policy_degrades_to_the_default():
-    from agent_runtime.config import mission_chat_dispatch_session_policy
+    from agent_runtime.store import mission_chat_dispatch_session_policy
     from agent_runtime.dispatch_session_policy import NEW_PER_DISPATCH
 
     cfg = _cfg(
@@ -315,10 +317,7 @@ def test_a_misspelled_policy_degrades_to_the_default():
 
 
 def test_both_knobs_parse_together():
-    from agent_runtime.config import (
-        mission_chat_default_max_seconds,
-        mission_chat_dispatch_session_policy,
-    )
+    from agent_runtime.store import mission_chat_default_max_seconds, mission_chat_dispatch_session_policy
     from agent_runtime.dispatch_session_policy import STICKY
 
     cfg = _cfg(

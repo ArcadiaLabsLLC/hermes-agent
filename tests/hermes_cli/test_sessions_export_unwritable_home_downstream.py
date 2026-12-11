@@ -2,7 +2,7 @@
 
 SQLite cannot attach ``mode=ro`` to a WAL store when its ``-shm``/``-wal`` cannot be created, so the
 launcher's owner-chat import of another account's home failed "attempt to write a readonly
-database". ``agent_runtime.read_only_snapshot`` rebinds the store reader's ``read_only_db_uri``
+database". ``agent_runtime.store.read_only_snapshot`` rebinds the store reader's ``read_only_db_uri``
 (``persistence.sqlite._holder``) at the entry points' process-start call
 (``bind_desktop_host_store_or_exit``, ``hermes_cli.main``'s fork seam); this drives UPSTREAM'S caller —
 ``cmd_sessions`` → ``open_persistence_reader`` → ``StoreHolder._connect_read_only`` — through the
@@ -17,7 +17,7 @@ from argparse import Namespace
 
 import pytest
 
-from agent_runtime.host_store.desktop_binding import bind_desktop_host_store_or_exit
+from agent_runtime.store import bind_desktop_host_store_or_exit
 from hermes_cli import sessions_cmd
 
 pytestmark = pytest.mark.skipif(

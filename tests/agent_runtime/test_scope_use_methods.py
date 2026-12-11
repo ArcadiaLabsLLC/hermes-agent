@@ -443,7 +443,7 @@ def test_the_method_lane_inherits_WS1s_scope_patch_for_free(scope, monkeypatch):
     """
 
     from agent_runtime import state_patches as sp
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.state_patches import (
         SCOPE_ENTITY,
@@ -542,7 +542,7 @@ def test_a_realm_switch_emits_a_scope_patch_whose_LAST_row_carries_both_new_poin
     """
 
     from agent_runtime import state_patches as sp
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.state_patches import SCOPE_ENTITY, STATE_PATCHED_EVENT_TYPE
 

@@ -226,7 +226,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
     """
 
     from agent_runtime import mcp_admission
-    from agent_runtime import parse_cache
+    from agent_runtime.store import parse_cache
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import chat_lane_scope
     from agent_runtime import profile_context

@@ -60,7 +60,7 @@ def pass_max_seconds() -> float:
     unattended conversational turn gets (a pass was checkpointed at about 180 s).
     """
 
-    from .config import mission_chat_dispatch_max_seconds
+    from agent_runtime.store import mission_chat_dispatch_max_seconds
 
     return float(mission_chat_dispatch_max_seconds())
 

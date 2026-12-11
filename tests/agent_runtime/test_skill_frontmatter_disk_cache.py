@@ -25,7 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import idle_turn_keeper, parse_cache
+from agent_runtime import idle_turn_keeper
+from agent_runtime.store import parse_cache
 from agent_runtime.install_roots import paths
 from agent_runtime import skill_resolution as sr
 
@@ -37,7 +38,7 @@ def _fresh_stamps_memoize(monkeypatch):
     """These rows pin how often a file is parsed, on files written a moment ago: the racy-stamp
     window (``parse_cache.RACY_STAMP_NS``, RT-PARSE-CACHE-SAME-TICK-REWRITE) is closed for them;
     ``test_parse_cache`` proves the window itself."""
-    from agent_runtime import parse_cache as _parse_cache
+    from agent_runtime.store import parse_cache as _parse_cache
 
     monkeypatch.setattr(_parse_cache, "RACY_STAMP_NS", 0)
 

@@ -22,13 +22,13 @@ def admission_config(cfg: Any | None = None):
     ``config.yaml`` must not be able to grant itself MCP admission.
     """
 
-    from ..runtime_config import McpAdmissionConfig
+    from agent_runtime.store import McpAdmissionConfig
 
     if cfg is not None:
         resolved = getattr(cfg, "mcp_admission", None)
         return resolved if resolved is not None else McpAdmissionConfig()
     try:
-        from ..config.loader import load_root_runtime_config
+        from agent_runtime.store import load_root_runtime_config
 
         return load_root_runtime_config().mcp_admission
     except Exception:  # pragma: no cover - defensive; a config fault must not open the gate
@@ -263,7 +263,7 @@ def _requested_servers(persona) -> list[str]:
 def _configured_servers_for(persona) -> dict[str, Any]:
     """The persona profile's own ``mcp_servers`` map (never the ambient one)."""
 
-    from ..parse_cache import cached_yaml_file
+    from agent_runtime.store import cached_yaml_file
     from ..profile_context import resolve_persona_profile
     from ..profile_readiness import configured_mcp_servers
 

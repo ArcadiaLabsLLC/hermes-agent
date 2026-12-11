@@ -36,9 +36,11 @@ def config(monkeypatch):
     def _install(block):
         state["block"] = block
         import hermes_cli.config as config_module
-        from agent_runtime.harness_settings import SETTINGS_PATH
+        from agent_runtime.store import (
 
         # The keys live under the harness plugin's settings since 919eb8f0da; the legacy
+            SETTINGS_PATH,
+        )
         # ``remote_gateway.*`` block is never read.
         settings = {f"remote_gateway_{key}": value for key, value in (block or {}).items()}
         tree: dict = settings

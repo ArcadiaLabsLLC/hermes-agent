@@ -1,6 +1,6 @@
 """The office store's file helpers — the ONE place a surface, a live actor or an
 archived actor is written to disk (conflict sidecars go through
-``agent_runtime.store_conflicts``) — and ``read_actor_dir``, the actor
+``agent_runtime.store.conflicts``) — and ``read_actor_dir``, the actor
 directory read every scan goes through.
 """
 

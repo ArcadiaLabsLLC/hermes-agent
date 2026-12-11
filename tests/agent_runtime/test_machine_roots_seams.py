@@ -184,7 +184,7 @@ def test_readiness_surfaces_an_unexpanded_persona_repo_scope(tmp_path, monkeypat
 
 
 def test_persona_repo_scope_expands_at_config_load(tmp_path, monkeypatch):
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
 
     repo = tmp_path / "EterniaLauncher"
     repo.mkdir()
@@ -203,7 +203,7 @@ def test_persona_repo_scope_expands_at_config_load(tmp_path, monkeypatch):
 
 
 def test_persona_repo_scope_keeps_the_literal_token_when_unresolvable(tmp_path, monkeypatch):
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
 
     home = tmp_path / "home"
     home.mkdir()
@@ -219,7 +219,7 @@ def test_persona_repo_scope_keeps_the_literal_token_when_unresolvable(tmp_path, 
 
 
 def test_persona_repo_scope_without_tokens_is_untouched(tmp_path, monkeypatch):
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     machine_roots_cache_clear()

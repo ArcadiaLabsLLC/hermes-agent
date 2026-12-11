@@ -1056,7 +1056,7 @@ def test_the_config_document_a_turn_resolves_is_AMBIENT(tmp_path, monkeypatch):
     import os
     import threading
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.profile_context import (
         PersonaProfileBinding,
         persona_profile_context,
@@ -1206,7 +1206,7 @@ def test_a_READINESS_walk_does_not_change_what_a_concurrent_turn_RESOLVES(
 
     import threading
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     turn_home, walked_home = _two_config_homes(tmp_path)
     monkeypatch.setenv("HERMES_HOME", str(turn_home))
@@ -1359,7 +1359,7 @@ def test_a_PROMPT_OBSERVABILITY_build_does_not_change_what_a_turn_RESOLVES(
 
     import threading
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     turn_home, walked_home = _two_config_homes(tmp_path)
     monkeypatch.setenv("HERMES_HOME", str(turn_home))
@@ -1441,7 +1441,7 @@ def test_an_AMBIENT_config_document_cannot_rotate_the_reuse_key(tmp_path, monkey
     set of the two real builds.
     """
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     homes = {}
     for name, body in (

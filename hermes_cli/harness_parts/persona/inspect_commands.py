@@ -9,7 +9,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import emit_operation_result
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.harness_query import resolve_instance
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,

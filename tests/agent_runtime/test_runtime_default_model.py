@@ -11,7 +11,7 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.serve_rpc import default_model as family
 from agent_runtime.serve_rpc import handle_request
@@ -382,7 +382,7 @@ def test_an_unreadable_config_fails_with_the_class_name_only(monkeypatch):
     def unreadable():
         raise OSError("/secret/path/config.yaml is unreadable")
 
-    monkeypatch.setattr("agent_runtime.config.load_agent_runtime_config", unreadable)
+    monkeypatch.setattr("agent_runtime.store.config.load_agent_runtime_config", unreadable)
 
     frame = _get()
 

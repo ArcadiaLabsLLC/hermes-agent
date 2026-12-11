@@ -10,16 +10,16 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log's words): What an event is: the types the log accepts and the fields each carries, one line's record, and a cursor's text form.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 429; good 31 / 4,832; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 429; good 31 / 4,833; not sorted yet 0 / 0.
 
 ## Dependencies
 
-Extraction: in progress (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 1 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 1 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: nothing.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): nothing.
-- Used by (links): serve (248), harness-cli (212), agents (176), chats (126), chat-turn (101), places (95), realms (81), work (76), store (72), chat-tools (61), devices (33), snapshot (28), install-roots (27), workspaces (24), console (20), prompt-observability (16), providers (15), lens (11), messaging (10), mcp (6), observability (6), skills (6), discussions (3), install-and-update (1).
+- Used by (links): serve (248), harness-cli (212), agents (176), chats (126), chat-turn (101), places (95), realms (81), work (76), store (72), chat-tools (61), devices (37), snapshot (28), install-roots (27), workspaces (24), console (20), prompt-observability (16), providers (15), lens (11), messaging (10), mcp (6), observability (6), skills (6), discussions (3), install-and-update (1).
 
 ### Upward edges it owns
 
@@ -44,7 +44,7 @@ None.
 | `agent_runtime/vocabulary/git_cmd.py` | process | 68 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, harness-cli, install-roots, work |  |
 | `agent_runtime/vocabulary/host_tools.py` | process | 156 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | install-roots |  |
 | `agent_runtime/vocabulary/journal_cursor.py` | events | 23 | good | move whole | An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only. |  |  |
-| `agent_runtime/vocabulary/lazy_door.py` | process | 38 | good | move whole | The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring). | mcp, other, store |  |
+| `agent_runtime/vocabulary/lazy_door.py` | process | 39 | good | move whole | The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring). | mcp, other, store |  |
 | `agent_runtime/vocabulary/office_records.py` | words | 75 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/operation_result.py` | words | 11 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/param_readers.py` | words | 75 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |

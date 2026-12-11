@@ -2397,7 +2397,7 @@ def sanitize_env_file() -> int:
 
 def _read_env_lines(env_path: Path) -> list:
     """Read ``.env`` lines, normalized: explicit UTF-8 (not Windows' cp1252), a BOM (Notepad's) tolerated."""
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     if _host_secrets.is_view(env_path):
         return _sanitize_env_lines(env_path.read_text(encoding="utf-8-sig", errors="replace").splitlines(keepends=True))
     with open(env_path, encoding="utf-8-sig", errors="replace") as f:
@@ -2449,7 +2449,7 @@ def _env_write_lock(env_path: Path):
 def _write_env_lines(env_path: Path, lines: list, *, preserve_mode: bool, newline: Optional[str] = None) -> None:
     """Atomically replace ``.env`` (tmp + fsync + rename); ``newline=""`` keeps the lines' own endings. ``preserve_mode``
     keeps the file's mode (0640 for Docker mounts) over ``_secure_file``'s 0600; a new file is always secured."""
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     if _host_secrets.is_view(env_path):
         return _host_secrets.write_text(env_path.path, "".join(lines))  # windows-footgun: ok — secret_files.write_text always encodes UTF-8
     original_mode = None
@@ -2587,7 +2587,7 @@ def save_env_value(key: str, value: str, env_path: Optional[Path] = None):
     if env_path is not None:
         env_path = Path(env_path)  # a private copy (upstream): a plain file, never the host store's view
     else:
-        from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+        from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
         env_path = _host_secrets.view(get_env_path())
     with _env_write_lock(env_path):
         lines = _read_env_lines(env_path) if env_path.exists() else []
@@ -2622,7 +2622,7 @@ def remove_env_value(key: str) -> bool:
     if not _ENV_VAR_NAME_RE.match(key):
         raise ValueError(f"Invalid environment variable name: {key!r}")
     env_path = get_env_path()
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     env_path = _host_secrets.view(env_path)
     if not env_path.exists():
         _publish_env_value(key, None)

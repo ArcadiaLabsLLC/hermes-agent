@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agent_runtime.config import AgentRuntimeConfig, persona_records_from_config
+from agent_runtime.store import AgentRuntimeConfig, persona_records_from_config
 
 
 

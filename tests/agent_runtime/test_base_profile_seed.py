@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agent_runtime.config import AgentRuntimeConfig, ensure_persisted_personas, persona_records_from_config
+from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas, persona_records_from_config
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import AgentStore

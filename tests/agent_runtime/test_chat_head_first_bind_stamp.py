@@ -23,7 +23,7 @@ SESSION_ID = "persona_chat_personainst_qa_agent_c0ffee00"
 def heads(tmp_path, monkeypatch):
     """``HERMES_HEAD_HOME=profiles/base``; persona ``qa`` runs in profile ``alice``."""
 
-    from agent_runtime.config import roster
+    from agent_runtime.store import roster
     from agent_runtime import profile_context
 
     root = tmp_path / ".hermes"

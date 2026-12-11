@@ -10,7 +10,7 @@ from uuid import uuid4
 from urllib.parse import urlsplit
 from hermes_yaml import YAMLError
 
-from agent_runtime.harness_settings import SETTINGS_PATH, harness_setting
+from agent_runtime.store import SETTINGS_PATH, harness_setting
 
 __layer__ = "stores"
 TASK = "console_next_prompt"

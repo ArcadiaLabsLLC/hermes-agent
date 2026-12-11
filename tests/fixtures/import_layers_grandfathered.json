@@ -88,7 +88,7 @@
   "agent_runtime/gateway/recovery_history.py|tui_gateway.event_replay|_thaw_params",
   "agent_runtime/gateway/session_execution.py|tui_gateway.server|_interrupt_session_turn",
   "agent_runtime/gateway/session_execution.py|tui_gateway.server|_session_db",
-  "agent_runtime/host_store/secret_files.py|gateway.config.Platform|_scan_bundled_plugin_platforms",
+  "agent_runtime/store/host_store/secret_files.py|gateway.config.Platform|_scan_bundled_plugin_platforms",
   "gateway/hosted_room_history_pins.py|gateway.hosted_rooms|_actor_id",
   "gateway/hosted_room_history_pins.py|gateway.hosted_rooms|_require_positive_int",
   "gateway/hosted_room_history_pins.py|gateway.hosted_rooms|_room_id",

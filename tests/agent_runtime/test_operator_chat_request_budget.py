@@ -79,7 +79,7 @@ def _system_share_tokens() -> int:
 
 def _tail_tokens() -> int:
     from agent_runtime.vocabulary import PERMISSION_MODE_UNBOUNDED
-    from agent_runtime.runtime_config import TerminalEnvelopeConfig
+    from agent_runtime.store import TerminalEnvelopeConfig
     from agent_runtime.runtime_hud import render_capability_block, resolve_capability_block
     from agent_runtime.chat_tools.terminal_envelope import LANE_MISSION_CHAT, explain_terminal_envelope
     from agent_runtime.turn_budget import TurnWallBudget, render_turn_budget_line
@@ -101,7 +101,7 @@ def _tail_tokens() -> int:
 
 @pytest.fixture
 def default_root_config(tmp_path, monkeypatch):
-    from agent_runtime import config as cfgpkg
+    from agent_runtime.store import config as cfgpkg
     from tests._downstream.split_package_source import patch_where_bound
 
     path = tmp_path / "config.yaml"

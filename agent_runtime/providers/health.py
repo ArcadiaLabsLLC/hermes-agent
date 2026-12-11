@@ -61,7 +61,7 @@ def runtime_health() -> dict[str, Any]:
     interpreter running it — the ``runtime_health`` key ``harness status`` also
     carries, computed the same way.
     """
-    from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 
     return provider_health_for_personas(ensure_persisted_personas(load_agent_runtime_config()))
 

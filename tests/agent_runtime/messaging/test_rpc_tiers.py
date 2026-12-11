@@ -6,7 +6,8 @@ from __future__ import annotations
 from pathlib import Path
 
 
-from agent_runtime import harness_settings, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.store import harness_settings
 from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,

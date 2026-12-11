@@ -87,7 +87,7 @@
   },
   {
    "arms": 4,
-   "site": "agent_runtime/store_file_io.py|os_error_reason|isinstance|exc"
+   "site": "agent_runtime/store/file_io.py|os_error_reason|isinstance|exc"
   },
   {
    "arms": 4,

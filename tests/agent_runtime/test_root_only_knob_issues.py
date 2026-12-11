@@ -32,7 +32,7 @@ def _write(path: Path, body: str) -> Path:
 def _root_and_profile(monkeypatch, *, root: str, profile: str):
     """A root config and the active profile home's config (``HERMES_HOME`` = the profile)."""
 
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     from hermes_cli.profiles import get_profile_dir
     from hermes_constants import get_default_hermes_root
 
@@ -125,7 +125,7 @@ def test_a_copy_the_root_also_sets_says_delete_it(monkeypatch):
 def test_the_root_knob_still_applies_over_the_profile_copy(monkeypatch):
     """The issue reports the copy; it never makes the copy read (the 2026-07-23 shadowing)."""
 
-    from agent_runtime.config import chat_lane_restore_toolsets, mission_chat_default_max_seconds
+    from agent_runtime.store import chat_lane_restore_toolsets, mission_chat_default_max_seconds
 
     _root_and_profile(
         monkeypatch,
@@ -171,7 +171,7 @@ def test_a_config_that_is_the_root_raises_no_issue(monkeypatch):
     """A single-profile install: the active home IS the root, where the key is read."""
 
     # Red with the ``config_path == root_path`` skip in ``scan_misplaced_root_only_keys`` removed.
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     from hermes_constants import get_default_hermes_root
 
     root = get_default_hermes_root()
@@ -184,7 +184,7 @@ def test_a_config_that_is_the_root_raises_no_issue(monkeypatch):
 
 def test_a_scan_fault_yields_no_rows_and_never_raises(monkeypatch):
     # Red with the try/except in ``persona_profiles._root_only_knob_issues`` removed.
-    from agent_runtime.config import loader
+    from agent_runtime.store import loader
 
     _root_and_profile(monkeypatch, root=_ROOT_CLEAN, profile=_PROFILE_RESTORE)
 
@@ -200,8 +200,8 @@ def test_every_root_knob_name_is_on_the_root_only_list():
     """A new ``knobs._root_knob`` name joins the one list, or its profile copy is silent again."""
 
     # Red when any ``mission_chat`` entry leaves ROOT_ONLY_CONFIG_KEYS.
-    from agent_runtime.config import knobs
-    from agent_runtime.config import ROOT_ONLY_CONFIG_KEYS
+    from agent_runtime.store import knobs
+    from agent_runtime.store import ROOT_ONLY_CONFIG_KEYS
 
     tree = ast.parse(Path(knobs.__file__).read_text(encoding="utf-8"))
     names = {

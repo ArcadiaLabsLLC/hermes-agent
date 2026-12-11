@@ -47,7 +47,7 @@ SOURCE_NOT_LISTENING = "not_listening"
 
 def gateway_listen_config() -> tuple[str | None, int]:
     """``(host, port)`` from the harness settings ``remote_gateway_listen`` /
-    ``remote_gateway_port`` (``agent_runtime.harness_settings``; a legacy
+    ``remote_gateway_port`` (``agent_runtime.store.harness_settings``; a legacy
     ``remote_gateway.*`` block is never read); ``(None, …)`` means off.
 
     Off still names the STORED port (``(None, <port or 0>)``): this is the one
@@ -72,7 +72,7 @@ def gateway_listen_config() -> tuple[str | None, int]:
     "do not bind".
     """
 
-    from agent_runtime.harness_settings import harness_setting
+    from agent_runtime.store import harness_setting
 
     try:
         from hermes_cli.config import load_config_readonly

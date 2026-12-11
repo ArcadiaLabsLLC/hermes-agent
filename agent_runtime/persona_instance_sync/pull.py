@@ -18,7 +18,7 @@ from ..sync_merge import (
 )
 from .contract import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary, canonical_instance_body
 from .projection import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
-from ..store_conflicts import park_conflict_sidecar
+from agent_runtime.store import park_conflict_sidecar
 from .sidecars import (
     instance_baseline_key,
     instance_conflict_path,

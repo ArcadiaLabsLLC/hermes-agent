@@ -134,12 +134,12 @@ def narrow_windows_acl(path: Path) -> str:
     call. The narrowing exists to keep OTHER principals out, and it still does:
     inheritance is removed and this user is the only ACE.
 
-    The Win32 DACL write lives in :mod:`agent_runtime.store_file_io_windows`, imported
+    The Win32 DACL write lives in :mod:`agent_runtime.store.file_io_windows`, imported
     here and only when a Windows caller asks: a profile with no Windows (the phone)
     leaves that module out, and every production caller sits behind ``os.name == "nt"``.
     """
 
-    from .store_file_io_windows import narrow_windows_acl as narrow
+    from agent_runtime.store.file_io_windows import narrow_windows_acl as narrow
 
     return narrow(path)
 

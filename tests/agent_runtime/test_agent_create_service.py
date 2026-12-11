@@ -368,7 +368,7 @@ def test_an_unreadable_roster_is_its_own_reason_not_persona_not_found(
     # wrapping runs and the test proves the typed fault is actually minted
     # rather than assuming it. Patching the wrapper would have tested nothing
     # but the wrapper's absence.
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
 
     def _explode(*args, **kwargs):
         raise OSError("config file is locked by another process")
@@ -558,7 +558,7 @@ def test_the_roster_fault_arm_stamps_rolled_back(monkeypatch, qa_persona):
     """
 
     from agent_runtime import agent_create
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
 
     _seed_workspace()
 

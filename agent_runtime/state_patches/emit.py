@@ -11,10 +11,10 @@ from typing import Any
 
 from hermes_time import now
 
-from ..config import AgentRuntimeConfig, load_root_runtime_config
+from agent_runtime.store import AgentRuntimeConfig, load_root_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from ..runtime_config import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES
+from agent_runtime.store import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES
 from agent_runtime.vocabulary import safe_id
 from .models import (
     _UNRESOLVED,
@@ -58,8 +58,8 @@ def _root_config_fault() -> tuple[str, str] | None:
     cache entry ``load_agent_runtime_config`` is about to use.
     """
 
-    from ..config import harness_root_config_path
-    from ..parse_cache import cached_yaml_file
+    from agent_runtime.store import harness_root_config_path
+    from agent_runtime.store import cached_yaml_file
 
     try:
         path = harness_root_config_path()

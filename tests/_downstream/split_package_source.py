@@ -92,8 +92,8 @@ def patch_where_bound(monkeypatch, package: ModuleType, name: str, value: object
     package does not hold it, every module that binds it at all). Then, OUTSIDE
     the package (lane W3-D): every loaded fork module that bound ``name`` by
     import (``fork_importers_of``) and holds one of those same objects — a reader
-    like ``agent_runtime.migrations`` binding ``load_agent_runtime_config`` from
-    ``agent_runtime.config`` at module scope. A module not yet imported needs no
+    like ``agent_runtime.store.migrations`` binding ``load_agent_runtime_config`` from
+    ``agent_runtime.store.config`` at module scope. A module not yet imported needs no
     patch: it binds from an already-patched module when it loads. Fails loudly
     when nothing binds it — a stub that reaches nothing is the defect.
     """

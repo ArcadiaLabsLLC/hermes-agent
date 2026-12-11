@@ -474,7 +474,7 @@ class ServeSession(
         from agent_runtime.persona_chat_continuity import (
             initialize_persona_chat_runtime_registry,
         )
-        from agent_runtime.config import load_root_runtime_config
+        from agent_runtime.store import load_root_runtime_config
 
         persona_chat_cfg = load_root_runtime_config().persona_chat
         initialize_persona_chat_runtime_registry(

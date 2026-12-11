@@ -18,7 +18,7 @@ from agent_runtime import relay_policy
 from agent_runtime.install_roots import paths
 from agent_runtime.auxiliary_chat import is_auxiliary_chat
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.config import resolve_mission_chat_turn_seconds
+from agent_runtime.store import resolve_mission_chat_turn_seconds
 from agent_runtime.context_build_receipt import ContextBuildLaps
 from agent_runtime.mission_chat_phases import (
     TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY,

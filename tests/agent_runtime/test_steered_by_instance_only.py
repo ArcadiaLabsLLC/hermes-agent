@@ -22,7 +22,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.config import AgentRuntimeConfig
+from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.persona_assignments import PersonaInstanceStore

@@ -323,7 +323,7 @@ def mission_chat_workdir_for_persona(
 
     persona_id = str(getattr(persona, "id", "") or "")
     try:
-        from .config import mission_chat_workdir
+        from agent_runtime.store import mission_chat_workdir
 
         configured = mission_chat_workdir(persona_id)
     except Exception:  # pragma: no cover - defensive; a config fault never fails a turn

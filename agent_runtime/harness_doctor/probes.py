@@ -135,7 +135,7 @@ def _root_config_misplacement_report(_context: _DoctorProbeContext | None = None
       across two machines, not health.
     """
 
-    from ..config import harness_root_config_path, scan_misplaced_root_only_keys
+    from agent_runtime.store import harness_root_config_path, scan_misplaced_root_only_keys
 
     try:
         scan = scan_misplaced_root_only_keys()
@@ -180,7 +180,11 @@ def _root_config_misplacement_report(_context: _DoctorProbeContext | None = None
 
 
 def _model_authority_report(_context: _DoctorProbeContext | None = None) -> dict[str, Any]:
-    from ..config import OVERRIDE_STATE_REDUNDANT, OVERRIDE_STATE_SHADOWING, describe_runtime_default_authority
+    from agent_runtime.store import (
+        OVERRIDE_STATE_REDUNDANT,
+        OVERRIDE_STATE_SHADOWING,
+        describe_runtime_default_authority,
+    )
 
     try:
         authority = describe_runtime_default_authority()

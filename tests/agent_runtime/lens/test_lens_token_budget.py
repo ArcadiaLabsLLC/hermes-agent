@@ -237,7 +237,7 @@ def _limits(view: dict, part: str) -> dict:
 
 
 def test_limits_set_over_the_rpc_survive_a_restart_and_win_over_config(tmp_path, monkeypatch):
-    from agent_runtime.config.loader import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
 
     path = harness_root_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)

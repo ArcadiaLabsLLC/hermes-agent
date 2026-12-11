@@ -11,8 +11,8 @@ from agent_runtime.install_roots import (
     suspect_default_root,
 )
 from agent_runtime.snapshot import build_snapshot
-from agent_runtime.parse_cache import clear_parse_cache
-from agent_runtime.config import AgentRuntimeConfig
+from agent_runtime.store import clear_parse_cache
+from agent_runtime.store import AgentRuntimeConfig
 
 
 def test_resolve_runtime_env_layer_wins(tmp_path):

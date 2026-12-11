@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.config import load_agent_runtime_config, mission_chat_workdir
+from agent_runtime.store import load_agent_runtime_config, mission_chat_workdir
 from agent_runtime.mission_chat_workdir import (
     MISSION_CHAT_WORKDIR_UNRESOLVED,
     WORKDIR_REASON_MISSING,
@@ -251,7 +251,7 @@ def test_config_key_naming_is_single_authority():
 
 
 def test_persona_lookup_survives_a_config_fault(monkeypatch):
-    import agent_runtime.config as config_module
+    from agent_runtime.store import config as config_module
 
     def _boom(*_args, **_kwargs):
         raise RuntimeError("config unreadable")

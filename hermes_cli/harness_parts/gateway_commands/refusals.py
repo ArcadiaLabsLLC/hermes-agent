@@ -152,7 +152,7 @@ def _store_write_refusal(exc: OSError, *, args, store_path: Any) -> int:
     different stories depending on which line inside the store it surfaced on.
     """
 
-    from agent_runtime.store_file_io import os_error_reason
+    from agent_runtime.store import os_error_reason
 
     reason = os_error_reason(exc)
     if reason not in _STORE_WRITE_REASONS:

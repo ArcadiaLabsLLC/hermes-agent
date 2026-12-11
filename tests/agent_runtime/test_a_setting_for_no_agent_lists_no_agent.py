@@ -18,7 +18,7 @@ import pytest
 
 from agent_runtime import instance_catalog
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.config import (
+from agent_runtime.store import (
     AgentRuntimeConfig,
     chat_lane_restore_toolsets,
     ensure_persisted_personas,
@@ -42,7 +42,7 @@ def namespace(monkeypatch):
     monkeypatch.setattr(instance_catalog, "read_install_identity", lambda root: SimpleNamespace(install_id="install"))
 
     def write(personas: dict) -> None:
-        from agent_runtime.parse_cache import clear_parse_cache
+        from agent_runtime.store import clear_parse_cache
 
         config = get_config_path()
         config.parent.mkdir(parents=True, exist_ok=True)

@@ -436,7 +436,7 @@ def _persona_definition_store_drift_items(
     ``added``, and a publish or a pull that records the body clears it.
     """
 
-    from ..config import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
     from ..persona_config_sync import (
         local_persona_bodies,
         persona_def_hash,

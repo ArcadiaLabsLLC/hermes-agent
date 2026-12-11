@@ -99,7 +99,7 @@ def charsheet_setting(key: str, default):
     .settings``), read at call time through ``agent_runtime.harness_settings`` —
     which still reads the legacy ``charsheet.<key>`` during the transition.
     """
-    from agent_runtime.harness_settings import harness_setting
+    from agent_runtime.store import harness_setting
 
     return harness_setting(f"charsheet_{key}", default)
 

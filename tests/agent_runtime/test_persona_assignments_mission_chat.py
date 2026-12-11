@@ -69,9 +69,7 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     # Base-profile foundation: only `base` is seeded into the store now, but this test
     # asserts the chat override does not mutate the *persisted* typed persona, so persist
     # `dev` explicitly (it stays resolvable via the dormant catalog either way).
-    from agent_runtime.config import (
-        persona_records_from_config as _persona_records_from_config,
-    )
+    from agent_runtime.store import persona_records_from_config as _persona_records_from_config
     from agent_runtime.store import AgentStore as _AgentStore
     _AgentStore().save(next(p for p in _persona_records_from_config(cfg) if p.id == "dev"))
     captured: dict = {}

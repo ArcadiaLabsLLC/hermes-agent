@@ -535,7 +535,7 @@ def _turn_args(instance: Any, root: str, cmid: str, message: str, requested_by: 
     ``max_seconds`` is the turn's stated wall budget; ``None`` is the lane default for an unattended turn.
     """
 
-    from ..config import mission_chat_default_max_seconds
+    from agent_runtime.store import mission_chat_default_max_seconds
 
     return SimpleNamespace(
         persona_id=instance.persona_id, persona_instance_id=instance.id, session_id=root, clarify_token=None,

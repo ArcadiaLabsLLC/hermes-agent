@@ -11,7 +11,7 @@ from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_shared_skills_dir
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.realm_sync import (
     RealmSyncError,

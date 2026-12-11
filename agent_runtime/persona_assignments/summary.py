@@ -106,7 +106,7 @@ def persona_instance_mission_fields(instance: PersonaInstance) -> dict[str, Any]
 def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona | None) -> dict[str, Any]:
     """The agent's own next-turn model answer (no chat yet: a draft), through the one resolver every chat reads."""
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.persona_chat_session import next_turn_model_selection
 
     return next_turn_model_selection(

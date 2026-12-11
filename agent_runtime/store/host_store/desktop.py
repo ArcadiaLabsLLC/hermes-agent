@@ -1,4 +1,4 @@
-"""The desktop OS secure stores behind :class:`~agent_runtime.host_store.binding.HostStoreCallbacks`.
+"""The desktop OS secure stores behind :class:`~agent_runtime.store.host_store.binding.HostStoreCallbacks`.
 
 The bundled desktop Hermes keeps its sign-ins in the OS secure store through the same
 seam the phones use (owner ruling 2026-09-28, item 4). Full Hermes never binds one.
@@ -28,9 +28,9 @@ from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Callable, Optional
 
-from agent_runtime.host_store import binding as _binding
+from agent_runtime.store.host_store import binding as _binding
 from agent_runtime.install_roots import namespace_stamp
-from agent_runtime.host_store.binding import HostStoreError
+from agent_runtime.store.host_store.binding import HostStoreError
 
 __layer__ = "stores"
 

@@ -17,7 +17,7 @@ profile: bundled-phone
 # Credentials and chat history are not a config switch: the embedded entry
 # (hermes_cli/harness_parts/serve/in_memory.py, EmbeddedServe.start) refuses to serve until
 # the host has bound its secure store for credentials and has protected the history folder
-# (agent_runtime/host_store/binding.py: protect_history_dir; owner ruling 2026-09-30).
+# (agent_runtime/store/host_store/binding.py: protect_history_dir; owner ruling 2026-09-30).
 
 toolsets:
   disabled:
@@ -680,7 +680,7 @@ packaging:
     # files' Windows ACL narrowing and the gateway's routing-table command. (The local dispatch
     # child and the sign-in child retired 2026-11-21: both run inside the serve on every profile.)
     - agent_runtime.vocabulary.git_cmd
-    - agent_runtime.store_file_io_windows
+    - agent_runtime.store.file_io_windows
     - agent_runtime.devices.gateway_endpoints.route_command
     # Doors with fork carry (phone-gate plan 2026-09-30, bucket D4): the launch relaunch lives in
     # the fork's launch_relaunch, which imports venv_sync (hermes_bootstrap imports it guarded and

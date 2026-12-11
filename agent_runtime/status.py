@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import time
 
-from .config import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.vocabulary.event_contracts import CONTRACT_SCHEMA_VERSION, contract_hash
-from .dirty_state import build_dirty_state
+from agent_runtime.store import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
 from .observability import build_observability
 from .operator_channels import operator_channel_summary
@@ -18,7 +18,7 @@ from .persona_chat_history import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_cha
 from .persona_lifecycle import is_runtime_persona
 from .profile_readiness import profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_personas
-from .migrations import effective_config_summary
+from agent_runtime.store import effective_config_summary
 from agent_runtime.vocabulary.states import RunState
 from .store import ACTIVE_RUN_STATES, AgentStore, IncidentStore, RunStore
 from .snapshot import parity_envelope, persona_session_db_scope

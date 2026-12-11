@@ -936,7 +936,7 @@ def declared_chat_head_home() -> Path | None:
     """
 
     try:
-        from .parse_cache import cached_yaml_file
+        from agent_runtime.store import cached_yaml_file
         from agent_runtime.install_roots import resolve_runtime
 
         item = resolve_runtime()

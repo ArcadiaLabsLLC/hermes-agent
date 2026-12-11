@@ -115,7 +115,7 @@ def declared_lane_toolsets(persona: AgentPersona) -> ToolsetDeclaration:
     profile_name = str(getattr(persona, "hermes_profile", "") or "").strip() or None
     config_path = None
     try:
-        from .parse_cache import cached_yaml_file
+        from agent_runtime.store import cached_yaml_file
         from .profile_context import resolve_persona_profile
 
         binding = resolve_persona_profile(persona)
@@ -185,8 +185,8 @@ def _legacy_persona_toolsets_issues(persona: AgentPersona) -> tuple[DeclarationI
     try:
         from hermes_constants import get_config_path
 
-        from .config.persona_records import legacy_persona_toolsets_issues
-        from .parse_cache import cached_yaml_file
+        from agent_runtime.store import legacy_persona_toolsets_issues
+        from agent_runtime.store import cached_yaml_file
 
         path = get_config_path()
         loaded = cached_yaml_file(path, default=None)
@@ -208,7 +208,7 @@ def _root_only_knob_issues(persona: AgentPersona) -> tuple[DeclarationIssue, ...
     a read fault yields no rows, never a raise out of the declaration."""
 
     try:
-        from .config.persona_records import root_only_knob_issues
+        from agent_runtime.store import root_only_knob_issues
 
         return root_only_knob_issues(str(getattr(persona, "id", "") or ""))
     except Exception as exc:  # a declaration read must never break a turn
@@ -258,7 +258,7 @@ def promote_profile_to_persona(
     matching persisted persona exists its settings are cloned; otherwise the
     supplied role remains data and runtime defaults provide the chat settings.
 
-    Stores are imported lazily: ``agent_runtime.config`` imports this module, so a
+    Stores are imported lazily: ``agent_runtime.store.config`` imports this module, so a
     top-level import would close a cycle.
     """
 
@@ -276,7 +276,7 @@ def promote_profile_to_persona(
                 known[persona.id] = persona
         except Exception:
             pass
-        from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 
         cfg = load_agent_runtime_config()
         for persona in ensure_persisted_personas(cfg):
@@ -302,7 +302,7 @@ def promote_profile_to_persona(
         )
     else:
         if cfg is None:
-            from agent_runtime.config import load_agent_runtime_config
+            from agent_runtime.store import load_agent_runtime_config
 
             cfg = load_agent_runtime_config()
         role = str(slot_role or "").strip() or PROFILE_ROLE_SENTINEL

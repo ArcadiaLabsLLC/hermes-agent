@@ -1,6 +1,6 @@
 """Load ``agent_runtime`` config (profile-aware or ROOT), resolve the model authority, and report provenance.
 
-Map: ``agent_runtime/config/__init__.py``.
+Map: ``agent_runtime/store/config/__init__.py``.
 """
 
 from __future__ import annotations
@@ -10,10 +10,14 @@ from pathlib import Path
 from typing import Any
 
 from hermes_constants import get_config_path
-from ..personas import persona_id_aliases
+from agent_runtime.personas import persona_id_aliases
 from agent_runtime.vocabulary import optional_str, positive_int
-from .schema import ROOT_ONLY_CONFIG_KEYS, AgentRuntimeConfig, normalize_redaction_mode
-from .sections import SECTION_PARSERS
+from agent_runtime.store.config.schema import (
+    ROOT_ONLY_CONFIG_KEYS,
+    AgentRuntimeConfig,
+    normalize_redaction_mode,
+)
+from agent_runtime.store.config.sections import SECTION_PARSERS
 
 __layer__ = "policy"
 
@@ -60,7 +64,7 @@ def _resolve_default_authority(
 
 
 def load_agent_runtime_config(config_path: Path | None = None) -> AgentRuntimeConfig:
-    from ..parse_cache import cached_yaml_file
+    from agent_runtime.store.parse_cache import cached_yaml_file
 
     config_path = config_path or get_config_path()
     # mtime-cached parse: this is called many times per snapshot build (and across
@@ -135,7 +139,7 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
     ``persona_pins[].persona_id`` is the key AS PERSISTED. Where that key has a
     historical spelling, ``persona_id_alias`` carries it (``None`` otherwise).
     """
-    from ..parse_cache import cached_yaml_file
+    from agent_runtime.store.parse_cache import cached_yaml_file
 
     config_path = config_path or get_config_path()
     loaded = cached_yaml_file(config_path, default=None)
@@ -313,9 +317,11 @@ def scan_misplaced_root_only_keys(config_paths: list[Path] | None = None) -> dic
       which is the "a gate that is always red is not a gate" failure.
     """
 
-    from ..parse_cache import cached_yaml_file
+    from agent_runtime.store.parse_cache import (
 
     # ``config_paths`` names the configs to examine (default: every profile's); the
+        cached_yaml_file,
+    )
     # agent-declaration issue adds the active home's, and the root itself is never
     # one (a config that IS the root carries its keys where they are read).
     root_path = harness_root_config_path()

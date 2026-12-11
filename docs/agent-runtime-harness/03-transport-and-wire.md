@@ -381,7 +381,7 @@ pre-auth bound that counts peers who have proven nothing, the two limiters and
 the rule that server-state refusals never charge the auth one). Config, under
 the plugin manifest (`plugins.entries.eternia-harness.settings.*`, declared in
 `plugins/eternia-harness/plugin.yaml`'s `config_schema`, read only by
-`agent_runtime/harness_settings.py`): `remote_gateway_listen` (a HOST STRING;
+`agent_runtime/store/harness_settings.py`): `remote_gateway_listen` (a HOST STRING;
 `false` is off, and boolean `true` is REFUSED — an operator opening a LAN port
 has to say which interface) and `remote_gateway_port` (0 = ephemeral; usually
 pinned, because a firewall rule and a paired phone both need a number that
@@ -1653,7 +1653,7 @@ emit time the changed entity goes through the exact per-entity projection
 re-derives. One authority, no per-field allowlist (`:1-32`).
 
 The lane ships ON — `SHIPPED_DELTA_PATCHES = True`
-(`agent_runtime/runtime_config.py::SHIPPED_DELTA_PATCHES`). A config FAULT lands on
+(`agent_runtime/store/runtime_config.py::SHIPPED_DELTA_PATCHES`). A config FAULT lands on
 `FALLBACK_DELTA_PATCHES = False` (same module), off AND loud, because "emit a new
 class of event from every store chokepoint" is not what a runtime should infer
 from silence it could not read. Sizing is capped by
@@ -2180,7 +2180,7 @@ counters of the session lineage, not quota and not per turn.
   core (`agent_runtime/stream/frames.py::patch_batch_frame`), under the 4 KB cap
   `patch_coverage` sizes against. The figure quoted for it — 486 bytes where the
   full core was 822,671, ~99.96% — is a 2026-07/08 measurement repeated in the
-  code comments (`agent_runtime/patch_coverage.py`, `agent_runtime/config/schema.py`,
+  code comments (`agent_runtime/patch_coverage.py`, `agent_runtime/store/config/schema.py`,
   `agent_runtime/harness_doctor/probes.py`); it was not re-taken and is that
   vintage's number, not a benchmark of today's core.
 

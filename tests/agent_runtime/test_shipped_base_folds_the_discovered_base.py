@@ -23,7 +23,7 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths, profile_home
 from agent_runtime.bundled_agents import reference_record, shipped_agent
 from agent_runtime.bundled_agents.realm import REFERENCE_BODY
-from agent_runtime.config import ensure_persisted_personas
+from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, apply_persona_config_pull
 from agent_runtime.persona_instance_identity import load_persona_instance_aliases
@@ -146,8 +146,8 @@ def test_a_leftover_setting_under_the_folded_id_brings_no_profile_base_back(olde
     fold archives ``profile_base``'s record, so a setting the person (or the QA model fixture)
     wrote under that id is all that is left of it — and it is a setting, not an agent."""
 
-    from agent_runtime.config import chat_lane_restore_toolsets
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import chat_lane_restore_toolsets
+    from agent_runtime.store import clear_parse_cache
 
     get_config_path().write_text(yaml_io.dump({"agent_runtime": {"personas": {
         DISCOVERED: {"chat_lane_restore_toolsets": ["file", "terminal"]},

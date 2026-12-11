@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import repo_context as _repo_context
-from agent_runtime.config import harness_root_config_path
+from agent_runtime.store import harness_root_config_path
 from agent_runtime.install_roots import get_hermes_head_home
 
 
@@ -447,7 +447,7 @@ def assert_root_config_resolution_is_hermetic(tmp_path, _hermetic_environment):
     anywhere, that the pin is load-bearing for this package.
 
     That matters here specifically. ``ROOT_ONLY_CONFIG_KEYS``
-    (``agent_runtime/config/schema.py:109``) names four readers —
+    (``agent_runtime/store/config/schema.py:109``) names four readers —
     ``state_patches.delta_patches_enabled``, ``mcp_admission.admission_config``,
     ``config.chat_lane_restore_toolsets``, ``config.mission_chat_workdir`` —
     that resolve ONLY through the root config. If the root pin ever regresses,

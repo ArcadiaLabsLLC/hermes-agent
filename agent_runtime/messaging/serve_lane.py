@@ -47,7 +47,7 @@ from hashlib import sha256
 from typing import Any
 from urllib.parse import urlsplit
 
-from ..harness_settings import harness_setting
+from agent_runtime.store import harness_setting
 from ..work_store.receipts import emit
 from . import credentials
 from .models import MessagingRefused, Platform, Reason

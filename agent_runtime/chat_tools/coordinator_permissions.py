@@ -41,7 +41,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from agent_runtime.vocabulary import AgentPersona, AutonomyLevel, PersonaInstance
-from agent_runtime.runtime_config import CoordinatorPermissionConfig
+from agent_runtime.store import CoordinatorPermissionConfig
 
 __layer__ = "stores"
 

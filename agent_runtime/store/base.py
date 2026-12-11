@@ -256,7 +256,7 @@ class AgentStore:
                 persona = resolve_record(from_jsonable(AgentPersona, stored))
             configured = None
             if not stored:
-                from ..config.roster import ensure_persisted_personas
+                from agent_runtime.store.config.roster import ensure_persisted_personas
                 configured = next((p for p in ensure_persisted_personas() if p.id == persona.id), None)
             # Only a persona config DECLARES stays config-defined. One neither stored nor
             # declared is written as a record: a lone ``character_assignment`` key under its

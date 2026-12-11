@@ -332,7 +332,7 @@ class ServeTickScheduler:
 
         if self._max_parallel is not None:
             return self._max_parallel
-        from ..config import scheduler_max_parallel
+        from agent_runtime.store import scheduler_max_parallel
 
         return scheduler_max_parallel(DEFAULT_MAX_PARALLEL)
 

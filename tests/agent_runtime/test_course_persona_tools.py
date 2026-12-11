@@ -142,7 +142,7 @@ def test_a_harness_core_profile_reaches_the_course_tools(bundled_persona_profile
 
     import model_tools
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     from agent_runtime.persona_profiles import effective_toolsets
     from hermes_cli.profiles import get_profile_dir
 

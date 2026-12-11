@@ -90,7 +90,7 @@ def _clean_id(value: Any, reason: str) -> str:
 
 
 def _current_pair(cfg: dict) -> tuple[str | None, str | None]:
-    from agent_runtime.config.loader import _top_level_model_authority
+    from agent_runtime.store import _top_level_model_authority
 
     model, provider = _top_level_model_authority(cfg)
     return provider, model
@@ -140,7 +140,7 @@ def read_runtime_default_model() -> dict:
     (``model`` / ``provider`` null when none is set or the stored id is not a safe label). Read-only:
     no write, no event, no catalog fetch."""
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     return {"ok": True, "profile": _serve_profile(), **runtime_default_summary(load_agent_runtime_config())}
 

@@ -6,7 +6,7 @@ The mode names are read by three layers that cannot import each other:
 
 * :mod:`agent_runtime.chat_tools.tool_permissions` — the resolution chokepoint (it imports
   ``tool_visibility``, which pulls the whole registry/toolset stack),
-* :mod:`agent_runtime.runtime_config` / :mod:`agent_runtime.config` — the config
+* :mod:`agent_runtime.store.runtime_config` / :mod:`agent_runtime.store.config` — the config
   dataclass + parser for ``agent_runtime.tool_permissions.default_mode``, which
   must stay cheap and import-light, and
 * :mod:`agent_runtime.chat_tools.terminal_envelope` — the per-command decision, imported by

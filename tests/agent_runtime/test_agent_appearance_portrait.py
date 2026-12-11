@@ -9,7 +9,7 @@ from PIL import Image
 from agent_runtime.agent_portrait import read_agent_portrait, write_agent_appearance
 from agent_runtime.character_assignment import CharacterAssignmentChange, CharacterAssignmentRefused, CharacterAssignmentReplication, resolve_character_assignment
 from agent_runtime.character_assignment_service import write_character_assignment
-from agent_runtime.config.roster import ensure_persisted_personas
+from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.profile_avatar import ProfileAvatarRefused

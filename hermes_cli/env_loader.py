@@ -550,7 +550,7 @@ def resolve_project_dotenv(project_env: Path, home: Path, *, removed: frozenset[
     with _DOTENV_LOCK:
         lookup_env = _dotenv_lookup_env(None)
     user_env = home / ".env"
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     user_env = _host_secrets.view(user_env)
     try:
         home_assignments = [item for item in _parse_dotenv_file(user_env) if item[0] not in removed]
@@ -584,7 +584,7 @@ def resolve_home_dotenv(home: Path, *, lookup_env: dict[str, str] | None = None,
 
     managed_dir = managed_scope.get_managed_dir()
     layers = [home / ".env", *([managed_dir / ".env"] if managed_dir is not None else [])]
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     layers[0] = _host_secrets.view(layers[0])
     live_env = None
     if lookup_env is not None:
@@ -827,7 +827,7 @@ def _sanitize_env_file_if_needed(path: Path) -> None:
     """Pre-sanitize a .env file before python-dotenv reads it. Sniffs a leading BOM *before* any text
     decode: UTF-16 (Notepad "Unicode") is rewritten as clean UTF-8; UTF-32 is refused (left untouched) so
     we never fall through to the errors=replace corruption path."""
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     if _host_secrets.is_view(path):
         return
     if not path.exists():
@@ -1046,7 +1046,7 @@ def load_hermes_dotenv(
 
     loaded: list[Path] = []
     user_env = home_path / ".env"
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     user_env = _host_secrets.view(user_env)
     project_env_path = Path(project_env) if project_env else None
     load_pass = next(_DOTENV_PASSES)  # one pass: later layers below see the earlier layers' output

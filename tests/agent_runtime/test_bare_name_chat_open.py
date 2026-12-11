@@ -150,7 +150,7 @@ def test_a_placements_batch_stays_patch_coverable(monkeypatch):
 
     import agent_runtime.state_patches as sp
     from agent_runtime.agent_create.staff import reuse_or_place
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.patch_coverage import PERSONA_INSTANCE_CREATE_CAPABILITY, batch_is_patch_coverable
 
     def _loader(*args, **kwargs):

@@ -71,7 +71,7 @@ def test_a_re_breach_inside_the_cooldown_is_cooled_and_outside_it_forges(door):
 
 
 def _set_budget(turns: int) -> None:
-    from agent_runtime.config.loader import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
 
     path = harness_root_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -140,7 +140,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
 
     from agent_runtime import persona_chat_actor_prewarm as prewarm_module
     from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_runtime import _mission_chat_surface_message
     from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
@@ -149,7 +149,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     root, instance, _db = _live_chat_root()
     persona = apply_instance_model_overrides(_persona_by_id(load_agent_runtime_config(), "dev"), instance)
     for lean in (False, True):
-        monkeypatch.setattr("agent_runtime.config.mission_chat_lean_operative_rules", lambda lean=lean: lean)
+        monkeypatch.setattr("agent_runtime.store.config.mission_chat_lean_operative_rules", lambda lean=lean: lean)
         request, _runner = prewarm_module._prepare(root, None)
         assert request.cache_scope_id == persona_cache_scope_id(instance.id, root)
         assert request.cache_scope_id.startswith("persona_chat:")
@@ -170,7 +170,7 @@ LEAN_RULES_MAX_CHARS = 4000
 
 @pytest.fixture
 def root_config(tmp_path, monkeypatch):
-    from agent_runtime import config as cfgpkg
+    from agent_runtime.store import config as cfgpkg
 
     path = tmp_path / "config.yaml"
     patch_where_bound(monkeypatch, cfgpkg, "harness_root_config_path", lambda: path)

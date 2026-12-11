@@ -30,7 +30,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 @pytest.fixture
 def profile_home():
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     from hermes_cli.profiles import get_profile_dir
 
     home = get_profile_dir("gpt-launcher")

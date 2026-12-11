@@ -45,7 +45,7 @@ def agent_settings_summary(persona, instance=None) -> dict[str, Any]:
     Every key of :data:`SAFE_SETTINGS_FIELDS` is present; an unresolved value is ``None`` (model,
     provider) or ``[]`` (toolsets), never a guess."""
 
-    from .config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from .persona_profiles import declared_lane_toolsets
     from .persona_runtime import turn_provider_model

@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.host_store import binding, secret_files
+from agent_runtime.store import binding, secret_files
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 
 ACCESS = "hsec-access-token-5d1f"

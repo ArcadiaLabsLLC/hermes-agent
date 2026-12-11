@@ -190,7 +190,7 @@ def _accessible_skills_context(
         return []
     explicit_additions: set[str] = set()
     try:
-        from ..config import load_agent_runtime_config
+        from agent_runtime.store import load_agent_runtime_config
 
         cfg = load_agent_runtime_config()
         overrides = (getattr(cfg, "personas", {}) or {}).get(
@@ -306,7 +306,7 @@ def _accessible_skills_context(
 
 def _persona_skill_assignment_removals(persona: Any) -> list[str]:
     try:
-        from ..config import load_agent_runtime_config
+        from agent_runtime.store import load_agent_runtime_config
 
         cfg = load_agent_runtime_config()
         overrides = (getattr(cfg, "personas", {}) or {}).get(

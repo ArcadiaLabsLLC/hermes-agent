@@ -1,22 +1,26 @@
 """The per-turn ROOT-config readers: the chat-lane restore list, the workdir, the ``mission_chat_*`` knobs.
 
-Map: ``agent_runtime/config/__init__.py``.
+Map: ``agent_runtime/store/config/__init__.py``.
 """
 
 from __future__ import annotations
 
 import logging
 
-from ..dispatch_session_policy import normalize_dispatch_session_policy
-from ..runtime_config import MissionChatConfig
+from agent_runtime.dispatch_session_policy import normalize_dispatch_session_policy
+from agent_runtime.store.runtime_config import MissionChatConfig
 from typing import Any, Callable
 
-from ..personas import persona_id_aliases
+from agent_runtime.personas import persona_id_aliases
 from agent_runtime.vocabulary import optional_str
-from .loader import harness_root_config_path, load_agent_runtime_config, load_root_runtime_config
-from .persona_records import _expand_machine_root_tokens
-from .schema import AgentRuntimeConfig
-from .sections import _compaction_threshold_tokens, _string_list
+from agent_runtime.store.config.loader import (
+    harness_root_config_path,
+    load_agent_runtime_config,
+    load_root_runtime_config,
+)
+from agent_runtime.store.config.persona_records import _expand_machine_root_tokens
+from agent_runtime.store.config.schema import AgentRuntimeConfig
+from agent_runtime.store.config.sections import _compaction_threshold_tokens, _string_list
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +173,7 @@ def mission_chat_lean_operative_rules() -> bool:
     """
 
     try:
-        from ..parse_cache import cached_yaml_file
+        from agent_runtime.store.parse_cache import cached_yaml_file
 
         node: Any = cached_yaml_file(harness_root_config_path(), default=None)
         for key in LEAN_OPERATIVE_RULES_KEY:
@@ -350,7 +354,7 @@ def scheduler_max_parallel(default: int) -> int:
     """
 
     try:
-        from ..parse_cache import cached_yaml_file
+        from agent_runtime.store.parse_cache import cached_yaml_file
 
         node: Any = cached_yaml_file(harness_root_config_path(), default=None)
         for key in SCHEDULER_MAX_PARALLEL_KEY:

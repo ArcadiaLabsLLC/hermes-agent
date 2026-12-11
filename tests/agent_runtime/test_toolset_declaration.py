@@ -30,7 +30,7 @@ import textwrap
 import pytest
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.parse_cache import clear_parse_cache
+from agent_runtime.store import clear_parse_cache
 from agent_runtime.personas import (
     HARNESS_LANE_DEFAULT_TOOLSETS,
     TOOLSET_SOURCE_LANE_DEFAULT,

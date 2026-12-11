@@ -294,7 +294,7 @@ def coordinator_scope(asker: str) -> Any:
     D1): nothing a caller types widens it.
     """
 
-    from ..config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.chat_tools import coordinator_scope_for_persona as scope_for_persona
     from ..persona_assignments import PersonaInstanceStore
     from .request import resolve_persona

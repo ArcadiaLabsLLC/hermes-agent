@@ -45,7 +45,7 @@ def _folded(text) -> str:
 
 def _addressable(requested_by_session):
     from agent_runtime import workspace_scope
-    from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
     from agent_runtime.persona_assignments import (
         PersonaInstanceStore, sender_scope_workspace_id,
     )

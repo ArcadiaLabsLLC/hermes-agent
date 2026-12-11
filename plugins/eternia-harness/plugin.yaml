@@ -24,7 +24,7 @@ cli_commands:
       One-shot post-install for pip users. Installs system dependencies that
       pip cannot provide, then runs setup if needed.
 # Harness-owned settings: plugins.entries.eternia-harness.settings.<key>.
-# One reader, agent_runtime/harness_settings.py — which still reads the legacy
+# One reader, agent_runtime/store/harness_settings.py — which still reads the legacy
 # top-level remote_gateway.* / charsheet.* keys during the stated transition.
 config_schema:
   console_suggestions_enabled:

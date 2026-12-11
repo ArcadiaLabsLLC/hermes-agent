@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     canonical_chat_instance_id,

@@ -62,8 +62,8 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
-from .store_file_io import os_error_reason as _error_token
-from .store_file_io import read_raw_text as _read_raw
+from agent_runtime.store import os_error_reason as _error_token
+from agent_runtime.store import read_raw_text as _read_raw
 
 __layer__ = "stores"
 

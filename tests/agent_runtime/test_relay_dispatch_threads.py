@@ -166,7 +166,7 @@ def _dispatch_args(message: str, client_message_id: str, **overrides):
 def _install_dispatch_handler_doubles(monkeypatch, *, clarify_request=None):
     """Stub the model turn + transcript store; keep the REAL session lane."""
 
-    from agent_runtime.config import AgentRuntimeConfig
+    from agent_runtime.store import AgentRuntimeConfig
 
     db = _DispatchTranscriptDB()
     monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
@@ -530,7 +530,7 @@ def test_an_interleaved_retry_never_claims_the_thread_that_followed_it(
 def test_sticky_policy_restores_the_durable_thread_for_unset_callers(
     monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home
 ):
-    import agent_runtime.config.knobs as runtime_config_module
+    from agent_runtime.store import knobs as runtime_config_module
 
     monkeypatch.setattr(
         runtime_config_module, "mission_chat_dispatch_session_policy", lambda cfg=None: "sticky"

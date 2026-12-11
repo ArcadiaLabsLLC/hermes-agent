@@ -12,8 +12,8 @@ from typing import Any
 
 from agent_runtime.vocabulary import iso_stamp as _iso
 from agent_runtime.vocabulary import stamp_passed as _stamp_passed
-from agent_runtime.store_file_io import HarnessLockUnavailable
-from agent_runtime.store_file_io import os_error_reason as _os_reason
+from agent_runtime.vocabulary import HarnessLockUnavailable
+from agent_runtime.store import os_error_reason as _os_reason
 from .proof import proof_from_verifier
 from .records import (
     AUTH_BAD_PROOF,

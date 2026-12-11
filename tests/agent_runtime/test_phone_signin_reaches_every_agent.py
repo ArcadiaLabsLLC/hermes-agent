@@ -31,7 +31,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.host_store import binding
+from agent_runtime.store import binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_instance_conversation_owner import chat_head

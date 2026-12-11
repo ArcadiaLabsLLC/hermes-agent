@@ -47,7 +47,7 @@ is read-only, fetches named environment values into the dotenv layer, and never 
 
 ## Downstream use
 
-The fork routes these through `agent_runtime.host_store.secret_files` (`view`, `bound`, `write_json`,
+The fork routes these through `agent_runtime.store.host_store.secret_files` (`view`, `bound`, `write_json`,
 `external_logins_refused`) and would register one `CredentialStore` over it. Returning wholly to upstream
 bytes: `agent/credential_sources.py`, `agent/secret_scope.py`, `gateway/pairing.py`,
 `hermes_cli/env_loader.py`, `hermes_cli/webhook.py`, `tools/mcp/oauth.py` (their fork diff is only

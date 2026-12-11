@@ -11,7 +11,7 @@ from agent_runtime.operator_message import OperatorMessageInvalid, normalize_ope
 from datetime import datetime, timezone, UTC
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.config import mission_chat_clarify_token_binding
+from agent_runtime.store import mission_chat_clarify_token_binding
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     RetiredPersonaInstanceError,

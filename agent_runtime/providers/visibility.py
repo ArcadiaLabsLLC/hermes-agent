@@ -135,7 +135,7 @@ def _namespace_auth_stores() -> list[tuple[str, dict]]:
     write); an unreadable store is skipped. A host secure store (the phone
     edition) has no sibling profiles on disk, so it answers nothing.
     """
-    from agent_runtime.host_store import secret_files
+    from agent_runtime.store import secret_files
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
     if secret_files.bound():

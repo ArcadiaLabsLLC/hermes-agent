@@ -80,7 +80,7 @@ def _permission_subject(subject):
 
         name = chat_tools.profile_subject_name(subject)
         return None, (None if profile_exists(name) else {"ok": False, "error": f"profile not found: {name}"})
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
 
     persona = _persona_by_id(load_agent_runtime_config(), subject)
@@ -298,7 +298,7 @@ def persona_set_skills(rid, params, context=None):
 def _skills_sync(params):
     from dataclasses import asdict
 
-    from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
     from agent_runtime.skill_install import install_harness_skills, install_harness_skills_for_personas
 
     _exact(params, frozenset({"active_profile_only"}))

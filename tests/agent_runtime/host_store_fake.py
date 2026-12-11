@@ -1,7 +1,7 @@
 """An in-memory host secure store for CI — the fake the Stage 3 Keychain/Keystore port replaces.
 
 ``FakeHostSecureStore`` keeps slots in a dict and records every folder the runtime asks it
-to protect (``protected``), exactly the shapes :class:`~agent_runtime.host_store.binding.HostStoreCallbacks`
+to protect (``protected``), exactly the shapes :class:`~agent_runtime.store.host_store.binding.HostStoreCallbacks`
 names. ``bind()`` binds it for one test; ``unbind_host_store()`` releases it.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 import threading
 from typing import Dict, List, Optional
 
-from agent_runtime.host_store import binding as _binding
+from agent_runtime.store import binding as _binding
 
 
 class FakeHostSecureStore:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 from types import SimpleNamespace
 
-import agent_runtime.config as config_mod
+from agent_runtime.store import config as config_mod
 import agent_runtime.persona_assignments as assignments_mod
 import agent_runtime.persona_lifecycle as lifecycle_mod
 import agent_runtime.profile_context as profile_mod

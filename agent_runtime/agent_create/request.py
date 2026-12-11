@@ -209,7 +209,7 @@ def persona_roster() -> list[Any]:
     """
 
     try:
-        from ..config import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 
         return list(ensure_persisted_personas(load_agent_runtime_config()))
     except Exception as exc:  # re-raised as a typed fault below

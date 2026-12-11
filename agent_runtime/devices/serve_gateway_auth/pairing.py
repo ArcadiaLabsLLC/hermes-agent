@@ -25,8 +25,8 @@ from ..gateway_pairing_codes import (
 )
 from agent_runtime.gateway_channel import clean_bound_instances
 from ..hello_address import HELLO_MACHINE_MISMATCH, HELLO_NAMESPACE_MISMATCH, clean_machine_id, own_namespace
-from agent_runtime.store_file_io import HarnessLockUnavailable
-from agent_runtime.store_file_io import os_error_reason as _os_reason
+from agent_runtime.vocabulary import HarnessLockUnavailable
+from agent_runtime.store import os_error_reason as _os_reason
 from .proof import device_verifier
 from .records import (
     DEFAULT_DEVICE_TIER,

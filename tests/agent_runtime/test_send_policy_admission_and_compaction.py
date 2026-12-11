@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.config import _mission_chat_config
+from agent_runtime.store import _mission_chat_config
 from agent_runtime.mcp_admission import (
     LANE_MISSION_CHAT,
     TRANSPORT_COLD,
@@ -45,10 +45,12 @@ from agent_runtime.prompt_observability.context_budget import (
     _context_budget,
 )
 from agent_runtime.prompt_observability.safe_views import _safe_final_model_input
-from agent_runtime.runtime_config import MissionChatConfig
+from agent_runtime.store import (
 
 
 # ── T5: the compaction threshold write path ─────────────────────────────────
+    MissionChatConfig,
+)
 
 
 class _FakeCompressor:

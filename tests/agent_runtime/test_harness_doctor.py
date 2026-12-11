@@ -25,7 +25,7 @@ def _persona() -> AgentPersona:
 def _write_config(monkeypatch, tmp_path, body: str):
     p = tmp_path / "config.yaml"
     p.write_text(body, encoding="utf-8")
-    monkeypatch.setattr("agent_runtime.config.loader.get_config_path", lambda: p)
+    monkeypatch.setattr("agent_runtime.store.config.loader.get_config_path", lambda: p)
     return p
 
 
@@ -247,7 +247,7 @@ def test_harness_doctor_model_authority_error_is_unknown_not_ok(
     isolate_agent_runtime_root, monkeypatch
 ):
     monkeypatch.setattr(
-        "agent_runtime.config.describe_runtime_default_authority",
+        "agent_runtime.store.config.describe_runtime_default_authority",
         lambda *_a, **_k: (_ for _ in ()).throw(ValueError("config.yaml is not a mapping")),
     )
 

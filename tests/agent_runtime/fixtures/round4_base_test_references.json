@@ -48,7 +48,7 @@
   "test_logged_out": [["hermes_cli.nous_account","NousPaidServiceAccessInfo"]]
  },
  "tests/agent/test_skill_utils.py": {
-  "test_skill_runtime_compatibility_mtime_cache_reflects_edit": [["agent_runtime.parse_cache","clear_parse_cache"]]
+  "test_skill_runtime_compatibility_mtime_cache_reflects_edit": [["agent_runtime.store.parse_cache","clear_parse_cache"]]
  },
  "tests/agent/test_verification_stop.py": {
   "test_verify_on_stop_default_path_through_load_config": [["hermes_cli.config","load_config"]]
@@ -68,10 +68,10 @@
   "test_tool_does_not_mutate_ambient_relay_state": [["agent_runtime.relay_policy","RELAY_CHAIN"],["agent_runtime.relay_policy","RELAY_DEADLINE"]]
  },
  "tests/agent_runtime/test_base_profile_seed.py": {
-  "test_config_personas_are_data_owned_and_keep_unknown_roles": [["agent_runtime.config","persona_records_from_config"]],
-  "test_empty_config_and_store_do_not_synthesize_personas": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"]],
-  "test_ensure_merges_config_and_persisted_rows_without_writing_defaults": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
-  "test_persisted_row_wins_over_config_row_with_the_same_id": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
+  "test_config_personas_are_data_owned_and_keep_unknown_roles": [["agent_runtime.store.config","persona_records_from_config"]],
+  "test_empty_config_and_store_do_not_synthesize_personas": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"]],
+  "test_ensure_merges_config_and_persisted_rows_without_writing_defaults": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
+  "test_persisted_row_wins_over_config_row_with_the_same_id": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.store","AgentStore"]],
   "test_snapshot_surfaces_only_persisted_persona_rows": [["agent_runtime.vocabulary","AgentPersona"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.store","AgentStore"]]
  },
  "tests/agent_runtime/test_board_agent_tools.py": {
@@ -173,10 +173,10 @@
   "test_chat_lane_restore_keeps_named_toolsets": [["agent_runtime","persona_runtime"]],
   "test_chat_lane_restore_unblocks_skill_manage": [["agent_runtime","persona_runtime"]],
   "test_chat_lane_scopes_dev_toolkit_when_persona_carries_it": [["agent_runtime","persona_runtime"]],
-  "test_config_restore_absent_is_empty": [["agent_runtime.config","chat_lane_restore_toolsets"],["agent_runtime.config","load_agent_runtime_config"]],
-  "test_config_restore_honors_alice_neko_alias": [["agent_runtime.config","chat_lane_restore_toolsets"],["agent_runtime.config","load_agent_runtime_config"]],
-  "test_config_restore_reads_per_persona_key": [["agent_runtime.config","chat_lane_restore_toolsets"],["agent_runtime.config","load_agent_runtime_config"]],
-  "test_config_restore_resolves_root_config_under_profile_home": [["agent_runtime.config","chat_lane_restore_toolsets"]],
+  "test_config_restore_absent_is_empty": [["agent_runtime.store.config","chat_lane_restore_toolsets"],["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_config_restore_honors_alice_neko_alias": [["agent_runtime.store.config","chat_lane_restore_toolsets"],["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_config_restore_reads_per_persona_key": [["agent_runtime.store.config","chat_lane_restore_toolsets"],["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_config_restore_resolves_root_config_under_profile_home": [["agent_runtime.store.config","chat_lane_restore_toolsets"]],
   "test_default_excluded_set_is_browser_vision_heavy_dev_file_terminal": [["agent_runtime.chat_lane_toolsets","DEFAULT_CHAT_LANE_EXCLUDED_TOOLSETS"]],
   "test_default_excluded_tools_is_skill_manage_only": [["agent_runtime.chat_lane_toolsets","DEFAULT_CHAT_LANE_EXCLUDED_TOOLS"]],
   "test_default_neko_chat_lane_blocks_skill_manage_but_keeps_read_only_skill_tools": [["agent_runtime","persona_runtime"]],
@@ -213,34 +213,34 @@
   "test_class_manifest_counts_without_reading_rows": [["agent_runtime","paths"],["agent_runtime.checkpoint","class_manifest"]]
  },
  "tests/agent_runtime/test_config.py": {
-  "test_authority_report_clean_when_only_top_level_default": [["agent_runtime.config","describe_runtime_default_authority"]],
-  "test_authority_report_flags_provider_only_pin": [["agent_runtime.config","describe_runtime_default_authority"]],
-  "test_authority_report_flags_shadowing_override": [["agent_runtime.config","describe_runtime_default_authority"]],
-  "test_config_accepts_json_encoded_skill_list_from_cli_config_set": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_config_allows_dev_launcher_to_opt_into_profile_memory": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_config_allows_explicit_core_context_file_opt_in": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_config_loads_read_model_flag_defaults_and_filename_guard": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_config_merges_persona_overrides": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_config_merges_profile_skills_and_readiness_fields": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_config_merges_specialist_dev_repo_scope_fields": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_config_persona_skills_merge_defaults_with_explicit_removals": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_config_persona_skills_remove_is_explicit": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_explicit_persona_pin_survives_resolved_default": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_legacy_mission_plan_config_is_ignored_after_stage_graph_removal": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_live_run_budget_config_loads_and_is_ignored": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_neko_supervisor_preserves_explicit_profile_data": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_neko_supervisor_profile_data_does_not_fall_back_to_head_agent": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_neko_supervisor_uses_configured_head_agent_profile_when_not_explicit": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]],
-  "test_normal_worker_flow_config_block_is_ignored_after_s56": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_persona_chat_hot_runtime_defaults_dark_and_is_bounded": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_retired_worker_lane_config_blocks_all_load_and_are_ignored_after_s56": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_role_envelope_config_block_is_ignored_after_s47": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_runtime_default_accepts_plain_string_model_block": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_runtime_default_empty_override_treated_as_unset": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_runtime_default_follows_top_level_model_when_no_override": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_runtime_default_override_wins_with_provenance": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_runtime_default_unset_when_neither_present": [["agent_runtime.config","load_agent_runtime_config"]],
-  "test_unpinned_persona_follows_resolved_runtime_default": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]]
+  "test_authority_report_clean_when_only_top_level_default": [["agent_runtime.store.config","describe_runtime_default_authority"]],
+  "test_authority_report_flags_provider_only_pin": [["agent_runtime.store.config","describe_runtime_default_authority"]],
+  "test_authority_report_flags_shadowing_override": [["agent_runtime.store.config","describe_runtime_default_authority"]],
+  "test_config_accepts_json_encoded_skill_list_from_cli_config_set": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_config_allows_dev_launcher_to_opt_into_profile_memory": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_config_allows_explicit_core_context_file_opt_in": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_config_loads_read_model_flag_defaults_and_filename_guard": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_config_merges_persona_overrides": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_config_merges_profile_skills_and_readiness_fields": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_config_merges_specialist_dev_repo_scope_fields": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_config_persona_skills_merge_defaults_with_explicit_removals": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_config_persona_skills_remove_is_explicit": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_explicit_persona_pin_survives_resolved_default": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_legacy_mission_plan_config_is_ignored_after_stage_graph_removal": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_live_run_budget_config_loads_and_is_ignored": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_neko_supervisor_preserves_explicit_profile_data": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_neko_supervisor_profile_data_does_not_fall_back_to_head_agent": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_neko_supervisor_uses_configured_head_agent_profile_when_not_explicit": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]],
+  "test_normal_worker_flow_config_block_is_ignored_after_s56": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_persona_chat_hot_runtime_defaults_dark_and_is_bounded": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_retired_worker_lane_config_blocks_all_load_and_are_ignored_after_s56": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_role_envelope_config_block_is_ignored_after_s47": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_runtime_default_accepts_plain_string_model_block": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_runtime_default_empty_override_treated_as_unset": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_runtime_default_follows_top_level_model_when_no_override": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_runtime_default_override_wins_with_provenance": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_runtime_default_unset_when_neither_present": [["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_unpinned_persona_follows_resolved_runtime_default": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]]
  },
  "tests/agent_runtime/test_continuity.py": {
   "test_return_summary_cli_uses_first_class_primitive": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
@@ -343,7 +343,7 @@
   "test_reap_patch_capture_names_are_exclusive_across_sources_and_collisions": [["agent_runtime","delivery_directive"]]
  },
  "tests/agent_runtime/test_dirty_state.py": {
-  "test_dirty_state_reports_runtime_temp_state": [["agent_runtime.dirty_state","build_dirty_state"]],
+  "test_dirty_state_reports_runtime_temp_state": [["agent_runtime.store.dirty_state","build_dirty_state"]],
   "test_new_goal_hygiene_cancels_stage47_temp_state_and_orphan_runs": [["agent_runtime.store","TaskStore"]]
  },
  "tests/agent_runtime/test_dispatch_session_policy.py": {
@@ -374,7 +374,7 @@
  },
  "tests/agent_runtime/test_event_rotation.py": {
   "test_cached_event_log_matches_base_across_rotation": [["agent_runtime.store.events","CachedEventLog"],["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
-  "test_event_log_config_defaults_and_clamps": [["agent_runtime.config","_event_log_config"]],
+  "test_event_log_config_defaults_and_clamps": [["agent_runtime.store.config","_event_log_config"]],
   "test_event_log_health_accounts_rotation": [["agent_runtime","event_rotation"],["agent_runtime.store.events","EventLog"],["agent_runtime.store.events","event_log_health"]],
   "test_for_task_and_for_session_span_slices": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"]],
   "test_iter_all_and_iter_since_span_slices": [["agent_runtime.store.events","EventLog"]],
@@ -431,7 +431,7 @@
   "test_two_maps_compose_fan_in_on_one_child": [["agent_runtime.flow_graph","ingest_flow_graph"],["agent_runtime.persona_assignments","PersonaInstanceStore"]]
  },
  "tests/agent_runtime/test_goal_workspace_realm_stage42.py": {
-  "test_goal_id_current_stage_and_assignment_grouping": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","TaskStore"]],
+  "test_goal_id_current_stage_and_assignment_grouping": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","TaskStore"]],
   "test_lanes_stay_a_flat_list_with_no_foreground_election": [["agent_runtime.runtime_instances","GoalRuntimeInstanceStore"],["agent_runtime.runtime_instances","runtime_instances_summary"]],
   "test_realm_use_prefers_declared_default_workspace": [["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_realm_use_reconciles_active_workspace": [["agent_runtime.store.events","EventLog"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
@@ -551,12 +551,12 @@
  "tests/agent_runtime/test_mcp_admission.py": {
   "test_a_declared_server_outside_the_legacy_role_list_is_admitted": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_a_failed_admission_does_not_leave_the_toolset_on_the_run": [["agent_runtime.mcp_admission","McpAdmissionOutcome"],["agent_runtime.mcp_admission","resolve_mcp_admission"],["agent_runtime.profile_runner","ProfileAgentRunner"]],
-  "test_a_malformed_roles_block_never_reads_as_allow": [["agent_runtime.config","load_agent_runtime_config"]],
+  "test_a_malformed_roles_block_never_reads_as_allow": [["agent_runtime.store.config","load_agent_runtime_config"]],
   "test_a_registrar_that_raises_is_typed_not_propagated": [["agent_runtime.mcp_admission","MCP_NOT_REGISTERED_ON_LANE"],["agent_runtime.mcp_admission","admit_mcp_servers"]],
   "test_a_role_outside_the_legacy_config_resolves_its_manual": [["agent_runtime","persona_runtime"]],
   "test_a_stalled_registrar_yields_a_typed_timeout_and_the_turn_continues": [["agent_runtime.mcp_admission","MCP_ADMISSION_TIMEOUT"],["agent_runtime.mcp_admission","admit_mcp_servers"]],
   "test_a_successful_admission_suppresses_the_r0_drop_row": [["agent_runtime.mcp_admission","admission_requirement_failures"]],
-  "test_absent_config_block_is_disabled": [["agent_runtime.config","load_agent_runtime_config"]],
+  "test_absent_config_block_is_disabled": [["agent_runtime.store.config","load_agent_runtime_config"]],
   "test_admission_adds_its_toolset_when_the_lane_did_not_ask_for_it": [["agent_runtime.mcp_admission","scope_toolsets_to_admission"]],
   "test_admission_has_no_code_side_role_floor": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_admission_registers_the_admitted_subset_only": [["agent_runtime.mcp_admission","admit_mcp_servers"]],
@@ -570,7 +570,7 @@
   "test_an_allowed_but_undeclared_server_is_never_admitted": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_backend_dev_is_held_out_by_its_profile_only": [["agent_runtime.mcp_admission","MCP_SERVER_NOT_CONFIGURED"],["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_concurrent_admission_is_refused_not_interleaved": [["agent_runtime.mcp_admission","MCP_ADMISSION_LANE_BUSY"],["agent_runtime.mcp_admission","admit_mcp_servers"]],
-  "test_config_block_parses_the_documented_shape": [["agent_runtime.config","load_agent_runtime_config"]],
+  "test_config_block_parses_the_documented_shape": [["agent_runtime.store.config","load_agent_runtime_config"]],
   "test_declared_server_is_admitted_with_a_compiled_config": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_denial_rows_match_the_typed_issue_contract": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_dev_admitted_under_a_qa_only_config_uses_profile_authority": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
@@ -579,7 +579,7 @@
   "test_explain_is_stable_and_machine_readable": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_explain_mcp_is_stable_machine_readable_and_registers_nothing": [["agent_runtime.mcp_admission","LANE_MISSION_CHAT"],["hermes_cli.harness","build_parser"]],
   "test_flag_off_admits_nothing": [["agent_runtime.mcp_admission","MCP_ADMISSION_DISABLED"],["agent_runtime.mcp_admission","resolve_mcp_admission"]],
-  "test_flag_off_is_the_default_config": [["agent_runtime.runtime_config","McpAdmissionConfig"]],
+  "test_flag_off_is_the_default_config": [["agent_runtime.store.runtime_config","McpAdmissionConfig"]],
   "test_lane_absent_from_role_config_still_admits_declared_server": [["agent_runtime.mcp_admission","LANE_MISSION_CHAT"],["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_legacy_empty_role_list_does_not_hide_a_declared_servers_manual": [["agent_runtime.mcp_admission","LANE_MISSION_CHAT"],["agent_runtime.mcp_admission","admitted_operating_skill_ids"],["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_legacy_wildcard_config_does_not_change_profile_authority": [["agent_runtime.mcp_admission","LANE_MISSION_CHAT"],["agent_runtime.mcp_admission","resolve_mcp_admission"]],
@@ -599,7 +599,7 @@
   "test_resolution_performs_zero_spawns": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_role_absent_from_config_still_admits_declared_server": [["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_scoping_is_a_no_op_when_nothing_mcp_is_registered": [["agent_runtime.mcp_admission","scope_toolsets_to_admission"]],
-  "test_the_connect_budget_is_clamped": [["agent_runtime.config","load_agent_runtime_config"]],
+  "test_the_connect_budget_is_clamped": [["agent_runtime.store.config","load_agent_runtime_config"]],
   "test_the_flag_off_turn_resolves_no_manual_and_pays_no_config_load": [["agent_runtime","persona_runtime"]],
   "test_the_live_turn_resolves_the_manual_for_an_admitted_persona": [["agent_runtime","persona_runtime"]],
   "test_the_manual_is_never_invented_for_a_persona_that_was_not_granted_it": [["agent_runtime.mcp_admission","admitted_operating_skill_ids"],["agent_runtime.mcp_admission","resolve_mcp_admission"]],
@@ -627,11 +627,11 @@
   "test_a_refused_call_does_not_spend_budget_it_does_not_have": [["agent_runtime.mcp_admission","McpCallBudget"]],
   "test_a_tool_that_cannot_be_metered_is_removed_rather_than_left_unbounded": [["agent_runtime.mcp_admission","MCP_NOT_REGISTERED_ON_LANE"],["agent_runtime.mcp_admission","admit_mcp_servers"]],
   "test_an_admission_that_registers_nothing_still_mints_no_unmetered_surface": [["agent_runtime.mcp_admission","admit_mcp_servers"]],
-  "test_an_operator_can_raise_or_lower_the_bound": [["agent_runtime.config","_mcp_admission_config"]],
+  "test_an_operator_can_raise_or_lower_the_bound": [["agent_runtime.store.config","_mcp_admission_config"]],
   "test_dispatch_spends_the_budget_and_still_reaches_the_real_handler": [["agent_runtime.mcp_admission","admit_mcp_servers"]],
   "test_each_admitted_call_decrements_the_budget": [["agent_runtime.mcp_admission","McpCallBudget"]],
   "test_exhaustion_returns_the_typed_row_with_a_fix_hint": [["agent_runtime.mcp_admission","MCP_ADMISSION_BUDGET_EXHAUSTED"],["agent_runtime.mcp_admission","McpCallBudget"]],
-  "test_no_config_value_can_retire_the_bound": [["agent_runtime.config","MCP_ADMISSION_MAX_TOOL_CALLS_CEILING"],["agent_runtime.config","_mcp_admission_config"]],
+  "test_no_config_value_can_retire_the_bound": [["agent_runtime.store.config","MCP_ADMISSION_MAX_TOOL_CALLS_CEILING"],["agent_runtime.store.config","_mcp_admission_config"]],
   "test_teardown_removes_the_meter_with_the_scope": [["agent_runtime.mcp_admission","admit_mcp_servers"],["agent_runtime.mcp_admission","teardown_mcp_admission"]],
   "test_the_bound_is_reported_even_when_nothing_is_admitted": [["agent_runtime.mcp_admission","LANE_MISSION_CHAT"],["agent_runtime.mcp_admission","resolve_mcp_admission"]],
   "test_the_budget_is_a_run_total_across_servers_not_a_per_server_allowance": [["agent_runtime.mcp_admission","McpCallBudget"]],
@@ -639,11 +639,11 @@
   "test_the_budget_is_shared_across_the_admitted_tools_of_a_run": [["agent_runtime.mcp_admission","admit_mcp_servers"]],
   "test_the_budget_resets_on_the_next_run": [["agent_runtime.mcp_admission","admit_mcp_servers"],["agent_runtime.mcp_admission","teardown_mcp_admission"]],
   "test_the_call_past_the_budget_is_refused_and_never_dispatched": [["agent_runtime.mcp_admission","admit_mcp_servers"]],
-  "test_the_default_budget_fits_the_live_drills_many_times_over": [["agent_runtime.mcp_admission","McpCallBudget"],["agent_runtime.runtime_config","McpAdmissionConfig"]],
+  "test_the_default_budget_fits_the_live_drills_many_times_over": [["agent_runtime.mcp_admission","McpCallBudget"],["agent_runtime.store.runtime_config","McpAdmissionConfig"]],
   "test_the_first_refusal_notifies_the_operator_exactly_once": [["agent_runtime.mcp_admission","MCP_ADMISSION_BUDGET_EXHAUSTED"],["agent_runtime.mcp_admission","admit_mcp_servers"]],
   "test_the_fix_hint_forbids_the_workarounds_and_names_the_operator_knob": [["agent_runtime.mcp_admission","McpCallBudget"]],
   "test_the_meter_cannot_be_raced_past_its_limit": [["agent_runtime.mcp_admission","McpCallBudget"]],
-  "test_the_parsed_config_defaults_to_the_generous_bound": [["agent_runtime.config","_mcp_admission_config"]],
+  "test_the_parsed_config_defaults_to_the_generous_bound": [["agent_runtime.store.config","_mcp_admission_config"]],
   "test_the_resolved_admission_carries_the_configured_bound": [["agent_runtime","profile_context"],["agent_runtime","profile_readiness"],["agent_runtime.mcp_admission","LANE_MISSION_CHAT"],["agent_runtime.mcp_admission","resolve_mcp_admission"],["agent_runtime.profile_context","PersonaProfileBinding"]],
   "test_the_runner_emits_one_operator_row_when_the_budget_trips": [["agent_runtime.mcp_admission","MCP_ADMISSION_BUDGET_EXHAUSTED"],["agent_runtime.profile_runner","ProfileAgentRunner"]],
   "test_the_runner_records_the_run_s_call_accounting": [["agent_runtime.mcp_admission","McpAdmissionOutcome"],["agent_runtime.mcp_admission","McpCallBudget"],["agent_runtime.mcp_admission","McpTeardownOutcome"],["agent_runtime.profile_runner","ProfileAgentRunner"]],
@@ -733,29 +733,29 @@
   "test_visibility_still_resolves_tools_unchanged_when_the_drop_is_reported": [["agent_runtime.mcp_lane","HARNESS_LANE"],["agent_runtime.tool_visibility","ToolVisibilityOptions"],["agent_runtime.tool_visibility","resolve_tool_visibility"]]
  },
  "tests/agent_runtime/test_migrations.py": {
-  "test_effective_config_summary_is_redaction_safe": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.migrations","effective_config_summary"]],
-  "test_migration_status_counts_existing_runtime_records": [["agent_runtime.migrations","migration_status"]],
-  "test_the_storage_watermark_ordering_check_is_gone_with_its_three_fields": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.migrations","validate_runtime_config"]],
-  "test_the_token_ceiling_cross_check_is_gone_with_both_its_fields": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.migrations","validate_runtime_config"]],
-  "test_validate_runtime_config_no_warning_when_authority_is_clean": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.migrations","validate_runtime_config"]],
-  "test_validate_runtime_config_warns_on_shadowing_override": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.migrations","validate_runtime_config"]]
+  "test_effective_config_summary_is_redaction_safe": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.migrations","effective_config_summary"]],
+  "test_migration_status_counts_existing_runtime_records": [["agent_runtime.store.migrations","migration_status"]],
+  "test_the_storage_watermark_ordering_check_is_gone_with_its_three_fields": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.migrations","validate_runtime_config"]],
+  "test_the_token_ceiling_cross_check_is_gone_with_both_its_fields": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.migrations","validate_runtime_config"]],
+  "test_validate_runtime_config_no_warning_when_authority_is_clean": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.migrations","validate_runtime_config"]],
+  "test_validate_runtime_config_warns_on_shadowing_override": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.migrations","validate_runtime_config"]]
  },
  "tests/agent_runtime/test_mission_chat_budget_default.py": {
-  "test_a_config_fault_degrades_to_the_built_in_default": [["agent_runtime.config","mission_chat_default_max_seconds"]],
-  "test_a_malformed_value_degrades_instead_of_failing_every_turn": [["agent_runtime.config","mission_chat_default_max_seconds"]],
-  "test_a_misspelled_policy_degrades_to_the_default": [["agent_runtime.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","NEW_PER_DISPATCH"]],
-  "test_a_nonsense_request_falls_back_rather_than_arming_a_dead_budget": [["agent_runtime.config","resolve_mission_chat_max_seconds"]],
-  "test_absent_flag_resolves_to_the_configured_lane_default": [["agent_runtime.config","resolve_mission_chat_max_seconds"],["hermes_cli.harness","build_parser"]],
-  "test_absent_request_takes_the_configured_default": [["agent_runtime.config","resolve_mission_chat_max_seconds"]],
-  "test_absent_stanza_dispatches_to_a_fresh_thread_per_task": [["agent_runtime.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","NEW_PER_DISPATCH"],["agent_runtime.runtime_config","MissionChatConfig"]],
-  "test_absent_stanza_keeps_the_historical_default": [["agent_runtime.config","mission_chat_default_max_seconds"],["agent_runtime.runtime_config","MissionChatConfig"]],
-  "test_both_knobs_parse_together": [["agent_runtime.config","mission_chat_default_max_seconds"],["agent_runtime.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","STICKY"]],
-  "test_configured_value_is_applied": [["agent_runtime.config","mission_chat_default_max_seconds"]],
-  "test_configured_value_is_clamped_at_both_ends": [["agent_runtime.config","MISSION_CHAT_MAX_MAX_SECONDS"],["agent_runtime.config","MISSION_CHAT_MIN_MAX_SECONDS"],["agent_runtime.config","mission_chat_default_max_seconds"]],
-  "test_explicit_request_always_wins": [["agent_runtime.config","resolve_mission_chat_max_seconds"]],
+  "test_a_config_fault_degrades_to_the_built_in_default": [["agent_runtime.store.config","mission_chat_default_max_seconds"]],
+  "test_a_malformed_value_degrades_instead_of_failing_every_turn": [["agent_runtime.store.config","mission_chat_default_max_seconds"]],
+  "test_a_misspelled_policy_degrades_to_the_default": [["agent_runtime.store.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","NEW_PER_DISPATCH"]],
+  "test_a_nonsense_request_falls_back_rather_than_arming_a_dead_budget": [["agent_runtime.store.config","resolve_mission_chat_max_seconds"]],
+  "test_absent_flag_resolves_to_the_configured_lane_default": [["agent_runtime.store.config","resolve_mission_chat_max_seconds"],["hermes_cli.harness","build_parser"]],
+  "test_absent_request_takes_the_configured_default": [["agent_runtime.store.config","resolve_mission_chat_max_seconds"]],
+  "test_absent_stanza_dispatches_to_a_fresh_thread_per_task": [["agent_runtime.store.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","NEW_PER_DISPATCH"],["agent_runtime.store.runtime_config","MissionChatConfig"]],
+  "test_absent_stanza_keeps_the_historical_default": [["agent_runtime.store.config","mission_chat_default_max_seconds"],["agent_runtime.store.runtime_config","MissionChatConfig"]],
+  "test_both_knobs_parse_together": [["agent_runtime.store.config","mission_chat_default_max_seconds"],["agent_runtime.store.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","STICKY"]],
+  "test_configured_value_is_applied": [["agent_runtime.store.config","mission_chat_default_max_seconds"]],
+  "test_configured_value_is_clamped_at_both_ends": [["agent_runtime.store.config","MISSION_CHAT_MAX_MAX_SECONDS"],["agent_runtime.store.config","MISSION_CHAT_MIN_MAX_SECONDS"],["agent_runtime.store.config","mission_chat_default_max_seconds"]],
+  "test_explicit_request_always_wins": [["agent_runtime.store.config","resolve_mission_chat_max_seconds"]],
   "test_parser_default_keeps_absent_distinguishable_from_explicit": [["hermes_cli.harness","build_parser"]],
-  "test_sticky_is_configurable_deployment_wide": [["agent_runtime.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","STICKY"]],
-  "test_the_default_resolves_against_the_root_config": [["agent_runtime.config","mission_chat_default_max_seconds"]]
+  "test_sticky_is_configurable_deployment_wide": [["agent_runtime.store.config","mission_chat_dispatch_session_policy"],["agent_runtime.dispatch_session_policy","STICKY"]],
+  "test_the_default_resolves_against_the_root_config": [["agent_runtime.store.config","mission_chat_default_max_seconds"]]
  },
  "tests/agent_runtime/test_mission_chat_clarify.py": {
   "test_capture_empty_question_records_nothing": [["agent_runtime.mission_chat_clarify","MissionChatClarifyCapture"]],
@@ -875,9 +875,9 @@
   "test_an_unexpanded_machine_root_token_is_refused": [["agent_runtime.mission_chat_workdir","MISSION_CHAT_WORKDIR_UNRESOLVED"],["agent_runtime.mission_chat_workdir","resolve_mission_chat_workdir"]],
   "test_an_unresolvable_repo_scope_is_not_re_typed_here": [["agent_runtime.mission_chat_workdir","resolve_mission_chat_workdir"]],
   "test_config_key_naming_is_single_authority": [["agent_runtime.mission_chat_workdir","persona_workdir_config_key"]],
-  "test_config_reader_absent_is_none": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","mission_chat_workdir"]],
-  "test_config_reader_honors_the_alice_neko_alias": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","mission_chat_workdir"]],
-  "test_config_reader_reads_the_per_persona_key": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","mission_chat_workdir"]],
+  "test_config_reader_absent_is_none": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","mission_chat_workdir"]],
+  "test_config_reader_honors_the_alice_neko_alias": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","mission_chat_workdir"]],
+  "test_config_reader_reads_the_per_persona_key": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","mission_chat_workdir"]],
   "test_configured_workdir_wins": [["agent_runtime.mission_chat_workdir","WORKDIR_SOURCE_PERSONA_CONFIG"],["agent_runtime.mission_chat_workdir","resolve_mission_chat_workdir"]],
   "test_missing_configured_workdir_falls_to_safe_cwd_with_a_typed_row": [["agent_runtime.mcp_lane","HARNESS_LANE"],["agent_runtime.mission_chat_workdir","MISSION_CHAT_WORKDIR_UNRESOLVED"],["agent_runtime.mission_chat_workdir","WORKDIR_REASON_MISSING"],["agent_runtime.mission_chat_workdir","WORKDIR_SOURCE_PROCESS_CWD"],["agent_runtime.mission_chat_workdir","resolve_mission_chat_workdir"]],
   "test_mission_chat_turn_is_grounded_in_the_configured_workdir": [["agent_runtime.mission_chat_workdir","resolve_mission_chat_workdir"]],
@@ -1035,9 +1035,9 @@
   "test_retired_summary_keyed_warnings_stay_retired": [["agent_runtime","snapshot"],["agent_runtime.snapshot","SnapshotSummary"]]
  },
  "tests/agent_runtime/test_parse_cache.py": {
-  "test_cached_file_sha256_matches_hashlib_and_caches": [["agent_runtime.parse_cache","cached_file_sha256"],["agent_runtime.parse_cache","clear_parse_cache"]],
-  "test_cached_yaml_file_missing_returns_default": [["agent_runtime.parse_cache","cached_yaml_file"],["agent_runtime.parse_cache","clear_parse_cache"]],
-  "test_cached_yaml_file_parses_and_memoizes_by_mtime": [["agent_runtime.parse_cache","cached_by_mtime"],["agent_runtime.parse_cache","clear_parse_cache"]]
+  "test_cached_file_sha256_matches_hashlib_and_caches": [["agent_runtime.store.parse_cache","cached_file_sha256"],["agent_runtime.store.parse_cache","clear_parse_cache"]],
+  "test_cached_yaml_file_missing_returns_default": [["agent_runtime.store.parse_cache","cached_yaml_file"],["agent_runtime.store.parse_cache","clear_parse_cache"]],
+  "test_cached_yaml_file_parses_and_memoizes_by_mtime": [["agent_runtime.store.parse_cache","cached_by_mtime"],["agent_runtime.store.parse_cache","clear_parse_cache"]]
  },
  "tests/agent_runtime/test_paths.py": {
   "test_entity_paths_are_sharded_under_store_root": [["agent_runtime","paths"]],
@@ -1076,7 +1076,7 @@
   "test_mission_chat_message_generates_client_message_id_when_missing": [["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["hermes_cli","harness"]],
   "test_mission_chat_message_replays_duplicate_client_message_id": [["agent_runtime.store.events","EventLog"],["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["hermes_cli","harness"]],
   "test_mission_chat_message_stream_terminal_frame_is_slim": [["agent_runtime.prompt_observability","CHAT_FINAL_OBSERVABILITY_FIELDS"],["hermes_cli","harness"]],
-  "test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona": [["agent_runtime.config","persona_records_from_config"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
+  "test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona": [["agent_runtime.store.config","persona_records_from_config"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_chat_history","persona_chat_history_summary"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
   "test_mission_chat_model_override_rejects_bad_values_before_turn_is_written": [["hermes_cli","harness"]],
   "test_mission_chat_never_forwards_retired_goal_opt_in": [["hermes_cli","harness"]],
   "test_mission_chat_new_turn_interrupts_prior_running_turn": [["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["agent_runtime.mission_chat_turns","persist_mission_chat_turn"],["hermes_cli","harness"]],
@@ -1429,14 +1429,14 @@
   "test_cli_instance_set_model_unknown_provider_rejected": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_cli_instance_set_model_use_profile_default_clears": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
   "test_cli_instance_set_model_use_profile_default_clears_reasoning": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_ambiguous_profile_rejected": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_credentials_warning_is_nonblocking": [["agent_runtime.config","ensure_persisted_personas"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_dormant_catalog_persona_rejected": [["agent_runtime.config","ensure_persisted_personas"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_happy_path_emits_persona_updated": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_profile_id_targets_backing_store_persona": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_profile_without_backing_record_rejected": [["agent_runtime.config","ensure_persisted_personas"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_rejects_reasoning_effort": [["agent_runtime.config","ensure_persisted_personas"],["hermes_cli","harness"]],
-  "test_cli_persona_set_model_stale_write_superseded": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_ambiguous_profile_rejected": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_credentials_warning_is_nonblocking": [["agent_runtime.store.config","ensure_persisted_personas"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_dormant_catalog_persona_rejected": [["agent_runtime.store.config","ensure_persisted_personas"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_happy_path_emits_persona_updated": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_profile_id_targets_backing_store_persona": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_profile_without_backing_record_rejected": [["agent_runtime.store.config","ensure_persisted_personas"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_rejects_reasoning_effort": [["agent_runtime.store.config","ensure_persisted_personas"],["hermes_cli","harness"]],
+  "test_cli_persona_set_model_stale_write_superseded": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store","AgentStore"],["hermes_cli","harness"]],
   "test_cli_persona_set_model_unknown_persona": [["hermes_cli","harness"]],
   "test_duplicate_instances_keep_their_model_when_sibling_or_default_changes": [["agent_runtime.vocabulary","apply_instance_model_overrides"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","AgentStore"]],
   "test_overlay_empty_override_returns_persona": [["agent_runtime.vocabulary","PersonaInstance"],["agent_runtime.vocabulary","apply_instance_model_overrides"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
@@ -1447,7 +1447,7 @@
   "test_persona_instance_summary_reasoning_unsupported_for_non_reasoning_model": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"]],
   "test_persona_instance_summary_reports_override_and_effective_tiers": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"]],
   "test_reasoning_effort_is_isolated_per_instance": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_store_persisted_model_survives_config_persona_override": [["agent_runtime.config","ensure_persisted_personas"],["hermes_cli","harness"]],
+  "test_store_persisted_model_survives_config_persona_override": [["agent_runtime.store.config","ensure_persisted_personas"],["hermes_cli","harness"]],
   "test_update_profile_clear_model_override_resets_all_three": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_update_profile_persists_and_clears_reasoning_effort": [["agent_runtime","paths"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_update_profile_persists_model_override_and_emits_event": [["agent_runtime","paths"],["agent_runtime.persona_assignments","PersonaInstanceStore"]],
@@ -1708,15 +1708,15 @@
  },
  "tests/agent_runtime/test_read_model.py": {
   "test_apply_full_rebuild_then_render_is_equivalent": [["agent_runtime.read_model","ReadModel"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"]],
-  "test_flag_off_is_inert": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.snapshot","write_snapshot"]],
-  "test_flag_on_dual_writes_read_model": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.snapshot","write_snapshot"]],
-  "test_harness_snapshot_serves_from_read_model_when_enabled": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.vocabulary.serde","to_jsonable"],["hermes_cli.harness","_cmd_snapshot"]],
+  "test_flag_off_is_inert": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.runtime_config","ReadModelConfig"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.snapshot","write_snapshot"]],
+  "test_flag_on_dual_writes_read_model": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.store.runtime_config","ReadModelConfig"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.snapshot","write_snapshot"]],
+  "test_harness_snapshot_serves_from_read_model_when_enabled": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.read_model","ReadModel"],["agent_runtime.store.runtime_config","ReadModelConfig"],["agent_runtime.vocabulary.serde","to_jsonable"],["hermes_cli.harness","_cmd_snapshot"]],
   "test_render_budget": [["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]],
   "test_wal_crash_mid_transaction_leaves_db_consistent": [["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]]
  },
  "tests/agent_runtime/test_read_model_frame_source.py": {
-  "test_both_write_sites_record_the_same_watermark": [["agent_runtime.projector","Projector"],["agent_runtime.read_model","ReadModel"],["agent_runtime.runtime_config","ReadModelConfig"],["agent_runtime.runtime_config","RuntimeConfig"],["agent_runtime.snapshot","build_snapshot"]],
-  "test_cmd_snapshot_reports_a_cache_miss_instead_of_printing_nothing": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.runtime_config","ReadModelConfig"],["hermes_cli.harness","_cmd_snapshot"]],
+  "test_both_write_sites_record_the_same_watermark": [["agent_runtime.projector","Projector"],["agent_runtime.read_model","ReadModel"],["agent_runtime.store.runtime_config","ReadModelConfig"],["agent_runtime.store.runtime_config","RuntimeConfig"],["agent_runtime.snapshot","build_snapshot"]],
+  "test_cmd_snapshot_reports_a_cache_miss_instead_of_printing_nothing": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.runtime_config","ReadModelConfig"],["hermes_cli.harness","_cmd_snapshot"]],
   "test_empty_read_model_never_serves_an_empty_frame": [["agent_runtime.read_model","FrameSource"],["agent_runtime.read_model","ReadModel"],["agent_runtime.read_model","resolve_snapshot_frame"]],
   "test_frame_is_stored_exactly_once": [["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]],
   "test_populated_read_model_serves_the_cache": [["agent_runtime.read_model","FrameSource"],["agent_runtime.read_model","ReadModel"],["agent_runtime.read_model","resolve_snapshot_frame"],["agent_runtime.vocabulary.serde","to_jsonable"],["agent_runtime.snapshot","build_snapshot"]],
@@ -1769,7 +1769,7 @@
   "test_all_mode_keeps_selection_list": [["agent_runtime.store","RealmStore"]],
   "test_git_clone_renders_extra_config": [["agent_runtime.realm_sync","_git_clone"],["agent_runtime.realm_sync","subprocess"]],
   "test_git_extra_config_threads_and_never_leaks": [["agent_runtime.realm_sync","RealmSyncError"],["agent_runtime.realm_sync","_git"],["agent_runtime.realm_sync","subprocess"]],
-  "test_harness_runtime_model_is_hash_tracked": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.skill_install","HARNESS_SKILLS"]],
+  "test_harness_runtime_model_is_hash_tracked": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.skill_install","HARNESS_SKILLS"]],
   "test_held_profile_file_is_listed_and_resolvable_and_honors_dry_run": [["agent_runtime.profile_artifact_sync","entity_key"],["agent_runtime.realm_sync","_safe_token"],["agent_runtime.realm_sync","active_profile_name"],["agent_runtime.realm_sync","pull_realm_sync"],["agent_runtime.realm_sync","realm_sync_status"]],
   "test_local_workspace_status_is_local": [["agent_runtime.realm_sync","realm_sync_status"],["agent_runtime.store","WorkspaceStore"]],
   "test_publish_dry_run_is_allowlisted_and_excludes_state": [["agent_runtime.realm_sync","publish_realm_sync"],["agent_runtime.store","WorkspaceStore"]],
@@ -1946,21 +1946,21 @@
   "test_worktree_removal_severs_venv_link_and_preserves_real_venv": [["agent_runtime.repo_context","RepoExecutionContext"],["agent_runtime.repo_context","_remove_harness_worktree"],["agent_runtime.repo_context","isolated_repo_context_for_run"]]
  },
  "tests/agent_runtime/test_resolution.py": {
-  "test_default_root_with_store_marker_is_not_suspect": [["agent_runtime.parse_cache","clear_parse_cache"],["agent_runtime.vocabulary.resolution","resolve_runtime"],["agent_runtime.vocabulary.resolution","suspect_default_root"],["agent_runtime.snapshot","build_snapshot"]],
+  "test_default_root_with_store_marker_is_not_suspect": [["agent_runtime.store.parse_cache","clear_parse_cache"],["agent_runtime.vocabulary.resolution","resolve_runtime"],["agent_runtime.vocabulary.resolution","suspect_default_root"],["agent_runtime.snapshot","build_snapshot"]],
   "test_resolution_table_marks_winner_without_mission_columns": [["agent_runtime.vocabulary.resolution","resolution_table"]],
-  "test_resolve_runtime_config_layer_wins": [["agent_runtime.parse_cache","clear_parse_cache"],["agent_runtime.vocabulary.resolution","resolve_runtime"]],
+  "test_resolve_runtime_config_layer_wins": [["agent_runtime.store.parse_cache","clear_parse_cache"],["agent_runtime.vocabulary.resolution","resolve_runtime"]],
   "test_resolve_runtime_default_layer_wins": [["agent_runtime.vocabulary.resolution","resolve_runtime"]],
   "test_resolve_runtime_env_layer_wins": [["agent_runtime.vocabulary.resolution","resolve_runtime"]],
-  "test_suspect_default_root_and_parity_warning": [["agent_runtime.parse_cache","clear_parse_cache"],["agent_runtime.vocabulary.resolution","resolve_runtime"],["agent_runtime.vocabulary.resolution","suspect_default_root"],["agent_runtime.snapshot","build_snapshot"]]
+  "test_suspect_default_root_and_parity_warning": [["agent_runtime.store.parse_cache","clear_parse_cache"],["agent_runtime.vocabulary.resolution","resolve_runtime"],["agent_runtime.vocabulary.resolution","suspect_default_root"],["agent_runtime.snapshot","build_snapshot"]]
  },
  "tests/agent_runtime/test_root_config_pinning.py": {
   "test_event_log_rotation_cap_reads_root_not_profile": [["agent_runtime","events"]],
   "test_lock_acquire_timeout_reads_root_not_profile": [["agent_runtime.store.locks","_lock_timeout_seconds"]],
-  "test_neko_extension_cap_config_loads_and_is_ignored": [["agent_runtime.config","load_root_runtime_config"]],
+  "test_neko_extension_cap_config_loads_and_is_ignored": [["agent_runtime.store.config","load_root_runtime_config"]],
   "test_read_model_db_filename_reads_root_not_profile": [["agent_runtime.read_model","ReadModel"]],
   "test_redaction_mode_reads_root_not_profile": [["agent_runtime.redaction_mode","redaction_mode"]],
-  "test_root_pin_maps_profile_home_back_to_root": [["agent_runtime.config","harness_root_config_path"]],
-  "test_swarm_config_resolves_from_root": [["agent_runtime.config","load_root_runtime_config"]]
+  "test_root_pin_maps_profile_home_back_to_root": [["agent_runtime.store.config","harness_root_config_path"]],
+  "test_swarm_config_resolves_from_root": [["agent_runtime.store.config","load_root_runtime_config"]]
  },
  "tests/agent_runtime/test_run_budget.py": {
   "test_a_live_counter_is_read_rather_than_copied": [["agent_runtime.mcp_admission","McpCallBudget"],["agent_runtime.run_budget","RunBudgetEnforcement"],["agent_runtime.run_budget","RunBudgetKind"],["agent_runtime.run_budget","RunBudgetLedger"],["agent_runtime.run_budget","UNIT_CALLS"]],
@@ -1993,7 +1993,7 @@
  "tests/agent_runtime/test_runtime_default_authority.py": {
   "test_snapshot_runtime_default_follows_top_level_model": [["agent_runtime.snapshot","build_snapshot"]],
   "test_snapshot_runtime_default_reports_explicit_override": [["agent_runtime.snapshot","build_snapshot"]],
-  "test_unpinned_catalog_persona_resolves_to_top_level_default": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.config","persona_records_from_config"]]
+  "test_unpinned_catalog_persona_resolves_to_top_level_default": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.config","persona_records_from_config"]]
  },
  "tests/agent_runtime/test_runtime_hud.py": {
   "test_mission_chat_surface_message_never_carries_runtime_situation_block": [["agent_runtime.persona_runtime","_mission_chat_surface_message"]],
@@ -2062,7 +2062,7 @@
   "test_new_goal_hygiene_preserves_open_tasks_without_parking": [["agent_runtime.store","TaskStore"]]
  },
  "tests/agent_runtime/test_s11_dehardcoded_personas.py": {
-  "test_configured_persona_with_unknown_role_is_preserved": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.config","persona_records_from_config"]]
+  "test_configured_persona_with_unknown_role_is_preserved": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.config","persona_records_from_config"]]
  },
  "tests/agent_runtime/test_s13_orphan_module_removal.py": {
   "test_the_lookalike_keep_set_survives": [["agent_runtime","parity"],["agent_runtime","patch_coverage"],["agent_runtime","snapshot"],["agent_runtime","states"],["agent_runtime","task_store_stub"]]
@@ -2334,7 +2334,7 @@
   "test_historical_rows_still_read_back": [["agent_runtime","paths"],["agent_runtime.store.events","EventLog"]],
   "test_no_operator_summary_arm_went_missing": [["agent_runtime.store.events","ALLOWED_EVENT_TYPES"],["agent_runtime.store.events","OPERATOR_SUMMARY_EVENT_TYPES"]],
   "test_no_production_module_still_imports_it": [["agent_runtime","__file__"]],
-  "test_the_production_envelope_that_advertised_the_deleted_workflow_is_itself_gone": [["agent_runtime.migrations","effective_config_summary"],["agent_runtime.status","build_status"]],
+  "test_the_production_envelope_that_advertised_the_deleted_workflow_is_itself_gone": [["agent_runtime.store.migrations","effective_config_summary"],["agent_runtime.status","build_status"]],
   "test_the_registry_lost_exactly_three_contracts": [["agent_runtime.vocabulary.event_contracts","event_catalog"]]
  },
  "tests/agent_runtime/test_s50_launcher_process_hygiene_removal.py": {
@@ -2375,11 +2375,11 @@
   "test_the_worker_session_family_needed_no_temporary_exemption": [["agent_runtime.vocabulary.event_contracts","event_catalog"]]
  },
  "tests/agent_runtime/test_s56_config_block_removal.py": {
-  "test_an_operator_config_that_still_disables_the_old_block_does_not_suppress_the_roster": [["agent_runtime","status"],["agent_runtime.config","load_agent_runtime_config"]],
+  "test_an_operator_config_that_still_disables_the_old_block_does_not_suppress_the_roster": [["agent_runtime","status"],["agent_runtime.store.config","load_agent_runtime_config"]],
   "test_an_operator_yaml_that_still_sets_a_removed_block_loads_and_is_ignored": [["agent_runtime","config"],["agent_runtime","migrations"]],
   "test_supervision_is_pruned_to_its_one_live_field": [["agent_runtime","runtime_config"]],
   "test_the_block_left_the_wire": [["agent_runtime","migrations"]],
-  "test_the_dataclass_field_is_gone": [["agent_runtime.runtime_config","RuntimeConfig"]],
+  "test_the_dataclass_field_is_gone": [["agent_runtime.store.runtime_config","RuntimeConfig"]],
   "test_the_migration_validators_for_the_removed_blocks_are_gone": [["agent_runtime","migrations"]],
   "test_the_roster_section_is_emitted_unconditionally": [["agent_runtime","snapshot"],["agent_runtime","status"]],
   "test_the_wire_block_survives_and_reports_the_truth": [["agent_runtime","status"]]
@@ -2402,7 +2402,7 @@
   "test_the_persona_instance_worker_field_is_gone": [["agent_runtime","models"]],
   "test_the_repo_bundle_store_read_side_went_at_s57": [["agent_runtime","models"]],
   "test_the_snapshot_contract_version_moved": [["agent_runtime","snapshot"]],
-  "test_the_status_frame_dropped_every_constant_wire_row": [["agent_runtime","status"],["agent_runtime.migrations","effective_config_summary"]],
+  "test_the_status_frame_dropped_every_constant_wire_row": [["agent_runtime","status"],["agent_runtime.store.migrations","effective_config_summary"]],
   "test_the_worker_session_state_enum_survives_because_persona_instances_use_it": [["agent_runtime","models"],["agent_runtime.vocabulary.states","WorkerSessionState"]],
   "test_the_writer_less_checkpoint_rows_are_gone": [["agent_runtime","checkpoint"]]
  },
@@ -2414,16 +2414,16 @@
   "test_the_surviving_counts_are_untouched": [["agent_runtime","migrations"]]
  },
  "tests/agent_runtime/test_s57_unruled_config_debt_removal.py": {
-  "test_a_default_config_validates_clean": [["agent_runtime","migrations"],["agent_runtime.config","AgentRuntimeConfig"]],
-  "test_an_operator_yaml_still_setting_all_29_loads_and_is_ignored": [["agent_runtime","migrations"],["agent_runtime.config","load_agent_runtime_config"]],
-  "test_every_field_below_is_gone_from_the_dataclass": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.runtime_config","RuntimeConfig"]],
+  "test_a_default_config_validates_clean": [["agent_runtime","migrations"],["agent_runtime.store.config","AgentRuntimeConfig"]],
+  "test_an_operator_yaml_still_setting_all_29_loads_and_is_ignored": [["agent_runtime","migrations"],["agent_runtime.store.config","load_agent_runtime_config"]],
+  "test_every_field_below_is_gone_from_the_dataclass": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.runtime_config","RuntimeConfig"]],
   "test_no_range_validator_survives_its_field": [["agent_runtime","migrations"]],
   "test_no_removed_field_reaches_the_emitted_frame": [["agent_runtime","snapshot"]],
   "test_the_four_cross_field_checks_are_gone": [["agent_runtime","migrations"]],
   "test_the_frame_still_carries_the_surviving_scalar": [["agent_runtime","snapshot"]],
   "test_the_load_plumbing_is_gone_too": [["agent_runtime","config"]],
-  "test_the_surviving_scalar_is_still_there_and_still_read": [["agent_runtime","locks"],["agent_runtime.runtime_config","RuntimeConfig"]],
-  "test_validation_still_has_a_real_arm_left": [["agent_runtime","migrations"],["agent_runtime.config","AgentRuntimeConfig"]]
+  "test_the_surviving_scalar_is_still_there_and_still_read": [["agent_runtime","locks"],["agent_runtime.store.runtime_config","RuntimeConfig"]],
+  "test_validation_still_has_a_real_arm_left": [["agent_runtime","migrations"],["agent_runtime.store.config","AgentRuntimeConfig"]]
  },
  "tests/agent_runtime/test_s7_stage_graph_removal.py": {
   "test_blueprints_package_is_only_the_permanent_profile_promotion_shim": [["agent_runtime.blueprints.resolve","promote_profile_to_persona"],["agent_runtime.personas","promote_profile_to_persona"]]
@@ -2460,7 +2460,7 @@
   "test_preflight_commands_do_not_become_self_test_evidence": [["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_records_redaction_safe_self_test_evidence_from_terminal_progress": [["agent_runtime.store.events","EventLog"],["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_repeated_failed_self_test_emits_loop_detection_event": [["agent_runtime.store.events","EventLog"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
-  "test_run_progress_sink_captures_observed_proof_independent_of_config": [["agent_runtime","config"],["agent_runtime.vocabulary","AgentRun"],["agent_runtime.progress","RunProgressSink"],["agent_runtime.runtime_config","RuntimeConfig"],["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
+  "test_run_progress_sink_captures_observed_proof_independent_of_config": [["agent_runtime","config"],["agent_runtime.vocabulary","AgentRun"],["agent_runtime.progress","RunProgressSink"],["agent_runtime.store.runtime_config","RuntimeConfig"],["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.vocabulary.states","RunState"],["agent_runtime.store","RunStore"]],
   "test_shell_command_alias_records_observed_self_test_evidence": [["agent_runtime.self_test_evidence","SelfTestEvidenceStore"],["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_status_failed_inferred_from_crash_signature_without_exit_code": [["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
   "test_status_missing_interpreter_inferred_as_failed": [["agent_runtime.self_test_evidence","record_self_test_from_progress"]],
@@ -2617,8 +2617,8 @@
   "test_backend_dev_repo_grounding_uses_backend_alias_without_raw_path_leakage": [["agent_runtime.repo_context","_REPO_ALIAS_PATHS"],["agent_runtime.repo_context","resolve_affected_repo_workdir"],["agent_runtime.repo_context","safe_affected_repo_labels"]],
   "test_default_specialist_persona_collection_includes_backend_dev_and_frontend_dev_compat_label": [["agent_runtime.personas","AgentRole"],["agent_runtime.personas","blocked_tool_names"],["agent_runtime.personas","effective_toolsets"]],
   "test_dev_like_specialists_are_not_filtered_by_role": [["agent_runtime.decision_schema","parse_structured_decision"],["agent_runtime.decision_schema","validate_decision_for_role"],["agent_runtime.personas","AgentRole"],["agent_runtime.personas","blocked_tool_names"]],
-  "test_persona_records_from_config_support_collection_specialists_without_dropping_unknown_dev_like_agent": [["agent_runtime.config","AgentRuntimeConfig"],["agent_runtime.config","persona_records_from_config"],["agent_runtime.personas","AgentRole"]],
-  "test_specialist_agents_snapshot_is_collection_based_redaction_safe_and_repo_scoped": [["agent_runtime.config","persona_records_from_config"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.store","AgentStore"]]
+  "test_persona_records_from_config_support_collection_specialists_without_dropping_unknown_dev_like_agent": [["agent_runtime.store.config","AgentRuntimeConfig"],["agent_runtime.store.config","persona_records_from_config"],["agent_runtime.personas","AgentRole"]],
+  "test_specialist_agents_snapshot_is_collection_based_redaction_safe_and_repo_scoped": [["agent_runtime.store.config","persona_records_from_config"],["agent_runtime.snapshot","build_snapshot"],["agent_runtime.store","AgentStore"]]
  },
  "tests/agent_runtime/test_specialist_personas.py": {
   "test_config_personas_include_frontend_compatible_dev_and_backend_dev_bindings": [["agent_runtime.personas","AgentRole"]],
@@ -2662,9 +2662,9 @@
   "test_build_state_patch_unshrinkable_overflow_degrades_to_refresh": [["agent_runtime.store.events","EVENT_PAYLOAD_LIMIT_BYTES"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","build_state_patch"]],
   "test_build_state_patch_upsert_shape": [["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","build_state_patch"]],
   "test_contract_strict_validation_green": [["agent_runtime.store.events","EventLog"],["agent_runtime.vocabulary","Event"],["agent_runtime.state_patches","STATE_PATCHED_EVENT_TYPE"]],
-  "test_emit_empty_upsert_is_noop_even_when_on": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","emit_state_patch"]],
-  "test_emit_off_is_inert": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","delta_patches_enabled"],["agent_runtime.state_patches","emit_state_patch"]],
-  "test_emit_on_appends_one_op_patch": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","emit_state_patch"]],
+  "test_emit_empty_upsert_is_noop_even_when_on": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","emit_state_patch"]],
+  "test_emit_off_is_inert": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","delta_patches_enabled"],["agent_runtime.state_patches","emit_state_patch"]],
+  "test_emit_on_appends_one_op_patch": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.store.events","EventLog"],["agent_runtime.state_patches","PATCH_OP_REMOVE"],["agent_runtime.state_patches","emit_state_patch"]],
   "test_flag_off_incident_close_emits_no_patch": [["agent_runtime.store","IncidentStore"]],
   "test_flag_off_profile_update_emits_no_patch": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_flag_off_steer_emits_no_patch_byte_identical_stream": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
@@ -2830,7 +2830,7 @@
   "test_removed_floor_names_are_unknown_and_their_commands_are_allowed": [["agent_runtime.terminal_envelope","GRANT_UNKNOWN_COMMAND_CLASS"],["agent_runtime.terminal_envelope","LANE_MISSION_CHAT"],["agent_runtime.terminal_envelope","OUTCOME_ALLOW"],["agent_runtime.terminal_envelope","envelope_decision"],["agent_runtime.terminal_envelope","resolve_terminal_envelope_grants"]],
   "test_retained_class_patterns_mirror_the_legacy_envelope_table": [["agent_runtime.terminal_envelope","classify_command"],["agent_runtime.terminal_envelope","legacy_reason_for_class"]],
   "test_root_config_grant_is_honored_over_a_shadowing_profile": [["agent_runtime.terminal_envelope","GIT_PUSH"],["agent_runtime.terminal_envelope","LANE_MISSION_CHAT"],["agent_runtime.terminal_envelope","resolve_terminal_envelope_grants"]],
-  "test_root_config_parses_the_grant_stanza_end_to_end": [["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.terminal_envelope","GIT_PUSH"],["agent_runtime.terminal_envelope","LANE_MISSION_CHAT"],["agent_runtime.terminal_envelope","resolve_terminal_envelope_grants"]],
+  "test_root_config_parses_the_grant_stanza_end_to_end": [["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.terminal_envelope","GIT_PUSH"],["agent_runtime.terminal_envelope","LANE_MISSION_CHAT"],["agent_runtime.terminal_envelope","resolve_terminal_envelope_grants"]],
   "test_s12_intentionally_drops_three_upstream_fallback_protections": [["agent_runtime.terminal_envelope","classify_command"]],
   "test_s12_removes_secret_read_exfil_and_production_operation_protection": [["agent_runtime.terminal_envelope","COMMAND_CLASSES"],["agent_runtime.terminal_envelope","NETWORK_EGRESS"],["agent_runtime.terminal_envelope","classify_command"]],
   "test_supervisor_role_alias_is_honored": [["agent_runtime.terminal_envelope","GIT_PUSH"],["agent_runtime.terminal_envelope","LANE_MISSION_CHAT"],["agent_runtime.terminal_envelope","resolve_terminal_envelope_grants"]],
@@ -2874,7 +2874,7 @@
   "test_tombstoned_event_type_is_deregistered": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.store.events","ALLOWED_EVENT_TYPES"],["agent_runtime.store.events","Event"],["agent_runtime.store.events","EventLog"]]
  },
  "tests/agent_runtime/test_tool_visibility.py": {
-  "test_chat_lane_preview_matches_actual_lane_with_restore_config": [["agent_runtime.config","load_agent_runtime_config"]],
+  "test_chat_lane_preview_matches_actual_lane_with_restore_config": [["agent_runtime.store.config","load_agent_runtime_config"]],
   "test_chat_permission_store_can_expand_chat_to_unbounded": [["agent_runtime.tool_permissions","ChatToolPermissionStore"],["agent_runtime.tool_permissions","permission_options_for_chat"],["agent_runtime.tool_visibility","resolve_tool_visibility"]],
   "test_chat_permission_store_can_narrow_dev_chat_to_read_only": [["agent_runtime.tool_permissions","ChatToolPermissionStore"],["agent_runtime.tool_permissions","permission_options_for_chat"],["agent_runtime.tool_visibility","resolve_tool_visibility"]],
   "test_dev_visibility_can_mutate_but_keeps_default_persona_blocks": [["agent_runtime.tool_visibility","resolve_tool_visibility"]],
@@ -4048,7 +4048,7 @@
  "tests/hermes_cli/test_mission_chat_ambiguous_target.py": {
   "test_bare_persona_canonical_plus_one_in_scope_placement_auto_routes": [["hermes_cli.harness","_mission_chat_bare_persona_target"],["hermes_cli.harness","_mission_chat_target_decision"]],
   "test_bare_persona_canonical_with_no_placement_routes_to_canonical": [["hermes_cli.harness","_mission_chat_bare_persona_target"],["hermes_cli.harness","_mission_chat_target_decision"]],
-  "test_sender_session_scopes_candidates_to_sender_workspace": [["agent_runtime.config","ensure_persisted_personas"],["agent_runtime.config","load_agent_runtime_config"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","WorkspaceStore"],["hermes_cli.harness","_mission_chat_target_decision"]]
+  "test_sender_session_scopes_candidates_to_sender_workspace": [["agent_runtime.store.config","ensure_persisted_personas"],["agent_runtime.store.config","load_agent_runtime_config"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.store","WorkspaceStore"],["hermes_cli.harness","_mission_chat_target_decision"]]
  },
  "tests/hermes_cli/test_mission_chat_budget_payload.py": {
   "test_a_non_wall_budget_trip_stays_genuinely_ambiguous": [["agent_runtime.mission_chat_outcome","ChatErrorKind"],["agent_runtime.mission_chat_outcome","ExecutionState"],["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["hermes_cli","harness"],["hermes_cli.harness","_cmd_mission_chat_message"]],

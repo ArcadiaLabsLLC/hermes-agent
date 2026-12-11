@@ -37,7 +37,7 @@ _PROFILES = ("base", "neko", "launcher-qa", "gpt-launcher")
 
 
 def _install_root(monkeypatch, active: str) -> Path:
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     from hermes_cli.profiles import get_profile_dir
 
     homes = {}
@@ -61,8 +61,12 @@ def test_the_fixture_root_holds_the_four_shapes():
 
 @pytest.mark.parametrize("profile", _PROFILES)
 def test_a_live_shape_profile_root_loads_through_the_producer(profile, monkeypatch):
-    from agent_runtime.config import load_agent_runtime_config, merge_persisted_personas, persona_records_from_config
-    from agent_runtime.config.persona_records import config_entry_declares_persona, legacy_persona_toolsets_issues
+    from agent_runtime.store import (
+        load_agent_runtime_config,
+        merge_persisted_personas,
+        persona_records_from_config,
+    )
+    from agent_runtime.store import config_entry_declares_persona, legacy_persona_toolsets_issues
     from agent_runtime.persona_profiles import declared_lane_toolsets
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.store import AgentStore

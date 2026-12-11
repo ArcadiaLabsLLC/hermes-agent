@@ -20,7 +20,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.store import board_lock
 from agent_runtime.vocabulary import Board, BoardCard, BoardColumn
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
-from ..store_conflicts import check_revision
+from agent_runtime.store import check_revision
 from agent_runtime.store import emit_store_event
 from . import adopt
 from .card_mechanics import CardOrdering, IdempotencyReceipts

@@ -94,7 +94,7 @@ def _sort_entry(shipped: ShippedAgent, stored: dict[str, AgentPersona], names: d
 def plan_sort(names: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """What :func:`apply_sort` would do, read only."""
 
-    from ..config import ensure_persisted_personas
+    from agent_runtime.store import ensure_persisted_personas
     from ..store import AgentStore
 
     roster = ensure_persisted_personas()

@@ -431,7 +431,7 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/codex_observability.py
-      - agent_runtime/parse_cache.py
+      - agent_runtime/store/parse_cache.py
       - agent_runtime/snapshot_build_ledger.py
       - agent_runtime/mission_chat_door.py
       - agent_runtime/store/events.py
@@ -734,45 +734,45 @@ sorts:
     by: lane w1127m-hmdoors-install-roots
   # store
   - paths:
-      - agent_runtime/migrations.py
+      - agent_runtime/store/migrations.py
     kind: needs rewrite
     why: "Its name says migrations, but it holds config validation, the effective-config summary and a store-count status; the name misleads and the jobs are not migration."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/store_file_io.py
+      - agent_runtime/store/file_io.py
     kind: needs rewrite
     why: "Maps an OSError to a reason through an isinstance ladder (baselined in ladder_routing_grandfathered.json) instead of a table."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/host_store/binding.py
+      - agent_runtime/store/host_store/binding.py
     kind: needs rewrite
     why: "Holds the host store binding in a module-level mutable global (_BINDING, in the process-globals census with the reason owed) that one process serving many profiles shares."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/config/__init__.py
-      - agent_runtime/config/knobs.py
-      - agent_runtime/config/loader.py
-      - agent_runtime/config/persona_records.py
-      - agent_runtime/config/roster.py
-      - agent_runtime/config/schema.py
-      - agent_runtime/config/sections.py
-      - agent_runtime/dirty_state.py
-      - agent_runtime/harness_settings.py
-      - agent_runtime/host_store/__init__.py
-      - agent_runtime/host_store/desktop.py
-      - agent_runtime/host_store/desktop_binding.py
-      - agent_runtime/host_store/secret_files.py
-      - agent_runtime/json_document.py
-      - agent_runtime/read_only_snapshot.py
-      - agent_runtime/runtime_config.py
+      - agent_runtime/store/config/__init__.py
+      - agent_runtime/store/config/knobs.py
+      - agent_runtime/store/config/loader.py
+      - agent_runtime/store/config/persona_records.py
+      - agent_runtime/store/config/roster.py
+      - agent_runtime/store/config/schema.py
+      - agent_runtime/store/config/sections.py
+      - agent_runtime/store/dirty_state.py
+      - agent_runtime/store/harness_settings.py
+      - agent_runtime/store/host_store/__init__.py
+      - agent_runtime/store/host_store/desktop.py
+      - agent_runtime/store/host_store/desktop_binding.py
+      - agent_runtime/store/host_store/secret_files.py
+      - agent_runtime/store/json_document.py
+      - agent_runtime/store/read_only_snapshot.py
+      - agent_runtime/store/runtime_config.py
       - agent_runtime/store/__init__.py
       - agent_runtime/store/ledgers.py
       - agent_runtime/store/listing.py
       - agent_runtime/store/realms.py
       - agent_runtime/store/rows.py
       - agent_runtime/store/workspaces.py
-      - agent_runtime/store_conflicts.py
-      - agent_runtime/store_file_io_windows.py
+      - agent_runtime/store/conflicts.py
+      - agent_runtime/store/file_io_windows.py
       - agent_runtime/store_shape_pins.json
     kind: good
     why: "Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py)."
@@ -2392,7 +2392,7 @@ sorts:
       - agent_runtime/work_store/tasks.py
       - agent_runtime/turn_outcome.py
       - agent_runtime/workspace_slot_recipe_store.py
-      - agent_runtime/dirty_state.py
+      - agent_runtime/store/dirty_state.py
     kind: needs rewrite
     why: Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git).
     by: same-job sweep (w1127m-hmdedupe1)

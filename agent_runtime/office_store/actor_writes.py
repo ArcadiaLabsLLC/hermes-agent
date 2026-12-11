@@ -35,7 +35,7 @@ from agent_runtime.office_store.normalize import (
     normalize_actor_kind,
 )
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
-from agent_runtime.store_conflicts import check_revision
+from agent_runtime.store import check_revision
 
 if TYPE_CHECKING:
     from agent_runtime.office_store.store import OfficeStore

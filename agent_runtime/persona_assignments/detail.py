@@ -67,7 +67,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> 
     if not token:
         return None
     from agent_runtime.agent_settings_summary import agent_settings_summary
-    from agent_runtime.config import ensure_persisted_personas
+    from agent_runtime.store import ensure_persisted_personas
 
     event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()

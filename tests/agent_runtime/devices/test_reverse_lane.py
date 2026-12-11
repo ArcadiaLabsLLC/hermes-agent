@@ -435,7 +435,7 @@ def test_a_phones_reverse_lane_hello_is_parked_while_access_is_off(phone, comput
 def _store_retired_level(computer_id: str, level: str) -> None:
     """Write a retired level onto the phone's stored grant row, as a build before account-only left it."""
 
-    from agent_runtime.store_file_io import read_json_object, write_secure_json
+    from agent_runtime.store import read_json_object, write_secure_json
 
     path = _phone_root() / "gateway" / grants.REVERSE_GRANTS_FILENAME
     payload = read_json_object(path)

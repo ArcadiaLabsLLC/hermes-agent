@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from agent_runtime.host_store import binding, desktop, desktop_binding, secret_files
+from agent_runtime.store import binding, desktop, desktop_binding, secret_files
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 windows_only = pytest.mark.skipif(sys.platform != "win32", reason="DPAPI is Windows-only")

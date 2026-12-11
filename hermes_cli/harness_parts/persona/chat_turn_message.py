@@ -17,7 +17,7 @@ from agent_runtime.chat_session_writer import (
     current_chat_session_writer_owner,
     with_chat_session_writer_owner,
 )
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.dispatch_session_policy import (
     derive_dispatch_title,
     resolve_dispatch_session_decision,

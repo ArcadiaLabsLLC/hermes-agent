@@ -9,7 +9,7 @@ from .chat_live_log import mirrored_persona_chat_append
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from .child_events import emit_child_returned
-from .config import load_root_runtime_config
+from agent_runtime.store import load_root_runtime_config
 from .persona_assignments import PersonaInstanceStore, safe_assignment_text
 
 __layer__ = "lanes"

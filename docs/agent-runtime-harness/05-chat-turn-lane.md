@@ -645,7 +645,7 @@ override onto another provider derives it from the selected provider by the `per
 read that one answer; an Anthropic `api_mode` carried onto `openai-codex` POSTed to
 `…/codex/v1/messages` and met a Cloudflare 403 (2026-10-19). Chat-lane compaction has its own cap:
 `agent_runtime.mission_chat.compaction_threshold_tokens`, default **150,000**
-(`agent_runtime/runtime_config.py::MissionChatConfig.compaction_threshold_tokens`), applied so it can only make compaction fire *earlier* than
+(`agent_runtime/store/runtime_config.py::MissionChatConfig.compaction_threshold_tokens`), applied so it can only make compaction fire *earlier* than
 the compressor's own `ratio × window` derivation.
 
 ## 4. Tool access posture — unbounded by default, restriction by exception

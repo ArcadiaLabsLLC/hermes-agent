@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.store_file_io import read_json_object as _read_json
+from agent_runtime.store import read_json_object as _read_json
 
 from ..hello_address import clean_machine_id
 from .models import PeerRecord, _clean_fingerprint, clean_endpoints, peer_store_path

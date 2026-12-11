@@ -537,7 +537,7 @@ def install_harness_skills_at_boot() -> str:
     Returns the one-line summary; raising is not part of the contract.
     """
 
-    from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
     from agent_runtime.install_roots import get_shared_skills_dir
     from agent_runtime.skill_install import (
         HARNESS_SKILLS,

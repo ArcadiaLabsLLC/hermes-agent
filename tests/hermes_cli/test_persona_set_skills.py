@@ -198,7 +198,7 @@ def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
     refuses and names the reason; a silent promotion could not.
     """
 
-    from agent_runtime.config import AgentRuntimeConfig
+    from agent_runtime.store import AgentRuntimeConfig
 
     cfg = AgentRuntimeConfig(
         personas={"catalog_only": {"role": "dev", "display_name": "Catalog Only"}}
@@ -550,7 +550,7 @@ def test_the_placement_lane_and_the_roster_row_both_see_the_write(capsys):
     visible to the next placement and the next frame without touching either.
     """
 
-    from agent_runtime.config import ensure_persisted_personas
+    from agent_runtime.store import ensure_persisted_personas
     from agent_runtime.persona_templates.rows import _agent_summary
     from agent_runtime.store import AgentStore
 

@@ -318,7 +318,7 @@ def test_a_cleared_pointer_is_a_null_on_the_wire_not_an_absent_key(monkeypatch):
     """
 
     from agent_runtime import state_patches as sp
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
 
     def _loader(*args, **kwargs):
@@ -446,7 +446,7 @@ def test_set_active_emits_the_scope_row_beside_its_domain_event(monkeypatch):
     inside the write — same drain, one batch, and the event free-rides."""
 
     from agent_runtime import state_patches as sp
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -519,7 +519,7 @@ def test_a_refused_activation_emits_nothing(monkeypatch):
     would tell every client the pointer moved when it did not."""
 
     from agent_runtime import state_patches as sp
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.store import WorkspaceStore
 

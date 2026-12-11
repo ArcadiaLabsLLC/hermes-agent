@@ -8,7 +8,7 @@ from agent_runtime.providers import probe_runtime_provider
 
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from .mcp_server_templates import mcp_server_issues
-from .parse_cache import cached_yaml_file
+from agent_runtime.store import cached_yaml_file
 from .profile_context import persona_profile_context, resolve_persona_profile
 from .skill_install import SKILL_HASH_MISMATCH, harness_skill_hash_states
 
@@ -515,7 +515,7 @@ def declared_mcp_server_names(persona) -> list[str]:
 def _persona_path_token_issues(persona) -> list[dict[str, Any]]:
     """Typed issues for persona path fields whose tokens never expanded.
 
-    ``agent_runtime.config`` expands ``${roots.…}`` at load time; a token that
+    ``agent_runtime.store.config`` expands ``${roots.…}`` at load time; a token that
     is still literal here means resolution failed, and the persona would
     otherwise run against a path that cannot exist. Surfacing it as readiness
     keeps the failure visible instead of degrading into a silent no-workdir.

@@ -51,7 +51,7 @@ def _subscriptions_lock():
 def _load_subscriptions_unlocked() -> dict[str, dict]:
     """Read one complete store snapshot; unreadable or malformed files read as empty."""
     try:
-        from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials
+        from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials
         raw = _host_secrets.view(_subscriptions_path()).read_bytes()
     except OSError:
         return {}
@@ -71,7 +71,7 @@ def _load_subscriptions() -> dict[str, dict]:
 def _save_subscriptions_unlocked(subs: dict[str, dict]) -> None:
     # The file holds per-route HMAC secrets: atomic_json_write fchmods the temp file 0o600 BEFORE the
     # rename (no umask window) and re-asserts the mode on the destination afterwards.
-    from agent_runtime.host_store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
     if _host_secrets.bound():
         return _host_secrets.write_json(_subscriptions_path(), subs)
     atomic_json_write(_subscriptions_path(), subs, mode=_SUBSCRIPTIONS_FILE_MODE)

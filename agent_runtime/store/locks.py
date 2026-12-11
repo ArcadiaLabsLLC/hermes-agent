@@ -209,7 +209,7 @@ def _lock_timeout_seconds(value: float | None) -> float:
         except (TypeError, ValueError):
             return 15.0
     try:
-        from agent_runtime.config import load_root_runtime_config
+        from agent_runtime.store.config import load_root_runtime_config
 
         return max(0.01, float(getattr(load_root_runtime_config(), "lock_acquire_timeout_seconds", 15) or 15))
     except Exception:

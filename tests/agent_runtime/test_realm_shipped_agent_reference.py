@@ -164,7 +164,7 @@ def test_pull_places_a_shipped_agent_the_install_never_held(tmp_path):
 
 
 def test_a_pulled_copy_keeps_its_based_on(tmp_path):
-    from agent_runtime.config import ensure_persisted_personas
+    from agent_runtime.store import ensure_persisted_personas
 
     _install_with_shipped_agents()
     subtree = tmp_path / "pulled"

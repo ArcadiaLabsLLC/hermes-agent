@@ -491,11 +491,11 @@ def test_the_walk_finds_a_helper_site_only_where_the_helper_cannot_reach(tmp_pat
 
 
 def test_patch_where_bound_reaches_a_reader_outside_the_package(monkeypatch):
-    """The helper's lane W3-D widening, proven at runtime: ``agent_runtime.migrations``
-    binds ``load_agent_runtime_config`` from ``agent_runtime.config`` at module scope,
+    """The helper's lane W3-D widening, proven at runtime: ``agent_runtime.store.migrations``
+    binds ``load_agent_runtime_config`` from ``agent_runtime.store.config`` at module scope,
     outside the package, and a helper stub on the package must reach it."""
-    from agent_runtime import config
-    from agent_runtime import migrations
+    from agent_runtime.store import config
+    from agent_runtime.store import migrations
     from tests._downstream.split_package_source import patch_where_bound
 
     assert migrations.load_agent_runtime_config is config.load_agent_runtime_config

@@ -190,21 +190,10 @@ features:
     home: agent_runtime/store/
     door: agent_runtime/store/__init__.py
     truth: hermes
+    extraction: RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
       - agent_runtime/store/
-      - agent_runtime/store_conflicts.py
-      - agent_runtime/store_file_io.py
-      - agent_runtime/store_file_io_windows.py
-      - agent_runtime/json_document.py
-      - agent_runtime/read_only_snapshot.py
-      - agent_runtime/migrations.py
-      - agent_runtime/dirty_state.py
       - agent_runtime/store_shape_pins.json
-      - agent_runtime/parse_cache.py
-      - agent_runtime/host_store/
-      - agent_runtime/config/
-      - agent_runtime/runtime_config.py
-      - agent_runtime/harness_settings.py
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: agents

@@ -64,7 +64,7 @@ def _event_view_cache_clear() -> None:
 
 
 def _root_runtime_config():
-    from agent_runtime.config import load_root_runtime_config
+    from agent_runtime.store.config import load_root_runtime_config
 
     return load_root_runtime_config()
 

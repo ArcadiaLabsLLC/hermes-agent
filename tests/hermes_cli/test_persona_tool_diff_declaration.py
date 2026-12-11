@@ -49,7 +49,7 @@ def bound_profile_home():
     home = get_profile_dir("gpt-launcher")
     home.mkdir(parents=True, exist_ok=True)
     (home / "config.yaml").write_text("agent:\n  model: gpt-5.5\n", encoding="utf-8")
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
 
     clear_parse_cache()
     return home
@@ -153,7 +153,7 @@ def test_an_unknown_declared_toolset_prints_as_a_requirement_failure(
     (bound_profile_home / "config.yaml").write_text(
         "toolsets:\n  - harness_core\n  - eternia_lense\n", encoding="utf-8"
     )
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
 
     clear_parse_cache()
     _seed_persona()

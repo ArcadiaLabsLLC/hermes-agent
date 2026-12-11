@@ -10,7 +10,7 @@ host store, so the reader's parsing and error handling run unchanged.
 The view has no ``__fspath__`` on purpose: code that hands it to ``open()`` or
 ``shutil`` fails loudly instead of silently touching the disk path. A path outside
 the store root is REFUSED: it reads as absent and writes raise
-:class:`~agent_runtime.host_store.binding.OutsideStoreRoot`. Every write also
+:class:`~agent_runtime.store.host_store.binding.OutsideStoreRoot`. Every write also
 unlinks a plaintext file left at the disk path, so a bound store never leaves one.
 """
 
@@ -22,8 +22,8 @@ import os
 from pathlib import Path
 from typing import Any, Optional, Union
 
-from agent_runtime.host_store import binding as _binding
-from agent_runtime.host_store.binding import HostStoreError, OutsideStoreRoot
+from agent_runtime.store.host_store import binding as _binding
+from agent_runtime.store.host_store.binding import HostStoreError, OutsideStoreRoot
 
 __layer__ = "stores"
 

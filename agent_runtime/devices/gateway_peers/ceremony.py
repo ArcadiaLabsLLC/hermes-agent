@@ -24,9 +24,9 @@ from ..gateway_pairing_codes import (
     supersede_pending,
 )
 from ..serve_gateway_auth import StoreRefusal, read_pairing, store_lock, write_pairing
-from agent_runtime.store_file_io import HarnessLockUnavailable
+from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
-from agent_runtime.store_file_io import os_error_reason as _os_reason
+from agent_runtime.store import os_error_reason as _os_reason
 from ..hello_address import HELLO_MACHINE_MISMATCH, clean_machine_id
 from .cache import _clear_revoked_you
 from .models import (

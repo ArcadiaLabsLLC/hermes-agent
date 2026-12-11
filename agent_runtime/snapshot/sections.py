@@ -13,10 +13,10 @@ from hermes_time import now
 from agent_runtime.board_store import BoardStore
 from agent_runtime.board_store.summary import boards_summary
 from agent_runtime.office_store import OfficeStore
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from agent_runtime.store import CachedEventLog
-from agent_runtime.migrations import effective_config_summary, migration_status
+from agent_runtime.store import effective_config_summary, migration_status
 from agent_runtime.operator_channels import operator_channel_summary
 from agent_runtime.operator_channels.listing import operator_channel_rows
 from agent_runtime.persona_assignments import PersonaInstanceStore

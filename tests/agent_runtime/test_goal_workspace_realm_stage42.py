@@ -4,7 +4,7 @@ import sys
 
 from hermes_time import now
 
-from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
+from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from types import SimpleNamespace
 
 Task = SimpleNamespace

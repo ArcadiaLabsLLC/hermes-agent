@@ -18,8 +18,8 @@ from typing import Any
 from ..gateway_identity import clean_display_name
 from ..serve_gateway_auth import store_lock
 from agent_runtime.vocabulary import iso_stamp as _iso
-from agent_runtime.store_file_io import read_json_object as _read_json
-from agent_runtime.store_file_io import write_secure_json as _write_secure
+from agent_runtime.store import read_json_object as _read_json
+from agent_runtime.store import write_secure_json as _write_secure
 from .events import _emit_peer_event, _note_write, note_peer_store_read
 from .records import list_peers, lookup_peer
 from .models import (

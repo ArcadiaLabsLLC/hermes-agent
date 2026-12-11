@@ -210,7 +210,7 @@ def binding_index(cfg=None) -> dict[str, EffectiveBinding]:
     diagnostic columns; the doctor catches it and reports ``ok: false``.
     """
 
-    from .config import load_agent_runtime_config, persona_records_from_config
+    from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
     from .store import AgentStore
 
     cfg = cfg or load_agent_runtime_config()

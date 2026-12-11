@@ -6,7 +6,7 @@ service is the only thing that can keep two namespaces of one OS user apart.
 
 from __future__ import annotations
 
-from agent_runtime.host_store import desktop
+from agent_runtime.store import desktop
 
 SLOT = "hermes/base/auth.json"  # the same profile-relative slot in every namespace
 

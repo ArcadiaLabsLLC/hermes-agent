@@ -85,7 +85,7 @@ def test_a_config_workdir_elsewhere_keeps_every_slot_section(tmp_path, monkeypat
     workspace, _roots = _git_slots(tmp_path, {"launcher": {"CLAUDE.md": CLAUDE, "AGENTS.md": AGENTS}})
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    monkeypatch.setattr("agent_runtime.config.mission_chat_workdir", lambda _persona_id: str(elsewhere))
+    monkeypatch.setattr("agent_runtime.store.config.mission_chat_workdir", lambda _persona_id: str(elsewhere))
     context, prompt = _turn(_slot_instance(workspace, ["launcher"]))
     assert Path(context.workdir.path) == elsewhere.resolve()
     assert prompt.count(CLAUDE) == 1 and prompt.count(AGENTS) == 1

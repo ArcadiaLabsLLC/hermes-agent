@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import asdict
 from agent_runtime.vocabulary import CLI_CONSOLE
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     RetiredPersonaInstanceError,

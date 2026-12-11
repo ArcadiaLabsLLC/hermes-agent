@@ -27,7 +27,7 @@ from enum import StrEnum
 from typing import Any
 
 from .gateway_access import ACCESS_KEY, gateway_access_allowed
-from agent_runtime.harness_settings import SETTINGS_PATH
+from agent_runtime.store import SETTINGS_PATH
 
 __layer__ = "lanes"
 __all__ = [

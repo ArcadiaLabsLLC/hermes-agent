@@ -31,7 +31,7 @@ from typing import Any
 from hermes_constants import get_default_hermes_root
 from utils import atomic_json_write
 
-from .json_document import read_versioned_document
+from agent_runtime.store import read_versioned_document
 
 __layer__ = "stores"
 

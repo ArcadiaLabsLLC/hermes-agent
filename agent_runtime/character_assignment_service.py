@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from .character_assignment import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused, validate_character_record
-from .config.roster import ensure_persisted_personas
+from agent_runtime.store import ensure_persisted_personas
 from .persona_assignments.store import PersonaInstanceStore
 from .store import AgentStore
 

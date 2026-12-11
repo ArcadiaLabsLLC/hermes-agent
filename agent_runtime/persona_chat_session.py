@@ -295,7 +295,7 @@ def _chat_effective_model_payload(
     if binding is not None and binding.readiness == "ready":
         with persona_profile_context(binding):
             if not default_model or not default_provider:
-                from agent_runtime.config import load_agent_runtime_config
+                from agent_runtime.store import load_agent_runtime_config
                 profile_config = load_agent_runtime_config()
                 default_model = default_model or profile_config.default_model
                 default_provider = default_provider or profile_config.default_provider

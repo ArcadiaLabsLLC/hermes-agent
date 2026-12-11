@@ -205,7 +205,7 @@ class Send:
         actually starts (``agent_chat_dispatch.native.run_turn``), so a dispatch queued
         behind the concurrency cap does not burn its budget sitting in a queue.
         """
-        from agent_runtime.config import resolve_mission_chat_dispatch_max_seconds
+        from agent_runtime.store import resolve_mission_chat_dispatch_max_seconds
 
         try:
             stated = float(self.max_seconds) if self.max_seconds is not None else None

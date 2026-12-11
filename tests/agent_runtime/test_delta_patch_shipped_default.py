@@ -34,17 +34,13 @@ import logging
 
 import pytest
 
-from agent_runtime.config import (
+from agent_runtime.store import (
     AgentRuntimeConfig,
     _read_model_config,
     harness_root_config_path,
     load_root_runtime_config,
 )
-from agent_runtime.runtime_config import (
-    FALLBACK_DELTA_PATCHES,
-    SHIPPED_DELTA_PATCHES,
-    ReadModelConfig,
-)
+from agent_runtime.store import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES, ReadModelConfig
 from agent_runtime.state_patches import delta_patches_enabled
 
 ROOT_NO_READ_MODEL = "agent_runtime:\n  redaction_mode: observe\n"

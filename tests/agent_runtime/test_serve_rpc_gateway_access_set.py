@@ -113,7 +113,7 @@ def test_a_device_calling_access_set_is_refused():
 def test_an_absent_key_answers_a_device_as_today():
     """Mutation: read an absent key as off in ``gateway_access_allowed`` -> the device is refused, red."""
     from agent_runtime.devices.gateway_access import ACCESS_KEY
-    from agent_runtime.harness_settings import harness_setting
+    from agent_runtime.store import harness_setting
 
     assert harness_setting(ACCESS_KEY, "absent") == "absent"
     assert _reason(_call("runtime.health", caller=DEVICE)) != REASON_ACCESS_OFF

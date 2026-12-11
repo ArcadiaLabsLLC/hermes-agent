@@ -34,8 +34,8 @@ from hermes_cli.profiles_initialization import finish_profile_layout
 
 from agent_runtime.vocabulary import yaml_io
 from .bundled_agents import shipped_agent
-from .config import ensure_persisted_personas
-from .config.schema import AgentRuntimeConfig
+from agent_runtime.store import ensure_persisted_personas
+from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
 from .persona_seed_defaults import persona_profile_homes, seed_persona_profile

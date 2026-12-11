@@ -45,7 +45,7 @@ from agent_runtime.mcp_admission import (
     teardown_mcp_admission,
 )
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.runtime_config import McpAdmissionConfig
+from agent_runtime.store import McpAdmissionConfig
 from tests._downstream.split_package_source import patch_where_bound
 
 _QA_ALLOW = {"qa": {LANE_MISSION_CHAT: ["launcher_qa"]}}
@@ -526,14 +526,14 @@ def test_the_default_budget_fits_the_live_drills_many_times_over():
 
 
 def test_the_parsed_config_defaults_to_the_generous_bound():
-    from agent_runtime.config import _mcp_admission_config
+    from agent_runtime.store import _mcp_admission_config
 
     assert _mcp_admission_config({}).max_tool_calls_per_run == 120
 
 
 @pytest.mark.parametrize("value", [0, -1, "", "abc", None, True, 10**9])
 def test_no_config_value_can_retire_the_bound(value):
-    from agent_runtime.config import MCP_ADMISSION_MAX_TOOL_CALLS_CEILING, _mcp_admission_config
+    from agent_runtime.store import MCP_ADMISSION_MAX_TOOL_CALLS_CEILING, _mcp_admission_config
 
     parsed = _mcp_admission_config({"max_tool_calls_per_run": value})
 
@@ -541,7 +541,7 @@ def test_no_config_value_can_retire_the_bound(value):
 
 
 def test_an_operator_can_raise_or_lower_the_bound():
-    from agent_runtime.config import _mcp_admission_config
+    from agent_runtime.store import _mcp_admission_config
 
     assert _mcp_admission_config({"max_tool_calls_per_run": 40}).max_tool_calls_per_run == 40
     assert _mcp_admission_config({"max_tool_calls_per_run": 400}).max_tool_calls_per_run == 400

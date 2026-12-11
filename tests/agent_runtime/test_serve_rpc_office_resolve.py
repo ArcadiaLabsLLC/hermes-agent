@@ -1188,7 +1188,7 @@ def _patch_rows(before: int):
 
 def _with_delta_patches(monkeypatch):
     from agent_runtime import state_patches as sp
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     def _loader(*args, **kwargs):
         cfg = load_agent_runtime_config(*args, **kwargs)
@@ -1334,7 +1334,7 @@ def test_a_resolve_batch_demotes_for_todays_client_and_promotes_for_a_declaring_
     """
 
     from agent_runtime import state_patches as sp
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.patch_coverage import (
         HISTORICAL_FOLD_ENTITIES,

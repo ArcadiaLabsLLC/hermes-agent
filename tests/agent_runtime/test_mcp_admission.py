@@ -58,7 +58,7 @@ from agent_runtime.mcp_admission import (
 from agent_runtime.install_roots import ISSUE_PLATFORM_UNSUPPORTED
 from tests.agent_runtime.persona_samples import sample_persona, sample_personas
 from tests._downstream.split_package_source import patch_where_bound
-from agent_runtime.runtime_config import McpAdmissionConfig
+from agent_runtime.store import McpAdmissionConfig
 
 
 @pytest.fixture(autouse=True)
@@ -1073,7 +1073,7 @@ def test_no_admission_object_is_the_r0_answer():
 def _enable_root_admission(monkeypatch, **kwargs):
     """Flip the REAL kill switch for one test, via the root-config loader."""
 
-    from agent_runtime import config as agent_config
+    from agent_runtime.store import config as agent_config
 
     fake = lambda: _cfg(enabled=True, **kwargs)
     # Admission reads the loader's own binding (config.loader, policy — lane B4);
@@ -1153,7 +1153,7 @@ def test_denial_rows_match_the_typed_issue_contract(qa_profile):
 
 
 def test_config_block_parses_the_documented_shape_and_ignores_retired_roles(tmp_path):
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     path = tmp_path / "config.yaml"
     path.write_text(
@@ -1175,7 +1175,7 @@ def test_config_block_parses_the_documented_shape_and_ignores_retired_roles(tmp_
 
 
 def test_absent_config_block_is_disabled(tmp_path):
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     path = tmp_path / "config.yaml"
     path.write_text("agent_runtime:\n  store_root: x\n", encoding="utf-8")
@@ -1184,7 +1184,7 @@ def test_absent_config_block_is_disabled(tmp_path):
 
 
 def test_a_legacy_roles_block_is_ignored(tmp_path):
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     path = tmp_path / "config.yaml"
     path.write_text(
@@ -1199,7 +1199,7 @@ def test_a_legacy_roles_block_is_ignored(tmp_path):
 
 
 def test_the_connect_budget_is_clamped(tmp_path):
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
 
     path = tmp_path / "config.yaml"
     path.write_text(

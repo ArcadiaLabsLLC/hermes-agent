@@ -33,7 +33,7 @@ store           stores  ``OfficeStore``: reads, events, lane bindings
 ==============  ======  ========================================================
 
 Shared owners this package spends: ``agent_runtime.store.store_events`` (the event
-append), ``agent_runtime.store_conflicts`` (sidecars, the revision check),
+append), ``agent_runtime.store.conflicts`` (sidecars, the revision check),
 ``agent_runtime.vocabulary.serde.read_json``.
 
 Stores written: ``paths.office_dir(workspace)`` — the surface file, one JSON file

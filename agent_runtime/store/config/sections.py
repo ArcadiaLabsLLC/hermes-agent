@@ -1,6 +1,6 @@
 """The ``agent_runtime.*`` section parsers and the coercers they share.
 
-Map: ``agent_runtime/config/__init__.py``.
+Map: ``agent_runtime/store/config/__init__.py``.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from typing import Any, Callable, Mapping
 
 from agent_runtime.vocabulary import yaml_io
 
-from ..dispatch_session_policy import normalize_dispatch_session_policy
+from agent_runtime.dispatch_session_policy import normalize_dispatch_session_policy
 from agent_runtime.vocabulary import (
     FALLBACK_DEFAULT_PERMISSION_MODE,
     SHIPPED_DEFAULT_PERMISSION_MODE,
@@ -17,8 +17,18 @@ from agent_runtime.vocabulary import (
     normalize_permission_mode,
 )
 from agent_runtime.vocabulary import positive_float, positive_int
-from ..runtime_config import CoordinatorPermissionConfig, EventLogConfig, McpAdmissionConfig, MissionChatConfig, PersonaChatConfig, ReadModelConfig, SupervisionConfig, TerminalEnvelopeConfig, ToolPermissionConfig
-from .schema import (
+from agent_runtime.store.runtime_config import (
+    CoordinatorPermissionConfig,
+    EventLogConfig,
+    McpAdmissionConfig,
+    MissionChatConfig,
+    PersonaChatConfig,
+    ReadModelConfig,
+    SupervisionConfig,
+    TerminalEnvelopeConfig,
+    ToolPermissionConfig,
+)
+from agent_runtime.store.config.schema import (
     MCP_ADMISSION_MAX_TOOL_CALLS_CEILING,
     MISSION_CHAT_MAX_COMPACTION_TOKENS,
     MISSION_CHAT_MAX_MAX_SECONDS,

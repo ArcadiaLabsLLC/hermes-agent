@@ -16,8 +16,8 @@ from __future__ import annotations
 import json
 import textwrap
 
-from agent_runtime.config import AgentRuntimeConfig, merge_persisted_personas, persona_records_from_config
-from agent_runtime.config.persona_records import legacy_persona_toolsets_issues
+from agent_runtime.store import AgentRuntimeConfig, merge_persisted_personas, persona_records_from_config
+from agent_runtime.store import legacy_persona_toolsets_issues
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.personas import DeclarationIssueKind
 
@@ -39,7 +39,7 @@ agent_runtime:
 def _active_profile_config(monkeypatch, body: str):
     """Point the serve's active config (``HERMES_HOME`` = a profile home) at ``body``."""
 
-    from agent_runtime.parse_cache import clear_parse_cache
+    from agent_runtime.store import clear_parse_cache
     from hermes_cli.profiles import get_profile_dir
     from hermes_constants import get_config_path
 
@@ -56,7 +56,7 @@ def test_a_profile_config_carrying_the_key_keeps_the_producer_serving(monkeypatc
     """The live failure: a profile config with the key must not raise out of the
     config read the snapshot producer runs; it yields exactly ONE typed issue row."""
 
-    from agent_runtime.config import load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.persona_profiles import declared_lane_toolsets
 
     path = _active_profile_config(monkeypatch, _LEGACY_PROFILE_CONFIG)

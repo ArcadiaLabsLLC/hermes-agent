@@ -23,8 +23,8 @@ red is not a gate" failure this repo has already shipped once.
 
 from __future__ import annotations
 
-import agent_runtime.config as cfgpkg
-import agent_runtime.config.loader as cfgmod
+from agent_runtime.store import config as cfgpkg
+from agent_runtime.store import loader as cfgmod
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.harness_doctor import (
     HEALTH_DEFECT,

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import state_patches as sp
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.patch_coverage import (

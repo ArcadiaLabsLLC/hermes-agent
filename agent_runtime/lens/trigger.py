@@ -218,7 +218,7 @@ def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: s
     ``session_id`` runs it in the Episode's EXISTING chat (an approved proposal's follow-up), under
     ``client_message_id``, instead of minting one."""
 
-    from ..config import mission_chat_default_max_seconds
+    from agent_runtime.store import mission_chat_default_max_seconds
     from ..mission_chat_door import run_mission_chat_turn
 
     # One new chat per Episode: a storm never splices into an operator's conversation.

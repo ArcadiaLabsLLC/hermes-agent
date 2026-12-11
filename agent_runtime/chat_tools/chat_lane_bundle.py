@@ -132,7 +132,7 @@ import threading
 from dataclasses import asdict, dataclass, is_dataclass
 from typing import Any
 
-from agent_runtime.config import chat_lane_defer_tools
+from agent_runtime.store import chat_lane_defer_tools
 from agent_runtime.chat_tools.chat_lane_scope import (  # re-exported: the scope family lived here
     _CHAT_CAPABILITY_TOOLSETS,
     _augment_chat_capabilities,
@@ -372,7 +372,7 @@ def _path_revision(path: Any) -> str:
 def _config_revisions() -> tuple[str, str]:
     from hermes_constants import get_config_path
 
-    from agent_runtime.config import harness_root_config_path
+    from agent_runtime.store import harness_root_config_path
 
     try:
         root = _path_revision(harness_root_config_path())

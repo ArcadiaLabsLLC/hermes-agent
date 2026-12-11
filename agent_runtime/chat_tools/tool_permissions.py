@@ -251,7 +251,7 @@ def default_permission_mode(cfg: Any | None = None) -> str:
     try:
         resolved = cfg
         if resolved is None:
-            from agent_runtime.config import load_root_runtime_config
+            from agent_runtime.store import load_root_runtime_config
 
             resolved = load_root_runtime_config()
         block = getattr(resolved, "tool_permissions", None)
@@ -272,7 +272,7 @@ def default_permission_mode_issues(cfg: Any | None = None) -> tuple[dict[str, st
     try:
         resolved = cfg
         if resolved is None:
-            from agent_runtime.config import load_root_runtime_config
+            from agent_runtime.store import load_root_runtime_config
 
             resolved = load_root_runtime_config()
         issues = getattr(getattr(resolved, "tool_permissions", None), "issues", ()) or ()

@@ -486,7 +486,7 @@ def test_chat_lane_preview_matches_actual_lane_with_restore_config(
     # preview must show `file` back AND stay byte-identical to the actual lane.
     import dataclasses
 
-    import agent_runtime.config as cfgmod
+    from agent_runtime.store import config as cfgmod
 
     base = cfgmod.load_agent_runtime_config()
     fake = dataclasses.replace(

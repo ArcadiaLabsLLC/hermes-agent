@@ -752,7 +752,7 @@ class OperatorTurn:
                 compressor, threshold_tokens, source="turn_override"
             )
         else:
-            from agent_runtime.config import mission_chat_compaction_threshold_tokens
+            from agent_runtime.store import mission_chat_compaction_threshold_tokens
 
             timing["chat_compaction"] = _apply_chat_compaction_threshold(
                 compressor,

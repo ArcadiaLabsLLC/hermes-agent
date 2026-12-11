@@ -5,7 +5,7 @@ The switch is ``auth.os_secure_store`` (default off: full Hermes is unchanged; o
 before it reads a credential — the ``hermes_cli.main`` entry (so ``harness serve`` on
 stdio or the socket, and the ``auth login`` sign-in child it spawns); the conversations run in
 the serve's own process (the worker child is retired), so they read under the serve's binding. A store that is not available is a
-typed refusal (:class:`~agent_runtime.host_store.desktop.SecureStoreUnavailable`): the
+typed refusal (:class:`~agent_runtime.store.host_store.desktop.SecureStoreUnavailable`): the
 process exits rather than writing a sign-in in plaintext.
 
 Chat history is NOT moved: the ruling covers sign-ins; desktop chat history stays a plain
@@ -36,10 +36,10 @@ import sys
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional
 
-from agent_runtime import read_only_snapshot
-from agent_runtime.host_store import binding as _binding
-from agent_runtime.host_store import desktop as _desktop
-from agent_runtime.host_store.binding import HostStoreError, OutsideStoreRoot
+import agent_runtime.store.read_only_snapshot as read_only_snapshot
+from agent_runtime.store.host_store import binding as _binding
+from agent_runtime.store.host_store import desktop as _desktop
+from agent_runtime.store.host_store.binding import HostStoreError, OutsideStoreRoot
 
 __layer__ = "lanes"
 

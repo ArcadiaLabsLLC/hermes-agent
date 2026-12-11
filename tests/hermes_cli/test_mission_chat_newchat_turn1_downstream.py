@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import threading
 
-from agent_runtime.config import AgentRuntimeConfig
+from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.mission_chat_phases import TURN_PHASES_KEY
 from agent_runtime.mission_chat_turns import TURN_PROFILE_TIMING_KEY
 

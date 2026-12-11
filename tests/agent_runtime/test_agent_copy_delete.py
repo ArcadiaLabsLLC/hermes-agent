@@ -16,8 +16,8 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.config import load_agent_runtime_config
-from agent_runtime.config.roster import ensure_persisted_personas
+from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.fresh_install_seed import seed_fresh_install_persona
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.vocabulary import AgentPersona

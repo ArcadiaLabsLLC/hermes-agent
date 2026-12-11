@@ -533,7 +533,7 @@ sections_top=prompt_observability:4520,agents_readiness:4366,events:842 pid=3058
 
 `generation=1` is what makes it cold, and the same process proves it: generations 21 and 22 in an
 earlier serve cost `build_ms=1948` and `3439`. The delta is per-process cache fill, and the caches
-are named: `agent_runtime/parse_cache.py` (YAML/frontmatter/sha, `(path, mtime_ns, size)`-keyed,
+are named: `agent_runtime/store/parse_cache.py` (YAML/frontmatter/sha, `(path, mtime_ns, size)`-keyed,
 bounded 4096 — profiled as the dominant snapshot cost);
 `agent_runtime/chat_tools/tool_names.py::cached_tool_names_for_toolsets` (`lru_cache(128)`, process
 lifetime); `chat_tools.profile_readiness_memo.PROFILE_READINESS` (15 s TTL);
@@ -672,7 +672,7 @@ create reads. The older claim that warming without it "primes nothing the create
 populate, plugin discovery, `check_fn` probes) is process/callable-keyed and warms either way.
 The alignment is load-bearing on exactly one configuration — an install whose runtime default is
 the BOUNDED posture, root `config.yaml` `agent_runtime.tool_permissions.default_mode:
-profile_default` (`agent_runtime/config/sections.py:237-271`). The shipped default is `unbounded`, under which the two
+profile_default` (`agent_runtime/store/config/sections.py:237-271`). The shipped default is `unbounded`, under which the two
 keys coincide and the call is free; `test_the_warm_fills_the_exact_toolset_key_the_create_reads`
 is the gate that reds if the line is removed.
 

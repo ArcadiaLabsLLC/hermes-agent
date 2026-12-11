@@ -179,7 +179,7 @@ def _next_models(instance: Any) -> dict[str, Any]:
 
     try:
         from ..chat_session_scope import resolve_instance_chat_scope
-        from ..config import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
         from agent_runtime.vocabulary import apply_instance_model_overrides
         from ..persona_chat_durability import persona_session_db_for
         from ..persona_chat_session import next_turn_model_selection

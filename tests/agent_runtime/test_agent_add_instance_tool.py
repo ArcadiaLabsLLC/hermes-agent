@@ -174,9 +174,9 @@ def test_a_budget_of_three_places_three(lead, monkeypatch):
     # Seen in code 2026-11-20 (w1118a-hrt2): each loop turn counted the seats this call placed twice
     # (the store's ``spawned_by`` count AND the call's own), so a budget of 3 stopped after 2.
     # Mutation: add the call's placed count to ``spawns_used`` again -> two seats and a ``stopped``.
-    from agent_runtime import config as runtime_config
+    from agent_runtime.store import config as runtime_config
     from agent_runtime.agent_create import staff
-    from agent_runtime.runtime_config import CoordinatorPermissionConfig
+    from agent_runtime.store import CoordinatorPermissionConfig
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     loaded = runtime_config.load_agent_runtime_config()

@@ -9,7 +9,7 @@ import re
 
 from . import history_controls
 from agent_runtime.install_roots import paths
-from .config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from .checkpoint_config import checkpoint_configuration
 from agent_runtime.vocabulary import apply_instance_model_overrides
 from .operator_conversation import OperatorConversationRefused

@@ -83,7 +83,7 @@ in every load-bearing respect. Everything in this section describes the GRANTS
 TABLE door only — see "TWO DOORS" above:
 
 1. **Root config only.** Read through
-   :func:`agent_runtime.config.load_root_runtime_config`, so a sticky-active
+   :func:`agent_runtime.store.config.load_root_runtime_config`, so a sticky-active
    profile's own ``config.yaml`` can never grant itself the right to push. A
    profile cannot self-grant.
 2. **Deny by default, no wildcard, no inheritance.** ``grants.<role>.<lane>``

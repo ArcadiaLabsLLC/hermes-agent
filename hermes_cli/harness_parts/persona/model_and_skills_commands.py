@@ -9,7 +9,7 @@ from agent_runtime.vocabulary import emit_operation_result
 
 from datetime import datetime, timezone, UTC
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.config import load_agent_runtime_config
+from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chat_tools import review_coordinator_budget
 from agent_runtime.persona_assignments import (
     _safe_skill_overrides,
