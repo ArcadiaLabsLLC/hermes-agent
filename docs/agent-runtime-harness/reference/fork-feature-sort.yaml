@@ -567,11 +567,9 @@ sorts:
       already holds.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/providers/auth_extensions.py
       - agent_runtime/operator_session_models.py
       - agent_runtime/persona_seed_defaults.py
       - agent_runtime/profile_runner/workdir.py
-      - agent_runtime/providers/account.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
       - agent_runtime/serve_rpc/gateway_actions.py
@@ -1355,8 +1353,14 @@ sorts:
   - paths:
       - agent_runtime/providers/browser_login.py
     kind: needs rewrite
-    why: "Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline) and reaches nine upstream private names (import-layers baseline)."
+    why: "Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline). Its nine upstream private names go through _upstream_doors since 2026-12-11 (w1127m-hmdoors-providers-3); _route retires with FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS (an upstream PR the owner opens)."
     by: design sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/providers/auth_extensions.py
+      - agent_runtime/providers/account.py
+    kind: good
+    why: "Re-read 2026-12-11 (w1127m-hmdoors-providers-3): neither imports hermes_cli.harness_parts any more (the provider list is providers/visibility.py, the retry window an _upstream_doors read)."
+    by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/providers/credential_source.py
       - agent_runtime/providers/anthropic_source.py
