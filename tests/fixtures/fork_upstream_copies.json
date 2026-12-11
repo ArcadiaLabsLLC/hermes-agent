@@ -1,0 +1,207 @@
+{
+ "revisions": [
+  [
+   "fork-base 110baa095b",
+   "110baa095b"
+  ],
+  [
+   "merge 96e7c5e498",
+   "416a8177c2"
+  ],
+  [
+   "merge 30d89c05e1",
+   "cdceca42e1"
+  ],
+  [
+   "merge 297d218297",
+   "c62bd9f207"
+  ],
+  [
+   "merge f443c9ab35",
+   "ea0c2b820b"
+  ],
+  [
+   "v2026.9.21",
+   "d337b736aa"
+  ],
+  [
+   "v2026.9.24",
+   "f97608f178"
+  ],
+  [
+   "merge 075fb4eba4",
+   "f24a1d7f92"
+  ],
+  [
+   "merge 863e236815",
+   "749220ef00"
+  ],
+  [
+   "merge 2aa09594c5",
+   "067fa1a257"
+  ],
+  [
+   "merge 3c0d1998b8",
+   "ee5f49b943"
+  ],
+  [
+   "v0.21.6",
+   "818c13be1d"
+  ],
+  [
+   "v0.21.7",
+   "71d34bad10"
+  ],
+  [
+   "v0.22.0",
+   "e06df9c2ea"
+  ],
+  [
+   "v0.22.1",
+   "297552a9d6"
+  ],
+  [
+   "v0.22.2",
+   "d923a5eb48"
+  ],
+  [
+   "v0.22.3",
+   "5b147ab036"
+  ],
+  [
+   "v0.22.4",
+   "4d04303818"
+  ],
+  [
+   "v0.22.5",
+   "bf0203a794"
+  ],
+  [
+   "v0.22.6",
+   "f0d94882e8"
+  ],
+  [
+   "v0.22.7",
+   "b200f5bc60"
+  ],
+  [
+   "v0.23.0",
+   "2bd378ed1b"
+  ],
+  [
+   "v0.23.1",
+   "3b42157858"
+  ],
+  [
+   "v0.23.2",
+   "ae2a81ccc0"
+  ],
+  [
+   "v0.23.3",
+   "caafe5389a"
+  ],
+  [
+   "v0.23.4",
+   "8fc0374447"
+  ],
+  [
+   "v0.23.5",
+   "a428f5344f"
+  ],
+  [
+   "v0.23.6",
+   "a6d60eda2a"
+  ],
+  [
+   "v1.0.0",
+   "2e0157dd93"
+  ],
+  [
+   "v1.0.1",
+   "1432f26bd6"
+  ],
+  [
+   "upstream/main",
+   "5c4ff01369"
+  ]
+ ],
+ "seconds": 694.7,
+ "window": 12,
+ "share": 0.3,
+ "lines": 30,
+ "real": 1,
+ "git_copy_commits": [
+  209,
+  584
+ ],
+ "copies": [
+  {
+   "path": "agent_runtime/builds/detect.py",
+   "lines": 488,
+   "windows": 477,
+   "matched": 8,
+   "share": 0.017,
+   "matched_lines": 19,
+   "ranges": [
+    [
+     578,
+     598
+    ]
+   ],
+   "origin": "hermes_cli/update_lock.py",
+   "origin_revs": [
+    "merge 2aa09594c5",
+    "merge 3c0d1998b8",
+    "v0.22.6",
+    "v0.22.7",
+    "v0.23.0",
+    "v0.23.1",
+    "v0.23.2",
+    "v0.23.3",
+    "v0.23.4",
+    "v0.23.5",
+    "v0.23.6",
+    "v1.0.0",
+    "v1.0.1",
+    "upstream/main"
+   ],
+   "today": "hermes_cli/update_lock.py",
+   "today_share": 1.0,
+   "moved": "",
+   "git_copy": "",
+   "real": false
+  },
+  {
+   "path": "hermes_cli/install_method.py",
+   "lines": 31,
+   "windows": 20,
+   "matched": 17,
+   "share": 0.85,
+   "matched_lines": 28,
+   "ranges": [
+    [
+     5,
+     36
+    ]
+   ],
+   "origin": "hermes_cli/config.py",
+   "origin_revs": [
+    "fork-base 110baa095b",
+    "merge 96e7c5e498",
+    "merge 30d89c05e1",
+    "merge 297d218297",
+    "merge f443c9ab35",
+    "v2026.9.21",
+    "v2026.9.24",
+    "merge 075fb4eba4",
+    "merge 863e236815",
+    "merge 2aa09594c5"
+   ],
+   "today": "",
+   "today_share": 0.0,
+   "moved": "-S `installs, ``/opt/hermes`` inside the published image. It is ` last touched hermes_cli/config.py",
+   "git_copy": "",
+   "real": true
+  }
+ ]
+}
