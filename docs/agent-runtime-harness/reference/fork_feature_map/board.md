@@ -30,7 +30,7 @@ Extraction: in progress (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHA
 
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (43), snapshot (10, up), store (10), install-roots (6), realms (6), agents (3).
+- Uses (links): vocabulary (45), snapshot (10, up), store (10), install-roots (6), realms (4), agents (3).
 - Used by (links): realms (24), harness-cli (12), serve (10), agents (6), snapshot (6), workspaces (3), chat-turn (2), console (2).
 
 ### Upward edges it owns

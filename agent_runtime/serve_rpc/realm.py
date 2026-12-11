@@ -191,7 +191,7 @@ def _revert(p: dict) -> dict:
 def _sync_resolve(p: dict) -> dict:
     """Params: ``realm_id``, ``key``, ``take`` (local|remote), ``dry_run``, ``yes``."""
     from agent_runtime.realm_verbs import realm_sync_resolve
-    from agent_runtime.sync_take import SyncTake
+    from agent_runtime.vocabulary import SyncTake
 
     realm_id, key = _realm(p), _param_text(p, "key", required=True)
     try:

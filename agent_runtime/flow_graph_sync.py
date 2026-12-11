@@ -512,7 +512,7 @@ def apply_flow_graph_pull(
     """
 
     from agent_runtime.board import FlowGraphDocError, FlowGraphStore, parse_flow_graph_doc
-    from .sync_merge import PullAction, classify_three_way_pull
+    from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
     summary = FlowGraphPullSummary()
     remote, source = read_remote_flow_graphs(subtree)

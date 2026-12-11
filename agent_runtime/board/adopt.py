@@ -16,8 +16,8 @@ from agent_runtime.store import board_lock
 from agent_runtime.vocabulary import Board, BoardCard
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store import archive_conflict_sidecar
-from agent_runtime.sync_merge import merge_archived_ledgers_by_origin
-from agent_runtime.sync_take import SyncTake
+from agent_runtime.vocabulary import merge_archived_ledgers_by_origin
+from agent_runtime.vocabulary import SyncTake
 from agent_runtime.board.files import _write_board, _write_card, archive_card_locked, board_id_of_conflict, card_path_active, locate_card
 from agent_runtime.board.models import ARCHIVED_LEDGER_CAP, _safe_actor
 

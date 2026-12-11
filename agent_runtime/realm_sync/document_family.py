@@ -463,7 +463,7 @@ def apply_document_pull(
     realm's workspaces with it (``recipe_outside_realm``) and refuses a document
     not filed where it says (``recipe_misfiled``)."""
 
-    from ..sync_merge import PullAction, classify_three_way_pull
+    from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
     summary = family.summary_type()
     if not family.published_root(subtree).is_dir():

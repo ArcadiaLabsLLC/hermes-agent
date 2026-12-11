@@ -65,7 +65,7 @@ from agent_runtime.serve_rpc.protocol import (
 )
 from agent_runtime.serve_rpc.reasons import RpcRefusal
 from agent_runtime.serve_rpc.registry import method
-from agent_runtime.sync_take import SyncTake
+from agent_runtime.vocabulary import SyncTake
 
 __layer__ = "lanes"
 

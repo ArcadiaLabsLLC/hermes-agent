@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import sync_merge
+from agent_runtime.vocabulary import sync_merge
 from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import (

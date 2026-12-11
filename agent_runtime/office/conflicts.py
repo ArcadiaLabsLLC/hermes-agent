@@ -21,7 +21,7 @@ from agent_runtime.office.models import ConflictScan, ConflictTeamSide, OfficeAc
 from agent_runtime.office.normalize import _safe_actor_ref
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store import archive_conflict_sidecar, guard_no_conflict
-from agent_runtime.sync_take import SyncTake
+from agent_runtime.vocabulary import SyncTake
 
 if TYPE_CHECKING:
     from agent_runtime.office.store import OfficeStore
