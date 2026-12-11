@@ -8,9 +8,9 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1478 | 352,317 |
+| Mapped fork files | 1478 | 352,353 |
 | ... owned by a feature | 1475 | 352,130 |
-| ... unowned | 3 | 187 |
+| ... unowned | 3 | 223 |
 | dead | 134 | 24,080 |
 | copy | 10 | 3,509 |
 | needs rewrite | 208 | 96,831 |
@@ -98,7 +98,7 @@ Jobs the fork does twice (fork), does again beside upstream (upstream) or that H
 | <a id="up-hermes-cli"></a>The command line `hermes-cli` | The `hermes` command: slash commands, config, sign-in for each provider, profiles, MCP config, sessions, backup, doctor, the kanban work queue, the updater and the dashboard's server side. | `hermes_cli/__init__.py`, `hermes_cli/AGENTS.md` | install-and-update (20), providers (14), store (8), install-roots (3), messaging (3), agents (1), console (1), harness-cli (1), mcp (1), workspaces (1) | providers (54), install-and-update (25), phone (23), chat-turn (19), agents (18), harness-cli (15), chats (14), upstream-doors (13), console (8), chat-tools (7), install-roots (7), discussions (4), messaging (4), snapshot (4), realms (3), skills (3), workspaces (3), devices (2), lens (2), mcp (2), prompt-observability (2), store (2), serve (1), speech (1), work (1) | 54 (+555 / -152) | `agent_runtime/local_llama_adapter/engine.py` |
 | <a id="up-gateway"></a>Chat platforms `gateway` | Connects agents to chat platforms such as Telegram, Discord and Signal: their adapters, message guards, one session per chat, who may talk to it, pairing codes, streamed replies and approvals in chat. | `gateway/__init__.py`, `gateway/AGENTS.md` | discussions (2), (unowned) (1), install-and-update (1), install-roots (1), store (1) | discussions (23), phone (8), work (5), chat-tools (4), chat-turn (4), messaging (4), harness-cli (3), upstream-doors (3), serve (2), store (2), chats (1), devices (1), install-and-update (1), install-roots (1), snapshot (1) | 12 (+209 / -75) |  |
 | <a id="up-tools"></a>The model's tools `tools` | The tools a model can call and the toolsets that group them: terminal and files, browser, MCP client, skills hub, speech, session search, cron and kanban tools, and their registry. | `tools/__init__.py`, `tools/AGENTS.md` | chat-tools (11), (unowned) (5), chats (1), console (1), install-and-update (1), mcp (1), skills (1), store (1) | chat-tools (35), mcp (11), upstream-doors (11), skills (7), chat-turn (6), chats (5), install-roots (5), phone (5), work (3), agents (2), harness-cli (2), lens (2), serve (2), console (1), places (1), workspaces (1) | 23 (+295 / -129) | `agent_runtime/phone_file_tools.py` |
-| <a id="up-approval"></a>Approvals `approval` | Asks a person before a dangerous command or a memory or skill write runs, under the manual, smart or off policy, with floors that never ask and the wait a chat platform uses. | `approval/__init__.py` | chat-tools (4), (unowned) (1) | chats (6), chat-tools (3), skills (3), chat-turn (1), discussions (1), messaging (1), serve (1), upstream-doors (1), work (1), workspaces (1) | 3 (+67 / -15) |  |
+| <a id="up-approval"></a>Approvals `approval` | Asks a person before a dangerous command or a memory or skill write runs, under the manual, smart or off policy, with floors that never ask and the wait a chat platform uses. | `approval/__init__.py` | (unowned) (3), chat-tools (1) | chats (6), chat-tools (3), skills (3), chat-turn (1), discussions (1), messaging (1), serve (1), upstream-doors (1), work (1), workspaces (1) | 3 (+67 / -15) |  |
 | <a id="up-tui-gateway"></a>The terminal UI and its backend `tui-gateway` | The terminal UI and the JSON-RPC backend it, the desktop app and the dashboard chat talk to: sessions, prompts, config, models, slash commands and streamed events. | `tui_gateway/AGENTS.md`, `ui-tui/README.md` | chat-turn (15), chats (7), install-roots (5), serve (4), chat-tools (2), install-and-update (2), providers (2), agents (1), discussions (1), messaging (1) | chats (17), chat-turn (8), serve (3), agents (2), messaging (2), upstream-doors (2), discussions (1), install-roots (1), phone (1), work (1) | 30 (+491 / -132) |  |
 | <a id="up-web"></a>The dashboard `web` | The browser dashboard: its chat embeds the real terminal UI, with config, session and status panels around it. | `web/AGENTS.md`, `web/README.md` |  |  |  |  |
 | <a id="up-desktop-app"></a>The desktop app `desktop-app` | The desktop app and its installer: windows, state, the gateway backend contract, the slash palette and Bot Mode. | `apps/desktop/AGENTS.md` |  |  | 2 (+930 / -0) |  |
@@ -192,6 +192,6 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 
 ## Unowned files
 
-- `agent_runtime/chat_tools/__init__.py` (78 lines)
+- `agent_runtime/chat_tools/__init__.py` (114 lines)
 - `agent_runtime/serve/__init__.py` (19 lines)
 - `agent_runtime/serve/list_changes.py` (90 lines)

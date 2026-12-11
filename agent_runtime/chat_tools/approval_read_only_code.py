@@ -21,7 +21,7 @@ double-quoted string holding ``$(...)``, which is scanned as code
 (RT-FU-A-READ-ONLY-SELECT-STRING-STILL-ASKS-FOR-APPROVAL: a ``-Pattern "a|Expected:"`` read as a pipe).
 
 Only on an Eternia chat turn: the admission applies while a harness surface has bound its approval
-policy (``agent_runtime.approval_surface_policy.surface_mode``, bound by every persona chat turn's
+policy (``agent_runtime.chat_tools.approval_surface_policy.surface_mode``, bound by every persona chat turn's
 ``session_approval_scope``), so upstream's own surfaces (CLI, gateway, cron) keep upstream's rule.
 """
 
@@ -115,7 +115,7 @@ def read_only_code(family: str, args: list[str]) -> bool:
 def _on_a_harness_turn() -> bool:
     # Lazy: approval.context imports the policy module at load, and this module loads with
     # approval.detection.patterns, before it.
-    from agent_runtime.approval_surface_policy import surface_mode
+    from agent_runtime.chat_tools.approval_surface_policy import surface_mode
 
     return surface_mode() is not None
 

@@ -73,7 +73,7 @@ def readonly_section_scope(section: str, fold):
 
     Shallow by design (a new top-level dict and a new section dict per read, never a deepcopy of the
     whole config), and nested scopes compose, outermost first. Sole caller:
-    ``agent_runtime.approval_surface_policy.scoped_approval_policy`` (a dispatched helper's approval
+    ``agent_runtime.chat_tools.approval_surface_policy.scoped_approval_policy`` (a dispatched helper's approval
     wait and its lead's deny globs, row RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS).
     """
     token = _section_folds.set(_section_folds.get() + ((section, fold),))

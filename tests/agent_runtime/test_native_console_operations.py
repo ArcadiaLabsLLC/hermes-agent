@@ -28,7 +28,7 @@ def test_permission_one_turn_uses_native_store(placed_agent, capsys):
     reply = rpc.permission_set("once", params)
     assert "result" in reply, reply
     assert reply["result"]["permission"]["turns_remaining"] == 1
-    from agent_runtime.tool_permissions import ChatToolPermissionStore
+    from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
     store = ChatToolPermissionStore()
     assert store.get(persona_id=instance.persona_id, session_id="paired-session").turns_remaining == 1
     store.consume_turn(persona_id=instance.persona_id, session_id="paired-session")
@@ -57,7 +57,7 @@ def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
 
 def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsys):
     from agent_runtime.store import AgentStore
-    from agent_runtime.tool_permissions import ChatToolPermissionStore
+    from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
     result = rpc.persona_model("model", {"persona_id":qa_persona.id, "model":"inherited"})
     assert "result" in result, result
     assert AgentStore().get(qa_persona.id).model == "inherited"

@@ -17,7 +17,7 @@ from agent_runtime.persona_assignments.identity import _display_name_for_templat
 from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.serde import safe_assignment_token
 from agent_runtime.states import ACTIVE_LANE_STATES
-from agent_runtime.tool_permissions import (
+from agent_runtime.chat_tools import (
     default_permission_mode,
     permission_options_for_chat,
 )

@@ -75,7 +75,7 @@ def _actions(episode_ordinal: int = 1) -> list[dict]:
 
 
 def test_an_act_monitor_runs_a_listed_undoable_call_its_rules_approve(door, hooks, guardian, monkeypatch):
-    from agent_runtime.tool_permissions import ChatToolPermissionStore
+    from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 
     store = _armed(_act())
     modes = []

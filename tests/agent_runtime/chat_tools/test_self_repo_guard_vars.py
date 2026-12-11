@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from approval.detection.self_repo_guard import detect_self_repo_git_mutation
-from tools.self_repo_guard_vars import UNRESOLVED_ROOT, expand_target, is_unresolved
+from agent_runtime.chat_tools.self_repo_guard_vars import UNRESOLVED_ROOT, expand_target, is_unresolved
 
 
 @pytest.fixture

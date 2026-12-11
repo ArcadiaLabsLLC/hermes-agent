@@ -120,7 +120,7 @@ def bind(sid, session):
     """Bind this turn's block for its session ids; a token for :func:`reset`, or ``None``."""
 
     from agent_runtime.tool_blocks import bind_tool_block
-    from agent_runtime.tool_permissions import extra_blocked_tools_for_permission_mode
+    from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode
 
     from .worker_app_functions import enabled
 

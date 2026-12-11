@@ -114,7 +114,7 @@ def test_model_selection_cannot_change_unsettled_work(placed_agent, catalog, pro
 
 
 def test_return_to_agent_default_clears_only_this_chat_and_preserves_permissions(placed_agent, catalog, caplog):
-    from agent_runtime.tool_permissions import ChatToolPermissionStore
+    from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
     from hermes_constants import get_hermes_home
 
     caplog.set_level(logging.INFO, logger="agent_runtime.persona_chat_session")
