@@ -85,6 +85,23 @@ def test_hidden_content_never_reaches_either_speaker_even_across_split_delimiter
     assert SpokenReply().finish("Read.\n```print('never say this')") == ["Read.", "Code omitted."]
 
 
+def test_numbered_steps_and_abbreviations_keep_the_first_sentence_intact():
+    reply = SpokenReply()
+    first = "1. Ask Dr. Chen, Mr. Smith, Mrs. Jones and Ms. Ali, e.g. in chat."
+    assert reply.feed(first[:7]) == []
+    assert reply.feed(first[7:] + "\n2. ") == [first.removeprefix("1. ")]
+    assert reply.feed("Wait, i.e. pause until the count is 2. ") == [
+        "Wait, i.e. pause until the count is 2."
+    ]
+
+
+def test_attributed_reasoning_tags_hide_tags_and_content_in_both_paths():
+    text = 'Start. <think mode="deep </think>">Private. Do not read.</think >Done. '
+    reply = SpokenReply()
+    assert [piece for char in text for piece in reply.feed(char)] == ["Start.", "Done."]
+    assert SpokenReply().finish(text) == ["Start.", "Done."]
+
+
 def test_a_rewritten_final_can_be_the_last_of_several_segments_and_never_truncates_a_long_sentence():
     reply = SpokenReply()
     assert reply.feed("I will check.") + reply.next_segment() == ["I will check."]

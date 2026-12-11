@@ -212,7 +212,9 @@ second pass.
 **synthesize** — the caller can supply the id before the first chunk. When
 an existing caller omits the field, Hermes assigns an id and includes it on
 every chunk and the terminal receipt. An explicitly supplied id must be
-valid. After the chunk events:
+valid. Keep the omitted-field compatibility through the desktop and Android
+bundle pin rollout. Once both pins carry this contract, require the id.
+After the chunk events:
 `{contract, synth_id, cancelled, sample_rate, channels: 1, encoding: "pcm_s16le", chunks,
 bytes, audio_ms, first_chunk_ms, elapsed_ms}`.
 

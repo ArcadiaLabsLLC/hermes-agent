@@ -13,10 +13,12 @@ __layer__ = "stores"
 
 _LIMIT = 4000  # The runtime speech synthesis input limit in Unicode code points.
 _END = re.compile(r"""[.!?][”’"')\]*_]*$""")
+_ORDINAL = re.compile(r"[0-9]+\.")
+_ABBREVIATIONS = frozenset({"dr.", "mr.", "mrs.", "ms.", "e.g.", "i.e."})
 # The speech surface treats reasoning tags as opaque even inside a line. Importing
 # agent.think_scrubber would initialize agent (and its native jiter preloader) on a phone.
 _MARKUP = re.compile(r"```|<(/?)(think|thinking|thought|reasoning|reasoning_scratchpad|"
-                     r"思考|反思|推理|推敲|mm:think)(?:>|$)", re.I)
+                     r"思考|反思|推理|推敲|mm:think)(?:[\s>]|$)", re.I)
 _WORDS = re.compile(r"\S+|\s+")
 
 
@@ -45,6 +47,8 @@ class _Sentences:
         self.warning: list[str] = []
         self.footer = False
         self.hidden = ""
+        self.tag_close: str | None = None
+        self.tag_quote = ""
 
     def _drain(self) -> list[str]:
         pieces = _utterances(self.display_text(" ".join(self.words))) if self.words else []
@@ -54,11 +58,35 @@ class _Sentences:
     def _prose(self, word: str) -> list[str]:
         if not word:
             return []
+        ordinal = not self.words and _ORDINAL.fullmatch(word) is not None
         self.words.append(word)
+        if ordinal or word.strip("\"'“”‘’()*_").casefold() in _ABBREVIATIONS:
+            return []
         return self._drain() if _END.search(word) else []
+
+    def _skip_tag(self, word: str, start: int) -> int | None:
+        """Skip an attributed tag's tail, including quoted delimiter text."""
+        for i in range(start, len(word)):
+            char = word[i]
+            if self.tag_quote:
+                if char == self.tag_quote:
+                    self.tag_quote = ""
+            elif char in "\"'":
+                self.tag_quote = char
+            elif char == ">":
+                if self.tag_close == self.hidden:
+                    self.hidden = ""
+                self.tag_close = None
+                return i + 1
+        return None
 
     def _word(self, word: str) -> list[str]:
         result = []
+        if self.tag_close is not None:
+            end = self._skip_tag(word, 0)
+            if end is None or end == len(word):
+                return result
+            word = word[end:]
         if self.line_start:
             self.line_start = False
             if not self.hidden and word.startswith("|"):
@@ -80,9 +108,10 @@ class _Sentences:
         if self.line_kind:
             return result
         start = 0
-        for marker in _MARKUP.finditer(word):
+        while marker := _MARKUP.search(word, start):
             if not self.hidden:
                 result.extend(self._prose(word[start:marker.start()]))
+            start = marker.end()
             if marker[0] == "```":
                 if self.hidden == "fence":
                     self.hidden = ""
@@ -90,13 +119,20 @@ class _Sentences:
                     result.extend(self._drain())
                     result.append("Code omitted.")
                     self.hidden = "fence"
-            else:
+            elif self.hidden != "fence":
                 name = marker[2].lower()
                 if not self.hidden and not marker[1]:
                     self.hidden = name
-                elif marker[1] and self.hidden == name:
-                    self.hidden = ""
-            start = marker.end()
+                close = name if marker[1] else ""
+                if marker[0].endswith(">"):
+                    if close == self.hidden:
+                        self.hidden = ""
+                else:
+                    self.tag_close = close
+                    end = self._skip_tag(word, start)
+                    if end is None:
+                        return result
+                    start = end
         if not self.hidden:
             result.extend(self._prose(word[start:]))
         return result
