@@ -58,11 +58,11 @@ def _recover(
     if not target.live:
         return _result("unavailable", target.classification, previous_boot_id=expected)
 
-    connection = _connect(root, target, deadline)
+    connection = _connect_recovery_owner(root, target, deadline)
     if connection is None:
         return _result("unavailable", "owner_unverified", previous_boot_id=expected)
     try:
-        version = _version(connection, target)
+        version = _verify_recovery_boot(connection, target)
         if version is None:
             return _result("unavailable", "owner_unverified", previous_boot_id=expected)
         if not restart:
@@ -76,7 +76,7 @@ def _recover(
             return _result("unavailable", "update_needed", previous_boot_id=expected)
         if bound and (parent_pid is None or not process_alive(parent_pid)):
             return _result("refused", "owner_unverified", previous_boot_id=expected)
-        verdict = _drain(connection, expected, deadline)
+        verdict = _request_restart_drain(connection, expected, deadline)
         if verdict is not None:
             return verdict
     finally:
@@ -89,15 +89,15 @@ def _recover(
 
     # The new serve competes for the same socket lock as every regular boot.
     # A concurrent winner is verified by the same handshake as our own child.
-    _start(parent_pid=parent_pid if bound else None)
+    _spawn_replacement_serve(parent_pid=parent_pid if bound else None)
     while time.monotonic() < deadline:
         replacement = resolve_socket_target(root)
         if replacement is not None and replacement.boot_id != expected:
             try:
-                probe = _connect(root, replacement, min(deadline, time.monotonic() + 2))
+                probe = _connect_recovery_owner(root, replacement, min(deadline, time.monotonic() + 2))
                 if probe is not None:
                     try:
-                        version = _version(probe, replacement)
+                        version = _verify_recovery_boot(probe, replacement)
                         if version is not None and version.get("owner_bound") is bound:
                             return _result("restarted", previous_boot_id=expected, target=replacement.payload())
                     finally:
@@ -113,7 +113,7 @@ def _result(status: str, reason: str | None = None, **facts: Any) -> dict[str, A
             "status": status, "reason": reason, **facts}
 
 
-def _connect(root: Path, target: SocketTarget, deadline: float) -> ServeSocketClient | None:
+def _connect_recovery_owner(root: Path, target: SocketTarget, deadline: float) -> ServeSocketClient | None:
     token = read_token(root)
     remaining = deadline - time.monotonic()
     if not token or not target.boot_id or remaining <= 0:
@@ -133,7 +133,7 @@ def _connect(root: Path, target: SocketTarget, deadline: float) -> ServeSocketCl
     return None
 
 
-def _version(connection: ServeSocketClient, target: SocketTarget) -> dict[str, Any] | None:
+def _verify_recovery_boot(connection: ServeSocketClient, target: SocketTarget) -> dict[str, Any] | None:
     connection.send({"op": "version", "id": "recover-version"})
     frame = connection.read_frame()
     if frame and frame.get("event") == "version" and (
@@ -143,24 +143,25 @@ def _version(connection: ServeSocketClient, target: SocketTarget) -> dict[str, A
     return None
 
 
-def _drain(connection: ServeSocketClient, expected: str, deadline: float) -> dict[str, Any] | None:
+def _request_restart_drain(connection: ServeSocketClient, expected: str, deadline: float) -> dict[str, Any] | None:
     connection.send({"op": "drain_for_restart", "force": True, "boot_id": expected, "id": "recover-drain"})
     while time.monotonic() < deadline:
         frame = connection.read_frame()
         if frame is None:
             break
         event = frame.get("event")
-        if event == "drain_complete":
-            return None
-        if event == "drain_deferred":
-            return _result("refused", frame.get("held_by") or frame.get("reason"),
-                           previous_boot_id=expected)
-        if event in {"error", "drain_timeout", "drain_abandoned"}:
-            return _result("unavailable", event, previous_boot_id=expected)
+        match event:
+            case "drain_complete":
+                return None
+            case "drain_deferred":
+                return _result("refused", frame.get("held_by") or frame.get("reason"),
+                               previous_boot_id=expected)
+            case "error" | "drain_timeout" | "drain_abandoned":
+                return _result("unavailable", event, previous_boot_id=expected)
     return _result("pending", "drain_unconfirmed", previous_boot_id=expected)
 
 
-def _start(*, parent_pid: int | None) -> None:
+def _spawn_replacement_serve(*, parent_pid: int | None) -> None:
     argv = [sys.executable, "-m", "hermes_cli.main", "harness", "serve", "--ndjson", "--service"]
     if parent_pid is not None:
         argv.extend(("--parent-pid", str(parent_pid)))

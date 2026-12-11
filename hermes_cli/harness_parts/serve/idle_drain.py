@@ -28,6 +28,24 @@ from agent_runtime.discussions.run_store import DiscussionError
 __layer__ = "lanes"
 
 
+def serve_drain(
+    self, message: dict[str, Any], sink: Any, connection: Any
+) -> str | None:
+    return self._request_drain(message, sink, connection, only_if_idle=False)
+
+def serve_drain_if_idle(
+    self, message: dict[str, Any], sink: Any, connection: Any
+) -> str | None:
+    return self._request_drain(message, sink, connection, only_if_idle=True)
+
+def serve_drain_for_restart(
+    self, message: dict[str, Any], sink: Any, connection: Any
+) -> str | None:
+    if message.get("boot_id") != self.boot_id:
+        sink.emit({"event": "drain_deferred", "reason": "boot_changed"})
+        return None
+    return self._request_drain(message, sink, connection, only_if_idle=False, for_restart=True)
+
 class IdleDrainHold(str, Enum):
     """Why an idle-drain claim was refused — the ``held_by`` of the refusal."""
 

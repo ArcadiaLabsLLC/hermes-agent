@@ -35,6 +35,7 @@ from hermes_cli.harness_parts.serve.constants import (
 )
 from hermes_cli.harness_parts.serve.drain import _drain_deadline_seconds, _DrainState
 from hermes_cli.harness_parts.serve.manifest import _access_block, _is_gateway, _pairing_block, ops_manifest, refuse_gateway_denied_op
+from hermes_cli.harness_parts.serve.idle_drain import claim_idle_drain, serve_drain, serve_drain_if_idle, serve_drain_for_restart
 from hermes_cli.harness_parts.serve.launcher_supervision import LauncherSupervision
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 
@@ -526,24 +527,6 @@ class MessageHandling:
         )
         return None
 
-    def _op_drain(
-        self, message: dict[str, Any], sink: Any, connection: Any
-    ) -> str | None:
-        return self._request_drain(message, sink, connection, only_if_idle=False)
-
-    def _op_drain_if_idle(
-        self, message: dict[str, Any], sink: Any, connection: Any
-    ) -> str | None:
-        return self._request_drain(message, sink, connection, only_if_idle=True)
-
-    def _op_drain_for_restart(
-        self, message: dict[str, Any], sink: Any, connection: Any
-    ) -> str | None:
-        if message.get("boot_id") != self.boot_id:
-            sink.emit({"event": "drain_deferred", "reason": "boot_changed"})
-            return None
-        return self._request_drain(message, sink, connection, only_if_idle=False, for_restart=True)
-
     def _request_drain(
         self, message: dict[str, Any], sink: Any, connection: Any, *, only_if_idle: bool,
         for_restart: bool = False,
@@ -610,8 +593,6 @@ class MessageHandling:
                            "reason": "busy", "held_by": "chat_turn"})
                 return None
             if existing is None and only_if_idle:
-                from .idle_drain import claim_idle_drain
-
                 hold = claim_idle_drain(self)
                 if hold is not None:
                     sink.emit({"event": "drain_deferred", "id": message.get("id"),
@@ -1210,9 +1191,9 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
     {
         "cancel": MessageHandling._op_cancel,
         "connections": MessageHandling._op_connections,
-        "drain": MessageHandling._op_drain,
-        "drain_if_idle": MessageHandling._op_drain_if_idle,
-        "drain_for_restart": MessageHandling._op_drain_for_restart,
+        "drain": serve_drain,
+        "drain_if_idle": serve_drain_if_idle,
+        "drain_for_restart": serve_drain_for_restart,
         "hello": MessageHandling._op_hello,
         "launcher_beat": LauncherSupervision._op_launcher_beat,
         "ping": MessageHandling._op_ping,

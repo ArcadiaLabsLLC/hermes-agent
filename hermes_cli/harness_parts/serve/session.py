@@ -349,45 +349,6 @@ class ServeSession(
         self._arm_parent_watch()
         return self._serve_until_eof()
 
-    def _arm_parent_watch(self) -> None:
-        """Transfer owner death from the boot fence to the running drain."""
-        with self._owner_admission:
-            self._owner_admitted = True
-            previous_end = self._owner_end_before_admission
-        if previous_end is not None:
-            self._on_parent_gone(previous_end)
-        elif self.parent_pid is None:
-            self._arm_launcher_supervision()
-
-    def _on_parent_gone(self, reason: str = EndReason.PARENT_EXITED) -> None:
-        """The owner is gone (or quit): the same drain a stdio ``drain`` asks for, named for why."""
-        with self._owner_admission:
-            if not self._owner_admitted:
-                self._owner_end_before_admission = reason
-                # The protocol cannot drain before admission. In the CLI the
-                # OS releases the listener and the next Hermes boot prunes
-                # any row this process already published.
-                if self.hard_exit is not None:
-                    self.hard_exit(DRAIN_TIMEOUT_EXIT_CODE)
-                return
-        self._note_end(reason)
-        gone = {"event": str(reason), "pid": os.getpid(), "boot_id": self.boot_id,
-                "parent_pid": self.parent_pid}
-        try:
-            self.frames.emit(gone)
-        except Exception:
-            pass  # the owner's pipe went with it
-        self._broadcast_lanes(gone)
-        try:
-            self._request_drain({"op": "drain"}, _SafeSink(self.frames), None, only_if_idle=False)
-        except Exception:
-            # A drain that cannot even start must not leave an ownerless runtime running.
-            self._write_end()
-            if self.hard_exit is not None:
-                self.hard_exit(DRAIN_TIMEOUT_EXIT_CODE)
-            else:
-                self.service_stop.set()
-
     def _boot_prelude(self) -> None:
         from agent_runtime.boot_timeline import BootTimeline
 
