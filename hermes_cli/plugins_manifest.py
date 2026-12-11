@@ -16,7 +16,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Tuple, Uni
 
 from utils import fast_safe_load
 from hermes_cli.plugin_capabilities import parse_declared_capabilities as _parse_declared_capabilities
-from hermes_cli.plugins_manifest_cli_commands import parse_cli_commands
+from hermes_cli.fork_install import parse_cli_commands
 from hermes_cli.plugin_identity import tree_key
 
 try:

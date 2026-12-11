@@ -71,7 +71,7 @@ def test_the_manifest_setup_is_the_function_the_plugin_registers(plugin_loads):
     """One parser whichever way it is attached: the row's ``setup:`` resolves to what ``register(ctx)`` calls."""
     import importlib
 
-    from hermes_cli import plugins_declared_cli as declared_mod
+    from hermes_cli.fork_install import plugins_declared_cli as declared_mod
 
     row = next(c for c in declared_mod.discover_declared_cli_commands() if c["name"] == "harness")
     module, _, function = row["setup"].partition(":")

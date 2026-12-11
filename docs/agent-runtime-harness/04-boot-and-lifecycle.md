@@ -223,7 +223,7 @@ through subprocesses after recording that the originally specified assertion was
 
 **The declared-command scan** (`RT-HARNESS-ARGV-MANIFEST-SCAN`, 2026-10-19). Every `hermes harness …`
 process — each CLI call, each serve boot, each test child — runs
-`hermes_cli/plugins_declared_cli.py::discover_declared_cli_commands` to find the manifest that
+`hermes_cli/fork_install/plugins_declared_cli.py::discover_declared_cli_commands` to find the manifest that
 declares `harness`. It no longer parses every `plugin.yaml` to do so: a fingerprint cache at
 `<HERMES_HOME>/cache/declared_cli_commands.json` (`hermes_cli/fork_install/plugins_declared_cli_cache.py`, the home
 resolved at call time) keys the declaring winners on an over-approximating stat enumeration of every
@@ -250,8 +250,8 @@ harness plugin load, removed next. Pinned by `tests/hermes_cli/fork_install/test
 
 **The `harness` parser without the plugin load** (`RT-HARNESS-PARSER-PLUGIN-LOAD-TWICE`, 2026-11-12). A
 `cli_commands:` row may name its parser setup, `setup: "<module>:<function>"`
-(`hermes_cli/plugins_manifest_cli_commands.py::cli_command_entry`); the CLI then builds that command's parser
-by importing the one function (`hermes_cli/plugins_declared_cli.py::_run_declared_setup`) and loads no
+(`hermes_cli/fork_install/plugins_manifest_cli_commands.py::cli_command_entry`); the CLI then builds that command's parser
+by importing the one function (`hermes_cli/fork_install/plugins_declared_cli.py::_run_declared_setup`) and loads no
 plugin. `plugins/eternia-harness/plugin.yaml` names `hermes_cli/harness_cli_setup.py::setup_harness_parser`
 for `harness` (the same function `register(ctx)` registers); `postinstall` names none and keeps the
 transient load. What the load used to do as a side effect of the parse — the start-time migrations, the

@@ -3,8 +3,8 @@ commands the CLI attaches WITHOUT importing every plugin (seam Stage 1).
 
 The manifest parse moved out of ``hermes_cli/plugins_manifest.py`` by lane FOOTPRINT-DROP
 (2026-09-27); ``hermes_cli/plugins_manifest.py`` keeps one import and one call. The declared-command
-scan lives in ``hermes_cli/plugins_declared_cli.py`` and the argv-first attach in
-``hermes_cli/main_plugin_cli.py``, the file shape of PR #128648 (owner ruling 2026-10-21). Retires
+scan lives in ``hermes_cli/fork_install/plugins_declared_cli.py`` and the argv-first attach in
+``hermes_cli/fork_install/main_plugin_cli.py``, the file shape of PR #128648 (owner ruling 2026-10-21). Retires
 with that PR, which adds the field upstream.
 """
 

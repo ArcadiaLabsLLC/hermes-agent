@@ -30,7 +30,7 @@ def provider_configuration(profile: dict) -> dict:
     definitions over it, then a bundled install's shipped switches (``providers.qwen-oauth.enabled``,
     ...), so the runtime resolver's ``load_config()`` readers see them as ``load_config_readonly``
     readers do. A read view only: the writer's ``load_config()`` stays the file's own."""
-    from hermes_cli.config_switches import with_install_switches
+    from hermes_cli.fork_install import with_install_switches
     from hermes_constants import get_hermes_home
 
     owner = bound_provider_home()

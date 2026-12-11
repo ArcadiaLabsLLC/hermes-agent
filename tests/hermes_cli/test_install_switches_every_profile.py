@@ -1,7 +1,7 @@
 """A bundled install's shipped switches hold on every read (RT-FU-A-BUNDLED-INSTALLS-SWITCHES-HOLD-ON-EVERY-PROFILE,
 RT-FU-A-BUNDLED-DESKTOP-WRITES-ITS-PROFILE-SWITCHES-TO-ITS-CONFIG).
 
-``hermes_cli.config_switches.with_install_switches`` (applied by ``load_config_readonly`` and by the provider
+``hermes_cli.fork_install.with_install_switches`` (applied by ``load_config_readonly`` and by the provider
 read view ``agent_runtime.providers.provider_configuration``) lays the SHIPPED profile's install-only switches
 over the config in memory, on the serve root and on every second profile alike. Nothing is written: the
 bundled desktop's serve root is the account's shared namespace home, which the Developer Edition opens too.
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from hermes_cli import config_switches
+from hermes_cli.fork_install import config_switches
 from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
 
 PHONE = "bundled-phone"
@@ -67,7 +67,7 @@ def _reads() -> dict:
     """Every reader family's answer, read in the current scope."""
     from agent.credential_sources import adopt_external_logins_enabled
     from agent_runtime.realm_sync.git import sync_git_backend
-    from hermes_cli.config_switches import config_switch
+    from hermes_cli.fork_install import config_switch
     from agent_runtime.providers.login_catalog import provider_disabled
 
     return {
@@ -84,7 +84,7 @@ def _desktop_reads() -> dict:
     """The desktop profile's reader families, the runtime resolver's ``rp.load_config()`` included."""
     from agent.credential_sources import adopt_external_logins_enabled
     from hermes_cli import runtime_provider as rp
-    from hermes_cli.config_switches import config_switch
+    from hermes_cli.fork_install import config_switch
     from agent_runtime.providers.login_catalog import provider_disabled
 
     resolver = (rp.load_config().get("providers") or {}).get("qwen-oauth") or {}
@@ -195,7 +195,7 @@ def test_the_held_out_keys_follow_the_config(homes, install):
 
 def test_the_per_profile_key_stays_the_profiles_both_ways(homes, install):
     """``mcp.stdio_servers`` is per profile by design: the shipped ``false`` is not forced on a profile."""
-    from hermes_cli.config_switches import config_switch
+    from hermes_cli.fork_install import config_switch
 
     root, second = homes
     _write(root, apply_to_config(load_profile(DESKTOP), {}))
