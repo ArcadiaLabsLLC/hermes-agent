@@ -93,7 +93,7 @@ def _redeem_address_refusal(message: dict[str, Any]) -> str | None:
     """A redeeming hello's address, before the code is spent: a machine id of hermes' shape, then
     this serve's namespace. Which machine the code was minted FOR is the redeem's own check."""
 
-    from agent_runtime.devices.hello_address import (
+    from agent_runtime.devices import (
         HELLO_MACHINE_ID,
         HELLO_MACHINE_MISMATCH,
         HELLO_NAMESPACE,
@@ -110,7 +110,7 @@ def _redeem_address_refusal(message: dict[str, Any]) -> str | None:
 
 
 def _store_refusal_detail(outcome: Any) -> str | None:
-    from agent_runtime.devices.hello_address import HELLO_MACHINE_MISMATCH, HELLO_NAMESPACE_MISMATCH
+    from agent_runtime.devices import HELLO_MACHINE_MISMATCH, HELLO_NAMESPACE_MISMATCH
 
     reason = getattr(outcome, "reason", None)
     return reason if reason in (HELLO_MACHINE_MISMATCH, HELLO_NAMESPACE_MISMATCH) else None
@@ -143,7 +143,7 @@ def _redeem_device_pairing_code(store_root: Any, message: dict[str, Any], nonce:
     failed redemption is the same ``bad_proof`` charged to the same limiter.
     """
 
-    from agent_runtime.devices.serve_gateway_auth import DeviceCredential, redeem_pairing_code
+    from agent_runtime.devices import DeviceCredential, redeem_pairing_code
     from agent_runtime.serve_socket.hello import HelloAuthOutcome
 
     # The machine and namespace are checked INSIDE the redeem, after the code matched and before
@@ -162,7 +162,7 @@ def _redeem_device_pairing_code(store_root: Any, message: dict[str, Any], nonce:
     if _channel_switch_off(outcome.kind):
         # The code is spent and the switch is off: the row is revoked in the same breath, so no
         # live credential exists that nobody holds — the owner re-pairs once the switch is on.
-        from agent_runtime.devices.serve_gateway_auth import revoke_device
+        from agent_runtime.devices import revoke_device
 
         revoke_device(store_root, outcome.device_id)
         return _external_access_off()
@@ -186,7 +186,7 @@ def _redeem_peer_join_code(store_root: Any, message: dict[str, Any], nonce: str,
     code was minted seconds earlier by a human at THIS machine.
     """
 
-    from agent_runtime.devices.gateway_peers import PeerCredential, note_dial_result, redeem_peer_code
+    from agent_runtime.devices import PeerCredential, note_dial_result, redeem_peer_code
     from agent_runtime.serve_socket.hello import HelloAuthOutcome
 
     address = _redeem_address_refusal(message)
@@ -237,14 +237,14 @@ def _redeem_peer_join_code(store_root: Any, message: dict[str, Any], nonce: str,
 def _verify_peer_proof(store_root: Any, message: dict[str, Any], nonce: str, port: int) -> Any:
     """A paired install: an HMAC keyed by the shared verifier, bound to the port."""
 
-    from agent_runtime.devices.gateway_peers import (
+    from agent_runtime.devices import (
         cache_peer_hello,
         lookup_peer,
         note_peer_seen,
         note_peer_store_read,
         verify_peer_proof,
     )
-    from agent_runtime.devices.hello_address import hello_address_refusal
+    from agent_runtime.devices import hello_address_refusal
     from agent_runtime.serve_socket.hello import HelloAuthOutcome
 
     # S2c (R-S2-8). The revision read that makes an EXTERNAL write
@@ -289,8 +289,8 @@ def _verify_device_proof(store_root: Any, message: dict[str, Any], nonce: str, p
     """A paired device: an HMAC keyed by its own token's digest, bound to the port."""
 
     from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
-    from agent_runtime.devices.hello_address import hello_address_refusal
-    from agent_runtime.devices.serve_gateway_auth import lookup_device, note_device_seen, verify_device_proof
+    from agent_runtime.devices import hello_address_refusal
+    from agent_runtime.devices import lookup_device, note_device_seen, verify_device_proof
     from agent_runtime.serve_socket.hello import HelloAuthOutcome
 
     row = lookup_device(store_root, message.get("device_id"))

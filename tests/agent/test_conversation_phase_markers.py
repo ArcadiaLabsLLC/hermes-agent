@@ -18,7 +18,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 from agent_runtime.observability import CONVERSATION_PROVIDER_RETURNED_STEP, CONVERSATION_PREFLIGHT_DONE_STEP, CONVERSATION_REQUEST_ASSEMBLED_STEP, CONVERSATION_REQUEST_BUILT_STEP, CONVERSATION_STARTED_STEP, CONVERSATION_TURN_CONTEXT_BUILT_STEP
-from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+from agent_runtime.vocabulary import bind_persona_turn_agent
 from agent_runtime.observability import ReceiptSink
 from tests.agent.test_request_assembled_marker import loop_agent  # fixture
 

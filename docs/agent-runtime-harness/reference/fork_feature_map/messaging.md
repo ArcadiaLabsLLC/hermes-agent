@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 164; needs rewrite 1 / 264; good 16 
 Extraction: not started; wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-tools, chat-turn, chats, install-roots, phone, store, upstream-doors, vocabulary, work, workspaces.
-- Waited on by: devices, harness-cli, serve.
+- Waited on by: devices, harness-cli, peer-calls, serve.
 - Uses (links): work (13), vocabulary (10), serve (7, up), chat-turn (6), chats (5), install-roots (5), agents (4), store (4), install-and-update (3, up), chat-tools (1), phone (1), upstream-doors (1), workspaces (1).
-- Used by (links): serve (4), devices (3), harness-cli (3).
+- Used by (links): serve (4), harness-cli (3), devices (2), peer-calls (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/gateway_channel.py` |  | 138 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | devices, harness-cli, serve |  |
+| `agent_runtime/gateway_channel.py` |  | 138 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | devices, harness-cli, peer-calls, serve |  |
 | `agent_runtime/gateway_extensions.py` |  | 61 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | upstream | tui_gateway/ (1) |
 | `agent_runtime/gateway_queue_status.py` |  | 130 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | mcp |  |
 | `agent_runtime/messaging/__init__.py` |  | 24 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | harness-cli, serve |  |

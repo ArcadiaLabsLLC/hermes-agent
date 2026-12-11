@@ -15,8 +15,9 @@ guard's empty home -- which is why the guard never saw it.
 has not seen yet is answered from the process registry cache
 (``root_registry._REGISTRIES``) when that holds the root, and
 is walked inline only when it does not (a cold process). The root is queued,
-and the turn's ``request_sent`` (:func:`agent_runtime.mission_chat_phases.on_request_sent`)
-starts ONE background re-walk of the queued roots, which refreshes the cache for
+and the turn's ``request_sent`` starts ONE background re-walk of the queued roots
+(:func:`revalidate_served_roots`, registered as a ``request_sent`` listener by the turn that makes the map,
+``chat_turn_commit/run.py``), which refreshes the cache for
 the next turn. Every other caller -- a resolve during the model run, a snapshot
 build, the chat-open prewarm -- still walks inline and refreshes the same cache.
 
@@ -39,7 +40,7 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.mission_chat_phases import on_request_sent
+from agent_runtime.skills.frontmatter import SkillPreparationEpoch
 from agent_runtime.skills.root_registry import cached_root_registry, skill_root_registry
 from agent_runtime.vocabulary import register_process_state
 
@@ -78,7 +79,6 @@ class TurnRootRegistries(dict):
     def __init__(self) -> None:
         super().__init__()
         self.served_from_cache: dict[str, Path] = {}
-        from agent_runtime.preparation_reads import SkillPreparationEpoch
         self.preparation_epoch = SkillPreparationEpoch()
 
 
@@ -158,8 +158,6 @@ def revalidate_served_roots() -> threading.Thread | None:
             _REWALKS.thread = None
         return None
 
-
-on_request_sent(revalidate_served_roots)
 
 
 def pending_refreshes_for_tests() -> list[str]:

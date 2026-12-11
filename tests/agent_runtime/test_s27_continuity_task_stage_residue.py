@@ -25,7 +25,8 @@ from __future__ import annotations
 
 import inspect
 
-from agent_runtime import child_events, continuity
+from agent_runtime import continuity
+from agent_runtime.agents import child_events
 
 
 def test_the_continuity_return_no_longer_declares_task_or_stage():

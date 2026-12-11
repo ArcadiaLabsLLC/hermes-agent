@@ -80,7 +80,7 @@ def drop_session_remote_callers(session: Any, reason: str) -> int:
     """:func:`drop_remote_callers` over a serve session's two listeners and its calls' lanes
     (``RpcContext.close_remote_callers``).
 
-    A device using this computer over a call (``agent_runtime.devices.pair_call``) was admitted by the call's own
+    A device using this computer over a call (``agent_runtime.peer_calls.pair_call``) was admitted by the call's own
     lane admitter, not a listener: its lane closes too, the call itself stays up, and the device's
     Eternia opens a new lane and says hello again (row
     ``RT-FU-TURNING-ALLOW-ACCESS-OFF-OR-ON-REACHES-YOUR-DEVICES-ON-THE-CALL-AT-ONCE``)."""

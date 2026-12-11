@@ -10,11 +10,10 @@ from pathlib import Path
 
 from agent_runtime import upstream_doors as upstream
 from agent_runtime.vocabulary import scrub_secret_values
-from agent_runtime.skill_lends import child_target, lent_to
-from .model import (VERSION, TAIL_BYTES, LIVE_OPERATIONS, SPAWNING_OPERATIONS, WRITES, Refusal, SubagentError,
-                    validate_request)
-from .output import read_public_tail
-from .references import references
+from agent_runtime.agents.subagents.skill_lends import child_target, lent_to
+from agent_runtime.agents.subagents.model import VERSION, TAIL_BYTES, LIVE_OPERATIONS, SPAWNING_OPERATIONS, WRITES, Refusal, SubagentError, validate_request
+from agent_runtime.agents.subagents.output import read_public_tail
+from agent_runtime.agents.subagents.references import references
 
 __layer__ = "lanes"
 
@@ -118,7 +117,7 @@ def inspect_records(operation, params, *, owner, visible, exact, revalidate, con
         data = observer(owner=owner, records=records, exact=exact, controllable=controllable,
                         revalidate=revalidate, params=params)
     else:
-        from .commands import control_records
+        from agent_runtime.agents.subagents.commands import control_records
         data = control_records(operation, params, owner=owner, records=records, exact=controllable, revalidate=revalidate)
     revalidate_reply(operation, revalidate)
     return {**result, **data}
@@ -177,7 +176,7 @@ def child_record(params: dict) -> dict:
 
 def steer_child(params: dict, text: str, request_id: str) -> str:
     """Steer the child ``params`` addresses (``eternia.skills.lend``'s announce); the command's status."""
-    from .commands import control_records
+    from agent_runtime.agents.subagents.commands import control_records
 
     owner, session, transport, exact, revalidate = _native_owner(params)
     records = [r for r in _visible_children(params["session_id"], session, transport, exact) if still_registered(r)]
@@ -192,14 +191,14 @@ def inspect_native(operation: str, params: dict) -> dict:
     owner, session, transport, exact, revalidate = _native_owner(params)
 
     if session.get("_compute_host_active") or upstream.subagent_uses_compute(session):
-        from .compute import observe
+        from agent_runtime.agents.subagents.compute import observe
 
         data = observe(operation, params, owner)
         revalidate_reply(operation, revalidate)
         return data
 
     if operation in SPAWNING_OPERATIONS:
-        from .spawning import inspect_spawning
+        from agent_runtime.agents.subagents.spawning import inspect_spawning
 
         # Only the worker's own compute forwarder names the compute host as the answering process.
         host_kind = "isolated_compute" if params.get("host_kind") == "isolated_compute" else "native_worker"

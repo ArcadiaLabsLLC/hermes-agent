@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,365; good 84 / 16,384; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,382; good 84 / 16,324; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,8 +33,8 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: agents, board, console, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (101), chats (73), agents (45), install-roots (32), providers (29), store (22), console (12), work (11), observability (10), upstream-doors (8), workspaces (8), mcp (6), skills (6), snapshot (4, up), serve (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
-- Used by (links): harness-cli (220), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), lens (8), prompt-observability (7), realms (7), devices (6), messaging (6), providers (6), skills (5), discussions (2), workspaces (2).
+- Uses (links): vocabulary (104), chats (73), agents (45), install-roots (32), providers (29), store (24), console (12), work (11), observability (10), upstream-doors (8), workspaces (8), mcp (6), skills (5), snapshot (4, up), serve (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
+- Used by (links): harness-cli (221), chats (117), work (86), serve (43), agents (37), snapshot (11), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
 
@@ -77,14 +77,14 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/gateway/session_recovery.py` | engine | 96 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | messaging, upstream | tui_gateway/ (1) |
 | `agent_runtime/gateway/session_retirement.py` | engine | 69 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | messaging |  |
 | `agent_runtime/gateway/ssh_remote_cwd.py` | engine | 29 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | messaging |  |
-| `agent_runtime/idle_turn_keeper.py` | warmup | 246 | needs rewrite | rewrite | Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed). | chats, harness-cli, prompt-observability, skills |  |
+| `agent_runtime/idle_turn_keeper.py` | warmup | 263 | needs rewrite | rewrite | Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed). | chats, harness-cli, prompt-observability |  |
 | `agent_runtime/launcher_link_prewarm.py` | warmup | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/live_turns.py` | engine | 498 | needs rewrite | rewrite | Module-level _turns registry is a process global holding per-chat turn state (allowlisted, reason owed). | chat-tools, harness-cli, lens, work |  |
 | `agent_runtime/mission_chat_clarify.py` | engine | 145 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents |  |
 | `agent_runtime/mission_chat_door.py` | engine | 131 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | chats, discussions, harness-cli, lens, work |  |
 | `agent_runtime/mission_chat_outcome.py` | engine | 1133 | needs rewrite | rewrite | Store and policy code routes on operation or outcome strings with if-ladders and re-spelled vocabulary members instead of a table over the shared vocabulary. | agents, chats, harness-cli, providers, work |  |
 | `agent_runtime/mission_chat_persona.py` | engine | 40 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | devices, harness-cli |  |
-| `agent_runtime/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). | agents, chats, harness-cli, skills |  |
+| `agent_runtime/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). | agents, chats, harness-cli |  |
 | `agent_runtime/mission_chat_prompts.py` | engine | 347 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, prompt-observability |  |
 | `agent_runtime/mission_chat_steer.py` | engine | 524 | needs rewrite | rewrite | _read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file. | harness-cli, work |  |
 | `agent_runtime/mission_chat_turn_context.py` | engine | 946 | needs rewrite | rewrite | 946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file. | harness-cli |  |
@@ -106,10 +106,10 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/patch_diff_artifacts.py` | record | 199 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1126 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
 | `agent_runtime/persona_prewarm.py` | warmup | 560 | needs rewrite | rewrite | Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches. | serve |  |
-| `agent_runtime/persona_turn_binding.py` | engine | 97 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chat-tools, lens, mcp, providers, skills, work |  |
+| `agent_runtime/persona_turn_binding.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |
 | `agent_runtime/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/plugin_uses.py` | warmup | 516 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, harness-cli, snapshot |  |
-| `agent_runtime/preparation_reads.py` | engine | 110 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, skills |  |
+| `agent_runtime/preparation_reads.py` | engine | 84 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
 | `agent_runtime/prewarmed_system_prompt.py` | warmup | 211 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | upstream | agent/ (1) |
 | `agent_runtime/profile_runner/__init__.py` | engine | 131 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents |  |
 | `agent_runtime/profile_runner/budget.py` | engine | 299 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

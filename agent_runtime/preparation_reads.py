@@ -1,11 +1,12 @@
-"""Explicit request preparation snapshots; authority always uses fresh readers."""
+"""An explicit request-preparation snapshot of the persona instances; authority always uses fresh readers.
+
+The skill-manifest snapshot (``SkillPreparationEpoch``) lives with the manifests it reads, behind the skills door.
+"""
 from __future__ import annotations
 
 import copy
 from dataclasses import fields
 import os
-from pathlib import Path
-from typing import Any
 
 __layer__ = "stores"
 
@@ -81,30 +82,3 @@ class InstanceReadEpoch:
         self.invalidate()
         self._closed = True
 
-
-class SkillPreparationEpoch:
-    """One coherent manifest read per candidate during request preparation.
-
-    Callers opt in explicitly; ordinary compatibility/tool authorization never
-    consults this snapshot. Close before the provider boundary. New requests
-    validate stamps again through the existing parse owner, including replacement.
-    """
-    def __init__(self):
-        self._frontmatter: dict[str, Any] = {}
-        self._closed = False
-
-    def frontmatter(self, path: Path):
-        from agent_runtime.skills import cached_skill_frontmatter
-        key = os.path.normcase(str(path.absolute()))
-        if self._closed:
-            return cached_skill_frontmatter(path)
-        if key not in self._frontmatter:
-            self._frontmatter[key] = copy.deepcopy(cached_skill_frontmatter(path))
-        return copy.deepcopy(self._frontmatter[key])
-
-    def invalidate(self):
-        self._frontmatter.clear()
-
-    def close(self):
-        self.invalidate()
-        self._closed = True

@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_runtime import upstream_doors as upstream
-from .model import VERSION, Refusal, SubagentError, validate_request
-from .references import references
+from agent_runtime.agents.subagents.model import VERSION, Refusal, SubagentError, validate_request
+from agent_runtime.agents.subagents.references import references
 
 __layer__ = "lanes"
 

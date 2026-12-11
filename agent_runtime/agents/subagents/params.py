@@ -4,7 +4,7 @@ Manifest pins: tests/agent_runtime/test_serve_rpc_office.py,
 test_serve_rpc_office_subscribe.py and test_serve_rpc_office_upsert.py.
 Regenerate tests/agent_runtime/serve_rpc_manifest.expected.json with its producer.
 """
-from .model import REQUIRED_PARAMS
+from agent_runtime.agents.subagents.model import REQUIRED_PARAMS
 
 __layer__ = "models"
 

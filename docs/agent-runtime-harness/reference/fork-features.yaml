@@ -121,6 +121,9 @@ features:
           - agent_runtime/vocabulary/process_notifications.py
           - agent_runtime/vocabulary/process_env_defaults.py
           - agent_runtime/vocabulary/windows_system_path.py
+          # turn_binding.py moved down from chat-turn's persona_turn_binding (skills slice 4b): the turn's
+          # bound agent is a ContextVar a dozen features read; skills' review read it from above.
+          - agent_runtime/vocabulary/turn_binding.py
 
   - id: install-roots
     name: Where this install lives
@@ -205,6 +208,7 @@ features:
     home: agent_runtime/agents/
     door: agent_runtime/agents/__init__.py
     truth: hermes
+    extraction: RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME
@@ -293,9 +297,7 @@ features:
         name: Agents an agent starts
         does: Tracks the child agents a running agent starts, and the skills lent to them.
         paths:
-          - agent_runtime/subagents/
-          - agent_runtime/skill_lends.py
-          - agent_runtime/child_events.py
+          - agent_runtime/agents/subagents/
 
   - id: chats
     name: Saved chats
@@ -951,7 +953,6 @@ features:
           - runtime.gateway.*
         paths:
           - agent_runtime/devices/serve_gateway_auth/
-          - agent_runtime/devices/serve_gateway_credentials.py
           - agent_runtime/devices/gateway_pairing_codes.py
           - agent_runtime/devices/gateway_identity.py
           - agent_runtime/devices/gateway_tls.py
@@ -961,12 +962,10 @@ features:
           - agent_runtime/devices/hello_address.py
       - id: devices.peers
         name: Paired installs
-        does: What a paired install may see here, telling it what changed, and calls between them.
+        does: What a paired install may see here and telling it what changed.
         calls:
           - peer.*
           - runtime.gateway.peers.*
-          - runtime.gateway.call.*
-          - runtime.gateway.reverse.*
         paths:
           - agent_runtime/devices/gateway_peers/
           - agent_runtime/devices/serve_gateway_peers_rpc.py
@@ -975,8 +974,6 @@ features:
           - agent_runtime/devices/gateway_announce.py
           - agent_runtime/devices/gateway_targets.py
           - agent_runtime/devices/gateway_capabilities.py
-          - agent_runtime/devices/pair_call/
-          - agent_runtime/devices/reverse_lane/
       - id: devices.media
         name: Media across devices
         does: Chat media as handles, fetched and cached from a paired install.
@@ -1112,6 +1109,23 @@ features:
       - agent_runtime/launcher_invocation.py
       - agent_runtime/launcher_supervision/
     rows: []
+
+  - id: peer-calls
+    name: Calls between your devices
+    does: >-
+      Keeps the call between two devices' engines and the reverse lanes
+      a computer drives a phone over, and checks the credential each gateway hello carries.
+    layer: L4
+    home: agent_runtime/peer_calls/
+    door: agent_runtime/peer_calls/__init__.py
+    truth: hermes
+    extraction: RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    calls:
+      - runtime.gateway.call.*
+      - runtime.gateway.reverse.*
+    paths:
+      - agent_runtime/peer_calls/
 
   - id: serve
     name: The serve

@@ -146,7 +146,7 @@ def _terminal_exit_code(result: Any) -> int | None:
 def on_post_tool_call(tool_name: Any = None, args: Any = None, result: Any = None,
                       duration_ms: Any = None, **_context: Any) -> None:
     """``post_tool_call``: fold one measured call into the bound persona turn's ledger, re-arm."""
-    from agent_runtime.persona_turn_binding import current_persona_turn_agent
+    from agent_runtime.vocabulary import current_persona_turn_agent
 
     agent = current_persona_turn_agent()
     if agent is None:

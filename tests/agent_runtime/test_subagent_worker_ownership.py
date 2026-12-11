@@ -59,7 +59,7 @@ def test_native_owner_generation_and_recycled_child(gateway, tmp_path):
 
 
 def test_child_replaced_during_tail_never_returns_new_or_old_output(gateway, monkeypatch):
-    from agent_runtime.subagents import native
+    from agent_runtime.agents import native
     _, owner, transport, call = gateway
     child = registered(owner, transport)
     roster = request(call, "list")["result"]["data"]
@@ -78,7 +78,7 @@ def test_child_replaced_during_tail_never_returns_new_or_old_output(gateway, mon
 
 
 def test_tail_drops_partial_unknown_and_thinking_lines(tmp_path):
-    from agent_runtime.subagents.output import read_public_tail
+    from agent_runtime.agents import read_public_tail
     path = tmp_path / "child.log"
     path.write_text("header\n12:00:00 think    | hidden\n12:00:00 system   | private\n"
                     "12:00:00 assistant| public\n12:00:00 assistant| unfinished", encoding="utf-8")

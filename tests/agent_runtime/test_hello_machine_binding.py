@@ -26,12 +26,12 @@ from agent_runtime.devices.hello_address import (
     hello_fields,
     install_address,
 )
-from agent_runtime.devices.reverse_lane import grants
+from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.devices.serve_gateway_auth import device_proof, device_store_path
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
 from agent_runtime.serve_socket.server import ServeSocketServer
-from tests.agent_runtime.devices.test_reverse_lane import (
+from tests.agent_runtime.peer_calls.test_reverse_lane import (
     _phone_root,
     computer,
     phone,
@@ -263,7 +263,7 @@ def test_a_lane_hello_from_another_machine_than_the_grants_is_refused(phone, com
 
     MUTATION: drop the address check in ``reverse_lane.lanes.lane_authenticator`` -> admitted, red."""
 
-    from agent_runtime.devices.reverse_lane.lanes import lane_authenticator
+    from agent_runtime.peer_calls.reverse_lane.lanes import lane_authenticator
     from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 
     device = computer.pair_phone()
@@ -310,7 +310,8 @@ def test_dial_peer_sends_nothing_to_an_install_that_answers_from_another_machine
 
     from agent_runtime.devices import hello_address
     from agent_runtime.devices.gateway_identity import ensure_install_identity
-    from agent_runtime.devices.gateway_peers import dial_peer, record_peer
+    from agent_runtime.devices.gateway_peers import record_peer
+    from agent_runtime.devices import dial_peer
     from tests.agent_runtime.test_serve_gateway_peer_lane import pair_peer
 
     mine = install_address()

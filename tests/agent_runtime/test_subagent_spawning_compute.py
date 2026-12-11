@@ -1,7 +1,7 @@
 """Step 6: the isolated compute host answers its own spawning pause, over the existing lanes."""
 import pytest
 
-from agent_runtime.subagents import spawning
+from agent_runtime.agents import spawning
 from agent.subagents.registry import is_spawn_paused, set_spawn_paused
 from tests.agent_runtime.test_subagent_compute_ownership import compute, gateway
 from tests.agent_runtime.test_subagent_worker_ownership import request

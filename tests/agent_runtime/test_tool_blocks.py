@@ -193,7 +193,7 @@ def test_the_runner_binds_the_block_for_the_run(monkeypatch):
 
 
 def test_a_registry_refresh_mid_session_is_pruned_again_at_the_next_request():
-    from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+    from agent_runtime.vocabulary import bind_persona_turn_agent
 
     callback = _plugin_callbacks()["llm_request"]
     shape = _PAYLOADS["chat_completions"]
