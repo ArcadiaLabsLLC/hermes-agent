@@ -31,9 +31,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, console, install-roots, mcp, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, board, console, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (101), chats (73), agents (45), install-roots (32), providers (29), store (22), console (12), work (11), observability (10), upstream-doors (8), workspaces (8), mcp (6), skills (6), places (4), snapshot (4, up), serve (3, up), prompt-observability (2, up), harness-cli (1, up).
+- Uses (links): vocabulary (101), chats (73), agents (45), install-roots (32), providers (29), store (22), console (12), work (11), observability (10), upstream-doors (8), workspaces (8), mcp (6), skills (6), snapshot (4, up), serve (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
 - Used by (links): harness-cli (220), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), lens (8), prompt-observability (7), realms (7), devices (6), messaging (6), providers (6), skills (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
