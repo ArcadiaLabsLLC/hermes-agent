@@ -302,7 +302,7 @@ def test_an_until_done_continuation_requeues_the_runs_lent_skills():
     """p10-work S1: queued skills last one turn, so every continuation of a lending run queues them again."""
 
     from agent_runtime import chat_goal
-    from agent_runtime.queued_skills import pending_skills_for_next_turn
+    from agent_runtime.skills import pending_skills_for_next_turn
     from agent_runtime.work_store import goal_turns
 
     args = {"persona_id": "neko", "persona_instance_id": "inst-1",

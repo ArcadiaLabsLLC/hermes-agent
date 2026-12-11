@@ -158,7 +158,7 @@ def test_every_harness_skill_source_ships_in_the_bundle(profile):
     the phone bundle left them out and Pull realm failed handler_failed)."""
     from pathlib import Path
 
-    from agent_runtime.skill_install import HARNESS_SKILLS, harness_skill_source
+    from agent_runtime.skills import HARNESS_SKILLS, harness_skill_source
 
     root = Path(__file__).resolve().parents[2]
     shipped = [root / r for r in load_profile(profile).packaging_resources]

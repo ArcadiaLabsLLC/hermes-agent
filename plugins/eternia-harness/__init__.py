@@ -273,7 +273,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     """``pre_tool_call`` hook: a blocked tool, a bundled install's write to the namespace root's or another
     profile's config (``agent_runtime.install_roots.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), a background review's write to a SHARED skill
-    (staged for the owner, ``agent_runtime.review_skill_gate``), a host write to a generated-document
+    (staged for the owner, ``agent_runtime.skills.review_gate``), a host write to a generated-document
     path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
     Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
     (``agent_runtime.subagents.spawning``) right after the block. One callback for all seven.
@@ -386,8 +386,8 @@ def record_usage_ledger_row(**kwargs):
 
 def record_turn_outcome(**kwargs):
     """``post_tool_call`` hook: a terminal call or file write folds into a bound persona turn's outcome,
-    every call's measured ``duration_ms`` into the turn's review timings (``agent_runtime.review_prompts``),
-    and a background review's skill write is recorded with its chat and turn (``agent_runtime.review_skill_changes``)."""
+    every call's measured ``duration_ms`` into the turn's review timings (``agent_runtime.skills.review_prompts``),
+    and a background review's skill write is recorded with its chat and turn (``agent_runtime.skills.review_changes``)."""
     from agent_runtime.plugin_doors.harness import finish_tool_call, fold_review_timing, fold_turn_outcome, record_review_skill_change
 
     fold_turn_outcome(**kwargs)

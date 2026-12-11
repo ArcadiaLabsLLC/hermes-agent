@@ -168,7 +168,7 @@
     },
     {
       "id": "s4-install-receipt-is-not-verified-after-the-copy",
-      "path": "agent_runtime/skill_install.py",
+      "path": "agent_runtime/skills/install.py",
       "symbol": "install_and_verify_harness_skill",
       "operator": "drop-post-install-verification",
       "find": "    result = install_harness_skill(skill)\n    states = harness_skill_hash_states([skill])\n    if result.ok and states and states[0].state == SKILL_HASH_MATCHES:\n        return result",
@@ -970,7 +970,7 @@
     },
     {
       "id": "hh7-an-absent-package-goes-back-to-being-skipped",
-      "path": "agent_runtime/skill_install.py",
+      "path": "agent_runtime/skills/install.py",
       "symbol": "harness_skill_hash_states",
       "operator": "skip-the-absent-case",
       "find": "        if not source.exists():\n            states.append(HarnessSkillHashState(name, SKILL_HASH_NO_SOURCE))\n        elif not destination.exists():\n            states.append(HarnessSkillHashState(name, SKILL_HASH_NOT_INSTALLED))",
@@ -3885,7 +3885,7 @@
     },
     {
       "id": "w2-a-preload-over-its-ceiling-stops-being-over",
-      "path": "agent_runtime/skill_install.py",
+      "path": "agent_runtime/skills/install.py",
       "symbol": "SkillSizeState.over",
       "operator": "nothing-is-ever-over-budget",
       "find": "        return self.ceiling == SKILL_SIZE_NO_CEILING or self.size > self.ceiling",

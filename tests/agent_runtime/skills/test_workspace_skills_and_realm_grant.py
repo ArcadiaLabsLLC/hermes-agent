@@ -14,7 +14,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.chat_tools.chat_lane_skill_index import chat_lane_index_skills
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.skill_promotion import realm_inbox_dir
+from agent_runtime.skills import realm_inbox_dir
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.skills import agent_skill_grant
 from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore

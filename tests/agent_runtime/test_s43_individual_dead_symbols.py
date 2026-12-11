@@ -127,7 +127,7 @@ KEPT = {
         "_worktree_token",
         "_ensure_isolated_worktree",
     ),
-    "agent_runtime.skill_publishability": (
+    "agent_runtime.skills.publishability": (
         "REASON_SHARED_ROOT",
         "REASON_PROFILE_LOCAL_ONLY",
         "REASON_EXTERNAL_DIR_ONLY",

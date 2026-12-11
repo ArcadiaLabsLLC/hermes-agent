@@ -1,4 +1,4 @@
-from agent_runtime.skill_activity import skill_load_evidence, skill_load_history
+from agent_runtime.skills import skill_load_evidence, skill_load_history
 
 
 def test_only_successful_instruction_loads_count_as_evidence():

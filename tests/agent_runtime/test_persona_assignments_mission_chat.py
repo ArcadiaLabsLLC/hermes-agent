@@ -288,7 +288,7 @@ def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
 def test_mission_chat_queues_skill_for_next_turn_once(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
-    from agent_runtime.queued_skills import pending_skills_for_next_turn
+    from agent_runtime.skills import pending_skills_for_next_turn
 
     cfg = _assignment_config()
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
@@ -407,7 +407,7 @@ def test_mission_chat_queues_skill_for_next_turn_once(
 def test_queue_skill_rejects_missing_skill_without_pending_state(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
-    from agent_runtime.queued_skills import pending_skills_for_next_turn
+    from agent_runtime.skills import pending_skills_for_next_turn
     from tools import skills_tool
 
     monkeypatch.setattr(skills_tool, "find_all_skills", list)

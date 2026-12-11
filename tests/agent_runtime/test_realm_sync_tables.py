@@ -23,7 +23,7 @@ from agent_runtime.flow_graph_sync import flow_graph_baseline_key
 from agent_runtime.office_sync import _actor_key, _surface_key
 from agent_runtime.persona_instance_sync import instance_baseline_key
 from agent_runtime.realm_sync import StoreDriftItem, SyncFamily, publish_realm_sync
-from agent_runtime.skill_sync import skill_baseline_key
+from agent_runtime.skills import skill_baseline_key
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 _OWNER_KEYS = [

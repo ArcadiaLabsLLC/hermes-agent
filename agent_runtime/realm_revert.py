@@ -32,7 +32,7 @@ The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
 ``restore_actor`` / ``restore_card`` / ``archive_card`` / ``remove_actor``,
 — and, since the SKILL family joined on 2026-09-12, the ONE guarded promotion
 door (``skill_promotion.execute_promotion`` with ``adopt_divergent=True``, and
-``_archive_package`` for the local-only arm),
+``archive_package`` for the local-only arm),
 and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 ``replicate_instance`` / ``retire_replica``, and since the replicated CANVAS
 family joined on 2026-09-05, ``FlowGraphStore.set_doc`` / ``.archive``, plus the
@@ -411,7 +411,7 @@ class _Upstream:
         ``refuse_package``, over the same bytes).
         """
 
-        from .skill_promotion import realm_inbox_dir
+        from agent_runtime.skills import realm_inbox_dir
 
         if self._skill_root is not None:
             root = self._skill_root
@@ -474,7 +474,7 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
     from .level_sync import read_level_baseline, write_level_baseline
     from .lens.recipe_shelf import LENS_RECIPE_FAMILY
     from .realm_sync.document_family import read_document_baseline, write_document_baseline
-    from .skill_sync import read_skill_baseline, write_skill_baseline
+    from agent_runtime.skills import read_skill_baseline, write_skill_baseline
 
     return {
         "office": (read_office_baseline, write_office_baseline),

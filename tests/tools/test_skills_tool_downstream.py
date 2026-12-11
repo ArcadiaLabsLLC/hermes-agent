@@ -6,7 +6,7 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 import json
 from unittest.mock import patch
 import tools.skills_tool as skills_tool_module
-from agent_runtime.skill_search import skill_search
+from agent_runtime.skills import skill_search
 from tools.skills_tool import (
     skills_list,
     skill_view,
@@ -22,8 +22,8 @@ class TestSkillView:
     # no upstream counterpart. Re-homed here after upstream rewrote the
     # resolve-by-dir-name case above.
     def test_view_rejects_root_node_only_skill_in_mission_chat(self, tmp_path):
-        from agent_runtime.skill_resolution import skill_runtime_scope
-        from agent_runtime.skill_view_result import transform_skill_view_result
+        from agent_runtime.skills import skill_runtime_scope
+        from agent_runtime.skills import transform_skill_view_result
 
         with patch("tools.skills_tool.SKILLS_DIR", tmp_path):
             _make_skill(
@@ -47,7 +47,7 @@ class TestSkillView:
         assert result["reason"] == "surface_not_supported"
 
     def test_mission_chat_cannot_list_root_node_only_skill(self, tmp_path):
-        from agent_runtime.skill_resolution import skill_runtime_scope
+        from agent_runtime.skills import skill_runtime_scope
 
         with patch("tools.skills_tool.SKILLS_DIR", tmp_path):
             _make_skill(
@@ -124,8 +124,8 @@ class TestSkillSearch:
         _make_skill(tmp_path, "alpha-local", body="No body in search")
 
         with patch("tools.skills_tool.SKILLS_DIR", tmp_path), \
-             patch("agent_runtime.skill_search.unified_search") as unified, \
-             patch("agent_runtime.skill_search.create_source_router", return_value=[]):
+             patch("agent_runtime.skills.search.unified_search") as unified, \
+             patch("agent_runtime.skills.search.create_source_router", return_value=[]):
             from tools.skills_hub_models import SkillMeta
 
             unified.return_value = [

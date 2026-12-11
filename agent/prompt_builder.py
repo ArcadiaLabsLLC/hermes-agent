@@ -29,7 +29,7 @@ from agent.skill_utils import (
     skill_matches_platform, skill_matches_platform_list,
 )
 from approval.threat_patterns import scan_for_threats as _scan_for_threats
-from agent_runtime.skill_resolution import (
+from agent_runtime.skills import (
     resolve_skill_runtime_defaults, skill_frontmatter_runtime_compatibility, skill_runtime_snapshot_metadata,
 )
 from utils import atomic_json_write, file_cache_version

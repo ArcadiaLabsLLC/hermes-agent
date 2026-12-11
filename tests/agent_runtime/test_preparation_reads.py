@@ -12,7 +12,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.skill_resolution import SkillResolutionCandidate, skill_runtime_compatibility
+from agent_runtime.skills import SkillResolutionCandidate, skill_runtime_compatibility
 
 
 def seed(root, name, **fields):
@@ -227,8 +227,8 @@ def test_manifest_read_denial_does_not_leak_into_fresh_request(tmp_path, monkeyp
 
 def test_actual_preload_and_catalog_share_request_manifest_epoch(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from agent_runtime import skill_resolution
-    from agent_runtime.skill_root_freshness import TurnRootRegistries
+    from agent_runtime.skills import resolution as skill_resolution
+    from agent_runtime.skills import TurnRootRegistries
     from agent_runtime.prompt_observability import skills_context, skills_resolver
     candidates = [skill(tmp_path, f"s{n}") for n in range(186)]
     resolutions = {f"s{n}": SimpleNamespace(candidate=candidate, status="resolved")

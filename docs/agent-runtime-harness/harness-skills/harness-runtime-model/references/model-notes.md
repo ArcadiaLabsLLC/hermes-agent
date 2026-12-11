@@ -3,7 +3,7 @@
 The preloaded `SKILL.md` carries the rules, names, paths and commands a turn
 needs. This file carries the explanation behind four of its sections, moved
 here on 2026-09-24 so the preload stays under its byte ceiling
-(`agent_runtime/skill_install.py::SKILL_SIZE_CEILINGS`). Nothing here overrides
+(`agent_runtime/skills/install.py::SKILL_SIZE_CEILINGS`). Nothing here overrides
 the head; read it when you need the why.
 
 ## The work contracts — load by role and order size

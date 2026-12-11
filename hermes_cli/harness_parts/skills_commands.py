@@ -72,7 +72,7 @@ def _cmd_skills_publishable(args) -> int:
     reported only the shared root is exactly how "resolvable but structurally
     unable to travel" stayed invisible."""
 
-    from agent_runtime.skill_publishability import build_publishability_rows
+    from agent_runtime.skills import build_publishability_rows
 
     source_kind = str(getattr(args, "source_kind", "") or "").strip() or None
     unpublishable_only = bool(getattr(args, "unpublishable_only", False))
@@ -90,7 +90,7 @@ def _cmd_skills_inbox(args) -> int:
     """C4: read-only listing of quarantined per-realm inbox skill packages and
     how each would reconcile against the canonical shared root."""
 
-    from agent_runtime.skill_promotion import list_inbox_packages
+    from agent_runtime.skills import list_inbox_packages
 
     realm_token = str(getattr(args, "realm", "") or "").strip() or None
     rows = list_inbox_packages(realm_token)
@@ -117,7 +117,7 @@ def _cmd_skills_inbox(args) -> int:
 
 
 def _cmd_skills_link_external(args) -> int:
-    from agent_runtime.external_skill_links import format_report, link_shared_skills_into_external_harnesses
+    from agent_runtime.skills import format_report, link_shared_skills_into_external_harnesses
 
     report = link_shared_skills_into_external_harnesses()
     if getattr(args, "json", False):
@@ -130,7 +130,7 @@ def _cmd_skills_link_external(args) -> int:
 
 
 def _cmd_skills_inventory(args) -> int:
-    from agent_runtime.skills_inventory import build_skills_inventory
+    from agent_runtime.skills import build_skills_inventory
 
     payload = build_skills_inventory()
     if getattr(args, "json", False):

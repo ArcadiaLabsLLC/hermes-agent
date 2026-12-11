@@ -122,7 +122,7 @@ def test_queue_skill_method_and_argv_reach_one_implementation(monkeypatch, capsy
 
 
 def test_queue_skill_refuses_unloadable_skills_and_queues_nothing(monkeypatch, isolate_agent_runtime_root):
-    from agent_runtime.queued_skills import pending_skills_for_next_turn
+    from agent_runtime.skills import pending_skills_for_next_turn
     from tools import skills_tool
 
     monkeypatch.setattr(skills_tool, "find_all_skills", list)

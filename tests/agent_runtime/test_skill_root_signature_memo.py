@@ -30,7 +30,7 @@ from pathlib import Path
 import pytest
 
 from agent import skill_utils
-from agent_runtime import skill_resolution as sr
+from agent_runtime.skills import resolution as sr
 
 
 def _write(path: Path, text: str) -> Path:

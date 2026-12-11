@@ -18,7 +18,7 @@ target resolves inside :func:`agent_runtime.install_roots.profile_home.get_share
    replaces can be put back;
 3. **refused** to the review fork with a message naming the pending id, so it does not retry;
 4. **attributed**: the chat and turn the review came from are recorded against the pending id
-   (:func:`agent_runtime.review_skill_changes.record_staged`, RT-SKILL-CHANGE-RECORD).
+   (:func:`agent_runtime.skills.review_changes.record_staged`, RT-SKILL-CHANGE-RECORD).
 
 Profile-local skills keep writing directly; a ``create`` lands in the profile's own skills dir and
 is never staged. A foreground write (the operator's own turn) is never touched.
@@ -106,7 +106,7 @@ def review_shared_skill_write(tool_name: Any, args: Any) -> dict[str, Any] | Non
                          **{key: str(payload.get(key) or "")
                             for key in ("content", "file_path", "old_string", "new_string")})
     record = wa.stage_write(wa.SKILLS, payload, summary=f"[shared] {gist}", origin="background_review")
-    from agent_runtime.review_skill_changes import record_staged
+    from agent_runtime.skills.review_changes import record_staged
 
     record_staged(record["id"], sorted(package.name for package in packages), str(payload.get("action") or "batch"))
     kept = [str(path) for path in (_keep_prior_package(package, shared_root) for package in sorted(packages)) if path]

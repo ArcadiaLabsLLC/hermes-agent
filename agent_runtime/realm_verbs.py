@@ -156,7 +156,7 @@ def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = Fa
     package, ``record::<workspace|realm>:<id>`` a workspace or realm record, ``<profile>:<path>`` a profile file. Raises the resolve error of
     the arm it took (``code`` names the refusal)."""
     from .profile_artifact_sync import resolve_profile_artifact
-    from .skill_sync import SKILL_KEY_PREFIX, resolve_held_skill
+    from agent_runtime.skills import SKILL_KEY_PREFIX, resolve_held_skill
 
     from .realm_sync.record_merge import RECORD_KEY_PREFIX, resolve_record_hold
 
@@ -181,7 +181,7 @@ def realm_skill_selection_envelope(realm) -> dict:
     on THIS machine, the ``missing`` accounting (selection - catalog) and the
     skill ``tombstones`` (deleted EVERYWHERE, not merely unpublished here)."""
     from .realm_sync import skill_tombstone_rows
-    from .skills_inventory import build_shared_catalog
+    from agent_runtime.skills import build_shared_catalog
 
     _root, _exists, catalog = build_shared_catalog()
     catalog_slugs = sorted({entry["slug"] for entry in catalog})

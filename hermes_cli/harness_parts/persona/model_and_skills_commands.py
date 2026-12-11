@@ -589,7 +589,7 @@ def _unresolvable_skill_ids(skills: list[str]) -> list[str]:
     if not skills:
         return []
     try:
-        from agent_runtime.skill_resolution import resolve_skills
+        from agent_runtime.skills import resolve_skills
 
         resolutions = resolve_skills(list(skills))
     except Exception:  # advisory warning list, never a gate

@@ -30,7 +30,7 @@ class Child:
 @pytest.fixture
 def world(placed_agent, tmp_path, monkeypatch):
     from agent import runtime_cwd
-    from agent_runtime import skill_inspection
+    from agent_runtime.skills import inspection as skill_inspection
     from agent_runtime.chat_verbs import queue_skill
     from agent.subagents import registry as delegate_tool_registry
 

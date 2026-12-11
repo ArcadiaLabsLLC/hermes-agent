@@ -77,7 +77,7 @@ def _frontmatter(skill_md: Path) -> dict:
 
 def _source_kind(skill_md: Path) -> str:
     from agent.skill_utils import get_project_skills_dirs
-    from agent_runtime.skill_resolution import skill_source_kind, skill_search_roots
+    from agent_runtime.skills.resolution import skill_source_kind, skill_search_roots
 
     for root in [*get_project_skills_dirs(), *skill_search_roots()]:
         try:
@@ -103,9 +103,7 @@ def transform_skill_view_result(tool_name: Any = None, args: Any = None, result:
     if skill_md is None or not skill_md.is_file():
         return None
 
-    from agent_runtime.skill_resolution import (
-        current_skill_runtime_context, skill_frontmatter_runtime_compatibility, skill_package_content_hash,
-    )
+    from agent_runtime.skills.resolution import current_skill_runtime_context, skill_frontmatter_runtime_compatibility, skill_package_content_hash
 
     active_surface, root_node_mode = current_skill_runtime_context()
     if active_surface:

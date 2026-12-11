@@ -279,7 +279,7 @@ READ_ONLY_EXCLUDED_TOOLS: Mapping[str, tuple[str, ...]] = {
 #: list (one-action-layer R10, ``tests/tooling/test_no_launcher_entry_id_literals.py``),
 #: so naming them would be a second, unlisted copy of its catalog. Authored in the
 #: launcher checkout like the first, so the same two gates and the same freshness
-#: check (``agent_runtime.skill_freshness``) hold it.
+#: check (``agent_runtime.skills.freshness``) hold it.
 MCP_OPERATING_SKILLS: Mapping[str, tuple[str, ...]] = {
     "launcher_qa": ("launcher-mcp-operations", "eternia-level-editing"),
 }
@@ -287,7 +287,7 @@ MCP_OPERATING_SKILLS: Mapping[str, tuple[str, ...]] = {
 #: An admitted server's operating manual (:data:`MCP_OPERATING_SKILLS`) is live at a
 #: lower ``version:`` than the source that ships it — the launcher checkout it was
 #: promoted from, or a realm inbox copy the hash-guarded door held
-#: (``agent_runtime.skill_freshness``, RT-SKILL-FRESHNESS-CHECK). Not a denial: the
+#: (``agent_runtime.skills.freshness``, RT-SKILL-FRESHNESS-CHECK). Not a denial: the
 #: tools are admitted and the manual is still readable, so it is told to the agent
 #: on the admission line and never joins :data:`MCP_DENIAL_CODES`.
 MCP_OPERATING_SKILL_STALE = "mcp_operating_skill_stale"

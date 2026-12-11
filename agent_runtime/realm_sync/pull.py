@@ -20,7 +20,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
-from ..skill_install import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
+from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
 from ..store import RealmStore, skill_tombstoned
 from .models import (
     RealmMembershipProvider,
@@ -722,7 +722,7 @@ def _apply_skill_tombstones(realm: Realm) -> dict[str, list]:
 
     from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
-    from ..skill_promotion import _archive_package
+    from agent_runtime.skills import archive_package
 
     # Materialized before the first move: the walk reads the directory the
     # archive step is about to mutate.
@@ -744,7 +744,7 @@ def _apply_skill_tombstones(realm: Realm) -> dict[str, list]:
             )
             continue
         try:
-            _archive_package(package_dir, slug)
+            archive_package(package_dir, slug)
             summary["archived"].append(slug)
         except Exception as exc:  # accounted, never silent
             summary["warnings"].append(

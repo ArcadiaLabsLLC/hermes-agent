@@ -101,7 +101,7 @@ def apply_skill_inbox_pull(realm: Realm, subtree: Path) -> SkillSyncSummary:
     local canonical vs the never-synced baseline sidecar vs the realm's copy —
     through the shared :func:`sync_merge.classify_three_way_pull`, exactly as
     every sibling family does, via the ONE classifier
-    :func:`agent_runtime.skill_sync.classify_inbox_package`:
+    :func:`agent_runtime.skills.sync.classify_inbox_package`:
 
     - no canonical copy → auto-adopted, provenance recorded
       (``source={"kind": "realm", "realm_id": realm.id}``); the inbox mirror is
@@ -134,8 +134,8 @@ def apply_skill_inbox_pull(realm: Realm, subtree: Path) -> SkillSyncSummary:
     """
 
 
-    from ..skill_promotion import _iter_packages, realm_inbox_dir
-    from ..skill_sync import read_skill_baseline, record_converged_skill_baselines, skill_baseline_key, write_skill_baseline
+    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir
+    from agent_runtime.skills import read_skill_baseline, record_converged_skill_baselines, skill_baseline_key, write_skill_baseline
 
     inbox = realm_inbox_dir(realm.id)
     # Installs that predate the sidecar (2026-09-12): where the canonical copy and
@@ -172,7 +172,7 @@ def apply_skill_inbox_pull(realm: Realm, subtree: Path) -> SkillSyncSummary:
     # a package that refuses OR raises (a malformed source, a TOCTOU-occupied
     # canonical slot, an unexpected I/O error) must never abort the whole pull —
     # it is recorded as ``refused`` and reconciliation continues (F1c).
-    for slug, source_dir in _iter_packages(inbox):
+    for slug, source_dir in iter_skill_packages(inbox):
         try:
             verdict, remote_hash = _admit_inbox_package(realm, slug, source_dir, baseline=baseline)
         except Exception:  # one bad package must not abort the pull
@@ -220,15 +220,8 @@ def _admit_inbox_package(
     that did not land).
     """
 
-    from ..skill_promotion import classify_promotion, execute_promotion
-    from ..skill_sync import (
-        BASELINE_ADVANCING_BUCKETS,
-        BUCKET_ADOPTED,
-        BUCKET_CONVERGED,
-        BUCKET_KEPT_LOCAL,
-        BUCKET_UPDATED,
-        classify_inbox_package,
-    )
+    from agent_runtime.skills import classify_promotion, execute_promotion
+    from agent_runtime.skills import BASELINE_ADVANCING_BUCKETS, BUCKET_ADOPTED, BUCKET_CONVERGED, BUCKET_KEPT_LOCAL, BUCKET_UPDATED, classify_inbox_package
     from ..sync_admission import refuse_package
 
     # Admission scan (defect (b), 2026-07-25): the generic pull loop's
@@ -444,8 +437,8 @@ def _held_skill_packages_for_realm(realm: Realm) -> list[str]:
     and destination were the same canonical file) while keeping the sidecar/result
     key name and ``list[str]`` shape stable (Launcher realm-sync sheet compat)."""
 
-    from ..skill_promotion import list_inbox_packages
-    from ..skill_sync import BUCKET_HELD
+    from agent_runtime.skills import list_inbox_packages
+    from agent_runtime.skills import BUCKET_HELD
 
     return sorted(
         {

@@ -64,7 +64,7 @@ def test_the_two_ruled_preloads_declare_required_preload(skill_id):
 
 
 def test_harness_install_uses_persona_declared_skills_not_role_map():
-    from agent_runtime.skill_install import harness_required_skills_for_persona
+    from agent_runtime.skills import harness_required_skills_for_persona
 
     dev_without_harness = _persona(id="dev", skills=["aaa-feature-delivery"])
     dev_with_harness = _persona(id="dev", skills=["aaa-feature-delivery", "harness-dev-delivery"])
@@ -461,10 +461,10 @@ def test_installed_canonical_skill_drift_fails_the_install_verifier(tmp_path, mo
     skill = "harness-qa-verdict"  # a real canonical id — the installer refuses any other
 
     monkeypatch.setattr(
-        "agent_runtime.skill_install.harness_skill_source_root", lambda: source_root
+        "agent_runtime.skills.install.harness_skill_source_root", lambda: source_root
     )
-    monkeypatch.setattr("agent_runtime.skill_install.get_shared_skills_dir", lambda: shared_root)
-    monkeypatch.setattr("agent_runtime.skill_install.HARNESS_SKILLS", frozenset({skill}))
+    monkeypatch.setattr("agent_runtime.skills.install.get_shared_skills_dir", lambda: shared_root)
+    monkeypatch.setattr("agent_runtime.skills.install.HARNESS_SKILLS", frozenset({skill}))
     monkeypatch.setattr("agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS", frozenset({skill}))
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
 
@@ -516,7 +516,7 @@ def test_a_preload_over_its_declared_ceiling_fails_the_install_verifier(
     still reds. A size gate that only fired alongside a divergence would be the
     hash gate wearing a hat.
     """
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
     from scripts.verify_harness_skill_install import main
 
     source_root = tmp_path / "repo-skills"
@@ -524,12 +524,12 @@ def test_a_preload_over_its_declared_ceiling_fails_the_install_verifier(
     skill = "harness-qa-verdict"  # a real canonical id — the installer refuses any other
 
     monkeypatch.setattr(
-        "agent_runtime.skill_install.harness_skill_source_root", lambda: source_root
+        "agent_runtime.skills.install.harness_skill_source_root", lambda: source_root
     )
     monkeypatch.setattr(
-        "agent_runtime.skill_install.get_shared_skills_dir", lambda: shared_root
+        "agent_runtime.skills.install.get_shared_skills_dir", lambda: shared_root
     )
-    monkeypatch.setattr("agent_runtime.skill_install.HARNESS_SKILLS", frozenset({skill}))
+    monkeypatch.setattr("agent_runtime.skills.install.HARNESS_SKILLS", frozenset({skill}))
     monkeypatch.setattr("agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS", frozenset({skill}))
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     monkeypatch.setitem(
@@ -670,16 +670,16 @@ def test_a_repair_archives_the_package_it_displaces_rather_than_destroying_it(
     ``tools/skill_usage.archive_skill`` uses — so a wrong repair is a ``mv``
     away from undone. Nothing is written at all when the hashes already match.
     """
-    from agent_runtime.skill_install import REPLACED_ARCHIVE_DIR_NAME, install_harness_skill
+    from agent_runtime.skills import REPLACED_ARCHIVE_DIR_NAME, install_harness_skill
 
     source_root = tmp_path / "repo-skills"
     shared_root = tmp_path / "shared" / "skills"
     skill = "harness-qa-verdict"
 
     monkeypatch.setattr(
-        "agent_runtime.skill_install.harness_skill_source_root", lambda: source_root
+        "agent_runtime.skills.install.harness_skill_source_root", lambda: source_root
     )
-    monkeypatch.setattr("agent_runtime.skill_install.get_shared_skills_dir", lambda: shared_root)
+    monkeypatch.setattr("agent_runtime.skills.install.get_shared_skills_dir", lambda: shared_root)
 
     # A package this repo does not own is already installed there.
     _write_skill_package(shared_root, skill, "# six packages that were not ours\n")
@@ -703,10 +703,10 @@ def test_a_repair_archives_the_package_it_displaces_rather_than_destroying_it(
 
 def test_harness_skill_install_allows_readiness_from_temp_home(tmp_path, monkeypatch):
     from agent_runtime.profile_readiness import profile_readiness_for_persona
-    from agent_runtime.skill_install import install_harness_skills
+    from agent_runtime.skills import install_harness_skills
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    results = install_harness_skills(hermes_home=tmp_path)
+    results = install_harness_skills()
     assert all(result.ok for result in results)
 
     qa = _persona(id="qa", role="qa", system_prompt_path="personas/qa/system.md", skills=["harness-qa-verdict"])
@@ -717,27 +717,27 @@ def test_harness_skill_install_allows_readiness_from_temp_home(tmp_path, monkeyp
 
 
 def test_harness_skill_install_repairs_hash_mismatch(tmp_path, monkeypatch):
-    from agent_runtime.skill_install import harness_skill_hash_mismatches, install_harness_skill
+    from agent_runtime.skills import harness_skill_hash_mismatches, install_harness_skill
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    first = install_harness_skill("harness-runtime-model", hermes_home=tmp_path)
+    first = install_harness_skill("harness-runtime-model")
     assert first.ok is True
     assert first.changed is True
 
     installed = Path(first.destination)
     installed.write_text(installed.read_text(encoding="utf-8") + "\n# stale local edit\n", encoding="utf-8")
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=tmp_path) == ["harness-runtime-model"]
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == ["harness-runtime-model"]
 
-    repaired = install_harness_skill("harness-runtime-model", hermes_home=tmp_path)
+    repaired = install_harness_skill("harness-runtime-model")
     assert repaired.ok is True
     assert repaired.changed is True
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=tmp_path) == []
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == []
 
 
 def test_harness_install_receipt_hashes_and_installs_the_complete_package(
     tmp_path, monkeypatch
 ):
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     source_root = tmp_path / "source"
     package = source_root / "package-skill"
@@ -763,7 +763,7 @@ def test_harness_install_receipt_hashes_and_installs_the_complete_package(
 
 
 def test_harness_skill_cli_defaults_to_persona_profiles(monkeypatch, capsys):
-    from agent_runtime.skill_install import SkillInstallResult
+    from agent_runtime.skills import SkillInstallResult
 
     calls: list[str] = []
     result = SkillInstallResult(
@@ -811,7 +811,7 @@ def skills_create_fixture(tmp_path, monkeypatch):
     """An isolated shared skills root, a seeded office, and the ``qa`` persona.
 
     ``HERMES_SHARED_SKILLS`` and not a monkeypatched attribute: ``skill_install``
-    and ``agent_runtime.skill_resolution.skill_source_kind`` resolve the shared root
+    and ``agent_runtime.skills.resolution.skill_source_kind`` resolve the shared root
     independently, and pinning only one leaves the resolver classifying the
     installed copy as ``external`` — which is ``invalid_source`` for a canonical
     id, i.e. a red that has nothing to do with the subject. The assertion below
@@ -862,11 +862,7 @@ def test_agent_create_installs_and_verifies_canonical_skill(skills_create_fixtur
     ack, so a create that reported a good hash while leaving a stale file fails.
     """
 
-    from agent_runtime.skill_install import (
-        harness_skill_destination,
-        harness_skill_hash_mismatches,
-        install_harness_skill,
-    )
+    from agent_runtime.skills import harness_skill_destination, harness_skill_hash_mismatches, install_harness_skill
 
     skill = "harness-qa-verdict"
     install_harness_skill(skill)
@@ -927,7 +923,7 @@ def test_the_status_is_the_resolvers_and_not_a_constant(
     the install away so the gate cannot repair the shape the test is about.
     """
 
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
     from hermes_constants import get_skills_dir
 
     skill = "harness-qa-verdict"
@@ -977,7 +973,7 @@ def test_a_copy_that_never_lands_is_a_divergence_and_not_a_clean_bill(
     wrong bytes, because that is the shape this arm is about.
     """
 
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     def _explode(*args, **kwargs):
         raise OSError("the disk said no")
@@ -1028,7 +1024,7 @@ def test_an_install_that_REPORTS_success_is_still_re_read_before_it_is_trusted(
     gate and looking killed for the wrong reason.
     """
 
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     skill = "harness-qa-verdict"
     receipt = skill_install.install_harness_skill(skill)

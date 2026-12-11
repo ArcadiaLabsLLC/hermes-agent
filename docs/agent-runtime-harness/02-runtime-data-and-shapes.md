@@ -34,7 +34,7 @@ Directories present in the live root, with the module that owns each:
 | `persona_chat_leases/`, `persona_chat_clarify_tickets/` | `agent_runtime/persona_chat_continuity/lease.py::persona_chat_root_lease`, `agent_runtime/persona_chat_continuity/clarify_tickets.py::PersonaChatClarifyTicketStore` | per-chat leases and clarify tickets |
 | `mission_chat_turns/` + `_archive/` | `mission_chat_turns/storage.py:33-42` | one `<safe_session_key>.json` + `.lock` per chat |
 | `mission_chat_steer/` | `mission_chat_steer.py:328` | per-session steer drops |
-| `tool_turn_context/`, `queued_skills/` | `tool_turn_history.py:132`, `queued_skills.py:16` | per-turn tool context; skill inbox |
+| `tool_turn_context/`, `queued_skills/` | `tool_turn_history.py:132`, `agent_runtime/skills/queued.py` | per-turn tool context; skill inbox |
 | `prompt_observability/` | `paths.py:450` | one `ctx_<id>.json` per captured prompt context |
 | `prompt_observability_catalogs/` | `paths.py:454` | content-addressed `<hash>.json` skill catalogs, written iff absent |
 | `prompt_observability_index.json` | `paths.py:468` | latest-pointer cache; **never authority** — a corrupt index falls back to a directory scan |
@@ -452,7 +452,7 @@ reads all run **outside** the binding and are unaffected either way.
 The one axis that carries weight is `get_default_hermes_root()`, which reads
 `HERMES_HOME` raw and is reached five ways from inside the binding
 (`get_shared_skills_dir`, `hermes_cli.profiles.get_profile_dir`,
-`skill_install.harness_skill_destination`, `skills_inventory.build_shared_catalog`,
+`skills/install.py::harness_skill_destination`, `skills/inventory.py::build_shared_catalog`,
 and `skill_utils.skill_source_kind` per resolved candidate). It **collapses**, and
 the reason is structural rather than incidental: a binding's `profile_home` always
 comes from `get_profile_dir` — `get_default_hermes_root()/profiles/<name>` — and

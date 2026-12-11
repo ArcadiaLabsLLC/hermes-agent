@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.vocabulary import PersonaInstance, apply_instance_model_overrides
 from agent_runtime.persona_assignments import PersonaInstanceStore
-from agent_runtime.skill_promotion import realm_inbox_dir
-from agent_runtime.skill_resolution import resolve_skills
-from agent_runtime.skill_sync import SkillResolveError, resolve_held_skill, skill_baseline_key
+from agent_runtime.skills.promotion import realm_inbox_dir
+from agent_runtime.skills.resolution import resolve_skills
+from agent_runtime.skills.sync import SkillResolveError, resolve_held_skill, skill_baseline_key
 from agent_runtime.skills.refusals import SkillGrantReason, SkillGrantRefused
-from agent_runtime.skills.workspace_skills import skill_slug
+from agent_runtime.skills.workspace import skill_slug
 from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
 
 __layer__ = "stores"

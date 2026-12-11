@@ -34,7 +34,7 @@ class SkillInstallResult:
 
 
 def harness_skill_source_root() -> Path:
-    return Path(__file__).resolve().parent.parent / "docs" / "agent-runtime-harness" / "harness-skills"
+    return Path(__file__).resolve().parents[2] / "docs" / "agent-runtime-harness" / "harness-skills"
 
 
 def harness_skill_source(skill: str) -> Path:
@@ -55,7 +55,7 @@ def shipped_harness_skill_sync_hash(slug: str) -> str | None:
 
     if slug not in HARNESS_SKILLS:
         return None
-    from agent_runtime.skill_promotion import skill_package_sync_hash
+    from agent_runtime.skills.promotion import skill_package_sync_hash
 
     source = harness_skill_source_package(slug)
     return skill_package_sync_hash(source) if source.is_dir() else None
@@ -77,19 +77,17 @@ def is_shipped_harness_skill_copy(slug: str, sync_hash: str | None) -> bool:
     return shipped is not None and sync_hash == shipped
 
 
-def harness_skill_destination(skill: str, *, hermes_home: Path | None = None) -> Path:
+def harness_skill_destination(skill: str) -> Path:
     # Built-in Harness skills install to the shared canonical root so every
-    # persona references one copy and realm sync publishes it. ``hermes_home``
-    # is retained for signature/back-compat but no longer changes the target —
-    # placement is now root-relative, not per-profile.
+    # persona references one copy and realm sync publishes it.
     return get_shared_skills_dir() / skill / "SKILL.md"
 
 
-def install_harness_skills(*, hermes_home: Path | None = None, skills: list[str] | None = None) -> list[SkillInstallResult]:
+def install_harness_skills(*, skills: list[str] | None = None) -> list[SkillInstallResult]:
     selected = skills or sorted(HARNESS_SKILLS)
     results: list[SkillInstallResult] = []
     for skill in selected:
-        results.append(install_harness_skill(skill, hermes_home=hermes_home))
+        results.append(install_harness_skill(skill))
     return results
 
 
@@ -116,16 +114,16 @@ def harness_required_skills_for_persona(persona) -> list[str]:
     return selected
 
 
-def install_harness_skill(skill: str, *, hermes_home: Path | None = None) -> SkillInstallResult:
+def install_harness_skill(skill: str) -> SkillInstallResult:
     if skill not in HARNESS_SKILLS:
         raise ValueError(f"not a Harness skill: {skill}")
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills.resolution import skill_package_content_hash
 
     source_dir = harness_skill_source_package(skill)
     source = source_dir / "SKILL.md"
     if not source.exists():
         raise FileNotFoundError(str(source))
-    destination = harness_skill_destination(skill, hermes_home=hermes_home)
+    destination = harness_skill_destination(skill)
     destination_dir = destination.parent
     source_hash = skill_package_content_hash(source_dir, source)
     installed_hash = (
@@ -418,7 +416,7 @@ class HarnessSkillHashState:
 
 
 def harness_skill_hash_states(
-    skill_names: list[str], *, hermes_home: Path | None = None
+    skill_names: list[str]
 ) -> list[HarnessSkillHashState]:
     """Per canonical skill, whether the two packages were compared and agreed.
 
@@ -431,14 +429,14 @@ def harness_skill_hash_states(
     function's subject and never were.
     """
 
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills.resolution import skill_package_content_hash
 
     states: list[HarnessSkillHashState] = []
     for name in skill_names:
         if name not in HARNESS_SKILLS:
             continue
         source = harness_skill_source(name)
-        destination = harness_skill_destination(name, hermes_home=hermes_home)
+        destination = harness_skill_destination(name)
         if not source.exists():
             states.append(HarnessSkillHashState(name, SKILL_HASH_NO_SOURCE))
         elif not destination.exists():
@@ -452,7 +450,7 @@ def harness_skill_hash_states(
     return states
 
 
-def installed_harness_skill_hash(skill: str, *, hermes_home: Path | None = None) -> str | None:
+def installed_harness_skill_hash(skill: str) -> str | None:
     """The content hash of the INSTALLED package for one canonical id, right now.
 
     The read-only half of the ``installed_hash`` :func:`install_harness_skill`
@@ -468,17 +466,17 @@ def installed_harness_skill_hash(skill: str, *, hermes_home: Path | None = None)
     names, answered positively rather than guessed.
     """
 
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills.resolution import skill_package_content_hash
 
     if skill not in HARNESS_SKILLS:
         return None
-    destination = harness_skill_destination(skill, hermes_home=hermes_home)
+    destination = harness_skill_destination(skill)
     if not destination.exists():
         return None
     return skill_package_content_hash(destination.parent, destination)
 
 
-def harness_skill_hash_mismatches(skill_names: list[str], *, hermes_home: Path | None = None) -> list[str]:
+def harness_skill_hash_mismatches(skill_names: list[str]) -> list[str]:
     """The ids whose installed package DIFFERS from the repo package.
 
     A projection of :func:`harness_skill_hash_states`, unchanged in meaning: a
@@ -498,12 +496,12 @@ def harness_skill_hash_mismatches(skill_names: list[str], *, hermes_home: Path |
 
     return [
         state.skill
-        for state in harness_skill_hash_states(skill_names, hermes_home=hermes_home)
+        for state in harness_skill_hash_states(skill_names)
         if state.state == SKILL_HASH_MISMATCH
     ]
 
 
-def harness_skill_hash_absences(skill_names: list[str], *, hermes_home: Path | None = None) -> list[str]:
+def harness_skill_hash_absences(skill_names: list[str]) -> list[str]:
     """The ids whose hash could not be read at all — one side of the pair is gone.
 
     The companion an empty mismatch list needs to be a positive claim.
@@ -511,7 +509,7 @@ def harness_skill_hash_absences(skill_names: list[str], *, hermes_home: Path | N
 
     return [
         state.skill
-        for state in harness_skill_hash_states(skill_names, hermes_home=hermes_home)
+        for state in harness_skill_hash_states(skill_names)
         if not state.compared
     ]
 

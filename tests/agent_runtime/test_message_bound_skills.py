@@ -3,7 +3,7 @@ import pytest
 
 from agent_runtime.chat_turn import CHAT_MESSAGE_PARAMS, ChatTurnInvalid, normalize_chat_message
 from agent_runtime.chat_verbs.queue_skill import require_loadable_turn_skills
-from agent_runtime.queued_skills import pending_skills_for_next_turn, queue_skills_for_next_turn
+from agent_runtime.skills import pending_skills_for_next_turn, queue_skills_for_next_turn
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 from tests.agent_runtime.test_mission_chat_turn_context import _build
 from tests.agent_runtime.test_mission_chat_serve_route import _parser

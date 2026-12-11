@@ -81,8 +81,8 @@ FIRST_TURN_MODULES = (
     "agent.title_generator", "agent_runtime.native_persistence", "bots.dm_delivery", "agent.tool_snapshot",
     "hermes_cli.build_info", "hermes_cli.lifecycle",
     "agent.opencode_affinity", "agent.plugin_stream_hooks", "agent.replay_cleanup",
-    "hermes_cli.observability.shared_metrics_process", "agent_runtime.skill_publishability",
-    "agent_runtime.skills_inventory", "agent_runtime.observability.transport_phase_trace",
+    "hermes_cli.observability.shared_metrics_process", "agent_runtime.skills.publishability",
+    "agent_runtime.skills.inventory", "agent_runtime.observability.transport_phase_trace",
     "agent.chat_completion_nonstream", "agent.reasoning_timeouts",
     "agent_runtime.observability.stream_gap_receipt", "agent_runtime.observability.send_window_receipt",
     "agent_runtime.devices.gateway_targets", "agent_runtime.chat_live_log",
@@ -104,7 +104,7 @@ FIRST_TURN_MODULES = (
     "agent.hook_output_spill", "tools.results",
     # ... and the harness review prompts the eternia-harness plugin arms on the turn's agent
     # (``plugins/eternia-harness`` lazy-imports them; the counts guard saw it on turn 0, 2026-10-31).
-    "agent_runtime.review_prompts",
+    "agent_runtime.skills.review_prompts",
     # ... and the write-ahead's own: the turn address and the checkpoint / slot-worktree reads its
     # first journal write imports (the idle-box guard saw all five between ``write_ahead`` and
     # ``agent_ready`` on turn 0 only, RT-TURN0-REQUEST-SENT-IDLE-RED, 2026-11-01).

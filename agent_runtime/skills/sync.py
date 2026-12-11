@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .sync_take import SyncTake
+from agent_runtime.sync_take import SyncTake
 
 __layer__ = "stores"
 
@@ -226,11 +226,11 @@ def record_converged_skill_baselines(realm_id: str, inbox_dir: Path) -> list[str
 
     from agent_runtime.install_roots import get_shared_skills_dir
 
-    from .skill_promotion import _iter_packages, skill_package_sync_hash
+    from agent_runtime.skills.promotion import iter_skill_packages, skill_package_sync_hash
 
     root = get_shared_skills_dir()
     pairs: dict[str, tuple[str | None, str | None]] = {}
-    for slug, package_dir in _iter_packages(inbox_dir):
+    for slug, package_dir in iter_skill_packages(inbox_dir):
         canonical = root.joinpath(*slug.split("/"))
         local_hash = (
             skill_package_sync_hash(canonical) if (canonical / "SKILL.md").is_file() else None
@@ -295,8 +295,8 @@ def classify_inbox_package(
     propose an adopt over something the write door is about to refuse anyway.
     """
 
-    from .skill_promotion import classify_promotion
-    from .sync_merge import classify_three_way_pull
+    from agent_runtime.skills.promotion import classify_promotion
+    from agent_runtime.sync_merge import classify_three_way_pull
 
     if plan is None:
         plan = classify_promotion(slug, source_dir)
@@ -313,7 +313,7 @@ def classify_inbox_package(
             baseline_hash=baseline_hash,
         )
 
-    from .skill_install import is_shipped_harness_skill_copy
+    from agent_runtime.skills.install import is_shipped_harness_skill_copy
 
     # MUTATION: drop this shipped-copy arm and
     # test_a_built_in_skill_equal_to_the_shipped_copy_is_never_held_on_pull reddens.
@@ -377,12 +377,7 @@ def resolve_held_skill(
     ``dry_run`` writes NOTHING — not the package, not the baseline.
     """
 
-    from .skill_promotion import (
-        classify_promotion,
-        execute_promotion,
-        realm_inbox_dir,
-        skill_package_sync_hash,
-    )
+    from agent_runtime.skills.promotion import classify_promotion, execute_promotion, realm_inbox_dir, skill_package_sync_hash
 
     try:
         take = SyncTake(take)

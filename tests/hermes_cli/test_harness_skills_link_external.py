@@ -27,8 +27,8 @@ def test_the_verb_parses_and_dispatches_to_the_link_handler():
 
 
 def test_the_handler_prints_the_link_report(monkeypatch, capsys):
-    from agent_runtime import external_skill_links
-    from agent_runtime.external_skill_links import LinkReport
+    from agent_runtime.skills import external_links as external_skill_links
+    from agent_runtime.skills import LinkReport
 
     report = LinkReport()
     report.add(external_skill_links.Path("/x/.claude/skills"), "demo", "linked")

@@ -1,4 +1,4 @@
-from agent_runtime.skill_resolution import resolve_skill, skill_root_manifests, skill_root_registry_scope
+from agent_runtime.skills import resolve_skill, skill_root_manifests, skill_root_registry_scope
 from agent_runtime.snapshot.context import SnapshotBuildContext, snapshot_build_context_scope
 from agent_runtime.chat_tools.chat_lane_skill_index import compact_skill_categories
 

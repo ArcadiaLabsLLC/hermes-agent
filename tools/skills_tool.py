@@ -29,7 +29,7 @@ from tools.skills_tool_dedup import dedup_skill_view, reset_skill_view_dedup
 from tools.skill_provenance import is_background_review
 
 from agent.skill_utils import get_all_skills_dirs
-from agent_runtime.skill_resolution import (
+from agent_runtime.skills import (
     current_skill_runtime_context, resolve_skill, skill_frontmatter_runtime_compatibility,
 )
 

@@ -325,9 +325,9 @@ def _collect_skill_registries(entries: list[FingerprintEntry]) -> bool:
     """
 
     try:
-        from agent_runtime.skill_resolution import skill_search_roots
+        from agent_runtime.skills import skill_search_roots
 
-        from ..skill_install import harness_skill_source_root
+        from agent_runtime.skills import harness_skill_source_root
 
         # PINNED, and this is the class the measured 1,237-entry divergence came
         # from. ``skill_search_roots()`` puts ``get_skills_dir()`` — the AMBIENT

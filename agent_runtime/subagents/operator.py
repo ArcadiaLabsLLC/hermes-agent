@@ -157,8 +157,8 @@ def inspect_operator_child_skills(operation: str, params: dict) -> dict:
     child's own working directory, tools and session; ``lend`` (``skills``, ``mode: lend | revoke``,
     ``request_id``) writes the child's lend and steers it, the worker lane's ``eternia.skills.lend`` in-serve.
     """
-    from agent_runtime import skill_activity
-    from agent_runtime.skill_inspection import SkillInspectionError
+    from agent_runtime.skills import activity as skill_activity
+    from agent_runtime.skills import SkillInspectionError
     from agent_runtime.conversations.worker_skills import (
         child_reader_scope, lend_announcement, lend_request, read_skills, record_lend,
     )

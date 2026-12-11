@@ -125,8 +125,8 @@ def realm_sync_status(
     # agreement between canonical and inbox as the baseline BEFORE the held read
     # and the drift walk below decide against it, so the operator's first local
     # edit after the lane landed reads ``changed`` rather than ``held``.
-    from ..skill_promotion import realm_inbox_dir as _realm_inbox_dir
-    from ..skill_sync import record_converged_skill_baselines
+    from agent_runtime.skills import realm_inbox_dir as _realm_inbox_dir
+    from agent_runtime.skills import record_converged_skill_baselines
 
     record_converged_skill_baselines(realm.id, _realm_inbox_dir(realm.id))
     skills_drift = _held_skill_packages_for_realm(realm)
@@ -391,7 +391,7 @@ def _skill_deletes_waiting(realm: Realm, repo: Path) -> list[str]:
     """The skill packages the clone's realm subtree still holds that this realm's delete ledger blocks
     (``store.skill_tombstoned``, the publish filter's own question): the next publish removes them."""
 
-    from ..skill_promotion import iter_skill_packages
+    from agent_runtime.skills import iter_skill_packages
 
     skills = _realm_subtree(repo, realm.id) / "skills"
     if not skills.is_dir():

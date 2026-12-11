@@ -23,7 +23,7 @@ def _skill_tokens(skills: Iterable[Any]) -> list[str]:
 
 
 def _rejected_skills(skills: list[str]) -> dict[str, str]:
-    from ..skill_resolution import resolve_skill, skill_runtime_compatibility
+    from agent_runtime.skills import resolve_skill, skill_runtime_compatibility
 
     resolutions = {skill: resolve_skill(skill) for skill in skills}
     rejected = {skill: result.status for skill, result in resolutions.items() if result.status != "resolved"}
@@ -64,7 +64,7 @@ def queue_skills_next_turn(
     session or skill) and ``skills_not_loadable`` (with ``rejected_skills``:
     slug -> the resolver's or the compatibility check's reason)."""
     from ..persona_assignments import safe_assignment_token
-    from ..queued_skills import queue_skills_for_next_turn
+    from agent_runtime.skills import queue_skills_for_next_turn
 
     persona = safe_assignment_token(persona_id)
     session = safe_assignment_token(session_id)

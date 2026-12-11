@@ -11,12 +11,7 @@ from hermes_constants import get_skills_dir
 from agent_runtime import idle_turn_keeper
 from agent_runtime.store import DiskTier
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
-from agent_runtime.skill_root_freshness import (
-    TurnRootRegistries,
-    needs_fresh_walk,
-    registry_for_turn,
-    walk_served_roots,
-)
+from agent_runtime.skills.root_freshness import TurnRootRegistries, needs_fresh_walk, registry_for_turn, walk_served_roots
 
 __layer__ = "stores"
 # Import skill_utils only inside consumers: its compatibility aliases import us.
@@ -352,7 +347,7 @@ def _skill_root_registry(root: Path) -> _SkillRootRegistry:
         aliases = {manifest.parent.name}
         # The one parser of a manifest (D1.05 CF-1): the compatibility pass reads
         # the same file through it, so a cold build parses each manifest once.
-        frontmatter = _cached_skill_frontmatter(manifest)
+        frontmatter = cached_skill_frontmatter(manifest)
         declared = str(frontmatter.get("name") or "").strip()
         if declared:
             aliases.add(declared)
@@ -736,14 +731,14 @@ def skill_manifest_compatibility(
     its directory's), and :func:`skill_frontmatter_runtime_compatibility` over its
     cached frontmatter. The persona seed's line 5 asks this per skill."""
 
-    frontmatter = _cached_skill_frontmatter(skill_md)
+    frontmatter = cached_skill_frontmatter(skill_md)
     name = str(frontmatter.get("name") or "").strip() or skill_md.parent.name
     return name, skill_frontmatter_runtime_compatibility(
         frontmatter, surface=surface, root_node_mode=root_node_mode
     )
 
 
-def _cached_skill_frontmatter(skill_md: Path) -> dict[str, Any]:
+def cached_skill_frontmatter(skill_md: Path) -> dict[str, Any]:
     """mtime-cached frontmatter parse for a SKILL.md manifest.
 
     ``skill_runtime_compatibility`` is evaluated per skill, per surface, per
@@ -793,7 +788,7 @@ def skill_runtime_compatibility(
     if candidate is None:
         return {"compatible": False, "reason": "unresolved"}
     frontmatter = (preparation_epoch.frontmatter(candidate.skill_md)
-                   if preparation_epoch is not None else _cached_skill_frontmatter(candidate.skill_md))
+                   if preparation_epoch is not None else cached_skill_frontmatter(candidate.skill_md))
     return skill_frontmatter_runtime_compatibility(
         frontmatter,
         surface=surface,

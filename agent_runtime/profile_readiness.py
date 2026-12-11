@@ -10,7 +10,7 @@ from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from .mcp_server_templates import mcp_server_issues
 from agent_runtime.store import cached_yaml_file
 from .profile_context import persona_profile_context, resolve_persona_profile
-from .skill_install import SKILL_HASH_MISMATCH, harness_skill_hash_states
+from agent_runtime.skills import SKILL_HASH_MISMATCH, harness_skill_hash_states
 
 __layer__ = "stores"
 
@@ -60,7 +60,7 @@ _SEVERITY = {
 }
 
 
-def _skill_hash_split(skills: list[str], *, hermes_home=None) -> tuple[list[str], list[str]]:
+def _skill_hash_split(skills: list[str]) -> tuple[list[str], list[str]]:
     """The persona's canonical skills, split into ``differs`` and ``never read``.
 
     ONE walk for both halves — the read is a content hash over every package, so
@@ -68,7 +68,7 @@ def _skill_hash_split(skills: list[str], *, hermes_home=None) -> tuple[list[str]
     (770 ms cold; see the memo refusal below).
     """
 
-    states = harness_skill_hash_states(skills, hermes_home=hermes_home)
+    states = harness_skill_hash_states(skills)
     return (
         [state.skill for state in states if state.state == SKILL_HASH_MISMATCH],
         [state.skill for state in states if not state.compared],
@@ -92,7 +92,7 @@ def _skill_hash_split(skills: list[str], *, hermes_home=None) -> tuple[list[str]
 #
 # What an HONEST key would therefore cost: the resolver walk to learn which
 # packages are selected, then the per-package stat set over each. That is
-# precisely the key ``agent_runtime.skill_resolution.skill_package_content_hash`` already
+# precisely the key ``agent_runtime.skills.resolution.skill_package_content_hash`` already
 # computes and already caches for the process (``_CONTENT_HASH_CACHE``, keyed on
 # every package file's mtime_ns+size), one layer below this function — so the
 # memo's key would duplicate, at this layer, the majority of the work it was
@@ -160,9 +160,7 @@ def profile_readiness_for_persona(
                     list(persona.skills), skill_resolver=skill_resolver
                 )
                 missing_skills = _missing_skill_ids(skill_resolutions)
-                skill_hash_mismatches, skill_hash_absent = _skill_hash_split(
-                    list(persona.skills), hermes_home=binding.profile_home
-                )
+                skill_hash_mismatches, skill_hash_absent = _skill_hash_split(list(persona.skills))
                 cfg_path = binding.profile_home / "config.yaml"
                 raw = cached_yaml_file(cfg_path, default={}) or {}
                 configured_mcp = _configured_mcp_server_names(raw or {})
@@ -536,14 +534,10 @@ def _persona_path_token_issues(persona) -> list[dict[str, Any]]:
 def _resolve_skill_names(
     skill_names: list[str], *, skill_resolver=None
 ) -> list[dict[str, Any]]:
-    from agent_runtime.skill_resolution import (
-        resolve_skills,
-        skill_package_content_hash,
-        skill_runtime_compatibility,
-    )
+    from agent_runtime.skills import resolve_skills, skill_package_content_hash, skill_runtime_compatibility
     from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
-    from .skill_install import harness_skill_source
+    from agent_runtime.skills import harness_skill_source
 
     cleaned = [name for name in (str(item).strip() for item in skill_names) if name]
     if not cleaned:

@@ -1,6 +1,6 @@
 """The owner's door onto staged skill writes, across every profile of the namespace (RT-REVIEW-STAGED-SKILL-DOOR).
 
-:mod:`agent_runtime.review_skill_gate` stages a background review's write to a SHARED skill in
+:mod:`agent_runtime.skills.review_gate` stages a background review's write to a SHARED skill in
 the AGENT PROFILE's ``pending/skills/`` (upstream's write-approval store,
 ``approval.write_approval``). Upstream's only door onto it is the interactive ``/skills
 pending|diff|approve|reject`` run under that profile's home, so the owner could not see or
@@ -9,7 +9,7 @@ act on a staged write from Mission Control. This module is that door, one level 
 * :func:`list_staged` walks the default home and every ``profiles/<name>`` home and returns
   each staged skill write with its profile, id, summary, origin, action, skill name, time and
   the unified diff upstream's ``/skills diff`` would print (bounded), and the chat and turn the review
-  came from (``turn``, :mod:`agent_runtime.review_skill_changes`; null when unrecorded);
+  came from (``turn``, :mod:`agent_runtime.skills.review_changes`; null when unrecorded);
 * :func:`approve_staged` replays one record through ``tools.skill_manager_tool.apply_skill_pending``
   under that profile's home — upstream's own replay, the same one ``/skills approve`` runs — and
   drops the record only when the replay succeeded;
@@ -99,7 +99,7 @@ def _checked_id(pending_id: Any) -> str:
 
 
 def _pending_skill_row(profile: str, record: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.review_skill_changes import turn_of_pending
+    from agent_runtime.skills.review_changes import turn_of_pending
     from approval import write_approval as wa
 
     payload = record.get("payload") if isinstance(record.get("payload"), dict) else {}
@@ -139,7 +139,7 @@ def approve_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
     """Replay one staged write under its profile's home; drop the record only when it applied."""
 
     from agent_runtime.profile_context import process_home_scope
-    from agent_runtime.review_skill_changes import record_staged_outcome
+    from agent_runtime.skills.review_changes import record_staged_outcome
     from approval import write_approval as wa
 
     name, home = _home_of(profile)
@@ -166,7 +166,7 @@ def reject_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
     """Drop one staged write unapplied."""
 
     from agent_runtime.profile_context import process_home_scope
-    from agent_runtime.review_skill_changes import record_staged_outcome
+    from agent_runtime.skills.review_changes import record_staged_outcome
     from approval import write_approval as wa
 
     name, home = _home_of(profile)

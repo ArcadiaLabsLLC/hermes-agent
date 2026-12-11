@@ -24,7 +24,7 @@ from agent_runtime.realm_sync import (
     realm_sync_status,
     resolve_realm_sync_artifacts,
 )
-from agent_runtime.skill_install import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
+from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 from tests.agent_runtime._harness_cli import run_harness_in_process
@@ -170,10 +170,10 @@ def test_publish_secret_candidate_hard_fails(isolate_agent_runtime_root, tmp_pat
 
 def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path):
     home = get_hermes_home()
-    install_harness_skills(hermes_home=home, skills=["harness-runtime-model"])
+    install_harness_skills(skills=["harness-runtime-model"])
     installed = get_shared_skills_dir() / "harness-runtime-model" / "SKILL.md"
     installed.write_text("# stale local copy\n", encoding="utf-8")
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=home) == ["harness-runtime-model"]
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == ["harness-runtime-model"]
 
     realm, repo = _realm_with_repo(tmp_path)
     synced = repo / "realms" / realm.id / "skills" / "harness-runtime-model" / "SKILL.md"
@@ -184,7 +184,7 @@ def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path
 
     assert result["state"] == "pulled"
     assert result["skill_reconcile"]["ok"] is True
-    assert harness_skill_hash_mismatches(["harness-runtime-model"], hermes_home=home) == []
+    assert harness_skill_hash_mismatches(["harness-runtime-model"]) == []
 
 
 def test_publish_syncs_multi_file_skill_package(isolate_agent_runtime_root, tmp_path):
@@ -232,7 +232,7 @@ def test_publish_refuses_duplicate_profile_skill_authority(
 
 def test_sync_destination_routes_skills_to_inbox_not_shared_root(isolate_agent_runtime_root, tmp_path):
     from agent_runtime.realm_sync import _destination_for_sync_path, _mirror_realm_skill_inbox
-    from agent_runtime.skill_promotion import classify_promotion, realm_inbox_dir
+    from agent_runtime.skills import classify_promotion, realm_inbox_dir
 
     # C3: skills no longer pull straight into the canonical shared root through
     # the generic overwrite loop. Every skills/* path leaves the loop (returns

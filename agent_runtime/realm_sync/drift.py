@@ -208,7 +208,7 @@ def _persona_instance_drift_key(item: StoreDriftItem) -> str:
 
 
 def _skill_drift_key(item: StoreDriftItem) -> str:
-    from ..skill_sync import skill_baseline_key
+    from agent_runtime.skills import skill_baseline_key
 
     # The slug alone, for the flow-graph family's reason one step further: a
     # skill slug is unique in the ONE shared skills root, so there is no
@@ -368,19 +368,15 @@ def _skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     would offer a revert that reinstalls what a member deleted realm-wide.
     """
 
-    from ..skill_promotion import (
-        _iter_packages,
-        realm_inbox_dir,
-        skill_package_sync_hash,
-    )
-    from ..skill_install import is_shipped_harness_skill_copy as is_shipped
-    from ..skill_sync import read_skill_baseline, skill_baseline_key, split_skill_baseline_key
+    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir, skill_package_sync_hash
+    from agent_runtime.skills import is_shipped_harness_skill_copy as is_shipped
+    from agent_runtime.skills import read_skill_baseline, skill_baseline_key, split_skill_baseline_key
 
     realm = RealmStore().get(realm_id)
     baseline = read_skill_baseline(realm_id)
     inbox_hashes = {
         slug: skill_package_sync_hash(package_dir)
-        for slug, package_dir in _iter_packages(realm_inbox_dir(realm_id))
+        for slug, package_dir in iter_skill_packages(realm_inbox_dir(realm_id))
     }
     # "No local package" is asked of the WHOLE canonical root, not of the
     # publishable subset: a package that exists locally but is de-selected has not

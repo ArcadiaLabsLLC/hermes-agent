@@ -81,7 +81,7 @@ def test_the_lens_plugin_registers_its_tools_through_the_door():
 
 
 def test_every_harness_door_name_is_the_runtime_object_it_names():
-    """KILLING MUTATION: point ``fold_turn_outcome`` at ``agent_runtime.review_prompts:on_post_tool_call`` (a
+    """KILLING MUTATION: point ``fold_turn_outcome`` at ``agent_runtime.skills.review_prompts:on_post_tool_call`` (a
     collision the renamed entries exist to avoid) -> red."""
     door = importlib.import_module("agent_runtime.plugin_doors.harness")
     assert sorted(door.__all__) == sorted(door.DOOR)
@@ -98,7 +98,7 @@ def test_loading_the_harness_door_imports_no_runtime_module():
     import sys
 
     probe = ("import sys, agent_runtime.plugin_doors.harness as d; "
-             "print(sorted(m for m in ('agent_runtime.chat_tools.tool_blocks', 'agent_runtime.skill_search', "
+             "print(sorted(m for m in ('agent_runtime.chat_tools.tool_blocks', 'agent_runtime.skills.search', "
              "'agent_runtime.lens.act', 'agent_runtime.chat_tools.downstream_schema') if m in sys.modules))")
     out = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]", out.stdout + out.stderr

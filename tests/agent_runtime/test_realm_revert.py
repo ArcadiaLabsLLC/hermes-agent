@@ -909,7 +909,7 @@ def _write_pkg(base, slug: str, body: bytes):
 def _realm_copy(realm_id: str, slug: str, body: bytes):
     """The realm's copy of a package, where the pull's mirror leaves it."""
 
-    from agent_runtime.skill_promotion import realm_inbox_dir
+    from agent_runtime.skills import realm_inbox_dir
 
     return _write_pkg(realm_inbox_dir(realm_id), slug, body)
 
@@ -933,12 +933,8 @@ def test_a_changed_skill_reverts_to_the_realms_copy_and_archives_mine(tmp_path):
     baseline realigned to what the store now holds so drift reads zero without
     lying."""
 
-    from agent_runtime.skill_promotion import skill_package_sync_hash
-    from agent_runtime.skill_sync import (
-        read_skill_baseline,
-        skill_baseline_key,
-        write_skill_baseline,
-    )
+    from agent_runtime.skills import skill_package_sync_hash
+    from agent_runtime.skills import read_skill_baseline, skill_baseline_key, write_skill_baseline
 
     realm_id, root = _skill_env(tmp_path)
     inbox_pkg = _realm_copy(realm_id, "foo", _REALM_BYTES)
@@ -992,8 +988,8 @@ def test_a_removed_skill_reverts_by_reinstalling_the_realms_copy(tmp_path):
     """``removed`` → baselined here, no local package: reinstall from the realm's
     copy in the inbox."""
 
-    from agent_runtime.skill_promotion import skill_package_sync_hash
-    from agent_runtime.skill_sync import skill_baseline_key, write_skill_baseline
+    from agent_runtime.skills import skill_package_sync_hash
+    from agent_runtime.skills import skill_baseline_key, write_skill_baseline
     from agent_runtime.install_roots import get_shared_skills_dir
 
     realm_id, _root = _skill_env(tmp_path)
@@ -1017,7 +1013,7 @@ def test_a_removed_skill_the_realm_no_longer_carries_drops_the_stale_baseline(tm
     """``removed`` with nothing upstream → the stale entry is DROPPED and
     accounted, never silent, and no package is invented."""
 
-    from agent_runtime.skill_sync import read_skill_baseline, skill_baseline_key, write_skill_baseline
+    from agent_runtime.skills import read_skill_baseline, skill_baseline_key, write_skill_baseline
 
     realm_id, _root = _skill_env(tmp_path)
     write_skill_baseline(realm_id, {skill_baseline_key("foo"): "deadbeef"})
@@ -1030,12 +1026,8 @@ def test_a_removed_skill_the_realm_no_longer_carries_drops_the_stale_baseline(tm
 
 
 def test_a_skill_dry_run_writes_nothing(tmp_path):
-    from agent_runtime.skill_promotion import skill_package_sync_hash
-    from agent_runtime.skill_sync import (
-        read_skill_baseline,
-        skill_baseline_key,
-        write_skill_baseline,
-    )
+    from agent_runtime.skills import skill_package_sync_hash
+    from agent_runtime.skills import read_skill_baseline, skill_baseline_key, write_skill_baseline
 
     realm_id, root = _skill_env(tmp_path)
     inbox_pkg = _realm_copy(realm_id, "foo", _REALM_BYTES)

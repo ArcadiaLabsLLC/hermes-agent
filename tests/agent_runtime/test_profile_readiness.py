@@ -114,7 +114,7 @@ def test_readiness_receipt_reports_effective_hash_and_loadability(
         encoding="utf-8",
     )
     monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
-    monkeypatch.setattr("agent_runtime.skill_resolution.get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr("agent_runtime.skills.resolution.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
 
     row = _resolve_skill_names(["harness-runtime-model"])[0]
@@ -185,7 +185,7 @@ def test_profile_readiness_reports_runtime_dependency_missing_before_auth(monkey
 def test_profile_readiness_requires_explicit_mcp_declaration_for_visual_scope(monkeypatch):
     from agent_runtime import profile_readiness
 
-    monkeypatch.setattr(profile_readiness, "_skill_hash_split", lambda _skills, hermes_home=None: ([], []))
+    monkeypatch.setattr(profile_readiness, "_skill_hash_split", lambda _skills: ([], []))
     monkeypatch.setattr(profile_readiness, "_runtime_dependency_issue", lambda _persona: None)
     monkeypatch.setattr(profile_readiness, "_provider_issue", lambda _persona: None)
 
@@ -239,7 +239,7 @@ def test_readiness_missing_set_is_single_source_derivation(tmp_path, monkeypatch
         "---\nname: present-skill\n---\nbody\n", encoding="utf-8"
     )
     monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
-    monkeypatch.setattr("agent_runtime.skill_resolution.get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr("agent_runtime.skills.resolution.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
 
     names = ["present-skill", "absent-one", "absent-two", "present-skill"]

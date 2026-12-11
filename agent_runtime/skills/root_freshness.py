@@ -74,7 +74,7 @@ class TurnRootRegistries(dict):
 def registry_for_turn(root: Path, root_key: str, turn_map: TurnRootRegistries) -> Any:
     """The cached registry for ``root`` (queued for a re-walk after ``request_sent``), else a walk."""
 
-    from agent_runtime import skill_resolution as resolution
+    import agent_runtime.skills.resolution as resolution
 
     with resolution._SKILL_ROOT_REGISTRY_LOCK:
         cached = resolution._SKILL_ROOT_REGISTRY_CACHE.get(root_key)
@@ -112,7 +112,7 @@ def needs_fresh_walk(turn_map: Any, resolutions: dict[str, Any]) -> bool:
 def walk_served_roots(turn_map: TurnRootRegistries) -> None:
     """Replace every cache-served registry in ``turn_map`` with a fresh walk (the miss path)."""
 
-    from agent_runtime import skill_resolution as resolution
+    import agent_runtime.skills.resolution as resolution
 
     served, turn_map.served_from_cache = dict(turn_map.served_from_cache), {}
     for root_key, root in served.items():

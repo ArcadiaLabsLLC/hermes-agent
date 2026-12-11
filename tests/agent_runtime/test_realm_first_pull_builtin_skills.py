@@ -16,7 +16,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.realm_sync import publish_realm_sync
-from agent_runtime.skill_install import HARNESS_SKILLS
+from agent_runtime.skills import HARNESS_SKILLS
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
 
@@ -74,7 +74,7 @@ def _variant_source(tmp_path, monkeypatch):
     """Point this hermes's shipped harness skills at a copy whose ``_UPDATED`` differs: a different version."""
     import shutil
 
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     real = skill_install.harness_skill_source_root()
     variant = tmp_path / "other-hermes-harness-skills"
@@ -101,7 +101,7 @@ def _team_copy(realm) -> str | None:
 def updated(request, tmp_path, monkeypatch):
     """Bob's realm whose team copy of ``_UPDATED`` is another hermes version's text, and Bob's root holding his
     own shipped copy. ``team-older``: the team copy came from an older hermes; ``team-newer``: from a newer one."""
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
     from agent_runtime.realm_sync import pull_realm_sync
 
     team = _Team(tmp_path, monkeypatch)
@@ -178,7 +178,7 @@ def _held(realm_id: str) -> list[str]:
 def joined(request, tmp_path, monkeypatch):
     """Bob joins a realm whose team copy of ``_UPDATED`` is another hermes version's text, with no baseline for it.
     ``team-older``: Alice's hermes shipped the other text; ``team-newer``: Bob's does."""
-    from agent_runtime import skill_install
+    from agent_runtime.skills import install as skill_install
 
     team = _Team(tmp_path, monkeypatch)
     shared = team.found("alice", "Team Realm", "srv_team")

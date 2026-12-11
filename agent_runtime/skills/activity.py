@@ -35,7 +35,7 @@ def skill_load_history(messages: list[dict]) -> list[dict]:
     This is also the operator composer's chat activity source; never infer
     active instructions from a client draft or a prose mention.
     """
-    from .runtime_hud.envelopes import extract_runtime_context_envelope, extract_skill_preload_envelope
+    from agent_runtime.runtime_hud.envelopes import extract_runtime_context_envelope, extract_skill_preload_envelope
 
     calls, loaded = {}, {}
     for message in messages:

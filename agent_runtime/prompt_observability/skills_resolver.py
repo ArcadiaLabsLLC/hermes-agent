@@ -17,7 +17,7 @@ from .. import idle_turn_keeper
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.upstream_doors import skills_walker
 from ..persona_assignments import safe_assignment_token
-from ..skill_root_freshness import TurnRootRegistries, queue_after_request_sent
+from agent_runtime.skills import TurnRootRegistries, queue_after_request_sent
 from .context_budget import _profile_snapshot_skill_names
 from .spans import _SPAN_CATALOG_WALK, _SPAN_SHARED_CATALOG, _accumulate_span, _note_catalog_walk
 
@@ -90,7 +90,7 @@ class _SkillObservabilityResolver:
             # which is the fact §0.3 measured at 336 ms cold and Stage 8 fixes.
             with _accumulate_span(_SPAN_SHARED_CATALOG):
                 try:
-                    from ..skills_inventory import build_shared_catalog
+                    from agent_runtime.skills import build_shared_catalog
 
                     _, _, catalog = build_shared_catalog()
                 except Exception:
@@ -107,7 +107,7 @@ class _SkillObservabilityResolver:
         also re-ran once per projected persona; memoize it for the build."""
         if self._realm_rows is None:
             try:
-                from ..skills_inventory import build_realm_publish_states
+                from agent_runtime.skills import build_realm_publish_states
 
                 self._realm_rows = build_realm_publish_states()
             except Exception:
@@ -115,7 +115,7 @@ class _SkillObservabilityResolver:
         return self._realm_rows
 
     def resolve(self, identifiers: Iterable[str]) -> dict[str, Any]:
-        from agent_runtime.skill_resolution import resolve_skills, skill_search_roots
+        from agent_runtime.skills import resolve_skills, skill_search_roots
 
         names = list(
             dict.fromkeys(
@@ -154,7 +154,7 @@ class _SkillObservabilityResolver:
     def content_hash(self, candidate: Any | None) -> str | None:
         if candidate is None:
             return None
-        from agent_runtime.skill_resolution import skill_package_content_hash
+        from agent_runtime.skills import skill_package_content_hash
 
         key = (str(candidate.skill_dir or ""), str(candidate.skill_md))
         if key not in self._hashes:
@@ -209,31 +209,14 @@ def _accessible_skills_context(
         pass
     tracked: set[str] = set()
     mismatched: set[str] = set()
-    # Resolve the persona's OWN profile home so skill hash/missing checks run against
-    # the profile the persona actually runs on — mirroring profile_readiness (the
-    # authoritative surface). Without hermes_home these checks fall back to the active
-    # HERMES_HOME, so an isolated persona (e.g. base, whose home differs from the active
-    # profile) shows a false hash_mismatch in the HUD while `harness status` reports
-    # clean. Keep the None fallback (legacy behavior) when the home can't be resolved.
-    profile_home = None
     try:
-        from ..profile_context import resolve_persona_profile
-
-        binding = resolve_persona_profile(persona)
-        profile_home = getattr(binding, "profile_home", None)
-    except Exception:
-        profile_home = None
-    try:
-        from ..skill_install import HARNESS_SKILLS, harness_skill_hash_mismatches
+        from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches
 
         tracked = {name for name in declared if name in HARNESS_SKILLS}
-        mismatched = set(harness_skill_hash_mismatches(sorted(tracked), hermes_home=profile_home))
+        mismatched = set(harness_skill_hash_mismatches(sorted(tracked)))
     except Exception:
         pass
-    from agent_runtime.skill_resolution import (
-        resolve_skills,
-        skill_runtime_compatibility,
-    )
+    from agent_runtime.skills import resolve_skills, skill_runtime_compatibility
 
     skills: list[dict[str, Any]] = []
     loaded_skill_names = loaded_skill_names or set()
@@ -356,7 +339,7 @@ _SKILL_CATALOG_TTL_SECONDS = 15.0
 #: built them inline (a listing, a frontmatter parse and a stat per file of every shared skill:
 #: 40-80 ms a turn on the operator's 186-directory root) for its observability row -- a record, not
 #: part of the request. A turn now reads this memo and rebuilds it after its ``request_sent``
-#: (``agent_runtime.skill_root_freshness``); only a cold process builds inline.
+#: (``agent_runtime.skills.root_freshness``); only a cold process builds inline.
 _TURN_SHARED_CATALOG: dict[str, dict[str, dict[str, Any]]] = {}
 
 
@@ -537,6 +520,6 @@ def _installed_skill_catalog() -> list:
 def _skill_candidate_content_hash(candidate: Any | None) -> str | None:
     if candidate is None:
         return None
-    from agent_runtime.skill_resolution import skill_package_content_hash
+    from agent_runtime.skills import skill_package_content_hash
 
     return skill_package_content_hash(candidate.skill_dir, candidate.skill_md)

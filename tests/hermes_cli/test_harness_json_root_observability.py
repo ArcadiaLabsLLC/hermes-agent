@@ -391,7 +391,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     monkeypatch.setattr("agent_runtime.realm_sync.realm_sync_status", lambda realm_id, **kw: {"id": realm_id})
     monkeypatch.setattr("agent_runtime.realm_sync.pull_realm_sync", lambda realm_id, **kw: {"id": realm_id})
     monkeypatch.setattr("agent_runtime.realm_sync.publish_realm_sync", lambda realm_id, **kw: {"id": realm_id})
-    monkeypatch.setattr("agent_runtime.skill_sync.resolve_held_skill", lambda realm_id, key, **kw: {"id": key})
+    monkeypatch.setattr("agent_runtime.skills.sync.resolve_held_skill", lambda realm_id, key, **kw: {"id": key})
     patch_where_bound(monkeypatch, realm_sync, "realm_agent_selection_state",
                       lambda realm_id: {"required": [], "catalog": []})
     monkeypatch.setattr("agent_runtime.realm_membership.adopt_realms", lambda credential, **kw: [])

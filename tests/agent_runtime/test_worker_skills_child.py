@@ -45,7 +45,8 @@ def world(runtime, monkeypatch, tmp_path):
     from agent import runtime_cwd
     from contextlib import nullcontext
     import persistence_assembly
-    from agent_runtime import skill_activity, skill_inspection
+    from agent_runtime.skills import activity as skill_activity
+    from agent_runtime.skills import inspection as skill_inspection
     from agent_runtime.chat_tools import chat_lane_skill_index
     from agent_runtime.chat_verbs import queue_skill
 

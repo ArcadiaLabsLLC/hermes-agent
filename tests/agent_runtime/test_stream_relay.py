@@ -275,7 +275,7 @@ def test_a_new_process_pays_the_boot_sections_inside_their_cold_budget(seeded_st
     import sys
     from pathlib import Path
 
-    from agent_runtime import skill_resolution
+    from agent_runtime.skills import resolution as skill_resolution
     from agent_runtime.snapshot import build_snapshot
 
     build_snapshot()

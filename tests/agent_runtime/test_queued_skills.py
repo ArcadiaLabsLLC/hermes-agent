@@ -3,11 +3,7 @@ from __future__ import annotations
 import threading
 
 from agent_runtime.install_roots import paths
-from agent_runtime.queued_skills import (
-    consume_skills_for_next_turn,
-    pending_skills_for_next_turn,
-    queue_skills_for_next_turn,
-)
+from agent_runtime.skills import consume_skills_for_next_turn, pending_skills_for_next_turn, queue_skills_for_next_turn
 
 
 def test_queue_skills_batch_is_deduped_and_consumed_once(tmp_path, monkeypatch):

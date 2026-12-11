@@ -5,15 +5,9 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 
 from agent import skill_utils
 import pytest
-from agent_runtime import skill_resolution
+from agent_runtime.skills import resolution as skill_resolution
 from agent.skill_utils import extract_skill_conditions
-from agent_runtime.skill_resolution import (
-    required_preload_skill_ids,
-    resolve_skill,
-    skill_frontmatter_runtime_compatibility,
-    skill_package_content_hash,
-    skill_runtime_compatibility,
-)
+from agent_runtime.skills import required_preload_skill_ids, resolve_skill, skill_frontmatter_runtime_compatibility, skill_package_content_hash, skill_runtime_compatibility
 
 
 # Fork-owned: the canonical skill resolver (resolve_skill / resolve_skills /
@@ -197,7 +191,8 @@ def test_skill_package_content_hash_mtime_cache_invalidates_on_edit(tmp_path):
     it is never process-lifetime stale for changed content."""
     import os
 
-    from agent_runtime.skill_resolution import _content_hash_cache_clear, skill_package_content_hash
+    from agent_runtime.skills import skill_package_content_hash
+    from agent_runtime.skills.resolution import _content_hash_cache_clear
 
     _content_hash_cache_clear()
     skill_dir = tmp_path / "s"
@@ -227,10 +222,7 @@ def test_skill_runtime_compatibility_mtime_cache_reflects_edit(tmp_path):
     cache never masks an on-disk change."""
     import os
 
-    from agent_runtime.skill_resolution import (
-        SkillResolutionCandidate,
-        skill_runtime_compatibility,
-    )
+    from agent_runtime.skills import SkillResolutionCandidate, skill_runtime_compatibility
     from agent_runtime.store import clear_parse_cache
 
     clear_parse_cache()
@@ -261,7 +253,7 @@ def test_resolve_skills_batched_matches_per_name_resolve_skill(tmp_path):
     """Item 2: the batched resolve_skills is behavior-equivalent to per-name
     resolve_skill (same status + same candidate manifests) for present, missing,
     and collision names."""
-    from agent_runtime.skill_resolution import resolve_skill, resolve_skills
+    from agent_runtime.skills import resolve_skill, resolve_skills
 
     local = tmp_path / "local"
     shared = tmp_path / "shared"
@@ -290,10 +282,7 @@ def test_skill_root_registry_reuses_unchanged_roots_and_invalidates_only_changed
 ):
     import os
 
-    from agent_runtime.skill_resolution import (
-        _skill_root_registry,
-        _skill_root_registry_cache_clear,
-    )
+    from agent_runtime.skills.resolution import _skill_root_registry, _skill_root_registry_cache_clear
 
     root_a = tmp_path / "a"
     root_b = tmp_path / "b"

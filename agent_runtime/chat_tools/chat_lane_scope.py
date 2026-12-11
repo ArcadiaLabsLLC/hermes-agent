@@ -210,7 +210,7 @@ def _chat_lane_skill_surface_drops(persona: AgentPersona) -> tuple[ChatLaneDrop,
     if not declared:
         return ()
     try:
-        from agent_runtime.skill_resolution import resolve_skills, skill_runtime_compatibility
+        from agent_runtime.skills import resolve_skills, skill_runtime_compatibility
 
         resolutions = resolve_skills(declared)
         verdicts = [
@@ -280,7 +280,7 @@ def mission_chat_admission_line(
     # The admitted manuals' freshness rides the same voice (RT-SKILL-FRESHNESS-CHECK):
     # it is a fact about the MCP surface this turn has, and only an admitted server's
     # granted manual is checked, so a persona with no admission reads nothing new.
-    from agent_runtime.skill_freshness import render_stale_manual_clause, stale_skills
+    from agent_runtime.skills import render_stale_manual_clause, stale_skills
 
     manuals = admitted_operating_skill_ids(admission, granted_skills=getattr(persona, "skills", None) or ())
     return line + render_stale_manual_clause(stale_skills(manuals))

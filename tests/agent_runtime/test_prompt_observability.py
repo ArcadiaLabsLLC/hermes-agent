@@ -343,38 +343,6 @@ def test_workspace_agents_context_refuses_oversized_file_without_blocking_receip
     assert workspace_agents.receipt["status"] == "too_large"
 
 
-def test_accessible_skills_hash_check_uses_persona_profile_home(monkeypatch, tmp_path):
-    # Regression: skill hash/missing checks in the HUD must run against the persona's
-    # OWN profile home (mirroring profile_readiness), not the active HERMES_HOME.
-    # Without the home an isolated persona (e.g. base) shows a false hash_mismatch in
-    # Mission Control while `harness status` reports the skill clean.
-    from agent_runtime import prompt_observability as po
-    from agent_runtime import skill_install
-    from agent_runtime import profile_context
-
-    home = tmp_path / "base_home"
-    captured = {}
-
-    monkeypatch.setattr(
-        profile_context,
-        "resolve_persona_profile",
-        lambda _persona: SimpleNamespace(profile_home=home, hermes_profile="base", readiness="ready"),
-    )
-
-    def fake_mismatches(_names, *, hermes_home=None):
-        captured["hermes_home"] = hermes_home
-        return []
-
-    monkeypatch.setattr(skill_install, "harness_skill_hash_mismatches", fake_mismatches)
-
-    po.skills_resolver._accessible_skills_context(
-        SimpleNamespace(id="base", hermes_profile="base", skills=["harness-runtime-model"]),
-        "base",
-    )
-
-    assert captured["hermes_home"] == home
-
-
 def test_mission_chat_prompt_observability_omits_retired_mission_hud_key():
     context = mission_chat_prompt_observability(
         persona=SimpleNamespace(id="dev", hermes_profile="dev", display_name="Dev", role="dev"),
