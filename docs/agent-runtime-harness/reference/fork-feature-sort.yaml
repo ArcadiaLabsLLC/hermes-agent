@@ -1918,6 +1918,7 @@ sorts:
       - agent_runtime/peer_calls/reverse_lane/grants.py
       - agent_runtime/peer_calls/reverse_lane/lanes.py
       - agent_runtime/peer_calls/reverse_lane/offer.py
+      - agent_runtime/peer_calls/roster.py
       - agent_runtime/devices/serve_gateway_auth/__init__.py
       - agent_runtime/devices/serve_gateway_auth/devices.py
       - agent_runtime/devices/serve_gateway_auth/pairing.py

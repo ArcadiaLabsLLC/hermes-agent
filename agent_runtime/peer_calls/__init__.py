@@ -6,6 +6,7 @@ import only the names in ``__all__``; the modules here import the ``devices`` do
 - ``serve_gateway_credentials``: the gateway hello's credential kinds, as a table.
 - ``pair_call/``: the one call two of your devices keep between their engines.
 - ``reverse_lane/``: a computer driving a phone's engine over a lane the phone dials.
+- ``roster``: who is on a paired install, asked over the peer call on this install's behalf and cached.
 
 The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_door.lazy_door`): the serve and its socket import
 this door while these modules import them, so eager submodule imports here would close an import cycle. A name is
@@ -23,6 +24,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CallWay": "agent_runtime.peer_calls.pair_call.calls",
     "GRANT_LEVELS": "agent_runtime.peer_calls.reverse_lane.grants",
     "ReverseLanes": "agent_runtime.peer_calls.reverse_lane.lanes",
+    "RosterRefused": "agent_runtime.peer_calls.roster",
+    "fetch_peer_roster": "agent_runtime.peer_calls.roster",
     "authenticate_hello": "agent_runtime.peer_calls.serve_gateway_credentials",
     "call_lane_authenticator": "agent_runtime.peer_calls.pair_call.calls",
     "forget_accept": "agent_runtime.peer_calls.reverse_lane.accepts",

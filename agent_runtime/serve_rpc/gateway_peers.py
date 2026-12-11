@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.vocabulary import iso_stamp as _now_iso
 
 from agent_runtime.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -91,13 +90,7 @@ def _runtime_gateway_peers_subscribe(
     has no word for a KIND.
     """
 
-    from agent_runtime.devices import peer_store_revision
-    from agent_runtime.devices import peer_store_root
-    from agent_runtime.devices import (
-        PEER_DIRECTORY_CONTRACT,
-        peer_directory_rows,
-        subscribe_peer_directory,
-    )
+    from agent_runtime.devices import peer_store_root, read_peer_directory, subscribe_peer_directory
 
     key = None if context is None else context.connection_key
     emit = None if context is None else context.emit
@@ -111,19 +104,7 @@ def _runtime_gateway_peers_subscribe(
             "directory with runtime.gateway.peers.list instead.",
             {"reason": "no_push_channel"},
         )
-
-    root = peer_store_root()
-    rows = peer_directory_rows(root)
-    return ok(
-        rid,
-        {
-            "contract": PEER_DIRECTORY_CONTRACT,
-            "store_revision": list(peer_store_revision(root)),
-            "count": len(rows),
-            "peers": rows,
-            "subscribed": True,
-        },
-    )
+    return ok(rid, {**read_peer_directory(peer_store_root()), "subscribed": True})
 
 
 @method("runtime.gateway.peers.list", tier=TIER_READ)
@@ -139,24 +120,9 @@ def _runtime_gateway_peers_list(
     which is how a registry fills with sinks nothing will ever write to.
     """
 
-    from agent_runtime.devices import peer_store_revision
-    from agent_runtime.devices import peer_store_root
-    from agent_runtime.devices import (
-        PEER_DIRECTORY_CONTRACT,
-        peer_directory_rows,
-    )
+    from agent_runtime.devices import peer_store_root, read_peer_directory
 
-    root = peer_store_root()
-    rows = peer_directory_rows(root)
-    return ok(
-        rid,
-        {
-            "contract": PEER_DIRECTORY_CONTRACT,
-            "store_revision": list(peer_store_revision(root)),
-            "count": len(rows),
-            "peers": rows,
-        },
-    )
+    return ok(rid, read_peer_directory(peer_store_root()))
 
 
 @method("runtime.gateway.peers.roster", tier=TIER_CONSOLE)
@@ -194,14 +160,7 @@ def _runtime_gateway_peers_roster(
     misleading answer available.
     """
 
-    from agent_runtime.devices import cache_peer_roster
-    from agent_runtime.devices import (
-        TargetRefusal,
-        peer_store_root,
-        resolve_install_ref,
-    )
-    from agent_runtime.devices import PEER_DIRECTORY_CONTRACT
-    from tools.agent_chat_remote import call_peer_method
+    from agent_runtime.peer_calls import RosterRefused, fetch_peer_roster
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -217,57 +176,22 @@ def _runtime_gateway_peers_roster(
             "its ref or id (runtime.gateway.peers.list prints both)",
             {"reason": "unknown_peer_install"},
         )
-
-    root = peer_store_root()
-    resolved = resolve_install_ref(root, install.strip())
-    if isinstance(resolved, TargetRefusal):
-        data = {"reason": resolved.reason}
-        if resolved.candidates:
-            data["candidates"] = list(resolved.candidates)
-        return err(rid, ERR_HANDLER_FAILED, resolved.message, data)
-
-    outcome = call_peer_method(
-        root, resolved.peer_install_id, "peer.roster.list", {}
-    )
-    refusal = outcome.get("refusal")
-    if refusal:
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            str(refusal.get("message") or refusal.get("reason")),
-            {"reason": str(refusal.get("reason")), "install_id": resolved.peer_install_id},
-        )
-
-    result = outcome.get("result") or {}
-    rows = [row for row in (result.get("rows") or []) if isinstance(row, dict)]
-    # Cached BEFORE the reply, so the ``changed`` notification the cache write
-    # emits and this reply describe the same roster. A client that got the reply
-    # first and the notification second would briefly render two answers.
-    cache_peer_roster(
-        root,
-        resolved.peer_install_id,
-        workspace_id=result.get("workspace_id"),
-        rows=rows,
-    )
-
-    reply: dict[str, Any] = {
-        "contract": PEER_DIRECTORY_CONTRACT,
-        "install": {
-            "install_id": resolved.peer_install_id,
-            "display_name": resolved.display_name,
-        },
-        "workspace_id": result.get("workspace_id"),
-        "count": len(rows),
-        "truncated": bool(result.get("truncated")),
-        "roster": rows,
-        "fetched_at": _now_iso(None),
-    }
+    try:
+        reply = fetch_peer_roster(install.strip())
+    except RosterRefused as refused:
+        return err(rid, ERR_HANDLER_FAILED, refused.message, refused.data)
     if correlation_id is not None:
         reply["correlation_id"] = correlation_id
     return ok(rid, reply)
 
 
 _LISTEN_CODES = {"invalid_request": ERR_INVALID_PARAMS}
+
+
+def _setting_refused(rid: Any, exc: Any, message: str) -> dict:
+    """A refused listen or access write as its error frame: ``invalid_request`` -32602, the rest 4090."""
+    data = {"reason": exc.reason.value, **({"field": exc.field} if exc.field else {})}
+    return err(rid, _LISTEN_CODES.get(exc.reason.value, ERR_CONFLICT), message, data)
 
 
 @method("runtime.gateway.listen.set", tier=TIER_CONSOLE)
@@ -288,8 +212,7 @@ def _runtime_gateway_listen_set(rid: Any, params: dict, context: RpcContext | No
     try:
         return ok(rid, set_gateway_listen(listen=params["listen"], port=params.get("port")))
     except GatewayListenRefused as exc:
-        data = {"reason": exc.reason.value, **({"field": exc.field} if exc.field else {})}
-        return err(rid, _LISTEN_CODES.get(exc.reason.value, ERR_CONFLICT), "The gateway listen setting was not changed.", data)
+        return _setting_refused(rid, exc, "The gateway listen setting was not changed.")
 
 
 @method("runtime.gateway.access.set", tier=TIER_CONSOLE)
@@ -311,8 +234,7 @@ def _runtime_gateway_access_set(rid: Any, params: dict, context: RpcContext | No
     try:
         answer = set_gateway_access(allow=params["allow"])
     except GatewayListenRefused as exc:
-        data = {"reason": exc.reason.value, **({"field": exc.field} if exc.field else {})}
-        return err(rid, _LISTEN_CODES.get(exc.reason.value, ERR_CONFLICT), "Allow access was not changed.", data)
+        return _setting_refused(rid, exc, "Allow access was not changed.")
     door = getattr(context, "close_remote_callers", None)
     # MUTATION: drop this close and test_turning_access_off_closes_an_open_device_subscription reddens.
     closed = door("access_changed") if answer["changed"] and door is not None else 0

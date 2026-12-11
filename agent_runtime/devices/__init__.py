@@ -142,6 +142,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_artifact_bytes": "agent_runtime.devices.media_handles.scope",
     "read_certificate": "agent_runtime.devices.gateway_tls",
     "read_chat_lane_tail": "agent_runtime.devices.peer_directory",
+    "read_peer_directory": "agent_runtime.devices.serve_gateway_peers_rpc",
     "read_devices": "agent_runtime.devices.serve_gateway_auth.store",
     "read_install_identity": "agent_runtime.devices.gateway_identity",
     "read_peer_cache": "agent_runtime.devices.gateway_peers",
