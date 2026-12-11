@@ -214,7 +214,6 @@ class ServeSession(
                                  record_end_reason=record_end_reason, parent_pid=parent_pid)
         self.reader = reader
         self._suggestions = None
-        self._provider_signins = None
         self.writer = writer
         self.pool_size = pool_size
         self.dispatch = dispatch
@@ -521,14 +520,6 @@ class ServeSession(
             if self._suggestions is None:
                 self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, observe=self._observe_suggestion_changes)
             return self._suggestions
-
-    def _provider_signins_service(self):
-        from agent_runtime.providers import ProviderSignIns
-
-        with self.inflight_lock:
-            if self._provider_signins is None:
-                self._provider_signins = ProviderSignIns()
-            return self._provider_signins
 
     def _observe_suggestion_changes(self, callback, dropped):
         hub = self._ensure_stream_hub()
