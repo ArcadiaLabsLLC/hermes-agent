@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,106; good 90 / 17,365; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,097; good 90 / 17,365; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -95,7 +95,7 @@ Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.m
 
 - Waits on: agents, chat-turn, console, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: chat-tools, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot.
-- Uses (links): vocabulary (125), chat-turn (117), agents (108), upstream-doors (58), install-roots (37), work (33), store (22), workspaces (20), providers (14), serve (13, up), console (9), skills (8), observability (3), snapshot (2, up), harness-cli (1, up).
+- Uses (links): vocabulary (126), chat-turn (117), agents (108), upstream-doors (58), install-roots (37), work (33), store (22), workspaces (20), providers (14), serve (13, up), console (9), skills (8), observability (3), snapshot (2, up), harness-cli (1, up).
 - Used by (links): harness-cli (113), serve (87), chat-turn (73), agents (42), snapshot (23), work (15), discussions (13), devices (8), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
@@ -140,7 +140,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/conversations/model.py` | sessions | 106 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, discussions, snapshot |  |
 | `agent_runtime/conversations/native_peer.py` | sessions | 245 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | snapshot |  |
 | `agent_runtime/conversations/process_evidence.py` | sessions | 142 | needs rewrite | rewrite | A module-level weak map and generation counter are process globals listed in the process-globals allowlist. | snapshot |  |
-| `agent_runtime/conversations/process_index.py` | sessions | 166 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. |  |  |
+| `agent_runtime/conversations/process_index.py` | sessions | 157 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. |  |  |
 | `agent_runtime/conversations/prompt.py` | sessions | 34 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn |  |
 | `agent_runtime/conversations/store.py` | sessions | 141 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/conversations/worker_app_functions.py` | sessions | 272 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | upstream | tui_gateway/ (7) |

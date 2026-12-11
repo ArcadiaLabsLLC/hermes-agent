@@ -624,6 +624,11 @@ sorts:
     why: "Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only."
     by: w1127m-hmdoors-vocabulary-3
   - paths:
+      - agent_runtime/vocabulary/journal_cursor.py
+    kind: good
+    why: "An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only."
+    by: w1127m-hmdoors-vocabulary-4
+  - paths:
       - agent_runtime/vocabulary/persona_records.py
     kind: needs rewrite
     why: "Split out of models.py; PersonaInstance.__post_init__ still back-fills steered_by from spawned_by and default_chat_session_id from session_id (v1 records), and session_id is still written by persona_assignments/chat_binding.py, so retiring the v1 fields is its own row, not a delete."
