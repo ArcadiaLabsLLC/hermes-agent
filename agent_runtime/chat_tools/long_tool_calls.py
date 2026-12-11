@@ -88,6 +88,8 @@ _LIVE_TURNS = "agent_runtime.live_turns"
 
 _declared: set[str] = set()
 
+__layer__ = "lanes"
+
 
 def declare_long_running(*names: str) -> None:
     """Declare tools long-running: promoted after :data:`DECLARED_GRACE_S`, not :data:`THRESHOLD_S`."""

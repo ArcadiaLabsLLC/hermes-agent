@@ -33,6 +33,8 @@ __all__ = ["ForegroundCommand", "publish", "retract", "snapshot"]
 #: own wire; this only stops a snapshot from copying a 50 KB capture window.
 _TAIL_CHARS = 4096
 
+__layer__ = "stores"
+
 
 @dataclass(frozen=True)
 class ForegroundCommand:

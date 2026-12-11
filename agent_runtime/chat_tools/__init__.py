@@ -97,6 +97,8 @@ _LAZY_EXPORTS: dict[str, str] = {
 
 __all__ = sorted(_LAZY_EXPORTS)
 
+__layer__ = "models"
+
 
 def __getattr__(name: str):
     """Resolve a public name from its module on every read (PEP 562).

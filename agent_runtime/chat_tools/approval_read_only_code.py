@@ -93,6 +93,8 @@ _PS_REFUSED = re.compile(r"[<>&`]|::|\.\s*[A-Za-z_]\w*\s*\(|(?:^|[;{}(|\n])\s*\.
 #: backtick ends the match early, so the string is left in the code and refused).
 _PS_QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"`]|\"\")*\"")
 
+__layer__ = "policy"
+
 
 def read_only_code(family: str, args: list[str]) -> bool:
     """True when the interpreter's inline code only reads or waits; False keeps the finding."""

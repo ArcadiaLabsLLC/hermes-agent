@@ -13,6 +13,8 @@ import os
 
 _FIELDS = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
 
+__layer__ = "models"
+
 
 def _view(st: os.stat_result, names: tuple[str, ...] = _FIELDS) -> tuple:
     return tuple(getattr(st, name) for name in names)
