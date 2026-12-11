@@ -146,7 +146,7 @@ class TerminalEnvelopeDecision:
     lane: str
     role: str
     command_class: str | None = None
-    #: Legacy ``_HARNESS_BLOCK_PATTERNS`` reason code, carried so the audit
+    #: Legacy envelope reason code, carried so the audit
     #: lane and existing consumers keep their vocabulary.
     reason: str | None = None
     failure_class: str | None = None

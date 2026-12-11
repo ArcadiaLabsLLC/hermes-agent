@@ -2,8 +2,8 @@
 
 Why this module exists
 ----------------------
-The harness terminal safety envelope (``tools/terminal_tool.py`` —
-``_HARNESS_BLOCK_PATTERNS`` / ``_harness_safety_block``, both fork-added) hard
+The harness terminal safety envelope (``chat_tools.terminal_policy._harness_safety_block``
+over ``classes.ungoverned_block_reason``, both fork-owned) hard
 blocks ``git push``, destructive git, recursive delete, credential reads,
 production operations and non-localhost network egress. It activates on the mere
 PRESENCE of ``HERMES_AGENT_RUNTIME_ROOT`` and reads no permission state at

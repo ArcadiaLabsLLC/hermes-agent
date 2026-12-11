@@ -514,7 +514,6 @@ features:
         name: The agent's terminal
         does: The terminal safety envelope, its timeouts, and guards against risky commands.
         paths:
-          - agent_runtime/terminal_*.py
           - agent_runtime/chat_tools/terminal_*.py
           - agent_runtime/chat_tools/terminal_envelope/
           - agent_runtime/chat_tools/bash_resolution_memo.py

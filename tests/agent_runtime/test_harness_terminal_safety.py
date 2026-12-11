@@ -49,13 +49,13 @@ def test_harness_terminal_blocks_uncommitted_work_destroyers(tmp_path, monkeypat
 
 def test_harness_terminal_allows_loopback_network_probe(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
-    from tools.terminal_tool import _harness_safety_block
+    from agent_runtime.chat_tools.terminal_policy import _harness_safety_block
 
     assert _harness_safety_block("curl http://127.0.0.1:8000/health") is None
 
 
 def test_harness_terminal_allows_non_destructive_branch_checkout(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
-    from tools.terminal_tool import _harness_safety_block
+    from agent_runtime.chat_tools.terminal_policy import _harness_safety_block
 
     assert _harness_safety_block("git checkout feature/read-only-inspection") is None
