@@ -50,3 +50,17 @@ def test_the_worse_kind_wins_and_dead_says_why():
 
 def test_the_map_inputs_check_clean():
     assert fmap.draw().problems == []
+
+
+def test_every_upstream_file_has_one_area():
+    areas, shape = fmap.load_areas(
+        "areas:\n"
+        "  - {id: agent, name: Agent, does: runs turns, door: agent/__init__.py, paths: [agent/, run_agent.py]}\n"
+        "  - {id: tools, name: Tools, does: model tools, door: tools/__init__.py, paths: [tools/, toolsets.py]}\n")
+
+    area_of, problems = fmap.assign_areas(["agent/loop.py", "run_agent.py", "tools/x.py", "cli.py"], areas)
+
+    assert shape == []
+    assert {p: o.id for p, o in area_of.items()} == {"agent/loop.py": "agent", "run_agent.py": "agent",
+                                                      "tools/x.py": "tools"}
+    assert problems == ["tools: path 'toolsets.py' owns no upstream file", "cli.py: an upstream file no area owns"]

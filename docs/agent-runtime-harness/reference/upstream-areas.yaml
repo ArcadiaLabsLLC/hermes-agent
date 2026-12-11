@@ -1,0 +1,280 @@
+# Upstream Hermes's areas, written by hand (owner 2026-12-11: "yes add it and have a description like we do").
+#
+# The fork feature map (`python scripts/fork_feature_map.py`) reads this file beside fork-features.yaml and draws
+# the "Upstream areas" section of fork-feature-map.md: what each area does, its door, which fork features it calls
+# and which call it, the fork's edits still inside its files and the fork's copies of its code. Area level only:
+# no per-file tables and no sort, since the fork does not own or refactor upstream code; each area's AGENTS.md is
+# the authority on its layout. `--check` holds every upstream file (tests/fixtures/upstream_manifest.txt, tracked,
+# outside fork-features.yaml's `carried`) to exactly one area.
+#
+# Each area says:
+#   id, name, does   what it is and does, in the fork features' plain style
+#   door             its facade `__init__.py` and/or the AGENTS.md or README that describes it
+#   paths            the upstream files it owns, matched as fork-features.yaml matches (exact beats glob beats
+#                    folder, the longest folder wins, two globs on one file are an error)
+
+areas:
+  - id: agent
+    name: The agent loop
+    does: >-
+      Runs one agent conversation: the turn loop, the prompt it builds, context compression, which model and helper model a turn uses, usage and pricing, redaction, monitoring and file checkpoints.
+    door: 'agent/__init__.py, agent/AGENTS.md'
+    paths:
+      - agent/
+      - run_agent.py
+      - trajectory_compressor.py
+      - batch_runner.py
+  - id: hermes-cli
+    name: The command line
+    does: >-
+      The `hermes` command: slash commands, config, sign-in for each provider, profiles, MCP config, sessions, backup, doctor, the kanban work queue, the updater and the dashboard's server side.
+    door: 'hermes_cli/__init__.py, hermes_cli/AGENTS.md'
+    paths:
+      - hermes_cli/
+      - cli.py
+      - hermes
+  - id: gateway
+    name: Chat platforms
+    does: >-
+      Connects agents to chat platforms such as Telegram, Discord and Signal: their adapters, message guards, one session per chat, who may talk to it, pairing codes, streamed replies and approvals in chat.
+    door: 'gateway/__init__.py, gateway/AGENTS.md'
+    paths:
+      - gateway/
+  - id: tools
+    name: The model's tools
+    does: >-
+      The tools a model can call and the toolsets that group them: terminal and files, browser, MCP client, skills hub, speech, session search, cron and kanban tools, and their registry.
+    door: 'tools/__init__.py, tools/AGENTS.md'
+    paths:
+      - tools/
+      - toolsets.py
+      - toolset_distributions.py
+      - model_tools.py
+  - id: approval
+    name: Approvals
+    does: >-
+      Asks a person before a dangerous command or a memory or skill write runs, under the manual, smart or off policy, with floors that never ask and the wait a chat platform uses.
+    door: approval/__init__.py
+    paths:
+      - approval/
+  - id: tui-gateway
+    name: The terminal UI and its backend
+    does: >-
+      The terminal UI and the JSON-RPC backend it, the desktop app and the dashboard chat talk to: sessions, prompts, config, models, slash commands and streamed events.
+    door: 'tui_gateway/AGENTS.md, ui-tui/README.md'
+    paths:
+      - tui_gateway/
+      - ui-tui/
+  - id: web
+    name: The dashboard
+    does: >-
+      The browser dashboard: its chat embeds the real terminal UI, with config, session and status panels around it.
+    door: 'web/AGENTS.md, web/README.md'
+    paths:
+      - web/
+  - id: desktop-app
+    name: The desktop app
+    does: >-
+      The desktop app and its installer: windows, state, the gateway backend contract, the slash palette and Bot Mode.
+    door: apps/desktop/AGENTS.md
+    paths:
+      - apps/
+  - id: providers
+    name: Model providers
+    does: >-
+      One registry of model providers: each is declared once as a profile that sign-in, routing and model listing read.
+    door: 'providers/__init__.py, providers/README.md'
+    paths:
+      - providers/
+  - id: persistence
+    name: Saved data
+    does: >-
+      Backend-neutral contracts for everything Hermes saves (sessions, messages, scope, workers, gateway state) with the SQLite store behind them, the session rules every backend shares, and the one door that opens a store.
+    door: 'persistence/__init__.py, persistence_assembly.py'
+    paths:
+      - persistence/
+      - session_rules/
+      - persistence_assembly.py
+      - hermes_state.py
+      - hermes_state_common.py
+      - hermes_state_loop_guard.py
+      - hermes_state_registry.py
+      - session_keys.py
+      - session_rescue.py
+      - session_retention.py
+      - sqlite_support.py
+      - storage_errors.py
+      - storage_limits.py
+      - storage_user_copy.py
+  - id: hermes-platform
+    name: Machine facts
+    does: >-
+      Facts about this machine (OS, CPU, WSL or container) and finding the tools installed on it, without installing anything.
+    door: 'hermes_platform/__init__.py, hermes_platform/AGENTS.md'
+    paths:
+      - hermes_platform/
+  - id: terminal-backends
+    name: Where commands run
+    does: >-
+      Where an agent's shell commands run (local, Docker, SSH, Modal, Daytona, Vercel Sandbox), with file sync and the background process registry.
+    door: terminal_backends/__init__.py
+    paths:
+      - terminal_backends/
+  - id: plugins
+    name: Plugins
+    does: >-
+      Optional add-ons loaded through one plugin surface: memory, image and video generation, model providers, chat platform adapters, dashboards, cron providers and context engines, and the catalog that admits them.
+    door: 'plugins/AGENTS.md, plugin-catalog/README.md'
+    paths:
+      - plugins/
+      - plugin-catalog/
+  - id: skills
+    name: Skills
+    does: >-
+      The skills that ship with Hermes and the optional ones, with the standards they are written to.
+    door: skills/AGENTS.md
+    paths:
+      - skills/
+      - optional-skills/
+  - id: cron
+    name: Scheduled jobs
+    does: >-
+      Runs agents' scheduled jobs: once, on an interval or on a cron schedule, catches up missed runs and delivers results to a chat.
+    door: 'cron/__init__.py, cron/AGENTS.md'
+    paths:
+      - cron/
+  - id: speech
+    name: Speech
+    does: >-
+      Text to speech, speech to text, voice mode and the wake word, on local engines and cloud providers, for every surface.
+    door: speech/__init__.py
+    paths:
+      - speech/
+  - id: bots
+    name: Bot Mode
+    does: >-
+      Bot Mode and Bot Desktop: the teammate roster, agent-to-agent messages and the bot's screen.
+    door: bots/__init__.py
+    paths:
+      - bots/
+  - id: browser
+    name: The browser
+    does: >-
+      Starts browsers and keeps one browser session per task behind the browser tools.
+    door: browser/__init__.py
+    paths:
+      - browser/
+  - id: acp-adapter
+    name: Editor protocol
+    does: >-
+      Lets code editors drive Hermes over the Agent Communication Protocol.
+    door: acp_adapter/__init__.py
+    paths:
+      - acp_adapter/
+  - id: pm
+    name: Hermes's own packages
+    does: >-
+      Installs and repairs Hermes's own environment: pinned dependencies, the lock file, tool binaries and the Python environment.
+    door: 'pm/__init__.py, pm/AGENTS.md'
+    paths:
+      - pm/
+      - pyproject.toml
+      - uv.lock
+  - id: utils
+    name: Shared helpers
+    does: >-
+      Small helpers several packages share and that know nothing about Hermes: atomic file writes, URLs, environment values, one git command and path safety.
+    door: 'utils/__init__.py, utils/AGENTS.md'
+    paths:
+      - utils/
+  - id: core-modules
+    name: Top-level modules
+    does: >-
+      The top-level modules everything starts from: Hermes's home and constants, boot and its watchdog, logging, scope, time, YAML, process identity and the module-rename layer.
+    door: AGENTS.md
+    paths:
+      - '*.py'
+      - hermes_agent/
+  - id: locales
+    name: Translations
+    does: >-
+      The words every surface shows, in each language.
+    door: AGENTS.md
+    paths:
+      - locales/
+  - id: tests
+    name: Upstream's tests
+    does: >-
+      Upstream's tests and evaluations.
+    door: tests/AGENTS.md
+    paths:
+      - tests/
+      - tests-js/
+      - evals/
+  - id: docs
+    name: Documentation site
+    does: >-
+      The documentation website and the contributors list.
+    door: website/README.md
+    paths:
+      - website/
+      - contributors/
+  - id: build-and-release
+    name: Build and release
+    does: >-
+      How Hermes is built, packaged and released: CI workflows, Nix, Docker, install scripts, maintainer scripts and brand assets.
+    door: AGENTS.md
+    paths:
+      - '.github/'
+      - nix/
+      - docker/
+      - scripts/
+      - assets/
+      - setup-hermes.sh
+      - setup-hermes.ps1
+      - Dockerfile
+      - docker-compose.yml
+      - docker-compose.windows.yml
+      - '.dockerignore'
+      - '.hadolint.yaml'
+      - flake.nix
+      - flake.lock
+  - id: repo-root
+    name: Repository files
+    does: >-
+      The repository's own files: readmes, licence, contributing and security notes, agent guide, editor, git and JavaScript workspace settings.
+    door: AGENTS.md
+    paths:
+      - AGENTS.md
+      - '.coderabbit.yaml'
+      - '.env.example'
+      - '.envrc'
+      - '.gitattributes'
+      - '.gitignore'
+      - '.mailmap'
+      - '.npmrc'
+      - '.nvmrc'
+      - '.prettierignore'
+      - '.prettierrc'
+      - '.python-version'
+      - CONTRIBUTING.es.md
+      - CONTRIBUTING.md
+      - LICENSE
+      - README.es.md
+      - README.md
+      - README.ur-pk.md
+      - README.zh-CN.md
+      - SECURITY.es.md
+      - SECURITY.md
+      - SOUL.md
+      - activate
+      - activate.fish
+      - activate.ps1
+      - cli-config.yaml.example
+      - eslint.config.shared.mjs
+      - justfile
+      - lefthook.yml
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - ruff.toml
