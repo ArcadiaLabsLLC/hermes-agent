@@ -38,7 +38,7 @@ def _turns(door, hooks, monkeypatch, *turns):
     seen: list[list] = [[] for _ in turns]
 
     def during(args):
-        import agent_runtime.persona_turn_binding as binding
+        import agent_runtime.vocabulary as binding
         from agent_runtime.lens.provenance import lens_client_message_id
 
         ordinal = next(n for n in range(1, len(turns) + 1)

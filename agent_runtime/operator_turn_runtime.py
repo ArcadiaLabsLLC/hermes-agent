@@ -331,7 +331,7 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
     ``turn_outcome``."""
     from agent_runtime.chat_tools import turn_defer_tools
     from agent_runtime.observability import stream_observers_armed
-    from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+    from agent_runtime.vocabulary import bind_persona_turn_agent
     from agent_runtime.observability import bind_turn_reasoning
     from agent_runtime.turn_outcome import bind_turn_outcome
     from agent_runtime.usage_ledger import bind_usage_ledger

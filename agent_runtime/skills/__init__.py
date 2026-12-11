@@ -17,7 +17,8 @@ Resolution and freshness
 - ``root_registry``: one skill root's manifests and aliases, kept per root and rebuilt when its markdown changes.
 - ``policy``: a root's provenance and whether a skill may load on this turn's surface and mode.
 - ``content_hash``: the one content hash of a skill package, and the files it covers.
-- ``frontmatter``: a manifest's parsed frontmatter, memoized by mtime and kept across processes.
+- ``frontmatter``: a manifest's parsed frontmatter, memoized by mtime and kept across processes, and a request's
+  one coherent read per manifest.
 - ``scan``: one directory listing with its stats, and a path's resolved form.
 - ``root_freshness``: a warm chat turn reads its skill roots from the process registry and re-walks them.
 - ``freshness``: whether a skill's live copy is older than the source that ships it.
@@ -130,6 +131,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_skill": "agent_runtime.skills.resolution",
     "resolve_skill_runtime_defaults": "agent_runtime.skills.policy",
     "resolve_skills": "agent_runtime.skills.resolution",
+    "revalidate_served_roots": "agent_runtime.skills.root_freshness",
     "REVALIDATE_THREAD_NAME": "agent_runtime.skills.root_freshness",
     "review_changes": "agent_runtime.skills.review_changes",
     "review_prompts": "agent_runtime.skills.review_prompts",
@@ -165,6 +167,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SkillInstallResult": "agent_runtime.skills.install",
     "SkillPendingError": "agent_runtime.skills.review_pending",
     "SkillPendingRefusal": "agent_runtime.skills.review_pending",
+    "SkillPreparationEpoch": "agent_runtime.skills.frontmatter",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
     "SkillResolveError": "agent_runtime.skills.sync",
     "split_skill_baseline_key": "agent_runtime.skills.sync",

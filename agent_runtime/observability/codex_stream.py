@@ -28,7 +28,7 @@ was written is not counted (a start or end on that key is a retry's and opens it
 on a busy box, never an over-count.
 
 The observers run on the dispatcher thread, where the turn's ContextVar binding
-(``persona_turn_binding``) is not visible, so the plugin's ``llm_execution``
+(the vocabulary's ``turn_binding``) is not visible, so the plugin's ``llm_execution``
 middleware — which runs in the turn's thread — names the bound agent for its
 session first (``remember_stream_agent``). An unbound session gets no receipt.
 

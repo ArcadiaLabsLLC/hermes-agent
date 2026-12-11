@@ -1,11 +1,13 @@
-"""A ``SKILL.md`` manifest's parsed frontmatter, memoized by the file's mtime and kept across processes."""
+"""A ``SKILL.md`` manifest's parsed frontmatter, memoized by the file's mtime and kept across processes, and the
+one coherent read per manifest a request's preparation takes (:class:`SkillPreparationEpoch`)."""
 
 from __future__ import annotations
 
+import copy
+import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime import idle_turn_keeper
 from agent_runtime.store import DiskTier, cached_by_mtime
 
 __layer__ = "stores"
@@ -38,16 +40,36 @@ def flush_skill_frontmatter_disk_cache() -> bool:
     return _FRONTMATTER_DISK.flush()
 
 
-def _schedule_frontmatter_flush() -> None:
-    # The write-back runs on the idle keeper's tick, never on the turn thread. Arming here
-    # (a no-op outside a serve) lets a serve that takes no turn flush its boot parses;
-    # a CLI child flushes at exit (``parse_cache.flush_disk_tiers``).
-    idle_turn_keeper.register_refresh("skill_frontmatter_disk", flush_skill_frontmatter_disk_cache)
-    idle_turn_keeper.arm()
+#: D1.05 CF-2: the cross-process tier under the frontmatter memo. The write-back runs on the serve's idle
+#: tick, never on the turn thread (the store's dirty hook arms it); a CLI child flushes at exit.
+_FRONTMATTER_DISK = DiskTier("skill_frontmatter.json")
 
 
-#: D1.05 CF-2: the cross-process tier under the frontmatter memo.
-_FRONTMATTER_DISK = DiskTier("skill_frontmatter.json", on_dirty=_schedule_frontmatter_flush)
+class SkillPreparationEpoch:
+    """One coherent manifest read per candidate during request preparation.
+
+    Callers opt in explicitly; ordinary compatibility/tool authorization never
+    consults this snapshot. Close before the provider boundary. New requests
+    validate stamps again through the existing parse owner, including replacement.
+    """
+    def __init__(self):
+        self._frontmatter: dict[str, Any] = {}
+        self._closed = False
+
+    def frontmatter(self, path: Path):
+        key = os.path.normcase(str(path.absolute()))
+        if self._closed:
+            return cached_skill_frontmatter(path)
+        if key not in self._frontmatter:
+            self._frontmatter[key] = copy.deepcopy(cached_skill_frontmatter(path))
+        return copy.deepcopy(self._frontmatter[key])
+
+    def invalidate(self):
+        self._frontmatter.clear()
+
+    def close(self):
+        self.invalidate()
+        self._closed = True
 
 
-__all__ = ["cached_skill_frontmatter", "flush_skill_frontmatter_disk_cache"]
+__all__ = ["SkillPreparationEpoch", "cached_skill_frontmatter", "flush_skill_frontmatter_disk_cache"]

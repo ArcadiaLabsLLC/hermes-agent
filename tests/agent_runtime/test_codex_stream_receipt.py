@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 import agent_runtime.observability.codex_stream as receipt
-from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+from agent_runtime.vocabulary import bind_persona_turn_agent
 from agent_runtime.observability import ReceiptSink
 
 

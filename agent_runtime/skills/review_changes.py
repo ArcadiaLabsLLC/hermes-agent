@@ -12,7 +12,7 @@ This module is the fork's record beside upstream's ledger, one JSONL file per pr
 
 * ``applied`` — written by the eternia-harness ``post_tool_call`` hook (:func:`on_post_tool_call`) after a
   successful ``skill_manage`` under the ``background_review`` write origin. It names the persona chat and
-  turn (:func:`agent_runtime.persona_turn_binding.current_turn_origin` — snapshotted when the turn bound,
+  turn (:func:`agent_runtime.vocabulary.current_turn_origin` — snapshotted when the turn bound,
   so a later turn on the same agent cannot relabel it) and the ledger entries the call appended (same
   skill, same native session, inside the call's measured window).
 * ``staged`` — written by the gate when it stages a shared-skill write, keyed by the pending id;
@@ -100,7 +100,7 @@ def _records() -> list[dict[str, Any]]:
 
 
 def _turn() -> dict[str, Any] | None:
-    from agent_runtime.persona_turn_binding import current_turn_origin
+    from agent_runtime.vocabulary import current_turn_origin
 
     return current_turn_origin()
 

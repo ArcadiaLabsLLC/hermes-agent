@@ -1,7 +1,7 @@
 """The course persona tools (RT-COURSE-PERSONA-TOOLS; plan ``course-turn-credential-2026-10-25.md`` §2.4).
 
 Real git against a LOCAL bare remote (``test_course_authoring``'s fixture), the turn's credential held by the
-real ``turn_secrets`` and the persona read from the real turn binding (``persona_turn_binding`` +
+real ``turn_secrets`` and the persona read from the real turn binding (the vocabulary's ``turn_binding`` +
 ``live_turns``); only the instance store's ``get`` is a stand-in.
 """
 
@@ -39,7 +39,7 @@ def persona(monkeypatch):
 @contextmanager
 def _turn(secrets: dict | None):
     from agent_runtime.live_turns import live_turn
-    from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+    from agent_runtime.vocabulary import bind_persona_turn_agent
 
     agent = SimpleNamespace()
     turn_secrets.put(TURN, secrets or {})

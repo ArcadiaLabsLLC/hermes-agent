@@ -21,7 +21,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from agent_runtime.observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
-from agent_runtime.persona_turn_binding import bind_persona_turn_agent
+from agent_runtime.vocabulary import bind_persona_turn_agent
 from agent_runtime.observability import ReceiptSink
 
 

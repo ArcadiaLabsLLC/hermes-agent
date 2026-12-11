@@ -110,6 +110,16 @@ def register_refresh(key: str, refresh: Callable[[], Any]) -> None:
         _REFRESHES[key] = refresh
 
 
+#: The tick's own refresh: the store's disk tiers write this process's fresh parses back off the turn thread.
+DISK_TIERS_REFRESH = "disk_tiers"
+
+
+def _flush_disk_tiers() -> bool:
+    from agent_runtime.store import flush_disk_tiers
+
+    return bool(flush_disk_tiers())
+
+
 def note_active_agent(agent: Any) -> None:
     """The actor of the turn that is starting: the chat whose connection the keeper keeps."""
 
@@ -138,6 +148,12 @@ def bind_registry_live(check: Callable[[], bool] | None, resident: Callable[[], 
 
     _LIVE["check"] = check
     _LIVE["resident"] = resident
+    from agent_runtime.store import on_disk_tier_dirty
+
+    # A serve that takes no turn still writes its parses back: a disk tier's fresh load arms the thread.
+    # MUTATION: pass None here and test_skill_frontmatter_disk_cache's
+    # test_a_serve_that_takes_no_turn_arms_the_keeper_on_its_first_parse reddens.
+    on_disk_tier_dirty(arm if check is not None else None)
 
 
 def _keeper_answer(name: str) -> bool:
@@ -199,8 +215,9 @@ def tick_once(tick: int = 0) -> tuple[list[str], str]:
     """One idle tick: every refresh, then the socket. Returns ``(refreshed keys, socket status)``."""
 
     started = time.perf_counter()
+    # MUTATION: drop the disk-tier refresh and test_the_write_back_waits_for_the_idle_tick reddens.
     with _LOCK:
-        refreshes = dict(_REFRESHES)
+        refreshes = {DISK_TIERS_REFRESH: _flush_disk_tiers, **_REFRESHES}
     refreshed: list[str] = []
     for key, refresh in refreshes.items():
         if turn_window_open():  # a turn arrived mid-tick: the rest waits for the next idle tick
@@ -239,7 +256,7 @@ register_process_state(__name__, reset_for_tests, holds=("_WINDOWS", "_REFRESHES
 
 
 __all__ = [
-    "KEEPER_INTERVAL_SECONDS", "KEEPER_MAX_TICKS", "KEEPER_RECEIPT", "KEEPER_THREAD_NAME", "arm",
+    "DISK_TIERS_REFRESH", "KEEPER_INTERVAL_SECONDS", "KEEPER_MAX_TICKS", "KEEPER_RECEIPT", "KEEPER_THREAD_NAME", "arm",
     "bind_registry_live",
     "keeper_thread_for_tests", "note_active_agent", "note_window_closed", "note_window_opened",
     "register_refresh", "reset_for_tests", "stop", "tick_once", "turn_window_open",

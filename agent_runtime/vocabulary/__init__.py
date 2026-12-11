@@ -48,6 +48,8 @@ Process helpers
 - ``process_notifications``: Downstream process-registry policy: the mission-chat wait ceiling.
 - ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
 - ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
+- ``turn_binding``: The persona agent of the turn running in this context, bound around the turn and read by
+  whatever runs inside it.
 - ``windows_system_path``: Append-only Windows system-tooling PATH policy for local child environments.
 
 The surface is served lazily (PEP 562): nearly every fork module imports this door, most for one or two names,
@@ -81,6 +83,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "augment_windows_system_path": "agent_runtime.vocabulary.windows_system_path",
     "AutonomyLevel": "agent_runtime.vocabulary.persona_records",
     "BEARER_TOKEN_RE": "agent_runtime.vocabulary.redaction",
+    "bind_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
     "Board": "agent_runtime.vocabulary.board_records",
     "board_records": "agent_runtime.vocabulary.board_records",
     "BoardCard": "agent_runtime.vocabulary.board_records",
@@ -109,6 +112,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "contract_hash": "agent_runtime.vocabulary.event_contracts",
     "contract_manifest": "agent_runtime.vocabulary.event_contracts",
     "CONTRACT_SCHEMA_VERSION": "agent_runtime.vocabulary.event_contracts",
+    "current_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
+    "current_turn_origin": "agent_runtime.vocabulary.turn_binding",
     "declared_globals": "agent_runtime.vocabulary.process_state",
     "decode_event_record": "agent_runtime.vocabulary.event_record",
     "dedupe_tokens": "agent_runtime.vocabulary.serde",

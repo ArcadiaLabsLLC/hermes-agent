@@ -291,7 +291,7 @@ def settled_surface_receipt(root_session_id: str | None, *, signature: str | Non
     """
 
     try:
-        from agent_runtime.persona_turn_binding import current_persona_turn_agent
+        from agent_runtime.vocabulary import current_persona_turn_agent
 
         agent = current_persona_turn_agent()
         if agent is None and root_session_id and signature:
