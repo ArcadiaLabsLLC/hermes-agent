@@ -21,12 +21,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-SPEECH-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: providers, upstream-doors.
-- Waited on by: serve.
+- Waited on by: nothing.
 - Uses (links): providers (3), upstream-doors (1).
-- Used by (links): serve (4).
+- Used by (links): nothing.
 
 ### Upward edges it owns
 
@@ -36,8 +36,8 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/speech_onnx_voice.py` |  | 150 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
-| `agent_runtime/speech_phonemize.py` |  | 436 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
-| `agent_runtime/speech_service.py` |  | 724 | needs rewrite | rewrite | speech_service keeps a module-level mutable singleton (_service behind a global and a lock plus a set_service test hook) and is a 724-line file holding slots, streams, inspection and model loading together. | serve |  |
-| `agent_runtime/speech_stt_engines.py` |  | 365 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
-| `agent_runtime/speech_text.py` |  | 109 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
+| `agent_runtime/speech/onnx_voice.py` |  | 150 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech/service.py, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
+| `agent_runtime/speech/phonemize.py` |  | 436 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech/service.py, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
+| `agent_runtime/speech/service.py` |  | 724 | needs rewrite | rewrite | speech/service.py keeps a module-level mutable singleton (_service behind a global and a lock plus a set_service test hook) and is a 724-line file holding slots, streams, inspection and model loading together. |  |  |
+| `agent_runtime/speech/stt_engines.py` |  | 365 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech/service.py, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
+| `agent_runtime/speech/text.py` |  | 109 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech/service.py, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |
