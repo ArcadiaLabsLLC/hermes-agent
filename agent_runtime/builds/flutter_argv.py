@@ -1,6 +1,6 @@
 """The Flutter argv parser: which ``flutter`` command a shell line runs, and where.
 
-Lifted whole from ``agent_runtime.flutter_build_guard`` (plan
+Lifted whole from ``agent_runtime.chat_tools.flutter_build_guard`` (plan
 ``docs/agent-runtime-harness/archive/build-running-work-2026-10-04.md`` §4) so the guard
 and the build recognizer read ONE parser: ``flutter``/``flutter.bat``/``flutter.exe``/
 ``fvm flutter``, the launch prefixes in front of the command word, and a ``cd`` /

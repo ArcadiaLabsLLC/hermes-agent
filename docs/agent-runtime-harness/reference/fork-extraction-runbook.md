@@ -39,6 +39,11 @@ read by heading; this file does not restate them:
   repointed in the same slice (`AGENTS.md`: "internal paths are not API").
 - **Move-only commits.** A good file moves by `git mv` in a commit that changes nothing else but imports,
   so `git log --follow` keeps its history; rewrites land in their own commits.
+- **Other features reach only facades too.** Fork code in another feature imports the feature's facade, never one of
+  its modules, exactly as upstream lines and `serve_rpc` methods do (owner 2026-12-11: each fork feature's facade is its
+  door; Eternia's "one job behind one door"). Only modules inside the feature import one another. A caller that needs
+  more widens `__all__` on purpose; a lazy facade (PEP 562 `__getattr__`) keeps import cost down; an import cycle that
+  blocks the facade is named in the slice, not worked around with an inner import.
 - **Upstream reaches only facades.** An upstream file's fork line imports the feature's facade, never one
   of its modules. Upstream lines are never edited or deleted; a fork line inside an upstream file goes only
   when the fork code it calls is deleted, and the [upstream footprint ledger](../planned/upstream-footprint-ledger.md) is updated with it.

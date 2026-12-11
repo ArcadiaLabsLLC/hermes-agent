@@ -1,5 +1,5 @@
 """An agent's terminal runs the ``hermes`` of the code serving it (RT-AGENT-TERMINAL-HERMES-RUNS-ANOTHER-INSTALL,
-RT-TERMINAL-PAYLOAD-HERMES-LOSES-TO-THE-LOGIN-PROFILE). Seam: ``agent_runtime/terminal_pinned_hermes.py``."""
+RT-TERMINAL-PAYLOAD-HERMES-LOSES-TO-THE-LOGIN-PROFILE). Seam: ``agent_runtime/chat_tools/terminal_pinned_hermes.py``."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from terminal_backends import local
-from agent_runtime.terminal_pinned_hermes import front_move_line, pinned_launcher_dir
+from agent_runtime.chat_tools.terminal_pinned_hermes import front_move_line, pinned_launcher_dir
 from tests._downstream.real_bash import real_bash_or_skip
 
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="the login prelude is POSIX bash")
@@ -27,7 +27,7 @@ def _launcher(directory: Path, says: str) -> Path:
 
 @pytest.fixture(autouse=True)
 def pin_on(monkeypatch):
-    monkeypatch.setattr("agent_runtime.terminal_pinned_hermes.PIN_OWN_LAUNCHERS", True)
+    monkeypatch.setattr("agent_runtime.chat_tools.terminal_pinned_hermes.PIN_OWN_LAUNCHERS", True)
 
 
 @pytest.fixture
@@ -67,7 +67,7 @@ def test_an_unpinned_dir_adds_no_line():
 def test_resolve_pins_the_serving_checkouts_launchers(tmp_path, monkeypatch, fresh_bin_cache):
     own = _launcher(tmp_path / "root" / ".hermes" / "bin", "own").parent
     _launcher(tmp_path / "machine", "machine")
-    monkeypatch.setattr("agent_runtime.terminal_pinned_hermes.CODE_ROOT_OVERRIDE", tmp_path / "root")
+    monkeypatch.setattr("agent_runtime.chat_tools.terminal_pinned_hermes.CODE_ROOT_OVERRIDE", tmp_path / "root")
     monkeypatch.setenv("PATH", f"{tmp_path / 'machine'}{os.pathsep}{os.environ.get('PATH', '')}")
     assert local._resolve_hermes_bin_dir() == str(own)
     assert local._HERMES_BIN_DIR_IS_PAYLOAD is True

@@ -10,8 +10,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Mapping
 
-from agent_runtime.terminal_envelope.classes import COMMAND_CLASSES, GRANTABLE_COMMAND_CLASSES
-from agent_runtime.terminal_envelope.records import (
+from agent_runtime.chat_tools.terminal_envelope.classes import COMMAND_CLASSES, GRANTABLE_COMMAND_CLASSES
+from agent_runtime.chat_tools.terminal_envelope.records import (
     GRANT_CLASS_NOT_GRANTABLE,
     GRANT_MALFORMED,
     GRANT_UNKNOWN_COMMAND_CLASS,
@@ -38,13 +38,13 @@ def envelope_config(cfg: Any | None = None):
     only ever narrow.
     """
 
-    from ..runtime_config import TerminalEnvelopeConfig
+    from agent_runtime.runtime_config import TerminalEnvelopeConfig
 
     if cfg is not None:
         resolved = getattr(cfg, "terminal_envelope", None)
         return resolved if resolved is not None else TerminalEnvelopeConfig()
     try:
-        from ..config.loader import load_root_runtime_config
+        from agent_runtime.config.loader import load_root_runtime_config
 
         return load_root_runtime_config().terminal_envelope
     except Exception:  # pragma: no cover - defensive; a config fault must not open the gate

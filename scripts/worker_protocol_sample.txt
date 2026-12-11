@@ -138,7 +138,7 @@ tests/agent_runtime/test_serve_boot_skill_install.py
 tests/agent_runtime/test_serve_rpc_chat_turn.py
 tests/agent_runtime/test_snapshot_session_db_ownership.py
 tests/agent_runtime/test_stream_coalescing.py
-tests/agent_runtime/test_terminal_envelope_grants.py
+tests/agent_runtime/chat_tools/test_terminal_envelope_grants.py
 tests/agent_runtime/test_tool_io_value_redaction.py
 tests/ci/test_e2e_screenshot_status.py
 tests/computer_use/test_cua_pm_selection.py

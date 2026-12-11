@@ -1243,7 +1243,7 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/approval_surface_policy.py
-      - agent_runtime/bash_resolution_memo.py
+      - agent_runtime/chat_tools/bash_resolution_memo.py
       - agent_runtime/bundled_toolsets.py
       - agent_runtime/chat_lane_bundle.py
       - agent_runtime/chat_lane_defer.py
@@ -1252,25 +1252,25 @@ sorts:
       - agent_runtime/chat_lane_tool_form.py
       - agent_runtime/chat_lane_toolsets.py
       - agent_runtime/coordinator_permissions.py
-      - agent_runtime/flutter_build_guard.py
+      - agent_runtime/chat_tools/flutter_build_guard.py
       - agent_runtime/generated_tree_teach.py
       - agent_runtime/harness_toolset.py
       - agent_runtime/loop_tool_lifecycles.py
-      - agent_runtime/terminal_block_class.py
-      - agent_runtime/terminal_envelope/__init__.py
-      - agent_runtime/terminal_envelope/classes.py
-      - agent_runtime/terminal_envelope/decision.py
-      - agent_runtime/terminal_envelope/grants.py
-      - agent_runtime/terminal_envelope/receipts.py
-      - agent_runtime/terminal_envelope/records.py
-      - agent_runtime/terminal_envelope_explain.py
-      - agent_runtime/terminal_pinned_hermes.py
-      - agent_runtime/terminal_timeout.py
+      - agent_runtime/chat_tools/terminal_block_class.py
+      - agent_runtime/chat_tools/terminal_envelope/__init__.py
+      - agent_runtime/chat_tools/terminal_envelope/classes.py
+      - agent_runtime/chat_tools/terminal_envelope/decision.py
+      - agent_runtime/chat_tools/terminal_envelope/grants.py
+      - agent_runtime/chat_tools/terminal_envelope/receipts.py
+      - agent_runtime/chat_tools/terminal_envelope/records.py
+      - agent_runtime/chat_tools/terminal_envelope_explain.py
+      - agent_runtime/chat_tools/terminal_pinned_hermes.py
+      - agent_runtime/chat_tools/terminal_timeout.py
       - agent_runtime/tool_permissions.py
       - agent_runtime/tool_surface.py
       - agent_runtime/toolset_census.py
       - agent_runtime/toolset_names.py
-      - terminal_backends/foreground_watch.py
+      - agent_runtime/chat_tools/foreground_watch.py
       - tools/approval_read_only_code.py
       - tools/downstream_schema.py
       - tools/file_version_clocks.py

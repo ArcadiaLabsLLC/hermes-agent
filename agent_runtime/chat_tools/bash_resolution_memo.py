@@ -10,7 +10,7 @@ on what the resolution reads from the process -- the resolver function itself, `
 ``HERMES_GIT_BASH_PATH`` and the pm root variables -- and every hit re-checks that the path is
 still a file. A bash installed later under the same key is picked up by the next process.
 :func:`clear` drops it (the test chain calls it per test). Pinned by
-``tests/tools/test_bash_resolution_memo.py``.
+``tests/agent_runtime/chat_tools/test_bash_resolution_memo.py``.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""``agent_runtime/bash_resolution_memo.py``: a bash ``_find_bash`` resolved once is not re-probed per command.
+"""``agent_runtime/chat_tools/bash_resolution_memo.py``: a bash ``_find_bash`` resolved once is not re-probed per command.
 
 Upstream ``pm.shell.bash()`` spawns a ``bash -c "exit 0"`` probe on every call and
 ``terminal_backends.local._find_bash`` calls it for every local-backend command.
@@ -9,8 +9,8 @@ from __future__ import annotations
 import pm.shell
 import pytest
 
-from agent_runtime import bash_resolution_memo
-from agent_runtime.bash_resolution_memo import memoize_find_bash
+from agent_runtime.chat_tools import bash_resolution_memo
+from agent_runtime.chat_tools.bash_resolution_memo import memoize_find_bash
 
 
 @pytest.fixture

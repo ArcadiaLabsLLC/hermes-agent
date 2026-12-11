@@ -12,7 +12,7 @@ from typing import Any
 
 from agent_runtime.permission_modes import permission_mode_is_unbounded
 
-from agent_runtime.terminal_envelope.classes import (
+from agent_runtime.chat_tools.terminal_envelope.classes import (
     CLASS_SUMMARY,
     GOVERNED_LANES,
     COMMAND_CLASSES,
@@ -21,8 +21,8 @@ from agent_runtime.terminal_envelope.classes import (
     classify_command,
     legacy_reason_for_class,
 )
-from agent_runtime.terminal_envelope.grants import resolve_terminal_envelope_grants
-from agent_runtime.terminal_envelope.records import (
+from agent_runtime.chat_tools.terminal_envelope.grants import resolve_terminal_envelope_grants
+from agent_runtime.chat_tools.terminal_envelope.records import (
     ENVELOPE_COMMAND_NOT_GRANTABLE,
     ENVELOPE_COMMAND_REQUIRES_GRANT,
     ENVELOPE_DECISION_LOG,

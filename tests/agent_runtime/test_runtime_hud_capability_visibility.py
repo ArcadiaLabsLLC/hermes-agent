@@ -47,7 +47,7 @@ from agent_runtime.runtime_hud import (
     resolve_situational_hud,
     situational_hud_revision,
 )
-from agent_runtime.terminal_envelope import (
+from agent_runtime.chat_tools.terminal_envelope import (
     COMMAND_CLASSES,
     DESTRUCTIVE_GIT,
     GIT_PUSH,
@@ -395,7 +395,7 @@ def test_capability_block_for_persona_degrades_each_half_independently(monkeypat
     blocks one — but "best effort" must not mean "all or nothing"."""
 
     from agent_runtime import chat_lane_bundle
-    from agent_runtime import terminal_envelope
+    from agent_runtime.chat_tools import terminal_envelope
 
     persona = types.SimpleNamespace(id="dev", role="dev")
 

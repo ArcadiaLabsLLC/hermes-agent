@@ -29,11 +29,12 @@ def test_the_mission_chat_lane_token_is_one_spelling_in_two_files():
     only this fence stands between them and two different lanes wearing one name.
     """
 
-    from agent_runtime import mcp_admission, terminal_envelope
+    from agent_runtime import mcp_admission
+    from agent_runtime.chat_tools import terminal_envelope
 
     assert mcp_admission.LANE_MISSION_CHAT == terminal_envelope.LANE_MISSION_CHAT, (
         "LANE_MISSION_CHAT has drifted: agent_runtime/mcp_admission.py and "
-        "agent_runtime/terminal_envelope.py must spell the mission-chat lane "
+        "agent_runtime/chat_tools/terminal_envelope.py must spell the mission-chat lane "
         "token identically. Admission stamps one value onto its decisions and "
         "the terminal slice gates on the other, so a one-sided edit here means "
         "a persona turn is admitted to a lane nothing governs."

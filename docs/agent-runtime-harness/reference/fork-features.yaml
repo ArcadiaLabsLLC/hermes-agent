@@ -512,10 +512,11 @@ features:
         does: The terminal safety envelope, its timeouts, and guards against risky commands.
         paths:
           - agent_runtime/terminal_*.py
-          - agent_runtime/terminal_envelope/
-          - agent_runtime/bash_resolution_memo.py
-          - agent_runtime/flutter_build_guard.py
-          - terminal_backends/foreground_watch.py
+          - agent_runtime/chat_tools/terminal_*.py
+          - agent_runtime/chat_tools/terminal_envelope/
+          - agent_runtime/chat_tools/bash_resolution_memo.py
+          - agent_runtime/chat_tools/flutter_build_guard.py
+          - agent_runtime/chat_tools/foreground_watch.py
       - id: chat-tools.file-tools
         name: Fork file-tool helpers
         does: File identity, version clocks and long-call bookkeeping for the file and MCP tools.

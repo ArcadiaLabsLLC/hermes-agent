@@ -34,7 +34,7 @@ import types
 
 import pytest
 
-from agent_runtime.terminal_envelope import (
+from agent_runtime.chat_tools.terminal_envelope import (
     DESTRUCTIVE_GIT,
     ENVELOPE_COMMAND_REQUIRES_GRANT,
     ENVELOPE_DECISION_LOG,
@@ -98,7 +98,7 @@ def _payload(command, *, scope, cfg=None, monkeypatch=None):
         # Pin the config the decision reads without touching any real config
         # file. The production reader is exercised separately by the
         # root-config-only tests below.
-        import agent_runtime.terminal_envelope as te
+        import agent_runtime.chat_tools.terminal_envelope as te
 
         monkeypatch.setattr(
             te.grants, "envelope_config", lambda cfg_arg=None: cfg.terminal_envelope
@@ -174,7 +174,7 @@ def test_retained_class_patterns_mirror_the_legacy_envelope_table(tmp_path, monk
     """
 
     from tools.terminal_tool import _harness_safety_block
-    from agent_runtime.terminal_envelope import legacy_reason_for_class
+    from agent_runtime.chat_tools.terminal_envelope import legacy_reason_for_class
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
     corpus = [
@@ -314,7 +314,7 @@ def test_malformed_grant_value_grants_nothing_and_reports_the_shape():
 
 
 def test_config_load_fault_grants_nothing(monkeypatch, tmp_path):
-    import agent_runtime.terminal_envelope as te
+    import agent_runtime.chat_tools.terminal_envelope as te
 
     def _boom():
         raise RuntimeError("config unreadable")
@@ -675,7 +675,7 @@ def test_policy_import_failure_falls_back_to_the_hard_block(tmp_path, monkeypatc
     real_import = builtins.__import__
 
     def _fail(name, *args, **kwargs):
-        if name == "agent_runtime.terminal_envelope":
+        if name == "agent_runtime.chat_tools.terminal_envelope":
             raise ImportError("simulated")
         return real_import(name, *args, **kwargs)
 
@@ -863,7 +863,7 @@ def test_the_upstream_receipt_writer_delegates_instead_of_resolving_its_own_root
 
     source = _upstream_receipt_writer_source()
     assert "record_legacy_block(command, reason)" in source
-    assert "from agent_runtime.terminal_envelope import record_legacy_block" in source
+    assert "from agent_runtime.chat_tools.terminal_envelope import record_legacy_block" in source
     # No local root resolution, no local row construction, no silent early exit.
     assert "HERMES_AGENT_RUNTIME_ROOT" not in source
     assert "blocked_tool_attempts.jsonl" not in source
@@ -942,7 +942,7 @@ def test_a_grant_for_a_hard_floor_class_is_a_typed_issue_that_grants_nothing(mon
     naming a floor class must come back as ``GRANT_CLASS_NOT_GRANTABLE`` and
     must not reach ``classes``."""
 
-    import agent_runtime.terminal_envelope as te
+    import agent_runtime.chat_tools.terminal_envelope as te
 
     monkeypatch.setattr(te.grants, "GRANTABLE_COMMAND_CLASSES", frozenset({NETWORK_EGRESS}))
     grants = resolve_terminal_envelope_grants(
@@ -963,7 +963,7 @@ def test_the_ruled_supervisor_alias_resolves_one_way_through_its_owner():
     (bare ``neko``, removed at S66) does not widen."""
 
     from agent_runtime.personas import persona_id_aliases
-    from agent_runtime.terminal_envelope import canonical_role
+    from agent_runtime.chat_tools.terminal_envelope import canonical_role
 
     assert canonical_role(" Neko_Supervisor ") == "alice_supervisor"
     assert canonical_role("alice_supervisor") == "alice_supervisor"

@@ -331,7 +331,7 @@ packaging:
     - terminal_backends.environment_wait
     - terminal_backends.fd_wait
     - terminal_backends.file_sync
-    - terminal_backends.foreground_watch
+    - agent_runtime.chat_tools.foreground_watch
     - terminal_backends.hosted_scope
     - terminal_backends.local
     - terminal_backends.local_env_policy
