@@ -499,7 +499,7 @@ def test_synthesize_pushes_base64_pcm_chunks_then_replies(fakes):
     assert max(len(base64.b64decode(c["audio"])) for c in chunks) <= OUT_CHUNK_BYTES
     assert reply["sample_rate"] == 16000 and reply["encoding"] == "pcm_s16le"
     no_channel = handle_request({"jsonrpc": "2.0", "id": 9, "method": "runtime.speech.synthesize",
-                                 "params": {"text": "x"}}, RpcContext())
+                                 "params": {"text": "x", "synth_id": "no-push"}}, RpcContext())
     assert no_channel["error"]["data"]["reason"] == "push_channel_required"
 
 
@@ -532,23 +532,27 @@ def test_synth_cancel_only_stops_its_connection_and_frees_the_worker(fakes, monk
     assert rendered == [("First", 1), ("Next", 1), ("Next", 2)]
 
 
-def test_synthesize_attributes_frames_for_an_existing_client_without_an_id(fakes):
+@pytest.mark.parametrize("id_fields", [
+    pytest.param({}, id="missing"),
+    pytest.param({"synth_id": None}, id="null"),
+    pytest.param({"synth_id": ""}, id="empty"),
+    pytest.param({"synth_id": "with space"}, id="invalid-character"),
+    pytest.param({"synth_id": "a" * 65}, id="too-long"),
+])
+def test_synthesize_refuses_a_missing_or_invalid_id_without_streaming(fakes, id_fields):
+    """Restoring the server-generated ID makes the missing-field case red."""
     _engines, root = fakes
     wire = Wire()
     _loaded(wire, root)
-    first = wire.result("runtime.speech.synthesize", {"text": "First"})
-    second = wire.result("runtime.speech.synthesize", {"text": "Second"})
-    assert first["synth_id"] and second["synth_id"] and first["synth_id"] != second["synth_id"]
-    assert [event["synth_id"] for event in wire.named(".synthesize.chunk")] == (
-        [first["synth_id"]] * first["chunks"] + [second["synth_id"]] * second["chunks"]
-    )
+    reply = wire.call("runtime.speech.synthesize", {"text": "Hello there.", **id_fields})
+    assert reply["error"]["code"] == -32602
+    assert reply["error"]["data"]["reason"] == "synth_id_invalid"
+    assert wire.named(".synthesize.chunk") == []
 
 
 def test_recognize_and_synthesize_refuse_before_a_model_is_loaded(fakes):
     wire = Wire()
     assert wire.call("runtime.speech.recognize.begin")["error"]["data"]["reason"] == "model_not_loaded"
-    assert wire.call("runtime.speech.synthesize", {"text": "x"})["error"]["data"]["reason"] == "model_not_loaded"
-    assert wire.call("runtime.speech.synthesize", {"text": "x", "synth_id": None})["error"]["data"]["reason"] == "synth_id_invalid"
     assert wire.call("runtime.speech.synthesize.cancel")["error"]["data"]["reason"] == "synth_id_invalid"
     assert wire.call("runtime.speech.synthesize", {"text": "x", "synth_id": "x"})["error"]["data"]["reason"] == "model_not_loaded"
 
