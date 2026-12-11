@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,365; good 86 / 16,996; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,365; good 84 / 16,346; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -62,8 +62,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn_settles.py` | engine | 632 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, messaging, serve, work |  |
 | `agent_runtime/clarify_waiting.py` | engine | 103 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats |  |
 | `agent_runtime/default_scope.py` | engine | 772 | needs rewrite | rewrite | God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, archiving and event emission in single bodies. | agents, harness-cli, realms, work, workspaces |  |
-| `agent_runtime/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
-| `agent_runtime/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
 | `agent_runtime/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
 | `agent_runtime/gateway/__init__.py` | engine | 6 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/gateway/answer_receipts.py` | engine | 38 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | upstream | tui_gateway/ (1) |

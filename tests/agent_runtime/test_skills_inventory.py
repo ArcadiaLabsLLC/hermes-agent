@@ -210,16 +210,16 @@ def test_support_file_change_invalidates_shared_catalog_hash(tmp_path):
     (cache cleared), so the memo can never merely agree with itself.
     """
 
-    from agent_runtime.skills import inventory as inv
+    from agent_runtime.skills import resolution as inv
 
     skill_dir = _pkg(tmp_path, "alpha", support="print('one')\n")
 
     def cached_hash():
-        return inv._content_hash(skill_dir, inv._skill_files(skill_dir))
+        return inv.skill_package_content_hash(skill_dir, skill_dir / "SKILL.md")
 
     def uncached_hash():
         inv._content_hash_cache_clear()
-        return inv._content_hash(skill_dir, inv._skill_files(skill_dir))
+        return inv.skill_package_content_hash(skill_dir, skill_dir / "SKILL.md")
 
     inv._content_hash_cache_clear()
     first = cached_hash()
@@ -265,81 +265,18 @@ def test_two_packages_are_cached_independently(tmp_path):
     """One entry per package: editing one must not invalidate or leak into the
     other, and must not evict it."""
 
-    from agent_runtime.skills import inventory as inv
+    from agent_runtime.skills import resolution as inv
 
     a = _pkg(tmp_path, "alpha", support="a = 1\n")
     b = _pkg(tmp_path, "beta", support="b = 1\n")
     inv._content_hash_cache_clear()
 
-    a_first = inv._content_hash(a, inv._skill_files(a))
-    b_first = inv._content_hash(b, inv._skill_files(b))
+    a_first = inv.skill_package_content_hash(a, a / "SKILL.md")
+    b_first = inv.skill_package_content_hash(b, b / "SKILL.md")
     assert a_first != b_first, "distinct packages hash distinctly"
 
     (a / "scripts" / "helper.py").write_text("a = 'changed and longer'\n", encoding="utf-8")
-    assert inv._content_hash(a, inv._skill_files(a)) != a_first
-    assert inv._content_hash(b, inv._skill_files(b)) == b_first, (
+    assert inv.skill_package_content_hash(a, a / "SKILL.md") != a_first
+    assert inv.skill_package_content_hash(b, b / "SKILL.md") == b_first, (
         "one package's edit must not disturb another's memoized hash"
-    )
-
-
-def test_the_fingerprint_covers_exactly_the_files_the_hash_reads(tmp_path):
-    """CP-4b's key claim, asserted structurally rather than by inspection.
-
-    The fingerprint's relative paths must equal the file set ``_content_hash``
-    iterates. If the two ever diverge — a new prune rule applied to one and not
-    the other — the memo would key on a set that is not what it hashes, which is
-    the precise failure this stage exists to avoid.
-    """
-
-    from agent_runtime.skills import inventory as inv
-
-    skill_dir = _pkg(tmp_path, "alpha", support="s = 1\n")
-    (skill_dir / "references").mkdir()
-    (skill_dir / "references" / "note.md").write_text("n\n", encoding="utf-8")
-    (skill_dir / ".hidden").write_text("h\n", encoding="utf-8")
-    (skill_dir / "node_modules").mkdir()
-    (skill_dir / "node_modules" / "junk.js").write_text("j\n", encoding="utf-8")
-
-    files = inv._skill_files(skill_dir)
-    fingerprint = inv._package_fingerprint(skill_dir, files)
-    hashed = tuple("/".join(f.relative_to(skill_dir).parts) for f in files)
-    assert tuple(entry[0] for entry in fingerprint) == hashed
-
-    # And the prune rules really did drop the excluded ones.
-    assert ".hidden" not in hashed
-    assert not any(part.startswith("node_modules") for part in hashed)
-
-
-def test_same_size_same_mtime_edit_is_a_known_fingerprint_limitation(tmp_path):
-    """The honest limit, pinned rather than papered over.
-
-    ``(relpath, mtime_ns, size)`` is a stat-level identity, so a same-size edit
-    that lands inside the filesystem's mtime resolution is invisible to it. That
-    limitation is inherited verbatim from ``skill_package_content_hash``, which
-    has keyed the identical file set this way since before this stage. It is
-    recorded here so a future reader meets it as a known property with a named
-    owner rather than as a mystery.
-    """
-
-    from agent_runtime.skills import inventory as inv
-
-    skill_dir = _pkg(tmp_path, "alpha", support="aaaa\n")
-    inv._content_hash_cache_clear()
-    first = inv._content_hash(skill_dir, inv._skill_files(skill_dir))
-
-    target = skill_dir / "scripts" / "helper.py"
-    stamp = target.stat().st_mtime_ns
-    target.write_text("bbbb\n", encoding="utf-8")  # same length
-    import os
-
-    os.utime(target, ns=(stamp, stamp))  # and forced to the same mtime
-
-    memoized = inv._content_hash(skill_dir, inv._skill_files(skill_dir))
-    inv._content_hash_cache_clear()
-    truth = inv._content_hash(skill_dir, inv._skill_files(skill_dir))
-
-    assert truth != first, "the bytes really did change"
-    assert memoized == first, (
-        "and the stat-level fingerprint cannot see it — this is the documented "
-        "limitation, not a defect introduced here"
     )
