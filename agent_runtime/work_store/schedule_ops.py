@@ -4,8 +4,7 @@ Dispatcher plan §2.3, §4 (B4). Each verb builds a :class:`ServeTickScheduler` 
 (``schedule_store``) and answers a JSON-able dict; the serve's ticker reads the same files on its next
 tick, so a verb needs no handle on the running ticker. Refusals raise ``WorkRefused``.
 
-``arm`` params: ``key``; ``trigger`` (the wire: ``{kind, at, minutes, expr, tz, root, settle_ticks}``)
-or ``cron_job`` (an upstream job record, read through ``Trigger.from_cron_job`` with ``tz``); ``action``
+``arm`` params: ``key``; ``trigger`` (the wire: ``{kind, at, minutes, expr, tz, root, settle_ticks}``); ``action``
 (``{type: persona_prompt | run_assignment | run_task | start_batch, …}``); ``replace: true`` overwrites the
 record already under the key (an edit) where a plain second arm joins it.
 
@@ -45,13 +44,9 @@ def _schedule_key(params: Mapping[str, Any]) -> str:
     return key
 
 
-def _trigger(params: Mapping[str, Any]) -> Trigger:
-    job = params.get("cron_job")
-    if isinstance(job, Mapping):
-        return Trigger.from_cron_job(job, str(params.get("tz") or "UTC"))
-    raw = params.get("trigger")
+def _trigger(raw: Any) -> Trigger:
     if not isinstance(raw, Mapping):
-        raise WorkRefused(Reason.INVALID, "trigger (or cron_job) is required")
+        raise WorkRefused(Reason.INVALID, "trigger is required")
     return schedule_store.trigger_from_wire(raw)
 
 
@@ -60,7 +55,7 @@ def _arm(scheduler: ServeTickScheduler, params: Mapping[str, Any], armed_by: str
     raw_action = params.get("action")
     if not isinstance(raw_action, Mapping):
         raise WorkRefused(Reason.INVALID, "action is required")
-    scheduler.arm(key, _trigger(params), schedule_store.action_from_wire(raw_action), armed_by=armed_by,
+    scheduler.arm(key, _trigger(params.get("trigger")), schedule_store.action_from_wire(raw_action), armed_by=armed_by,
                   replace=params.get("replace") is True, ends=schedule_store.ends_from_wire(params.get("ends")),
                   skip_while_running=_flag(params, "skip_while_running"))
     record = schedule_store.load_one(key)

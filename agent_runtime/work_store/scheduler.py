@@ -1,12 +1,12 @@
 """The SCHEDULER contract — when something fires (dispatcher plan §2.3, stage B1).
 
-A schedule is ``(key, Trigger, Action)``. The trigger vocabulary ``AT | EVERY | CRON`` is upstream's
-``cron/jobs.py::parse_schedule`` kinds ``once | interval | cron`` one-to-one; ``WHEN_IDLE`` is the
-Launcher's ``AfterReplyScheduler`` rule; ``MANUAL`` is the default. An ``Action`` is one of four
-typed records and never a script (RT-D1 by construction).
+A schedule is ``(key, Trigger, Action)``. ``AT`` is an instant; ``EVERY`` and ``CRON`` are read by
+upstream's schedule maths (``cron/jobs.py::parse_schedule`` / ``compute_next_run``, borrowed through
+``_upstream_doors.schedule_next_run`` by the serve scheduler, which refuses a CRON expression they cannot
+read); ``WHEN_IDLE`` is the Launcher's ``AfterReplyScheduler`` rule; ``MANUAL`` is the default. An
+``Action`` is one of four typed records and never a script (RT-D1 by construction).
 
-:class:`ManualScheduler` is the one production implementation until B4's ``ServeTickScheduler``:
-"manual by default" — it arms only ``MANUAL`` triggers, ``due`` and ``tick`` never fire, and the only
+:class:`ManualScheduler` arms only ``MANUAL`` triggers: ``due`` and ``tick`` never fire, and the only
 fire is the operator's ``runtime.batch.start``. Every method returns a value or raises
 ``WorkRefused(reason)``; ``arm`` and ``disarm`` log one ``schedule.arm | schedule.disarm`` receipt.
 """
@@ -14,12 +14,11 @@ fire is the operator's ``runtime.batch.start``. Every method returns a value or 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import receipts
 from .executor import Assignment, GoalMode
@@ -48,7 +47,6 @@ REFUSALS: frozenset[Reason] = frozenset({
 })
 
 KEY = re.compile(r"^[A-Za-z0-9_.:-]{1,120}$")
-_CRON_FIELDS = (5, 6)
 
 
 class TriggerKind(StrEnum):
@@ -59,26 +57,12 @@ class TriggerKind(StrEnum):
     WHEN_IDLE = "when_idle"
 
 
-def _zone_defect(tz: str) -> str | None:
-    try:
-        ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
-        return f"unknown time zone {tz!r}"
-    return None
-
-
 def _at_defect(t: Trigger) -> str | None:
     return None if t.at is not None and t.at.utcoffset() is not None else "AT needs an aware datetime"
 
 
 def _every_defect(t: Trigger) -> str | None:
     return None if isinstance(t.minutes, int) and t.minutes >= 1 else "EVERY needs minutes >= 1"
-
-
-def _cron_defect(t: Trigger) -> str | None:
-    if len(t.expr.split()) not in _CRON_FIELDS:
-        return f"CRON needs a 5- or 6-field expression, got {t.expr!r}"
-    return _zone_defect(t.tz)
 
 
 def _idle_defect(t: Trigger) -> str | None:
@@ -90,7 +74,7 @@ _DEFECTS: dict[TriggerKind, Callable[[Trigger], str | None]] = {
     TriggerKind.MANUAL: lambda _t: None,
     TriggerKind.AT: _at_defect,
     TriggerKind.EVERY: _every_defect,
-    TriggerKind.CRON: _cron_defect,
+    TriggerKind.CRON: lambda _t: None,
     TriggerKind.WHEN_IDLE: _idle_defect,
 }
 
@@ -131,46 +115,6 @@ class Trigger:
     @classmethod
     def when_idle(cls, root: str, settle_ticks: int = 2) -> Trigger:
         return cls(TriggerKind.WHEN_IDLE, root=root, settle_ticks=settle_ticks)
-
-    @classmethod
-    def from_cron_job(cls, job: Mapping[str, Any], tz: str = "UTC") -> Trigger:
-        """Upstream's cron job record as a Trigger — the ONE compatibility door (B4, RULED 2026-10-18).
-
-        ``parse_schedule``'s kinds map one-to-one: ``once`` -> AT, ``interval`` -> EVERY, ``cron`` -> CRON.
-        A job is evaluated in a zone: its own ``tz`` / ``timezone`` when it carries one, else ``tz`` (the
-        configured Hermes zone upstream evaluates it in); a naive ``run_at`` is read in that zone. Nothing
-        of upstream's cron runner is imported; anything unreadable refuses ``schedule_invalid``.
-        """
-
-        schedule = job.get("schedule") if isinstance(job, Mapping) else None
-        convert = _FROM_CRON_KIND.get(str(schedule.get("kind") or "")) if isinstance(schedule, Mapping) else None
-        if convert is None:
-            raise WorkRefused(Reason.SCHEDULE_INVALID, "a cron job record carries no once/interval/cron schedule")
-        zone = str(job.get("tz") or job.get("timezone") or schedule.get("tz") or tz)
-        try:
-            return convert(schedule, zone)
-        except WorkRefused:
-            raise
-        except (KeyError, TypeError, ValueError) as exc:
-            raise WorkRefused(Reason.SCHEDULE_INVALID, f"cron job schedule: {exc}") from exc
-
-
-def _cron_run_at(schedule: Mapping[str, Any], zone: str) -> Trigger:
-    when = datetime.fromisoformat(str(schedule["run_at"]))
-    if when.utcoffset() is None:
-        defect = _zone_defect(zone)
-        if defect is not None:
-            raise WorkRefused(Reason.SCHEDULE_INVALID, defect)
-        when = when.replace(tzinfo=ZoneInfo(zone))
-    return Trigger.at_utc(when.astimezone(UTC))
-
-
-#: Upstream ``cron/jobs.py::parse_schedule`` kind -> the Trigger it is (plan §4: one-to-one).
-_FROM_CRON_KIND: dict[str, Callable[[Mapping[str, Any], str], Trigger]] = {
-    "once": _cron_run_at,
-    "interval": lambda schedule, _zone: Trigger.every(int(schedule["minutes"])),
-    "cron": lambda schedule, zone: Trigger.cron(str(schedule["expr"]), zone),
-}
 
 
 @dataclass(frozen=True)

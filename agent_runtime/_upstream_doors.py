@@ -20,7 +20,9 @@ upward import (W0-G6).
 from __future__ import annotations
 
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 __layer__ = "models"
 __all__ = [
@@ -69,6 +71,7 @@ __all__ = [
     "reasoning_caps_disk_save",
     "reasoning_caps_disk_ttl",
     "sanitize_surrogates",
+    "schedule_next_run",
     "session_active_transcript_counts",
     "session_async_delivery_unset",
     "session_async_delivery_var",
@@ -864,3 +867,38 @@ def pool_source_is_manual(source: str) -> bool:
     from agent.credential_pool import _is_manual_source
 
     return _is_manual_source(source)
+
+
+# ── cron.jobs — the schedule maths, and nothing else of cron (RT-DISPATCH-B4-SCHEDULER) ──
+
+
+#: Upstream ``parse_schedule`` kinds that recur; a ``once`` is the fork's AT, an instant with no maths.
+_RECURRING_SCHEDULES = frozenset({"interval", "cron"})
+
+
+def schedule_next_run(spec: str, after: datetime, tz: str) -> tuple[str, datetime]:
+    """Upstream's schedule maths for the fork's serve scheduler: ``(kind, first slot strictly after after)``.
+
+    ``cron.jobs.parse_schedule`` reads ``spec`` (``"every 30m"``, ``"0 9 * * *"``, ``"weekdays at 9am"``)
+    into its ``interval`` / ``cron`` kind and ``compute_next_run`` answers the slot after ``after``, in
+    the zone ``tz`` the caller passes: the profile's configured zone never decides the answer, though
+    ``compute_next_run`` still reads it once for a fallback it does not use here. Nothing of upstream's
+    runner, store, ledger or delivery is called (the 2026-10-18 ruling stands). ``ValueError`` for an
+    unknown zone, a spec that is not a recurring schedule, or a cron spec without croniter.
+
+    Imported at CALL time on purpose: ``cron/__init__.py`` loads the whole cron package (runner,
+    delivery, ledger), so a module-top import would put all of it on the serve's boot path.
+    """
+    try:
+        ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"unknown time zone {tz!r}") from exc
+    from cron.jobs import compute_next_run, parse_schedule
+
+    schedule = parse_schedule(spec)
+    if schedule["kind"] not in _RECURRING_SCHEDULES:
+        raise ValueError(f"{spec!r} is a one-off time, not a repeating schedule")
+    following = compute_next_run(schedule, after.isoformat(), timezone=tz)
+    if following is None:
+        raise ValueError(f"{spec!r} has no next run (a cron schedule needs the croniter package)")
+    return schedule["kind"], datetime.fromisoformat(following).astimezone(UTC)

@@ -993,7 +993,8 @@
       "title"
     ],
     "runtime.persona.instance.list": [
-      "workspace_id"
+      "workspace_id",
+      "realm_id"
     ],
     "runtime.persona.instance.open_chat": [
       "persona_id",
@@ -1074,6 +1075,9 @@
     ],
     "runtime.realm.get": [
       "realm_id"
+    ],
+    "runtime.realm.list": [
+      "limit"
     ],
     "runtime.realm.skills.set": [
       "all",
@@ -1195,6 +1199,10 @@
       "credential",
       "description",
       "instructions"
+    ],
+    "runtime.workspace.list": [
+      "realm_id",
+      "limit"
     ]
   },
   "permission_modes": [

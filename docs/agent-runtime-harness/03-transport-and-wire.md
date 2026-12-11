@@ -52,14 +52,14 @@ calls from one fixture.
 
 | method (params) | result | builder |
 |---|---|---|
-| `runtime.persona.instance.list` (`workspace_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, the frame's order; unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `persona_assignments/roster.py::read_persona_instance_list` |
+| `runtime.persona.instance.list` (`workspace_id?` or `realm_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, the frame's order; by `realm_id`, the agents of that realm's workspaces (unknown realm: `not_found`); unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `persona_assignments/roster.py::read_persona_instance_list` |
 | `runtime.persona.instance.detail` (`instance_id`) | the tool detail, directory fields and settings, plus `persona_instance`: the frame's full row (null for a stored instance the roster does not offer); a miss is `{found: false, instance_id}` | `persona_assignments/detail.py::persona_instance_detail_for_id` |
 | `runtime.persona.instance.steering` (`workspace_id`) | `{workspace_id, steering: [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`: the workspace's agents, the frame's order; each one's `steered_by` in fan-in order by canonical id (a record that named only `spawned_by` reads it here, the fallback Hermes'), the saved flow chart that set each edge (`flow_graph_id`, null when none), and the agents it steers in that workspace | `persona_assignments/roster.py::read_persona_instance_steering` |
 | `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent, placements}], available_personas: [{persona_id, display_name, profile_readiness, placements}], unlisted_instances}`: the runtime personas (readiness under the demand rule) and the profile templates. Where each is placed, ids only: `placements: [{persona_instance_id, workspace_id}]` names every offered instance of that profile by its canonical id (the identity map's), `workspace_id` null when placed nowhere; `unlisted_instances: [{persona_instance_id, persona_id, workspace_id}]` the offered instances whose profile neither list names. The workspace is a placement record, never part of an agent's address. An instance's row is `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window, as a frame build does | `persona_templates/listing.py::read_persona_list` |
 | `runtime.persona.get` (`persona_id`) | `{persona}`: the frame's `agents` row (missing skills, MCP servers, tool scalars), or a profile template's `available_personas` row | `persona_templates/listing.py::read_persona_template` |
-| `runtime.workspace.list` | `{workspaces: [{id, name, realm_id, archived}], active_workspace_id}` (archived included) | `store/listing.py::read_workspace_list` |
+| `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at}], active_workspace_id}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `store/listing.py::read_workspace_list` |
 | `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row | `store/listing.py::read_workspace` |
-| `runtime.realm.list` | `{realms: [{id, name, archived}], active_realm_id, default_realm_id}` (archived included) | `store/listing.py::read_realm_list` |
+| `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `store/listing.py::read_realm_list` |
 | `runtime.realm.get` (`realm_id`) | `{realm}`: the frame's realm row | `store/listing.py::read_realm` |
 | `runtime.board.list` (`workspace_id?`) | `{boards: [{board_id, workspace_id, title, revision, updated_at, orphaned}], boards_unreadable}`: the workspace's boards; unscoped, the 5 most recently updated | `board_store/summary.py::read_board_list` |
 | `runtime.board.get` (`board_id`) | `{board}`: the frame's board row (columns, at most 500 masked card rows, flags) | `board_store/summary.py::read_board` |
@@ -2499,9 +2499,9 @@ The checkout probe behind `slots.report` and every bind reads `origin` through t
 
 `runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/serve_rpc/schedule.py` over
 `work_store/schedule_ops.py::OPS`) drive `work_store/serve_scheduler.py::ServeTickScheduler`, the desktop
-runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run, `Trigger.from_cron_job` is the
-one door from an upstream job record). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
-at, minutes, expr, tz, root, settle_ticks}`) or `cron_job` (+ `tz`), and `action` (`{type: persona_prompt,
+runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run, only its schedule maths are borrowed
+through `_upstream_doors.schedule_next_run`). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
+at, minutes, expr, tz, root, settle_ticks}`) and `action` (`{type: persona_prompt,
 persona_instance_id, prompt}` | `{type: run_assignment, assignment}` | `{type: run_task, workspace_id, slot,
 task_id, persona_instance_id, goal_mode: none|until_done}` | `{type: start_batch, workspace_id,
 plan_id}`), joins an existing key — or, with `replace: true`, overwrites the record under it (an edit) — and
@@ -2512,8 +2512,8 @@ client shows a control only when its word is there); `disarm` `{key, disarmed}`;
 nothing is armed under is `schedule_not_found`, 4001). `arm` also takes `ends` (`{after_fires: <int ≥ 1> |
 null, until: <aware ISO time> | null}`) and `skip_while_running` (default true for a `run_task`). A record is `store/schedules/<key>.json` (`{key, trigger, action,
 next_fire, last_fire, enabled, owner_machine, armed_at, armed_by, idle_ticks, held_since, ends, fires,
-skip_while_running}`) — the files are the whole state; every answered record also carries `last_result`
-(`{verdict: done|blocked|stopped|failed|skipped|refused, at, detail, run_id}` or `null`), kept in its own
+skip_while_running, missed}`) — the files are the whole state; every answered record also carries `last_result`
+(`{verdict: done|blocked|stopped|failed|skipped|refused, at, detail, run_id, missed}` or `null`), kept in its own
 file `store/schedules/results/<key>.json` because the scheduler (a skipped or refused fire) and the Work
 engine (the fire's run settling) both write it. `fires` counts fires that started a run; a schedule whose
 `fires` reached `ends.after_fires`, or whose next fire falls after `ends.until`, is removed with a
@@ -2525,7 +2525,10 @@ The serve ticks it every 60 s beside the Work engine (`queued_turns.start_serve_
 during a drain, and only the owning machine fires a record. A fire is a QUEUED send on the instance's
 chat root (`PersonaTurnExecutor.queue_prompt` / `start_from`), its origin naming `schedule: <key>`; at most
 `agent_runtime.scheduler.max_parallel` (root config, read each tick; default 4, `0` unlimited) scheduled turns are in flight (an over-cap fire stays due and logs `schedule.queued`, its fire carries
-`waited_s`); `when_idle` fires after `settle_ticks` consecutive idle ticks or gives up after 15 minutes.
+`waited_s`); an `every` / `cron` record due while no serve ran fires ONCE and counts its next fire from now,
+and the slots that fire stood in for (up to 1000) are its `missed`, which that fire's `last_result.missed` carries
+(`0` on a result older than the record's `last_fire`; a resumed pause counts from now, so it misses nothing);
+`when_idle` fires after `settle_ticks` consecutive idle ticks or gives up after 15 minutes.
 A `run_assignment` fire is the Work engine's (`WorkEngine.adopt`): its one row is claimed
 `persona:<instance_id>`, recorded and started, so its settle is written back like any engine run; a fire
 on a row another claimant holds is refused `already_taken`, a multi-row assignment `schedule_invalid`.
