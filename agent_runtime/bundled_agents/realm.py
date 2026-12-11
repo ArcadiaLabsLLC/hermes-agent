@@ -74,7 +74,7 @@ def withheld_row(persona_id: str) -> dict[str, str]:
 def shipped_profile_tokens() -> frozenset[str]:
     """The profile homes shipped agents live in; a pull writes no file into them."""
 
-    from ..paths import safe_path_token
+    from agent_runtime.install_roots import safe_path_token
 
     return frozenset(
         safe_path_token(str(agent.definition["hermes_profile"]))

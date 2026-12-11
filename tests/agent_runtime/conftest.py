@@ -8,7 +8,7 @@ import pytest
 
 from agent_runtime import repo_context as _repo_context
 from agent_runtime.config import harness_root_config_path
-from agent_runtime.profile_home import get_hermes_head_home
+from agent_runtime.install_roots import get_hermes_head_home
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -159,7 +159,7 @@ def reset_chat_lane_tool_form_memo():
     test's monkeypatched ``get_tool_definitions`` from the next test's.
     """
 
-    from agent_runtime.chat_lane_tool_form import clear_tool_form_memo
+    from agent_runtime.chat_tools.chat_lane_tool_form import clear_tool_form_memo
 
     clear_tool_form_memo()
     yield
@@ -483,7 +483,7 @@ def assert_root_config_resolution_is_hermetic(tmp_path, _hermetic_environment):
     assert_under(
         get_hermes_head_home(),
         tmp_path,
-        what="agent_runtime.profile_home.get_hermes_head_home()",
+        what="agent_runtime.install_roots.profile_home.get_hermes_head_home()",
     )
     yield
 
@@ -569,7 +569,7 @@ def _place_git_stand_in(monkeypatch) -> None:
     import sys
 
     from agent_runtime import git_cmd
-    from agent_runtime.loop_tool_lifecycles import GIT_COMMAND, not_shipped
+    from agent_runtime.chat_tools.loop_tool_lifecycles import GIT_COMMAND, not_shipped
 
     real, stand_in = git_cmd.run_git, not_shipped(GIT_COMMAND, "run_git")
     for module in list(sys.modules.values()):

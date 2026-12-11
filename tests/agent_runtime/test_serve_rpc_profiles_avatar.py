@@ -1,7 +1,7 @@
 """RT-PROFILE-AVATAR-RPC: ``runtime.profiles.avatar`` answers a profile's avatar bytes inline.
 
 Launcher plan ``REMOTE_PROFILE_AVATAR_TRANSPORT_2026-10-31.md`` §H1: a profile with
-``assets/avatar.png`` answers bytes whose handle is ``media_handles.handle_for_bytes`` and
+``assets/avatar.png`` answers bytes whose handle is ``media_handles.grammar.handle_for_bytes`` and
 ``media_type`` ``image/png``; ``.webp`` answers ``image/webp``; no asset answers ``not_found``; a
 token with a path separator answers ``invalid_profile`` and reads no file; the manifest lists the
 method under ``read``.
@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.call_authorization import STDIO_OWNER
-from agent_runtime.devices.media_handles import handle_for_bytes
+from agent_runtime.devices.media_handles.grammar import handle_for_bytes
 from agent_runtime.serve_rpc import handle_request, manifest, method_tier
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
 

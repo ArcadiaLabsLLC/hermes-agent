@@ -93,7 +93,7 @@ FIRST_TURN_MODULES = (
     # credential lookup imports (the turn-cost guard saw both on turn 0, 2026-10-10).
     "hermes_cli.local_runtime.capabilities", "netrc",
     # ... and the effort receipt every provider dispatch logs (M2.05; the idle-box guard saw it, 2026-10-11).
-    "agent_runtime.request_effort",
+    "agent_runtime.providers.effort",
     # ... and upstream's credential service-tier negotiation every request's fast-mode overrides
     # import (`agent/fast_mode.py`; the idle-box guard saw it 10/10, 2026-10-18).
     "agent.codex_service_tiers",
@@ -108,7 +108,7 @@ FIRST_TURN_MODULES = (
     # ... and the write-ahead's own: the turn address and the checkpoint / slot-worktree reads its
     # first journal write imports (the idle-box guard saw all five between ``write_ahead`` and
     # ``agent_ready`` on turn 0 only, RT-TURN0-REQUEST-SENT-IDLE-RED, 2026-11-01).
-    "agent_runtime.address", "agent_runtime.machine_identity", "agent_runtime.slot_worktrees",
+    "agent_runtime.address", "agent_runtime.install_roots.machine_identity", "agent_runtime.slot_worktrees",
     "agent_runtime.turn_checkpoints", "agent_runtime.workspace_slot_overlay",
     # Upstream v0.23.1's turn path: the bot-chain / bot-loop guard, the side-question lease and
     # request, the reasoning carriers and the gateway's response filters (the counts guard saw all

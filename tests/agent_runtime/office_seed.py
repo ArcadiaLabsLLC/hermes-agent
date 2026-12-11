@@ -84,7 +84,7 @@ def unlink_workspace_record(workspace_id: str) -> None:
     ledger entry itself.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     wsid = str(workspace_id or "").strip()
     if not wsid:

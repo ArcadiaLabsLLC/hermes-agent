@@ -34,7 +34,7 @@ pytestmark = [pytest.mark.slow_native, pytest.mark.timeout(300)]  # the packager
 
 @pytest.fixture(scope="module")
 def phone_modules() -> frozenset[str]:
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import profile_walk
     from scripts.bundles.plan import _with_parents, forced_modules, forced_tree_plan
 
@@ -92,7 +92,8 @@ def test_every_provider_transport_a_phone_serves_is_in_the_bundle(phone_modules)
 
 def _start_work_engine(monkeypatch, present) -> list[str]:
     """``start_serve_work_engine`` with presence answered from *present*; the steps it starts recorded."""
-    from agent_runtime import loop_tool_lifecycles, module_presence
+    from agent_runtime.install_roots import module_presence
+    from agent_runtime.chat_tools import loop_tool_lifecycles
     from agent_runtime.work_store import engine, persona_turn
     from hermes_cli.harness_parts.serve import queued_turns
 
@@ -113,7 +114,7 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
 
 
 def test_the_phone_work_engine_starts_without_the_batch_dispatcher_it_does_not_ship(monkeypatch, phone_modules):
-    from agent_runtime.module_presence import BATCH_DISPATCHER_MODULES
+    from agent_runtime.install_roots import BATCH_DISPATCHER_MODULES
 
     # The phone ships the batch package and Work (both pinned), not the dispatcher's own modules.
     assert "agent_runtime.batch" in phone_modules and "agent_runtime.work" in phone_modules

@@ -4,7 +4,6 @@ from .operator_message import OperatorMessageInvalid, normalize_operator_message
 
 import json
 import os
-import re
 import threading
 import time
 import uuid
@@ -14,7 +13,7 @@ from collections.abc import Mapping
 from typing import Any, Callable
 
 from .chat_root_send_queue import ORIGIN_ARG
-from .paths import MISSION_CHAT_STEER_DIRNAME, unlink_quietly
+from agent_runtime.install_roots import MISSION_CHAT_STEER_DIRNAME, safe_path_token, unlink_quietly
 
 __layer__ = "lanes"
 
@@ -92,7 +91,7 @@ def start_active_mission_chat_turn(
     )
     handle.thread = threading.Thread(
         target=_watch_inbox,
-        name=f"mission-chat-steer-{_safe_token(normalized_session_id)}",
+        name=f"mission-chat-steer-{safe_path_token(normalized_session_id, fallback='default')}",
         args=(handle, poll_seconds),
         daemon=True,
     )
@@ -482,7 +481,7 @@ def _mark_active_complete(runtime_root: Path, session_id: str) -> None:
 
 
 def _turn_dir(runtime_root: Path, session_id: str) -> Path:
-    return Path(runtime_root) / MISSION_CHAT_STEER_DIRNAME / _safe_token(session_id)
+    return Path(runtime_root) / MISSION_CHAT_STEER_DIRNAME / safe_path_token(session_id, fallback="default")
 
 
 def _active_path(runtime_root: Path, session_id: str) -> Path:
@@ -490,15 +489,15 @@ def _active_path(runtime_root: Path, session_id: str) -> Path:
 
 
 def _request_path(runtime_root: Path, session_id: str, client_message_id: str) -> Path:
-    return _turn_dir(runtime_root, session_id) / "inbox" / f"{_safe_token(client_message_id)}.json"
+    return _turn_dir(runtime_root, session_id) / "inbox" / f"{safe_path_token(client_message_id, fallback='default')}.json"
 
 
 def _ack_path(runtime_root: Path, session_id: str, client_message_id: str) -> Path:
-    return _turn_dir(runtime_root, session_id) / "ack" / f"{_safe_token(client_message_id)}.json"
+    return _turn_dir(runtime_root, session_id) / "ack" / f"{safe_path_token(client_message_id, fallback='default')}.json"
 
 
 def _accepted_path(runtime_root: Path, session_id: str, client_message_id: str) -> Path:
-    return _turn_dir(runtime_root, session_id) / "accepted" / f"{_safe_token(client_message_id)}.json"
+    return _turn_dir(runtime_root, session_id) / "accepted" / f"{safe_path_token(client_message_id, fallback='default')}.json"
 
 
 def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
@@ -523,8 +522,3 @@ def _require_text(value: str | None, name: str) -> str:
     if not text:
         raise ValueError(f"{name} is required")
     return text
-
-
-def _safe_token(value: str) -> str:
-    token = re.sub(r"[^A-Za-z0-9_.-]+", "_", value.strip())[:160]
-    return token or "default"

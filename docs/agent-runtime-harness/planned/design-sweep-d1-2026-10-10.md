@@ -153,7 +153,7 @@ actor's turn. D1.01 S3 is this row's gate (BUILT `f925cebe8d`:
 content) is rejected above: schemas and handlers are what that memo caches, and admission
 swaps every admitted handler for a metered one. The callers that pay the miss on a reused
 actor are `agent/tool_executor.py` (tool_search scoped names, per search call) and
-`agent_runtime/tool_surface.py::read_surface` (per preview); `agent/agent_init.py` pays it
+`agent_runtime/chat_tools/tool_surface.py::read_surface` (per preview); `agent/agent_init.py` pays it
 only on construction. After D1.01 the remaining per-turn generation mover is D1.03's catalog
 flip.
 
@@ -213,7 +213,7 @@ nothing; `forget_launcher_connection` removes only names no surviving catalog ho
    one link sees the other's parameters.
 3. **S3 the bundle receipt.** `visibility_bundle_rebuild_component_registry_content` stays
    0 across alternating A/B turns on a two-connection serve test
-   (`tests/agent_runtime/test_chat_lane_bundle_two_launchers.py`). Killing mutation: revert
+   (`tests/agent_runtime/chat_tools/test_chat_lane_bundle_two_launchers.py`). Killing mutation: revert
    `_sync_registry` to the single-list form → the component flag reads 1.
 
 **Size.** ~110 lines code, ~150 lines tests. One lane, one CHANGE commit (no MOVE).
@@ -577,7 +577,7 @@ contract fact; name it in the commit body).
 `record_child(pid, *, purpose, started_at_ticks) -> Entry | None` (writes `<pid>.json`
 atomically — temp file + replace — never raises; `None` when no directory resolves),
 `forget_child(pid)` (unlink, never raises), `index_directory()` (the launcher's resolution
-rule, env `LOCALAPPDATA` then home). `store_root` from `agent_runtime.paths.store_root()`,
+rule, env `LOCALAPPDATA` then home). `store_root` from `agent_runtime.install_roots.paths.store_root()`,
 `recorded_by_pid=os.getpid()`. The four fork spawn sites call it in pairs; the serve itself is
 NOT written here (the Launcher's `serve_register_source` already knows the serve by its own
 register). Upstream's MCP host: no edit to `tools/mcp_tool.py`; the stamp is post-hoc from

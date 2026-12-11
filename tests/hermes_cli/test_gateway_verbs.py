@@ -31,7 +31,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +67,7 @@ def _run(capsys, *argv: str) -> tuple[int, dict]:
 
 
 def _record_path():
-    from agent_runtime.paths import install_record_path
+    from agent_runtime.install_roots import install_record_path
 
     return install_record_path(paths.store_root())
 

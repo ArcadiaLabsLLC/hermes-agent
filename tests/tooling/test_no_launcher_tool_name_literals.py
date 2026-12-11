@@ -63,7 +63,7 @@ _TEACH_REASON = ("the generated-tree teach (RT-GENERATED-TREE-TEACH-*): named on
                  "link's catalog offers it this turn (offered_to_bound_link), so a renamed or withdrawn "
                  "verb disables the teach instead of naming a tool the turn lacks")
 ALLOWED: dict[tuple[str, str], str] = {
-    ("agent_runtime/generated_tree_teach.py", f"launcher_generated_{verb}"): _TEACH_REASON
+    ("agent_runtime/chat_tools/generated_tree_teach.py", f"launcher_generated_{verb}"): _TEACH_REASON
     for verb in ("read", "grep", "tree", "inspect", "edit", "patch", "write")
 }
 

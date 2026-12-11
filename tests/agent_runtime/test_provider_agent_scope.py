@@ -38,7 +38,7 @@ def agents(tmp_path, monkeypatch):
     monkeypatch.setattr(profile_context, "profile_exists", lambda name: name in homes)
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: homes[name])
     monkeypatch.setattr(profile_context, "_resolved_runtime_root", lambda: tmp_path / "store")
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     monkeypatch.setattr(paths, "store_root", lambda: tmp_path / "store")
 
     def get(_self, instance_id):

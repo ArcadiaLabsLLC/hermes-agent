@@ -5,7 +5,7 @@ bodies reference server globals bare (``_ok``, ``_err``, ``_sessions``, ...).
 """
 
 from .method_ctx import HandlerRegistry, bind_module
-from agent_runtime.credential_pool_snapshot import credential_pool_snapshot  # fork seam: picker pool snapshot (RT-PICKER-AUTH-REREAD)
+from agent_runtime.providers import credential_pool_snapshot  # fork seam: picker pool snapshot (RT-PICKER-AUTH-REREAD)
 
 _registry = HandlerRegistry()
 method = _registry.method
@@ -306,7 +306,7 @@ def _model_skew_err(rid) -> dict | None:
     stale cached modules (the reporter's agent_init_failed). Mirrors the dashboard's
     ``_dashboard_code_skew_guard`` and the gateway's ``_model_switch_skew_guard``;
     never a false positive (non-git installs detect nothing)."""
-    from agent_runtime.build_stamp import checkout_bound_enabled  # fork seam: immutable wheel has no git.
+    from agent_runtime.install_roots import checkout_bound_enabled  # fork seam: immutable wheel has no git.
     if not checkout_bound_enabled():
         return None
     from gateway.code_skew import detect_code_skew

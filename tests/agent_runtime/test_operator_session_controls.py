@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.session_control_store import SessionControlStore

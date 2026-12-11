@@ -27,6 +27,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+__layer__ = "stores"
+
 __all__ = ["ForegroundCommand", "publish", "retract", "snapshot"]
 
 #: Upper bound on the tail a snapshot carries. Readers bound again for their

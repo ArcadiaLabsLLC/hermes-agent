@@ -40,7 +40,7 @@ from typing import Any, NamedTuple
 
 from .. import chat_goal, chat_goal_loop
 from .. import chat_root_send_queue as send_queue
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..chat_turn_settles import outcome_from_payload, read_settle, settle_id_for
 from ..mission_chat_workdir import RUN_WORKDIR_ARG
 from . import goal_turns, receipts

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import provider_health
+from agent_runtime.providers import health as provider_health
 from agent_runtime.mission_chat_outcome import classify_turn_failure
 from agent_runtime.mission_chat_turns import safe_provider_refusal
 

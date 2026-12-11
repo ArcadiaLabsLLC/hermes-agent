@@ -9,11 +9,11 @@ conftest's isolated store root.
 
 Killing mutations (each red seen 2026-11-22):
 
-* ``media_handles.build_media_scope``: skip ``_fold_agent_files`` and the driving-device test finds
+* ``scope.build_media_scope``: skip ``_fold_agent_files`` and the driving-device test finds
   no diff or context-file row;
 * ``agent_file_handles.SERVED_CONTEXT_FILE_NAMES``: add ``config.yaml`` and the config test finds
   its handle in the index and its bytes served;
-* ``media_handles.build_media_scope``: default ``agent_files`` to ``True`` and the peer keyhole serves
+* ``scope.build_media_scope``: default ``agent_files`` to ``True`` and the peer keyhole serves
   a diff to a paired install;
 * ``agent_file_handles._DIFF_NAME_RE``: match any name and a stray file dropped beside the diffs is
   offered.
@@ -27,9 +27,10 @@ import json
 
 import pytest
 
-from agent_runtime import chat_live_log, paths, serve_rpc
+from agent_runtime import chat_live_log, serve_rpc
+from agent_runtime.install_roots import paths
 
-from agent_runtime.devices import media_handles
+from agent_runtime.devices.media_handles import digests, grammar
 from agent_runtime.call_authorization import (
     CALLER_DEVICE,
     CALLER_PEER,
@@ -65,7 +66,7 @@ def written(tmp_path):
     """A patch call's diff and one turn's context files, written where the runtime writes them."""
 
     chat_live_log.reset_chat_live_log_state()
-    media_handles.reset_digest_memo()
+    digests.MEMO.clear()
     fields = record_patch_diff({"success": True, "diff": _DIFF})
     assert fields is not None
     profile = tmp_path / "profile"
@@ -92,7 +93,7 @@ def written(tmp_path):
         yield fields["patch_artifact"], files
     finally:
         chat_live_log.reset_chat_live_log_state()
-        media_handles.reset_digest_memo()
+        digests.MEMO.clear()
 
 
 def _rows(caller=STDIO_OWNER) -> dict[str, dict]:
@@ -126,16 +127,16 @@ def test_config_yaml_and_the_memory_files_are_never_offered_or_served(written):
         path, data = files[key]
         assert str(path) not in rows
         refused = _call(GET, {"handle": _handle(data)})
-        assert refused["error"]["data"]["reason"] == media_handles.REASON_UNKNOWN_HANDLE, refused
+        assert refused["error"]["data"]["reason"] == grammar.REASON_UNKNOWN_HANDLE, refused
 
 
 def test_a_path_or_a_guessed_handle_is_refused(written):
     diff_path, files = written
     for raw in (diff_path, str(files["config"][0]), "../config.yaml"):
         refused = _call(GET, {"handle": raw})
-        assert refused["error"]["data"]["reason"] == media_handles.REASON_HANDLE_INVALID, refused
+        assert refused["error"]["data"]["reason"] == grammar.REASON_HANDLE_INVALID, refused
     guessed = _call(GET, {"handle": "sha256:" + "0" * 64})
-    assert guessed["error"]["data"]["reason"] == media_handles.REASON_UNKNOWN_HANDLE
+    assert guessed["error"]["data"]["reason"] == grammar.REASON_UNKNOWN_HANDLE
 
 
 def test_the_peer_keyhole_never_serves_an_agent_written_file(written):
@@ -144,7 +145,7 @@ def test_the_peer_keyhole_never_serves_an_agent_written_file(written):
                      peer_install_id="inst_far_away")
     for data in (_DIFF.encode(), files["soul"][1]):
         reply = _call("peer.media.get", {"handle": _handle(data)}, caller=peer)
-        assert reply["error"]["data"]["reason"] == media_handles.REASON_UNKNOWN_HANDLE, reply
+        assert reply["error"]["data"]["reason"] == grammar.REASON_UNKNOWN_HANDLE, reply
 
 
 def test_a_stray_file_beside_the_diffs_is_not_offered(written):

@@ -41,7 +41,7 @@ def _session(session_id: str):
 def _listed_ids() -> set[str]:
     """The ids Eternia's chat list shows: ``runtime.operator.conversation.list`` (every chat store, ``hidden=0``)."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices.gateway_identity import ensure_install_identity
 
     reply = _call("runtime.operator.conversation.list", {

@@ -18,6 +18,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from .gateway_peers.models import PEER_REQUESTED_BY_PREFIX
+
 __layer__ = "lanes"
 
 __all__ = [
@@ -63,7 +65,6 @@ def cancel_peer_turn(
         read_chat_turn_receipt,
         reserve_chat_turn,
     )
-    from agent_runtime.serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
 
     turn_request_id = dispatch_turn_request_id(dispatch_id)
     answer: dict[str, Any] = {"dispatch_id": dispatch_id, "turn_request_id": turn_request_id}

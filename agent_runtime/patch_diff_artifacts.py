@@ -35,7 +35,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 

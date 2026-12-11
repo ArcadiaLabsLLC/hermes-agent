@@ -45,7 +45,7 @@ def dispatch_db_path() -> Path:
     story, for no isolation this lane actually needs.
     """
 
-    from agent_runtime.profile_home import get_hermes_background_work_home
+    from agent_runtime.install_roots import get_hermes_background_work_home
 
     return Path(get_hermes_background_work_home()) / "state.db"
 
@@ -386,7 +386,7 @@ def dispatch_that_asked(sender_session_id: str, clarify_token: str) -> dict[str,
 def remote_media_completions(*, limit: int = 128) -> list[dict[str, Any]]:
     """Every stored cross-install completion that carried a media map.
 
-    Stage P4. The source ``media_handles.build_media_scope`` folds into the
+    Stage P4. The source ``media_handles.scope.build_media_scope`` folds into the
     REMOTE half of this install's media scope — and it is a DERIVATION from the
     store that already knows the answer, never a registry, for exactly the
     reason the local half is derived from the chat mirror: a second copy of "what

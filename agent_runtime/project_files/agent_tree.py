@@ -5,7 +5,7 @@ Eternia row ``MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TRE
 Another device's files are always read through that device's Hermes (owner, 2026-11-21); this is
 what that Hermes serves, over ``runtime.agent.files.*`` (``serve_rpc/agent_files.py``).
 
-The server design is the media lane's (``media_handles.py``): **enumerate, then resolve.**
+The server design is the media lane's (``media_handles/``): **enumerate, then resolve.**
 
 * :func:`agent_roots` enumerates the agent's roots: the slots assigned to the persona instance and
   bound to a folder on THIS machine (``persona_slots.show_instance_slots``, the one owner of that
@@ -52,7 +52,7 @@ class AgentRoot:
 def _guarded_folders() -> tuple[str, ...]:
     """The engine's own folders, which no served root may hold or be."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from hermes_constants import get_hermes_home
 
     held: list[str] = []

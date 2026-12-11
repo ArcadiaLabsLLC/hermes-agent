@@ -3,7 +3,8 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.conversation_owner import session_client_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.persona_assignments import PersonaInstanceStore

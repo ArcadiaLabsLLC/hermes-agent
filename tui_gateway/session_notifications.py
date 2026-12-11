@@ -911,7 +911,7 @@ def _wire_desktop_sinks() -> None:
     `terminal.close` (drops a tab without killing the process) route to the window owning the process; desktop-only
     tools pass the turn's ``HERMES_UI_SESSION_ID`` as ``sid``. `_emit` is thread-safe."""
     global _desktop_ui_wired
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
     if not runs_here("terminal_backends.process_registry"):
         return
@@ -945,7 +945,7 @@ def _start_notification_poller(sid: str, session: dict) -> threading.Event:
     """Start the background notification poller for a TUI session (thread name is greppable)."""
     _wire_desktop_sinks()
     stop = threading.Event()
-    from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+    from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
     if not runs_here("terminal_backends.process_registry"):
         return stop  # the poller drains the process registry's queue first; there is none to drain

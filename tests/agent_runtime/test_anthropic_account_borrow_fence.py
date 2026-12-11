@@ -4,7 +4,7 @@ Row RT-ANTHROPIC-ACCOUNT-NEVER-BORROWS-CLAUDE-CODE-LOGIN (owner 2026-11-14: "the
 put in is its own connector login button"). A temp HOME holds a FAKE ``.claude/.credentials.json``
 read by upstream's real reader; the Hermes PKCE grant is the ``manual:hermes_pkce`` pool row the Sign
 in button writes to the temp ``auth.json``. Every secret here is fake text. The fence is
-``agent_runtime.provider_credential_source.borrowed_login_fenced`` (HERMES_LAUNCHER_SPAWNED=1).
+``agent_runtime.providers.credential_source.borrowed_login_fenced`` (HERMES_LAUNCHER_SPAWNED=1).
 """
 
 from __future__ import annotations
@@ -73,8 +73,8 @@ def _turn_token():
 
 
 def test_anthropic_account_never_borrows_claude_code_login(home):
-    from agent_runtime.provider_account import _signed_in
-    from agent_runtime.provider_credential_source import present_credential_sources
+    from agent_runtime.providers.account import _signed_in
+    from agent_runtime.providers.credential_source import present_credential_sources
 
     assert _anthropic_rows() == []
     assert present_credential_sources("anthropic")["account"] is False
@@ -83,7 +83,7 @@ def test_anthropic_account_never_borrows_claude_code_login(home):
 
 
 def test_the_sign_in_button_grant_connects_and_is_what_a_turn_spends(home):
-    from agent_runtime.provider_account import _signed_in
+    from agent_runtime.providers.account import _signed_in
 
     _sign_in(home)
     assert _anthropic_rows() and all("claude" not in source.lower() for source in _anthropic_rows())
@@ -92,7 +92,7 @@ def test_the_sign_in_button_grant_connects_and_is_what_a_turn_spends(home):
 
 
 def test_sign_out_reads_signed_out_with_a_claude_code_login_present(home):
-    from agent_runtime.provider_account import provider_signout
+    from agent_runtime.providers.account import provider_signout
 
     _sign_in(home)
     answer = provider_signout("anthropic")
@@ -121,7 +121,7 @@ def test_outside_eternia_the_ladder_is_upstreams(home, monkeypatch):
 def test_sign_out_removes_the_hermes_grant_file(home):
     """RT-ANTHROPIC-SIGN-OUT-LEAVES-THE-HERMES-GRANT-FILE: a ``.anthropic_oauth.json`` (an older
     ``hermes setup`` login) re-seeded ``hermes_pkce`` after logout cleared ``auth.json``."""
-    from agent_runtime.provider_account import _signed_in, provider_signout
+    from agent_runtime.providers.account import _signed_in, provider_signout
 
     grant = home / ".anthropic_oauth.json"
     grant.write_text(json.dumps({"accessToken": GRANT, "refreshToken": "fake-pkce-refresh",

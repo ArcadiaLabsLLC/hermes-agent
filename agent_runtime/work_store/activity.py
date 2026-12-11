@@ -35,7 +35,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..events import EventLog
 from ..serde import read_json, write_json_atomic
 from ..store_events import emit_store_event

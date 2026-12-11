@@ -28,7 +28,8 @@ import pytest
 
 from agent.steering import PendingSteer, join_pending_steer
 from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_root_send_runner, paths
+from agent_runtime import chat_root_send_runner
+from agent_runtime.install_roots import paths
 from agent_runtime.mission_chat_steer import submit_mission_chat_steer
 from agent_runtime.operator_channels.conversation import _conversation_contract
 from agent_runtime.persona_assignments import PersonaInstanceStore

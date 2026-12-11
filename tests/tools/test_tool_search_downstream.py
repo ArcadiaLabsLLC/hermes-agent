@@ -293,7 +293,7 @@ class TestBridgeDispatch:
         live (untrimmed) parameter schema comes back."""
         from tools.registry import discover_builtin_tools, registry
         discover_builtin_tools()
-        from tools.downstream_schema import BRIEF_DESCRIPTIONS
+        from agent_runtime.chat_tools.downstream_schema import BRIEF_DESCRIPTIONS
         from tools.session_search_tool import SESSION_SEARCH_SCHEMA
         from tools.deferral import dispatch_tool_describe
         schema = registry.get_entry("session_search").schema
@@ -527,7 +527,7 @@ class TestPromotedMcpBrief:
             "name": name, "description": self._MANUAL, "parameters": params}}
 
     def test_the_wire_carries_a_brief_and_describe_serves_the_manual(self):
-        from tools.downstream_schema import PROMOTED_BRIEF_SUFFIX, brief_request_tools
+        from agent_runtime.chat_tools.downstream_schema import PROMOTED_BRIEF_SUFFIX, brief_request_tools
         from tools.deferral import dispatch_tool_describe
 
         name, full = self._open_app_tab()
@@ -548,7 +548,7 @@ class TestPromotedMcpBrief:
         """An unpromoted MCP tool gets the generic one-line collapse (lane h-prompt-brief), not the
         promoted brief: no suffix, and its parameter prose cut to a first sentence (owner ruling
         L2.17) — the generic rule, not the promoted clip."""
-        from tools.downstream_schema import (
+        from agent_runtime.chat_tools.downstream_schema import (
             PROMOTED_BRIEF_PARAMETER_CHARS,
             PROMOTED_BRIEF_SUFFIX,
             _first_sentence,
@@ -569,7 +569,7 @@ class TestPromotedMcpBrief:
         assert brief_request_tools({"tools": [{"type": "function", "function": wired}]}) is None
 
     def test_the_responses_shape_is_briefed_too(self):
-        from tools.downstream_schema import brief_request_tools
+        from agent_runtime.chat_tools.downstream_schema import brief_request_tools
 
         _name, full = self._open_app_tab()
         flat = {"type": "function", **full["function"]}

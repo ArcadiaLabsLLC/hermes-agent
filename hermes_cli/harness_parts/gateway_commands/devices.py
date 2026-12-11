@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime.devices import SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.fork_install import list_flag_or_empty
 from hermes_cli.harness_support import (
     _list_envelope,
@@ -29,7 +29,7 @@ def cmd_gateway_pair(args) -> int:
     name.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import ensure_install_identity
     from agent_runtime.devices import ensure_certificate
     from agent_runtime.devices import (
@@ -168,7 +168,7 @@ def cmd_gateway_devices_list(args) -> int:
     a lost phone needs.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import list_devices
 
     rows = [record.payload() for record in list_devices(paths.store_root())]
@@ -189,7 +189,7 @@ def cmd_gateway_devices_revoke(args) -> int:
     disconnects people.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import (
         StoreRefusal,
         device_store_path,
@@ -245,7 +245,7 @@ def _install_and_certificate(args):
     rendered when it returns, so callers propagate the int.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import ensure_install_identity
     from agent_runtime.devices import ensure_certificate
 

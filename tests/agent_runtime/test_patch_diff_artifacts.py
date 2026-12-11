@@ -12,7 +12,8 @@ import json
 
 import pytest
 
-from agent_runtime import paths, patch_diff_artifacts
+from agent_runtime import patch_diff_artifacts
+from agent_runtime.install_roots import paths
 from agent_runtime.patch_diff_artifacts import (
     PATCH_DIFF_MAX_BYTES,
     PATCH_DIFF_RETAIN,

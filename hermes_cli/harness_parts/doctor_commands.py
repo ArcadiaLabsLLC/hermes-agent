@@ -18,7 +18,7 @@ from agent_runtime.harness_doctor import (
     doctor_detail_sources,
     run_harness_doctor,
 )
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.resolution import resolution_table, resolve_runtime
 from hermes_cli.harness_support import ERROR_EXIT_CODES
 

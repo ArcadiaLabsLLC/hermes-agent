@@ -695,7 +695,7 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
     itself would have called inline.
 
     Five of them now reach their authority THROUGH
-    ``agent_runtime.chat_lane_bundle``, which resolves the whole chat-lane
+    ``agent_runtime.chat_tools.chat_lane_bundle``, which resolves the whole chat-lane
     visibility once per turn instead of letting each caller walk
     ``permission_options_for_chat`` → ``all_registered_toolsets`` → the registry
     probe sweep on its own. That is an indirection, not a second
@@ -705,7 +705,8 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
 
     import inspect
 
-    from agent_runtime import chat_lane_bundle, mission_chat_turn_resolvers, runtime_hud
+    from agent_runtime import mission_chat_turn_resolvers, runtime_hud
+    from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.prompt_observability import load_workspace_agents_context
     from agent_runtime.queued_skills import consume_skills_for_next_turn
 
@@ -1254,7 +1255,7 @@ def test_a_READINESS_walk_does_not_move_the_chat_lane_BUNDLE_config_revisions(
 
     import threading
 
-    from agent_runtime.chat_lane_bundle import _config_revisions
+    from agent_runtime.chat_tools.chat_lane_bundle import _config_revisions
 
     turn_home, walked_home = _two_config_homes(tmp_path)
     monkeypatch.setenv("HERMES_HOME", str(turn_home))
@@ -1399,7 +1400,7 @@ def test_a_PROMPT_OBSERVABILITY_build_does_not_move_the_BUNDLE_config_revisions(
 
     import threading
 
-    from agent_runtime.chat_lane_bundle import _config_revisions
+    from agent_runtime.chat_tools.chat_lane_bundle import _config_revisions
 
     turn_home, walked_home = _two_config_homes(tmp_path)
     monkeypatch.setenv("HERMES_HOME", str(turn_home))
@@ -1515,7 +1516,7 @@ BOTH = ["CLAUDE.md", "AGENTS.md"]
 
 
 def _slot_workspace(tmp_path, files_by_slot, *, context_files=None):
-    from agent_runtime.machine_roots import machine_roots_cache_clear, write_machine_roots
+    from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspace_slots import declare
 

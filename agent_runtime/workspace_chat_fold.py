@@ -46,7 +46,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 from ._upstream_doors import session_db_execute_write, session_db_read_all
 
 __layer__ = "stores"

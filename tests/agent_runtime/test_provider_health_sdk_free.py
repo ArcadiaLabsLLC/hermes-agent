@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import provider_health
+from agent_runtime.providers import health as provider_health
 
 
 def _persona(provider: str, api_mode: str):

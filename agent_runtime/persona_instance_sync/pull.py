@@ -42,7 +42,7 @@ def _local_projection_hash(store, instance_id: str):
     scan.
     """
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.persona_instance_path(instance_id)
     try:
@@ -111,7 +111,7 @@ def _retire_replicas_for_removed_desks(
     persona-keyed desk and there is nothing to retire.
     """
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
 
     for actor_key in sorted({str(key) for key in (desks_removed or []) if key}):
         if not paths.persona_instance_path(actor_key).exists():

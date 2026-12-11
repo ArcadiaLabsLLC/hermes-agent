@@ -30,7 +30,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths, process_index
+from agent_runtime import process_index
+from agent_runtime.install_roots import paths
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "process_index"
 _KEYS = ["pid", "started_at_ticks", "store_root", "purpose", "recorded_by_pid"]

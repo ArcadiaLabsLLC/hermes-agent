@@ -657,7 +657,7 @@ def upstream_file_tools_shipped() -> bool:
     the phone ships ``tools.file_tools`` pinned in its forced tree, mounted on ``tools.__path__``, so a
     presence probe finds it there (row RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS)."""
 
-    from agent_runtime.module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     # MUTATION: back to a presence probe and the phone, where the forced tree makes the module findable,
     # registers nothing (test_phone_file_tools: test_the_phones_installed_profile_registers_them_though_upstreams_is_findable).

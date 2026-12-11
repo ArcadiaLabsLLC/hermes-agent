@@ -3,7 +3,8 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.discussions.native_context import NativeContext
 from agent_runtime.discussions.rpc import execute
 from agent_runtime.discussions.run_values import DiscussionError

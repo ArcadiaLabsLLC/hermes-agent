@@ -73,7 +73,7 @@ def test_a_beat_moves_the_watch_and_the_first_owner_exiting_then_changes_nothing
         sink.wait_for("drain_complete")
         thread.join(WAIT)
         assert not thread.is_alive() and result["code"] == 0
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
 
         assert (read_serve_ended(paths.store_root(), os.getpid()) or {}).get("reason") == "parent_exited"
     finally:
@@ -96,7 +96,7 @@ def test_a_launcher_that_beat_quitting_ends_the_runtime_as_launcher_quit(no_cons
         sink.wait_for("drain_complete")
         thread.join(WAIT)
         assert not thread.is_alive() and result["code"] == 0
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
 
         assert (read_serve_ended(paths.store_root(), os.getpid()) or {}).get("reason") == "launcher_quit"
     finally:

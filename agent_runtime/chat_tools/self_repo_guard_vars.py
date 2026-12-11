@@ -24,6 +24,8 @@ import re
 from pathlib import Path
 from typing import Mapping
 
+__layer__ = "models"
+
 _VAR_RE = re.compile(r"\$(?:\{(?P<braced>[A-Za-z_][A-Za-z0-9_]*)\}|(?P<bare>[A-Za-z_][A-Za-z0-9_]*))")
 #: The root unresolved targets are placed under: absolute on every platform, never a real dir.
 UNRESOLVED_ROOT = Path(os.path.abspath(os.sep)) / "␀hermes-unresolved-shell-target"

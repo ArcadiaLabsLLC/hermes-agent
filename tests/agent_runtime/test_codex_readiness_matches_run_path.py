@@ -171,7 +171,7 @@ def _count_auth_store_reads(monkeypatch) -> dict[str, int]:
     reached a credential at all.
     """
 
-    from agent_runtime import auth_extensions as auth_ext
+    from agent_runtime.providers import auth_extensions as auth_ext
 
     counts = {"auth_store": 0}
     real = auth_ext.codex_auth_store_credentials_present

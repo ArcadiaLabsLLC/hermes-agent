@@ -2,9 +2,7 @@
 import json
 from contextlib import contextmanager
 
-from agent_runtime.profile_home import (
-    reset_hermes_auth_home_override, set_hermes_auth_home_override,
-)
+from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
 from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
 
 

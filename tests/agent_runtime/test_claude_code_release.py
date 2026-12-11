@@ -14,8 +14,8 @@ import json
 
 import pytest
 
-from agent_runtime import claude_code_release
-from agent_runtime.claude_code_release import MAX_AGE, current_claude_code_version
+from agent_runtime.install_roots import claude_code_release
+from agent_runtime.install_roots import MAX_AGE, current_claude_code_version
 
 FALLBACK = "2.1.74"
 

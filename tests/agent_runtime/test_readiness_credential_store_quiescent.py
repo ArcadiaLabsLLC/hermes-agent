@@ -105,7 +105,7 @@ def _digest(path: Path) -> str:
     """The CREDENTIAL STORE's bytes: ``auth.json`` AND its rotation sidecar.
 
     Since MCF-44 the round-robin position lives in ``credential_rotation.json``
-    beside ``auth.json`` (``agent_runtime.auth_extensions._rotation_state_path``),
+    beside ``auth.json`` (``agent_runtime.providers.auth_extensions._rotation_state_path``),
     so a persisting selection leaves ``auth.json`` untouched. A digest of
     ``auth.json`` alone could not red on the very write this gate exists to
     forbid (fork-hygiene 2026-09-24); an absent sidecar hashes as absent.
@@ -130,7 +130,7 @@ def _count_pool_selections(monkeypatch) -> dict[str, int]:
     whether the cursor is written — rather than by which name was spelled.
     """
     from agent.credential_pool import CredentialPool
-    from agent_runtime.pool_rotation import _persist_rotation
+    from agent_runtime.providers.pool_rotation import _persist_rotation
 
     counts = {"persisting": 0, "non_persisting": 0}
     real_select = CredentialPool.select
@@ -245,7 +245,7 @@ def test_non_persisting_selection_still_rotates_in_memory():
     """
     _seed_round_robin_store()
     from agent.credential_pool import load_pool
-    from agent_runtime.pool_rotation import pool_rotation_scope
+    from agent_runtime.providers.pool_rotation import pool_rotation_scope
 
     pool = load_pool(PROVIDER)
     # Only the ids cross into the assertions: a ``PooledCredential`` repr

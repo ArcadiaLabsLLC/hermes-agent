@@ -26,7 +26,7 @@ from typing import Any, Callable
 from agent_runtime.call_authorization import COMPUTER_GRANT_ACCOUNT, COMPUTER_GRANTS
 from agent_runtime.clock import now_iso
 from ..hello_address import clean_machine_id
-from agent_runtime.paths import gateway_dir
+from agent_runtime.install_roots import gateway_dir
 from ..serve_gateway_auth.proof import device_verifier, grant_dial_proof_from_verifier, reverse_proof_from_verifier
 from agent_runtime.store_file_io import read_json_object as _read_json
 from agent_runtime.store_file_io import store_lock as _file_lock

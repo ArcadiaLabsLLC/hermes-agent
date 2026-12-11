@@ -7,7 +7,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.config import AgentRuntimeConfig, persona_records_from_config
-from agent_runtime.machine_roots import MachineRoots
+from agent_runtime.install_roots import MachineRoots
 from agent_runtime.models import AgentPersona
 from agent_runtime.personas import blocked_tool_names
 from agent_runtime.persona_profiles import effective_toolsets

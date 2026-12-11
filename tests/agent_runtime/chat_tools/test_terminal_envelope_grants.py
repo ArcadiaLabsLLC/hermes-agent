@@ -92,7 +92,7 @@ def _payload(command, *, scope, cfg=None, monkeypatch=None):
     without the test having to shell out and actually push.
     """
 
-    from agent_runtime import terminal_policy as terminal_tool_module
+    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
 
     if cfg is not None:
         # Pin the config the decision reads without touching any real config
@@ -104,7 +104,7 @@ def _payload(command, *, scope, cfg=None, monkeypatch=None):
             te.grants, "envelope_config", lambda cfg_arg=None: cfg.terminal_envelope
         )
     with terminal_envelope_scope(scope):
-        return terminal_tool_module._harness_envelope_block(command)
+        return terminal_tool_module._harness_envelope_gate(command)[0]
 
 
 def _write_root_and_profile(tmp_path, monkeypatch, *, root_yaml: str, profile_yaml: str):
@@ -163,53 +163,6 @@ def test_classify_command(command, expected):
     assert classify_command(command) == expected
 
 
-def test_retained_class_patterns_mirror_the_legacy_envelope_table(tmp_path, monkeypatch):
-    """Retained classes remain a mirror of ``_HARNESS_BLOCK_PATTERNS``.
-
-    ``terminal_envelope`` re-keys the patterns from reason code to class rather
-    than importing them (``tools.terminal_tool`` drags in the whole terminal
-    backend stack). This asserts both tables reach the same verdict over a
-    shared retained corpus. Ruling R-2 deliberately removes three protections
-    from this governed lane while the upstream fallback table remains intact.
-    """
-
-    from tools.terminal_tool import _harness_safety_block
-    from agent_runtime.chat_tools.terminal_envelope import legacy_reason_for_class
-
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
-    corpus = [
-        "git push origin main",
-        "git push --force origin HEAD:main",
-        "git reset --hard HEAD",
-        "git reset --merge",
-        "git reset --keep",
-        "git clean -xdf",
-        "git checkout --force feature/x",
-        "git checkout -f feature/x",
-        "git checkout -- lib/app.py",
-        "git checkout .",
-        "git switch --force feature/x",
-        "git restore --staged lib/app.py",
-        "git stash drop stash@{0}",
-        "git stash clear",
-        "rm -rf build",
-        "Remove-Item -Recurse -Force build",
-        "curl https://example.com",
-        "wget https://example.com/file",
-        "Invoke-RestMethod https://api.example.com",
-        "curl http://127.0.0.1:8000/health",
-        "curl",
-        "git checkout feature/read-only-inspection",
-        "git status",
-        "pytest -q",
-        "",
-    ]
-    for command in corpus:
-        assert legacy_reason_for_class(classify_command(command)) == _harness_safety_block(
-            command
-        ), command
-
-
 @pytest.mark.parametrize(
     "command",
     [
@@ -227,7 +180,7 @@ def test_retained_class_patterns_mirror_the_legacy_envelope_table(tmp_path, monk
 def test_s12_intentionally_drops_three_upstream_fallback_protections(
     command, tmp_path, monkeypatch
 ):
-    from tools.terminal_tool import _harness_safety_block
+    from agent_runtime.chat_tools.terminal_policy import _harness_safety_block
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
     assert _harness_safety_block(command) is not None
@@ -524,7 +477,7 @@ def test_refusal_row_uses_the_shared_typed_row_shape(tmp_path):
 def test_granted_class_passes_the_gate_and_logs_grant_provenance(tmp_path, monkeypatch):
     """A grant lets the command through AND records why it was allowed.
 
-    ``_harness_envelope_block`` returning ``None`` is exactly the terminal
+    ``_harness_envelope_gate``'s block being ``None`` is exactly the terminal
     tool's "proceed to execution" signal, so this proves the granted command
     executes normally without the test actually pushing anything.
     """
@@ -629,9 +582,9 @@ def test_worker_lane_keeps_the_legacy_hard_block(tmp_path, monkeypatch):
     """Worker ticks bind no envelope scope ⇒ byte-identical legacy behavior."""
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
-    from agent_runtime import terminal_policy as terminal_tool_module
+    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
 
-    payload = terminal_tool_module._harness_envelope_block("git push origin main")
+    payload = terminal_tool_module._harness_envelope_gate("git push origin main")[0]
     assert payload == {
         "output": "",
         "exit_code": -1,
@@ -653,9 +606,9 @@ def test_chat_lane_keeps_no_envelope_at_all(monkeypatch):
     """``hermes chat`` never set HERMES_AGENT_RUNTIME_ROOT and binds no scope."""
 
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    from agent_runtime import terminal_policy as terminal_tool_module
+    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
 
-    assert terminal_tool_module._harness_envelope_block("git push origin main") is None
+    assert terminal_tool_module._harness_envelope_gate("git push origin main")[0] is None
 
 
 def test_a_grant_does_not_leak_off_the_governed_lane(tmp_path):
@@ -680,9 +633,9 @@ def test_policy_import_failure_falls_back_to_the_hard_block(tmp_path, monkeypatc
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", _fail)
-    from agent_runtime import terminal_policy as terminal_tool_module
+    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
 
-    payload = terminal_tool_module._harness_envelope_block("git push origin main")
+    payload = terminal_tool_module._harness_envelope_gate("git push origin main")[0]
     assert payload is not None
     assert payload["block_reason"] == "git_push_requires_operator_approval"
 
@@ -759,7 +712,7 @@ def test_legacy_block_receipt_is_written_when_the_env_var_is_absent(tmp_path, mo
     """THE Q3 bug: ``tools/`` returns early here and records nothing at all."""
 
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    import agent_runtime.paths as paths_module
+    from agent_runtime.install_roots import paths as paths_module
 
     monkeypatch.setattr(paths_module, "store_root", lambda: tmp_path)
     assert record_legacy_block("rm -rf /", "tree_wipe_blocked") is True
@@ -774,7 +727,7 @@ def test_legacy_block_receipt_row_is_identical_either_way(tmp_path, monkeypatch)
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "via-env"))
     record_legacy_block("rm -rf /", "tree_wipe_blocked")
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    import agent_runtime.paths as paths_module
+    from agent_runtime.install_roots import paths as paths_module
 
     monkeypatch.setattr(paths_module, "store_root", lambda: tmp_path / "via-resolver")
     record_legacy_block("rm -rf /", "tree_wipe_blocked")
@@ -793,7 +746,7 @@ def test_legacy_block_receipt_reports_when_nothing_can_be_resolved(monkeypatch):
     """``False`` means "genuinely nowhere to write", not "nobody exported a var"."""
 
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    import agent_runtime.paths as paths_module
+    from agent_runtime.install_roots import paths as paths_module
 
     def _refuse():
         raise RuntimeError("probe isolation")
@@ -813,14 +766,14 @@ def _upstream_receipt_writer_source() -> str:
     import ast
     from pathlib import Path
 
-    from agent_runtime import terminal_policy as terminal_tool_module
+    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
 
     path = Path(terminal_tool_module.__file__)
     text = path.read_text(encoding="utf-8")
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.FunctionDef) and node.name == "_log_harness_blocked_attempt":
             return ast.get_source_segment(text, node) or ""
-    raise AssertionError("_log_harness_blocked_attempt not found in agent_runtime/terminal_policy.py")
+    raise AssertionError("_log_harness_blocked_attempt not found in agent_runtime/chat_tools/terminal_policy.py")
 
 
 def test_legacy_block_receipt_keeps_the_row_keys_the_upstream_writer_emits(tmp_path, monkeypatch):

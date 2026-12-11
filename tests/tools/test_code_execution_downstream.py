@@ -2,7 +2,7 @@
 
 Same names, same bodies: the ``code`` parameter's import examples, which the fork
 covered when its brief replaced upstream's per-tool description. The brief itself
-is tested against the wire middleware in ``tests/tools/test_downstream_schema.py``.
+is tested against the wire middleware in ``tests/agent_runtime/chat_tools/test_downstream_schema.py``.
 """
 
 import unittest

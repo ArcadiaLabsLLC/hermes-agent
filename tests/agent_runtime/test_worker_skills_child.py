@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import skill_lends
-from agent_runtime.chat_lane_skill_index import COMPACT_ATTR
+from agent_runtime.chat_tools.chat_lane_skill_index import COMPACT_ATTR
 from agent_runtime.conversations import worker_skills
 from agent_runtime.subagents import native
 from agent_runtime.subagents.references import references
@@ -46,7 +46,7 @@ def world(runtime, monkeypatch, tmp_path):
     from contextlib import nullcontext
     import persistence_assembly
     from agent_runtime import skill_activity, skill_inspection
-    from agent_runtime import chat_lane_skill_index
+    from agent_runtime.chat_tools import chat_lane_skill_index
     from agent_runtime.chat_verbs import queue_skill
 
     monkeypatch.setattr(runtime_cwd, "set_session_cwd", lambda cwd: seen.cwd.append(cwd) or "token")

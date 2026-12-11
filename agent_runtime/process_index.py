@@ -89,7 +89,7 @@ def process_start_ticks(pid: int) -> int | None:
 
 def _store_root_text() -> str:
     try:
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
 
         return str(paths.store_root())
     except Exception:  # unknown store reads as SOME OTHER store's: the sparing direction

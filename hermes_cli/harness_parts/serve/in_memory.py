@@ -35,10 +35,10 @@ Host contract (the Stage 3 C shim is its caller):
    EOF, which ends the loop exactly as a closed stdin does.
 
 :meth:`EmbeddedServe.start` first mounts the wheel's forced tree (``phone_forced/`` beside
-``app/``, :mod:`agent_runtime.bundle_profiles.forced_tree`) on ``tools.__path__`` /
+``app/``, :mod:`agent_runtime.install_roots.bundle_profiles.forced_tree`) on ``tools.__path__`` /
 ``plugins.__path__``, so the switched-off code kept code imports resolves while upstream's
 directory scans never see it. It also registers the agent loop's lifecycle placeholders
-(``agent_runtime.loop_tool_lifecycles``) before anything can import the loop — the
+(``agent_runtime.chat_tools.loop_tool_lifecycles``) before anything can import the loop — the
 phone wheel does not ship the terminal and browser tool lifecycles it imports —
 and rebinds the upstream functions that would start a process to their phone
 stand-ins (``agent_runtime.spawn_stand_ins``; only under the phone's config).
@@ -113,7 +113,7 @@ def app_namespace_environment(app_dir: Path, namespace: str, origin: str | None 
     (``namespace_epoch_newer``; a phone has no consent path for a raise) writes nothing.
     """
 
-    from agent_runtime.namespace_admin import epoch_admitted
+    from agent_runtime.install_roots import epoch_admitted
     from hermes_cli._namespace_bootstrap import (
         ENV,
         ORIGIN_ENV,
@@ -163,7 +163,7 @@ def delete_namespace(app_dir: Path, ns_id: str) -> dict[str, Any]:
     namespace this process's embedded serve runs in. ``os.environ`` is never read or written.
     """
 
-    from agent_runtime import namespace_admin
+    from agent_runtime.install_roots import namespace_admin
     from hermes_cli._namespace_bootstrap import ENV, NamespaceRefused
 
     env = _app_base_environment(app_dir)
@@ -282,7 +282,7 @@ def pin_contract_registry() -> bool:
 
 def _reconcile_default_model() -> Any:
     """Imported at call time, after ``start`` mounted the phone's stand-ins (it runs after ``ready``)."""
-    from agent_runtime.runtime_default_model import reconcile_default_model_at_start
+    from agent_runtime.providers import reconcile_default_model_at_start
 
     return reconcile_default_model_at_start()
 
@@ -297,7 +297,7 @@ def prepare_embedded_process() -> None:
     INSTEAD-OF-THE-DESKTOP-COMMAND-LINE). Idempotent: every step is.
     """
     pin_contract_registry()  # before any request can import tui_gateway
-    from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders
+    from agent_runtime.chat_tools import ensure_lifecycle_placeholders
 
     ensure_lifecycle_placeholders()  # before any request can import the agent loop
     from agent_runtime.provider_sdk_shim import ensure_provider_sdk_shim
@@ -355,7 +355,7 @@ class EmbeddedServe:
     def start(self) -> None:
         if self._thread is not None:
             raise RuntimeError("an embedded serve starts once per app process")
-        from agent_runtime.bundle_profiles.forced_tree import mount_forced_tree
+        from agent_runtime.install_roots import mount_forced_tree
 
         mount_forced_tree()  # the wheel's forced set resolves by import; the directory scans never see it
         require_bound_host_store()
@@ -369,7 +369,7 @@ class EmbeddedServe:
 
     def _run(self) -> None:
         try:
-            from agent_runtime.bundle_profiles.phone_hint import install_phone_platform_hint
+            from agent_runtime.install_roots import install_phone_platform_hint
 
             install_phone_platform_hint()  # the phone agent is told its limits (upstream's PLATFORM_HINTS)
             self._exit_code = serve_loop(self._pipe, self._sink, **self._options)

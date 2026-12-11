@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.chat_session_scope import is_canonical_session_persistence
 from agent_runtime.workspace_chat_fold import (
     LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold,

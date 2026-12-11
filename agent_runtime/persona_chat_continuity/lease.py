@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Iterator
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..file_locks import try_lock_fd, unlock_fd
 from ..serde import safe_assignment_text, safe_assignment_token
 

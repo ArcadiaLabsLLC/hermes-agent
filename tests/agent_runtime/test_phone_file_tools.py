@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import phone_file_tools as tools
-from agent_runtime.machine_roots import machine_roots_cache_clear
+from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slots import bind, declare
 
@@ -149,7 +149,7 @@ def test_the_phones_installed_profile_registers_them_though_upstreams_is_findabl
     import importlib.util
     import sys
 
-    from agent_runtime import installed_profile
+    from agent_runtime.install_roots import installed_profile
 
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS", frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform}))
     assert importlib.util.find_spec("tools.file_tools") is not None  # findable, as in phone_forced/
@@ -161,11 +161,11 @@ def test_the_phones_installed_profile_registers_them_though_upstreams_is_findabl
 
 
 def test_the_phone_profile_turns_the_file_toolset_on_and_still_ships_no_upstream_file_tool():
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     phone = load_profile("bundled-phone", validate=False)
     assert "file" not in phone.disabled_toolsets
-    excluded = Path("agent_runtime/bundle_profiles/bundled-phone.yaml").read_text(encoding="utf-8")
+    excluded = Path("agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml").read_text(encoding="utf-8")
     for module in ("tools.file_tools", "tools.file_operations", "tools.terminal_tool"):
         assert f"- {module}\n" in excluded or f"- {module} " in excluded, module
 
@@ -174,7 +174,7 @@ def test_a_miss_reads_as_upstreams_so_the_generated_tree_teach_applies(project):
     """A ``/doc`` path is a generated document's, never a project file's: the phone's miss carries
     upstream's wording, which ``generated_tree_teach`` keys on to name the app-function verb."""
 
-    from agent_runtime.generated_tree_teach import _READ_MISS, _SEARCH_MISS
+    from agent_runtime.chat_tools.generated_tree_teach import _READ_MISS, _SEARCH_MISS
 
     assert _call(tools.read_file, path="/doc/intro.md")["error"].startswith(_READ_MISS)
     assert _call(tools.search_files, pattern="x", path="/doc")["error"].startswith(_SEARCH_MISS)

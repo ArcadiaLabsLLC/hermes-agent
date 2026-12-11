@@ -47,7 +47,7 @@ def test_in_place_rewind_writer_race_has_no_alternation_or_missing_row_escape(tm
 
 
 def test_two_short_admissions_wait_instead_of_false_history_conflict(tmp_path, monkeypatch):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.chat_turn_reservations import reserve_chat_turn
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     entered, release = threading.Event(), threading.Event()

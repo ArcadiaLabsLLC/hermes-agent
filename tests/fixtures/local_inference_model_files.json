@@ -1,6 +1,6 @@
 {
   "schema": "hermes.local_inference_model_files/v1",
-  "source": "agent_runtime.local_inference.models",
+  "source": "agent_runtime.providers.local_inference.models",
   "models": {
     "bge-small-en-v1.5": {
       "method": "runtime.embed.texts",

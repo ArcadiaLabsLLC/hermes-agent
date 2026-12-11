@@ -20,7 +20,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 

@@ -24,7 +24,8 @@ from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
-from . import office_models, paths
+from . import office_models
+from agent_runtime.install_roots import paths
 from .events import EventLog
 from .models import OfficeActor, OfficeSurface
 from .office_store import ActorScan, OfficeStore

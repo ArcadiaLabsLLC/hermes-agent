@@ -55,7 +55,7 @@ def _write_skill(root, name: str) -> None:
 
 
 def _seed_skill_roots() -> None:
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
     from hermes_constants import get_skills_dir
 
     head, shared = get_skills_dir(), get_shared_skills_dir()
@@ -128,7 +128,6 @@ class _Windows:
 def test_warm_turns_over_live_sized_skill_roots_walk_nothing_before_request_sent(
     monkeypatch, capsys, isolate_agent_runtime_root, home
 ):
-    from agent_runtime import provider_preconnect
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )
@@ -141,7 +140,7 @@ def test_warm_turns_over_live_sized_skill_roots_walk_nothing_before_request_sent
     root_logger.setLevel(logging.INFO)
     monkeypatch.setattr(guard, "TWIN_TURN", -1)  # no re-sent turn here
     monkeypatch.setattr(openai_responses, "_handler_for", guard._keepalive_handler_for)
-    monkeypatch.setattr(provider_preconnect, "_is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
     fake = FakeResponsesServer(default_text="hi there")
     guard._title_call_on_the_shared_pool(monkeypatch, fake)
     problems: list[str] = []

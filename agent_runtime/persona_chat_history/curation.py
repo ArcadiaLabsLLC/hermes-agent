@@ -214,7 +214,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     from ..mission_chat_turns.storage import _session_journal_bytes
     from ..redaction_mode import redaction_observe_enabled
     from .history_evidence import history_source_sessions
-    from ..module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     session_key = safe_assignment_text(session_id, limit=240)
     if not session_key or not isinstance(raw_messages, list):
@@ -229,7 +229,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     feed("rows", raw_messages)
     feed("preview", bool(preview))
     feed("redaction", redaction_observe_enabled())
-    feed("llama", runs_here("agent_runtime.local_llama_adapter"))
+    feed("llama", runs_here("agent_runtime.providers.local_llama"))
     sources: list[str] = []
     from agent_runtime import history_controls
     if history_controls.is_store(session_db) and callable(getattr(session_db, "get_session", None)):

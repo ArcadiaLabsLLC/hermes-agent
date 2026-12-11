@@ -466,7 +466,7 @@ def _profile_declared_efforts(provider: Any, model: Optional[str], base_url: Any
     """
     try:
         from providers import get_provider_profile
-        from agent_runtime.reasoning_capabilities import read_declared_efforts
+        from agent_runtime.providers import read_declared_efforts
 
         name = str(provider or "").strip().lower()
         declared = None

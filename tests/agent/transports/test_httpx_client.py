@@ -1,4 +1,4 @@
-"""The SDK-free client (``agent.transports.httpx_client``) against the SDK it replaces on phones.
+"""The SDK-free client (``agent_runtime.providers.sdk_free.client``) against the SDK it replaces on phones.
 
 Re-homed with the July mobile core's ``turn_runner`` (embedded-hermes plan Stage 2
 step 6): its captured goldens moved here from ``mobile_core/tests/golden``. The
@@ -23,7 +23,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent.transports.httpx_client import (
+from agent_runtime.providers.sdk_free.client import (
     MalformedSSE,
     ProviderHTTPError,
     SdkFreeClient,
@@ -124,7 +124,7 @@ def test_a_request_that_gets_no_answer_raises_as_the_sdk_raises_it(failure):
     otherwise, each FROM the transport error; the SDK-free client raises its classes of the same
     names, message and cause. The loop's retry arms and error classifier key on exactly these."""
     from agent.error_classifier import classify_api_error
-    from agent.transports import httpx_client
+    from agent_runtime.providers.sdk_free import client as httpx_client
 
     def handler(request):
         raise failure("no answer", request=request)

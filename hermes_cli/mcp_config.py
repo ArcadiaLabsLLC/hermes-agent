@@ -412,7 +412,7 @@ def _resolve_mcp_server_config(config: dict) -> dict:
             load_hermes_dotenv()
         except Exception:  # pragma: no cover — defensive
             pass
-    from agent_runtime.machine_roots import contains_path_tokens, expand_config_paths
+    from agent_runtime.install_roots import contains_path_tokens, expand_config_paths
     resolved = expand_config_paths(config) if contains_path_tokens(config) else config
     return _interpolate_env_vars(resolved)
 

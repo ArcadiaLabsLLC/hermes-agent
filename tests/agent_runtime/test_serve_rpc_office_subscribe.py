@@ -1038,7 +1038,7 @@ def test_the_subscribe_baseline_carries_the_unreadable_count_get_reports():
     literals that could drift apart with the code.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed_office()
     (paths.office_actors_dir(WORKSPACE) / "broken.json").write_text(

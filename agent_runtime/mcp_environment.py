@@ -75,7 +75,7 @@ def _resolve_machine_root_tokens(servers: dict[str, dict]) -> dict[str, dict]:
     fails LOUD — unresolvable servers are dropped and logged with a typed code.
     """
     try:
-        from agent_runtime.machine_roots import resolve_mcp_servers
+        from agent_runtime.install_roots import resolve_mcp_servers
     except Exception:  # pragma: no cover — agent_runtime is optional at this layer
         return servers
     return resolve_mcp_servers(servers)

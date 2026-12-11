@@ -10,7 +10,7 @@ never inside it — that borrows the base install read-only.
 It lives here, beside ``_profile_bootstrap``, and not under ``agent_runtime``: ``main.py`` runs it
 before the app's modules import (they cache ``HERMES_HOME`` at import), and importing
 ``agent_runtime`` costs ~0.4 s of models. Its one non-stdlib import is ``hermes_constants``' root
-authority, which ``_apply_profile_override`` already imports at the same moment. ``agent_runtime.namespace`` holds the runtime half
+authority, which ``_apply_profile_override`` already imports at the same moment. ``agent_runtime.install_roots.namespace`` holds the runtime half
 (the store-root isolation assertion, the admin verbs) and imports this module.
 
 The rules, each pinned by ``tests/hermes_cli/test_namespace_bootstrap.py``:
@@ -82,10 +82,10 @@ QA_POOL_ENV = "HERMES_QA_PROVIDER_POOL"
 #: launcher-spawned, a folder holding no account namespace — the same admission as the pool id.
 QA_POOL_DIR_ENV = "HERMES_QA_PROVIDER_POOL_DIR"
 #: The shared-auth home a bound process reads and writes its provider credentials at
-#: (``agent_runtime.profile_home.get_hermes_auth_home``); the QA pool binds it.
+#: (``agent_runtime.install_roots.profile_home.get_hermes_auth_home``); the QA pool binds it.
 AUTH_HOME_ENV = "HERMES_AUTH_HOME"
 #: The Launcher's QA namespaces (``stagec-smoke``, ``stagec-*``) — the one prefix both the QA push fence
-#: (``agent_runtime.namespace.qa_namespace``) and the QA provider pool read.
+#: (``agent_runtime.install_roots.namespace.qa_namespace``) and the QA provider pool read.
 QA_PREFIX = "stagec-"
 FLAG = "--namespace"
 #: ``base-root``: the reserved id naming the install's own data root — never a namespace.
@@ -143,7 +143,7 @@ _WINDOWS_DEVICE = re.compile(r"con|prn|aux|nul|com[0-9]|lpt[0-9]")
 
 #: Windows ``MAX_PATH`` (260) less the terminating NUL.
 MAX_PATH_CHARS = 259
-#: Measured 2026-10-19: the longest path ``agent_runtime/paths.py`` builds below a namespace root with
+#: Measured 2026-10-19: the longest path ``agent_runtime/install_roots/paths.py`` builds below a namespace root with
 #: 32-character ids (``agent-runtime/realm_sync/<realm>/prefab_conflicts/<profile>/<prefab>.json``).
 #: ``tests/agent_runtime/test_namespace_path_budget.py`` re-measures it from the module itself.
 LONGEST_STORE_SUFFIX = 146
@@ -480,7 +480,7 @@ def qa_provider_pool_home(item: Layout, env: Mapping[str, str]) -> Path | None:
     folder shares ONE provider credential pool, so a provider signed in once serves every lane. The
     pool is a sibling QA namespace NAMED by id in :data:`QA_POOL_ENV` (never a path): its head home
     becomes this process's shared-auth home (:data:`AUTH_HOME_ENV`), the binding persona profiles
-    already share their head's store through (``agent_runtime/provider_credentials.py``). One
+    already share their head's store through (``agent_runtime/providers/credentials.py``). One
     ``auth.json`` and its one ``auth.lock`` then serve every lane, so a token refresh stays
     single-writer across them (``hermes_cli/auth.py::_auth_store_lock``).
 

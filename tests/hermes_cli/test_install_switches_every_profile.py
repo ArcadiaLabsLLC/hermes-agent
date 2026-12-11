@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+from agent_runtime.install_roots import apply_to_config, load_profile
 from hermes_cli import config_switches
 from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
 
@@ -68,7 +68,7 @@ def _reads() -> dict:
     from agent.credential_sources import adopt_external_logins_enabled
     from agent_runtime.realm_sync.git import sync_git_backend
     from hermes_cli.config_switches import config_switch
-    from hermes_cli.provider_login_catalog import provider_disabled
+    from agent_runtime.providers.login_catalog import provider_disabled
 
     return {
         "pydantic_contracts": config_switch("tui_gateway", "pydantic_contracts"),
@@ -85,7 +85,7 @@ def _desktop_reads() -> dict:
     from agent.credential_sources import adopt_external_logins_enabled
     from hermes_cli import runtime_provider as rp
     from hermes_cli.config_switches import config_switch
-    from hermes_cli.provider_login_catalog import provider_disabled
+    from agent_runtime.providers.login_catalog import provider_disabled
 
     resolver = (rp.load_config().get("providers") or {}).get("qwen-oauth") or {}
     return {
@@ -141,7 +141,7 @@ def test_a_bundled_desktop_reads_the_shipped_off_over_a_root_config_that_says_on
 
 def test_the_build_stamp_is_what_makes_a_desktop_bundled(homes, monkeypatch):
     """The real gate, not a patched profile: the build stamp's ``bundled`` installs the desktop profile."""
-    from agent_runtime import installed_profile
+    from agent_runtime.install_roots import installed_profile
 
     root, _second = homes
     _write(root, ALL_ON)

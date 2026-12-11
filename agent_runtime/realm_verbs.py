@@ -24,7 +24,7 @@ from __future__ import annotations
 from typing import Any
 
 from .cli_format import list_envelope, object_envelope, sort_rows
-from .root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 
 __layer__ = "lanes"
 __all__ = [

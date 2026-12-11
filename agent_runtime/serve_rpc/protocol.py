@@ -147,7 +147,6 @@ __all__ = [
     "ERR_METHOD_NOT_FOUND",
     "ERR_NOT_FOUND",
     "JSONRPC_VERSION",
-    "PEER_REQUESTED_BY_PREFIX",
     "READ_LANE",
     "RPC_CONTRACT_VERSION",
     "RPC_REVISION",
@@ -215,16 +214,6 @@ ERR_NOT_FOUND = 4001
 # Fork-minted; see the module docstring for why the number is 4090 and not the
 # 4002 a first guess reaches for.
 ERR_CONFLICT = 4090
-
-
-#: The ``--requested-by`` prefix a peer-executed turn carries. Beside
-#: ``gateway_device`` (a device's, hardcoded in :func:`normalize_chat_message`)
-#: and ``agent:<session>`` (a local relay's, ``tools/agent_chat_tool``). The
-#: install id after the colon is the ONE variable part, and it is the reason
-#: this is a prefix rather than a constant: an operator on B reading their own
-#: chat has to be able to see WHICH paired install asked, and "a peer" would not
-#: tell them.
-PEER_REQUESTED_BY_PREFIX = "peer:"
 
 
 def ok(rid: Any, result: dict) -> dict:
@@ -463,6 +452,9 @@ class RpcContext:
     launcher_request: Callable[[str, dict], dict] | None = None
     batch_dispatcher: Callable[[], Any] | None = None
     console_suggestions: Callable[[], Any] | None = None
+    #: This serve's live provider sign-in sessions (``agent_runtime.providers.ProviderSignIns``), built
+    #: on first call: ``runtime.provider.signin.*``'s door. ``None`` with no serve behind it.
+    provider_signins: Callable[[], Any] | None = None
     #: The serve's reverse lanes (``hermes_cli.harness_parts.serve.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None

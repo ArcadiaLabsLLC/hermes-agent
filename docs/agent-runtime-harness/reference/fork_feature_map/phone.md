@@ -10,12 +10,12 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 715; needs rewrite 1 / 450; good 5 /
 
 ## Dependencies
 
-Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, providers, upstream-doors, workspaces.
 - Waited on by: harness-cli, messaging, serve.
 - Uses (links): workspaces (23), providers (6), install-roots (2), upstream-doors (1).
-- Used by (links): harness-cli (8), messaging (1), serve (1).
+- Used by (links): harness-cli (7), messaging (1), serve (1).
 
 ### Upward edges it owns
 
@@ -25,7 +25,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/phone_file_tools.py` |  | 715 | copy | delete-copy → tools/file_tools.py (upstream) | A second implementation of upstream tools/file_tools.py read_file, write_file, patch and search_files under the same names and schemas, written because a phone starts no process; it re-applies V4A patches that upstream tools/patch_parser.apply_v4a_operations already applies. | harness-cli |  |
+| `agent_runtime/phone_file_tools.py` |  | 715 | copy | delete-copy → tools/file_tools.py (upstream) | A second implementation of upstream tools/file_tools.py read_file, write_file, patch and search_files under the same names and schemas, written because a phone starts no process; it re-applies V4A patches that upstream tools/patch_parser.apply_v4a_operations already applies. | harness-cli, mcp |  |
 | `agent_runtime/phone_native_libs.py` |  | 79 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli |  |
 | `agent_runtime/phone_tls_trust.py` |  | 62 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli, serve |  |
 | `agent_runtime/provider_sdk_shim.py` |  | 97 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli |  |

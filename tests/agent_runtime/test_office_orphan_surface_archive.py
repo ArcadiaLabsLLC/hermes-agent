@@ -33,7 +33,7 @@ import json
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.events import EventLog
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.patch_coverage import (

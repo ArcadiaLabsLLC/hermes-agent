@@ -67,7 +67,7 @@ def test_unset_keeps_the_ladder_the_key_wins_and_the_grant_is_pruned(home, monke
 
 
 def test_a_value_the_table_does_not_declare_reads_as_unset(home, monkeypatch):
-    from agent_runtime.provider_credential_source import chosen_credential_source
+    from agent_runtime.providers.credential_source import chosen_credential_source
 
     _choose(home, "plan")
     assert chosen_credential_source("anthropic") is None
@@ -145,7 +145,7 @@ def test_api_key_chosen_with_no_key_stored_falls_to_the_grant(home):
 
 
 def test_block_unset_with_both_stored_reports_the_key_effective(home, monkeypatch):
-    from agent_runtime.provider_credential_source import credential_source_block
+    from agent_runtime.providers.credential_source import credential_source_block
 
     _choose(home, None)
     monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
@@ -159,7 +159,7 @@ def test_block_unset_with_both_stored_reports_the_key_effective(home, monkeypatc
 
 
 def test_block_chosen_account_without_a_grant_reports_the_key_effective(home, monkeypatch):
-    from agent_runtime.provider_credential_source import credential_source_block
+    from agent_runtime.providers.credential_source import credential_source_block
 
     monkeypatch.setattr("agent.anthropic_credentials.read_hermes_oauth_credentials", lambda: None)
     _choose(home, "account")
@@ -170,7 +170,7 @@ def test_block_chosen_account_without_a_grant_reports_the_key_effective(home, mo
 
 
 def test_a_bound_home_reads_the_choice_from_the_shared_store(home, tmp_path, monkeypatch):
-    from agent_runtime.provider_credential_source import chosen_credential_source
+    from agent_runtime.providers.credential_source import chosen_credential_source
 
     shared = tmp_path / "shared"
     shared.mkdir()
@@ -181,7 +181,7 @@ def test_a_bound_home_reads_the_choice_from_the_shared_store(home, tmp_path, mon
 
 
 def test_the_warm_read_costs_at_most_a_millisecond(home):
-    from agent_runtime.provider_credential_source import chosen_credential_source
+    from agent_runtime.providers.credential_source import chosen_credential_source
 
     _choose(home, "account")
     assert chosen_credential_source("anthropic") == "account"  # primes the config cache
@@ -205,7 +205,7 @@ def _exhaust_the_grant(pool) -> None:
 
 def test_an_exhausted_chosen_sign_in_keeps_the_key_benched_and_reads_unusable(home, monkeypatch):
     from agent.credential_pool import load_pool
-    from agent_runtime.provider_credential_source import chosen_credential_unusable
+    from agent_runtime.providers.credential_source import chosen_credential_unusable
 
     _choose(home, "account")
     monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
@@ -219,7 +219,7 @@ def test_an_exhausted_chosen_sign_in_keeps_the_key_benched_and_reads_unusable(ho
 
 
 def test_a_usable_chosen_row_is_not_refused(home, monkeypatch):
-    from agent_runtime.provider_credential_source import chosen_credential_unusable
+    from agent_runtime.providers.credential_source import chosen_credential_unusable
 
     _choose(home, "account")
     monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
@@ -228,7 +228,7 @@ def test_a_usable_chosen_row_is_not_refused(home, monkeypatch):
 
 def test_no_saved_other_kind_keeps_the_usual_refusal(home):
     from agent.credential_pool import load_pool
-    from agent_runtime.provider_credential_source import chosen_credential_unusable
+    from agent_runtime.providers.credential_source import chosen_credential_unusable
 
     _choose(home, "account")  # no key saved: nothing to point at
     pool = load_pool("anthropic")
@@ -237,7 +237,7 @@ def test_no_saved_other_kind_keeps_the_usual_refusal(home):
 
 
 def test_no_choice_set_is_never_this_refusal(home, monkeypatch):
-    from agent_runtime.provider_credential_source import chosen_credential_unusable
+    from agent_runtime.providers.credential_source import chosen_credential_unusable
 
     _choose(home, None)
     monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
@@ -264,8 +264,8 @@ def test_a_turn_on_an_exhausted_chosen_sign_in_is_refused_typed(home, monkeypatc
 
     from agent.credential_pool import load_pool
     from agent_runtime.mission_chat_outcome import ChatErrorKind, classify_turn_failure
-    from agent_runtime.provider_credential_source import refuse_an_unusable_chosen_credential
-    from agent_runtime.provider_login_expiry import NamedProviderNotConfiguredError
+    from agent_runtime.providers.credential_source import refuse_an_unusable_chosen_credential
+    from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
 
     _choose(home, "account")
     monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)

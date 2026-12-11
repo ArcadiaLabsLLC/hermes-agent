@@ -21,8 +21,9 @@ import zipfile
 
 import pytest
 
-from agent_runtime import model_admission, speech_phonemize, speech_service
-from agent_runtime.model_admission import AdmissionRefused, ModelAdmission
+from agent_runtime import speech_phonemize, speech_service
+from agent_runtime.providers import model_admission
+from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission
 from agent_runtime.serve_rpc import RpcContext, handle_request
 
 MiB = 1 << 20

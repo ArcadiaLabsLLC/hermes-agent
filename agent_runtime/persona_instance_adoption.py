@@ -222,7 +222,7 @@ def canonical_row_holdings(
 
 
 def _gateway_bound_instance_ids() -> frozenset[str]:
-    from . import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import decode_device, read_devices
 
     try:

@@ -198,7 +198,7 @@ def refuse_an_unshipped_transport(agent: Any) -> None:
         return
     from types import SimpleNamespace
 
-    from agent_runtime.provider_dependency_error import ProviderDependencyError
+    from agent_runtime.providers import ProviderDependencyError
 
     provider = str(getattr(agent, "provider", "") or "")
     summary = (f"This build of the agent engine cannot send {mode} requests (no transport for it is "
@@ -511,7 +511,7 @@ def _store_home(execution: Any) -> Path:
     path = session_store_path(getattr(execution.runner, "_session_db", None))
     if path:
         return Path(path).parent.resolve()
-    from agent_runtime.profile_home import get_hermes_head_home
+    from agent_runtime.install_roots import get_hermes_head_home
 
     return Path(get_hermes_head_home()).resolve()
 

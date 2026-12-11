@@ -435,7 +435,7 @@ def test_a_refused_placement_retires_the_instance_and_says_so(qa_persona, monkey
     # Independent witness for the rollback: the row is GONE from the live
     # directory and a retirement tombstone exists. `rolled_back: true` is the
     # handler's own claim about itself and proves nothing on its own.
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     assert "personainst_qa_rollback_agent_2" not in _instances()
@@ -631,7 +631,7 @@ def test_an_unknown_bare_persona_is_refused_and_provably_wrote_nothing(qa_person
 
     import hashlib
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed_workspace()
     before_instances = set(_instances())
@@ -678,7 +678,7 @@ def test_a_profile_id_for_a_profile_that_owns_nothing_still_creates(qa_persona):
     the mutant, since ``qa`` is seeded, and would prove nothing.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed_workspace()
     reply = _call(
@@ -984,7 +984,7 @@ def test_the_chat_store_refusal_leaves_no_durable_trace_at_all(
     next false sentence the operator reads.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _refuse_the_chat_store(monkeypatch)
     _seed_workspace()
@@ -1053,7 +1053,7 @@ def test_the_chat_store_refusal_asks_for_a_retry_the_client_can_make(
 def _store_paths() -> set[str]:
     """Every path under ``store_root()``, relative and slash-normalised."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     root = paths.store_root()
     return {
@@ -1169,7 +1169,7 @@ def test_the_retired_placement_refusal_leaves_only_the_lock_it_took(qa_persona):
     excluded by construction — the snapshot is taken after them.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     _seed_workspace()
@@ -1219,7 +1219,7 @@ def test_the_invalid_placement_refusal_says_nothing_survives_it(
 def test_the_invalid_placement_refusal_leaves_only_the_lock_it_took(
     qa_persona, dev_persona
 ):
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed_workspace()
     _call(_params(placement_id="qa_taken_agent_2"))
@@ -1310,7 +1310,7 @@ def test_the_missing_reserved_instance_refusal_really_does_leave_a_receipt(
 
     import json as _json
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     _seed_workspace()
@@ -1416,7 +1416,7 @@ def test_an_unreadable_receipt_is_the_one_arm_that_means_check_the_runtime(
 
     import hashlib
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     _seed_workspace()
     digest = hashlib.sha256(b"gesture-1").hexdigest()
@@ -1750,7 +1750,7 @@ def isolated_shared_skills(tmp_path, monkeypatch):
     """Point the shared skills root at this test's tmp dir, and prove it landed:
     ``install_harness_skill`` REPLACES a package directory under that root."""
 
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     shared = tmp_path / "shared-skills"
     monkeypatch.setenv("HERMES_SHARED_SKILLS", str(shared))

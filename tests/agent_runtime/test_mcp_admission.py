@@ -55,7 +55,7 @@ from agent_runtime.mcp_admission import (
     resolve_mcp_admission,
     scope_toolsets_to_admission,
 )
-from agent_runtime.machine_roots import ISSUE_PLATFORM_UNSUPPORTED
+from agent_runtime.install_roots import ISSUE_PLATFORM_UNSUPPORTED
 from tests.agent_runtime.persona_samples import sample_persona, sample_personas
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.runtime_config import McpAdmissionConfig
@@ -551,7 +551,8 @@ def test_unbounded_chat_lane_resolution_is_scoped_end_to_end(
 ):
     # Through the real chat-lane chokepoint, with the permission store forced to
     # `unbounded`: a persona with no admission sees no MCP toolset at all.
-    from agent_runtime import chat_lane_bundle, chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
     from agent_runtime.tool_visibility import ToolVisibilityOptions
 
     monkeypatch.setattr(
@@ -646,7 +647,8 @@ def test_the_flag_off_turn_resolves_no_manual_and_pays_no_config_load(monkeypatc
     off nothing is ever admitted, so there is no surface to document and no
     policy resolve to pay for."""
 
-    from agent_runtime import chat_lane_bundle, chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
 
     def _never(*_args, **_kwargs):
         raise AssertionError("the flag-off path must not resolve admission")
@@ -663,7 +665,7 @@ def test_the_live_turn_resolves_the_manual_for_an_admitted_persona(
 ):
     """End to end through the REAL kill switch and the REAL declaration path."""
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
 
     _enable_root_admission(monkeypatch)
 
@@ -678,7 +680,7 @@ def test_an_admitted_launcher_qa_run_resolves_the_level_editing_manual_beside_th
     """RT-LEVEL-SKILL-PRELOAD: ``eternia-level-editing`` is the second ``launcher_qa``
     manual, under the same two gates — admitted and granted — in grant order."""
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
 
     _enable_root_admission(monkeypatch)
     both = dataclasses.replace(_qa_with_manual(), skills=[*_qa_with_manual().skills, "eternia-level-editing"])
@@ -716,7 +718,7 @@ def test_an_admitted_manual_loads_on_demand_not_in_the_preload(qa_profile, monke
     still resolves the manual there, which is what keeps it in the skill index.
     """
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime import mission_chat_turn_context as turn_context
 
     _enable_root_admission(monkeypatch)
@@ -744,7 +746,7 @@ def test_a_non_qa_persona_resolves_the_same_surfaces_manual(qa_profile, monkeypa
     than the persona's role: a `dev` persona that declares `launcher_qa` gets
     exactly the manual `qa` gets."""
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
 
     _enable_root_admission(monkeypatch)
     dev = dataclasses.replace(
@@ -756,7 +758,8 @@ def test_a_non_qa_persona_resolves_the_same_surfaces_manual(qa_profile, monkeypa
 
 
 def test_manual_resolution_never_fails_a_turn(qa_profile, monkeypatch):
-    from agent_runtime import chat_lane_bundle, chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
 
     _enable_root_admission(monkeypatch)
 

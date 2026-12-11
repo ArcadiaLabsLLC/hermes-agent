@@ -1,20 +1,20 @@
 """``plugins/eternia-harness``'s door: every runtime name the harness plugin uses (its dashboard has its own,
 ``harness_dashboard.py``, at the dashboard's lower layer).
 
-LAZY (:func:`agent_runtime.plugin_doors.lazy_door`): the plugin imports from here inside its setup,
+LAZY (:func:`agent_runtime.lazy_door.lazy_door`): the plugin imports from here inside its setup,
 render and hook bodies, and a name's module is imported only when that name is read, so loading the
 plugin still costs nothing until its own command is built or a hook runs. A name is read at CALL time,
 so a test that replaces the runtime function on its own module is what the hook calls. Published in
 ``hermes_cli/data/plugin_api_fork.json``. The fork-only modules that sit in upstream packages
 (``hermes_cli.harness_*``, ``hermes_cli.fork_install``'s postinstall handler and flags,
-``tools.downstream_schema``) and the upstream names the plugin reads (
+``agent_runtime.chat_tools.downstream_schema``) and the upstream names the plugin reads (
 ``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``) are reached here,
 in fork core, so no plugin file names them.
 """
 
 from __future__ import annotations
 
-from agent_runtime.plugin_doors import lazy_door
+from agent_runtime.lazy_door import lazy_door
 
 __layer__ = "wiring"
 
@@ -49,28 +49,29 @@ DOOR: dict[str, str] = {
     "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work_store.schedule_tool",
     "SCHEDULE_TOOLSET": "agent_runtime.work_store.schedule_tool",
     "handle_schedule_manage": "agent_runtime.work_store.schedule_tool",
+    "register_phone_file_tools": "agent_runtime.phone_file_tools",
     # request / turn hooks
-    "route_persona_cache": "agent_runtime.cache_routing",
-    "drop_blocked_request_tools": "agent_runtime.tool_blocks",
-    "reprune_turn_agent": "agent_runtime.tool_blocks",
-    "blocked_tools_for": "agent_runtime.tool_blocks",
-    "blocked_call_message": "agent_runtime.tool_blocks",
-    "brief_request_tools": "tools.downstream_schema",
+    "route_persona_cache": "agent_runtime.providers",
+    "drop_blocked_request_tools": "agent_runtime.chat_tools",
+    "reprune_turn_agent": "agent_runtime.chat_tools",
+    "blocked_tools_for": "agent_runtime.chat_tools",
+    "blocked_call_message": "agent_runtime.chat_tools",
+    "brief_request_tools": "agent_runtime.chat_tools",
     "capture_final_request_tools": "agent_runtime.persona_turn_binding",
     "current_persona_turn_agent": "agent_runtime.persona_turn_binding",
-    "settle_turn_tool_form": "agent_runtime.chat_lane_tool_form",
+    "settle_turn_tool_form": "agent_runtime.chat_tools",
     "arm_review_prompts": "agent_runtime.review_prompts",
     "fold_review_timing": "agent_runtime.review_prompts:on_post_tool_call",
     "record_review_skill_change": "agent_runtime.review_skill_changes:on_post_tool_call",
     "fold_turn_outcome": "agent_runtime.turn_outcome:on_post_tool_call",
-    "generated_tree_write_refusal": "agent_runtime.generated_tree_teach",
-    "generated_tree_read_result": "agent_runtime.generated_tree_teach",
+    "generated_tree_write_refusal": "agent_runtime.chat_tools",
+    "generated_tree_read_result": "agent_runtime.chat_tools",
     "flutter_build_refusal": "agent_runtime.chat_tools",
     "spawn_pause_refusal": "agent_runtime.subagents.spawning",
     "gate_tool_call": "agent_runtime.lens.act",
     "finish_tool_call": "agent_runtime.lens.act",
     "review_shared_skill_write": "agent_runtime.review_skill_gate",
-    "namespace_config_write_refusal": "agent_runtime.namespace_config_guard",
+    "namespace_config_write_refusal": "agent_runtime.install_roots",
     "attribute_commits": "agent_runtime.agent_commit_attribution",
     "default_background_notify": "agent_runtime.background_completion",
     "remember_stream_agent": "agent_runtime.codex_observability",
@@ -79,11 +80,11 @@ DOOR: dict[str, str] = {
     "transform_skill_view_result": "agent_runtime.skill_view_result",
     "on_post_api_request": "agent_runtime.usage_ledger",
     "answer_queue_status": "agent_runtime.gateway_queue_status",
-    "classify_challenge_refusal": "agent_runtime.provider_challenge",
+    "classify_challenge_refusal": "agent_runtime.providers",
     # registration
     "register_suggestion_task": "agent_runtime.console_suggestions.generation",
     "register_summary_tasks": "agent_runtime.text_summary",
-    "SharedProviderAccess": "agent_runtime.provider_access",
+    "SharedProviderAccess": "agent_runtime.providers",
 }
 
 __all__ = sorted(DOOR)

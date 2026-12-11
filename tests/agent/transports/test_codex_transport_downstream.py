@@ -1,6 +1,6 @@
 """Fork-owned half of ``tests/agent/transports/test_codex_transport.py``.
 
-The fork's persona header-cache scope (``agent_runtime.cache_routing``: the
+The fork's persona header-cache scope (``agent_runtime.providers.cache_routing``: the
 content-addressed ``prompt_cache_key``, session headers and
 ``_last_cache_routing_observability``) and the kwargs cases upstream no longer
 carries. The ``transport`` fixture is upstream's, imported by name. Since lane
@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent.chat_completion_helpers import build_api_kwargs
-from agent_runtime.cache_routing import apply_persona_cache_routing
+from agent_runtime.providers.cache_routing import apply_persona_cache_routing
 from agent_runtime.persona_turn_binding import bind_persona_turn_agent
 from tests.agent.transports.test_codex_transport import (  # upstream names the moved tests use
     transport,

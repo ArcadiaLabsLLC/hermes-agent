@@ -88,7 +88,7 @@ def test_with_no_machine_identity_no_row_guesses_an_address(seeded, monkeypatch)
     """KILLING MUTATION (seen red): ``persona_instance_address`` falling back to ``machine:unknown`` when
     ``here()`` is ``None`` -- every read hands out an address that names no machine."""
 
-    from agent_runtime import machine_identity
+    from agent_runtime.install_roots import machine_identity
 
     def unavailable(*_args, **_kwargs):
         raise machine_identity.MachineIdentityUnavailable("error:test")

@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 from agent_runtime.mcp_admission.outcomes import _admitted_clause
-from tools.downstream_schema import promoted_brief
+from agent_runtime.chat_tools.downstream_schema import promoted_brief
 
 
 def test_admission_states_the_admitted_servers_without_claiming_eager_membership():

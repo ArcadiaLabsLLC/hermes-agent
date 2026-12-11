@@ -19,7 +19,8 @@ import json
 
 import pytest
 
-from agent_runtime import board_models, paths, serve_rpc
+from agent_runtime import board_models, serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.board_store import BoardStore
 from agent_runtime.board_store.rows import _card_row
 from agent_runtime.call_authorization import TIER_CONSOLE

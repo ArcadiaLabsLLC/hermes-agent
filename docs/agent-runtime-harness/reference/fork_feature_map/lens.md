@@ -50,9 +50,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: not started; wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, chat-turn, chats, install-roots, mcp, store, upstream-doors, vocabulary.
+- Waits on: agents, chat-turn, chats, install-roots, mcp, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, realms, serve, snapshot.
-- Uses (links): realms (16), vocabulary (12), chat-turn (8), mcp (7), chats (5), store (5), agents (3), chat-tools (3), serve (2, up), upstream-doors (2), install-roots (1).
+- Uses (links): realms (16), vocabulary (15), chat-turn (8), mcp (7), chats (5), store (5), agents (3), serve (2, up), upstream-doors (2), install-roots (1).
 - Used by (links): serve (120), realms (19), mcp (7), snapshot (5), harness-cli (4).
 
 ### Upward edges it owns

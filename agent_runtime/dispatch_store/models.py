@@ -170,7 +170,7 @@ def dispatch_id_of_turn_request(turn_request_id: Any) -> str:
 #: The map arrives from ANOTHER INSTALL, so it is not merely large-by-accident
 #: input, it is input a peer chooses — and this row is written into a database
 #: this install reads on every media index. The mint on the far side is already
-#: bounded (``media_handles.MAX_REPLY_ARTIFACTS``); this is the same bound
+#: bounded (``media_handles.mint.MAX_REPLY_ARTIFACTS``); this is the same bound
 #: enforced by the RECEIVER, because a bound only the sender applies is a bound.
 MEDIA_MAP_LIMIT = 16
 MEDIA_REFERENCE_LIMIT = 1024

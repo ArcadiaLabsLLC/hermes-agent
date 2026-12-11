@@ -5,7 +5,7 @@ depends on: contractual TTLs must count down for real, estimated ones must be
 labelled as estimates, and unknown providers must not fabricate either.
 """
 
-from agent_runtime.cache_policy import (
+from agent_runtime.providers.cache_policy import (
     CACHE_MODE_AUTOMATIC,
     CACHE_MODE_EXPLICIT,
     CACHE_MODE_NONE,

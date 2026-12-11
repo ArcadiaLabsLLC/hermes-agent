@@ -8,9 +8,9 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from hermes_constants import get_hermes_home
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 
-from agent_runtime import paths as runtime_paths
+from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.events import EventLog
 from agent_runtime.realm_sync import (
@@ -1564,7 +1564,7 @@ def test_held_profile_file_is_listed_and_resolvable_and_honors_dry_run(
     """
 
     from agent_runtime.realm_sync.families import entity_key
-    from agent_runtime.paths import safe_path_token
+    from agent_runtime.install_roots import safe_path_token
     from agent_runtime.profile_context import active_profile_name
 
     realm, repo = _realm_with_repo(tmp_path)

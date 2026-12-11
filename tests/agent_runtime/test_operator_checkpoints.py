@@ -53,7 +53,7 @@ def test_factory_uses_native_profile_checkpoint_settings(tmp_path, monkeypatch):
     (home / "config.yaml").write_text("checkpoints:\n  enabled: false\n  max_snapshots: 7\n  max_file_size_mb: 3\n")
     seen = []
     monkeypatch.setitem(sys.modules, "run_agent", SimpleNamespace(AIAgent=lambda **kw: (seen.append(kw) or SimpleNamespace())))
-    monkeypatch.setattr("agent_runtime.chat_lane_tool_form.apply_chat_lane_defer", lambda *a, **k: None)
+    monkeypatch.setattr("agent_runtime.chat_tools.chat_lane_tool_form.apply_chat_lane_defer", lambda *a, **k: None)
     _default_agent_factory(model="test")
     assert seen[0]["checkpoints_enabled"] is False
     assert seen[0]["checkpoint_max_snapshots"] == 7

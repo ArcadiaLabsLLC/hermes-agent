@@ -788,7 +788,7 @@ def pull(scope, params, actor, *, context=None):
     rewritten with the new count before the reply.
     """
 
-    from agent_runtime.brain_remote import pull_checkout
+    from agent_runtime.install_roots import pull_checkout
 
     board = boards_store.pick(boards_store.boards(scope.workspace_id), params.get("slot"))
     if board is None or not board.bound_here or board.checkout is None:
@@ -834,7 +834,7 @@ def _promote_default(scope, params, actor):
 
 def _promote_slot(scope, params, actor, board):
     """``{slot, promote: true}`` — a Project brain's own checkout gets a private remote (RT-SLOT-BRAIN-MAKE-REMOTE)."""
-    from agent_runtime.brain_remote import make_checkout_remote
+    from agent_runtime.install_roots import make_checkout_remote
 
     if board.checkout is None:
         raise WorkRefused(Reason.SLOT_UNBOUND, board.slot)
@@ -863,7 +863,7 @@ def create_brain(scope, params, actor, *, context=None):
     files = {"TODO.md": TODO_TEMPLATE, f"{PurePosixPath(QUEUE_DIR).name}/{QUEUE_NOTE}": QUEUE_TEMPLATE}
     ref = RowRef(board.slot, f"{QUEUE_DIR}/{QUEUE_NOTE}", "BRAIN")
     receipt = writer.apply(RowOp(ref, Op.APPEND, actor, request, {"files": files}))
-    from agent_runtime.brain_paths import changed
+    from agent_runtime.install_roots import changed
 
     changed("work.brain_created")
     return {"board": board_wire(board, writer), "receipt": receipt.wire()}

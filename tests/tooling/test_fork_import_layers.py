@@ -250,6 +250,40 @@ def test_a_package_door_name_is_keyed_to_the_submodule_that_defines_it(tmp_path,
             del sys.modules[name]
 
 
+def test_a_lazy_door_name_is_keyed_to_the_submodule_its_table_names(tmp_path, monkeypatch):
+    """A PEP 562 door (``_LAZY_EXPORTS``, as ``agent_runtime/providers/``) keys each name to the
+    module its table names, ``module:attr`` included: a lower consumer of a lower fact through
+    the door is no upward edge; a consumer of its higher fact still is."""
+    package = tmp_path / "w0g6lazy"
+    package.mkdir()
+    sources = {
+        "__init__": ['__layer__ = "lanes"',
+                     '_LAZY_EXPORTS: dict[str, str] = {"NAME": "w0g6lazy.vocab", "RUN_IT": "w0g6lazy.lane:RUN"}',
+                     "import importlib", "def __getattr__(name):",
+                     "    module, _, attr = _LAZY_EXPORTS[name].partition(':')",
+                     "    return getattr(importlib.import_module(module), attr or name)"],
+        "vocab": ['__layer__ = "models"', 'NAME = "n"'],
+        "lane": ['__layer__ = "lanes"', "RUN = 1"],
+        "uses_name": ['__layer__ = "models"', "from w0g6lazy import NAME"],
+        "uses_run": ['__layer__ = "models"', "from w0g6lazy import RUN_IT"],
+    }
+    for name, lines in sources.items():
+        (package / f"{name}.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    try:
+        paths = [f"w0g6lazy/{name}.py" for name in sources]
+        layers = {probe.module_name(p): probe.runtime_layer(tmp_path, p) for p in paths}
+        imports = {probe.module_name(p): probe.module_imports(tmp_path, p) for p in paths}
+        # MUTATION: return None from god_file_scope._lazy_export_target and uses_name keys to the
+        # lanes door, an upward edge, so this reddens.
+        assert probe.layer_violations(layers, imports) == [
+            "w0g6lazy.uses_run (models) imports w0g6lazy.lane (lanes) — an upward import",
+        ]
+    finally:
+        for name in [m for m in sys.modules if m.startswith("w0g6lazy")]:
+            del sys.modules[name]
+
+
 def test_a_fork_submodule_under_an_upstream_package_is_not_a_private_name(tmp_path):
     """Positive control both ways: ``from pkg import _mod`` of a real FILE is a
     module import; ``from pkg import _name`` of a name is the private reach."""

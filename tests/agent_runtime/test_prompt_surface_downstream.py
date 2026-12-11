@@ -3,7 +3,7 @@
 Plan: ``docs/agent-runtime-harness/archive/prompt-surface-2026-10-05.md``.
 
 * S3 — the chat lane names its persona's skill categories; every other category
-  renders names-only (``agent_runtime.chat_lane_skill_index``).
+  renders names-only (``agent_runtime.chat_tools.chat_lane_skill_index``).
 * S4 — ``agent_runtime.mission_chat.lean_operative_rules`` (root config, default
   OFF) serves the deduped rules; the threading bullets live in
   ``agent_chat_send``'s describe doc.
@@ -20,8 +20,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.cache_routing import apply_persona_cache_routing, persona_cache_scope_id
-from agent_runtime.chat_lane_skill_index import (
+from agent_runtime.providers.cache_routing import apply_persona_cache_routing, persona_cache_scope_id
+from agent_runtime.chat_tools.chat_lane_skill_index import (
     COMPACT_ATTR,
     apply_chat_lane_skill_scope,
     chat_lane_index_skills,
@@ -139,7 +139,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     message through the turn's own helpers — flag off and flag on."""
 
     from agent_runtime import persona_chat_actor_prewarm as prewarm_module
-    from agent_runtime.chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
     from agent_runtime.config import load_agent_runtime_config
     from agent_runtime.models import apply_instance_model_overrides
     from agent_runtime.persona_runtime import _mission_chat_surface_message

@@ -149,21 +149,18 @@ class Phone:
 
 @pytest.fixture()
 def app(tmp_path, monkeypatch):
-    from agent_runtime import provider_signin
-
     app_dir = tmp_path / "app"
     for name, value in app_folder_environment(app_dir).items():
         Path(value).mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv(name, value)
     monkeypatch.delenv(KEY_ENV, raising=False)
-    monkeypatch.setattr(provider_signin, "_REGISTRY", None)  # the registry binds the profile's runner
     binding.unbind_host_store()
     yield app_dir
     binding.unbind_host_store()
 
 
 def _phone_config(home: Path, port: int) -> None:
-    from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+    from agent_runtime.install_roots import apply_to_config, load_profile
 
     base = {"model": {"default": "test-model", "provider": f"custom:{PROVIDER}"},
             "providers": {PROVIDER: {"api": f"http://127.0.0.1:{port}/v1", "key_env": KEY_ENV}},
@@ -289,14 +286,12 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
     Runs in the child interpreter the test starts (:data:`_CHILD`), so the phone wheel's absent
     modules are really absent and nothing an earlier test imported is already loaded.
     """
-    from agent_runtime import provider_signin
-    from hermes_cli import provider_browser_login as wire
+    from agent_runtime.providers import browser_login as wire
 
     for name, value in app_folder_environment(app).items():
         Path(value).mkdir(parents=True, exist_ok=True)
         os.environ[name] = value
     os.environ.pop(KEY_ENV, None)
-    provider_signin._REGISTRY = None
     home = Path(os.environ["HERMES_HOME"])
     Provider.requests = []
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
@@ -493,8 +488,8 @@ def _stage_phone_wheel(dest: Path) -> tuple[str, ...]:
 def _stage_phone_wheel_uncached(dest: Path) -> tuple[str, ...]:
     import shutil
 
-    from agent_runtime.bundle_profiles.forced_tree import FORCED_TREE_DIR
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import FORCED_TREE_DIR
+    from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import profile_walk
     from scripts.bundle_profile_package import bake_dir, first_party_files, split_forced_tree
     from scripts.bundles.bundle_files import BUILD_SHA_FILE, tracked_files
@@ -571,7 +566,7 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
     """``phone``: the switched-off modules are absent. ``full``: every module is installed, so the
     background drain loads the process registry, whose import-time delegation recovery opens the
     state DB — the key must still be only in the host store."""
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     app = tmp_path / "app"
     if wheel == "phone":
@@ -688,7 +683,7 @@ def test_an_unbound_host_store_is_refused_before_any_request(app):
 
 
 def test_the_loop_placeholders_are_registered_before_the_serve_thread(app, monkeypatch):
-    from agent_runtime import loop_tool_lifecycles
+    from agent_runtime.chat_tools import loop_tool_lifecycles
 
     seen: list = []
     monkeypatch.setattr(loop_tool_lifecycles, "ensure_lifecycle_placeholders",
@@ -802,7 +797,7 @@ def test_the_phone_entry_serves_the_phone_platform_hint(app, monkeypatch):
     Killing mutation (recorded in the commit): drop the install call from ``EmbeddedServe._run`` -> red."""
     from agent.prompt_builder import PLATFORM_HINTS
     from agent.system_prompt import _default_platform_hint
-    from agent_runtime.bundle_profiles.phone_hint import phone_platform_hint
+    from agent_runtime.install_roots import phone_platform_hint
 
     monkeypatch.delitem(PLATFORM_HINTS, "phone", raising=False)
     assert _default_platform_hint("phone") == ""

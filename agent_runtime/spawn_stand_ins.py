@@ -145,7 +145,7 @@ def _unknown_version(mod, *_a, **_k):
 #: The table: every function in a phone-kept module that starts a process (the profile gate's
 #: ``subprocess_call`` rows), grouped by module.
 def _current_claude_code_release(mod, *_a, **_k) -> str:
-    from agent_runtime.claude_code_release import current_claude_code_version
+    from agent_runtime.install_roots import current_claude_code_version
 
     return current_claude_code_version(mod._CLAUDE_CODE_VERSION_FALLBACK)
 
@@ -156,7 +156,7 @@ def _extraction_failed(_mod, *_a, **_k) -> dict:
 
 SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("agent_runtime.workspace_slots_probe", "_run"),
-    # No ``claude --version`` to ask: the current published release (agent_runtime/claude_code_release.py),
+    # No ``claude --version`` to ask: the current published release (agent_runtime/install_roots/claude_code_release.py),
     # not upstream's static fallback, which Anthropic refuses for newer models
     # (RT-FU-A-CLAUDE-SUBSCRIPTION-TURN-ON-A-PHONE-REPORTS-A-CURRENT-CLAUDE-CODE-VERSION).
     StandIn("agent.anthropic_adapter", "_detect_claude_code_version", answer=_current_claude_code_release),
@@ -422,7 +422,7 @@ def remove_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> None
 
 def ensure_spawn_stand_ins(table: tuple[StandIn, ...] | None = None) -> tuple[str, ...]:
     """The phone entry's call: install the table when this profile ships no provider SDK."""
-    from agent.transports.httpx_client import provider_sdks_enabled
+    from agent_runtime.providers import provider_sdks_enabled
 
     if provider_sdks_enabled():
         return ()
@@ -443,7 +443,7 @@ def drop_phone_methods(server) -> tuple[str, ...]:
     """Unregister :data:`PHONE_DROPPED_METHODS` from *server* when this profile ships no provider SDK
     (the phone's switch, as :func:`ensure_spawn_stand_ins`); the names dropped. A call to one answers
     as any unknown method does."""
-    from agent.transports.httpx_client import provider_sdks_enabled
+    from agent_runtime.providers import provider_sdks_enabled
 
     if provider_sdks_enabled():
         return ()

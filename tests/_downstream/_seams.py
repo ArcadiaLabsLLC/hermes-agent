@@ -71,7 +71,7 @@ IN_MODULE_SEAMS = (
     "agent_runtime/skill_resolution.py::skill_root_walks_this_thread",
     "agent_runtime/snapshot_build_ledger.py::builds_in_flight",
     "hermes_cli/charsheet_payload_contract.py::build_flag_inventory",
-    "tools/tool_defs_observability.py::tool_defs_cache_hits_this_thread",
+    "agent_runtime/chat_tools/tool_defs_observability.py::tool_defs_cache_hits_this_thread",
 )
 
 #: The launcher-allowlist PROFILE ROW a ``read_only`` admission's tool set was

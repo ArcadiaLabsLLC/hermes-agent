@@ -11,7 +11,7 @@ from typing import Any, Callable, TypeVar
 
 from agent_runtime.clock import now_iso_micro
 from agent_runtime.mission_chat_phases import TURN_RECORD_SCHEMA_VERSION
-from agent_runtime.model_route import ACTIVE_MODEL_ROUTE, ModelRoute
+from agent_runtime.providers import ACTIVE_MODEL_ROUTE, ModelRoute
 from agent_runtime.serde import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.mission_chat_turns.records import _safe_elements, _safe_journal_metadata
@@ -120,7 +120,7 @@ def _turn_stamps(session_key: str, message_key: str, turn_id: str | None,
     RT-TURN-EDITION-STAMP). Absent stays absent: a segment that cannot be named writes no address."""
 
     from agent_runtime.address import turn_address
-    from agent_runtime.run_provenance import ran_by
+    from agent_runtime.install_roots import ran_by
 
     meta = metadata if isinstance(metadata, dict) else {}
     address = turn_address(

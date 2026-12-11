@@ -3,7 +3,7 @@
 The persona chat lane's eager set (ruling R1 as the owner amended it: only the five
 ``browser_vault_*`` tools are deferred) is built from the REAL registry schemas and
 assembled through upstream's ``assemble_tool_defs``; the wire is what the eternia-harness
-``llm_request`` middleware (``tools.downstream_schema.brief_request_tools``) sends. Each
+``llm_request`` middleware (``agent_runtime.chat_tools.downstream_schema.brief_request_tools``) sends. Each
 tool must reach the provider as one sentence plus its parameter schema (structure whole,
 prose cut to first sentences, owner ruling L2.17), and
 ``tool_describe`` must still serve the full text.
@@ -16,7 +16,7 @@ from dataclasses import replace
 
 import pytest
 
-from tools.downstream_schema import (
+from agent_runtime.chat_tools.downstream_schema import (
     BRIEF_DESCRIPTIONS,
     KEEP_FULL_WIRE_DESCRIPTIONS,
     ONE_LINE_MAX_CHARS,

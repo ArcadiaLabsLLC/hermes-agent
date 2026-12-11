@@ -51,6 +51,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+__layer__ = "stores"
+
 logger = logging.getLogger(__name__)
 
 EVENT_TYPE = "tool_call_finished"
@@ -512,7 +514,7 @@ def _routing(call_kwargs: Mapping[str, Any]) -> dict:
     except Exception:
         routing = {"session_key": "", "task_id": str(call_kwargs.get("task_id") or "")}
     try:
-        from agent_runtime.profile_home import get_hermes_background_work_home
+        from agent_runtime.install_roots import get_hermes_background_work_home
         routing["checkpoint"] = str(Path(get_hermes_background_work_home()) / CHECKPOINT_FILENAME)
     except Exception:
         routing["checkpoint"] = ""

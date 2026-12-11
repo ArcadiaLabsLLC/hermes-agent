@@ -9,7 +9,7 @@ REVERT CONTRACT: this file is intentionally independent of the description-trim
 commit. A ``git revert`` of the trims restores the full text to the schemas while
 this mirror keeps serving the same originals — the full docs are never lost.
 
-Every tool is collapsed to one line on the wire (``tools.downstream_schema``, lane
+Every tool is collapsed to one line on the wire (``agent_runtime.chat_tools.downstream_schema``, lane
 h-prompt-brief) while the registry keeps its live text, so a tool with no row here
 returns None and ``tool_describe`` serves the registry schema. A row here wins over
 the registry (``skill_view`` has both a row and a hand-written wire line). The rows

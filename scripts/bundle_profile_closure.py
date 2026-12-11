@@ -122,6 +122,7 @@ DYNAMIC_IMPORTS: dict[str, tuple[str, ...]] = {
 #: on the phone and every tool call there failed.
 FACADE_TABLES = {
     "pm": "_HOME",
+    "agent_runtime.chat_tools": "_LAZY_EXPORTS",
     "tools.connectors": "_LAZY_EXPORTS",
     "gateway": "_EXPORTS",
     "hermes_cli.local_runtime": "_SOURCE",
@@ -129,6 +130,9 @@ FACADE_TABLES = {
     "agent_runtime.plugin_doors.harness": "DOOR",
     "hermes_cli.fork_install": "_EXPORTS",
     "agent_runtime.devices": "_LAZY_EXPORTS",
+    "agent_runtime.chat_tools": "_LAZY_EXPORTS",
+    "agent_runtime.providers": "_LAZY_EXPORTS",
+    "agent_runtime.install_roots": "_LAZY_EXPORTS",
 }
 
 #: Facades the walk does not read, and why.
@@ -844,7 +848,7 @@ def closure(profile: str, *, boot: bool = True, extra_extras=(), target: str | N
     The full report. The packager reads :meth:`GraphFacts.plan` instead: the same walk and the
     same selection, without the excludable walk, the boot probe and the size facts.
     """
-    from agent_runtime.bundle_profiles.manifest import load_profile
+    from agent_runtime.install_roots import load_profile
 
     env = TARGETS[target] if target is not None else TARGET_ENV
     manifest = load_profile(profile, validate=False)

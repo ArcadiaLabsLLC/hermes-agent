@@ -125,9 +125,9 @@ def test_a_call_outside_a_persona_turn_refuses_persona_unknown(remote):
 def test_the_course_toolset_is_a_builtin_harness_core_includes():
     """Killing mutation: ``course`` left out of ``HARNESS_CORE_INCLUDES`` hides the tools from a persona."""
 
-    from agent_runtime.harness_toolset import HARNESS_CORE_INCLUDES
-    from agent_runtime.toolset_names import expand_toolset_names, unknown_toolset_names
-    from tools.toolset_manifest import builtin_toolset_names
+    from agent_runtime.chat_tools.harness_toolset import HARNESS_CORE_INCLUDES
+    from agent_runtime.chat_tools.toolset_names import expand_toolset_names, unknown_toolset_names
+    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
 
     assert course_tool.COURSE_TOOLSET in HARNESS_CORE_INCLUDES
     assert course_tool.COURSE_TOOLSET in expand_toolset_names(["harness_core"])

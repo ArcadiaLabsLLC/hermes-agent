@@ -124,7 +124,7 @@ class ClientLifecycleMixin:
         from run_agent import _quietly, cleanup_browser, cleanup_vm
 
         def kill_processes() -> None:
-            from agent_runtime.module_presence import runs_here  # fork seam: a profile switching it off (the phone) runs none
+            from agent_runtime.install_roots import runs_here  # fork seam: a profile switching it off (the phone) runs none
 
             if not runs_here("terminal_backends.process_registry"):
                 return
@@ -537,7 +537,7 @@ class ClientLifecycleMixin:
         return anthropic_route_is_oauth(getattr(self, "_anthropic_base_url", None), token, provider=self.provider)
 
     def _build_anthropic_client_for_key(self, key: tuple) -> Any:
-        from agent_runtime.anthropic_keepalive import pooled_anthropic_client  # fork seam: RT-ANTHROPIC-CLIENT-BUILT-PER-TURN
+        from agent_runtime.providers import pooled_anthropic_client  # fork seam: RT-ANTHROPIC-CLIENT-BUILT-PER-TURN
         if (pooled := pooled_anthropic_client(key)) is not None: return pooled  # fork seam: copy, no SDK construction
         from agent.anthropic_adapter import build_anthropic_bedrock_client, build_anthropic_client
         if key[0] == "bedrock":
@@ -561,7 +561,7 @@ class ClientLifecycleMixin:
         if stale is not None:
             self._close_request_anthropic_client(stale, reason=f"reuse_evict:{reason}")
         client = self._build_anthropic_client_for_key(key)
-        from agent_runtime.anthropic_keepalive import adopt_keepalive_http_client  # fork seam: keep-alive pool
+        from agent_runtime.providers import adopt_keepalive_http_client  # fork seam: keep-alive pool
         adopt_keepalive_http_client(client, key)  # fork seam: RT-ANTHROPIC-CONN-PER-TURN
         logger.debug("Anthropic request client created (%s, shared=False) %s", reason, self._anthropic_log_context())
         self._store_request_slot(_ANTHROPIC_SLOT, client, key)

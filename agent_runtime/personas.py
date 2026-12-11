@@ -90,7 +90,7 @@ def coerce_agent_role(role: AgentRole | str | None) -> AgentRole | str:
 # vs-profile-memory).
 #
 # The block is by TOOLSET MEMBERSHIP, read from the generated builtin manifest
-# (``tools/toolset_manifest.json``, drift-gated by ``tests/tools/
+# (``agent_runtime/chat_tools/toolset_manifest.json``, drift-gated by ``tests/tools/
 # test_toolset_manifest.py``), not a hand-kept tool list: upstream grows these
 # toolsets (+5 kanban verbs at the 2026-07-31 sync, ``kanban_schedule`` at
 # v0.21.6), and an enumerated list let each new verb resolve on a declaring lane
@@ -115,7 +115,7 @@ def registry_hygiene_blocked_tools() -> frozenset[str]:
     """``REGISTRY_HYGIENE_BLOCKED_TOOLS``, resolved on first use: importing this module
     must not import ``tools`` (a bundle's forced tree mounts ``tools`` after
     ``agent_runtime`` loads)."""
-    from tools.toolset_manifest import builtin_tool_names_for_toolsets
+    from agent_runtime.chat_tools import builtin_tool_names_for_toolsets
 
     return frozenset(builtin_tool_names_for_toolsets(REGISTRY_HYGIENE_BLOCKED_TOOLSETS))
 

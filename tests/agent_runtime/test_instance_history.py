@@ -1,7 +1,8 @@
 """Native catalog isolation and stable paging through the actual RPC dispatcher."""
 from contextlib import closing
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.call_authorization import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime._upstream_doors import session_db_execute_write

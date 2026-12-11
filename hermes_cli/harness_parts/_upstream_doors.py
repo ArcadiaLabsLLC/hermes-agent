@@ -50,7 +50,7 @@ __all__ = [
 def exhausted_until(entry: Any, *, sole_credential: bool = False) -> Optional[float]:
     """``agent.credential_pool._exhausted_until``: when an exhausted credential retries.
 
-    ``sole_credential`` is the pool's own sole-row TTL switch; ``agent_runtime.auth_extensions``
+    ``sole_credential`` is the pool's own sole-row TTL switch; ``agent_runtime.providers.auth_extensions``
     passes it so its Codex pool-row refusal reads the selection rule through this door too.
     """
     from agent.credential_pool import _exhausted_until
@@ -164,7 +164,7 @@ def ensure_terminal_env_bridged() -> None:
 
     Called by ``agent_runtime.profile_runner.workdir`` before it snapshots the ``TERMINAL_*`` scope.
     """
-    from agent_runtime.module_presence import runs_here
+    from agent_runtime.install_roots import runs_here
 
     if not runs_here("tools.terminal_tool"):  # a profile with no terminal (the phone) has no env to bridge
         return

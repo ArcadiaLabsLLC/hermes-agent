@@ -19,7 +19,7 @@ from __future__ import annotations
 
 
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 
 
 # ── item 2: promote_profile_to_persona re-homed ───────────────────────────

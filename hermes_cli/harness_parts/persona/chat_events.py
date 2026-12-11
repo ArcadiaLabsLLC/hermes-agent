@@ -26,7 +26,7 @@ from agent_runtime.mission_chat_turns.states import (
 )
 from agent_runtime.models import Event
 from agent_runtime.persona_assignments import safe_assignment_text, safe_assignment_token
-from agent_runtime.provider_retry_wait import PROVIDER_RETRY_WAIT_FRAME, safe_provider_retry_wait
+from agent_runtime.providers import PROVIDER_RETRY_WAIT_FRAME, safe_provider_retry_wait
 from agent_runtime.serde import safe_block, safe_int, safe_text
 from agent_runtime.tool_call_outcome import carried_tool_outcome
 from hermes_cli.harness_parts.persona.tool_heartbeat import ToolHeartbeat

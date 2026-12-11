@@ -16,8 +16,8 @@ import time
 from typing import Any, Dict, Optional
 
 from agent.api_error_summary import is_provider_stream_parse_error
-from agent.provider_failure import attach_provider_failure, provider_detail_code
-from agent_runtime.provider_retry_wait import emit_provider_retry_wait, reset_outlasts_retries
+from agent_runtime.providers import attach_provider_failure, provider_detail_code
+from agent_runtime.providers import emit_provider_retry_wait, reset_outlasts_retries
 from agent.error_classifier import RETRYABLE_CLIENT_REASONS, FailoverReason, classify_api_error
 from agent.route_verdicts import route_visit
 from agent.turn_overflow import recover_from_overflow

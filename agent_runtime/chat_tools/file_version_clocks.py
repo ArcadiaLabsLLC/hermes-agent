@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import os
 
+__layer__ = "models"
+
 _FIELDS = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
 
 __layer__ = "models"

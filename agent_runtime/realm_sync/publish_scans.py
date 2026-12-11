@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..models import Workspace
 from .models import RealmSyncArtifact
 from .families import SyncFamily

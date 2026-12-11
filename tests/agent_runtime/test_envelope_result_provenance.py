@@ -284,13 +284,13 @@ def test_a_result_the_merge_cannot_parse_is_returned_untouched(result):
     """Observability must never cost the agent its command output. Losing a
     provenance block is a degraded turn; losing the output is a broken one."""
 
-    from tools.terminal_tool import _with_envelope_provenance
+    from agent_runtime.chat_tools.terminal_policy import _with_envelope_provenance
 
     assert _with_envelope_provenance(result, {ENVELOPE_RESULT_KEY: {"x": 1}}) == result
 
 
 def test_no_provenance_returns_the_result_object_unchanged():
-    from tools.terminal_tool import _with_envelope_provenance
+    from agent_runtime.chat_tools.terminal_policy import _with_envelope_provenance
 
     result = '{"output":"ok"}'
     assert _with_envelope_provenance(result, None) is result

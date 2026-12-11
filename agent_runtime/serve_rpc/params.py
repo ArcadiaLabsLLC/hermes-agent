@@ -203,7 +203,7 @@ def _level_workspace_missing(rid: Any, workspace_id: str) -> dict | None:
     family over.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     if paths.workspace_path(workspace_id).is_file():
         return None

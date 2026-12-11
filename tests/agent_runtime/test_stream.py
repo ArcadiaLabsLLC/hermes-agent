@@ -266,7 +266,7 @@ def test_an_evented_write_adopts_its_fingerprint_and_never_reconciles(
 
     import os
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.store import WorkspaceStore
     from tests.agent_runtime.office_seed import seed_workspace_record
 

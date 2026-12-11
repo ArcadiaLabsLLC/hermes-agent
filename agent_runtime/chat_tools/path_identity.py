@@ -81,6 +81,8 @@ import re
 import shlex
 from typing import Optional
 
+__layer__ = "models"
+
 __all__ = [
     "denotes_same_file",
     "posix_match_forms",

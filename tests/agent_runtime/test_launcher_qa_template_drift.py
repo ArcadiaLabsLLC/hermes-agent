@@ -34,7 +34,7 @@ from typing import Any
 import pytest
 from agent_runtime import yaml_io
 
-from agent_runtime.machine_roots import ISSUE_MCP_TEMPLATE_DRIFT, machine_roots_cache_clear
+from agent_runtime.install_roots import ISSUE_MCP_TEMPLATE_DRIFT, machine_roots_cache_clear
 from agent_runtime.mcp_server_templates import (
     CANONICAL_LAUNCHER_QA_MCP_SERVER,
     canonical_mcp_server_template,

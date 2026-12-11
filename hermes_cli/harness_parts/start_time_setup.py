@@ -58,7 +58,7 @@ def _stores_key(config_frozen: bool) -> tuple | None:
     be resolved — the setup then runs unguarded."""
     try:
         from agent_runtime.profile_context import RUNTIME_ROOT_ENV
-        from agent_runtime.profile_home import get_hermes_head_home
+        from agent_runtime.install_roots import get_hermes_head_home
         from hermes_constants import get_hermes_home
 
         return (str(get_hermes_home()), str(get_hermes_head_home()), os.environ.get(RUNTIME_ROOT_ENV, ""),
@@ -86,7 +86,7 @@ def install_harness_globals() -> None:
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
     bind_mission_chat_door()  # ruling Q10: the runtime's door onto the CLI turn handler
-    from agent_runtime.harness_toolset import ensure_harness_core
+    from agent_runtime.chat_tools import ensure_harness_core
 
     ensure_harness_core()  # the persona lane's composite, through upstream's create_custom_toolset
     from agent_runtime.running_work.process_presence import install_process_presence

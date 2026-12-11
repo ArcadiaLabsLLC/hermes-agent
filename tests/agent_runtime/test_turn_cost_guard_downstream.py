@@ -47,7 +47,7 @@ h-prep-contention: three stream readers of the chat (one ``hub``, two ``cli``, a
 19:03) poll and build their frames beside every turn, and another prewarmed actor's keep-warm chain
 fires every 50 ms. The readers share ONE turn-section read per section; no keep-warm refresh starts
 once the process has sent its first turn (at most one in flight); the warm budget holds. Killing
-mutation: ``provider_preconnect._keep_warm``'s ``_PROCESS_REQUEST_SENT`` check dropped (recorded in
+mutation: ``keep_warm.keep_warm``'s ``_PROCESS_REQUEST_SENT`` check dropped (recorded in
 the commit).
 
 h-prereq-window: every turn writes ONE ``send_prep_receipt`` (anchor -> request_sent split into
@@ -358,7 +358,7 @@ class _SendPathImports:
 
         monkeypatch.setattr(TurnPhaseMarks, "mark", mark)
 
-        from agent_runtime import build_stamp
+        from agent_runtime.install_roots import process_stamp as build_stamp
 
         self.stamp_resolves: dict[int, int] = {}
         real_resolve = build_stamp._resolve
@@ -439,13 +439,14 @@ def _arm_other_actor_keepwarm(monkeypatch, base_url: str):
 
     import httpx
 
-    from agent_runtime import provider_preconnect
+    from agent_runtime.providers import keep_warm
+    from agent_runtime.providers.connection_target import ConnectionTarget
 
-    monkeypatch.setattr(provider_preconnect, "KEEPWARM_INTERVAL_SECONDS", 0.05)
-    monkeypatch.setattr(provider_preconnect, "KEEPWARM_MAX_REFRESHES", 10_000)
+    monkeypatch.setattr(keep_warm, "KEEPWARM_INTERVAL_SECONDS", 0.05)
+    monkeypatch.setattr(keep_warm, "KEEPWARM_MAX_REFRESHES", 10_000)
     http = httpx.Client()
     other = SimpleNamespace(session_api_calls=0, _api_call_count=0)
-    provider_preconnect._keep_warm(other, http, base_url, "other-actor", {}, (0, 0))
+    keep_warm.keep_warm(other, ConnectionTarget(http, base_url, "other-actor", ()), 2, (0, 0))
     return http
 
 
@@ -486,7 +487,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
     ``isolate_agent_runtime_root`` and ``home`` fixtures.
     """
 
-    from agent_runtime import provider_preconnect
+    from agent_runtime.providers import keep_warm
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )
@@ -509,7 +510,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
 
     # The live edge keeps a connection open; the pre-connect opens one (loopback included here).
     monkeypatch.setattr(openai_responses, "_handler_for", _keepalive_handler_for)
-    monkeypatch.setattr(provider_preconnect, "_is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
     fake = FakeResponsesServer(default_text="hi there")
     _title_call_on_the_shared_pool(monkeypatch, fake)
     fake.requests = _ConnTaggedRequests()
@@ -550,7 +551,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
 
             # h-prep-contention: three readers of the chat and another actor's keep-warm run
             # beside every turn, as they did live.
-            provider_preconnect._PROCESS_REQUEST_SENT.clear()
+            keep_warm._PROCESS_REQUEST_SENT.clear()
             keepwarm_http = _arm_other_actor_keepwarm(monkeypatch, provider.base_url)
             readers = _Readers(offset)
 

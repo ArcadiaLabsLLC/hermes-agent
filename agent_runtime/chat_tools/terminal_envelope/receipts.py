@@ -78,7 +78,7 @@ def _audit_root(scope: TerminalEnvelopeScope | None) -> Path | None:
         root = runtime_root_signal()
     if not root:
         try:
-            from agent_runtime.paths import store_root
+            from agent_runtime.install_roots import store_root
 
             root = str(store_root() or "").strip()
         except Exception:
@@ -238,7 +238,7 @@ def record_legacy_block(
     Until that lands, the legacy writer keeps its silent-drop branch on runs
     that bind NO envelope scope. Runs that DO bind one never reach it at all:
     :func:`envelope_decision` answers for every harness lane (Q2), so
-    ``_harness_envelope_block`` returns before the legacy table is consulted and
+    ``_harness_envelope_gate`` returns before the legacy table is consulted and
     :func:`record_envelope_decision` writes the receipt through the same ladder.
 
     Row shape is the legacy one verbatim (``ts``/``tool``/``reason``/

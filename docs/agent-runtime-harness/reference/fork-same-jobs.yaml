@@ -70,7 +70,7 @@ groups:
     keeps: agent_runtime/serve_registry.py (a live_serves helper beside list_serve_instances)
     goes:
       - 'agent_runtime/realm_rekey_triggers.py: _another_serve_is_live'
-      - 'agent_runtime/namespace_admin.py: the busy_rows filter'
+      - 'agent_runtime/install_roots/namespace_admin.py: the busy_rows filter'
       - 'agent_runtime/turn_timing_census.py: live_serve_home''s filter'
       - 'hermes_cli/harness_parts/persona/chat_send_queue.py: _live_serve_on_this_store'
       - 'agent_runtime/serve_socket/target.py: its live-candidate filter'
@@ -93,7 +93,7 @@ groups:
     keeps: agent_runtime/serde.py (write_json_atomic; LF-pinned, which is why it is not upstream's utils.atomic_json_write)
     goes:
       - 'agent_runtime/chat_session_scope.py: _atomic_write_json'
-      - 'agent_runtime/root_anchor.py: _atomic_write_text'
+      - 'agent_runtime/install_roots/root_anchor.py: _atomic_write_text'
       - 'agent_runtime/mission_chat_steer.py: _write_json_atomic'
       - 'agent_runtime/persona_chat_continuity/mint_receipts.py: _atomic_json'
       - 'agent_runtime/work_store/writer.py: _write_atomic'
@@ -102,28 +102,13 @@ groups:
     side: fork
     sort: twice
     job: Turn an id into a token safe for a file name.
-    keeps: agent_runtime/paths.py (safe_path_token, "the single authority")
-    goes:
-      - 'agent_runtime/tool_turn_history.py: _safe_token'
-      - 'agent_runtime/events.py: _safe_token'
-      - 'agent_runtime/mission_chat_steer.py: _safe_token'
-    rec: Give safe_path_token a fallback argument; the three private copies go, and serde.safe_id is folded or its difference named.
-  - id: subscription-fanout
-    side: fork
-    sort: overlap
-    job: Keep a set of subscribers and push a change to each, dropping dead ones.
-    keeps: agent_runtime/serve_workspace_subscriptions.py (WorkspaceSubscriptions)
-    goes:
-      - 'agent_runtime/devices/serve_gateway_peers_rpc.py: PeerDirectorySubscriptions'
-    rec: The peer directory becomes a WorkspaceSubscriptions with one fixed key, as the Lens push already does.
-  - id: dial-retry
-    side: fork
-    sort: overlap
-    job: Keep redialing a peer in the background with doubling backoff until stopped.
-    keeps: agent_runtime/devices/pair_call/dialer.py (CallDialer, which takes dial_once)
-    goes:
-      - 'agent_runtime/devices/reverse_lane/dialer.py: ReverseDialer''s loop, start, stop, join and status'
-    rec: The reverse lane passes its one round to CallDialer.
+    keeps: agent_runtime/install_roots/paths.py (safe_path_token, "the single authority")
+    goes: []
+    rec: "Done (lane w1127m-hmdoors-install-roots-2): safe_path_token took a fallback argument and the copies in
+      tool_turn_history (fallback None) and mission_chat_steer (fallback 'default'; its ASCII-only, 160-char spelling
+      went with it) call it through the install-roots door. Two look-alikes stay on purpose: events._safe_token
+      makes an event-log label, not a file name (it drops a value that holds a secret, masks local paths and keeps
+      ':'), and serde.safe_id makes a wire key (keeps ':', None for an empty id)."
   - id: raw-git
     side: fork
     sort: overlap
@@ -237,7 +222,6 @@ groups:
     goes:
       - 'agent_runtime/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases'
       - 'agent_runtime/work/model.py: the Reason and WorkRefused re-export'
-      - 'agent_runtime/devices/media_handles.py: the __getattr__ forwarder'
     rec: Repoint the callers and tests and delete the aliases (no re-export shims).
   - id: health-wording
     side: fork

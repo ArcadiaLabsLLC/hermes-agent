@@ -21,11 +21,11 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime import chat_lane_bundle as CLB
+from agent_runtime.chat_tools import chat_lane_bundle as CLB
 # The scope family moved to chat_lane_scope (8edc90e9d0); CLB re-exports the
 # functions, but they read the restore and permission knobs from CLS's globals.
-from agent_runtime import chat_lane_scope as CLS
-from agent_runtime.chat_lane_toolsets import (
+from agent_runtime.chat_tools import chat_lane_scope as CLS
+from agent_runtime.chat_tools.chat_lane_toolsets import (
     DROP_KIND_TOOL,
     DROP_KIND_TOOLSET,
     TOOL_DROPPED_BY_CHAT_LANE_POLICY,

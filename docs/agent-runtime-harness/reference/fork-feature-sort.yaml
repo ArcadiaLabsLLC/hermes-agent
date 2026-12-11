@@ -82,7 +82,7 @@ sorts:
       made the one owner of that split.
     by: copy sweep
   - paths:
-      - agent_runtime/local_llama_adapter/engine.py
+      - agent_runtime/providers/local_llama/engine.py
     kind: copy
     into: hermes_cli/local_runtime/presets.py and bootstrap.py (upstream)
     why: write_preset writes the same router models.ini sections (ctx-size, n-gpu-layers, cache types) as 
@@ -90,25 +90,14 @@ sorts:
       model listing of hermes_cli/local_runtime/bootstrap.py staged_models over extra roots.
     by: copy sweep
   - paths:
-      - agent/transports/httpx_client.py
-      - agent/transports/httpx_responses.py
-      - agent/transports/httpx_anthropic.py
-    kind: copy
-    into: the openai and anthropic SDK clients upstream calls
-    why: Each is a hand-written raw-httpx stand-in for the openai and anthropic SDK clients 
-      (chat.completions.create, responses.create, messages.create/stream) that upstream's loop calls through 
-      agent/anthropic_adapter.py and agent/agent_runtime_helpers.py; the other side is the third-party SDK, 
-      not a repo file.
-    by: copy sweep
-  - paths:
-      - agent/transports/partial_json.py
-      - agent/transports/sdk_shapes.py
-    kind: copy
-    into: the openai and anthropic SDK clients upstream calls
-    why: partial_json re-implements jiter's partial-JSON parse and sdk_shapes mirrors the openai/anthropic SDK
-      model fields, both only to back the SDK-free clients in agent/transports/httpx_anthropic.py (other side 
-      is a third-party package).
-    by: copy sweep
+      - agent_runtime/providers/__init__.py
+      - agent_runtime/providers/sdk_free/
+    kind: good
+    why: The SDK-free clients are not a copy to delete but the only provider clients a build without the openai
+      and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml);
+      partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only
+      names the feature's surface.
+    by: lane w1127m-hmdoors-providers re-sort, 2026-12-11
   - paths:
       - agent_runtime/phone_file_tools.py
     kind: copy
@@ -472,7 +461,6 @@ sorts:
       - agent_runtime/profile_readiness.py
       - agent_runtime/profile_artifact_sync.py
       - agent_runtime/skill_promotion.py
-      - agent_runtime/devices/serve_gateway_auth/pairing.py
     kind: needs rewrite
     why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
       branching instead of a typed result.
@@ -486,8 +474,8 @@ sorts:
       door.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/local_llama_adapter/manager.py
-      - agent_runtime/local_llama_adapter/rpc.py
+      - agent_runtime/providers/local_llama/manager.py
+      - agent_runtime/providers/local_llama/rpc.py
     kind: needs rewrite
     why: Operation dispatch is a six-arm and five-arm if-ladder on kind and operation instead of a handler 
       table.
@@ -502,7 +490,7 @@ sorts:
       a typed enum.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/machine_roots.py
+      - agent_runtime/install_roots/machine_roots.py
       - agent_runtime/serde.py
       - agent_runtime/mcp_server_templates.py
     kind: needs rewrite
@@ -512,7 +500,7 @@ sorts:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
       - agent_runtime/mission_chat_outcome.py
-      - agent_runtime/pool_rotation.py
+      - agent_runtime/providers/pool_rotation.py
       - agent_runtime/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
@@ -523,7 +511,6 @@ sorts:
       - agent_runtime/messaging/rpc.py
       - agent_runtime/work/rpc.py
       - agent_runtime/persona_open_chat.py
-      - agent_runtime/devices/peer_chat_cancel.py
       - agent_runtime/operator_history.py
       - agent_runtime/scope_activation.py
     kind: needs rewrite
@@ -532,7 +519,7 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/console_suggestions/store.py
-      - agent_runtime/namespace_admin.py
+      - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/process_index.py
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/turn_timing_census.py
@@ -550,10 +537,9 @@ sorts:
       - agent_runtime/devices/peer_directory.py
       - agent_runtime/devices/serve_gateway_credentials.py
       - agent_runtime/devices/serve_gateway_peers_rpc.py
-    kind: needs rewrite
-    why: Gateway modules and gateway_peers import each other upward with eight or nine references, so peer 
-      logic and its transport form a cycle.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back, so the cycle is gone (the six W0-G6 rows went stale). Their transport edges (dial, pair_call, reverse_lane, candidates -> serve_socket) wait on RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT."
+    by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/board_store/patches.py
       - agent_runtime/office_store/patches.py
@@ -573,7 +559,7 @@ sorts:
       - agent_runtime/resident_core/read.py
       - agent_runtime/resident_core/sections.py
       - agent_runtime/status.py
-      - agent_runtime/runtime_default_model.py
+      - agent_runtime/providers/default_model.py
       - agent_runtime/turn_section_read.py
       - agent_runtime/harness_doctor/run.py
       - agent_runtime/snapshot_worker/child.py
@@ -583,11 +569,11 @@ sorts:
       already holds.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/auth_extensions.py
+      - agent_runtime/providers/auth_extensions.py
       - agent_runtime/operator_session_models.py
       - agent_runtime/persona_seed_defaults.py
       - agent_runtime/profile_runner/workdir.py
-      - agent_runtime/provider_account.py
+      - agent_runtime/providers/account.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
       - agent_runtime/serve_rpc/gateway_actions.py
@@ -616,6 +602,11 @@ sorts:
   # every file the first sort left, feature by feature: the dead check (import graph, then scripts, manifests and
   # string-named imports), the copy sweep, the legacy sweep and the design sweep, as the first sort did.
   # vocabulary
+  - paths:
+      - agent_runtime/lazy_door.py
+    kind: good
+    why: "The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring)."
+    by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/models.py
     kind: needs rewrite
@@ -655,64 +646,69 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # install-roots
   - paths:
-      - agent_runtime/paths.py
+      - agent_runtime/install_roots/paths.py
     kind: needs rewrite
     why: "A 1,125-line file holding the path catalogue of every store (chats, boards, offices, courses, realms, reservations) plus the store root, so it is several jobs in one file and 217 files import it."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/root_anchor.py
+      - agent_runtime/install_roots/root_anchor.py
     kind: needs rewrite
     why: "An 806-line file holding four jobs: the anchor publish plan, a text-level YAML key merge, a config file lock with stale detection, and an atomic text write."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/build_stamp.py
+      - agent_runtime/install_roots/process_stamp.py
     kind: needs rewrite
     why: "Keeps a module-level cached stamp and a prefetch thread as process globals (listed in the process-globals census with the reason still owed), and mixes git probing with the stamp model in 568 lines."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/boot_code_identity.py
-      - agent_runtime/brain_paths.py
-      - agent_runtime/brain_remote.py
-      - agent_runtime/build_identity.py
-      - agent_runtime/bundle_profiles/__init__.py
-      - agent_runtime/bundle_profiles/bundled-desktop.yaml
-      - agent_runtime/bundle_profiles/bundled-phone.yaml
-      - agent_runtime/bundle_profiles/forced_tree.py
-      - agent_runtime/bundle_profiles/interpreters.lock.json
-      - agent_runtime/bundle_profiles/licence-texts/ctranslate2/4.8.3/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/fal-client/0.14.1/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/firecrawl-anydoc/0.2.4/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/flatbuffers/25.12.19/LICENSE
-      - agent_runtime/bundle_profiles/licence-texts/index.json
-      - agent_runtime/bundle_profiles/licence-texts/tokenizers/0.23.3/LICENSE
-      - agent_runtime/bundle_profiles/manifest.py
-      - agent_runtime/bundle_profiles/model_downloads.py
-      - agent_runtime/bundle_profiles/phone_hint.py
-      - agent_runtime/bundle_profiles/phone_wheels.lock.json
-      - agent_runtime/bundle_profiles/route_gate.py
-      - agent_runtime/bundle_profiles/vulnerability-waivers.json
-      - agent_runtime/claude_code_release.py
-      - agent_runtime/docs/machine_roots_path_portability.md
-      - agent_runtime/execution_identity.py
-      - agent_runtime/home_env_freshness.py
-      - agent_runtime/installed_profile.py
-      - agent_runtime/machine_identity.py
-      - agent_runtime/module_presence.py
-      - agent_runtime/namespace.py
-      - agent_runtime/namespace_config_guard.py
-      - agent_runtime/namespace_seed/__init__.py
-      - agent_runtime/namespace_seed/instances.py
-      - agent_runtime/namespace_seed/seed.py
-      - agent_runtime/namespace_seed/shipped.py
-      - agent_runtime/namespace_seed/superseded.py
-      - agent_runtime/profile_home.py
-      - agent_runtime/profile_identity.py
-      - agent_runtime/root_observability.py
-      - agent_runtime/run_provenance.py
-      - agent_runtime/worktree_age.py
+      - agent_runtime/install_roots/boot_code_identity.py
+      - agent_runtime/install_roots/brain_paths.py
+      - agent_runtime/install_roots/brain_remote.py
+      - agent_runtime/install_roots/build_identity.py
+      - agent_runtime/install_roots/bundle_profiles/__init__.py
+      - agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml
+      - agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml
+      - agent_runtime/install_roots/bundle_profiles/forced_tree.py
+      - agent_runtime/install_roots/bundle_profiles/interpreters.lock.json
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/ctranslate2/4.8.3/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/fal-client/0.14.1/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/firecrawl-anydoc/0.2.4/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/flatbuffers/25.12.19/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/index.json
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/tokenizers/0.23.3/LICENSE
+      - agent_runtime/install_roots/bundle_profiles/manifest.py
+      - agent_runtime/install_roots/bundle_profiles/model_downloads.py
+      - agent_runtime/install_roots/bundle_profiles/phone_hint.py
+      - agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json
+      - agent_runtime/install_roots/bundle_profiles/route_gate.py
+      - agent_runtime/install_roots/bundle_profiles/vulnerability-waivers.json
+      - agent_runtime/install_roots/claude_code_release.py
+      - agent_runtime/install_roots/docs/machine_roots_path_portability.md
+      - agent_runtime/install_roots/execution_id.py
+      - agent_runtime/install_roots/home_env_freshness.py
+      - agent_runtime/install_roots/installed_profile.py
+      - agent_runtime/install_roots/machine_identity.py
+      - agent_runtime/install_roots/module_presence.py
+      - agent_runtime/install_roots/namespace.py
+      - agent_runtime/install_roots/namespace_config_guard.py
+      - agent_runtime/install_roots/namespace_seed/__init__.py
+      - agent_runtime/install_roots/namespace_seed/instances.py
+      - agent_runtime/install_roots/namespace_seed/seed.py
+      - agent_runtime/install_roots/namespace_seed/shipped.py
+      - agent_runtime/install_roots/namespace_seed/superseded.py
+      - agent_runtime/install_roots/profile_home.py
+      - agent_runtime/install_roots/profile_identity.py
+      - agent_runtime/install_roots/root_observability.py
+      - agent_runtime/install_roots/run_provenance.py
+      - agent_runtime/install_roots/worktree_age.py
     kind: good
     why: "Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/install_roots/__init__.py
+    kind: good
+    why: "The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour."
+    by: lane w1127m-hmdoors-install-roots
   # store
   - paths:
       - agent_runtime/migrations.py
@@ -1212,20 +1208,20 @@ sorts:
     why: "A 794-line file mixing registry population, visibility resolve, token estimates and a process-global readiness memo (_profile_readiness_memo, baselined)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/terminal_policy.py
-    kind: needs rewrite
-    why: "Keeps the git/rm/credential block-pattern table that terminal_envelope/classes.py mirrors, so one fact lives twice, under a logger named for the upstream tools.terminal_tool."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_tools/terminal_policy.py
+    kind: good
+    why: "Rebuilt: the terminal tool's gate reads its refusals from terminal_envelope/classes.py's one pattern table (ungoverned_block_reason) and logs under its own name."
+    by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - tools/tool_full_descriptions.py
     kind: needs rewrite
     why: "Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/tool_blocks.py
-    kind: needs rewrite
-    why: "Holds every session's blocked-tool set in a module-level dict (_by_session, baselined) that must be patched in and out per run."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_tools/tool_blocks.py
+    kind: good
+    why: "Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset."
+    by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - tools/mcp_job_wake.py
     kind: needs rewrite
@@ -1244,18 +1240,18 @@ sorts:
   - paths:
       - agent_runtime/chat_tools/approval_surface_policy.py
       - agent_runtime/chat_tools/bash_resolution_memo.py
-      - agent_runtime/bundled_toolsets.py
-      - agent_runtime/chat_lane_bundle.py
-      - agent_runtime/chat_lane_defer.py
-      - agent_runtime/chat_lane_scope.py
-      - agent_runtime/chat_lane_skill_index.py
-      - agent_runtime/chat_lane_tool_form.py
-      - agent_runtime/chat_lane_toolsets.py
+      - agent_runtime/chat_tools/bundled_toolsets.py
+      - agent_runtime/chat_tools/chat_lane_bundle.py
+      - agent_runtime/chat_tools/chat_lane_defer.py
+      - agent_runtime/chat_tools/chat_lane_scope.py
+      - agent_runtime/chat_tools/chat_lane_skill_index.py
+      - agent_runtime/chat_tools/chat_lane_tool_form.py
+      - agent_runtime/chat_tools/chat_lane_toolsets.py
       - agent_runtime/chat_tools/coordinator_permissions.py
       - agent_runtime/chat_tools/flutter_build_guard.py
-      - agent_runtime/generated_tree_teach.py
-      - agent_runtime/harness_toolset.py
-      - agent_runtime/loop_tool_lifecycles.py
+      - agent_runtime/chat_tools/generated_tree_teach.py
+      - agent_runtime/chat_tools/harness_toolset.py
+      - agent_runtime/chat_tools/loop_tool_lifecycles.py
       - agent_runtime/chat_tools/terminal_block_class.py
       - agent_runtime/chat_tools/terminal_envelope/__init__.py
       - agent_runtime/chat_tools/terminal_envelope/classes.py
@@ -1267,24 +1263,24 @@ sorts:
       - agent_runtime/chat_tools/terminal_pinned_hermes.py
       - agent_runtime/chat_tools/terminal_timeout.py
       - agent_runtime/chat_tools/tool_permissions.py
-      - agent_runtime/tool_surface.py
-      - agent_runtime/toolset_census.py
-      - agent_runtime/toolset_names.py
+      - agent_runtime/chat_tools/tool_surface.py
+      - agent_runtime/chat_tools/toolset_census.py
+      - agent_runtime/chat_tools/toolset_names.py
       - agent_runtime/chat_tools/foreground_watch.py
       - agent_runtime/chat_tools/approval_read_only_code.py
-      - tools/downstream_schema.py
+      - agent_runtime/chat_tools/downstream_schema.py
       - agent_runtime/chat_tools/file_version_clocks.py
       - agent_runtime/chat_tools/fork_completion_events.py
       - agent_runtime/chat_tools/long_tool_calls.py
       - agent_runtime/chat_tools/path_identity.py
-      - tools/registry_probe_accounting.py
+      - agent_runtime/chat_tools/registry_probe_accounting.py
       - agent_runtime/chat_tools/self_repo_guard_vars.py
-      - tools/tool_defs_observability.py
-      - tools/toolset_manifest.json
-      - tools/toolset_manifest.py
-      - tools/toolset_scan.py
+      - agent_runtime/chat_tools/tool_defs_observability.py
+      - agent_runtime/chat_tools/toolset_manifest.json
+      - agent_runtime/chat_tools/toolset_manifest.py
+      - agent_runtime/chat_tools/toolset_scan.py
     kind: good
-    why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and tools/toolset_manifest.py, so they stay)."
+    why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)
   # skills
   - paths:
@@ -1324,24 +1320,32 @@ sorts:
     kind: good
     why: "Used skill install, sync, search, review-gate, activity and inspection modules with one job each and no design fault found."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/skills/
+    kind: good
+    why: "New behind its door: a workspace's own skills, a realm's skills granted to its agents and the give-from-realm write, one job each."
+    by: w1127m-hmskills1 (RT-FU-A-WORKSPACE-HAS-ITS-OWN-SKILLS-AND-A-REALM-GRANTS-ITS-SKILLS-TO-ITS-AGENTS)
   # providers
   - paths:
-      - agent_runtime/provider_signin.py
-    kind: needs rewrite
-    why: "Holds every account's sign-in sessions in one process-wide singleton registry (_REGISTRY, in the process-globals baseline) and injects an async exception into a thread to cancel."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/providers/signin.py
+    kind: good
+    why: "Rebuilt 2026-12-11: the serve session owns its sign-in sessions and hands them to the RPC methods through RpcContext.provider_signins (no process registry). The stop stays an async exception in the driver's thread because upstream's drivers take no cancel callback (fork route first)."
+    by: w1127m-hmdoors-providers-2
   - paths:
-      - agent_runtime/provider_preconnect.py
-    kind: needs rewrite
-    why: "A 469-line file doing preconnect, keep-warm and idle-keeper jobs over a process-global table keyed by id(agent) (_IDLE_TARGETS, baselined), with repeated one-defect patches named in its comments."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/providers/preconnect.py
+      - agent_runtime/providers/connection_target.py
+      - agent_runtime/providers/keep_warm.py
+      - agent_runtime/providers/idle_connection.py
+    kind: good
+    why: "Rebuilt 2026-12-11: one typed ConnectionTarget (connection_target) feeds three one-job modules: the pre-connect, its keep-warm chain, and the idle keeper, whose table is weakly keyed by the actor object (never id(agent)) and reset through process_state."
+    by: w1127m-hmdoors-providers-2
   - paths:
-      - hermes_cli/provider_browser_login.py
+      - agent_runtime/providers/browser_login.py
     kind: needs rewrite
     why: "Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline) and reaches nine upstream private names (import-layers baseline)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/provider_credential_source.py
+      - agent_runtime/providers/credential_source.py
     kind: needs rewrite
     why: "A provider-generic name over Anthropic-only logic (_ANTHROPIC_SOURCE_FAMILY, resolve_chosen_anthropic_token, a provider == anthropic branch) in one 467-line file that also reads the bound config by hand."
     by: design sweep (w1127m-hmsort1)
@@ -1351,52 +1355,52 @@ sorts:
     why: "The low agent/ port imports upward into agent_runtime to register its own implementation, and reaches upstream private auth names (import-layers baseline)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent/provider_failure.py
-      - agent_runtime/anthropic_keepalive.py
-      - agent_runtime/api_key_check.py
-      - agent_runtime/cache_policy.py
-      - agent_runtime/cache_routing.py
-      - agent_runtime/credential_pool_snapshot.py
-      - agent_runtime/local_inference/__init__.py
-      - agent_runtime/local_inference/clip_bpe.py
-      - agent_runtime/local_inference/models.py
-      - agent_runtime/local_inference/runners.py
-      - agent_runtime/local_inference/service.py
-      - agent_runtime/local_inference/wordpiece.py
-      - agent_runtime/local_llama_adapter/__init__.py
-      - agent_runtime/local_llama_adapter/binding.py
-      - agent_runtime/local_llama_adapter/config.py
-      - agent_runtime/local_llama_adapter/provider.py
-      - agent_runtime/local_llama_adapter/setup.py
-      - agent_runtime/managed_local_floor.py
-      - agent_runtime/model_admission.py
-      - agent_runtime/model_api_mode.py
-      - agent_runtime/model_route.py
-      - agent_runtime/pool_verify.py
-      - agent_runtime/provider_access.py
-      - agent_runtime/provider_account_metadata.py
-      - agent_runtime/provider_account_view.py
-      - agent_runtime/provider_agent_scope.py
-      - agent_runtime/provider_challenge.py
-      - agent_runtime/provider_configuration.py
-      - agent_runtime/provider_credentials.py
-      - agent_runtime/provider_dependencies.py
-      - agent_runtime/provider_dependency_error.py
-      - agent_runtime/provider_health.py
-      - agent_runtime/provider_login_expiry.py
-      - agent_runtime/provider_packs.py
-      - agent_runtime/provider_probes.py
-      - agent_runtime/provider_refusal_pool.py
-      - agent_runtime/provider_retry_wait.py
-      - agent_runtime/provider_source_card.py
-      - agent_runtime/provider_usage_source.py
-      - agent_runtime/reasoning_capabilities.py
-      - agent_runtime/reasoning_control_catalog.py
-      - agent_runtime/request_effort.py
-      - agent_runtime/stream_reuse.py
-      - hermes_cli/auth_noninteractive.py
-      - hermes_cli/model_picker_policy.py
-      - hermes_cli/provider_login_catalog.py
+      - agent_runtime/providers/failure.py
+      - agent_runtime/providers/anthropic_keepalive.py
+      - agent_runtime/providers/api_key_check.py
+      - agent_runtime/providers/cache_policy.py
+      - agent_runtime/providers/cache_routing.py
+      - agent_runtime/providers/pool_snapshot.py
+      - agent_runtime/providers/local_inference/__init__.py
+      - agent_runtime/providers/local_inference/clip_bpe.py
+      - agent_runtime/providers/local_inference/models.py
+      - agent_runtime/providers/local_inference/runners.py
+      - agent_runtime/providers/local_inference/service.py
+      - agent_runtime/providers/local_inference/wordpiece.py
+      - agent_runtime/providers/local_llama/__init__.py
+      - agent_runtime/providers/local_llama/binding.py
+      - agent_runtime/providers/local_llama/config.py
+      - agent_runtime/providers/local_llama/provider.py
+      - agent_runtime/providers/local_llama/setup.py
+      - agent_runtime/providers/managed_local_floor.py
+      - agent_runtime/providers/model_admission.py
+      - agent_runtime/providers/api_mode.py
+      - agent_runtime/providers/model_route.py
+      - agent_runtime/providers/pool_verify.py
+      - agent_runtime/providers/access.py
+      - agent_runtime/providers/account_metadata.py
+      - agent_runtime/providers/account_render.py
+      - agent_runtime/providers/agent_scope.py
+      - agent_runtime/providers/challenge.py
+      - agent_runtime/providers/configuration.py
+      - agent_runtime/providers/credentials.py
+      - agent_runtime/providers/dependencies.py
+      - agent_runtime/providers/dependency_error.py
+      - agent_runtime/providers/health.py
+      - agent_runtime/providers/login_expiry.py
+      - agent_runtime/providers/packs.py
+      - agent_runtime/providers/probes.py
+      - agent_runtime/providers/refusal_pool.py
+      - agent_runtime/providers/retry_wait.py
+      - agent_runtime/providers/source_card.py
+      - agent_runtime/providers/usage_source.py
+      - agent_runtime/providers/reasoning.py
+      - agent_runtime/providers/reasoning_control_catalog.py
+      - agent_runtime/providers/effort.py
+      - agent_runtime/providers/stream_reuse.py
+      - agent_runtime/providers/auth_noninteractive.py
+      - agent_runtime/providers/picker_policy.py
+      - agent_runtime/providers/login_catalog.py
     kind: good
     why: "Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state)."
     by: sort sweep (w1127m-hmsort1)
@@ -1781,14 +1785,17 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/devices/gateway_peers/trust_store.py
-    kind: needs rewrite
-    why: "Keeps module-level mutable globals (_peer_event_listeners, _LAST_SEEN_REVISION) listed in the process-globals allowlist with 'reason owed', in a 597-line file that holds trust rows, derivation and listener registration."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/devices/gateway_peers/events.py
+      - agent_runtime/devices/gateway_peers/records.py
+      - agent_runtime/devices/peer_chat_cancel.py
+    kind: good
+    why: "The peer stores split by job: records reads peers.json, events holds the event log append, the listeners and the revision memo on one declared PEER_EVENTS object, trust_store keeps the writes and the proof; no cache <-> trust_store cycle. peer_chat_cancel reads the peer requested-by prefix from gateway_peers.models, not serve_rpc."
+    by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/devices/media_handles.py
-    kind: needs rewrite
-    why: "967 lines holding several jobs (handle minting, declaration parsing, scope building, remote artifact lookup, log scanning, digest cache) with a process-global _digest_memo from the globals allowlist and a lazy __getattr__ forwarder to dodge an import cycle with media_cache."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/devices/media_handles/
+    kind: good
+    why: "Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded."
+    by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/gateway/__init__.py
       - agent_runtime/gateway/answer_receipts.py
@@ -1837,6 +1844,7 @@ sorts:
       - agent_runtime/devices/reverse_lane/offer.py
       - agent_runtime/devices/serve_gateway_auth/__init__.py
       - agent_runtime/devices/serve_gateway_auth/devices.py
+      - agent_runtime/devices/serve_gateway_auth/pairing.py
       - agent_runtime/devices/serve_gateway_auth/proof.py
       - agent_runtime/devices/serve_gateway_auth/records.py
       - agent_runtime/devices/serve_gateway_auth/store.py
@@ -2003,6 +2011,7 @@ sorts:
       - agent_runtime/serve_rpc/scope.py
       - agent_runtime/serve_rpc/settles.py
       - agent_runtime/serve_rpc/skills_pending.py
+      - agent_runtime/serve_rpc/skill_grants.py
       - agent_runtime/serve_rpc/speech.py
       - agent_runtime/serve_rpc/text.py
       - agent_runtime/serve_rpc/twin_params.py
@@ -2301,7 +2310,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/realm_rekey_triggers.py
-      - agent_runtime/namespace_admin.py
+      - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/turn_timing_census.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
       - agent_runtime/serve_socket/target.py
@@ -2320,31 +2329,13 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/root_anchor.py
+      - agent_runtime/install_roots/root_anchor.py
       - agent_runtime/mission_chat_steer.py
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py
     kind: needs rewrite
-    why: Each carries a private atomic file write that serde.write_json_atomic already owns, and mission_chat_steer
-      also a private safe-token copy of paths.safe_path_token (fork-same-jobs.yaml atomic-json-write, safe-id-token).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/tool_turn_history.py
-      - agent_runtime/events.py
-    kind: needs rewrite
-    why: Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/devices/serve_gateway_peers_rpc.py
-    kind: needs rewrite
-    why: PeerDirectorySubscriptions copies serve_workspace_subscriptions.WorkspaceSubscriptions without the key, as
-      its docstring says; it becomes one WorkspaceSubscriptions with a fixed key (fork-same-jobs.yaml subscription-fanout).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/devices/reverse_lane/dialer.py
-    kind: needs rewrite
-    why: Its redial thread, stop convention and doubling backoff repeat pair_call/dialer.py's CallDialer, which
-      already takes one dial round as an argument (fork-same-jobs.yaml dial-retry).
+    why: Each carries a private atomic file write that serde.write_json_atomic already owns (fork-same-jobs.yaml
+      atomic-json-write).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work_store/tasks.py
@@ -2368,10 +2359,9 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work/model.py
-      - agent_runtime/devices/media_handles.py
     kind: needs rewrite
-    why: Each keeps an old import path answering (the Reason and WorkRefused re-export; the __getattr__ forwarder to
-      media_cache), a re-export shim the no-legacy rule drops (fork-same-jobs.yaml old-import-paths).
+    why: It keeps an old import path answering (the Reason and WorkRefused re-export), a re-export shim the
+      no-legacy rule drops (fork-same-jobs.yaml old-import-paths).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/operator_channels/trace_messages.py

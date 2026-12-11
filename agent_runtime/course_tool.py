@@ -8,7 +8,7 @@ refuses :data:`REASON_CREDENTIAL_MISSING`; the credential is never echoed, and i
 never reaches an answer (the verbs' receipts carry none).
 
 The tools live in the ``course`` toolset, a member of the ``harness_core`` composite
-(``agent_runtime.harness_toolset``): every persona sees them, and only a turn started from the course editor
+(``agent_runtime.chat_tools.harness_toolset``): every persona sees them, and only a turn started from the course editor
 can use them. The persona is read from the turn binding (``live_turns``), never from the tool call: the
 branch is ``agent/<persona_id>/<branch>`` and the commit is authored by that persona.
 """

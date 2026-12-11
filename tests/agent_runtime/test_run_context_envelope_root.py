@@ -7,7 +7,7 @@ written into ``os.environ``). Each must see its own runtime root through the thr
 in-process readers that used to key on the raw env var: the harness safety block's
 activation, the envelope's audit-root ladder, and ``paths.store_root()``.
 
-Kill-mutation: make ``terminal_policy._harness_safety_block`` read
+Kill-mutation: make ``chat_tools.terminal_policy._harness_safety_block`` read
 ``os.getenv("HERMES_AGENT_RUNTIME_ROOT")`` again. With the root bound only in the
 context the block never activates and ``git push`` is waved through on both runs.
 """
@@ -39,9 +39,9 @@ def no_process_root(monkeypatch):
 
 
 def test_two_overlapping_runs_each_resolve_their_own_root(tmp_path, no_process_root):
-    from agent_runtime.paths import store_root
+    from agent_runtime.install_roots import store_root
     from agent_runtime.chat_tools.terminal_envelope.receipts import _audit_root, audit_root_source
-    from agent_runtime.terminal_policy import _harness_safety_block
+    from agent_runtime.chat_tools.terminal_policy import _harness_safety_block
 
     both_inside = threading.Barrier(2, timeout=30)
     seen: dict[str, dict[str, object]] = {}
@@ -81,6 +81,6 @@ def test_two_overlapping_runs_each_resolve_their_own_root(tmp_path, no_process_r
 def test_with_no_root_anywhere_the_legacy_block_stays_inert(no_process_root):
     """Positive control for the block's activation arm: no bound root, no env root, no block."""
 
-    from agent_runtime.terminal_policy import _harness_safety_block
+    from agent_runtime.chat_tools.terminal_policy import _harness_safety_block
 
     assert _harness_safety_block("git push origin main") is None

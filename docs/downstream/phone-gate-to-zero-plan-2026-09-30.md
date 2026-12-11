@@ -45,7 +45,7 @@ Mechanisms, preferring what exists:
   level (else the gate reports it `pinned`) and the phone turn path never reaches it (the e2e
   `tests/agent_runtime/test_embedded_phone_session.py` runs with every switched-off prefix absent
   and records every import of one).
-- **M2 stand-in table (module level)** — `agent_runtime/loop_tool_lifecycles.py::_LOOP_NAMES`: a
+- **M2 stand-in table (module level)** — `agent_runtime/chat_tools/loop_tool_lifecycles.py::_LOOP_NAMES`: a
   switched-off module replaced in `sys.modules` by a placeholder carrying exactly the names kept
   code imports; the gate proves it in a child interpreter (`placeholder_seams`). Exists.
 - **M3 spawn-site stand-ins (function level) — NEW, one fork module.** For a kept module the phone
@@ -167,7 +167,7 @@ does not have; none is on Spec §7.2's tool list.
 | module | sites | the fork edit |
 |---|---:|---|
 | `agent_runtime.git_cmd` | 1 | becomes the ONE fork git chokepoint: switched off on the phone, `run_git` in the M2 table as a loud stand-in (realm sync then fails loudly — the `unswitched` gap the yaml already records) |
-| `agent_runtime.build_identity` | 1 | `code_tree_for` calls `git_cmd.run_git` |
+| `agent_runtime.install_roots.build_identity` | 1 | `code_tree_for` calls `git_cmd.run_git` |
 | `agent_runtime.repo_context` | 6 | `_git_output`, `_run_git_quiet`, `worktree_patch_size`, `_remove_harness_worktree` all through `git_cmd.run_git` |
 | `agent_runtime.store_file_io` | 1 | `narrow_windows_acl`'s `icacls` → new `agent_runtime/store_file_io_windows.py`, switched off, imported lazily under `os.name == "nt"` |
 | `agent_runtime.provider_signin` | 1 | the sign-in child's `Popen` → new `agent_runtime/provider_signin_child.py`, switched off, imported behind `auth.subprocess_signin` (the switch that already decides it) |
@@ -244,7 +244,7 @@ only, never the suite; re-take `docs/downstream/bundled-phone-gate-2026-09-28.md
 ### Lane G1 — profile switch-offs (M1 + zero-code M4)
 - Rows: Bucket D1 (all seven families, `tools.skills_hub_github` included); Bucket A `pillow-heif` (needs **D2** — land
   without it only if the owner has answered) and `ruamel-yaml-clib`.
-- Files: `agent_runtime/bundle_profiles/bundled-phone.yaml`;
+- Files: `agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml`;
   `tests/agent_runtime/test_embedded_phone_session.py` (the e2e must stay green with the new
   absences — it is the proof the turn path reaches none of them);
   `docs/downstream/bundled-phone-gate-2026-09-28.md`.
@@ -265,7 +265,7 @@ only, never the suite; re-take `docs/downstream/bundled-phone-gate-2026-09-28.md
   `loop_tool_lifecycles.py` (table: `agent_runtime.git_cmd`, `hermes_cli.secret_prompt`),
   `hermes_cli/process_identity.py` (one-line guard — the thin seam; the PR is G4's),
   `bundled-phone.yaml` (its `switched_off_modules` and `omitted_distributions` sections only —
-  G1 has landed), `tests/agent_runtime/test_loop_tool_lifecycles.py`, the touched modules' tests,
+  G1 has landed), `tests/agent_runtime/chat_tools/test_loop_tool_lifecycles.py`, the touched modules' tests,
   the gate doc.
 - Done-test: gate **67 → 50** (`process` and `unproven` rows empty, `native` 2 → 2); realm-sync
   tests still pass on desktop (the chokepoint changes no desktop behaviour).

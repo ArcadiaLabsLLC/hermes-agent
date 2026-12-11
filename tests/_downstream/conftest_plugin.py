@@ -268,7 +268,7 @@ if _TEST_TMP_RUN_DIR is not None:
 # autouse fixture below deletes these the same way.
 _DOWNSTREAM_BEHAVIORAL_VARS = frozenset({
     # HERMES_HOME is sandboxed below (step 3), but HERMES_HEAD_HOME OUTRANKS it:
-    # get_hermes_head_home() (agent_runtime/profile_home.py:91-107) returns HERMES_HEAD_HOME
+    # get_hermes_head_home() (agent_runtime/install_roots/profile_home.py:91-107) returns HERMES_HEAD_HOME
     # verbatim and only falls back to get_hermes_home() when it is unset. The
     # Launcher's serve exports HERMES_HEAD_HOME=<root>/profiles/base, so a suite
     # run from a Launcher-shaped shell inherited the operator's LIVE head home
@@ -884,15 +884,15 @@ def _upstream_wire_unbriefed(request, monkeypatch):
     """Let an upstream wire-snapshot test see upstream's tool descriptions.
 
     The eternia-harness plugin's ``llm_request`` middleware collapses every tool's
-    wire description to one line (``tools.downstream_schema.brief_request_tools``);
+    wire description to one line (``agent_runtime.chat_tools.downstream_schema.brief_request_tools``);
     upstream's snapshots pin the registry text. For the ids the table marks the
     brief returns "unchanged", so the snapshot still proves every OTHER wire byte;
-    the brief itself is proven by tests/tools/test_downstream_schema.py and
+    the brief itself is proven by tests/agent_runtime/chat_tools/test_downstream_schema.py and
     tests/tools/test_t6b_brief_descriptions.py.
     """
     if request.node.get_closest_marker(_UPSTREAM_WIRE_UNBRIEFED_MARK) is None:
         return
-    import tools.downstream_schema as _schema
+    import agent_runtime.chat_tools.downstream_schema as _schema
 
     monkeypatch.setattr(_schema, "brief_request_tools", lambda _request: None)
 

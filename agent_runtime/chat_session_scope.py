@@ -15,7 +15,7 @@ maps ``<root>/profiles/<x>`` back to ``<root>``, so every profile shares ONE
 ``default_chat_session_id`` per instance.
 
 The chat ``SessionDB`` those pointers dereference did **not** collapse.
-``agent_runtime.profile_home.get_hermes_head_home()`` falls back to
+``agent_runtime.install_roots.profile_home.get_hermes_head_home()`` falls back to
 ``get_hermes_home()`` whenever no head authority is named — and only the
 Launcher names one (``HERMES_HEAD_HOME=<root>/profiles/base``, set in
 ``mission_control_settings.dart``). So a CLI-lane turn running under a
@@ -142,7 +142,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.profile_home import configured_head_home
+from agent_runtime.install_roots import configured_head_home
 
 __layer__ = "stores"
 
@@ -533,7 +533,7 @@ def _resolve_chat_scope(session_id: str | None) -> ChatSessionScope:
     """The shared ladder behind both public entry points. Never raises."""
 
     from hermes_constants import get_hermes_home
-    from agent_runtime.profile_home import get_hermes_head_home, hermes_head_home_is_authoritative
+    from agent_runtime.install_roots import get_hermes_head_home, hermes_head_home_is_authoritative
 
     instance_head = (
         recorded_instance_chat_head(session_id) if session_id else None
@@ -645,7 +645,7 @@ def _resolve_chat_scope(session_id: str | None) -> ChatSessionScope:
 def recorded_instance_chat_head(session_id: str) -> InstanceChatHead:
     """The chat head the persona instance bound to *session_id* recorded.
 
-    Reads the ONE persona-instance store (via :mod:`agent_runtime.paths`'
+    Reads the ONE persona-instance store (via :mod:`agent_runtime.install_roots.paths`'
     resolved store root — no parallel lookup path), matching the exact minted
     owner before the legacy ``default_chat_session_id`` binding. Independent
     conversations keep their owner's head when another chat is selected.
@@ -1018,7 +1018,7 @@ def _explicit_source(head: Path) -> ChatHeadSource:
 
 def _pointer_path() -> Path | None:
     try:
-        from . import paths
+        from agent_runtime.install_roots import paths
 
         return paths.store_root() / CHAT_HEAD_POINTER_FILENAME
     except Exception:

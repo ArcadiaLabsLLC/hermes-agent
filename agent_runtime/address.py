@@ -132,7 +132,7 @@ def here() -> Address | None:
 
     from hermes_cli._namespace_bootstrap import BASE_ID, namespace_stamp
 
-    from .machine_identity import MachineIdentityUnavailable, ensure_machine_id
+    from agent_runtime.install_roots import MachineIdentityUnavailable, ensure_machine_id
 
     try:
         machine = ensure_machine_id()

@@ -121,7 +121,7 @@ def _canonical(item_id: str, *, persona_id: str) -> str | None:
 def _plan_actor(actor: Any) -> dict[str, Any]:
     """One actor's verdict. Pure — reads the store, decides, writes nothing."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     row: dict[str, Any] = {
         "workspace_id": actor.workspace_id,
@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="emit the plan as JSON instead of a table")
     args = parser.parse_args(argv)
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.office_store import OfficeStore
 
     store = OfficeStore()

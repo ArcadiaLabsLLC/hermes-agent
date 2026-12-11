@@ -119,7 +119,7 @@ _MCP_NEVER_DEFER = {
     for server, verbs in _MCP_NEVER_DEFER_VERBS.items()
 }
 #: Every promoted MCP tool under its registered name: the set whose wire text is briefed
-#: (``tools.downstream_schema.promoted_brief``), since the server's own manual rides eagerly.
+#: (``agent_runtime.chat_tools.downstream_schema.promoted_brief``), since the server's own manual rides eagerly.
 PROMOTED_MCP_TOOLS: frozenset[str] = frozenset().union(*_MCP_NEVER_DEFER.values())
 _NEVER_DEFER_TOOLS = _BUILTIN_NEVER_DEFER | PROMOTED_MCP_TOOLS
 
@@ -144,7 +144,7 @@ logger = logging.getLogger("tools.deferral")
 
 #: The running turn's per-persona defer extension (lane h-prompt-tools S1). The chat lane
 #: re-assembles its agent's eager list with these names deferred
-#: (``agent_runtime.chat_lane_defer``); the bridge's reads — the search catalog, the
+#: (``agent_runtime.chat_tools.chat_lane_defer``); the bridge's reads — the search catalog, the
 #: ``tool_call`` resolve and scope checks — load their config through
 #: ``tools.deferral.load_config_readonly``, which unions this set in, so a tool the
 #: persona deferred is found and callable through the bridge exactly as a curated one is.

@@ -29,7 +29,7 @@ from hermes_cli.harness_parts.serve.gateway_listener import (
     start_gateway_listener,
 )
 from hermes_cli.harness_parts.serve.manifest import ops_manifest
-from agent_runtime.namespace import namespace_stamp
+from agent_runtime.install_roots import namespace_stamp
 
 
 __layer__ = "lanes"
@@ -43,7 +43,7 @@ class BootPhases:
     def _boot_store_and_identity(self) -> None:
         self.store_root_path: Any = None
         try:
-            from agent_runtime import paths as _paths
+            from agent_runtime.install_roots import paths as _paths
 
             self.store_root_path = _paths.store_root()
             self.runtime_root = str(self.store_root_path)
@@ -55,7 +55,7 @@ class BootPhases:
         # here, BEFORE any heavy boot work, so it is fresh however slowly the rest of the boot goes.
         if self.store_root_path is not None:
             try:
-                from agent_runtime.brain_paths import changed as _brain_paths_changed
+                from agent_runtime.install_roots import changed as _brain_paths_changed
 
                 _brain_paths_changed("serve.boot")
             except Exception:  # bookkeeping never fails a boot (a bundle that does not ship it)
@@ -208,7 +208,7 @@ class BootPhases:
 
         try:
             from agent_runtime.discussions.service import bind as bind_discussions
-            from agent_runtime.profile_home import get_hermes_head_home
+            from agent_runtime.install_roots import get_hermes_head_home
             self.discussion_owner = bind_discussions(
                 self.store_root_path, get_hermes_head_home(), self.install_block["install_id"])
         except Exception:
@@ -219,7 +219,7 @@ class BootPhases:
         """This serve won the per-root lock: bind the lane and advertise it."""
 
         from agent_runtime.config import harness_root_config_path
-        from agent_runtime.local_llama_adapter.binding import bind as bind_local_llama
+        from agent_runtime.providers import bind_local_llama
         from agent_runtime.serve_auth import read_token as _read_serve_token
         from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
         from agent_runtime.serve_socket.server import ServeSocketServer
@@ -774,7 +774,7 @@ class BootPhases:
         # their root's next turn now, not after the operator's next send. The steer directory
         # is listed first, so a boot with no ledger imports nothing of the chat lane.
         try:
-            from agent_runtime import paths as _paths
+            from agent_runtime.install_roots import paths as _paths
             from agent_runtime.mission_chat_steer import roots_owing_steers
 
             if roots_owing_steers(runtime_root=_paths.store_root()):

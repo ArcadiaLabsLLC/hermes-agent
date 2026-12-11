@@ -1,7 +1,7 @@
 """The phone's native image libraries: loaded by path before Pillow, on Android only.
 
 Android's Pillow is Flet's prebuilt wheel (owner RULED 2026-11-17, row RT-PHONE-PILLOW-ANDROID;
-pins in ``agent_runtime/bundle_profiles/phone_wheels.lock.json``). Its extension modules link
+pins in ``agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json``). Its extension modules link
 ``libjpeg.so``, ``libtiff.so``, ``libfreetype.so`` and the libwebp set by bare name and carry no
 ``RUNPATH``; the four ``flet-lib*`` wheels install those libraries under ``site-packages/opt/lib``,
 a folder Android's loader never searches. Seen on the x86_64 emulator 2026-11-17: importing

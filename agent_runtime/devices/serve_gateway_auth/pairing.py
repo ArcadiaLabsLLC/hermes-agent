@@ -60,17 +60,14 @@ def mint_pairing_code(
 ) -> PairingCode | StoreRefusal:
     """Mint a short-TTL pairing code. The plaintext is returned, never stored.
 
-    Refuses (rather than queues) when the install is locked out after repeated
-    failed redeems, or when :data:`MAX_PENDING_CODES` are already outstanding.
-    Both refusals are typed so the CLI verb can tell the operator which it was —
-    "wait out the lockout" and "redeem or expire the codes you already made" are
-    different next moves.
+    Refuses (rather than queues) when the install is locked out after repeated failed redeems, or when
+    :data:`MAX_PENDING_CODES` are already outstanding; the two refusals are typed because "wait out the
+    lockout" and "redeem or expire the codes you already made" are different next moves.
 
     Every code pairs at ``console``, the one level a device holds: there is no tier to choose
     (hermes row RT-FU-HERMES-PAIRS-A-DEVICE-ONLY-AT-FULL-CONTROL-WITH-NO-VIEW-ONLY-LEVEL).
     """
 
-    tier = DEFAULT_DEVICE_TIER
     bound = clean_bound_instances(list(bound_instances or ()))
     refusal = _channel_mint_refusal(kind, bound) or _client_scope_refusal(kind, client_scope)
     if refusal is not None:
@@ -81,71 +78,20 @@ def mint_pairing_code(
         with store_lock(store_root):
             state = read_pairing(store_root)
             expire_pending(state, now=stamp)
-            # R-D5, the device half. Same ruling and same ordering as
-            # ``gateway_peers.mint_peer_code``: before the cap is counted, so a
-            # launcher's retry for one device finds the cap where it started
-            # instead of being refused by its own previous attempt. Scoped to a
-            # named ``--for-device`` only — an unscoped ``harness gateway pair``
-            # supersedes nothing, because there is no requester to attribute the
-            # earlier code to and dropping a stranger's invitation on a mint
-            # nobody asked for would be the cap working backwards.
+            # R-D5: a named requester's earlier codes are superseded BEFORE the cap is counted, so a
+            # launcher's retry for one device finds the cap where it started. An unscoped mint supersedes
+            # nothing: there is no requester to attribute an earlier code to.
             if requester:
-                supersede_pending(
-                    state, kind=KIND_DEVICE, field="for_device_id", value=requester
-                )
-            locked = lockout_remaining(state, now=stamp)
-            if locked:
-                return StoreRefusal(
-                    "locked_out",
-                    f"too many failed pairing attempts; retry in {locked}s",
-                )
-            pending = pending_codes(state)
-            if len(pending) >= MAX_PENDING_CODES:
-                return StoreRefusal(
-                    "too_many_pending",
-                    f"{len(pending)} pairing codes are already outstanding "
-                    f"(max {MAX_PENDING_CODES}); redeem or wait for them to expire",
-                )
-            # The three ``introduce`` keys ride ``extra`` rather than growing
-            # the pending entry's schema, which is exactly what ``mint_into``'s
-            # merge-UNDER-the-fixed-keys contract is for: a caller cannot
-            # overwrite the kind, the salt or the digest, and a caller that
-            # passes none of them mints the byte-identical entry a pre-S2 build
-            # did. ``for_device_id`` is a LABEL carried to the row (R-S2-4) and
-            # ``correlation`` is the grant id, kept so the redeem-time event can
-            # name the errand — never a row field, never a secret.
-            code, request_id, expires_at = mint_into(
-                state,
-                kind=KIND_DEVICE,
-                extra={
-                    "tier": tier,
-                    "name": clean_name(name) or None,
-                    "credential_ttl_seconds": (
-                        int(credential_ttl_seconds)
-                        if credential_ttl_seconds
-                        else None
-                    ),
-                    "for_device_id": requester,
-                    # The machine the requester's account record names (``introduce --for-machine``):
-                    # the redeeming hello must name it, and the row it mints is bound to it.
-                    **({"for_machine_id": clean_machine_id(for_machine_id)} if clean_machine_id(for_machine_id) else {}),
-                    "correlation": clean_name(correlation) or None,
-                    # Absent on a plain device code, so its pending entry is byte-identical.
-                    # ``device_kind``, never ``kind``: the pending entry's ``kind`` is the
-                    # ceremony's (device | peer) and ``mint_into`` keeps it over ``extra``.
-                    **({"device_kind": kind, "bound_instances": list(bound)} if kind == DEVICE_KIND_CHANNEL else {}),
-                    **({"client_scope": client_scope} if kind == DEVICE_KIND_CHANNEL and client_scope else {}),
-                },
-                now=stamp,
-            )
+                supersede_pending(state, kind=KIND_DEVICE, field="for_device_id", value=requester)
+            refusal = _mint_refusal(state, stamp)
+            if refusal is not None:
+                return refusal
+            extra = _pending_extra(name, credential_ttl_seconds, requester, for_machine_id, correlation,
+                                   kind, bound, client_scope)
+            code, request_id, expires_at = mint_into(state, kind=KIND_DEVICE, extra=extra, now=stamp)
             write_pairing(store_root, state)
-            return PairingCode(
-                code=code,
-                request_id=request_id,
-                tier=tier,
-                name=clean_name(name) or None,
-                expires_at=expires_at,
-            )
+            return PairingCode(code=code, request_id=request_id, tier=DEFAULT_DEVICE_TIER,
+                               name=extra["name"], expires_at=expires_at)
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(_os_reason(exc), str(exc))
 
@@ -159,15 +105,9 @@ def redeem_pairing_code(
 ) -> DeviceCredential | StoreRefusal:
     """Turn a code into a paired device. The token is returned ONCE, here.
 
-    The lockout is checked BEFORE the pending lookup, which is the correction
-    ``gateway/pairing.py`` had to make (#10195): checking it after would let a
-    code that was already issued be redeemed while the lockout was armed, so the
-    lockout would gate minting and not guessing — i.e. gate nothing.
-
-    A successful redemption RESETS the failure streak. Without that, isolated
-    mistyped codes accumulate for the life of the store and eventually trip a
-    lockout on one fresh typo — the same defect, and the same fix, as the module
-    this discipline comes from.
+    The lockout is checked BEFORE the pending lookup (the correction ``gateway/pairing.py`` had to make,
+    #10195): checked after, it would gate minting and not guessing. A successful redemption RESETS the
+    failure streak, so isolated typos never accumulate into a lockout.
     """
 
     stamp = now if now is not None else time.time()
@@ -181,94 +121,26 @@ def redeem_pairing_code(
             locked = lockout_remaining(state, now=stamp)
             if locked:
                 write_pairing(store_root, state)
-                return StoreRefusal(
-                    "locked_out",
-                    f"too many failed pairing attempts; retry in {locked}s",
-                )
+                return _locked_out(locked)
             found = match_pending(state, candidate, kind=KIND_DEVICE)
             if found is None:
                 note_failed_redeem(state, now=stamp)
                 write_pairing(store_root, state)
-                return StoreRefusal(
-                    "invalid_code", "no pending pairing code matches (or it expired)"
-                )
+                return StoreRefusal("invalid_code", "no pending pairing code matches (or it expired)")
             matched_id, matched = found
             bound_machine, address = _bound_machine(matched, machine_id, namespace)
             if address is not None:
                 return _address_refused(store_root, state, address, stamp, matched=matched, machine_id=machine_id)
             _spend(store_root, state, matched_id)
-
             token = secrets.token_hex(DEVICE_TOKEN_BYTES)
             device_id = f"dev_{secrets.token_hex(8)}"
-            name = (
-                clean_name(device_name)
-                or clean_name(matched.get("name"))
-                or device_id
-            )
-            # ``console`` whatever the pending entry says: a device holds one level, and the
-            # entry's ``tier`` is not read.
-            tier = DEFAULT_DEVICE_TIER
-            ttl = matched.get("credential_ttl_seconds")
-            try:
-                ttl_seconds = int(ttl) if ttl else 0
-            except (TypeError, ValueError):
-                ttl_seconds = 0
+            name = clean_name(device_name) or clean_name(matched.get("name")) or device_id
             rows = read_devices(store_root)
             account_device_id = clean_name(matched.get("for_device_id")) or None
-            # RL-23. One live row per account device, decided HERE because this
-            # is the only moment the store learns that a far launcher has a NEW
-            # credential — and therefore the only moment its old ones are
-            # provably superfluous. Before this, a launcher re-pairing on a
-            # backoff minted a row per attempt and revoked none: five live rows
-            # on this machine for one Mac, fourteen on the Mac for this one.
-            #
-            # Scoped by ``account_device_id`` and skipped when it is absent: an
-            # unlabelled row (every manual ``harness gateway pair`` — a phone has
-            # no id until it redeems) is attributable to nobody, so treating the
-            # absent label as a key would collapse every such device into one and
-            # let each redeem unpair all the others.
-            #
-            # In the SAME write as the new row, so no reader ever observes two
-            # live credentials for one device; and a revocation, not a delete,
-            # because revocation has always kept its row — that is what lets an
-            # audit tell "superseded on the 5th" from "never paired".
-            if account_device_id:
-                for prior in rows.values():
-                    if not isinstance(prior, dict) or prior.get("revoked"):
-                        continue
-                    if prior.get("account_device_id") != account_device_id:
-                        continue
-                    prior["revoked"] = True
-                    prior["revoked_at"] = _iso(stamp)
-                    # Additive, and the pair is the point: the WORD says an
-                    # operator did not do this, and the ID says which credential
-                    # replaced it. A revoked row that explains itself is the
-                    # difference between a history and five mysteries.
-                    prior["revoked_reason"] = REVOKED_SUPERSEDED
-                    prior["superseded_by"] = device_id
-            rows[device_id] = {
-                "device_id": device_id,
-                "name": name,
-                "tier": tier,
-                "verifier": device_verifier(token),
-                "created_at": _iso(stamp),
-                "last_seen": None,
-                "revoked": False,
-                "revoked_at": None,
-                # Computed at REDEEM and not at mint: the clock that matters is
-                # when the credential started existing, and a code minted ten
-                # minutes before it is spent should not lose ten minutes of its
-                # thirty days. ``None`` when the mint named no TTL, which is
-                # every manual ``harness gateway pair``.
-                "expires_at": _iso(stamp + ttl_seconds) if ttl_seconds else None,
-                # The account's own device id, copied through from the pending
-                # entry. A label — see :class:`DeviceRecord` — and the join key
-                # the launcher's sheet and S3's Unpair relate this row by.
-                "account_device_id": clean_name(matched.get("for_device_id")) or None,
-                **_kind_fields(matched, bound_machine),
-            }
+            _supersede_account_rows(rows, account_device_id, device_id, stamp)
+            rows[device_id] = _device_row(device_id, name, token, matched, account_device_id, bound_machine, stamp)
             write_devices(store_root, rows)
-            return _issued(device_id, token, tier, name, rows[device_id])
+            return _issued(device_id, token, DEFAULT_DEVICE_TIER, name, rows[device_id])
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(_os_reason(exc), str(exc))
 
@@ -383,3 +255,92 @@ def _kind_fields(matched: dict[str, Any], machine_id: str | None) -> dict[str, A
     scope = decode_client_scope(matched.get("client_scope"))
     return {"kind": DEVICE_KIND_CHANNEL, "bound_instances": list(clean_bound_instances(matched.get("bound_instances"))),
             **({"client_scope": scope} if scope else {})}
+
+
+def _locked_out(seconds: int) -> StoreRefusal:
+    return StoreRefusal("locked_out", f"too many failed pairing attempts; retry in {seconds}s")
+
+
+def _mint_refusal(state: dict[str, Any], stamp: float) -> StoreRefusal | None:
+    """Locked out after failed redeems, or :data:`MAX_PENDING_CODES` already outstanding; else ``None``."""
+
+    locked = lockout_remaining(state, now=stamp)
+    if locked:
+        return _locked_out(locked)
+    pending = pending_codes(state)
+    if len(pending) >= MAX_PENDING_CODES:
+        return StoreRefusal(
+            "too_many_pending",
+            f"{len(pending)} pairing codes are already outstanding "
+            f"(max {MAX_PENDING_CODES}); redeem or wait for them to expire",
+        )
+    return None
+
+
+def _pending_extra(
+    name: str | None, credential_ttl_seconds: int | None, requester: str | None, for_machine_id: str | None,
+    correlation: str | None, kind: str, bound: tuple[str, ...], client_scope: str | None,
+) -> dict[str, Any]:
+    """The pending entry's own keys, merged UNDER ``mint_into``'s fixed ones (kind, salt, digest).
+
+    ``for_device_id`` is a LABEL carried to the row (R-S2-4) and ``correlation`` the grant id the redeem-time
+    event names, never a row field or a secret. ``for_machine_id`` is the machine the requester's account
+    record names: the redeeming hello must name it, and the row is bound to it. A channel adds ``device_kind``
+    (never ``kind``: the entry's ``kind`` is the ceremony's) and its binding; a plain device code carries none.
+    """
+
+    machine = clean_machine_id(for_machine_id)
+    return {
+        "tier": DEFAULT_DEVICE_TIER,
+        "name": clean_name(name) or None,
+        "credential_ttl_seconds": int(credential_ttl_seconds) if credential_ttl_seconds else None,
+        "for_device_id": requester,
+        **({"for_machine_id": machine} if machine else {}),
+        "correlation": clean_name(correlation) or None,
+        **({"device_kind": kind, "bound_instances": list(bound)} if kind == DEVICE_KIND_CHANNEL else {}),
+        **({"client_scope": client_scope} if kind == DEVICE_KIND_CHANNEL and client_scope else {}),
+    }
+
+
+def _supersede_account_rows(rows: dict[str, Any], account_device_id: str | None, device_id: str, stamp: float) -> None:
+    """RL-23: one live row per account device. Every live row of the same account device is revoked as
+    superseded by ``device_id``, in the same write as the new row, so no reader sees two live credentials
+    for one device. Skipped with no account device id: an unlabelled row is attributable to nobody. A
+    revocation, not a delete, so an audit tells "superseded on the 5th" from "never paired"."""
+
+    if not account_device_id:
+        return
+    for prior in rows.values():
+        if not isinstance(prior, dict) or prior.get("revoked") or prior.get("account_device_id") != account_device_id:
+            continue
+        prior["revoked"] = True
+        prior["revoked_at"] = _iso(stamp)
+        prior["revoked_reason"] = REVOKED_SUPERSEDED
+        prior["superseded_by"] = device_id
+
+
+def _device_row(
+    device_id: str, name: str, token: str, matched: dict[str, Any], account_device_id: str | None,
+    bound_machine: str | None, stamp: float,
+) -> dict[str, Any]:
+    """The new device row. Always ``console`` (the entry's ``tier`` is not read). ``expires_at`` counts from
+    REDEEM, not mint, and is ``None`` when the mint named no TTL (every manual ``harness gateway pair``)."""
+
+    try:
+        ttl_seconds = int(matched.get("credential_ttl_seconds") or 0)
+    except (TypeError, ValueError):
+        ttl_seconds = 0
+    return {
+        "device_id": device_id,
+        "name": name,
+        "tier": DEFAULT_DEVICE_TIER,
+        "verifier": device_verifier(token),
+        "created_at": _iso(stamp),
+        "last_seen": None,
+        "revoked": False,
+        "revoked_at": None,
+        "expires_at": _iso(stamp + ttl_seconds) if ttl_seconds else None,
+        # The account's own device id: a label, and the join key Eternia's sheet and Unpair relate this row by.
+        "account_device_id": account_device_id,
+        **_kind_fields(matched, bound_machine),
+    }

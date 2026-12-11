@@ -131,7 +131,7 @@ def split_skill_baseline_key(key: str) -> str | None:
 def read_skill_baseline(realm_id: str) -> dict[str, str]:
     import json
 
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.skill_baseline_path(realm_id)
     if not path.exists():
@@ -147,7 +147,7 @@ def read_skill_baseline(realm_id: str) -> dict[str, str]:
 def write_skill_baseline(realm_id: str, entries: dict[str, str]) -> None:
     from utils import atomic_json_write
 
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     atomic_json_write(
         paths.skill_baseline_path(realm_id),
@@ -224,7 +224,7 @@ def record_converged_skill_baselines(realm_id: str, inbox_dir: Path) -> list[str
     agreement (the phantom the operator measured).
     """
 
-    from agent_runtime.profile_home import get_shared_skills_dir
+    from agent_runtime.install_roots import get_shared_skills_dir
 
     from .skill_promotion import _iter_packages, skill_package_sync_hash
 

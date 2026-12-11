@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import sys
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.cli_format import emit_json
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.decision_contract_registry import (
@@ -20,7 +20,7 @@ from agent_runtime.decision_contract_registry import (
 from agent_runtime.events import EventLog
 from agent_runtime.migrations import effective_config_summary, migration_status
 from agent_runtime.observability import build_observability
-from agent_runtime.provider_health import runtime_health
+from agent_runtime.providers import runtime_health
 from agent_runtime.status import build_status
 
 __layer__ = "lanes"
@@ -96,7 +96,7 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
     """
 
     from agent_runtime.persona_assignments import PersonaInstanceStore
-    from agent_runtime.root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
 
     report = PersonaInstanceStore().repair_missing_chat_session_bindings(apply=False)
     skipped = report.get("skipped")
@@ -289,7 +289,7 @@ def _cmd_status(args) -> int:
     # constants by construction on the producer side (see agent_runtime/status.py),
     # so the human render stopped reporting them rather than keep printing a
     # literal an operator would read as a measurement. The verb is unchanged.
-    from agent_runtime.root_observability import attach_root_observability
+    from agent_runtime.install_roots import attach_root_observability
 
     # ``chat_scope`` here is not chat data — it is this machine's ORIENTATION.
     # ``status`` is the verb an operator (and an agent) runs to ask "which
@@ -370,7 +370,7 @@ def _attach_runtime_service_blocks(data: dict, *, prune_stale: bool) -> None:
     """
 
     try:
-        from agent_runtime.build_stamp import build_stamp
+        from agent_runtime.install_roots import build_stamp
         from hermes_cli.harness_parts.serve import current_serve_request_id
 
         data["runtime_build"] = {

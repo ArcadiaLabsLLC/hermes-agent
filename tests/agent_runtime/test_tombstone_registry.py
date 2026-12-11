@@ -518,7 +518,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'daemon_status_path',
         'daemon_lease_path',
         'queued_skills_dir',
-        scope=('agent_runtime.paths',),
+        scope=('agent_runtime.install_roots.paths',),
     ),
     *rows(
         "s24",
@@ -1302,7 +1302,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "stagec_artifacts_task_dir",
         "packet_artifacts_task_dir",
         "packet_raw_artifact_path",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s43",
@@ -1455,7 +1455,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "role_checklist_path",
         "role_checklist_events_dir",
         "role_checklist_event_path",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     # -- S45 — test-only whole modules --------------------------------------
     *rows(
@@ -1880,7 +1880,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "stagec_artifacts_dir",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s54",
@@ -1977,7 +1977,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "worker_session_path",
         "worker_context_dir",
         "proof_sandbox_root",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s56",
@@ -2139,7 +2139,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the 31-field model's path helper",
         "repo_bundle_path",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s57",
@@ -2202,7 +2202,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "receiver-aware production scan found no caller",
         "context_dir",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s58",
@@ -2674,7 +2674,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "goal_path",
         "task_path",
         "packet_artifacts_dir",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s65",
@@ -2756,7 +2756,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "self_test_task_dir",
         "self_test_record_path",
         "self_test_artifacts_dir",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s65",
@@ -3879,7 +3879,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "_registry_content_revision",
-        scope=("agent_runtime.chat_lane_bundle",),
+        scope=("agent_runtime.chat_tools.chat_lane_bundle",),
     ),
     *rows(
         "s-1015e-fh",
@@ -3933,7 +3933,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "PROMOTED_BRIEF_DESCRIPTION_CHARS",
-        scope=("tools.downstream_schema",),
+        scope=("agent_runtime.chat_tools.downstream_schema",),
     ),
     *rows(
         "s-1015e-fh",
@@ -4033,7 +4033,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: a duplicate of the readiness "
         "probe's own spelling (select under pool_rotation_scope(False), "
         "provider_probes); the test now drives that (lane h5-deadcode)",
-        "pool_rotation.PoolRotationMixin.select_without_persisting_rotation",
+        "providers.pool_rotation.PoolRotationMixin.select_without_persisting_rotation",
         scope=("agent_runtime",),
     ),
     *rows(
@@ -4123,7 +4123,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "builtin_modules",
-        scope=("tools.toolset_manifest",),
+        scope=("agent_runtime.chat_tools.toolset_manifest",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4257,7 +4257,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "entry went with them)",
         "runtime_instances_dir",
         "runtime_instance_path",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s-w1104a-wsabsorb",
@@ -4346,7 +4346,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "project_chat_export_path",
         "project_chat_store_path",
         "project_chat_fold_path",
-        scope=("agent_runtime.paths",),
+        scope=("agent_runtime.install_roots.paths",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",
@@ -4415,7 +4415,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-WS-ABSORB-RETIRE-PROJECT: the workspace absorbed Projects; the Project record, its link and its doors are gone",
         "MACHINE_ROOTS_PROJECT_SCHEMA_VERSION",
-        scope=("agent_runtime.machine_roots",),
+        scope=("agent_runtime.install_roots.machine_roots",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",
@@ -4430,7 +4430,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "work_store.board.Board.project_id",
         "work_store.grammar.RowRef.project_id",
         "work_store.reasons.Reason.SLOT_AMBIGUOUS",
-        "machine_roots.MachineRoots.project_roots",
+        "install_roots.machine_roots.MachineRoots.project_roots",
         scope=_AR,
     ),
     *rows(

@@ -50,7 +50,7 @@ For scheduling the Launcher's combined native desktop acceptance:
   reached by the fork only through `agent_runtime/_upstream_doors.py::mcp_sdk_available_flag`.
 - **Distribution:** the `mcp` extra in `pyproject.toml` (`mcp==2.0.0`, with its
   `httpx2` / `starlette` floors). The bundled Eternia Harness ships it
-  (`agent_runtime/bundle_profiles/bundled-desktop.yaml` `packaging.extras`); a
+  (`agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` `packaging.extras`); a
   Developer Edition home installs it with `hermes pm install --extra mcp`.
 - **Readiness probe, before any turn:** `hermes harness query instance personainst_qa --json`
   (or the `harness_query` tool) — `mcp.sdk` is `available` or `mcp_sdk_unavailable` for

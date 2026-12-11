@@ -68,7 +68,7 @@ def write_bytes_atomic(path: Path, data: bytes) -> None:
 
 
 def shared_characters_dir() -> Path:
-    """``agent_runtime.profile_home.get_shared_characters_dir``, imported at CALL time.
+    """``agent_runtime.install_roots.profile_home.get_shared_characters_dir``, imported at CALL time.
 
     The package's ONE reach into ``agent_runtime`` (ruling Q9). ``agent_runtime``
     is not in the shipped wheel — the packaging boundary
@@ -76,6 +76,6 @@ def shared_characters_dir() -> Path:
     module of the package imports cleanly in a plain wheel, and only a call that
     resolves the install-wide library needs the runtime.
     """
-    from agent_runtime.profile_home import get_shared_characters_dir
+    from agent_runtime.install_roots import get_shared_characters_dir
 
     return get_shared_characters_dir()

@@ -53,7 +53,7 @@ from hermes_cli.harness_parts import workspace_commands
 def hermetic_runtime_root(tmp_path, monkeypatch):
     """Pin the runtime root inside this test's tmp dir, and prove it landed."""
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
@@ -105,13 +105,13 @@ def _row_on_disk(persona_id: str = "qa") -> dict:
     actually read.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     return json.loads(paths.agent_path(persona_id).read_text(encoding="utf-8"))
 
 
 def _events(event_type: str) -> list[dict]:
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     path = paths.store_root() / "events.jsonl"
     if not path.exists():
@@ -219,7 +219,7 @@ def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
 
     assert code == 2
     assert data["error_code"] == "persona_not_persisted"
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     assert not paths.agent_path("catalog_only").exists(), (
         "the refusal must not have minted the row it refused to write to"

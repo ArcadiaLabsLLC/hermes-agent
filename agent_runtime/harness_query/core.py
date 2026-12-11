@@ -47,7 +47,7 @@ def observer() -> dict[str, Any]:
 
     from hermes_constants import get_hermes_home
 
-    from .. import paths
+    from agent_runtime.install_roots import paths
     from ..persona_chat_continuity import persona_chat_runtime_registry
 
     owns_registry = persona_chat_runtime_registry() is not None

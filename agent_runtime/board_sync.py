@@ -21,7 +21,8 @@ from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
-from . import board_models, paths
+from . import board_models
+from agent_runtime.install_roots import paths
 from .board_store import BoardStore
 from .events import EventLog
 from .models import Board, BoardCard

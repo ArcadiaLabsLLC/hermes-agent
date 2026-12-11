@@ -27,7 +27,8 @@ import json
 
 import pytest
 
-from agent_runtime import paths, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.install_roots import paths
 from agent_runtime.call_authorization import (
     LOCAL_CONSOLE,
     LOCAL_CONSOLE_METHODS,

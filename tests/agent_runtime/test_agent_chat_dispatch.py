@@ -467,7 +467,7 @@ def test_the_turn_resolves_on_the_head_home_not_the_senders_profile_home(tmp_pat
 
     *Killing mutation:* read ``get_hermes_home()`` for the ambient home again.
     """
-    from agent_runtime.profile_home import get_hermes_head_home
+    from agent_runtime.install_roots import get_hermes_head_home
     from hermes_constants import get_hermes_home
     from tools.agent_chat.detached import _dispatch_homes
 

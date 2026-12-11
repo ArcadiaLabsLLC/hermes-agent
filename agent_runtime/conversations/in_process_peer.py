@@ -248,9 +248,7 @@ class InProcessPeer(PeerCore):
 
     def _dispatch_scoped(self, request: dict):
         from agent_runtime.gateway.recovery_history import serving_worker
-        from agent_runtime.profile_home import (
-            reset_hermes_auth_home_override, set_hermes_auth_home_override,
-        )
+        from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
         token = set_hermes_auth_home_override(self.auth_home)
         try:
             with serving_worker(repr(self.process_identity[1])):
@@ -316,7 +314,7 @@ class InProcessPeer(PeerCore):
 def start_in_process_worker(home: Path, *, receive: Callable[[dict], None],
                             lost: Callable[[], None], auth_home: Path | None = None) -> InProcessPeer:
     """``start_worker``'s in-process twin: same arguments, same handshake."""
-    from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders
+    from agent_runtime.chat_tools import ensure_lifecycle_placeholders
 
     ensure_lifecycle_placeholders()  # before the gateway imports the loop
     _install_gateway_methods()

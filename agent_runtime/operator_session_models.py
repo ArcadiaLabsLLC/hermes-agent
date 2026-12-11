@@ -5,11 +5,12 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from . import chat_session_scope, paths
+from . import chat_session_scope
+from agent_runtime.install_roots import paths
 from .chat_turn_reservations import unsettled_chat_receipts
 from .config import load_agent_runtime_config
 from .conversation_owner import require_session_owner
-from .credential_pool_snapshot import credential_pool_snapshot
+from agent_runtime.providers import credential_pool_snapshot
 from .mission_chat_turns.reads import mission_chat_turn_records
 from .mission_chat_turns.states import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
 from .operator_conversation import OperatorConversationRefused
@@ -52,7 +53,7 @@ def _local_llama_presets() -> dict[str, str]:
     Upstream's picker row for ``llamacpp`` (``hermes_cli.inventory._local_runtime_row``) knows only the
     staged ``<root>/models/*.gguf``; a preset is the fork adapter's (``llamacpp`` + preset UUID, the id a
     persona stores), so the console offered it from the visibility block and the pick was refused."""
-    from .local_llama_adapter.provider import catalog_visibility
+    from agent_runtime.providers import local_llama_catalog_visibility as catalog_visibility
 
     try:
         block = catalog_visibility()
@@ -63,7 +64,7 @@ def _local_llama_presets() -> dict[str, str]:
 
 
 def _with_local_llama_presets(payload: dict) -> dict:
-    from .local_llama_adapter import PROVIDER_ID
+    from agent_runtime.providers import LOCAL_LLAMA_PROVIDER_ID as PROVIDER_ID
 
     presets = _local_llama_presets()
     if not presets:
@@ -86,8 +87,8 @@ def _selected_model(instance, choice: str) -> tuple[str, str, str]:
     from hermes_cli.inventory import build_model_options_payload, load_picker_context
     from hermes_cli.model_switch import switch_model
 
-    from .local_llama_adapter import PROVIDER_ID
-    from .local_llama_adapter.provider import provider_profile
+    from agent_runtime.providers import LOCAL_LLAMA_PROVIDER_ID as PROVIDER_ID
+    from agent_runtime.providers import local_llama_provider_profile as provider_profile
 
     with _model_profile(instance):
         context = load_picker_context()
@@ -132,7 +133,7 @@ def _choice_provider(choice: str) -> str | None:
 def _model_unavailable_reason(provider: str | None, model: str | None = None) -> str:
     """``model_unavailable``, or the typed reason when the provider's CHOSEN credential cannot serve
     while one of the other kind is saved (review w1118a.69 D1). Called inside ``_model_profile``."""
-    from .provider_credential_source import CHOSEN_CREDENTIAL_UNUSABLE, chosen_credential_unusable
+    from agent_runtime.providers import CHOSEN_CREDENTIAL_UNUSABLE, chosen_credential_unusable
 
     # MUTATION: answer "model_unavailable" always and test_a_pick_on_an_exhausted_chosen_sign_in_says_why reddens.
     if provider and chosen_credential_unusable(provider, model=model):

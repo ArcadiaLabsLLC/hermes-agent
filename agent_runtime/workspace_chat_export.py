@@ -38,7 +38,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 
@@ -214,7 +214,7 @@ def _address(author: dict[str, Any], session_id: str) -> str | None:
 
 
 #: A shared line names an attachment by its content handle only (plan §5): the declaration line
-#: (``MEDIA:<path>`` / ``FILE:<path>``, ``media_handles.parse_media_declaration``) is replaced by
+#: (``MEDIA:<path>`` / ``FILE:<path>``, ``media_handles.declarations.parse_media_declaration``) is replaced by
 #: ``ATTACHMENT:<sha256 handle>``, a prefix no declaration parser admits, so no path leaves the machine.
 ATTACHMENT_PREFIX = "ATTACHMENT:"
 #: The marker for a declared attachment this machine cannot back (the file is gone): typed, pathless.

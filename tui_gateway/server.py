@@ -39,7 +39,7 @@ from session_rules.session_ids import new_session_id
 try:
     from terminal_backends.local import hermes_subprocess_env
 except ImportError:  # fork seam: phone wheel — the local execution environment is not shipped
-    from agent_runtime.loop_tool_lifecycles import not_shipped
+    from agent_runtime.chat_tools import not_shipped
 
     hermes_subprocess_env = not_shipped("terminal_backends.local", "hermes_subprocess_env")
 from agent.fast_mode import STATIC_TIERS

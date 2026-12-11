@@ -156,7 +156,7 @@ def _characters_auto_write(args, data: dict, human: str) -> None:
     rows it is watching land (RL-26).
     """
     from agent.charsheet.draft.payloads import draftsman
-    from agent_runtime.root_observability import attach_characters_home
+    from agent_runtime.install_roots import attach_characters_home
 
     data = attach_characters_home(dict(data))  # each line states the home it read (D3.17)
     sink = getattr(args, "operation_result_sink", None)

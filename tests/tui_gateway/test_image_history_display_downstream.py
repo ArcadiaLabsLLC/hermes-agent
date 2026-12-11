@@ -1,6 +1,6 @@
 """RT-PHONE-HISTORY-IMAGE-IMPORT: a bundle without fastapi still loads a native-image history row.
 
-The phone profile omits fastapi (``agent_runtime/bundle_profiles/bundled-phone.yaml``), so the
+The phone profile omits fastapi (``agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml``), so the
 verifier's imports in ``tui_gateway/session_history.py::_user_image_display_text`` are
 ImportError-guarded: the row keeps its stored text instead of raising out of the history load.
 """

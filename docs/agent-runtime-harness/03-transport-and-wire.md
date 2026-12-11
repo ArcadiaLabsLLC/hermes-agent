@@ -66,6 +66,18 @@ calls from one fixture.
 | `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
 | `runtime.skills.installed.get` (`skill`) | `{skill}`: the catalog row an agent's `available_skills` carries for that skill (no agent asked, so `status: available`, `load_state: catalog_only`) | `prompt_observability/installed_skills.py::read_installed_skill` |
 
+A workspace's own skills and the realm grant (`agent_runtime/serve_rpc/skill_grants.py`, the `skills` feature's
+door `agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
+`{workspace_id, realm_id, skills}`; `runtime.workspace.skills.add` (`workspace_id`, `skill`) answers that plus
+`{added, realm_added}` and also puts the skill in the workspace's realm's list (`runtime.realm.skills.show`'s
+`selection`, the publish mode untouched), which the realm's agents are granted at turn time;
+`runtime.workspace.skills.remove` (`workspace_id`, `skill`) answers it plus `{removed}` and leaves the realm's list
+alone; `runtime.persona.instance.skills.give_from_realm` (`persona_instance_id`, `realm_id`, `skill`) answers
+`{persona_instance_id, realm_id, skill, fetched, given, skills}`: the realm's copy is installed when this machine
+lacks it, and the skill joins the agent's own list. Refusals carry `error.data.reason`: `invalid_request`,
+`workspace_not_found`, `realm_not_found`, `agent_not_found` (4001 for the not-founds), `agent_not_in_realm`,
+`skill_not_in_realm`, `skill_not_fetched`, `skill_fetch_refused` (4090).
+
 The saved flow charts read back at the console tier of `runtime.flow.apply` (`agent_runtime/serve_rpc/console_operations.py`): `runtime.flow.get` (`graph_id`) answers `{found: true, graph_id, owner_instance_id, doc, updated_at}`, the document as applied, or `{found: false, graph_id}`; `runtime.flow.list` (`instance_id?`) answers `{flow_charts: [{graph_id, owner_instance_id, updated_at}]}` newest first, the charts binding that agent to a node or owned by it, unscoped the 5 most recently saved (`agent_runtime/flow_graph_reads.py`; pinned by `tests/agent_runtime/test_flow_chart_and_steering_reads.py`).
 
 ## Events after a durable cursor
@@ -1168,7 +1180,7 @@ file is STAGED, never inlined (owner ruling 2026-10-19): the turn's request text
 user row gain one guidance sentence and one `FILE:<path>` line per file, before any
 `MEDIA:` lines, and the agent reads what it needs with `read_file`. A `FILE:` line joins
 `runtime.media.get`'s derived scope only when its path sits directly in that store
-(`media_handles._DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
+(`media_handles.declarations.DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
 `agent_runtime/operator_files.py`.
 
 **A paired device has full control** (Stage A5, landed with the gateway's
@@ -1326,7 +1338,7 @@ before the process constructs a `Path`, so there is no traversal surface — the
 is no step that turns caller input into a path. A handle resolves only by
 LOOKUP in a set the server enumerated itself.
 
-**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles.py`).
+**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles/`).
 It is rebuilt per call from the chat live-log mirror
 (`<head-home>/chat_live_logs/*.jsonl`), through that module's own
 `capture_chat_live_log_root` rather than a second resolution ladder. There is no
@@ -2247,7 +2259,7 @@ omit the module and never advertise the methods.
 | `runtime.work.set_status` | `request_id`, `slot`, `task_id`, `status` (a full status segment) | `task`, `receipt` | `row_gone`, `grammar_invalid`, `not_claimant`, git reasons |
 | `runtime.work.move` | `request_id`, `slot`, `task_id`, `to` (`READY` / `BLOCKED` / `DEFERRED` / `NEEDS PLAN` / `LIVE CHECK` / `DECISION`), `reason?` (the status body; `BLOCKED` needs one starting with a blocked-reason word, `DECISION` needs one — the question), `revision?` (the card's `revision`, from `list` or `inspect`), `line?` (the row's raw line as a board drew it off the user's checkout, which never holds `revision`; one trailing CR is ignored; RT-WORK-MOVE-LINE-GUARD) | `task`, `receipt`, `unchanged` — the Work board's drag between status columns: the serve dates the status, a TAKEN row is released, a drop on the row's own column with nothing to change is `unchanged: true` with `receipt: null` and no commit (`agent_runtime/work/store.py::move`) | `row_gone`, `row_changed` (with `task`, the row as it is now: a stale `revision`, or a `line` hermes's worktree row does not read), `grammar_invalid`, `invalid_request`, git reasons |
 | `runtime.work.answer` | `request_id`, `slot`, `task_id`, `answer` (≤900, one line; backticks, `*` and `·` become `-`), `line` (required: the row's raw line as the board drew it; one trailing CR is ignored) | `task`, `receipt` — the owner answers an owner decision from its pill (RT-WORK-ANSWER-VERB, launcher `MC-BOARD-ANSWER-FROM-PILL`): ONE write puts `RULED <date>: owner — <answer>` before the status, replaces `DECISION <date>: …` (or the earlier `BLOCKED <date>: owner decision — …`) with `READY <date>` and drops its `Recommend:` (`agent_runtime/work/store.py::answer`, `agent_runtime/work_store/grammar.py::_answer`) | `row_gone`, `row_changed` (with `task`, the row as it is now), `invalid_request` (no `line`, an empty answer, or a row that is neither a DECISION nor BLOCKED on an owner decision), `not_claimant`, git reasons |
-| `runtime.work.pull` | `request_id?`, `slot` | `slot`, `pulled`, `behind`, `head`, `receipt` — fast-forwards the slot's OWN checkout (the user's repo) to its upstream, only when clean, and rewrites `brain_paths.json` with the new `behind`; the remote check never moves a slot checkout, this is the user's ask (`agent_runtime/brain_remote.py::pull_checkout`) | `slot_unbound`, `not_a_repo`, `remote_missing` (no upstream), `fetch_failed`, `worktree_dirty`, `remote_diverged` |
+| `runtime.work.pull` | `request_id?`, `slot` | `slot`, `pulled`, `behind`, `head`, `receipt` — fast-forwards the slot's OWN checkout (the user's repo) to its upstream, only when clean, and rewrites `brain_paths.json` with the new `behind`; the remote check never moves a slot checkout, this is the user's ask (`agent_runtime/install_roots/brain_remote.py::pull_checkout`) | `slot_unbound`, `not_a_repo`, `remote_missing` (no upstream), `fetch_failed`, `worktree_dirty`, `remote_diverged` |
 | `runtime.work.done` | `request_id`, `slot`, `task_id`, `result` (≤4,000, one paragraph) | `ending`, `receipt` — the row is deleted; the commit body carries the result | `row_gone`, `not_claimant`, git reasons |
 | `runtime.work.close` | `request_id`, `slot`, `task_id`, `line` (required, as `answer`), `words?` (≤300; default `done`), `result?` (≤4,000, one line in the archive) | `ending` (`outcome: CLOSED`, `words`, `result`, `archive_note`, `commit`), `receipt` — the owner marks a row done themselves (RT-WORK-OWNER-CLOSE-VERB, launcher `MC-BOARD-MARK-DONE-FROM-PILL`): ONE write archives the row to its queue's month file with `CLOSED <date>: owner — <words>` and an optional `result:`, as `scripts/work_row.py close --owner` does; a claimed row closes too (the operator's override) (`agent_runtime/work/store.py::close`) | `row_gone`, `row_changed` (with `task`), `invalid_request`, `grammar_invalid` (the close breaks the task rules), `not_claimant` (a non-operator caller on a claimed row), git reasons |
 | `runtime.work.create_brain` | `request_id`, `slot?` (omitted: the default brain), `promote?` (`true`: promote the default brain to a private GitHub remote — the only way one is made, doc 06 § The todo board) | `board`, `receipt`, `promotion?` (`{outcome: promoted \| already, url, declaration}`) | `slot_unbound`, git reasons; with `promote`: `needs_git_account`, `remote_exists`, `commit_failed` (`{slot, promote}` on a folder with no git first runs `git init -b main` and a first commit — `.env*` never staged, a `.gitignore` for it written when the folder has none, an empty folder an empty commit, the person's git identity else hermes's own — undone when it does not finish; RT-SLOT-PRESS-SETS-UP-GIT), `git_host_unsupported`, `token_scope`, `host_unreachable`, `remote_diverged`, `url_mismatch` |

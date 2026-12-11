@@ -31,7 +31,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+from agent_runtime.install_roots import apply_to_config, load_profile
 
 PROFILE = "bundled-desktop"
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -160,7 +160,8 @@ def test_piper_never_downloads_a_voice_by_name(monkeypatch, tmp_path):
 
 
 def test_checkout_bound_features_never_consult_git(monkeypatch):
-    from agent_runtime import build_stamp, dirty_state
+    from agent_runtime import dirty_state
+    from agent_runtime.install_roots import process_stamp as build_stamp
 
     git_calls: list = []
 
@@ -275,9 +276,9 @@ def test_without_nemo_relay_the_relay_host_is_noop(monkeypatch):
 def test_qwen_oauth_is_refused_on_every_surface(monkeypatch):
     from agent import credential_pool
     from hermes_cli import runtime_provider
-    from agent_runtime.provider_signin import ProviderSignIns, SignInRefused
+    from agent_runtime.providers.signin import ProviderSignIns, SignInRefused
     from hermes_cli.harness_parts.provider_visibility import build_provider_visibility
-    from hermes_cli.provider_login_catalog import provider_login_catalog
+    from agent_runtime.providers.login_catalog import provider_login_catalog
 
     pools_read: list[str] = []
     monkeypatch.setattr(credential_pool, "load_pool",

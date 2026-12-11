@@ -23,7 +23,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.agent_runtime.test_chat_lane_defer import _names, lane  # the fixture
+from tests.agent_runtime.chat_tools.test_chat_lane_defer import _names, lane  # the fixture
 from tests.tools.test_tool_search import _td
 
 VAULT = ("browser_vault",)  # upstream v0.22.2 folded the five ``browser_vault_*`` verbs into one
@@ -93,7 +93,7 @@ def chat(lane, monkeypatch):  # the imported fixture
     import tools.deferral as ts
     from agent.codex_responses_adapter import _responses_tools
     from agent.turn_context import _refresh_mcp_tools_between_turns
-    from agent_runtime.cache_routing import persona_cache_scope_id
+    from agent_runtime.providers.cache_routing import persona_cache_scope_id
     from agent_runtime.persona_turn_binding import bind_persona_turn_agent
     from agent_runtime.operator_turn_policy import build_agent as _default_agent_factory
     from tools.registry import registry
@@ -121,7 +121,7 @@ def chat(lane, monkeypatch):  # the imported fixture
         {"version": mcp_tool_agent.tool_pin_version(), "tools": json.loads(json.dumps(agent.tools))}))
     plugin = _plugin()
     routed = {}
-    monkeypatch.setattr("agent_runtime.cache_routing.route_persona_cache",
+    monkeypatch.setattr("agent_runtime.providers.route_persona_cache",
                         lambda request, **_kw: routed.setdefault("request", request) and None)
 
     def upstream_constructor(**kwargs):
@@ -150,7 +150,7 @@ def chat(lane, monkeypatch):  # the imported fixture
     def turn(agent, *, pre_brief: dict | None = None):
         """One turn in upstream's order: the between-turns refresh slot, the plugin's
         ``pre_llm_call`` hook, the request from ``agent.tools``, the ``llm_request`` middleware."""
-        from agent_runtime.cache_routing import apply_persona_cache_routing
+        from agent_runtime.providers.cache_routing import apply_persona_cache_routing
 
         _refresh_mcp_tools_between_turns(agent)
         with bind_persona_turn_agent(agent):

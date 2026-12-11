@@ -15,8 +15,8 @@ import dataclasses
 
 import pytest
 
-from agent_runtime import chat_lane_bundle as CLB
-from agent_runtime.chat_lane_toolsets import (
+from agent_runtime.chat_tools import chat_lane_bundle as CLB
+from agent_runtime.chat_tools.chat_lane_toolsets import (
     DROP_KIND_SKILL,
     SKILL_DROPPED_BY_CHAT_LANE_SURFACE,
     chat_lane_drop_rows,

@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import provider_signin
-from hermes_cli import provider_browser_login as wire
+from agent_runtime.providers import signin as provider_signin
+from agent_runtime.providers import browser_login as wire
 
 
 def test_registry_keeps_provider_deadline_and_unknown_nulls():

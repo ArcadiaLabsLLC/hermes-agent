@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime.local_inference.models import EMBED_MODELS, VISION_MODELS
+from agent_runtime.providers.local_inference.models import EMBED_MODELS, VISION_MODELS
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "local_inference_model_files.json"
 _METHODS = (("runtime.embed.texts", EMBED_MODELS), ("runtime.vision.tag", VISION_MODELS))

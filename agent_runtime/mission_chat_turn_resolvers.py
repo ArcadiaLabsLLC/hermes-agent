@@ -94,14 +94,14 @@ def _default_mission_chat_workdir(
 
 def _default_capability_block(persona: Any, *, session_id: str | None) -> dict[str, Any]:
     # Through the bundle, which resolves ``capability_block_for_persona``.
-    from .chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
 
     return chat_lane_bundle(persona, session_id=session_id).capability()
 
 
 def _default_settled_tool_surface(session_id: str, *, signature: str) -> dict[str, Any] | None:
     # The tool form's owner: the receipt it settled on the actor this turn reuses.
-    from .chat_lane_tool_form import settled_surface_receipt
+    from agent_runtime.chat_tools import settled_surface_receipt
 
     return settled_surface_receipt(session_id, signature=signature)
 
@@ -124,7 +124,7 @@ def _default_lane_workspace(instance: Any) -> LaneWorkspace:
 
 def _default_admission_line(persona: Any, *, session_id: str | None) -> str:
     # Through the bundle, which resolves ``mission_chat_admission_line``.
-    from .chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
 
     return chat_lane_bundle(persona, session_id=session_id).admission_line
 
@@ -140,20 +140,20 @@ def _default_tool_contract(persona: Any, *, session_id: str | None) -> dict[str,
     # Through the bundle, which composes the two tool lists from the SAME
     # resolve the request the actor is built from uses, so the reuse key and
     # the request cannot describe different tool surfaces.
-    from .chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
 
     return chat_lane_bundle(persona, session_id=session_id).tool_contract()
 
 
 def _default_permission_state(persona: Any, *, session_id: str | None) -> dict[str, Any]:
     # Through the bundle, which resolves ``permission_state_for_chat``.
-    from .chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
 
     return chat_lane_bundle(persona, session_id=session_id).permission_state()
 
 
 def _default_store_root() -> str:
-    from . import paths
+    from agent_runtime.install_roots import paths
 
     return str(paths.store_root())
 

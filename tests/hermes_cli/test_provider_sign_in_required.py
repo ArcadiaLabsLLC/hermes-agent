@@ -6,7 +6,7 @@ the ``moa`` virtual provider) must read false, and a provider that cannot answer
 credential must read true. The field is decided in ONE place, ``sign_in_required_for``.
 """
 
-from hermes_cli.provider_login_catalog import provider_login_catalog, sign_in_required_for
+from agent_runtime.providers.login_catalog import provider_login_catalog, sign_in_required_for
 
 
 def _rows() -> dict[str, dict]:
@@ -39,7 +39,7 @@ def test_cloud_sdk_and_oauth_providers_need_a_sign_in_without_a_key_var():
 
 
 def test_the_provider_list_reply_carries_the_field():
-    from agent_runtime.provider_account import provider_list
+    from agent_runtime.providers.account import provider_list
 
     catalog = {row["id"]: row for row in provider_list()["catalog"]}
     assert catalog["anthropic"]["sign_in_required"] is True

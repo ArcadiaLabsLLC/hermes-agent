@@ -493,7 +493,7 @@ def _visibility_bundle_builds():
     """
 
     try:
-        from agent_runtime.chat_lane_bundle import bundle_builds_this_thread
+        from agent_runtime.chat_tools import bundle_builds_this_thread
 
         return int(bundle_builds_this_thread())
     except Exception:
@@ -595,7 +595,7 @@ def _visibility_bundle_diff_cursor():
     """
 
     try:
-        from agent_runtime.chat_lane_bundle import key_material_moves_this_thread
+        from agent_runtime.chat_tools import key_material_moves_this_thread
 
         return int(key_material_moves_this_thread())
     except Exception:
@@ -614,7 +614,7 @@ def _visibility_bundle_rebuild_components(cursor):
     if cursor is None:
         return ()
     try:
-        from agent_runtime.chat_lane_bundle import key_material_moves_since
+        from agent_runtime.chat_tools import key_material_moves_since
 
         names = key_material_moves_since(int(cursor))
     except Exception:

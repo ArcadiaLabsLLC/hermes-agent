@@ -456,11 +456,9 @@ class SubscriptionLanes:
         # reason the office lane is, so a departing connection would
         # otherwise leave a sink the fan-out keeps writing to — which is how
         # a push registry starts holding a dead socket open.
-        from agent_runtime.devices import (
-            PEER_DIRECTORY_SUBSCRIPTIONS as _peer_dir_subs,
-        )
+        from agent_runtime.devices import release_peer_directory
 
-        _peer_dir_subs.release(key)
+        release_peer_directory(key)
         from agent_runtime.serve_workspace_subscriptions import release_all as _release_workspace_feeds
 
         _release_workspace_feeds(key)

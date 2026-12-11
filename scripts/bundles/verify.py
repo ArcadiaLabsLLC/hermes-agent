@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 from agent.skill_utils import parse_frontmatter
-from agent_runtime.bundle_profiles.forced_tree import FORCED_TREE_DIR
-from agent_runtime.bundle_profiles.manifest import PHONE_TARGETS
+from agent_runtime.install_roots import FORCED_TREE_DIR
+from agent_runtime.install_roots import PHONE_TARGETS
 from scripts.bundle_licenses import licence_problems
 from scripts.bundle_profile_closure import _norm, module_index
 from scripts.bundles.bundle_files import (

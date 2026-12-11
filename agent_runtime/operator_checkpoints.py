@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 import re
 
-from . import history_controls, paths
+from . import history_controls
+from agent_runtime.install_roots import paths
 from .config import load_agent_runtime_config
 from .checkpoint_config import checkpoint_configuration
 from .models import apply_instance_model_overrides
@@ -25,7 +26,7 @@ __layer__ = "lanes"
 def _checkpoint_session(params, *, receipt_only=False):
     from agent.runtime_cwd import set_session_cwd, reset_session_cwd
     from agent.checkpoints.manager import CheckpointManager
-    from .chat_lane_scope import apply_chat_lane_tool_scope
+    from agent_runtime.chat_tools import apply_chat_lane_tool_scope
     from agent_runtime.chat_tools import permission_options_for_chat
     from .persona_chat_continuity.lease import chat_root_session_key_scope
 

@@ -124,7 +124,7 @@ def test_a_pick_upstream_rejects_is_model_rejected(monkeypatch):
 def test_envelope_reports_the_cli_sticky_profile_beside_the_serve_profile(monkeypatch):
     from hermes_cli.profiles import _get_active_profile_path
 
-    from agent_runtime.profile_identity import runtime_profile_identity
+    from agent_runtime.install_roots import runtime_profile_identity
 
     marker = _get_active_profile_path()
     marker.parent.mkdir(parents=True, exist_ok=True)
@@ -160,7 +160,7 @@ def test_a_served_core_carries_the_sticky_profile_of_now_not_of_its_build(monkey
 
 # ── a sign-in gives an install with no default model one (RT-FU-A-PHONE-SIGNED-IN-TO-ONE-PROVIDER-…) ──
 
-from agent_runtime import runtime_default_model as rdm
+from agent_runtime.providers import default_model as rdm
 
 
 @pytest.fixture
@@ -234,8 +234,8 @@ def test_the_recommendation_is_upstreams_silent_pick_from_the_providers_curated_
 @pytest.fixture
 def signed_in(monkeypatch):
     """The sign-in table and which of its providers read signed in; records every status probe."""
-    from agent_runtime import provider_account
-    import hermes_cli.provider_browser_login as browser_login
+    from agent_runtime.providers import account as provider_account
+    import agent_runtime.providers.browser_login as browser_login
 
     state = {"table": ("openai-codex", "xai-oauth", "nous"), "in": set(), "probed": []}
     monkeypatch.setattr(browser_login, "sign_in_providers", lambda: state["table"])

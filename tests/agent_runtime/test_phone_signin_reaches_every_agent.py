@@ -8,7 +8,7 @@ greyed every Codex model — ``runtime.operator.conversation.models`` offered no
 Cause, reproduced here: Android hands the app ``/data/user/0/<app>``, a link to ``/data/data/<app>``.
 The sign-in writes ``auth.json`` under the Hermes home as the host spelled it; an agent with its
 own profile reads its sign-ins at the shared-auth home, which
-``agent_runtime.provider_credentials.bound_provider_home`` RESOLVES — the real path. The host
+``agent_runtime.providers.credentials.bound_provider_home`` RESOLVES — the real path. The host
 store bound its root as spelled, so the agent's path lay "outside the store root": no slot, no
 sign-in. The fix is the binding's one path identity (``host_store.binding.canonical_path``):
 the root and every slot are keyed by real location, so both spellings name one slot.
@@ -69,7 +69,7 @@ def phone_app(tmp_path, monkeypatch):
 
 
 def _phone_home(app: Path, monkeypatch) -> Path:
-    from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+    from agent_runtime.install_roots import apply_to_config, load_profile
     from hermes_cli import inventory
     from hermes_yaml import safe_dump
 
@@ -86,8 +86,8 @@ def _sign_in_codex_like_the_phone(monkeypatch) -> None:
     """``runtime.provider.signin.*``'s in-process runner (every profile's) over the
     Codex driver, with only the network step faked: the tokens land through ``_save_codex_tokens``
     exactly as ``provider_browser_login._codex`` saves them."""
-    from agent_runtime.provider_signin import ProviderSignIns, run_login_in_process
-    from hermes_cli import provider_browser_login
+    from agent_runtime.providers.signin import ProviderSignIns, run_login_in_process
+    from agent_runtime.providers import browser_login as provider_browser_login
     from hermes_cli.auth_codex import _save_codex_tokens
 
     def driver(verify, flow, expiry=None):

@@ -14,8 +14,8 @@ from typing import Any
 
 from hermes_constants import get_hermes_home
 
-from .. import paths
-from ..machine_roots import MACHINE_ROOTS_FILENAME
+from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
 from ..models import Realm
 from ..sync_text import canonicalize_text_bytes
 

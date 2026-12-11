@@ -11,7 +11,8 @@ import subprocess
 
 import pytest
 
-from agent_runtime import paths, workspace_slots
+from agent_runtime import workspace_slots
+from agent_runtime.install_roots import paths
 from agent_runtime.work_store import board, default_brain
 from agent_runtime.work_store.grammar import is_queue
 from agent_runtime.work_store.reasons import Reason, WorkRefused
@@ -79,7 +80,7 @@ def test_a_workspace_with_a_brain_slot_still_gets_its_own(workspace, tmp_path):
 
 
 def test_a_server_bound_realm_builds_its_brain_without_the_publish_right(monkeypatch):
-    from agent_runtime.machine_roots import machine_roots_cache_clear
+    from agent_runtime.install_roots import machine_roots_cache_clear
     from agent_runtime.realm_sync.models import MembershipDecision, RealmMembershipProvider
     from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -103,7 +104,7 @@ def test_the_binding_can_carry_a_remote(workspace):
 
 
 def test_a_server_less_realm_gets_its_brain(monkeypatch):
-    from agent_runtime.machine_roots import machine_roots_cache_clear
+    from agent_runtime.install_roots import machine_roots_cache_clear
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     machine_roots_cache_clear()
@@ -201,7 +202,7 @@ def _promoted(ws, at=ISSUED):
 
 
 def _unbind_brain(ws) -> None:
-    from agent_runtime.machine_roots import load_machine_roots, write_machine_roots
+    from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 
     current = load_machine_roots(refresh=True)
     roots = dict(current.roots)

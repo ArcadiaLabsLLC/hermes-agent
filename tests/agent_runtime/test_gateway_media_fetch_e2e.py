@@ -21,9 +21,10 @@ import json
 
 import pytest
 
-from agent_runtime import chat_live_log, paths
+from agent_runtime import chat_live_log
+from agent_runtime.install_roots import paths
 
-from agent_runtime.devices import media_handles
+from agent_runtime.devices.media_handles import digests, grammar
 from agent_runtime.serve_socket import ServeSocketClient
 from tests.agent_runtime.test_serve_gateway_lane import (  # fixtures
     WAIT,
@@ -55,7 +56,7 @@ def seeded_media(tmp_path):
     """
 
     chat_live_log.reset_chat_live_log_state()
-    media_handles.reset_digest_memo()
+    digests.MEMO.clear()
     head_home = paths.store_root().parent
     chat_live_log.capture_chat_live_log_root(head_home=head_home)
 
@@ -65,7 +66,7 @@ def seeded_media(tmp_path):
     shot.write_bytes(PROOF_BYTES)
 
     oversize = artifacts / "w8_oversize.png"
-    oversize.write_bytes(b"\x00" * (media_handles.MAX_FETCH_BYTES + 11))
+    oversize.write_bytes(b"\x00" * (grammar.MAX_FETCH_BYTES + 11))
 
     logs = head_home / chat_live_log.CHAT_LIVE_LOG_DIRNAME
     logs.mkdir(parents=True, exist_ok=True)
@@ -84,7 +85,7 @@ def seeded_media(tmp_path):
         yield shot, oversize
     finally:
         chat_live_log.reset_chat_live_log_state()
-        media_handles.reset_digest_memo()
+        digests.MEMO.clear()
 
 
 # ── the acceptance sentence ─────────────────────────────────────────────────
@@ -150,9 +151,9 @@ def test_the_oversize_artifact_is_indexed_unfetchable_and_refused_with_the_cap(
 
     assert row["fetchable"] is False
     assert refused["error"]["data"] == {
-        "reason": media_handles.REASON_ARTIFACT_TOO_LARGE,
-        "cap_bytes": media_handles.MAX_FETCH_BYTES,
-        "size_bytes": media_handles.MAX_FETCH_BYTES + 11,
+        "reason": grammar.REASON_ARTIFACT_TOO_LARGE,
+        "cap_bytes": grammar.MAX_FETCH_BYTES,
+        "size_bytes": grammar.MAX_FETCH_BYTES + 11,
     }
 
 
@@ -178,10 +179,10 @@ def test_a_path_and_an_unknown_handle_are_refused_over_the_real_wire(
                 connection, "runtime.media.get", {"handle": "sha256:" + "0" * 64}
             )
 
-    assert as_path["error"]["data"]["reason"] == media_handles.REASON_HANDLE_INVALID
+    assert as_path["error"]["data"]["reason"] == grammar.REASON_HANDLE_INVALID
     assert "does not accept a path" in as_path["error"]["message"]
-    assert traversal["error"]["data"]["reason"] == media_handles.REASON_HANDLE_INVALID
-    assert guessed["error"]["data"]["reason"] == media_handles.REASON_UNKNOWN_HANDLE
+    assert traversal["error"]["data"]["reason"] == grammar.REASON_HANDLE_INVALID
+    assert guessed["error"]["data"]["reason"] == grammar.REASON_UNKNOWN_HANDLE
 
 
 def test_an_unpaired_caller_never_reaches_the_verb_because_it_never_reaches_the_lane(

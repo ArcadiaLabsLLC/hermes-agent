@@ -25,7 +25,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
-from .. import paths
+from agent_runtime.install_roots import paths
 from ..models import Workspace
 from .families import SyncFamily
 from .models import RealmSyncArtifact

@@ -793,8 +793,8 @@ package to the single shared canonical root, `get_shared_skills_dir()` —
 root-relative, not per-profile, so every persona references one copy and realm
 sync publishes it (`skill_install.py:38-43`). Never edit the installed copy.
 
-The directories present match `agent_runtime.profile_home.CANONICAL_SHARED_SKILL_IDS`
-(`agent_runtime/profile_home.py::CANONICAL_SHARED_SKILL_IDS`) exactly — four since 2026-08-28:
+The directories present match `agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS`
+(`agent_runtime/install_roots/profile_home.py::CANONICAL_SHARED_SKILL_IDS`) exactly — four since 2026-08-28:
 `harness-dev-delivery`, `harness-qa-verdict`, `harness-runtime-model` and
 `harness-charsheet-authoring`. `harness-continuity` folded into
 `harness-runtime-model` the same day (lean-preload rule: the digest in

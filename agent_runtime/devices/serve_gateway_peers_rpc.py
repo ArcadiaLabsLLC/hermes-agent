@@ -48,12 +48,13 @@ it. One directory, two readers.
 
 from __future__ import annotations
 
-import threading
 from pathlib import Path
 from typing import Any, Callable
 
+from agent_runtime.serve_workspace_subscriptions import WorkspaceSubscriptions
+
 from .gateway_peers.cache import unusable_reason
-from .gateway_peers.trust_store import add_peer_event_listener
+from .gateway_peers.events import add_peer_event_listener
 
 __layer__ = "lanes"
 
@@ -61,9 +62,11 @@ __all__ = [
     "PEER_DIRECTORY_CHANGED_METHOD",
     "PEER_DIRECTORY_CONTRACT",
     "PEER_DIRECTORY_SUBSCRIPTIONS",
-    "PeerDirectorySubscriptions",
+    "PEER_DIRECTORY_WATCH_KEY",
     "peer_directory_row",
     "peer_directory_rows",
+    "release_peer_directory",
+    "subscribe_peer_directory",
 ]
 
 #: This lane's own shape number, beside ``PEER_PING_CONTRACT``'s and for its
@@ -118,7 +121,7 @@ def peer_directory_rows(store_root: Any) -> list[dict]:
     """
 
     from .gateway_peers.cache import read_peer_cache, usable_peers
-    from .gateway_peers.trust_store import list_peers
+    from .gateway_peers.records import list_peers
 
     cache = read_peer_cache(store_root)
     refs = {peer.record.peer_install_id: peer.ref for peer in usable_peers(store_root)}
@@ -132,97 +135,28 @@ def peer_directory_rows(store_root: Any) -> list[dict]:
     ]
 
 
-class PeerDirectorySubscriptions:
-    """Which connections asked to hear about peer-directory changes.
+#: The one key every peer-directory subscription watches: an install has one directory, so the
+#: shared per-workspace fan-out (``serve_workspace_subscriptions``) runs it under a fixed key, as the
+#: Lens feed does. A notification carries the WHOLE row it is about, so a dropped frame costs one
+#: row's freshness until that row next changes: no watermark, no sequence gate, no re-baseline.
+PEER_DIRECTORY_WATCH_KEY = "peer_directory"
 
-    Process-global for ``OfficeSubscriptions``' reason: a method handler is
-    reached through a module-level registry and has no server object to ask, and
-    threading a hub through ``RpcContext`` would put a server-wide service on a
-    per-request value documented as answering WHO called.
-
-    Much smaller than the office's hub, and the difference is the DATA. An
-    office patch is a delta against a watermark, so a subscriber that misses one
-    is out of sync until it re-baselines. A peer-directory notification carries
-    the WHOLE row it is about, so a dropped frame costs one row's freshness
-    until that row next changes — which means this needs no watermark, no
-    sequence gate and no re-baseline receipt, and inventing them would be three
-    mechanisms guarding against a failure this shape does not have.
-    """
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        #: connection key -> its frame sink. The key is the SUBSCRIPTION
-        #: identity the teardown path uses (``RpcContext.connection_key``'s own
-        #: contract), and the sink is what a notification is written to.
-        self._sinks: dict[str, Callable[[dict], None]] = {}
-
-    def register(self, key: Any, emit: Callable[[dict], None] | None) -> bool:
-        """Subscribe one connection. ``False`` when it has no push channel.
-
-        A caller with no channel is REFUSED rather than registered-and-ignored:
-        a subscription that can never deliver is a promise the runtime cannot
-        keep, and the honest moment to say so is the call that asked.
-        """
-
-        if emit is None or key is None:
-            return False
-        with self._lock:
-            self._sinks[str(key)] = emit
-        return True
-
-    def release(self, key: Any) -> None:
-        """A client left. Drop it, and do nothing else.
-
-        Called from the same teardown the office lane's ``release`` is called
-        from. A subscriber that outlived its connection would be a sink written
-        to forever, which is how a fan-out starts holding a dead socket open.
-        """
-
-        if key is None:
-            return
-        with self._lock:
-            self._sinks.pop(str(key), None)
-
-    def publish(self, params: dict[str, Any]) -> int:
-        """Push one notification to every subscriber. Returns how many took it.
-
-        Every failure is SWALLOWED and the subscriber DROPPED, which is the
-        opposite of ``RpcContext.push``'s posture and deliberately so: a push
-        raised from inside a handler is reportable on the call that tried it,
-        while a fan-out has no call to report on and a raising sink would take
-        down a store write that had already succeeded. The store is the truth;
-        this lane is how somebody hears about it.
-        """
-
-        with self._lock:
-            targets = list(self._sinks.items())
-        delivered = 0
-        dead: list[str] = []
-        for key, emit in targets:
-            try:
-                emit(
-                    {
-                        "jsonrpc": "2.0",
-                        "method": PEER_DIRECTORY_CHANGED_METHOD,
-                        "params": params,
-                    }
-                )
-                delivered += 1
-            except Exception:
-                dead.append(key)
-        if dead:
-            with self._lock:
-                for key in dead:
-                    self._sinks.pop(key, None)
-        return delivered
-
-    def subscriber_count(self) -> int:
-        with self._lock:
-            return len(self._sinks)
+#: The process-global registry (a method handler has no server object to ask).
+PEER_DIRECTORY_SUBSCRIPTIONS = WorkspaceSubscriptions(PEER_DIRECTORY_CHANGED_METHOD)
 
 
-#: The process-global registry. One per runtime, like ``OFFICE_SUBSCRIPTIONS``.
-PEER_DIRECTORY_SUBSCRIPTIONS = PeerDirectorySubscriptions()
+def subscribe_peer_directory(key: Any, emit: Callable[[dict], None] | None) -> bool:
+    """Subscribe one connection. ``False`` when it has no push channel: refused, never registered and ignored."""
+
+    # MUTATION: register under another key than publish_peer_event's and
+    # test_a_sink_that_raises_is_dropped_and_never_fails_the_write (with five more) reddens.
+    return PEER_DIRECTORY_SUBSCRIPTIONS.register(key, emit, PEER_DIRECTORY_WATCH_KEY)
+
+
+def release_peer_directory(key: Any) -> None:
+    """A connection left: drop its subscription, so the fan-out never writes to a dead socket."""
+
+    PEER_DIRECTORY_SUBSCRIPTIONS.release(key)
 
 
 def publish_peer_event(
@@ -257,7 +191,7 @@ def publish_peer_event(
     anyway so a client never has to distinguish "absent key" from "removed".
     """
 
-    if PEER_DIRECTORY_SUBSCRIPTIONS.subscriber_count() == 0:
+    if not PEER_DIRECTORY_SUBSCRIPTIONS.has_subscribers():
         # Nothing to tell. Checked first so a runtime with no launcher attached
         # pays nothing at all for this lane — not a store read, not a lock.
         return
@@ -266,7 +200,8 @@ def publish_peer_event(
     revision: list[int] = []
     try:
         from .gateway_peers.cache import read_peer_cache, usable_peers
-        from .gateway_peers.trust_store import list_peers, peer_store_revision
+        from .gateway_peers.events import peer_store_revision
+        from .gateway_peers.records import list_peers
         from .gateway_targets import peer_store_root
 
         root = Path(store_root) if store_root is not None else peer_store_root()
@@ -303,7 +238,7 @@ def publish_peer_event(
     grant_id = payload.get("grant_id")
     if grant_id:
         params["grant_id"] = str(grant_id)
-    PEER_DIRECTORY_SUBSCRIPTIONS.publish(params)
+    PEER_DIRECTORY_SUBSCRIPTIONS.publish(PEER_DIRECTORY_WATCH_KEY, params)
 
 
 # The store calls DOWN into nothing: it keeps a listener list and this lane

@@ -14,7 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import operator_session_controls, paths, session_controls
+from agent_runtime import operator_session_controls, session_controls
+from agent_runtime.install_roots import paths
 from agent_runtime.messaging.approvals import ApprovalCards, card_choices
 from agent_runtime.messaging.bindings import Binding, BindingStore
 from agent_runtime.messaging.bridge import MessagingBridge

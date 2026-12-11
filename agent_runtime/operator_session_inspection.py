@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from collections.abc import Iterator
 from typing import Any
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .config import ensure_persisted_personas, load_agent_runtime_config
 from .models import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from .config.schema import AgentRuntimeConfig
@@ -103,7 +103,7 @@ def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
 
 def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, cwd: str | None) -> dict[str, Any]:
     from agent.runtime_cwd import reset_session_cwd, set_session_cwd
-    from .chat_lane_scope import apply_chat_lane_tool_scope
+    from agent_runtime.chat_tools import apply_chat_lane_tool_scope
     from .skill_inspection import skill_inspection_reader
     from agent_runtime.chat_tools import permission_options_for_chat
     from .tool_visibility import resolve_tool_visibility

@@ -378,7 +378,7 @@ def _safe_tool_schema(value: Any) -> dict[str, Any] | None:
     }
 
 
-#: The surface receipt's states (``agent_runtime.tool_surface.STATES``), spelled here so this
+#: The surface receipt's states (``agent_runtime.chat_tools.tool_surface.STATES``), spelled here so this
 #: policy module validates the foreign dict without importing the producer.
 _SURFACE_STATES = ("eager", "deferred", "unavailable", "blocked")
 _SURFACE_COUNT_KEYS = (*_SURFACE_STATES, "bridge", "callable_by_name",

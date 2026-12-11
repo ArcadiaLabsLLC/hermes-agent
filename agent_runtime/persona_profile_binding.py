@@ -53,7 +53,7 @@ from typing import Any, Mapping
 
 from hermes_time import now
 
-from . import paths
+from agent_runtime.install_roots import paths
 from .errors import AgentRuntimeError
 from .events import EventLog
 from .models import AgentPersona, Event

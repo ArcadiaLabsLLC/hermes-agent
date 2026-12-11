@@ -32,8 +32,10 @@ import pytest
 
 from agent_runtime import dispatch_store
 
-from agent_runtime.devices import media_handles, media_proxy
-from agent_runtime.serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
+from agent_runtime.devices import media_cache, media_proxy
+from agent_runtime.devices.media_handles import artifacts, digests, grammar, mint, remote
+from agent_runtime.devices.media_handles.scope import build_media_scope, resolve_handle
+from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
 from agent_runtime.dispatch_store import (
     STATE_COMPLETED,
     get_dispatch,
@@ -68,7 +70,7 @@ def cache_root(tmp_path):
 def shot(tmp_path):
     """A real image on a real disk, named the way a ``MEDIA:`` line names one."""
 
-    media_handles.reset_digest_memo()
+    digests.MEMO.clear()
     path = tmp_path / "artifacts" / "proof.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(PROOF_BYTES)
@@ -76,7 +78,7 @@ def shot(tmp_path):
 
 
 def _remote(handle: str = PROOF_HANDLE, *, size: int | None = None):
-    return media_handles.RemoteMediaArtifact(
+    return artifacts.RemoteMediaArtifact(
         handle=handle,
         reference="X:\\Eternia\\artifacts\\proof.png",
         peer_install_id="install-b",
@@ -89,7 +91,7 @@ def _remote(handle: str = PROOF_HANDLE, *, size: int | None = None):
 
 
 def test_a_reply_mints_a_handle_for_the_image_it_declares(shot):
-    minted = media_handles.mint_reply_media(
+    minted = mint.mint_reply_media(
         f"Here is the run.\n\nMEDIA:{shot}\n\nEverything passed."
     )
 
@@ -108,7 +110,7 @@ def test_the_mint_carries_no_fetchable_verdict(shot):
     install does not get to decide it. A row that carried one would be install
     B's policy travelling into install A's answer."""
 
-    assert "fetchable" not in media_handles.mint_reply_media(f"MEDIA:{shot}")[0]
+    assert "fetchable" not in mint.mint_reply_media(f"MEDIA:{shot}")[0]
 
 
 def test_the_mint_refuses_everything_the_scope_derivation_refuses(tmp_path, shot):
@@ -120,25 +122,25 @@ def test_the_mint_refuses_everything_the_scope_derivation_refuses(tmp_path, shot
     secret.write_bytes(b"-----BEGIN OPENSSH PRIVATE KEY-----")
     missing = tmp_path / "artifacts" / "gone.png"
 
-    assert media_handles.mint_reply_media(f"MEDIA:{secret}") == []
-    assert media_handles.mint_reply_media(f"MEDIA:{missing}") == []
-    assert media_handles.mint_reply_media("MEDIA:artifacts/proof.png") == []
+    assert mint.mint_reply_media(f"MEDIA:{secret}") == []
+    assert mint.mint_reply_media(f"MEDIA:{missing}") == []
+    assert mint.mint_reply_media("MEDIA:artifacts/proof.png") == []
     # …and the prose form every skill doc contains is prose, not a declaration.
-    assert media_handles.mint_reply_media("MEDIA:<absolute path>") == []
+    assert mint.mint_reply_media("MEDIA:<absolute path>") == []
     # The control: the same call on the real one does mint.
-    assert media_handles.mint_reply_media(f"MEDIA:{shot}")
+    assert mint.mint_reply_media(f"MEDIA:{shot}")
 
 
 def test_the_mint_is_bounded_by_its_own_constant(tmp_path):
     lines = []
-    for index in range(media_handles.MAX_REPLY_ARTIFACTS + 4):
+    for index in range(mint.MAX_REPLY_ARTIFACTS + 4):
         path = tmp_path / f"shot-{index}.png"
         path.write_bytes(PROOF_BYTES + bytes([index]))
         lines.append(f"MEDIA:{path}")
 
-    minted = media_handles.mint_reply_media("\n".join(lines))
+    minted = mint.mint_reply_media("\n".join(lines))
 
-    assert len(minted) == media_handles.MAX_REPLY_ARTIFACTS
+    assert len(minted) == mint.MAX_REPLY_ARTIFACTS
 
 
 def _args(requested_by: str):
@@ -202,7 +204,7 @@ def test_a_mint_that_explodes_costs_the_turn_nothing(monkeypatch, shot):
     def boom(*_a, **_k):
         raise RuntimeError("the disk went away")
 
-    monkeypatch.setattr(media_handles, "mint_reply_media", boom)
+    monkeypatch.setattr(mint, "mint_reply_media", boom)
     payload: dict = {"reply": "x"}
 
     _stamp_reply_media()(payload, f"MEDIA:{shot}", _args(f"{PEER_REQUESTED_BY_PREFIX}b"))
@@ -286,13 +288,13 @@ def test_the_completion_event_carries_a_count_and_never_the_map(
             "media_type": "image/png",
             "size_bytes": 1024,
         }
-        for index in range(media_handles.MAX_REPLY_ARTIFACTS)
+        for index in range(mint.MAX_REPLY_ARTIFACTS)
     ]
 
     _completed_remote_row(store_home, media=entries)
 
     event = captured["dispatch.completed"]
-    assert event["media_count"] == media_handles.MAX_REPLY_ARTIFACTS
+    assert event["media_count"] == mint.MAX_REPLY_ARTIFACTS
     assert "media" not in event
     assert len(json.dumps(event).encode("utf-8")) < 4096
 
@@ -420,7 +422,7 @@ def _completion(**entry):
 
 
 def test_a_stored_map_becomes_a_remote_row_with_no_path():
-    rows, truncated = media_handles.remote_artifacts_from_completions([_completion()])
+    rows, truncated = remote.remote_artifacts_from_completions([_completion()])
 
     assert truncated is False
     assert rows[PROOF_HANDLE].describe() == {
@@ -448,7 +450,7 @@ def test_a_stored_map_becomes_a_remote_row_with_no_path():
     ],
 )
 def test_a_row_the_far_install_malformed_never_enters_the_namespace(entry):
-    rows, _truncated = media_handles.remote_artifacts_from_completions(
+    rows, _truncated = remote.remote_artifacts_from_completions(
         [_completion(**entry)]
     )
 
@@ -460,7 +462,7 @@ def test_the_media_type_is_re_derived_and_never_read_off_the_peers_row():
     could put a credential into this install's namespace under ``image/png``.
     The extension decides, here, the same way it decides for a local artifact."""
 
-    rows, _ = media_handles.remote_artifacts_from_completions(
+    rows, _ = remote.remote_artifacts_from_completions(
         [_completion(reference="X:\\a\\shot.gif", media_type="text/plain")]
     )
 
@@ -468,7 +470,7 @@ def test_the_media_type_is_re_derived_and_never_read_off_the_peers_row():
 
 
 def test_a_map_with_no_peer_to_ask_contributes_nothing():
-    rows, _ = media_handles.remote_artifacts_from_completions(
+    rows, _ = remote.remote_artifacts_from_completions(
         [{"peer_install_id": "", "media": [_completion()["media"][0]]}]
     )
 
@@ -488,12 +490,12 @@ def test_the_remote_fold_is_bounded_and_says_so():
                 }
             ],
         }
-        for index in range(media_handles.MAX_REMOTE_ARTIFACTS + 5)
+        for index in range(remote.MAX_REMOTE_ARTIFACTS + 5)
     ]
 
-    rows, truncated = media_handles.remote_artifacts_from_completions(completions)
+    rows, truncated = remote.remote_artifacts_from_completions(completions)
 
-    assert len(rows) == media_handles.MAX_REMOTE_ARTIFACTS
+    assert len(rows) == remote.MAX_REMOTE_ARTIFACTS
     assert truncated is True
 
 
@@ -508,54 +510,54 @@ def test_a_scope_reports_both_halves_and_prefers_the_local_row(tmp_path, shot):
         json.dumps({"text": f"MEDIA:{shot}"}).encode("utf-8") + b"\n"
     )
 
-    scope = media_handles.build_media_scope(
+    scope = build_media_scope(
         root=mirror,
         remote_completions=[_completion(reference=str(shot))],
     )
 
     assert PROOF_HANDLE in scope.artifacts
     assert PROOF_HANDLE in scope.remote
-    resolved = media_handles.resolve_handle(PROOF_HANDLE, scope)
-    assert isinstance(resolved, media_handles.MediaArtifact)
+    resolved = resolve_handle(PROOF_HANDLE, scope)
+    assert isinstance(resolved, artifacts.MediaArtifact)
     assert resolved.path == shot.resolve()
     # …and the merged listing shows the picture ONCE, not twice.
     assert [row.handle for row in scope.rows()] == [PROOF_HANDLE]
 
 
 def test_a_remote_only_handle_resolves_to_the_remote_row(tmp_path):
-    scope = media_handles.build_media_scope(
+    scope = build_media_scope(
         root=tmp_path / "no-mirrors", remote_completions=[_completion()]
     )
 
-    resolved = media_handles.resolve_handle(PROOF_HANDLE, scope)
+    resolved = resolve_handle(PROOF_HANDLE, scope)
 
-    assert isinstance(resolved, media_handles.RemoteMediaArtifact)
+    assert isinstance(resolved, artifacts.RemoteMediaArtifact)
     assert resolved.peer_install_id == "install-b"
     assert scope.completions_scanned == 1
 
 
 def test_an_over_cap_remote_artifact_is_refused_before_any_dial(tmp_path):
-    scope = media_handles.build_media_scope(
+    scope = build_media_scope(
         root=tmp_path / "none",
-        remote_completions=[_completion(size_bytes=media_handles.MAX_FETCH_BYTES + 1)],
+        remote_completions=[_completion(size_bytes=grammar.MAX_FETCH_BYTES + 1)],
     )
 
-    refusal = media_handles.resolve_handle(PROOF_HANDLE, scope)
+    refusal = resolve_handle(PROOF_HANDLE, scope)
 
-    assert isinstance(refusal, media_handles.MediaRefusal)
-    assert refusal.reason == media_handles.REASON_ARTIFACT_TOO_LARGE
-    assert refusal.detail["cap_bytes"] == media_handles.MAX_FETCH_BYTES
+    assert isinstance(refusal, artifacts.MediaRefusal)
+    assert refusal.reason == grammar.REASON_ARTIFACT_TOO_LARGE
+    assert refusal.detail["cap_bytes"] == grammar.MAX_FETCH_BYTES
 
 
 def test_a_guessed_digest_is_unknown_on_a_scope_that_has_remote_rows(tmp_path):
-    scope = media_handles.build_media_scope(
+    scope = build_media_scope(
         root=tmp_path / "none", remote_completions=[_completion()]
     )
 
-    refusal = media_handles.resolve_handle(GUESSED_HANDLE, scope)
+    refusal = resolve_handle(GUESSED_HANDLE, scope)
 
-    assert isinstance(refusal, media_handles.MediaRefusal)
-    assert refusal.reason == media_handles.REASON_UNKNOWN_HANDLE
+    assert isinstance(refusal, artifacts.MediaRefusal)
+    assert refusal.reason == grammar.REASON_UNKNOWN_HANDLE
 
 
 def test_a_store_that_will_not_open_costs_the_local_pictures_nothing(
@@ -578,7 +580,7 @@ def test_a_store_that_will_not_open_costs_the_local_pictures_nothing(
 
     monkeypatch.setattr(dispatch_store.db, "remote_media_completions", boom)
 
-    scope = media_handles.build_media_scope(root=mirror)
+    scope = build_media_scope(root=mirror)
 
     assert PROOF_HANDLE in scope.artifacts
     assert scope.remote == {}
@@ -689,7 +691,7 @@ def test_an_unreachable_peer_is_transport_and_says_so(cache_root):
 
     refusal = media_proxy.fetch_remote_artifact(_remote(), store_root=cache_root, dial=dead)
 
-    assert isinstance(refusal, media_handles.MediaRefusal)
+    assert isinstance(refusal, artifacts.MediaRefusal)
     assert refusal.reason == media_proxy.REASON_PEER_UNREACHABLE
     assert refusal.detail == {"peer_install_id": "install-b"}
 
@@ -713,7 +715,7 @@ def test_a_peer_that_refuses_is_not_a_transport_failure(cache_root):
         "error": {
             "code": -32000,
             "message": "peer.media.get refused: unknown_handle",
-            "data": {"reason": media_handles.REASON_UNKNOWN_HANDLE},
+            "data": {"reason": grammar.REASON_UNKNOWN_HANDLE},
         },
     }
     refusal = media_proxy.fetch_remote_artifact(
@@ -721,7 +723,7 @@ def test_a_peer_that_refuses_is_not_a_transport_failure(cache_root):
     )
 
     assert refusal.reason == media_proxy.REASON_PEER_REFUSED
-    assert refusal.detail == {"peer_reason": media_handles.REASON_UNKNOWN_HANDLE}
+    assert refusal.detail == {"peer_reason": grammar.REASON_UNKNOWN_HANDLE}
 
 
 def test_bytes_that_do_not_hash_to_the_handle_are_refused_and_never_cached(cache_root):
@@ -736,10 +738,10 @@ def test_bytes_that_do_not_hash_to_the_handle_are_refused_and_never_cached(cache
         dial=_dialler(_result_frame(b"not the proof"), dials),
     )
 
-    assert refusal.reason == media_handles.REASON_UNKNOWN_HANDLE
+    assert refusal.reason == grammar.REASON_UNKNOWN_HANDLE
     # NOT cached — otherwise one lie would poison the namespace forever, with no
     # invalidation protocol able to reach it.
-    assert media_handles.read_cached_bytes(PROOF_HANDLE, root=cache_root) is None
+    assert media_cache.read_cached_bytes(PROOF_HANDLE, root=cache_root) is None
 
 
 def test_an_encoding_this_install_does_not_know_is_refused_never_guessed(cache_root):
@@ -770,28 +772,28 @@ def test_an_edge_that_dies_mid_fetch_is_transport(cache_root):
 
 
 def test_the_cache_path_is_the_digest_and_a_bad_handle_has_none(cache_root):
-    path = media_handles.remote_cache_path(PROOF_HANDLE, root=cache_root)
+    path = media_cache.remote_cache_path(PROOF_HANDLE, root=cache_root)
 
     assert path.name == PROOF_HANDLE[len("sha256:") :] + ".bin"
     assert cache_root in path.parents
     # No caller-chosen string ever reaches a path segment, so there is no
     # traversal question here — only the grammar there already was.
-    assert media_handles.remote_cache_path("X:\\Windows\\win.ini", root=cache_root) is None
-    assert media_handles.remote_cache_path("../../etc/passwd", root=cache_root) is None
+    assert media_cache.remote_cache_path("X:\\Windows\\win.ini", root=cache_root) is None
+    assert media_cache.remote_cache_path("../../etc/passwd", root=cache_root) is None
 
 
 def test_a_tampered_cache_entry_is_deleted_rather_than_served(cache_root):
     """The cache sits on a disk other things can touch. Re-hashing on READ is
     what keeps a handle naming bytes rather than naming a filename."""
 
-    assert media_handles.write_cached_bytes(PROOF_HANDLE, PROOF_BYTES, root=cache_root)
-    path = media_handles.remote_cache_path(PROOF_HANDLE, root=cache_root)
+    assert media_cache.write_cached_bytes(PROOF_HANDLE, PROOF_BYTES, root=cache_root)
+    path = media_cache.remote_cache_path(PROOF_HANDLE, root=cache_root)
     path.write_bytes(b"something else entirely")
 
-    assert media_handles.read_cached_bytes(PROOF_HANDLE, root=cache_root) is None
+    assert media_cache.read_cached_bytes(PROOF_HANDLE, root=cache_root) is None
     assert not path.exists()
 
 
 def test_the_cache_refuses_to_write_bytes_that_are_not_the_handle(cache_root):
-    assert media_handles.write_cached_bytes(PROOF_HANDLE, b"nope", root=cache_root) is False
-    assert media_handles.read_cached_bytes(PROOF_HANDLE, root=cache_root) is None
+    assert media_cache.write_cached_bytes(PROOF_HANDLE, b"nope", root=cache_root) is False
+    assert media_cache.read_cached_bytes(PROOF_HANDLE, root=cache_root) is None

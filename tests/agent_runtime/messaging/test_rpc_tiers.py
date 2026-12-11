@@ -84,7 +84,7 @@ def test_a_socketless_caller_can_read_but_cannot_subscribe():
 
 def test_the_settings_are_declared_off_and_no_bundle_turns_them_on():
     """Every bundle switches the package off AND, applied to an empty config, leaves the setting off."""
-    from agent_runtime.bundle_profiles.manifest import apply_to_config, load_profile
+    from agent_runtime.install_roots import apply_to_config, load_profile
     from hermes_cli.plugins_manifest import parse_manifest_file
 
     plugin_dir = ROOT / "plugins" / "eternia-harness"

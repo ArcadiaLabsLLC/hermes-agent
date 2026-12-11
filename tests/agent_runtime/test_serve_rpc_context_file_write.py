@@ -30,9 +30,10 @@ import json
 
 import pytest
 
-from agent_runtime import agent_file_handles, chat_live_log, paths, serve_rpc
+from agent_runtime import agent_file_handles, chat_live_log, serve_rpc
+from agent_runtime.install_roots import paths
 
-from agent_runtime.devices import media_handles
+from agent_runtime.devices.media_handles import digests, grammar
 from agent_runtime.call_authorization import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
@@ -71,7 +72,7 @@ def loaded(tmp_path):
     """One turn's context files, listed in a prompt-context frame where the runtime writes it."""
 
     chat_live_log.reset_chat_live_log_state()
-    media_handles.reset_digest_memo()
+    digests.MEMO.clear()
     profile = tmp_path / "profile"
     workspace = tmp_path / "workspace"
     profile.mkdir()
@@ -100,7 +101,7 @@ def loaded(tmp_path):
         yield files, linked, elsewhere
     finally:
         chat_live_log.reset_chat_live_log_state()
-        media_handles.reset_digest_memo()
+        digests.MEMO.clear()
 
 
 def _save(handle: str, text: str, caller=None) -> dict:
@@ -133,7 +134,7 @@ def test_a_stale_handle_is_refused_and_the_newer_file_is_kept(loaded):
     path, data = files["agents"]
     stale = _handle(data)
     assert "result" in _save(stale, "# Rules\nfirst edit\n")
-    assert _reason(_save(stale, "# Rules\nsecond device, old copy\n")) == media_handles.REASON_UNKNOWN_HANDLE
+    assert _reason(_save(stale, "# Rules\nsecond device, old copy\n")) == grammar.REASON_UNKNOWN_HANDLE
     assert path.read_bytes() == b"# Rules\nfirst edit\n"
 
 
@@ -148,7 +149,7 @@ def test_the_skills_snapshot_is_served_and_never_saved(loaded):
 def test_config_yaml_has_no_handle_to_save_by(loaded):
     files, _, _ = loaded
     path, data = files["config"]
-    assert _reason(_save(_handle(data), "model: {}\n")) == media_handles.REASON_UNKNOWN_HANDLE
+    assert _reason(_save(_handle(data), "model: {}\n")) == grammar.REASON_UNKNOWN_HANDLE
     assert path.read_bytes() == data
 
 
@@ -180,5 +181,5 @@ def test_a_computer_on_the_phones_own_account_saves_as_a_console_device(loaded):
 def test_a_path_is_never_a_handle(loaded):
     files, _, _ = loaded
     path, data = files["soul"]
-    assert _reason(_save(str(path), "# by path\n")) == media_handles.REASON_HANDLE_INVALID
+    assert _reason(_save(str(path), "# by path\n")) == grammar.REASON_HANDLE_INVALID
     assert path.read_bytes() == data

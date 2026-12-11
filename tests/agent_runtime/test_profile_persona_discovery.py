@@ -9,7 +9,7 @@ from agent_runtime.profile_persona_discovery import reconcile_profile_personas
 from agent_runtime.persona_templates import rows as template_rows
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import AgentStore
-from agent_runtime import profile_home
+from agent_runtime.install_roots import profile_home
 from hermes_cli import profiles as profile_mod
 import hermes_constants
 

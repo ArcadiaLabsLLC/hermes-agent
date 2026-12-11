@@ -1,7 +1,7 @@
 # Planned — realm sync on a phone: dulwich as the second git, behind one port — 2026-11-16
 
 **Owner domain:** realm sync (`agent_runtime/realm_sync/`), the bundled phone profile
-(`agent_runtime/bundle_profiles/bundled-phone.yaml`), packaging (`scripts/bundle_profile_package.py`,
+(`agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml`), packaging (`scripts/bundle_profile_package.py`,
 `scripts/bundle_profile_gate.py`). Parent plans: [bundled-phone-pool-2026-10-22.md](bundled-phone-pool-2026-10-22.md)
 §1.2 (the 28-distribution phone closure), Eternia `EterniaLauncher/docs/embedded_hermes/subsystems/SPEC_2026-09-28.md`
 §4.1 ("Realm sync — needs a git replacement") and §6 (size budget).
@@ -24,7 +24,7 @@ venv, with a throwaway spike (nothing of it committed); the phone closure walk
   Callers PARSE git's text: `_git_state` splits `rev-list --left-right --count`, `history.py` splits a custom
   `log --format`, `publish.py` and `_retire_shared_clone` test `status --porcelain` output, `_push_was_rejected`
   greps stderr for `[rejected]`.
-- On a phone `agent_runtime.git_cmd` is not packaged; `agent_runtime/loop_tool_lifecycles.py` places a loud
+- On a phone `agent_runtime.git_cmd` is not packaged; `agent_runtime/chat_tools/loop_tool_lifecycles.py` places a loud
   stand-in (`GIT_COMMAND: _loud(GIT_COMMAND, "run_git")`), so every realm verb raises `LifecycleNotShipped`.
   The phone profile records the gap (`bundled-phone.yaml` § `unswitched`: "Realm sync").
 - The realm modules ship in the phone bundle (closure walk, 2026-11-16): `agent_runtime.realm_sync.*`,
@@ -51,7 +51,7 @@ venv, with a throwaway spike (nothing of it committed); the phone closure walk
 - `Decided (plan):` **the backend is chosen by profile, never by sniffing.** Config key `realm_sync.git_backend`
   (`SyncGitBackend(Enum)`: `BINARY` default, `DULWICH`), read at CALL time through `hermes_cli.config.cfg_get` in
   `git.py::sync_git_backend()`; an unknown value raises `RealmSyncError("sync_backend_unknown")`, never falls back.
-  Registered in `agent_runtime/bundle_profiles/manifest.py::KEYS_READ_OUTSIDE_DEFAULTS`; `bundled-phone.yaml`
+  Registered in `agent_runtime/install_roots/bundle_profiles/manifest.py::KEYS_READ_OUTSIDE_DEFAULTS`; `bundled-phone.yaml`
   sets `realm_sync.git_backend: dulwich`. Nothing ever asks "is there a git binary?": `shutil.which`, `host_tools.git_command`
   failure and the `LifecycleNotShipped` stand-in are never a selector (a desktop with git missing keeps failing
   loudly, as today).
@@ -267,16 +267,16 @@ diff3, the `Merger` subclass, conflict stages written to the index, the merge co
 
 **S6 — the phone profile picks dulwich; the whole realm suite holds both** (row `RT-PHONE-REALM-SYNC-BACKEND-BY-PROFILE`).
 Files: `agent_runtime/realm_sync/git.py` (the reader's refusal of an unknown value),
-`agent_runtime/bundle_profiles/manifest.py` (`KEYS_READ_OUTSIDE_DEFAULTS["realm_sync.git_backend"]`),
+`agent_runtime/install_roots/bundle_profiles/manifest.py` (`KEYS_READ_OUTSIDE_DEFAULTS["realm_sync.git_backend"]`),
 `tests/agent_runtime/conftest.py` (both arms over the §5 file list, the shrink-only BINARY-only list, the
 no-git arm), `tests/agent_runtime/test_bundle_profiles.py` (the key is a known switch). Killing mutation:
 `sync_git_backend()` returns BINARY whatever the config says → every DULWICH arm reds at the stand-in. The
 profile line itself lands in S7 (the file is lane w1115e-pb's now).
 
 **S7 — the phone bundle carries the pure dulwich** (row `RT-PHONE-REALM-SYNC-PURE-WHEEL-IN-BUNDLE`).
-Files: `agent_runtime/bundle_profiles/bundled-phone.yaml` (`config: realm_sync.git_backend: dulwich`,
+Files: `agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml` (`config: realm_sync.git_backend: dulwich`,
 `packaging.extras: [realm-sync-pure]`, a `packaging.pure_wheels: [dulwich]` list, the `unswitched` Realm sync entry
-removed), `agent_runtime/bundle_profiles/manifest.py` (`pure_wheels` parsed and validated),
+removed), `agent_runtime/install_roots/bundle_profiles/manifest.py` (`pure_wheels` parsed and validated),
 `scripts/bundles/requirement_blocks.py` (a pure-listed block keeps only its `none-any` hash),
 `scripts/bundle_profile_gate.py` (`is_pure` judges the wheel the target installs),
 `tests/scripts/test_bundle_profile_package.py`, `tests/agent_runtime/test_bundle_profiles.py`,

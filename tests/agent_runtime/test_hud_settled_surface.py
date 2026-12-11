@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.persona_chat_continuity.runtime_registry import PersonaChatRuntimeRegistry
 from agent_runtime.runtime_hud import CAPABILITY_HUD_KEY
-from agent_runtime.tool_surface import AGENT_SURFACE_ATTR
+from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 from tests.agent_runtime.test_mission_chat_turn_context import _build
 
 _RECEIPT = {
@@ -62,7 +62,7 @@ def test_the_turn_hud_reads_the_reused_actors_settled_receipt(registry):
 
 
 def test_an_actor_the_turn_will_discard_is_not_described(registry):
-    from agent_runtime.chat_lane_tool_form import settled_surface_receipt
+    from agent_runtime.chat_tools.chat_lane_tool_form import settled_surface_receipt
 
     _resident(registry, root="chat-root-1", signature="sig-old", receipt=_RECEIPT)
 
@@ -72,7 +72,7 @@ def test_an_actor_the_turn_will_discard_is_not_described(registry):
 
 
 def test_a_not_computed_receipt_and_no_registry_cost_the_line_never_the_turn(registry, monkeypatch):
-    from agent_runtime.chat_lane_tool_form import settled_surface_receipt
+    from agent_runtime.chat_tools.chat_lane_tool_form import settled_surface_receipt
     from agent_runtime.persona_chat_continuity import runtime_registry
 
     _resident(registry, root="chat-root-1", signature="sig", receipt={"state": "not_computed"})
@@ -95,7 +95,7 @@ def test_the_peek_never_waits_on_another_roots_actor_build(registry):
 
     import threading
 
-    from agent_runtime.chat_lane_tool_form import settled_surface_receipt
+    from agent_runtime.chat_tools.chat_lane_tool_form import settled_surface_receipt
 
     _resident(registry, root="chat-root-1", signature="sig", receipt=_RECEIPT)
     building, release = threading.Event(), threading.Event()

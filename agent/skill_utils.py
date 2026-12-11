@@ -16,7 +16,7 @@ from hermes_constants import (
     get_skills_dir,
     get_subprocess_home,
 )
-from agent_runtime.profile_home import get_shared_skills_dir
+from agent_runtime.install_roots import get_shared_skills_dir
 
 logger = logging.getLogger(__name__)
 

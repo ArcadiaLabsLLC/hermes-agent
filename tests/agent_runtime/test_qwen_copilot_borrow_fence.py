@@ -3,7 +3,7 @@
 Row RT-FU-A-QA-COPYS-QWEN-AND-COPILOT-SIGN-INS-COME-FROM-THIS-COMPUTERS-OWN-CLI-LOGINS (review w1118a.66 D3):
 a QA copy Eternia spawns runs with the machine user's HOME (Eternia's ``linux_direct_launch.dart`` passes
 the parent's HOME through), so ``~/.qwen/oauth_creds.json`` and the Copilot CLI's login are the owner's.
-The fence is the one per-provider table ``agent_runtime.provider_credential_source.BORROWED_LOGINS``
+The fence is the one per-provider table ``agent_runtime.providers.credential_source.BORROWED_LOGINS``
 (HERMES_LAUNCHER_SPAWNED=1). A temp HOME holds a FAKE Qwen CLI login read by upstream's real reader;
 every secret here is fake text.
 """
@@ -73,7 +73,7 @@ def _qwen_login_reads_signed_in() -> bool:
 def test_qwen_cli_login_borrow_fence(home):
     """Fenced: no pool row, no turn token, signed out on both Connections facts, the CLI's file untouched.
     Mutation: drop ``qwen-oauth`` from ``BORROWED_LOGINS`` -> every assertion here reds."""
-    from agent_runtime.provider_account import _signed_in
+    from agent_runtime.providers.account import _signed_in
 
     before = (pathlib.Path.home() / ".qwen" / "oauth_creds.json").read_bytes()
     assert _qwen_rows() == []
@@ -85,7 +85,7 @@ def test_qwen_cli_login_borrow_fence(home):
 
 def test_a_qwen_cli_row_an_earlier_cli_run_persisted_is_never_spent(home):
     """A ``qwen-cli`` row a CLI run seeded before the fence never seeds back, shows or leases."""
-    from agent_runtime.provider_account import _signed_in
+    from agent_runtime.providers.account import _signed_in
 
     _pool_row(home, "qwen-cli", BORROWED)
     assert "qwen-cli" not in _qwen_rows()
@@ -95,7 +95,7 @@ def test_a_qwen_cli_row_an_earlier_cli_run_persisted_is_never_spent(home):
 
 def test_the_pools_own_qwen_row_connects_and_is_what_a_turn_spends(home):
     """The shared QA pool's own row (what ``hermes auth add qwen-oauth`` wrote there) is the sign-in."""
-    from agent_runtime.provider_account import _signed_in
+    from agent_runtime.providers.account import _signed_in
 
     _pool_row(home, "manual:qwen_cli", POOLED)
     assert _qwen_rows() == ["manual:qwen_cli"]
@@ -115,7 +115,7 @@ def test_copilot_acp_reads_not_connected_on_its_cli_login(home, monkeypatch):
     Copilot ACP is connected only through its pool. Mutation: answer None for a non-Anthropic fenced
     provider in ``account_signed_in`` -> the fenced assertion reds."""
     from hermes_cli import auth
-    from agent_runtime.provider_account import _signed_in
+    from agent_runtime.providers.account import _signed_in
 
     monkeypatch.setattr(auth, "get_auth_status", lambda provider=None: {"logged_in": True, "auth_verified": True})
     assert _signed_in("copilot-acp") is False
@@ -124,7 +124,7 @@ def test_copilot_acp_reads_not_connected_on_its_cli_login(home, monkeypatch):
 
 
 def test_the_fence_is_one_table_per_provider():
-    from agent_runtime.provider_credential_source import BORROWED_LOGINS, BORROWED_SOURCES
+    from agent_runtime.providers.credential_source import BORROWED_LOGINS, BORROWED_SOURCES
 
     assert BORROWED_LOGINS == {
         "anthropic": frozenset({"claude_code"}),

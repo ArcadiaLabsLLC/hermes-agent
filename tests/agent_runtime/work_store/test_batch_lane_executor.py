@@ -37,7 +37,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.batch.gate import GATE_NONE, GATES_BY_TOOLCHAIN_KIND, GateRunner, require_green
 from agent_runtime.batch.lane_executor import BatchLaneExecutor, render_lane_brief
 from agent_runtime.batch.lane_git import Clone, LaneGit, Site
@@ -532,7 +532,7 @@ def test_a_qa_namespace_landing_never_pushes_to_a_network_remote(tmp_path, monke
     a stub (``push`` included), so a regressed fence reds here without a network push. Killing mutation: drop the
     fence from ``push_ff`` -> the network URLs reach the stubbed ``push`` and this goes red."""
 
-    from agent_runtime import namespace
+    from agent_runtime.install_roots import namespace
 
     calls: list[list[str]] = []
     push_url = {"value": ""}

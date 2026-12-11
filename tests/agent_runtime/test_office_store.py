@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import office_models, paths, sync_merge
+from agent_runtime import office_models, sync_merge
+from agent_runtime.install_roots import paths
 from agent_runtime.errors import (
     ActorsUnreadable,
     ArchiveUnreadable,

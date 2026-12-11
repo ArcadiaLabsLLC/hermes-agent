@@ -22,7 +22,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent.transports.httpx_client import AsyncSdkFreeClient, SdkFreeClient
+from agent_runtime.providers.sdk_free.client import AsyncSdkFreeClient, SdkFreeClient
 
 openai = pytest.importorskip("openai")
 anthropic = pytest.importorskip("anthropic")
@@ -89,7 +89,7 @@ def _view(answer):
 
 def test_an_anthropic_endpoint_is_wrapped_over_the_sdk_free_client_and_answers_as_the_sdk_does():
     from agent import auxiliary_client
-    from agent.transports.httpx_anthropic import SdkFreeAnthropicClient
+    from agent_runtime.providers.sdk_free.anthropic import SdkFreeAnthropicClient
 
     answers = []
     for sdk_free in (False, True):

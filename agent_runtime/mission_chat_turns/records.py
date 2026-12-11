@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any, Callable, Mapping
 
 from agent_runtime.mission_chat_phases import TURN_PHASES_KEY, safe_turn_phases
-from agent_runtime.model_route import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route
+from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route
 from agent_runtime.mission_chat_workdir_words import (
     MISSION_CHAT_WORKDIR_UNRESOLVED,
     TURN_WORKDIR_KEY,
@@ -116,7 +116,7 @@ _JOURNAL_TEXT_FIELDS = {
 }
 
 #: RT-TURN-EDITION-STAMP: ``{edition, commit, code_tree}`` of the process that ran the turn
-#: (``agent_runtime.run_provenance``), stamped once at the write-ahead. Editions are not an address
+#: (``agent_runtime.install_roots.run_provenance``), stamped once at the write-ahead. Editions are not an address
 #: segment (naming map ruling 9), so they ride here, beside it.
 TURN_RAN_BY_KEY = "ran_by"
 _RAN_BY_EDITIONS = frozenset({"developer", "bundled"})

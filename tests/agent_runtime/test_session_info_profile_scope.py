@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent import secret_scope
-from agent_runtime.reasoning_control_catalog import record_control_catalog
+from agent_runtime.providers.reasoning_control_catalog import record_control_catalog
 from hermes_constants import get_hermes_home
 
 _MODEL = "future-codex-model"

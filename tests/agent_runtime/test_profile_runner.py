@@ -8,7 +8,7 @@ import pytest
 
 import json
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from agent_runtime.progress import _safe_progress_payload
 from agent_runtime.profile_runner import (
     AgentRunRequest,

@@ -14,7 +14,7 @@ Extraction: not started; wave 5 of the [extraction order](../fork-feature-map.md
 
 - Waits on: store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, harness-cli, places, prompt-observability, providers, realms, serve, snapshot, work, workspaces.
-- Uses (links): chat-turn (9, up), store (6), providers (3, up), snapshot (3, up), vocabulary (3), serve (2, up), chat-tools (1, up), upstream-doors (1).
+- Uses (links): chat-turn (9, up), store (6), vocabulary (4), providers (3, up), snapshot (3, up), serve (2, up), upstream-doors (1).
 - Used by (links): harness-cli (23), chat-turn (19), chats (17), vocabulary (13, up), agents (5), realms (5), workspaces (5), places (3), providers (3), chat-tools (2), serve (2), work (2), install-roots (1), prompt-observability (1), snapshot (1), store (1).
 
 ### Upward edges it owns
@@ -24,7 +24,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 - to **providers** (L2, 3): `agent_runtime/conversation_observability.py` 178; `agent_runtime/transport_dispatch_evidence.py` 27
 - to **snapshot** (L3, 3): `agent_runtime/turn_latency_check.py` 323; `agent_runtime/turn_timing_census.py` 28
 - to **serve** (L4, 2): `agent_runtime/turn_timing_census.py` 238
-- to **chat-tools** (L2, 1): `agent_runtime/init_observability.py` 21
 
 ## Files
 

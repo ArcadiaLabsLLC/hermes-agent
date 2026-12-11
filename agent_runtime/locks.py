@@ -9,7 +9,7 @@ import threading
 import time
 from typing import Iterator
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 

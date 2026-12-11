@@ -1,6 +1,6 @@
 """The namespace root's length budget (row RT-NAMESPACE-PATH-BUDGET).
 
-``ROOT_BUDGET`` is ``MAX_PATH_CHARS`` less the longest path ``agent_runtime/paths.py`` builds below a
+``ROOT_BUDGET`` is ``MAX_PATH_CHARS`` less the longest path ``agent_runtime/install_roots/paths.py`` builds below a
 namespace root. This file re-measures that suffix from the module itself — every public function
 that returns a path, called with 32-character ids — so a new, longer store path reds here instead of
 failing on a player's disk.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import paths
+from agent_runtime.install_roots import paths
 from hermes_cli import _namespace_bootstrap as ns
 
 ID = "i" * 32  # a uuid4 hex: the representative id length the budget is measured at

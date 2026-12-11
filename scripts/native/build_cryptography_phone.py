@@ -9,7 +9,7 @@ release row ``RT-FU-BEFORE-RELEASE-PHONES-SHIP-A-CRYPTOGRAPHY-AT-OR-ABOVE-THE-SE
 moves it with this same script). Like ``scripts/native/build_project_files_match.py``, the phone
 packager builds nothing from source: this script is run by hand, its wheels are committed under
 ``third_party/phone_wheels/cryptography/`` and pinned by repo-relative path and sha256 in
-``agent_runtime/bundle_profiles/phone_wheels.lock.json``.
+``agent_runtime/install_roots/bundle_profiles/phone_wheels.lock.json``.
 
     python scripts/native/build_cryptography_phone.py --sdist cryptography-48.0.0.tar.gz \\
         --interpreter android_arm64=python-3.14.9-aarch64-linux-android.tar.gz \\

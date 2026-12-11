@@ -7,7 +7,7 @@ error families.
 
 from __future__ import annotations
 
-from agent_runtime.root_observability import attach_root_observability
+from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import _object_envelope, _print_stage42, emit_harness_error
 
 __layer__ = "lanes"
@@ -89,7 +89,7 @@ def _gateway_install_row(identity) -> dict:
     #   this listener on" and "what should another machine dial" are different
     #   questions and a wildcard is the honest answer to the first.
     try:
-        from agent_runtime import paths
+        from agent_runtime.install_roots import paths
         from agent_runtime.devices import GATEWAY_CAPABILITIES
         from agent_runtime.devices import (
             candidate_endpoints,
@@ -172,7 +172,7 @@ def _cmd_gateway_id(args) -> int:
     against roots it does not own.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
 
     identity = read_install_identity(paths.store_root())
@@ -199,7 +199,7 @@ def _cmd_gateway_rename(args) -> int:
     run would refuse that too.
     """
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import (
         clean_display_name,
         read_install_identity,

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from .model_route import ModelRoute, execution_model_route
+from agent_runtime.providers import ModelRoute, execution_model_route
 
 __layer__ = "policy"
 

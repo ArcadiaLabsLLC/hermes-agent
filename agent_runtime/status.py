@@ -17,7 +17,7 @@ from .persona_assignments import (
 from .persona_chat_history import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_history_summary, persona_chat_trace_summary
 from .persona_lifecycle import is_runtime_persona
 from .profile_readiness import profile_readiness_for_persona
-from .provider_health import provider_health_for_personas
+from agent_runtime.providers import provider_health_for_personas
 from .migrations import effective_config_summary
 from .states import RunState
 from .store import ACTIVE_RUN_STATES, AgentStore, IncidentStore, RunStore

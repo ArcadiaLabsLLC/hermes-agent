@@ -99,7 +99,8 @@ def test_an_operator_channel_does_not_warn_about_a_retired_holders_chat(qa_works
 
 
 def _directory_row(chat: str) -> dict | None:
-    from agent_runtime import paths, serve_rpc
+    from agent_runtime import serve_rpc
+    from agent_runtime.install_roots import paths
     from agent_runtime.call_authorization import LOCAL_CONSOLE
     from agent_runtime.devices.gateway_identity import ensure_install_identity
 
@@ -133,7 +134,7 @@ def test_a_holder_gone_without_a_retire_is_not_flagged(qa_workspace):
     """A holder whose row vanished without the retire verb (no tombstone) is unavailable, never
     ``holder_retired``: only the archive says an instance was retired. Kill-mutation: answer
     ``holder_retired=instance is None`` -> red."""
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
 
     placed = _place("qa", "dir-c")
     chat = placed["default_chat_session_id"]
@@ -295,7 +296,7 @@ def _alice_db(profile_heads):
 def _moved_events() -> list[dict]:
     import json
 
-    from agent_runtime import paths
+    from agent_runtime.install_roots import paths
     from agent_runtime.persona_chat_move import CHAT_MOVED_EVENT
 
     log = paths.store_root() / "events.jsonl"
