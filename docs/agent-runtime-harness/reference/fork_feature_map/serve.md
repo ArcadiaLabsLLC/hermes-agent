@@ -10,7 +10,7 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **socket** (The socket and its stream): One durable socket per runtime root, its stream hub and resume, and its pushes.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery): Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
-Kinds (files / lines): dead 10 / 4,466; copy 0 / 0; needs rewrite 9 / 3,815; good 85 / 18,943; not sorted yet 0 / 0.
+Kinds (files / lines): dead 10 / 4,466; copy 0 / 0; needs rewrite 9 / 3,815; good 86 / 18,966; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.snapshot-read-model
@@ -22,7 +22,7 @@ Extraction: not started; wave 13 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-tools, chat-turn, chats, console, discussions, install-roots, lens, messaging, office, phone, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: agents, devices, harness-cli, peer-calls.
-- Uses (links): vocabulary (290), lens (120), chats (87), workspaces (70), realms (53), snapshot (46, up), chat-turn (43), work (38), install-roots (26), providers (25), office (21), store (21), console (20), harness-cli (15, up), skills (14), peer-calls (12), board (10), chat-tools (8), prompt-observability (6), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), phone (1), speech (1).
+- Uses (links): vocabulary (291), lens (120), chats (87), workspaces (70), realms (53), snapshot (46, up), chat-turn (43), work (38), install-roots (26), providers (25), office (21), store (21), console (20), harness-cli (15, up), skills (14), peer-calls (12), board (10), chat-tools (8), prompt-observability (6), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), phone (1), speech (1).
 - Used by (links): harness-cli (86), peer-calls (36), chats (13, up), work (9, up), messaging (7, up), install-roots (6, up), console (5, up), agents (4, up), discussions (4, up), snapshot (4, up), chat-turn (3, up), devices (3, up), realms (3, up), lens (2, up), workspaces (2, up).
 
 ### Upward edges it owns
@@ -47,6 +47,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/serve_auth.py` | registry | 265 | needs rewrite | rewrite | Its docstring still says the secret is not yet wired to anything, yet six files read it, and it keeps its own _mint copy of a body grandfathered as duplicated in the gateway identity and TLS files. | harness-cli |  |
 | `agent_runtime/serve_lifecycle/__init__.py` | lifecycle | 14 | good | move whole | The local command calls the one recovery facade and returns its result. | harness-cli |  |
 | `agent_runtime/serve_lifecycle/recovery.py` | lifecycle | 169 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
+| `agent_runtime/serve_lifecycle/registration.py` | lifecycle | 23 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
 | `agent_runtime/serve_office_subscriptions.py` | socket | 1122 | needs rewrite | rewrite | A 261-line subscription class that reaches up into serve_rpc, state_patches and the stream, mixing transport envelope, hub registration and office derivation in one file. | harness-cli |  |
 | `agent_runtime/serve_peer_directory_subscriptions.py` | socket | 71 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | harness-cli |  |
 | `agent_runtime/serve_registry.py` | registry | 1105 | needs rewrite | rewrite | Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties together as god files. | console, harness-cli, install-roots, realms |  |

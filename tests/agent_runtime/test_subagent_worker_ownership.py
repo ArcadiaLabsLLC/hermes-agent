@@ -59,7 +59,7 @@ def test_native_owner_generation_and_recycled_child(gateway, tmp_path):
 
 
 def test_child_replaced_during_tail_never_returns_new_or_old_output(gateway, monkeypatch):
-    from agent_runtime.agents import native
+    from agent_runtime.agents.subagents import native
     _, owner, transport, call = gateway
     child = registered(owner, transport)
     roster = request(call, "list")["result"]["data"]

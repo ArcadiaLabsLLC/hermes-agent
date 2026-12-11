@@ -33,8 +33,7 @@ from agent_runtime.parity import events_position
 from agent_runtime.projection_accountant import ProjectionAccountant
 from agent_runtime.prompt_observability import _SkillObservabilityResolver
 from agent_runtime.running_work import build_running_work
-from agent_runtime.agents import rows as template_rows
-from agent_runtime.agents import instance_agent_rows, persona_readiness, persona_template_rows
+from agent_runtime.agents import available_persona_summary, instance_agent_rows, persona_readiness, persona_template_rows
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
 from agent_runtime.workspace_lists import realm_list, workspace_list
@@ -177,7 +176,7 @@ class SnapshotFrameBuild:
                     self.agents, self.readiness_by_persona_id, home_agent_persona_id=self.home_agent_persona_id
                 )
         _log_agents_readiness_split(self.readiness_split)
-        self.available_personas = template_rows._available_persona_summary(self.agents)
+        self.available_personas = available_persona_summary(self.agents)
         self.personas_by_id = {str(getattr(agent, "id", "") or ""): agent for agent in self.agents}
 
     def persona_roster(self) -> None:

@@ -46,7 +46,7 @@ def guard(call, key="child"):
 
 @pytest.fixture(autouse=True)
 def fresh_receipts(monkeypatch):
-    from agent_runtime.agents import commands
+    from agent_runtime.agents.subagents import commands
     monkeypatch.setattr(commands, "commands", CommandReceipts())
 
 
@@ -109,7 +109,7 @@ def test_changed_transport_wrong_reference_and_closed_steering_refuse(gateway):
 
 
 def test_receipt_capacity_never_evicts_a_replayable_live_command(gateway, monkeypatch):
-    from agent_runtime.agents import commands
+    from agent_runtime.agents.subagents import commands
     monkeypatch.setattr(commands, "commands", CommandReceipts(limit=1))
     _, owner, transport, call = gateway
     child = register(owner, transport)

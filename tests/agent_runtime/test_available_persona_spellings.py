@@ -1,4 +1,4 @@
-"""The persona spellings ``_available_persona_summary`` may advertise.
+"""The persona spellings ``available_persona_summary`` may advertise.
 
 The summary mints one row per profile template with
 ``persona_id = "profile_<name>"``, and the launcher's Presets lane carries that
@@ -13,7 +13,7 @@ So each row carries ``persona_spellings``: the spellings ``--persona`` actually
 accepts, routed through that authority rather than re-derived here.
 """
 
-from agent_runtime.agents import rows as template_rows
+from agent_runtime.agents.identity.persona_templates import rows as template_rows
 
 
 class _Template:
@@ -32,7 +32,7 @@ def _rows(monkeypatch, templates, agents):
     monkeypatch.setattr(
         template_rows, "available_profile_templates", lambda: list(templates)
     )
-    return {row["persona_id"]: row for row in template_rows._available_persona_summary(agents)}
+    return {row["persona_id"]: row for row in template_rows.available_persona_summary(agents)}
 
 
 def test_an_ambiguously_owned_profile_withholds_the_profile_spelling(monkeypatch):
