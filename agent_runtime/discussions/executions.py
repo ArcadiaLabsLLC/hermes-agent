@@ -53,8 +53,8 @@ class SessionExecution:
 
 
 class InstanceExecution(SessionExecution):
-    def __init__(self, context, attempts, *, approval_changed=None):
-        super().__init__(context, attempts, NativeTurns(context, attempts, approval_changed=approval_changed))
+    def __init__(self, context, attempts, *, activity_changed=None):
+        super().__init__(context, attempts, NativeTurns(context, attempts, activity_changed=activity_changed))
 
     def approval_question(self, row):
         return self.turns.approval_question(row)
@@ -126,8 +126,8 @@ class RetiredGroupExecution(SessionExecution):
 
 
 class Executions:
-    def __init__(self, context, attempts, *, approval_changed=None):
-        self.instances = InstanceExecution(context, attempts, approval_changed=approval_changed)
+    def __init__(self, context, attempts, *, activity_changed=None):
+        self.instances = InstanceExecution(context, attempts, activity_changed=activity_changed)
         self.retired_groups = RetiredGroupExecution(context, attempts)
 
     def for_run(self, run):

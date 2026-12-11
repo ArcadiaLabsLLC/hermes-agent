@@ -273,6 +273,27 @@ def test_clarification_resumes_same_member_session_with_fresh_turn_identity(engi
     assert all(t["status"] == "settled" for t in view["tasks"])
 
 
+def test_waiting_question_pushes_without_a_room_journal_change(engine, monkeypatch):
+    from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
+
+    service, context = engine
+    context.clarify = True
+    monkeypatch.setattr(service, "announce", lambda _: None)
+    frames = []
+    key = object()
+    DISCUSSION_SUBSCRIPTIONS.register(key, frames.append, "ws")
+    try:
+        run = begin(service)
+        frame = wait_until(lambda: next((frame for frame in frames
+            if frame["params"]["run_id"] == run["run_id"]), None), timeout=15)
+        assert frame["method"] == "runtime.discussion.changed"
+        assert set(frame["params"]) == {"workspace_id", "run_id", "revision", "phase", "latest_seq"}
+        tasks = service.view("ws", run["run_id"])["tasks"]
+        assert any(task["question"] and task["question"]["question"] == "Which option?" for task in tasks)
+    finally:
+        DISCUSSION_SUBSCRIPTIONS.release(key)
+
+
 def test_missing_member_refuses_start_without_claims_or_model_calls(engine):
     service, ctx = engine
     ctx.missing.add("personainst_1")

@@ -24,9 +24,9 @@ log = logging.getLogger(__name__)
 class NativeTurns:
     """Process-local workers; accepted work and recovery coordinates live in SQLite."""
     def __init__(self, context: NativeContext, attempts: AttemptStore, *, max_seconds: float = 240,
-                 approval_changed=None) -> None:
+                 activity_changed=None) -> None:
         self.context, self.attempts, self.max_seconds = context, attempts, max_seconds
-        self._approval_changed = approval_changed
+        self._activity_changed = activity_changed
         self._approval_ids: dict[str, set[str]] = {}
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="native-discussion")
         self._lock = threading.RLock()
@@ -77,8 +77,8 @@ class NativeTurns:
                 ids.add(request_id)
             else:
                 ids.discard(request_id)
-        if self._approval_changed is not None:
-            self._approval_changed(run["run_id"])
+        if self._activity_changed is not None:
+            self._activity_changed(run["run_id"])
 
     def approval_question(self, row: Mapping[str, Any]) -> dict[str, Any] | None:
         """Project one exact pending approval from the queue into room activity."""
@@ -156,11 +156,11 @@ class NativeTurns:
             payloads: list[dict[str, Any]] = []
             from .app_functions import discussion_launcher
             request = self.context.launcher.request_for(run["run_id"], row["task_id"])
-            def approval_changed(session_id, request_id, pending):
+            def on_approval(session_id, request_id, pending):
                 self._observe_approval(run, row, session_id, request_id, pending)
 
             with (self.context.scope(), auxiliary_chat(member["instance_id"], member["session_id"]),
-                  bind_interrupt_scope(scope), discussion_launcher(request), observe_turn_approvals(approval_changed)):
+                  bind_interrupt_scope(scope), discussion_launcher(request), observe_turn_approvals(on_approval)):
                 live = self.context.resolve_member(run, member)
                 if any(live[k] != member[k] for k in ("persona_id", "profile")):
                     raise DiscussionError("profile_binding_changed")
@@ -191,9 +191,10 @@ class NativeTurns:
             with self._lock:
                 self._live.pop(self._key(row), None)
                 approvals_left = bool(self._approval_ids.pop(row["native_id"], None))
-            if approvals_left and self._approval_changed is not None:
-                self._approval_changed(run["run_id"])
             current = self.attempts.get(*self._key(row))
+            waiting = current is not None and current["stage"] == "waiting_input"
+            if self._activity_changed is not None and (approvals_left or waiting):
+                self._activity_changed(run["run_id"])
             if callback is not None and current is not None and current["stage"] == "terminal":
                 callback(current["receipt"])
 

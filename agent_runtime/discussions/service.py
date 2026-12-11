@@ -68,7 +68,7 @@ class DiscussionService:
         self.checkpoints = HostedRoomPolicyCheckpoint(self.store, placement=PLACEMENT, max_active_events=256)
         self._legacy_routes_factory = legacy_routes
         self._legacy_routes = None
-        self.executions = Executions(context, self.attempts, approval_changed=self._announce_approval)
+        self.executions = Executions(context, self.attempts, activity_changed=self._announce_activity)
         self.turns = self.executions.instances.turns
         self.state = RoomState(self.store, context.install_id, self.runs,
             self.attempts, self.executions, self.checkpoints)
@@ -356,8 +356,8 @@ class DiscussionService:
                     self._announced[run_id] = mark
             feed.publish(run["workspace_id"], change, {"client_scope": room_client_scope(run)})
 
-    def _announce_approval(self, run_id: str) -> None:
-        """An in-flight approval changes room activity without a journal write."""
+    def _announce_activity(self, run_id: str) -> None:
+        """A pending request changes activity without a room event or revision."""
         from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS as feed
 
         if not feed.has_subscribers():
