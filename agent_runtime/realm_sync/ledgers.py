@@ -46,7 +46,7 @@ __all__ = [
 def skill_tombstone_rows(realm: Realm) -> list[dict[str, Any]]:
     """The ledger as receipt rows for the status envelope and the sidecar.
 
-    Public because ``hermes harness realm skills show`` renders the SAME rows
+    Public because ``hermes harness skills restore`` renders the SAME rows
     (plan §4): a second rendering in the CLI is how one ledger ends up with two
     receipt shapes that drift.
 
@@ -86,7 +86,7 @@ _REALM_AUTHORITY_FIELDS = (
 #: The realm-JSON lists that are RESURRECTION-GUARD LEDGERS rather than realm
 #: truth, and so are UNIONED on pull instead of last-writer-wins-adopted
 #: (RD-11). Each names its merge, and each is keyed and bounded by its own rule.
-#: Every other realm field keeps the LWW posture ``skill_selection`` documents.
+#: Every other realm field is last-writer-wins realm truth.
 #:
 #: ORDER IS LOAD-BEARING: ``workspace_lifts`` is merged before
 #: ``deleted_workspace_ids`` because the deleted-id union SUBTRACTS the ids the

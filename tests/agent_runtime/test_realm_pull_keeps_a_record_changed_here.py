@@ -47,14 +47,14 @@ def test_a_rename_made_here_after_the_last_publish_survives_a_pull(team):
     WorkspaceStore().rename(workspace.id, "Bob's roadmap")
     team.be("alice")
     realm = RealmStore().get(shared.id)
-    realm.skill_publish_mode = "selected"
+    realm.agent_publish_mode = "selected"
     RealmStore().save(realm)
     publish_realm_sync(shared.id)
 
     team.be("bob")
     pulled = pull_realm_sync(shared.id)
     assert WorkspaceStore().get(workspace.id).name == "Bob's roadmap"
-    assert RealmStore().get(shared.id).skill_publish_mode == "selected"
+    assert RealmStore().get(shared.id).agent_publish_mode == "selected"
     assert pulled["records_held"] == []
     publish_realm_sync(shared.id)
     assert _team_record(team, shared, "workspaces", workspace.id)["name"] == "Bob's roadmap"

@@ -57,8 +57,6 @@ ATTACHING_DELEGATES = {
     "realm_sync_pull": False,
     "realm_sync_publish": False,
     "realm_sync_resolve": False,
-    "realm_skills_show": False,
-    "realm_skills_set": False,
     "realm_agents_show": False,
     "realm_agents_set": False,
     "realm_adopt": False,
@@ -400,9 +398,6 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
         def get(self, realm_id):
             return realm_id
 
-        def set_skill_selection(self, realm_id, **kw):
-            return realm_id
-
         def set_agent_selection(self, realm_id, **kw):
             return None
 
@@ -410,7 +405,6 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
             return []
 
     patch_where_bound(monkeypatch, store, "RealmStore", _Store)
-    monkeypatch.setattr(realm_verbs, "realm_skill_selection_envelope", lambda realm: {"id": realm})
     produced = {
         "persona_chat_history_page": persona_chat_history_page("s1"),
         "persona_chat_tool_io": persona_chat_tool_io("s1", "call_1"),
@@ -419,8 +413,6 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
         "realm_sync_pull": realm_verbs.realm_sync_pull("realm_x"),
         "realm_sync_publish": realm_verbs.realm_sync_publish("realm_x"),
         "realm_sync_resolve": realm_verbs.realm_sync_resolve("realm_x", key="skill::a", take="realm"),
-        "realm_skills_show": realm_verbs.realm_skills_show("realm_x"),
-        "realm_skills_set": realm_verbs.realm_skills_set("realm_x", publish_all=True),
         "realm_agents_show": realm_verbs.realm_agents_show("realm_x"),
         "realm_agents_set": realm_verbs.realm_agents_set("realm_x", publish_workspace=True),
         "realm_adopt": realm_verbs.realm_adopt(object()),

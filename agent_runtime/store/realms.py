@@ -1,5 +1,5 @@
-"""``RealmStore`` — create / save / archive / bind_server, the two publish
-selections, the skill tombstone and its restore, and set_active.
+"""``RealmStore`` — create / save / archive / bind_server, the agent publish
+selection, the skill tombstone and its restore, and set_active.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from agent_runtime.vocabulary import (
     Realm,
     SkillTombstone,
     validate_agent_publish_mode,
-    validate_skill_publish_mode,
 )
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.store.store_events import emit_store_event
@@ -30,10 +29,8 @@ from .base import (
 )
 from .ledgers import (
     _normalize_agent_selection,
-    _normalize_skill_selection,
     _prune_skill_tombstones,
     active_skill_tombstones,
-    skill_tombstone_matches,
     validate_skill_slug,
 )
 
@@ -149,64 +146,6 @@ class RealmStore:
         )
         return item
 
-    def set_skill_selection(
-        self, realm_id: str, *, mode: str, selection: list[str], dry_run: bool = False
-    ) -> Realm:
-        """Single write chokepoint for a realm's shared-skill publish selection.
-
-        ``mode == "all"`` publishes every shared skill and PRESERVES the stored
-        ``skill_selection`` intact (switching back to "selected" restores it, so
-        the passed ``selection`` is ignored in this mode). ``mode == "selected"``
-        replaces the selection with the validated/deduped/sorted slugs (an empty
-        list means "publish none").
-
-        Slugs are validated for shape only (non-empty, no leading dot, no path
-        separators, must equal their ``safe_path_token`` form). Slugs unknown to
-        this machine's catalog are NOT filtered here — another member may hold
-        the skill locally, and dropping it on an unrelated save would corrupt
-        realm truth; unknown slugs are reported (``missing``) by the CLI, never
-        stripped. Emits ``realm.updated``/``skill_selection`` so the read-model
-        pipeline sees the mutation (Stage 12 watermark discipline).
-
-        ``dry_run`` runs the full validation and returns the WOULD-BE realm
-        (in-memory only) without saving and without emitting the store event.
-        """
-        validate_skill_publish_mode(mode)
-        item = self.get(realm_id)
-        if mode == "selected":
-            item.skill_selection = _normalize_skill_selection(selection)
-        item.skill_publish_mode = mode
-        if dry_run:
-            return item
-        return self._save_skill_selection(item)
-
-    def add_skill(self, realm_id: str, slug: str) -> tuple[Realm, bool]:
-        """Put one skill in the realm's own list (``skill_selection``), the publish mode untouched:
-        ``(realm, added)``, ``added`` false when it was there already. The list is the realm's skills,
-        the grant its agents read (``agent_runtime.skills``); "all" still publishes every shared skill.
-        A slug of the wrong shape raises ``ValueError``."""
-        item = self.get(realm_id)
-        selection = _normalize_skill_selection([*item.skill_selection, slug])
-        if selection == item.skill_selection:
-            return item, False
-        item.skill_selection = selection
-        return self._save_skill_selection(item), True
-
-    def _save_skill_selection(self, item: Realm) -> Realm:
-        item = self.save(item, emit_event=False)
-        emit_store_event(
-            self.event_log,
-            "realm.updated",
-            {
-                "realm_id": item.id,
-                "change": "skill_selection",
-                "mode": item.skill_publish_mode,
-                "selection_count": len(item.skill_selection),
-            },
-            domain="store",
-        )
-        return item
-
     def tombstone_skill(
         self,
         realm_id: str,
@@ -218,9 +157,7 @@ class RealmStore:
         """Single write chokepoint for a realm's shared-skill delete ledger.
 
         Records realm-wide intent: "this skill is deleted, not merely
-        unpublished here". Without the distinction, narrowing
-        ``skill_selection`` would be indistinguishable from a delete and would
-        destroy members' local copies that were never meant to die.
+        unpublished here".
 
         Refusals are typed (:class:`~.errors.SkillTombstoneRefused`) and raised
         BEFORE any mutation:
@@ -237,12 +174,7 @@ class RealmStore:
         from an earlier lift — the register records the CURRENT state, never a
         delete stamp sitting beside a stale restore stamp. The list is bounded
         through :func:`prune_settled_ledger`, so settled (restored) history is
-        evicted before any live block. The slug is also pruned from ``skill_selection`` at the
-        same write — a selection naming a tombstoned slug is a standing
-        contradiction — using the ``skill_tombstoned`` match rule, so a
-        categorized ``<cat>/<child>`` selection entry blocked by a bare-name
-        tombstone goes too. ``restore_skill`` does NOT re-add it: selection is a
-        separate, deliberate act (``realm skills set``).
+        evicted before any live block.
 
         ``dry_run`` runs the full validation and returns the WOULD-BE realm
         (in-memory only) without saving and without emitting the store event.
@@ -275,11 +207,6 @@ class RealmStore:
         ]
         ledger.append(SkillTombstone(slug=clean, deleted_at=now(), deleted_hash=deleted_hash))
         item.skill_tombstones = _prune_skill_tombstones(ledger)
-        item.skill_selection = [
-            value
-            for value in (item.skill_selection or [])
-            if not skill_tombstone_matches(clean, value)
-        ]
         if dry_run:
             return item
         item = self.save(item, emit_event=False)
@@ -295,7 +222,7 @@ class RealmStore:
         """Lift ONE ledger entry — the explicit door out of a skill tombstone.
 
         Names a LEDGER ENTRY, not a package: the entry whose ``slug`` matches
-        exactly is lifted, which is what ``realm skills show`` lists. (A
+        exactly is lifted. (A
         categorized package blocked by a bare-name tombstone is restored by
         naming that bare name.) Restoring content is the separate, existing
         lane — ``skills promote --from-path shared/skills/.archive/<ts>/<slug>``,

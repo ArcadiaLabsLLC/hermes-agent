@@ -1398,7 +1398,7 @@ sorts:
   - paths:
       - agent_runtime/skills/
     kind: good
-    why: "New behind its door: a workspace's own skills, a realm's skills granted to its agents and the give-from-realm write, one job each."
+    why: "New behind its door: a workspace's own skills and where a skill pointer resolves, one job each (the realm grant went with RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3a)."
     by: w1127m-hmskills1 (RT-FU-A-WORKSPACE-HAS-ITS-OWN-SKILLS-AND-A-REALM-GRANTS-ITS-SKILLS-TO-ITS-AGENTS)
   # providers
   - paths:

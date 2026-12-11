@@ -302,8 +302,7 @@ ledger capped at `SKILL_TOMBSTONE_LEDGER_CAP = 200` (`store/ledgers.py:31`), ser
 additively at the existing schema version — the delete lane it powers is
 documented under [Skills](#skills).
 
-Realms own what publishes: `skill_publish_mode`
-(`all` | `selected`) and `agent_publish_mode` (`workspace` | `selected`), with
+Realms own which agents publish: `agent_publish_mode` (`workspace` | `selected`), with
 personas required by a roster or an Office placement pinned regardless, so a
 pulled workspace can never point at an absent persona definition. Stores:
 `WorkspaceStore` (`store/workspaces.py:45`), `RealmStore` (`store/realms.py:42`); active pointers are
@@ -397,8 +396,7 @@ record with no baseline yet is adopted as the team has it.
 `deleted_workspace_ids`, per-slug newest-stamp-wins for `skill_tombstones` — so
 a concurrent publish can no longer drop a delete another member recorded. It is
 not gated on `server_id`: a local-only realm with a sync repo loses a guard
-entry the same way. Every OTHER realm field keeps the last-writer-wins posture
-`skill_selection` documents — except `archived`, which is this machine's flag
+entry the same way. Every OTHER realm field is last-writer-wins realm truth — except `archived`, which is this machine's flag
 and never travels (RT-REALM-ARCHIVE-RESTORE): a pull keeps the local value
 whatever the repo says (a first pull lands the realm live), and an archived
 realm publishes its record with the flag off (`_published_realm_record`,
@@ -909,10 +907,8 @@ machine (Claude Code, Codex), idempotently and non-destructively.
 delete <slug> [--realm …] [--dry-run]` (`hermes_cli/harness_parts/skills_promotion_commands.py::_cmd_skills_delete`) archives
 the local package — never deletes, `.archive/<timestamp>/` beside the shared
 root — writes a `{slug, deleted_at, deleted_hash}` tombstone into every realm
-that currently publishes the name (the R-E default: a mode-`all` realm
-qualifies only through a covered local package, a mode-`selected` realm by
-naming the slug even with no local copy), prunes the slug from
-`skill_selection` (R-F), and unlinks the per-realm inbox mirror (a cache the
+that currently publishes the name (the R-E default: a realm qualifies through a
+covered local package, or a tombstone it already carries), and unlinks the per-realm inbox mirror (a cache the
 next pull rebuilds). The match rule is single and one-to-many: a bare `foo`
 tombstone covers top-level `foo` AND categorized `<cat>/foo`
 (`store.skill_tombstone_matches`, `store/ledgers.py:117`) — which is why the delete
@@ -931,11 +927,10 @@ different answers). The only resurrection door is the explicit
 `skills restore <slug> --realm <id>` (R-C), which STAMPS `restored_at` on the
 ledger entry (RD-11, 2026-08-31 — it used to remove it; see
 [Realms and workspaces](#realms-and-workspaces) for why an absence could not
-survive the union) and hands back the archive path plus the promote command —
-it does NOT re-add the slug to `skill_selection`. The launcher seam reads identical
-`{slug, deleted_at, deleted_hash}` rows in three places: the sidecar,
-`realm_sync_status`, and the additive `tombstones` array on
-`realm skills show`. Both verbs route their success envelopes through
+survive the union) and hands back the archive path plus the promote command.
+The launcher seam reads identical `{slug, deleted_at, deleted_hash}` rows in
+three places: the sidecar, `realm_sync_status`, and the `tombstones` array on
+the `skills restore` receipt. Both verbs route their success envelopes through
 `attach_root_observability` — a delete aimed at the wrong shared root would
 otherwise report a well-formed `skill_unknown` and read as "already gone."
 **Conflict posture is UNION, since 2026-08-31** (`4a8d398268`, plan stamped

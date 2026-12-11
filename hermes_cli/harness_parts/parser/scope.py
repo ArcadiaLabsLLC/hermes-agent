@@ -332,24 +332,7 @@ def _add_realm_sync_verbs(realm_subs) -> None:
 
 
 def _add_realm_selection_verbs(realm_subs) -> None:
-    """``hermes harness realm skills / agents``."""
-    realm_skills = realm_subs.add_parser("skills", help="Per-realm selection of which shared skills publish to a realm")
-    realm_skills_subs = realm_skills.add_subparsers(dest="realm_skills_command", required=True)
-    realm_skills_show = realm_skills_subs.add_parser("show", help="Show a realm's shared-skill publish selection (read-only, local store)")
-    realm_skills_show.add_argument("realm_id")
-    _add_stage42_global_args(realm_skills_show)
-    realm_skills_show.set_defaults(func=realm_commands._cmd_realm_skills_show)
-    realm_skills_set = realm_skills_subs.add_parser(
-        "set",
-        help="Set a realm's shared-skill publish selection (local, reversible store edit — no --yes gate, like `realm use`)",
-    )
-    realm_skills_set.add_argument("realm_id")
-    realm_skills_set.add_argument("--all", dest="publish_all", action="store_true", help="Publish all shared skills (mode=all; the stored selection list is preserved)")
-    realm_skills_set.add_argument("--skills", dest="skills", default=None, help="Comma-separated skill slugs to publish (mode=selected)")
-    realm_skills_set.add_argument("--none", dest="publish_none", action="store_true", help="Publish no skills (mode=selected, empty selection)")
-    _add_stage42_global_args(realm_skills_set, controls=frozenset({"dry_run"}))
-    realm_skills_set.set_defaults(func=realm_commands._cmd_realm_skills_set)
-
+    """``hermes harness realm agents``."""
     realm_agents = realm_subs.add_parser(
         "agents", help="Per-realm selection of which persona definitions publish to a realm"
     )

@@ -131,16 +131,6 @@ class Realm:
     # Written only at RealmStore.tombstone_skill / restore_skill; matched only
     # through store.skill_tombstoned, never by open-coded slug comparison.
     skill_tombstones: list[SkillTombstone] = field(default_factory=list)
-    # Which shared skills publish to this realm. Mode "all" (default,
-    # back-compat) publishes every skill in the shared catalog including
-    # future ones; "selected" publishes exactly skill_selection (empty list =
-    # publish none). Travels realm-wide via realm sync (NOT an authority
-    # field) — the selection is realm truth, converged last-publisher-wins.
-    # Kept sorted + deduped at every write chokepoint
-    # (RealmStore.set_skill_selection); slugs unknown to a member's local
-    # catalog are preserved, never stripped, on an unrelated save.
-    skill_publish_mode: str = "all"  # "all" | "selected"
-    skill_selection: list[str] = field(default_factory=list)
     # Which persona definitions publish to this realm. ``workspace`` preserves
     # the pre-selection behavior: every persona required by a workspace roster
     # or Office placement travels. ``selected`` adds the explicit
@@ -165,14 +155,3 @@ def validate_agent_publish_mode(mode: str) -> None:
 
     if mode not in REALM_AGENT_PUBLISH_MODES:
         raise ValueError(f"invalid agent_publish_mode: {mode!r}")
-
-
-REALM_SKILL_PUBLISH_MODES = ("all", "selected")
-
-
-def validate_skill_publish_mode(mode: str) -> None:
-    """Refuse a mode ``Realm.skill_publish_mode`` does not know — the agent
-    twin's exact shape, asked by ``RealmStore.set_skill_selection``."""
-
-    if mode not in REALM_SKILL_PUBLISH_MODES:
-        raise ValueError(f"invalid skill_publish_mode: {mode!r}")

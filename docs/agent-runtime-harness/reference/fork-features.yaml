@@ -550,8 +550,8 @@ features:
     name: Skills
     does: >-
       Finds, installs, searches and keeps skills fresh for every agent, gives a workspace its
-      own skills and a realm's agents the realm's skills, and holds the background review's
-      skill changes until you approve them.
+      own skills, resolves a skill pointer to the folder it names, and holds the background
+      review's skill changes until you approve them.
     layer: L2
     home: agent_runtime/skills/
     door: agent_runtime/skills/__init__.py
@@ -562,7 +562,6 @@ features:
       - runtime.persona.set_skills
       - runtime.chat.queue_skill
       - runtime.workspace.skills.*
-      - runtime.persona.instance.skills.*
     paths:
       - agent_runtime/skills/
     extraction: RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR

@@ -938,19 +938,15 @@ def _resolved_persona_packages(realm_id: str) -> set[str]:
     }
 
 
-def test_skill_selection_defaults_to_publish_all(isolate_agent_runtime_root, tmp_path):
-    # Back-compat lock: a realm with no selection publishes every shared skill.
+def test_a_realm_publishes_every_shared_skill(isolate_agent_runtime_root, tmp_path):
     for slug in ("alpha", "beta"):
         _make_shared_skill(slug)
     realm, _repo = _realm_with_repo(tmp_path)
 
-    assert realm.skill_publish_mode == "all"
-    assert realm.skill_selection == []
     assert {"alpha", "beta"} <= _resolved_skill_packages(realm.id)
 
     status = realm_sync_status(realm.id)
-    assert status["skill_publish_mode"] == "all"
-    assert status["skill_selection"] == []
+    assert "skill_publish_mode" not in status and "skill_selection" not in status
     assert status["skills_published"] >= 2
 
 
@@ -974,50 +970,6 @@ def test_status_counts_the_realms_artifacts_by_kind(isolate_agent_runtime_root, 
     assert sum(status["artifact_counts"].values()) == status["artifacts"]  # the int stays
 
 
-def test_selected_mode_filters_skill_artifacts(isolate_agent_runtime_root, tmp_path):
-    for slug in ("alpha", "beta", "gamma"):
-        _make_shared_skill(slug)
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["gamma", "alpha"])
-
-    assert _resolved_skill_packages(realm.id) == {"alpha", "gamma"}
-    status = realm_sync_status(realm.id)
-    assert status["skill_publish_mode"] == "selected"
-    assert status["skill_selection"] == ["alpha", "gamma"]  # sorted + deduped
-    assert status["skills_published"] == 2
-
-
-def test_republish_prunes_deselected_skills_from_subtree(isolate_agent_runtime_root, tmp_path):
-    for slug in ("alpha", "beta"):
-        _make_shared_skill(slug)
-    realm, repo = _realm_with_remote(tmp_path)
-    subtree_skills = repo / "realms" / realm.id / "skills"
-
-    publish_realm_sync(realm.id)
-    assert (subtree_skills / "alpha" / "SKILL.md").exists()
-    assert (subtree_skills / "beta" / "SKILL.md").exists()
-
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-    publish_realm_sync(realm.id)
-
-    assert (subtree_skills / "alpha" / "SKILL.md").exists()
-    assert not (subtree_skills / "beta").exists()  # deselected → pruned on republish
-
-
-def test_skills_drift_only_covers_selected(isolate_agent_runtime_root, tmp_path):
-    # Drift is computed over the RESOLVED (already-filtered) artifacts, so a
-    # deselected skill can never surface as drift.
-    for slug in ("alpha", "beta"):
-        _make_shared_skill(slug)
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    status = realm_sync_status(realm.id)
-    assert "beta" not in status["skills_drift"]
-    assert _resolved_skill_packages(realm.id) == {"alpha"}
-
-
 def test_selection_travels_on_pull_while_authority_preserved(isolate_agent_runtime_root, tmp_path):
     _make_shared_skill("alpha")
     realm, repo = _realm_with_remote(tmp_path)
@@ -1026,14 +978,10 @@ def test_selection_travels_on_pull_while_authority_preserved(isolate_agent_runti
     realm.default_workspace_name = "Backend Office"
     realm.default_workspace_version = 8
     realm = RealmStore().save(realm)
-    # Local starts in the default "all" mode with no selection.
-    assert realm.skill_publish_mode == "all"
 
     incoming = {
         **json.loads(runtime_paths.realm_path(realm.id).read_text(encoding="utf-8")),
         # Realm-wide truth authored by another member (travels on pull).
-        "skill_publish_mode": "selected",
-        "skill_selection": ["alpha"],
         "agent_publish_mode": "selected",
         "agent_selection": ["qa"],
         # Stale authority fields must NOT roll our backend-owned pointer back.
@@ -1049,105 +997,12 @@ def test_selection_travels_on_pull_while_authority_preserved(isolate_agent_runti
 
     pulled = RealmStore().get(realm.id)
     # Selection is NOT an authority field → it adopts the incoming realm truth.
-    assert pulled.skill_publish_mode == "selected"
-    assert pulled.skill_selection == ["alpha"]
     assert pulled.agent_publish_mode == "selected"
     assert pulled.agent_selection == ["qa"]
     # Authority fields are still preserved against the stale incoming copy.
     assert pulled.default_workspace_id == "ws_backend_default"
     assert pulled.default_workspace_name == "Backend Office"
     assert pulled.default_workspace_version == 8
-
-
-def test_set_skill_selection_preserves_unknown_slug(isolate_agent_runtime_root, tmp_path):
-    # Only alpha exists locally; "ghost" is owned by another member → preserved,
-    # never stripped on save (dropping it would corrupt realm truth).
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["ghost", "alpha", "alpha"])
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_selection == ["alpha", "ghost"]  # deduped + sorted, unknown kept
-
-
-def test_set_skill_selection_rejects_malformed_slug(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    for bad in ("bad/slug", "bad\\slug", ".hidden", ""):
-        with pytest.raises(ValueError):
-            RealmStore().set_skill_selection(realm.id, mode="selected", selection=[bad])
-    # A rejected write never mutates the realm.
-    assert RealmStore().get(realm.id).skill_publish_mode == "all"
-
-
-def test_set_skill_selection_names_every_malformed_slug(isolate_agent_runtime_root, tmp_path):
-    # A batch save reports ALL offenders in one typed error, not just the first
-    # — the launcher sends the whole checkbox set in one --skills batch.
-    realm, _repo = _realm_with_repo(tmp_path)
-    with pytest.raises(ValueError) as excinfo:
-        RealmStore().set_skill_selection(
-            realm.id, mode="selected", selection=["bad/slug", ".hidden", "fine"]
-        )
-    message = str(excinfo.value)
-    assert "bad/slug" in message
-    assert ".hidden" in message
-    assert "fine" not in message
-    assert RealmStore().get(realm.id).skill_publish_mode == "all"  # untouched
-
-
-def test_set_skill_selection_dry_run_does_not_mutate(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    would_be = RealmStore().set_skill_selection(
-        realm.id, mode="selected", selection=[], dry_run=True
-    )
-    assert would_be.skill_selection == []  # the preview reflects the request
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_selection == ["alpha"]  # disk untouched
-    events = [
-        event
-        for event in EventLog().tail(50)
-        if event.type == "realm.updated" and event.payload.get("change") == "skill_selection"
-    ]
-    assert len(events) == 1  # only the seeding write emitted
-
-
-def test_set_skill_selection_emits_store_event(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["a", "b"])
-
-    events = [event for event in EventLog().tail(20) if event.type == "realm.updated"]
-    match = next(event for event in events if event.payload.get("change") == "skill_selection")
-    assert match.payload["mode"] == "selected"
-    assert match.payload["selection_count"] == 2
-
-
-def test_all_mode_keeps_selection_list(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha", "beta"])
-    RealmStore().set_skill_selection(realm.id, mode="all", selection=[])
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_publish_mode == "all"
-    assert stored.skill_selection == ["alpha", "beta"]  # intact — restores on switch back
-
-
-def test_status_and_sidecar_carry_selection_fields(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    status = realm_sync_status(realm.id)  # writes the sidecar
-    assert status["skill_publish_mode"] == "selected"
-    assert status["skill_selection"] == ["alpha"]
-    assert status["skills_published"] == 1
-
-    sidecar = read_realm_sync_sidecar(realm.id)
-    assert sidecar["skill_publish_mode"] == "selected"
-    assert sidecar["skill_selection"] == ["alpha"]
-    assert sidecar["skills_published"] == 1
 
 
 def test_sidecar_read_defaults_when_fields_absent(isolate_agent_runtime_root, tmp_path):
@@ -1159,95 +1014,7 @@ def test_sidecar_read_defaults_when_fields_absent(isolate_agent_runtime_root, tm
     sidecar_path.write_text(json.dumps(legacy), encoding="utf-8")
 
     sidecar = read_realm_sync_sidecar(realm.id)
-    assert sidecar["skill_publish_mode"] == "all"
-    assert sidecar["skill_selection"] == []
     assert sidecar["skills_published"] == 0
-
-
-# ── CLI: `realm skills show|set` (design §5) ────────────────────────────────
-
-
-def test_realm_skills_show_cli_envelope(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    _make_shared_skill("beta")
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha", "ghost"])
-
-    proc = _run_harness("realm", "skills", "show", realm.id, "--json")
-    payload = json.loads(proc.stdout)
-
-    assert proc.returncode == 0
-    assert payload["schema_version"] == 1
-    assert payload["kind"] == "realm_skill_selection"
-    assert payload["id"] == realm.id
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == ["alpha", "ghost"]
-    assert "alpha" in payload["catalog"] and "beta" in payload["catalog"]
-    assert "ghost" not in payload["catalog"]
-    assert payload["missing"] == ["ghost"]  # honest accounting: selection − catalog
-
-
-def test_realm_skills_set_cli_selected_and_all(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    _make_shared_skill("beta")
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    proc = _run_harness("realm", "skills", "set", realm.id, "--skills", "beta,alpha,beta", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == ["alpha", "beta"]
-
-    proc = _run_harness("realm", "skills", "set", realm.id, "--all", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["mode"] == "all"
-    assert payload["selection"] == ["alpha", "beta"]  # --all keeps the list intact
-
-
-def test_realm_skills_set_cli_none(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-    proc = _run_harness("realm", "skills", "set", realm.id, "--none", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == []
-
-
-def test_realm_skills_set_cli_dry_run_previews_without_mutating(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    proc = _run_harness("realm", "skills", "set", realm.id, "--none", "--dry-run", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["dry_run"] is True
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == []  # the previewed would-be state
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_selection == ["alpha"]  # nothing was written
-
-
-def test_realm_skills_set_cli_malformed_slug_is_typed_error(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    proc = _run_harness("realm", "skills", "set", realm.id, "--skills", "bad/slug", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 2
-    assert payload["kind"] == "error"
-    assert payload["error"]["code"] == "invalid_request"
-
-
-def test_realm_skills_set_cli_requires_exactly_one_flag(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    both = _run_harness("realm", "skills", "set", realm.id, "--all", "--none", "--json")
-    assert both.returncode == 2
-    assert json.loads(both.stdout)["error"]["code"] == "invalid_request"
-    neither = _run_harness("realm", "skills", "set", realm.id, "--json")
-    assert neither.returncode == 2
-    assert json.loads(neither.stdout)["error"]["code"] == "invalid_request"
 
 
 # ── per-realm persona-definition selection (Agent Sync) ────────────────────

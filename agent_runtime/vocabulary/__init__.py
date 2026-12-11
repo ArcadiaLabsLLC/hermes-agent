@@ -349,7 +349,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "UNTRACKED_PATHS_Z": "agent_runtime.vocabulary.git_cmd",
     "validate_agent_publish_mode": "agent_runtime.vocabulary.place_records",
     "validate_event_payload": "agent_runtime.vocabulary.event_contracts",
-    "validate_skill_publish_mode": "agent_runtime.vocabulary.place_records",
     "wait_ceiling_seconds": "agent_runtime.vocabulary.process_notifications",
     "WINDOWS_PATH_SEP": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path": "agent_runtime.vocabulary.windows_system_path",

@@ -1,5 +1,4 @@
-"""S3 tests for ``hermes harness skills delete`` / ``restore`` and the additive
-``tombstones`` array on ``realm skills show``.
+"""S3 tests for ``hermes harness skills delete`` / ``restore``.
 
 The operator half of the realm skill-delete lane (canon:
 ``docs/agent-runtime-harness/01-system-architecture.md`` §Skills, third lane;
@@ -104,13 +103,8 @@ def _seed_inbox(realm_id: str, slug: str) -> Path:
     return pkg
 
 
-def _realm(name: str, *, mode: str = "all", selection: list[str] | None = None):
-    realm = RealmStore().create(name=name)
-    if mode != "all" or selection is not None:
-        realm = RealmStore().set_skill_selection(
-            realm.id, mode=mode, selection=selection or []
-        )
-    return realm
+def _realm(name: str):
+    return RealmStore().create(name=name)
 
 
 def _ledger(realm_id: str) -> list[str]:
@@ -179,7 +173,6 @@ def test_delete_one_named_realm_archives_the_package_and_writes_the_ledger(capsy
         {
             "realm_id": realm.id,
             "tombstoned": True,
-            "selection_pruned": [],
             "refreshed": False,
             "inbox_pruned": [],
         }
@@ -229,28 +222,24 @@ def test_delete_with_no_realm_flag_hits_every_publishing_realm(capsys):
     # R-E: one canonical root serves all realms, so a copy deleted locally is
     # deleted for every realm that published it — leaving one un-tombstoned
     # resurrects the local copy on that realm's next pull.
-    publishes_all = _realm("Mode All")
-    selects_it = _realm("Selected With", mode="selected", selection=["doomed"])
-    selects_other = _realm("Selected Without", mode="selected", selection=["kept"])
+    first = _realm("First")
+    second = _realm("Second")
     _seed_canonical("doomed")
     _seed_canonical("kept")
 
     code, envelope = _run(capsys, ["harness", "skills", "delete", "doomed", "--json"])
 
     assert code == 0
-    assert sorted(row["realm_id"] for row in envelope["realms"]) == sorted(
-        [publishes_all.id, selects_it.id]
-    )
-    # The realm that never published it is untouched — and so is `kept`.
-    assert _ledger(selects_other.id) == []
+    assert sorted(row["realm_id"] for row in envelope["realms"]) == sorted([first.id, second.id])
+    # `kept` is untouched.
     assert (_canonical("kept") / "SKILL.md").is_file()
     # Many targets: the placeholder is the honest ``next``, since the publish
     # has to be run once per realm the receipt lists.
     assert envelope["next"] == "hermes harness realm sync publish <realm> to propagate"
 
 
-def test_delete_prunes_the_selection_and_the_inbox_mirror(capsys):
-    realm = _realm("Pruned", mode="selected", selection=["doomed", "kept"])
+def test_delete_prunes_the_inbox_mirror(capsys):
+    realm = _realm("Pruned")
     _seed_canonical("doomed")
     _seed_canonical("kept")
     mirrored = _seed_inbox(realm.id, "doomed")
@@ -259,9 +248,6 @@ def test_delete_prunes_the_selection_and_the_inbox_mirror(capsys):
     _code, envelope = _run(capsys, ["harness", "skills", "delete", "doomed", "--json"])
 
     row = envelope["realms"][0]
-    # R-F: a selection naming a tombstoned slug is a standing contradiction.
-    assert row["selection_pruned"] == ["doomed"]
-    assert RealmStore().get(realm.id).skill_selection == ["kept"]
     # The mirror stops offering the package as promotable; its neighbour stays.
     assert row["inbox_pruned"] == ["doomed"]
     assert not mirrored.exists()
@@ -342,7 +328,7 @@ def test_delete_of_an_unknown_slug_warns_inside_a_successful_envelope(capsys):
     # §3: ``skill_unknown`` is a WARNING, not a refusal — a tombstone records
     # intent, and intent is valid even when no copy exists here. With nothing to
     # resolve, nothing is written and the receipt says why.
-    _realm("Nothing Published", mode="selected", selection=[])
+    _realm("Nothing Published")
 
     code, envelope = _run(capsys, ["harness", "skills", "delete", "ghost", "--json"])
 
@@ -385,7 +371,7 @@ def test_delete_of_an_unknown_realm_is_a_typed_not_found(capsys):
 
 
 def test_delete_dry_run_writes_nothing(capsys):
-    realm = _realm("Dry Run", mode="selected", selection=["doomed"])
+    realm = _realm("Dry Run")
     pkg = _seed_canonical("doomed")
     mirrored = _seed_inbox(realm.id, "doomed")
 
@@ -400,7 +386,6 @@ def test_delete_dry_run_writes_nothing(capsys):
     assert (pkg / "SKILL.md").is_file()
     assert (mirrored / "SKILL.md").is_file()
     assert _ledger(realm.id) == []
-    assert RealmStore().get(realm.id).skill_selection == ["doomed"]
     # The preview still reports the hash and the package it WOULD archive; the
     # path is null because no move happened.
     assert envelope["archived"] == [
@@ -492,18 +477,6 @@ def test_restore_says_so_when_another_entry_still_covers_the_slug(capsys):
     assert [row["slug"] for row in envelope["tombstones"]] == ["hermes-agent"]
 
 
-def test_restore_does_not_re_add_the_selection_entry(capsys):
-    # R-F's second half: selection is a separate, deliberate act
-    # (``realm skills set``), so a restore must not quietly re-publish.
-    realm = _realm("Selection Stays Pruned", mode="selected", selection=["doomed"])
-    _seed_canonical("doomed")
-    _run(capsys, ["harness", "skills", "delete", "doomed", "--json"])
-
-    _run(capsys, ["harness", "skills", "restore", "doomed", "--realm", realm.id, "--json"])
-
-    assert RealmStore().get(realm.id).skill_selection == []
-
-
 def test_restore_of_an_unknown_realm_is_a_typed_not_found(capsys):
     code, envelope = _run(
         capsys, ["harness", "skills", "restore", "doomed", "--realm", "realm_nope", "--json"]
@@ -511,38 +484,3 @@ def test_restore_of_an_unknown_realm_is_a_typed_not_found(capsys):
 
     assert code == 3
     assert envelope["error"]["code"] == "not_found"
-
-
-# ── realm skills show ────────────────────────────────────────────────────────
-
-
-def test_realm_skills_show_carries_the_tombstones_array(capsys):
-    realm = _realm("Shown")
-    _seed_canonical("doomed")
-    _code, deleted = _run(
-        capsys, ["harness", "skills", "delete", "doomed", "--realm", realm.id, "--json"]
-    )
-
-    code, envelope = _run(
-        capsys, ["harness", "realm", "skills", "show", realm.id, "--json"]
-    )
-
-    assert code == 0
-    assert envelope["kind"] == "realm_skill_selection"
-    assert [row["slug"] for row in envelope["tombstones"]] == ["doomed"]
-    row = envelope["tombstones"][0]
-    # The same row shape the sync status envelope and the sidecar carry.
-    assert set(row) == {"slug", "deleted_at", "deleted_hash"}
-    assert row["deleted_hash"] == deleted["deleted_hash"]
-
-
-def test_realm_skills_show_reports_an_empty_array_when_nothing_is_deleted(capsys):
-    realm = _realm("Untouched")
-
-    _code, envelope = _run(
-        capsys, ["harness", "realm", "skills", "show", realm.id, "--json"]
-    )
-
-    # Absent-tolerant consumers exist, but the key is always present so a
-    # launcher sheet can render "nothing deleted" without guessing.
-    assert envelope["tombstones"] == []

@@ -1,6 +1,6 @@
 """The realm ledger rules: skill tombstones, workspace lifts, the settled-first
 bound (``prune_settled_ledger``), the ONE ledger-stamp reader (``ledger_time``),
-the two caps, the two selection normalizers and the one skill-slug shape check
+the two caps, the agent selection normalizer and the one skill-slug shape check
 (``validate_skill_slug``, which every skill write and tombstone uses). Pure over ``models``.
 """
 
@@ -32,41 +32,6 @@ DELETED_WORKSPACE_LEDGER_CAP = 500
 # argument is identical (by the time an entry falls off, every member has long
 # since pulled it).
 SKILL_TOMBSTONE_LEDGER_CAP = 200
-
-
-def _normalize_skill_selection(selection: list[str] | None) -> list[str]:
-    """Validate (shape only), dedupe, and sort skill selection slugs.
-
-    Shape rules (per REALM_SKILL_SELECTION_DESIGN §2): non-empty, no leading
-    dot, no path separator, and identical to their ``safe_path_token`` form — the
-    same tokenizer the realm publisher uses for skill directory names, so a
-    valid slug round-trips to its published path. Every malformed slug is
-    collected and reported in ONE ``ValueError`` (mapped to a typed
-    ``invalid_request`` at the CLI seam) so a batch save names all offenders
-    instead of failing on the first. Slugs unknown to the local catalog are
-    NOT filtered here — that is realm truth another member may own.
-    """
-    from agent_runtime.install_roots import safe_path_token
-
-    cleaned: set[str] = set()
-    rejected: list[str] = []
-    for raw in selection or []:
-        slug = str(raw).strip()
-        if (
-            not slug
-            or slug.startswith(".")
-            or "/" in slug
-            or "\\" in slug
-            or slug != safe_path_token(slug)
-        ):
-            rejected.append(slug or repr(raw))
-            continue
-        cleaned.add(slug)
-    if rejected:
-        raise ValueError(
-            "malformed skill selection slug(s): " + ", ".join(repr(slug) for slug in sorted(set(rejected)))
-        )
-    return sorted(cleaned)
 
 
 # One slug component: 1..120 chars from the same safe alphabet the realm-sync
@@ -117,10 +82,8 @@ def validate_skill_slug(skill: str) -> str | None:
 def skill_tombstone_matches(entry_slug: str, slug: str) -> bool:
     """Does ledger entry ``entry_slug`` block the package published as ``slug``?
 
-    Mirrors ``realm_sync._skill_slug_selected`` exactly: the slug itself, or —
-    for a categorized ``<cat>/<child>`` slug — its bare child name. The
-    selection and the tombstone MUST agree about what a name means, or a slug
-    could be simultaneously "selected" and "not the thing that was deleted".
+    The slug itself, or — for a categorized ``<cat>/<child>`` slug — its bare
+    child name.
 
     Public because the operator delete verb (``hermes harness skills delete``)
     asks the rule while holding a CANDIDATE entry slug and no realm yet — "which
@@ -128,10 +91,6 @@ def skill_tombstone_matches(entry_slug: str, slug: str) -> bool:
     currently publish one of them" — a question :func:`skill_tombstoned` cannot
     be asked, since there is no ledger to read. Two entry points, ONE rule; a
     second spelling in the CLI is precisely what §2.3 forbids.
-
-    Because the rule is deliberately identical to the SELECTION rule, the same
-    function answers "is this package selected" as
-    ``any(skill_tombstone_matches(entry, slug) for entry in selection)``.
     """
 
     if entry_slug == slug:

@@ -54,7 +54,6 @@ __all__ = [
     "_required_realm_persona_ids",
     "_resolve_artifacts_with_projection",
     "_skill_artifacts",
-    "_skill_slug_selected",
     "_workspace_realm_artifacts",
     "_workspaces_for_realm",
     "artifact_kind_counts",
@@ -491,16 +490,9 @@ def _skill_artifacts(realm: Realm) -> list[RealmSyncArtifact]:
     # categorized skill such as ``software-development/hermes-agent`` — selected
     # BY PATH by personas — otherwise never reaches a realm.
     #
-    # Per-realm selection: mode "all" (default) publishes every catalog package;
-    # mode "selected" publishes a package whose slug — or, for a categorized
-    # package, the bare child name — is in realm.skill_selection. Because publish
-    # rebuilds the realm subtree from scratch, filtering here naturally prunes
-    # deselected skills on the next publish. Bare slugs line up with what the
-    # Launcher picker offers; categorized selection by bare child name works
-    # today (the picker doesn't yet offer categorized slugs — documented
-    # follow-up), and the categorized id itself is honored too.
+    # Every catalog package publishes (no per-realm selection).
     #
-    # Deleted skills never publish, whatever the selection says (the
+    # Deleted skills never publish (the
     # ``workspace_ids -= deleted_workspace_ids`` idiom in
     # ``_workspaces_for_realm``). Normally the pull already archived the local
     # canonical copy, so this filter has nothing to do — it is the
@@ -579,13 +571,10 @@ def publishable_skill_packages(realm: Realm) -> list[tuple[str, Path]]:
     root = get_shared_skills_dir()
     if not root.is_dir():
         return []
-    selected_only = realm.skill_publish_mode == "selected"
-    selection = set(realm.skill_selection or [])
     return [
         (slug, package_dir)
         for slug, package_dir in _iter_publishable_skill_packages(root)
-        if not (selected_only and not _skill_slug_selected(slug, selection))
-        and skill_tombstoned(realm, slug) is None
+        if skill_tombstoned(realm, slug) is None
     ]
 
 
@@ -618,17 +607,6 @@ def _iter_publishable_skill_packages(root: Path):
                 continue
             if (child / "SKILL.md").is_file():
                 yield f"{name}/{cname}", child
-
-
-def _skill_slug_selected(slug: str, selection: set[str]) -> bool:
-    """``selected``-mode match: the package slug itself, or — for a categorized
-    ``<parent>/<child>`` slug — the bare child name (C5)."""
-
-    if slug in selection:
-        return True
-    if "/" in slug:
-        return slug.split("/", 1)[1] in selection
-    return False
 
 
 def _append_skill_package_artifacts(

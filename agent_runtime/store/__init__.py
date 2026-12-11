@@ -105,7 +105,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_mcp_admission_config": "agent_runtime.store.config.sections",
     "_mission_chat_config": "agent_runtime.store.config.sections",
     "_normalize_agent_selection": "agent_runtime.store.ledgers",
-    "_normalize_skill_selection": "agent_runtime.store.ledgers",
     "_oversize_marker": "agent_runtime.store.state_patch_words",
     "_parse_intent_basis": "agent_runtime.store.base",
     "_prune_skill_tombstones": "agent_runtime.store.ledgers",

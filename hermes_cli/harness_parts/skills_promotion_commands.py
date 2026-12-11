@@ -289,42 +289,19 @@ def _realm_publishes_skill(realm, slug: str, covered_slugs: list[str]) -> bool:
     """Does this realm CURRENTLY publish ``slug``? (R-E's default target set.)
 
     Answered the way ``_skill_artifacts`` answers it, because that is what
-    "currently publishes" means on this machine:
-
-    - mode ``all`` publishes whatever the canonical root holds, so the realm
-      publishes the slug exactly when a local package is covered by it;
-    - mode ``selected`` publishes what the selection NAMES, which is a standing
-      statement about the name and holds even with no local copy.
+    "currently publishes" means on this machine: a realm publishes whatever the
+    canonical root holds, so it publishes the slug exactly when a local package
+    is covered by it.
 
     A realm whose ledger already carries the slug is a target too: a repeat
     delete refreshes ``deleted_at`` rather than quietly skipping a realm the
     operator would then believe was left alone.
-
-    With no local package the selection entry is only a NAME, and a name cannot
-    say whether ``foo`` and ``cat/foo`` are the same package — so that arm
-    accepts the match in EITHER direction rather than silently missing a realm.
-    Where packages exist, the packages decide.
     """
 
-    from agent_runtime.store import skill_tombstone_matches, skill_tombstoned
+    from agent_runtime.store import skill_tombstoned
 
     if skill_tombstoned(realm, slug) is not None:
         return True
-    if realm.skill_publish_mode == "selected":
-        selection = realm.skill_selection or []
-        if covered_slugs:
-            # The selection rule and the tombstone rule are ONE rule by design
-            # (see store.skill_tombstone_matches): a slug must not be able to be
-            # simultaneously "selected" and "not the thing that was deleted".
-            return any(
-                skill_tombstone_matches(entry, pkg_slug)
-                for entry in selection
-                for pkg_slug in covered_slugs
-            )
-        return any(
-            skill_tombstone_matches(slug, entry) or skill_tombstone_matches(entry, slug)
-            for entry in selection
-        )
     return bool(covered_slugs)
 
 
@@ -566,7 +543,6 @@ def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bo
 
     realm_rows: list[dict] = []
     for realm in realms:
-        before = set(realm.skill_selection or [])
         # ``refreshed`` asks for the EXACT entry, because that is the entry
         # ``tombstone_skill`` dedupes against (a bare-name entry that merely
         # COVERS this slug is a different record and is not replaced). It asks
@@ -575,7 +551,7 @@ def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bo
         # of a block that was standing.
         refreshed = any(entry.slug == slug for entry in active_skill_tombstones(realm))
         try:
-            updated = store.tombstone_skill(
+            store.tombstone_skill(
                 realm.id, slug, deleted_hash=deleted_hash, dry_run=dry_run
             )
         except SkillTombstoneRefused as exc:
@@ -593,10 +569,6 @@ def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bo
             {
                 "realm_id": realm.id,
                 "tombstoned": True,
-                # A LIST, not a bool: the plan's row shape left the type open and
-                # a bool cannot say WHICH selection entry a bare-name tombstone
-                # took (R-F prunes through the same match rule).
-                "selection_pruned": sorted(before - set(updated.skill_selection or [])),
                 "refreshed": refreshed,
                 "inbox_pruned": [],
             }

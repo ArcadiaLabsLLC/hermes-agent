@@ -322,39 +322,19 @@ def test_publish_excludes_inbox_and_provenance(tmp_path):
     assert all("ghost" not in path for path in paths)
 
 
-def test_publish_categorized_package_and_selected_matching(tmp_path):
+def test_publish_carries_a_categorized_package(tmp_path):
     realm, _repo = _local_realm(tmp_path)
     root = get_shared_skills_dir()
     # A categorized package: the category dir has NO SKILL.md; the child does.
     _write_package(root, "software-development/hermes-agent", body="# Agent\n")
     _write_package(root, "plain", body="# Plain\n")
 
-    # Default "all" mode publishes both the categorized slug and the bare one.
+    # A publish carries both the categorized slug and the bare one.
     all_paths = [
         item["path"] for item in publish_realm_sync(realm.id, dry_run=True)["artifacts"]
     ]
     assert "skills/software-development/hermes-agent/SKILL.md" in all_paths
     assert "skills/plain/SKILL.md" in all_paths
-
-    # selected-mode matches the BARE child name (what the Launcher picker offers).
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["hermes-agent"])
-    by_child = [
-        item["path"] for item in publish_realm_sync(realm.id, dry_run=True)["artifacts"]
-    ]
-    assert "skills/software-development/hermes-agent/SKILL.md" in by_child
-    assert "skills/plain/SKILL.md" not in by_child
-
-    # ...and the categorized id itself matches. The CLI validator rejects a '/'
-    # slug (a documented follow-up), so persist it directly through the store.
-    stored = RealmStore().get(realm.id)
-    stored.skill_publish_mode = "selected"
-    stored.skill_selection = ["software-development/hermes-agent"]
-    RealmStore().save(stored)
-    by_id = [
-        item["path"] for item in publish_realm_sync(realm.id, dry_run=True)["artifacts"]
-    ]
-    assert "skills/software-development/hermes-agent/SKILL.md" in by_id
-    assert "skills/plain/SKILL.md" not in by_id
 
 
 # ── occupancy refusals: pull COMPLETES, package refused, canonical untouched ──

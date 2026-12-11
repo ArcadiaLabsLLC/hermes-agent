@@ -27,10 +27,8 @@ Resolution and freshness
 - ``queued``: skills queued for an agent's next turn.
 
 Realms and workspaces
-- ``workspace``: a workspace's own skills; adding one also puts it in the workspace's realm.
-- ``realm_grant``: the realm's skills as a grant its agents may use, read at turn time, and the one
-  write that gives an agent a skill from its realm (fetching the realm's copy when it is missing).
-- ``refusals``: the refusal both writes raise and its reasons.
+- ``workspace``: a workspace's own skills.
+- ``refusals``: the refusal a workspace-skill write raises and its reasons.
 - ``sync``: the SKILL family's half of the three-way realm-sync model.
 - ``promotion``: the realm skill inbox and hash-guarded promotion.
 - ``publishability``: whether a resolvable skill can reach a realm and may be promoted.
@@ -43,7 +41,7 @@ Background review
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
 ``tools.skills_tool`` import this door while the modules here import upstream code, so eager submodule
-imports would close an import cycle, and most importers need one module of the twenty-five.
+imports would close an import cycle, and most importers need one module of the twenty-six.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -55,8 +53,6 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "activity": "agent_runtime.skills.activity",
     "add_workspace_skill": "agent_runtime.skills.workspace",
-    "agent_realm_id": "agent_runtime.skills.realm_grant",
-    "agent_skill_grant": "agent_runtime.skills.realm_grant",
     "approve_staged": "agent_runtime.skills.review_pending",
     "archive_package": "agent_runtime.skills.promotion",
     "arm_review_prompts": "agent_runtime.skills.review_prompts",
@@ -78,7 +74,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "external_links": "agent_runtime.skills.external_links",
     "fold_review_timing": "agent_runtime.skills.review_prompts:on_post_tool_call",
     "format_report": "agent_runtime.skills.external_links",
-    "give_agent_realm_skill": "agent_runtime.skills.realm_grant",
     "harness_required_skills_for_persona": "agent_runtime.skills.install",
     "harness_skill_destination": "agent_runtime.skills.install",
     "harness_skill_hash_absences": "agent_runtime.skills.install",
@@ -117,8 +112,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_skill_baseline": "agent_runtime.skills.sync",
     "realm_inbox_dir": "agent_runtime.skills.promotion",
     "realm_inbox_root": "agent_runtime.skills.promotion",
-    "realm_skill_grant": "agent_runtime.skills.realm_grant",
-    "RealmSkillGiven": "agent_runtime.skills.realm_grant",
     "REASON_EXTERNAL_DIR_ONLY": "agent_runtime.skills.publishability",
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",
     "REASON_SHARED_ROOT": "agent_runtime.skills.publishability",

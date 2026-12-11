@@ -120,8 +120,7 @@ def test_skill_tombstoned_matches_exact_slug_and_categorized_child():
     stored = RealmStore().tombstone_skill(realm.id, "doomed")
 
     assert skill_tombstoned(stored, "doomed") is not None
-    # Categorized packages are matched by their bare child name, exactly like
-    # ``realm_sync._skill_slug_selected`` matches a selection entry.
+    # Categorized packages are matched by their bare child name.
     assert skill_tombstoned(stored, "category/doomed") is not None
     assert skill_tombstoned(stored, "keeper") is None
     assert skill_tombstoned(stored, "category/keeper") is None
@@ -147,52 +146,6 @@ def test_skill_tombstoned_on_a_realm_without_the_field():
 
     assert realm.skill_tombstones == []
     assert skill_tombstoned(realm, "anything") is None
-
-
-# ── R-F: selection pruning at the same write ─────────────────────────────────
-
-
-def test_tombstone_prunes_the_slug_from_skill_selection():
-    realm = _realm()
-    RealmStore().set_skill_selection(
-        realm.id, mode="selected", selection=["doomed", "keeper"]
-    )
-
-    stored = RealmStore().tombstone_skill(realm.id, "doomed")
-
-    assert stored.skill_selection == ["keeper"]
-    assert stored.skill_publish_mode == "selected"
-
-
-def test_tombstone_prunes_a_categorized_selection_entry_by_child_name():
-    realm = _realm()
-    # The CLI validator rejects a '/' selection slug (documented follow-up), so
-    # the categorized entry is persisted directly, as the publish test does.
-    item = RealmStore().get(realm.id)
-    item.skill_publish_mode = "selected"
-    item.skill_selection = ["category/doomed", "keeper"]
-    RealmStore().save(item)
-
-    stored = RealmStore().tombstone_skill(realm.id, "doomed")
-
-    assert stored.skill_selection == ["keeper"]
-
-
-def test_restore_does_not_re_add_the_selection_entry():
-    # R-F's second half: selection is a separate, deliberate act, so lifting a
-    # tombstone never re-publishes the slug by itself.
-    realm = _realm()
-    RealmStore().set_skill_selection(
-        realm.id, mode="selected", selection=["doomed", "keeper"]
-    )
-    RealmStore().tombstone_skill(realm.id, "doomed")
-
-    stored = RealmStore().restore_skill(realm.id, "doomed")
-
-    # RD-11: the lift stamps the entry instead of removing it, so what "no
-    # tombstone" means here is the ACTIVE ledger, not the register.
-    assert active_skill_tombstones(stored) == []
-    assert stored.skill_selection == ["keeper"]
 
 
 # ── restore ──────────────────────────────────────────────────────────────────

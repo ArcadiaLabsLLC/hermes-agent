@@ -47,8 +47,6 @@ __all__ = [
     "_cmd_realm_default_scope",
     "_cmd_realm_list",
     "_cmd_realm_show",
-    "_cmd_realm_skills_set",
-    "_cmd_realm_skills_show",
     "_cmd_realm_sync_held",
     "_cmd_realm_sync_history",
     "_cmd_realm_sync_publish",
@@ -62,7 +60,6 @@ __all__ = [
     "_cmd_realm_use",
     "_realm_agent_selection_envelope",
     "_realm_row",
-    "_realm_skill_selection_envelope",
     "_realm_sync_credential",
     "_realm_sync_subtree",
     "_reconcile_active_workspace_to_realm",
@@ -434,35 +431,14 @@ def _cmd_realm_sync_revert(args) -> int:
 
 
 #: MOVED to ``agent_runtime.realm_verbs`` (lane h-twins): the method twins
-#: ``runtime.realm.skills.*`` / ``runtime.realm.agents.*`` render the same
-#: envelopes, so they are built once below both doors.
-_realm_skill_selection_envelope = realm_verbs.realm_skill_selection_envelope
+#: ``runtime.realm.agents.*`` render the same envelopes, so they are built once
+#: below both doors.
 _realm_agent_selection_envelope = realm_verbs.realm_agent_selection_envelope
 
 
-def _cmd_realm_skills_show(args) -> int:
-    _print_stage42(realm_verbs.realm_skills_show(args.realm_id), args=args, default_output="json")
-    return 0
-
-
 def _split_selection(text: str | None) -> list[str] | None:
-    """``--skills a,b`` / ``--agents a,b``: None when the flag was not given."""
+    """``--agents a,b``: None when the flag was not given."""
     return None if text is None else [item.strip() for item in str(text).split(",") if item.strip()]
-
-
-def _cmd_realm_skills_set(args) -> int:
-    try:
-        envelope = realm_verbs.realm_skills_set(
-            args.realm_id,
-            publish_all=bool(args.publish_all),
-            skills=_split_selection(args.skills),
-            publish_none=bool(args.publish_none),
-            dry_run=bool(getattr(args, "dry_run", False)),
-        )
-    except realm_verbs.RealmSelectionInvalid as exc:
-        return emit_harness_error(exc, args=args, code="invalid_request")
-    _print_stage42(envelope, args=args, default_output="json")
-    return 0
 
 
 def _cmd_realm_agents_show(args) -> int:

@@ -1,7 +1,7 @@
-"""The ten realm verbs the launcher runs — ONE implementation, two doors.
+"""The eight realm verbs the launcher runs — ONE implementation, two doors.
 
 ``harness realm sync status|pull|publish|revert|resolve``, ``harness realm
-skills show|set``, ``harness realm agents show|set`` and ``harness realm adopt``
+agents show|set`` and ``harness realm adopt``
 (argv, ``hermes_cli.harness_parts.realm_commands``) and their ``runtime.realm.*``
 twins (the method lane, ``serve_rpc.realm``) call the functions here. Each
 returns the envelope the argv verb prints with ``--json`` and RAISES its typed
@@ -35,9 +35,6 @@ __all__ = [
     "realm_agents_show",
     "realm_mark_revoked",
     "realm_publishing_push",
-    "realm_skill_selection_envelope",
-    "realm_skills_set",
-    "realm_skills_show",
     "realm_sync_publish",
     "realm_sync_pull",
     "realm_sync_resolve",
@@ -56,10 +53,9 @@ class RealmSelectionInvalid(ValueError):
 
 #: ``noun -> ((flag, mode, carries_list), ...)`` in the order the argv flags
 #: are spelled; a list row's selection is its items, a switch row's is empty
-#: (``--all`` / ``--workspace`` keep the stored list on the realm, ``--none``
+#: (``--workspace`` keeps the stored list on the realm, ``--none``
 #: empties it).
 _SELECTION_MODES: dict[str, tuple[tuple[str, str, bool], ...]] = {
-    "skills": (("--all", "all", False), ("--skills", "selected", True), ("--none", "selected", False)),
     "agents": (("--workspace", "workspace", False), ("--agents", "selected", True), ("--none", "selected", False)),
 }
 
@@ -173,49 +169,7 @@ def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = Fa
     return attach_root_observability(envelope)
 
 
-# ── skills / agents selection ────────────────────────────────────────────────
-
-
-def realm_skill_selection_envelope(realm) -> dict:
-    """``realm_skill_selection/v1``: mode + selection, the shared-catalog slugs
-    on THIS machine, the ``missing`` accounting (selection - catalog) and the
-    skill ``tombstones`` (deleted EVERYWHERE, not merely unpublished here)."""
-    from .realm_sync import skill_tombstone_rows
-    from agent_runtime.skills import build_shared_catalog
-
-    _root, _exists, catalog = build_shared_catalog()
-    catalog_slugs = sorted({entry["slug"] for entry in catalog})
-    selection = sorted(realm.skill_selection or [])
-    return {
-        "schema_version": 1,
-        "id": realm.id,
-        "kind": "realm_skill_selection",
-        "mode": realm.skill_publish_mode,
-        "selection": selection,
-        "catalog": catalog_slugs,
-        "missing": sorted(set(selection) - set(catalog_slugs)),
-        "tombstones": skill_tombstone_rows(realm),
-    }
-
-
-def realm_skills_show(realm_id: str) -> dict:
-    from .store import RealmStore
-
-    return attach_root_observability(realm_skill_selection_envelope(RealmStore().get(realm_id)))
-
-
-def realm_skills_set(
-    realm_id: str, *, publish_all: bool = False, skills: list[str] | None = None,
-    publish_none: bool = False, dry_run: bool = False,
-) -> dict:
-    from .store import RealmStore
-
-    mode, selection = selection_mode("skills", publish_all, skills, publish_none)
-    realm = RealmStore().set_skill_selection(realm_id, mode=mode, selection=selection, dry_run=dry_run)
-    envelope = realm_skill_selection_envelope(realm)
-    if dry_run:
-        envelope["dry_run"] = True
-    return attach_root_observability(envelope)
+# ── agents selection ────────────────────────────────────────────────
 
 
 def realm_agent_selection_envelope(realm_id: str) -> dict:

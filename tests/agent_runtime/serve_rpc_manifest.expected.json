@@ -339,7 +339,6 @@
     "runtime.persona.instance.recall.set",
     "runtime.persona.instance.resolve",
     "runtime.persona.instance.set_model",
-    "runtime.persona.instance.skills.give_from_realm",
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
     "runtime.persona.instance.steering",
@@ -394,8 +393,6 @@
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
     "runtime.realm.set_default",
-    "runtime.realm.skills.set",
-    "runtime.realm.skills.show",
     "runtime.realm.sync.publish",
     "runtime.realm.sync.pull",
     "runtime.realm.sync.resolve",
@@ -1088,16 +1085,6 @@
     "runtime.realm.list": [
       "limit"
     ],
-    "runtime.realm.skills.set": [
-      "all",
-      "dry_run",
-      "none",
-      "realm_id",
-      "skills"
-    ],
-    "runtime.realm.skills.show": [
-      "realm_id"
-    ],
     "runtime.realm.sync.publish": [
       "credential",
       "dry_run",
@@ -1533,7 +1520,6 @@
     "runtime.persona.instance.recall.set": "console",
     "runtime.persona.instance.resolve": "read",
     "runtime.persona.instance.set_model": "console",
-    "runtime.persona.instance.skills.give_from_realm": "console",
     "runtime.persona.instance.slots.set": "console",
     "runtime.persona.instance.slots.show": "console",
     "runtime.persona.instance.steering": "read",
@@ -1588,8 +1574,6 @@
     "runtime.realm.publishing.push": "console",
     "runtime.realm.revoked": "console",
     "runtime.realm.set_default": "console",
-    "runtime.realm.skills.set": "console",
-    "runtime.realm.skills.show": "console",
     "runtime.realm.sync.publish": "console",
     "runtime.realm.sync.pull": "console",
     "runtime.realm.sync.resolve": "console",

@@ -77,9 +77,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness realm sync held](#hermes-harness-realm-sync-held)
 - [hermes harness realm sync resolve](#hermes-harness-realm-sync-resolve)
 - [hermes harness realm sync revert](#hermes-harness-realm-sync-revert)
-- [hermes harness realm skills](#hermes-harness-realm-skills)
-- [hermes harness realm skills show](#hermes-harness-realm-skills-show)
-- [hermes harness realm skills set](#hermes-harness-realm-skills-set)
 - [hermes harness realm agents](#hermes-harness-realm-agents)
 - [hermes harness realm agents show](#hermes-harness-realm-agents-show)
 - [hermes harness realm agents set](#hermes-harness-realm-agents-set)
@@ -1150,10 +1147,10 @@ options:
 
 ```text
 usage: hermes harness realm [-h]
-                            {list,show,create,adopt,bind-server,use,default,archive,unarchive,default-scope,sync,skills,agents} ...
+                            {list,show,create,adopt,bind-server,use,default,archive,unarchive,default-scope,sync,agents} ...
 
 positional arguments:
-  {list,show,create,adopt,bind-server,use,default,archive,unarchive,default-scope,sync,skills,agents}
+  {list,show,create,adopt,bind-server,use,default,archive,unarchive,default-scope,sync,agents}
     list                List realms
     show                Show one realm
     create              Create a realm
@@ -1167,7 +1164,6 @@ positional arguments:
     default-scope       Preview default-scope adoption/reconciliation without mutating persisted
                         state
     sync                Git-backed selective sync for non-source-controlled realm artifacts
-    skills              Per-realm selection of which shared skills publish to a realm
     agents              Per-realm selection of which persona definitions publish to a realm
 
 options:
@@ -1618,64 +1614,6 @@ options:
   --fields FIELDS
   --dry-run
   --yes, -y
-```
-
-## hermes harness realm skills
-
-```text
-usage: hermes harness realm skills [-h] {show,set} ...
-
-positional arguments:
-  {show,set}
-    show      Show a realm's shared-skill publish selection (read-only, local store)
-    set       Set a realm's shared-skill publish selection (local, reversible store edit — no --yes
-              gate, like `realm use`)
-
-options:
-  -h, --help  show this help message and exit
-```
-
-## hermes harness realm skills show
-
-```text
-usage: hermes harness realm skills show [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                        [--fields FIELDS]
-                                        realm_id
-
-positional arguments:
-  realm_id
-
-options:
-  -h, --help            show this help message and exit
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
-## hermes harness realm skills set
-
-```text
-usage: hermes harness realm skills set [-h] [--all] [--skills SKILLS] [--none]
-                                       [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                       [--fields FIELDS] [--dry-run]
-                                       realm_id
-
-positional arguments:
-  realm_id
-
-options:
-  -h, --help            show this help message and exit
-  --all                 Publish all shared skills (mode=all; the stored selection list is preserved)
-  --skills SKILLS       Comma-separated skill slugs to publish (mode=selected)
-  --none                Publish no skills (mode=selected, empty selection)
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --dry-run
 ```
 
 ## hermes harness realm agents

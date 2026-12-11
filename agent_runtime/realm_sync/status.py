@@ -257,8 +257,6 @@ def _skill_and_agent_rows(realm: Any, artifacts: list, skills_drift: Any) -> dic
     agent_state = realm_agent_selection_state(realm.id)
     return {
         "skills_drift": skills_drift,
-        "skill_publish_mode": realm.skill_publish_mode,
-        "skill_selection": sorted(realm.skill_selection or []),
         # Additive: the realm's skill-delete ledger as receipt rows. The
         # launcher's realm-sync sheet reads this envelope absent-tolerantly, so
         # a "deleted from realm" row with a restore affordance needs nothing

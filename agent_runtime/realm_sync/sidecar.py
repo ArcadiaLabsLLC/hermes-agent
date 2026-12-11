@@ -103,8 +103,6 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
         "ahead": raw.get("ahead"),
         "behind": raw.get("behind"),
         "skills_drift": raw.get("skills_drift") or [],
-        "skill_publish_mode": raw.get("skill_publish_mode") or "all",
-        "skill_selection": raw.get("skill_selection") or [],
         # Additive + absent-tolerant, like ``profile_artifacts_held`` below: a
         # sidecar written before the skill-delete ledger existed reports none.
         "skill_tombstones": raw.get("skill_tombstones") or [],
@@ -145,9 +143,7 @@ def build_realm_publish_states() -> list[dict[str, Any]]:
                 "sync_state": sidecar.get("state"),
                 "skills_drift": list(sidecar.get("skills_drift") or []),
                 # Read STRAIGHT from the store realm (fresher than the sidecar,
-                # and already loaded) — the picker mode + current selection.
-                "skill_publish_mode": getattr(realm, "skill_publish_mode", "all") or "all",
-                "skill_selection": sorted(getattr(realm, "skill_selection", None) or []),
+                # and already loaded) — the agent picker mode + current selection.
                 "agent_publish_mode": getattr(realm, "agent_publish_mode", "workspace") or "workspace",
                 "agent_selection": sorted(getattr(realm, "agent_selection", None) or []),
                 "last_publish": sidecar.get("last_publish"),
@@ -199,8 +195,6 @@ def _write_sync_sidecar(
         "ahead": git["ahead"],
         "behind": git["behind"],
         "skills_drift": skills_drift,
-        "skill_publish_mode": realm.skill_publish_mode,
-        "skill_selection": sorted(realm.skill_selection or []),
         "skill_tombstones": _skill_tombstone_rows(realm),
         "skills_published": _distinct_skill_package_count(artifacts),
         "agent_publish_mode": agent_state["mode"],
