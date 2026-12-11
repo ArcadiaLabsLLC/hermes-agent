@@ -1,6 +1,6 @@
 """The phone credentials seam (embedded-hermes Stage 2 step 5).
 
-Against the fake host store (``agent_runtime.host_store.fake``): after a session with
+Against the fake host store (``tests.agent_runtime.host_store_fake``): after a session with
 a signed-in provider and a chat, a byte scan of the app folder finds no secret; a second
 profile or a second install cannot read the first's credentials; the machine-wide
 borrowed CLI logins are refused. Every scan runs with a POSITIVE CONTROL — the same
@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.host_store import binding, secret_files
-from agent_runtime.host_store.fake import FakeHostSecureStore
+from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 
 ACCESS = "hsec-access-token-5d1f"
 REFRESH = "hsec-refresh-token-9a2c"

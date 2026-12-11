@@ -23,7 +23,6 @@ import pytest
 
 from agent_runtime import model_admission, speech_phonemize, speech_service
 from agent_runtime.model_admission import AdmissionRefused, ModelAdmission
-from agent_runtime.model_admission_client import BundledAdmissionClient
 from agent_runtime.serve_rpc import RpcContext, handle_request
 
 MiB = 1 << 20
@@ -380,25 +379,6 @@ def test_a_remote_holder_cannot_replace_a_local_reservation(authority):
     holders = {r["holder"]: r for r in Wire().result("runtime.admission.status")["reservations"]}
     assert holders["speech:stt"]["bytes"] == 100 and holders["speech:stt"]["owner"] == "local"
     assert holders["remote:speech:stt"]["bytes"] == 5
-
-
-def test_the_client_helper_admits_refuses_and_releases_over_the_method_lane():
-    authority = ModelAdmission({"vram": 100, "ram": 50})
-    model_admission.set_admission(authority)
-    try:
-        wire = Wire()
-        client = BundledAdmissionClient(lambda method, params: wire.call(method, params))
-        assert client.reserve("llm-a", bytes=70, resource="vram")["pool"] == "vram"
-        with pytest.raises(AdmissionRefused) as refused:
-            client.reserve("llm-b", bytes=40, resource="vram")
-        assert refused.value.reason == "over_budget" and refused.value.details["capacity_bytes"] == 100
-        with client.lease("llm-c", bytes=40, resource="ram", lease_seconds=60):
-            assert authority.holds("remote:llm-c")
-        assert not authority.holds("remote:llm-c")
-        assert client.release("llm-a") is True
-        assert authority.status()["pools"]["vram"]["reserved_bytes"] == 0
-    finally:
-        model_admission.set_admission(None)
 
 
 def test_a_speech_load_is_admitted_through_the_same_authority(tmp_path):

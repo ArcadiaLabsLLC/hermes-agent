@@ -131,40 +131,6 @@ sorts:
       is a third-party package).
     by: copy sweep
   - paths:
-      - agent_runtime/conversations/projection.py
-    kind: dead
-    dead: unreached
-    why: Only tests/agent_runtime/test_native_conversation_projection.py imports event_frames; no production 
-      module or script reaches it.
-    by: dead check
-  - paths:
-      - agent_runtime/subprocess_pumps.py
-    kind: dead
-    dead: unreached
-    why: Its only importer is tests/agent_runtime/test_agent_chat_dispatch.py; the child process it served 
-      retired and the prewarm modules never adopted it.
-    by: dead check
-  - paths:
-      - agent_runtime/model_admission_client.py
-    kind: dead
-    dead: unreached
-    why: Only tests/agent_runtime/test_runtime_speech.py imports BundledAdmissionClient; production modules 
-      mention it in docstrings only.
-    by: dead check
-  - paths:
-      - agent_runtime/host_store/fake.py
-    kind: dead
-    dead: unreached
-    why: FakeHostSecureStore is imported only by tests; no production, script or manifest path loads it.
-    by: dead check
-  - paths:
-      - mobile_core/src/hermes_mobile_core/__init__.py
-    kind: dead
-    dead: unreached
-    why: Only a held remnant that exports a version number; the phone runs the real Hermes wheel and nothing 
-      imports this package.
-    by: full sort
-  - paths:
       - agent_runtime/phone_file_tools.py
     kind: copy
     into: tools/file_tools.py (upstream)

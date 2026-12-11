@@ -44,7 +44,6 @@ scope:
   - pm/
   - plugins/
   - terminal_backends/
-  - mobile_core/src/
   - crates/
   - tool/
   - hermes_read_only_invocation.py
@@ -99,7 +98,6 @@ features:
           - agent_runtime/locks.py
           - agent_runtime/git_cmd.py
           - agent_runtime/host_tools.py
-          - agent_runtime/subprocess_pumps.py
           - agent_runtime/process_state.py
           - agent_runtime/process_start.py
           - agent_runtime/process_index.py
@@ -617,7 +615,6 @@ features:
           - agent_runtime/local_llama_adapter/
           - agent_runtime/managed_local_floor.py
           - agent_runtime/model_admission.py
-          - agent_runtime/model_admission_client.py
 
   - id: workspaces
     name: Workspaces
@@ -938,7 +935,6 @@ features:
       - agent_runtime/provider_sdk_shim.py
       - agent_runtime/spawn_stand_ins.py
       - agent_runtime/terminal_ui_stand_in.py
-      - mobile_core/src/
     rows: []
 
   - id: speech

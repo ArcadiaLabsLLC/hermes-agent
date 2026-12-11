@@ -215,7 +215,7 @@ def test_the_switch_is_off_by_default_and_on_in_bundled_desktop(app):
 
 
 def _fake_store(_blob_dir):
-    from agent_runtime.host_store.fake import FakeHostSecureStore
+    from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 
     return FakeHostSecureStore()
 

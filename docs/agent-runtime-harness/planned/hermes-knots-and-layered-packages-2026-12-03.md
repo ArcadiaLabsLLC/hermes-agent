@@ -97,7 +97,6 @@ the merge base's upstream tree (`git ls-tree -r 3b42157858`), the Fork Boundary 
 | `hermes_platform/` | 15 | 2,054 | 0 | upstream |
 | `providers/` | 2 | 1,719 | 0 | upstream |
 | root files | `cli.py` 1,792, `run_agent.py` 1,572, `hermes_constants.py` 1,492, `model_tools.py` 1,030, `toolsets.py` 507, `utils.py` 869 | | `utils.py` differs from upstream's new `utils/` package | upstream |
-| `mobile_core/` | 1 package stub + its own `pyproject.toml` (`hermes-mobile-core`) | 23 | all | **fork** (held remnant) |
 | `crates/project_files_match/` | Rust, 472 lines, C ABI for `agent_runtime/project_files/native_match.py` | | all | **fork** |
 
 `agent_runtime/`'s largest sub-packages: `serve_rpc/` (60 files, 13,518 lines, 271 registered
@@ -234,7 +233,7 @@ down when their domain is next touched.
 | A. **Sub-packages with a public `__init__`** | each domain of `agent_runtime/` a sub-package whose `__init__` names its public functions and types; other packages import only that | fork-only files; MOVE commits; zero upstream files | **yes** |
 | B. **A layer gate that counts function-body imports** | a domain-layer arm on the fork's existing W0-G6 gate (`tests/tooling/test_fork_import_layers.py`, `scripts/god_file_probe.py`), shrink-only baseline | fork-only; no new dependency | **yes, first** |
 | C. `import-linter` contracts | the same idea as a third-party tool | a new dev dependency in `pyproject.toml` / `uv.lock`, both upstream files the fork already fights on every merge; and import-linter's default graph does not separate function-body imports, which is exactly where the knot is (guessed from its docs, not run) | no |
-| D. A `uv` workspace of separate distributions | `agent_runtime` and friends as their own installable projects | `pyproject.toml` is upstream's; `pm/` owns environments, bundles and phone wheels; every install path changes. `mobile_core/` shows the shape exists, as a stub | not now; revisit at the plan's Stage 7 detach |
+| D. A `uv` workspace of separate distributions | `agent_runtime` and friends as their own installable projects | `pyproject.toml` is upstream's; `pm/` owns environments, bundles and phone wheels; every install path changes | not now; revisit at the plan's Stage 7 detach |
 
 So "packages" in Hermes means **A + B**: Python sub-packages with explicit public APIs, held by a gate
 on the fork's own import walk, the same way Eternia's package graph gate holds `packages/`.

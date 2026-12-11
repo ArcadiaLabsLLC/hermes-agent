@@ -2,8 +2,7 @@
 
 Bundled Hermes owns the GPU/RAM budget on a desktop (architecture §5.1). When
 full Hermes is the active install it still loads its own LLMs, so it reserves
-here before it loads and releases after it unloads
-(:mod:`agent_runtime.model_admission_client`). A caller over the wire is always
+here before it loads and releases after it unloads. A caller over the wire is always
 a REMOTE holder: its name is stored under ``remote:`` so it can never replace a
 local reservation, it is never evicted (bundled Hermes cannot unload another
 process's model), and it lapses unless renewed within ``lease_seconds``.

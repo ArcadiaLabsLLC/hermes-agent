@@ -12,8 +12,6 @@ from typing import Dict, List, Optional
 
 from agent_runtime.host_store import binding as _binding
 
-__layer__ = "stores"
-
 
 class FakeHostSecureStore:
     def __init__(self) -> None:

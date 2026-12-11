@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 5 / 707; copy 0 / 0; needs rewrite 15 / 6,103; good 92 / 18,211; not sorted yet 0 / 0.
+Kinds (files / lines): dead 4 / 662; copy 0 / 0; needs rewrite 15 / 6,103; good 92 / 18,211; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
@@ -51,7 +51,6 @@ Kinds (files / lines): dead 5 / 707; copy 0 / 0; needs rewrite 15 / 6,103; good 
 | `agent_runtime/conversations/model.py` | sessions | 116 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, discussions, snapshot |  |
 | `agent_runtime/conversations/native_peer.py` | sessions | 246 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | snapshot |  |
 | `agent_runtime/conversations/process_evidence.py` | sessions | 142 | needs rewrite | rewrite | A module-level weak map and generation counter are process globals listed in the process-globals allowlist. | snapshot |  |
-| `agent_runtime/conversations/projection.py` | sessions | 45 | dead | delete-dead: unreached | Only tests/agent_runtime/test_native_conversation_projection.py imports event_frames; no production module or script reaches it. |  |  |
 | `agent_runtime/conversations/prompt.py` | sessions | 34 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn |  |
 | `agent_runtime/conversations/store.py` | sessions | 141 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/conversations/worker_app_functions.py` | sessions | 272 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | upstream | tui_gateway/ (7) |

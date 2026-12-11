@@ -343,7 +343,9 @@ Executed history stays archived. The duplicate-implementation retirement's rows
   rules and their cases live in `agent_runtime/redaction.py` /
   `tests/agent_runtime/test_redaction_transport_fold.py`). `tools/import_gate.py` was
   DELETED 2026-09-28 (lane p1-hsplit), replaced by the profile gate
-  `scripts/bundle_profile_gate.py` over the phone profile's whole-wheel closure.
+  `scripts/bundle_profile_gate.py` over the phone profile's whole-wheel closure. The
+  last remnant (a package stub nothing imported) was DELETED 2026-12-10 (lane
+  w1127m-hmsort1): `mobile_core/` is gone.
 - `F401` in `pyproject.toml` with upstream per-file-ignores — **still not enabled**
   (`select = ["PLW1514", "F821"]`), and R11 already refused the naive form: F401 cannot
   model an exec namespace, and `harness.py` imports ~100 names *so the exec'd parts can
