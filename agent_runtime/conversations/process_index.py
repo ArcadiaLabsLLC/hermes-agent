@@ -13,9 +13,9 @@ Launcher's ``test/fixtures/process_index/``).
 hermes children that can outlive the serve were invisible to it. This module is
 the ONE writer of hermes' entries: a spawn site calls :func:`record_child`
 after the child exists and :func:`forget_child` when it has ended. Identity is
-pid + start, ``started_at_ticks`` in the serve register's unit
-(``serve_registry.default_process_probe().start_time``: centiseconds since the
-epoch on Windows/macOS, ``/proc`` clock ticks on Linux -- the Launcher's
+pid + start, ``started_at_ticks`` in the serve register's unit (upstream's
+``gateway.status.get_process_start_time``, which the register reads too: centiseconds
+since the epoch on Windows/macOS, ``/proc`` clock ticks on Linux -- the Launcher's
 ``missionServeObservedStart``). A forget removes only an entry THIS process
 recorded for that identity, never another writer's. Nothing here raises: a
 spawn must never fail because a note could not be kept. The serve itself is
@@ -79,9 +79,9 @@ def index_directory() -> Path | None:
 def process_start_ticks(pid: int) -> int | None:
     """``started_at_ticks`` for ``pid`` in the serve register's unit, or None."""
     try:
-        from agent_runtime.serve_registry import default_process_probe
+        from gateway.status import get_process_start_time
 
-        value = default_process_probe().start_time(int(pid))
+        value = get_process_start_time(int(pid))
     except Exception:
         return None
     return None if value is None else int(value)

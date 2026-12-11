@@ -1,6 +1,6 @@
 """D1.09 S1 — hermes children the Launcher's sweep can name: the chokepoint and its spawn site.
 
-``agent_runtime.process_index`` is the one writer of hermes' entries in the
+``agent_runtime.conversations.process_index`` is the one writer of hermes' entries in the
 Launcher's machine-wide process index. The byte format is pinned against
 ``tests/fixtures/process_index/`` -- a byte copy of the Launcher's
 ``test/fixtures/process_index/`` (launcher 7c88e35fc0), which the Launcher's
@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import process_index
+from agent_runtime.conversations import process_index
 from agent_runtime.install_roots import paths
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "process_index"

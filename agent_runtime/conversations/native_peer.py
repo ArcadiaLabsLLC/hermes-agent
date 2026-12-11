@@ -13,8 +13,7 @@ import uuid
 from collections.abc import Callable
 from concurrent.futures import Future, TimeoutError
 
-from agent_runtime import process_index
-
+from . import process_index
 from .model import ConversationError, Refusal
 
 __layer__ = "lanes"

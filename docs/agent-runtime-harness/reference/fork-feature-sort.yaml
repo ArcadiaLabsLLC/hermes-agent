@@ -530,7 +530,7 @@ sorts:
   - paths:
       - agent_runtime/console_suggestions/store.py
       - agent_runtime/install_roots/namespace_admin.py
-      - agent_runtime/process_index.py
+      - agent_runtime/conversations/process_index.py
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/turn_timing_census.py
       - agent_runtime/core_cache_census.py

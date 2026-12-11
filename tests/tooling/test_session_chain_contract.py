@@ -88,7 +88,7 @@ def test_process_state_is_reset_into_the_sandbox(tmp_path):
     """``conftest_plugin.py::_isolate_launcher_process_index``: the process index writes under
     ``tmp_path``, never the operator's Launcher index. Mutation: drop its ``monkeypatch.setattr``."""
 
-    from agent_runtime import process_index
+    from agent_runtime.conversations import process_index
 
     assert Path(process_index.index_directory()).resolve().is_relative_to(tmp_path.resolve())
 

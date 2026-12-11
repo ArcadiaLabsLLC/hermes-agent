@@ -19,7 +19,7 @@ import time
 import psutil
 import pytest
 
-from agent_runtime import process_index
+from agent_runtime.conversations import process_index
 from agent_runtime.conversations.native_peer import NativePeer
 
 #: A launcher that starts one grandchild (the "worker") and exits when its stdin closes.

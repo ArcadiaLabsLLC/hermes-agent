@@ -10,29 +10,26 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log's words): What an event is: the types the log accepts and the fields each carries, one line's record, and a cursor's text form.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 595; good 30 / 4,792; not sorted yet 1 / 23.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 429; good 30 / 4,792; not sorted yet 1 / 23.
 
 ## Dependencies
 
-Extraction: in progress (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 1 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: in progress (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 1 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: nothing.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
-- Uses (links): install-roots (1, up), serve (1, up).
-- Used by (links): serve (247), harness-cli (212), agents (176), chats (126), chat-turn (101), places (95), realms (81), work (76), store (72), chat-tools (61), devices (33), snapshot (28), install-roots (27), workspaces (24), console (20), prompt-observability (16), providers (15), lens (11), messaging (10), mcp (6), observability (6), skills (6), discussions (3), install-and-update (1).
+- Uses (links): nothing.
+- Used by (links): serve (247), harness-cli (212), agents (176), chats (125), chat-turn (101), places (95), realms (81), work (76), store (72), chat-tools (61), devices (33), snapshot (28), install-roots (27), workspaces (24), console (20), prompt-observability (16), providers (15), lens (11), messaging (10), mcp (6), observability (6), skills (6), discussions (3), install-and-update (1).
 
 ### Upward edges it owns
 
-Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-roots** (L1, 1): `agent_runtime/process_index.py` 92
-- to **serve** (L4, 1): `agent_runtime/process_index.py` 82
+None.
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/__init__.py` | words | 5 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, lens, store |  |
-| `agent_runtime/process_index.py` | process | 166 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. | chats |  |
 | `agent_runtime/vocabulary/__init__.py` | words | 323 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, other, places, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, work, workspaces | terminal_backends/ (2) |
 | `agent_runtime/vocabulary/address.py` | words | 128 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn |  |
 | `agent_runtime/vocabulary/board_records.py` | words | 77 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
