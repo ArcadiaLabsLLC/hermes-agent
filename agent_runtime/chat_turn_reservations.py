@@ -78,7 +78,8 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from .serde import read_versioned_receipt
-from .locks import HarnessLockUnavailable, chat_turn_reservation_lock
+from .file_locks import HarnessLockUnavailable
+from .locks import chat_turn_reservation_lock
 
 __layer__ = "stores"
 

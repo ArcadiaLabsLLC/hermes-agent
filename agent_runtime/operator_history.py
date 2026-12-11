@@ -11,7 +11,8 @@ import uuid
 from . import chat_session_scope, history_controls
 from .chat_turn_reservations import unsettled_chat_receipts
 from .conversation_owner import require_session_owner
-from .locks import HarnessLockUnavailable, chat_history_admission_lock, chat_history_mutation_lock
+from .file_locks import HarnessLockUnavailable
+from .locks import chat_history_admission_lock, chat_history_mutation_lock
 from .operator_conversation import OperatorConversationRefused
 from .operator_session_inspection import inspection_identity, operator_session_read
 from .clarify_waiting import waiting_clarify_ticket

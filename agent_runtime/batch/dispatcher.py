@@ -150,7 +150,8 @@ class UnbuiltLander:
 def _one_landing(batch_id: str) -> Iterator[None]:
     """``locks.batch_landing_lock`` as a typed refusal: another landing holds this machine."""
 
-    from ..locks import HarnessLockUnavailable, batch_landing_lock
+    from ..file_locks import HarnessLockUnavailable
+    from ..locks import batch_landing_lock
 
     try:
         with batch_landing_lock():

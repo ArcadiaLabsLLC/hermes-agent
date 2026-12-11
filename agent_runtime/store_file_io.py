@@ -69,7 +69,8 @@ from typing import Any
 # that module derives a path from ``paths.lock_dir()``, and this lane must not,
 # so the path-taking form is the one door it can use. :func:`store_lock` below
 # is that public name for this package.
-from .locks import HarnessLockUnavailable, _file_lock
+from .file_locks import HarnessLockUnavailable
+from .locks import _file_lock
 
 __layer__ = "stores"
 

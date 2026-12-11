@@ -513,7 +513,8 @@ class Writer:
         lock budget, then the call refuses ``index_locked`` naming the worktree — never a removed live lock.
         """
 
-        from ..locks import HarnessLockUnavailable, board_lock
+        from ..file_locks import HarnessLockUnavailable
+        from ..locks import board_lock
 
         self._clone()
         key = str(self.worktree)

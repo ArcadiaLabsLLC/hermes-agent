@@ -1,93 +1,23 @@
+"""The runtime's named cross-process locks: each is a lock-file path under the install's lock folder, held
+through :func:`agent_runtime.file_locks.hold_file_lock` with the configured deadline. The platform split and the
+deadline loop live there, once."""
+
 from __future__ import annotations
 
 import contextlib
 import hashlib
-import errno
-import os
 from pathlib import Path
-import threading
-import time
 from typing import Iterator
 
+from agent_runtime.file_locks import hold_file_lock
 from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 
-#: How long the retry loop sleeps between two non-blocking attempts. One value
-#: for both platforms: the deadline is the contract, this is only how finely it
-#: is sampled.
-_RETRY_SLEEP_SECONDS = 0.05
 
-if os.name == "nt":
-    import msvcrt
-
-    #: What ``msvcrt.locking`` answers when somebody else holds the byte. The
-    #: raw 13/36 sit beside the named constants because Windows reports the
-    #: values without always mapping them onto the errno names.
-    _CONTENDED_ERRNOS = frozenset({errno.EACCES, errno.EDEADLK, 13, 36})
-
-    def _prepare(handle) -> None:
-        # ``msvcrt.locking`` locks a BYTE RANGE, so an empty file has nothing to
-        # lock. Seed one byte the first time, then rewind: every acquisition
-        # locks byte 0 of the same file.
-        handle.seek(0, os.SEEK_END)
-        if handle.tell() == 0:
-            handle.write(b"0")
-            handle.flush()
-        handle.seek(0)
-
-    def _try_acquire(handle) -> None:
-        handle.seek(0)
-        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-
-    def _release(handle) -> None:
-        handle.seek(0)
-        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-
-else:
-    import fcntl
-
-    #: What ``flock(..., LOCK_NB)`` answers when somebody else holds the file.
-    #: ``EAGAIN`` and ``EWOULDBLOCK`` are the same number on Linux and macOS but
-    #: are spelled separately because POSIX does not require that, and
-    #: ``EACCES`` is what some network filesystems answer instead.
-    _CONTENDED_ERRNOS = frozenset({errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK})
-
-    def _prepare(handle) -> None:
-        # ``flock`` locks the whole open file description, so there is no byte
-        # to seed and nothing to do. Present so the acquire loop below has one
-        # shape on both platforms rather than a conditional inside it.
-        return None
-
-    def _try_acquire(handle) -> None:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-    def _release(handle) -> None:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-
-
-class HarnessLockUnavailable(RuntimeError):
-    pass
-
-
-class HarnessLockReentered(HarnessLockUnavailable):
-    """The thread asking for the lock already holds it (RT-FILE-LOCK-TAKEN-TWICE-BY-ONE-PROCESS-WAITS-OUT-ITS-TIMEOUT).
-
-    A :class:`HarnessLockUnavailable` so every caller that turns a refusal into a typed answer still does, but
-    raised at once: the second take could only wait for its own holder until the deadline (minutes under a
-    test's budget, d02e22714e moved one such call out of ``make_realm_local``'s hold)."""
-
-
-#: The lock paths each thread holds now. Per THREAD, not per process: another thread of this process waiting
-#: for a holder is ordinary contention and still waits out its deadline.
-_HELD = threading.local()
-
-
-def _held_by_this_thread() -> set[str]:
-    held = getattr(_HELD, "paths", None)
-    if held is None:
-        held = _HELD.paths = set()
-    return held
+def _file_lock(path: Path, *, timeout_seconds: float | None = None):
+    """``path`` held under :func:`hold_file_lock`, the deadline defaulting to the configured one."""
+    return hold_file_lock(path, timeout_seconds=_lock_timeout_seconds(timeout_seconds))
 
 
 @contextlib.contextmanager
@@ -106,73 +36,6 @@ def chat_history_mutation_lock(session_scope: str) -> Iterator[None]:
     with _file_lock(paths.store_root() / "chat_history_locks" / f"{digest}.writer",
                     timeout_seconds=0.0):
         yield
-
-
-@contextlib.contextmanager
-def _file_lock(path: Path, *, timeout_seconds: float | None = None) -> Iterator[None]:
-    """Hold an exclusive cross-process lock on ``path``, or refuse by deadline.
-
-    ONE retry loop, on every platform. It used to be two arms: Windows polled
-    ``LK_NBLCK`` against the deadline and refused :class:`HarnessLockUnavailable`
-    when it ran out, while POSIX took a bare blocking ``flock(..., LOCK_EX)``
-    that read the deadline it had just computed and then ignored it. So the same
-    call had two contracts — bounded on one host, unbounded on the other — and
-    ``timeout_seconds`` was a parameter that did nothing off Windows. Every
-    caller that turns this refusal into a typed answer (``agent create``'s
-    ``creation_in_progress``, the chat-turn reservation's ``turn_in_progress``,
-    the persona chat mint) was therefore Windows-only behaviour that read as
-    portable, and a stuck holder hung the process everywhere else.
-
-    Now the platform supplies only its three primitives — seed, non-blocking
-    acquire, release — and the deadline logic is shared. That is the whole of
-    the change: contention is polled at :data:`_RETRY_SLEEP_SECONDS`, an errno
-    outside :data:`_CONTENDED_ERRNOS` is a real fault and is re-raised
-    unwrapped, and running out of time raises the refusal naming the budget it
-    spent.
-
-    NOT reentrant, and now uniformly so: a second acquisition from this same
-    process opens a fresh handle — a fresh open file description under
-    ``flock``, a second byte-range request under ``msvcrt`` — and contends with
-    the first. From ANOTHER thread that is ordinary contention, refused at the
-    deadline. From the thread that holds it, it is refused at once
-    (:class:`HarnessLockReentered`, naming the path): it could only wait for
-    itself.
-    :meth:`OfficeStore.upsert_actor`'s ``position_policy`` hook exists because
-    of that property: work that must see the locked state runs INSIDE the lock
-    that already holds it, never by taking it again.
-    """
-
-    key = os.path.normcase(os.path.abspath(path))
-    held = _held_by_this_thread()
-    # MUTATION: drop this refusal and test_a_second_take_by_the_holding_thread_refuses_at_once reddens.
-    if key in held:
-        raise HarnessLockReentered(f"lock already held by this thread, so taking it again would wait for itself: {path}")
-    timeout_seconds = _lock_timeout_seconds(timeout_seconds)
-    deadline = time.monotonic() + timeout_seconds
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # A competing first opener can lock byte zero between our empty-file check
-    # and seed write. That write is contention too, under the same deadline.
-    # Unbuffered writes cannot leave a refused seed queued for context exit.
-    with open(path, "a+b", buffering=0) as handle:
-        while True:
-            try:
-                _prepare(handle)
-                _try_acquire(handle)
-                break
-            except OSError as exc:
-                if exc.errno not in _CONTENDED_ERRNOS:
-                    raise
-                if time.monotonic() >= deadline:
-                    raise HarnessLockUnavailable(
-                        f"lock unavailable after {timeout_seconds:g}s: {path}"
-                    ) from exc
-                time.sleep(_RETRY_SLEEP_SECONDS)
-        held.add(key)
-        try:
-            yield
-        finally:
-            held.discard(key)
-            _release(handle)
 
 
 # S54 removed ``tick_lock``: the ticker it guarded went with the mission lane.

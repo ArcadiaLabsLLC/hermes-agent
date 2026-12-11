@@ -4,7 +4,7 @@ from threading import Event
 
 import pytest
 
-from agent_runtime import locks, serve_rpc
+from agent_runtime import file_locks, serve_rpc
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 
@@ -32,7 +32,7 @@ def test_archive_serializes_with_workspace_membership(monkeypatch, operation, ar
     first, second = (archive, membership) if archive_first else (membership, archive)
     store, method = (RealmStore, "archive") if archive_first else (WorkspaceStore, workspace_write)
     write = getattr(store, method)
-    acquire = locks._try_acquire
+    acquire = file_locks.try_lock_exclusive
     first_at_write = Event()
     second_contended_or_finished = Event()
 
@@ -44,12 +44,12 @@ def test_archive_serializes_with_workspace_membership(monkeypatch, operation, ar
     def observe_contention(handle):
         try:
             acquire(handle)
-        except OSError:
+        except file_locks.LockUnavailable:
             second_contended_or_finished.set()
             raise
 
     monkeypatch.setattr(store, method, pause_before_write)
-    monkeypatch.setattr(locks, "_try_acquire", observe_contention)
+    monkeypatch.setattr(file_locks, "try_lock_exclusive", observe_contention)
     with ThreadPoolExecutor(max_workers=2) as pool:
         winning = pool.submit(_rpc, first[0], **first[1])
         assert first_at_write.wait(10), "first request never reached its write"

@@ -75,12 +75,12 @@ sorts:
     by: legacy sweep
   - paths:
       - agent_runtime/locks.py
-    kind: copy
-    into: agent_runtime/file_locks.py
-    why: Its private platform-split byte-0 lock (msvcrt.locking on Windows, flock elsewhere, same 
-      contended-errno sets and one-byte padding) does the same job as agent_runtime/file_locks.py, which was 
-      made the one owner of that split.
-    by: copy sweep
+    kind: needs rewrite
+    why: Its copy of the platform-split byte-0 lock and its deadline loop folded into agent_runtime/file_locks.py 
+      (hold_file_lock); what is left is a catalogue of named lock paths that reaches up into install-roots for 
+      the lock folder and into the store's config for the deadline, so each named lock moves to the feature that 
+      takes it.
+    by: copy sweep; re-sorted by w1127m-hmdoors-vocabulary
   - paths:
       - agent_runtime/providers/local_llama/engine.py
     kind: good

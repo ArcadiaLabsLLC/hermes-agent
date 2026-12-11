@@ -1,9 +1,11 @@
+import os
 import threading
 import time
 
 import pytest
 
-from agent_runtime.locks import HarnessLockUnavailable, _file_lock, task_lock
+from agent_runtime.file_locks import HarnessLockUnavailable
+from agent_runtime.locks import _file_lock, task_lock
 
 
 def test_task_lock_uses_task_specific_lock_file(isolate_agent_runtime_root):
@@ -14,39 +16,38 @@ def test_task_lock_uses_task_specific_lock_file(isolate_agent_runtime_root):
 def test_first_seed_contention_retries_before_entering_writer(tmp_path, monkeypatch):
     """A Windows first-open seed can collide with the peer's byte lock.
 
-    Mutation: move _prepare outside the retry loop; the injected EACCES then
-    escapes rather than admitting the writer after the peer releases.
+    Mutation: move the seed write out of ``try_lock_exclusive``'s contention arm (or drop the
+    ``LockUnavailable`` retry in ``hold_file_lock``); the refused seed then escapes rather than admitting the
+    writer after the peer releases.
     """
-    import errno
     import io
-    from agent_runtime import locks
+    from agent_runtime import file_locks
 
-    prepare = locks._prepare
+    take = file_locks.try_lock_exclusive
     attempts = []
 
     def contended_seed(handle):
         assert isinstance(handle, io.FileIO), "a refused seed must not remain buffered"
         attempts.append(handle)
         if len(attempts) == 1:
-            raise OSError(errno.EACCES, "peer holds the newly seeded byte")
-        prepare(handle)
+            raise file_locks.LockUnavailable()
+        take(handle)
 
-    monkeypatch.setattr(locks, "_prepare", contended_seed)
+    monkeypatch.setattr(file_locks, "try_lock_exclusive", contended_seed)
     with _file_lock(tmp_path / "fresh.lock", timeout_seconds=5):
         assert len(attempts) == 2
 
 
 def test_seed_contention_respects_the_same_deadline(tmp_path, monkeypatch):
     """Seeding cannot evade the acquisition budget or flush a deferred write."""
-    import errno
-    from agent_runtime import locks
+    from agent_runtime import file_locks
 
     def contended_seed(handle):
-        raise OSError(errno.EACCES, "peer holds the seed byte")
+        raise file_locks.LockUnavailable()
 
     ticks = iter([0.0, 2.0])
-    monkeypatch.setattr(locks.time, "monotonic", lambda: next(ticks))
-    monkeypatch.setattr(locks, "_prepare", contended_seed)
+    monkeypatch.setattr(file_locks.time, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(file_locks, "try_lock_exclusive", contended_seed)
     with pytest.raises(HarnessLockUnavailable):
         with _file_lock(tmp_path / "fresh.lock", timeout_seconds=1):
             pytest.fail("a contended seed entered the writer")
@@ -167,6 +168,7 @@ def test_a_released_lock_is_immediately_takeable_again(tmp_path):
     assert results == ["acquired"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="stubs the POSIX flock")
 def test_a_fault_that_is_not_contention_is_raised_unwrapped(tmp_path, monkeypatch):
     """An errno outside the contended set is a real fault and must not spend the
     budget pretending to be a busy peer.
@@ -176,12 +178,14 @@ def test_a_fault_that_is_not_contention_is_raised_unwrapped(tmp_path, monkeypatc
     as ``HarnessLockUnavailable`` — a wrong diagnosis after a wrong wait.
     """
 
-    from agent_runtime import locks
+    from types import SimpleNamespace
 
-    def _boom(handle):
+    from agent_runtime import file_locks
+
+    def _boom(fd, flags):
         raise OSError(9, "bad file descriptor")
 
-    monkeypatch.setattr(locks, "_try_acquire", _boom)
+    monkeypatch.setattr(file_locks, "fcntl", SimpleNamespace(flock=_boom, LOCK_EX=0, LOCK_NB=0, LOCK_UN=0))
     with pytest.raises(OSError) as caught:
         with _file_lock(tmp_path / "office.lock", timeout_seconds=5):
             pass
@@ -199,7 +203,7 @@ def test_a_second_take_by_the_holding_thread_refuses_at_once(tmp_path):
     *Mutation:* drop the ``key in held`` refusal in ``_file_lock``. The inner take waits its 30 s budget and
     the elapsed bound fails (recorded in the commit).
     """
-    from agent_runtime.locks import HarnessLockReentered
+    from agent_runtime.file_locks import HarnessLockReentered
 
     path = tmp_path / "assign.lock"
     with _file_lock(path, timeout_seconds=30):
@@ -223,7 +227,8 @@ def test_a_second_take_by_the_holding_thread_refuses_at_once(tmp_path):
 
 def test_the_realm_assign_lock_taken_inside_itself_refuses_at_once(isolate_agent_runtime_root):
     """The lock the row was seen on, through its own door."""
-    from agent_runtime.locks import HarnessLockReentered, workspace_realm_assign_lock
+    from agent_runtime.file_locks import HarnessLockReentered
+    from agent_runtime.locks import workspace_realm_assign_lock
 
     started = time.monotonic()
     with workspace_realm_assign_lock():
