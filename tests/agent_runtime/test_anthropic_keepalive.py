@@ -8,7 +8,7 @@ default; the OpenAI-wire clients ride upstream's 20 s keep-alive pool.
 Named sabotage: drop the ``adopt_keepalive_http_client`` seam call in
 ``agent/client_lifecycle.py::_create_request_anthropic_client`` → the
 two-requests-six-seconds-apart test sees two TCP connections; drop the
-anthropic arm of ``provider_preconnect._turn_client`` → the prewarm answers
+anthropic arm of ``connection_target._turn_client`` → the prewarm answers
 ``no_client``.
 """
 
@@ -99,7 +99,7 @@ def test_bedrock_and_non_sdk_clients_are_left_alone():
 
 
 def test_an_anthropic_prewarm_opens_its_connection(keepalive_server):
-    from agent_runtime.providers.preconnect import _http_client
+    from agent_runtime.providers.connection_target import _http_client
 
     base = f"http://127.0.0.1:{keepalive_server.server_address[1]}"
     agent = _agent(base)

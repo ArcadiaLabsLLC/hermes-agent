@@ -19,7 +19,16 @@ has to redact them. A cancel or an expiry stops the driver's thread where it sta
 (:meth:`_ThreadChild.terminate`), so a cancelled browser sign-in frees its loopback port and
 a cancelled device-code poll never saves a grant afterwards.
 
-The runner is injectable (:class:`ProviderSignIns`) so tests drive fakes.
+The sessions belong to the serve that started them: the serve session builds one
+:class:`ProviderSignIns` on first use and hands it to the RPC methods through
+``RpcContext.provider_signins``; there is no process-wide registry. The runner is injectable so
+tests drive fakes.
+
+The stop is an asynchronous exception raised into the driver's thread because upstream's
+drivers (``_codex_device_code_login``, ``_xai_oauth_device_code_login``, the Codex loopback
+listener, Anthropic's ``run_hermes_oauth_login_pure``) take no cancel callback: their poll
+loops and listeners only end on an exception, and the fork route (no upstream edits) leaves no
+cooperative hook to call. :class:`SignInCancelled` is a ``KeyboardInterrupt`` for that reason.
 """
 
 from __future__ import annotations
@@ -47,7 +56,6 @@ __all__ = [
     "ProviderSignIns",
     "SignInCancelled",
     "SignInRefused",
-    "registry",
     "run_login_in_process",
 ]
 
@@ -425,16 +433,3 @@ def _seed_default_model(provider: str) -> None:
     from agent_runtime.providers.default_model import seed_default_model_after_signin
 
     seed_default_model_after_signin(provider, requested_by="runtime.provider.signin")
-
-
-_REGISTRY: ProviderSignIns | None = None
-_REGISTRY_LOCK = threading.Lock()
-
-
-def registry() -> ProviderSignIns:
-    """This process's one sign-in registry."""
-    global _REGISTRY
-    with _REGISTRY_LOCK:
-        if _REGISTRY is None:
-            _REGISTRY = ProviderSignIns()
-        return _REGISTRY

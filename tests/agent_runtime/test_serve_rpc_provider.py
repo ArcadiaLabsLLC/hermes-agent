@@ -61,6 +61,11 @@ class FakeChild:
         self.exit()
 
 
+#: The serve's sign-in sessions the calls below reach through their context (``RpcContext.provider_signins``).
+_ACTIVE: dict = {}
+_SIGNIN_CONTEXT = RpcContext(provider_signins=lambda: _ACTIVE["signins"])
+
+
 @pytest.fixture
 def signins(monkeypatch):
     children: list[FakeChild] = []
@@ -72,14 +77,14 @@ def signins(monkeypatch):
 
     # No default-model seeding here (its own test below): it would read a provider catalog.
     registry = provider_signin.ProviderSignIns(spawn=spawn, clock=lambda: clock["now"], signed_in=lambda provider: None)
-    monkeypatch.setattr(provider_signin, "_REGISTRY", registry)
+    monkeypatch.setitem(_ACTIVE, "signins", registry)
     yield children, clock
     for child in children:
         child.exit()
 
 
 def _poll(login_id: str) -> dict:
-    return _result(family._runtime_provider_signin_poll(1, {"login_id": login_id}))
+    return _result(family._runtime_provider_signin_poll(1, {"login_id": login_id}, _SIGNIN_CONTEXT))
 
 
 def _await_state(login_id: str, state: str) -> dict:
@@ -93,7 +98,7 @@ def _await_state(login_id: str, state: str) -> dict:
 
 
 def _begin(**params) -> dict:
-    return family._runtime_provider_signin_begin(1, params)
+    return family._runtime_provider_signin_begin(1, params, _SIGNIN_CONTEXT)
 
 
 def test_device_code_sign_in_surfaces_the_verification_then_succeeds(signins):
@@ -119,7 +124,7 @@ def test_paste_code_sign_in_needs_complete_and_writes_the_code_to_the_child(sign
     children[0].emit(event="code", verification_uri="https://claude.ai/oauth/authorize?x=1", user_code="")
     view = _await_state(view["login_id"], "awaiting_code")
     assert view["needs_code"] is True
-    done = _result(family._runtime_provider_signin_complete(1, {"login_id": view["login_id"], "code": "abc#st"}))
+    done = _result(family._runtime_provider_signin_complete(1, {"login_id": view["login_id"], "code": "abc#st"}, _SIGNIN_CONTEXT))
     assert done["state"] == "completing" and "abc#st" not in json.dumps(done)
     assert children[0].written == ["abc#st"]
     children[0].emit(event="done", ok=True)
@@ -130,7 +135,7 @@ def test_complete_is_refused_outside_awaiting_code(signins):
     """Killing mutation: drop the ``state != "awaiting_code"`` guard -> the code reaches a device flow, red."""
     children, _ = signins
     view = _result(_begin(provider="nous"))
-    error = _error(family._runtime_provider_signin_complete(1, {"login_id": view["login_id"], "code": "x#y"}))
+    error = _error(family._runtime_provider_signin_complete(1, {"login_id": view["login_id"], "code": "x#y"}, _SIGNIN_CONTEXT))
     assert (error["code"], error["data"]["reason"]) == (ERR_CONFLICT, "login_not_awaiting_code")
     assert children[0].written == []
 
@@ -139,7 +144,7 @@ def test_complete_is_refused_outside_awaiting_code(signins):
 def test_complete_refuses_a_malformed_code(signins, code):
     """Killing mutation: remove the newline check -> a second stdin line reaches the child, red."""
     view = _result(_begin(provider="anthropic"))
-    error = _error(family._runtime_provider_signin_complete(1, {"login_id": view["login_id"], "code": code}))
+    error = _error(family._runtime_provider_signin_complete(1, {"login_id": view["login_id"], "code": code}, _SIGNIN_CONTEXT))
     assert (error["code"], error["data"]["reason"]) == (ERR_INVALID_PARAMS, "code_invalid")
 
 
@@ -147,7 +152,7 @@ def test_cancel_kills_the_child_and_is_terminal(signins):
     """Killing mutation: ``cancel`` not calling ``child.terminate()`` -> red."""
     children, _ = signins
     view = _result(_begin(provider="xai-oauth"))
-    view = _result(family._runtime_provider_signin_cancel(1, {"login_id": view["login_id"]}))
+    view = _result(family._runtime_provider_signin_cancel(1, {"login_id": view["login_id"]}, _SIGNIN_CONTEXT))
     assert (view["state"], view["error_code"]) == ("cancelled", "cancelled")
     assert children[0].terminated
     children[0].emit(event="done", ok=True)
@@ -195,9 +200,9 @@ def test_begin_refusals(signins):
 
 def test_an_unknown_login_id_is_not_found(signins):
     """Killing mutation: the miss raised with family ``conflict`` -> 4090 not 4001, red."""
-    error = _error(family._runtime_provider_signin_poll(1, {"login_id": "login_nope"}))
+    error = _error(family._runtime_provider_signin_poll(1, {"login_id": "login_nope"}, _SIGNIN_CONTEXT))
     assert (error["code"], error["data"]["reason"]) == (ERR_NOT_FOUND, "login_not_found")
-    error = _error(family._runtime_provider_signin_cancel(1, {}))
+    error = _error(family._runtime_provider_signin_cancel(1, {}, _SIGNIN_CONTEXT))
     assert error["data"]["reason"] == "login_id_required"
 
 
@@ -683,7 +688,7 @@ def test_a_succeeded_sign_in_and_a_saved_key_each_seed_the_default_model(monkeyp
         children.append(FakeChild(provider, flow, profile))
         return children[-1]
 
-    monkeypatch.setattr(provider_signin, "_REGISTRY", provider_signin.ProviderSignIns(spawn=spawn))
+    monkeypatch.setitem(_ACTIVE, "signins", provider_signin.ProviderSignIns(spawn=spawn))
     try:
         view = _result(_begin(provider="nous"))
         children[0].emit(event="done", ok=True, access_token=SECRET)
@@ -708,7 +713,7 @@ def test_a_failed_sign_in_seeds_nothing(monkeypatch):
     monkeypatch.setattr(runtime_default_model, "seed_default_model_after_signin",
                         lambda provider, **_k: seeded.append(provider))
     children: list[FakeChild] = []
-    monkeypatch.setattr(provider_signin, "_REGISTRY", provider_signin.ProviderSignIns(
+    monkeypatch.setitem(_ACTIVE, "signins", provider_signin.ProviderSignIns(
         spawn=lambda provider, flow, profile: children.append(FakeChild(provider, flow, profile)) or children[-1]))
     view = _result(_begin(provider="nous"))
     children[0].emit(event="error", code="login_failed")
@@ -716,3 +721,13 @@ def test_a_failed_sign_in_seeds_nothing(monkeypatch):
     children[0].exit()
     time.sleep(0.2)
     assert seeded == []
+
+
+def test_sign_in_with_no_serve_behind_the_call_is_refused():
+    """The sessions are the serve's own (``RpcContext.provider_signins``), never a process registry.
+
+    Killing mutation: ``_signins_or_refuse`` answering a fresh ``ProviderSignIns()`` when the context
+    has none -> red.
+    """
+    error = _error(family._runtime_provider_signin_begin(1, {"provider": "nous"}, RpcContext()))
+    assert (error["code"], error["data"]["reason"]) == (ERR_CONFLICT, "service_unavailable")

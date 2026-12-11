@@ -452,6 +452,9 @@ class RpcContext:
     launcher_request: Callable[[str, dict], dict] | None = None
     batch_dispatcher: Callable[[], Any] | None = None
     console_suggestions: Callable[[], Any] | None = None
+    #: This serve's live provider sign-in sessions (``agent_runtime.providers.ProviderSignIns``), built
+    #: on first call: ``runtime.provider.signin.*``'s door. ``None`` with no serve behind it.
+    provider_signins: Callable[[], Any] | None = None
     #: The serve's reverse lanes (``hermes_cli.harness_parts.serve.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None

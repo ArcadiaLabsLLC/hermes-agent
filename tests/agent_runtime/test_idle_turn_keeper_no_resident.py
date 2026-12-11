@@ -4,7 +4,7 @@ Live 2026-10-15 (QA home, ``persona_chat.hot_sessions_enabled`` off) 6/6 turns r
 the keeper armed only where the resident registry existed, and the per-turn actor it would have
 read was gone at the next tick. The serve now arms it either way, and with no resident chats the
 tick keeps the process-shared pool warm through a client of its own
-(``provider_preconnect.refresh_process_connection``) instead of reading a discarded actor back.
+(``idle_connection.refresh_process_connection``) instead of reading a discarded actor back.
 The connected case (the after-idle turn rides ``conn=reused``) is the idle-box guard
 ``test_idle_turn_guard_downstream.py[no_resident_chats]``.
 """
@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from agent_runtime import idle_turn_keeper
-from agent_runtime.providers import preconnect as provider_preconnect
+from agent_runtime.providers import idle_connection
 from agent_runtime.persona_chat_continuity.runtime_registry import (
     initialize_persona_chat_runtime_registry,
     reset_persona_chat_runtime_registry,
@@ -52,10 +52,10 @@ def server():
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    monkeypatch.setattr(provider_preconnect, "_is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
     yield
     idle_turn_keeper.reset_for_tests()
-    provider_preconnect.reset_process_target_for_tests()
+    idle_connection.reset_process_target_for_tests()
     reset_persona_chat_runtime_registry()
 
 
@@ -107,4 +107,4 @@ def test_without_resident_chats_a_live_actor_is_never_read_back(server):
 
 def test_no_chat_yet_is_a_receipt_not_an_error():
     initialize_persona_chat_runtime_registry(enabled=False)
-    assert idle_turn_keeper.tick_once(1)[1] == provider_preconnect.STATUS_NO_TARGET
+    assert idle_turn_keeper.tick_once(1)[1] == idle_connection.STATUS_NO_TARGET
