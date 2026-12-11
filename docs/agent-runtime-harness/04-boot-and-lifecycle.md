@@ -208,7 +208,7 @@ names) · `dispatch_ms`
 
 `_boot_clock` is **stdlib only, and must stay that way**: `main.py` imports it at its very top,
 so anything it reached for would be paid before the first anchor is readable — the measurement
-inside the thing measured (`_boot_clock.py:29-31`).
+inside the thing measured (`boot_clock.py:29-31`).
 
 Two segments have had work aimed at them, and both landed. **`bytecode_sweep_ms`** — two hermes
 processes booting against one checkout is a REAL concurrency, so the sweep is claimed with
@@ -870,7 +870,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
 ## Invariants
 
 1. **Absent means "not measured", never zero** — a fabricated zero cannot be told from a
-   genuinely instant phase (`boot_timeline.py:18-21`, `_boot_clock.py:33-36`).
+   genuinely instant phase (`boot_timeline.py:18-21`, `boot_clock.py:33-36`).
 2. **A phase is recorded as it COMPLETES**, so a boot that wedges before `ready` still carries
    what it finished; a phase recorded twice ACCUMULATES (`boot_timeline.py:140-151`).
 3. **An instrument must never take the boot down.** Every emission, annotation and stamp
