@@ -66,7 +66,8 @@ def test_a_live_shape_profile_root_loads_through_the_producer(profile, monkeypat
         merge_persisted_personas,
         persona_records_from_config,
     )
-    from agent_runtime.store import config_entry_declares_persona, legacy_persona_toolsets_issues
+    from agent_runtime.persona_profiles import legacy_persona_toolsets_issues
+    from agent_runtime.store import config_entry_declares_persona
     from agent_runtime.persona_profiles import declared_lane_toolsets
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.store import AgentStore

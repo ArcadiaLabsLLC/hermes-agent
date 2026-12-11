@@ -10,7 +10,9 @@ store, so they are ``stores``.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import replace
+from typing import Any
 
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, AgentPersona
 from .personas import (
@@ -176,6 +178,75 @@ def declared_lane_toolsets(persona: AgentPersona) -> ToolsetDeclaration:
 _UNREAD = object()
 
 
+def legacy_persona_toolsets_issues(
+    personas: Mapping[str, Any] | None,
+    *,
+    persona_id: str | None = None,
+    config_path: str | None = None,
+) -> tuple[DeclarationIssue, ...]:
+    """The refusal of ``agent_runtime.personas.<id>.toolsets`` (ruling R2, 2026-10-08).
+
+    The key admitted nothing since S0a A1 and ``AgentPersona.toolsets`` is gone.
+    Ignoring it silently would let an operator keep editing a list that does
+    nothing, so each carrier is one typed ``persona_toolsets_key_refused`` issue
+    — the row ``tool-diff`` and the HUD already print. It is NOT a raise: the
+    config read feeds the snapshot producer, and a raise there took the live
+    serve's producer down on every rebuild (2026-10-09). ``persona_id`` narrows
+    the scan to one persona."""
+
+    from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, _legacy_key
+
+    issues: list[DeclarationIssue] = []
+    for pid, overrides in (personas or {}).items():
+        key = str(pid or "").strip()
+        if not key or (persona_id is not None and key != persona_id):
+            continue
+        if isinstance(overrides, dict) and LEGACY_PERSONA_TOOLSETS_KEY in overrides:
+            issues.append(
+                DeclarationIssue(DeclarationIssueKind.LEGACY_PERSONA_TOOLSETS_KEY, _legacy_key(key), config_path)
+            )
+    return tuple(issues)
+
+
+def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
+    """One ``root_only_knob_in_profile_config`` issue per profile-config copy of a root-only knob.
+
+    The keys are ``store.ROOT_ONLY_CONFIG_KEYS`` (one list; a new root-only knob joins by
+    being on it). Examined: every ``profiles/<name>/config.yaml`` plus the active home's
+    config, never the root itself. A per-agent key (``personas.<id>.…``) is this agent's
+    only under its id or an alias of it; a harness-wide key (``mission_chat.…``) is every
+    agent's, since every lane runs by the root value. Raises like any read — the caller
+    (``persona_profiles``) turns a fault into no rows, as it does for the twin above.
+    """
+
+    from hermes_constants import get_config_path
+
+    from agent_runtime.vocabulary import persona_id_aliases
+    from agent_runtime.store import _profile_config_paths, scan_misplaced_root_only_keys
+
+    ids = {persona_id, *persona_id_aliases(persona_id)}
+    paths = _profile_config_paths()
+    active = get_config_path()
+    if active not in paths:
+        paths.append(active)
+    issues: list[DeclarationIssue] = []
+    for row in scan_misplaced_root_only_keys(paths)["rows"]:
+        # MUTATION: drop this filter and
+        # test_a_per_agent_root_only_key_is_only_its_own_agents_issue reddens.
+        if row["persona_id"] is not None and row["persona_id"] not in ids:
+            continue
+        issues.append(
+            DeclarationIssue(
+                DeclarationIssueKind.ROOT_ONLY_KNOB_IN_PROFILE_CONFIG,
+                row["key"],
+                row["config_path"],
+                root_config_path=row["root_config_path"],
+                set_in_root=bool(row["set_in_root"]),
+            )
+        )
+    return tuple(issues)
+
+
 def _legacy_persona_toolsets_issues(persona: AgentPersona) -> tuple[DeclarationIssue, ...]:
     """The ruling-R2 refusal row when the config the catalog reads carries
     ``agent_runtime.personas.<id>.toolsets`` — the row ``tool-diff`` and the HUD
@@ -184,7 +255,6 @@ def _legacy_persona_toolsets_issues(persona: AgentPersona) -> tuple[DeclarationI
     try:
         from hermes_constants import get_config_path
 
-        from agent_runtime.store import legacy_persona_toolsets_issues
         from agent_runtime.store import cached_yaml_file
 
         path = get_config_path()
@@ -203,12 +273,10 @@ def _legacy_persona_toolsets_issues(persona: AgentPersona) -> tuple[DeclarationI
 
 def _root_only_knob_issues(persona: AgentPersona) -> tuple[DeclarationIssue, ...]:
     """The rows naming each profile-config copy of a ROOT-only knob for this agent
-    (``config.persona_records.root_only_knob_issues``). Best-effort like its twin above:
+    (:func:`root_only_knob_issues`). Best-effort like its twin above:
     a read fault yields no rows, never a raise out of the declaration."""
 
     try:
-        from agent_runtime.store import root_only_knob_issues
-
         return root_only_knob_issues(str(getattr(persona, "id", "") or ""))
     except Exception as exc:  # a declaration read must never break a turn
         _LOGGER.debug("root-only knob scan skipped: %s", type(exc).__name__)

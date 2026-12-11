@@ -152,7 +152,7 @@ def test_the_root_knob_still_applies_over_the_profile_copy(monkeypatch):
 
 
 def test_a_per_agent_root_only_key_is_only_its_own_agents_issue(monkeypatch):
-    # Red with the persona filter in ``persona_records.root_only_knob_issues`` removed.
+    # Red with the persona filter in ``persona_profiles.root_only_knob_issues`` removed.
     _root_and_profile(
         monkeypatch,
         root=_ROOT_CLEAN,

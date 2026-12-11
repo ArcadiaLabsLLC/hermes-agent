@@ -7,10 +7,8 @@ Map: ``agent_runtime/store/config/__init__.py``. The store READ is ``config.rost
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
 from typing import Any
 
-from agent_runtime.personas import DeclarationIssue, DeclarationIssueKind
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, positive_float, positive_int
 from agent_runtime.store.config.loader import load_agent_runtime_config
 from agent_runtime.store.config.schema import AgentRuntimeConfig
@@ -100,7 +98,7 @@ def _records_from_config(cfg: AgentRuntimeConfig):
         if not persona_id or not isinstance(overrides, dict):
             continue
         # The legacy key is never read below; a refusal is a typed issue row
-        # (``legacy_persona_toolsets_issues``), never a raise out of this read.
+        # (``persona_profiles.legacy_persona_toolsets_issues``), never a raise out of this read.
         _log_legacy_toolsets_key_once(persona_id, overrides)
         if persona_id not in personas:
             role = str(overrides.get("role") or PROFILE_ROLE_SENTINEL)
@@ -149,73 +147,6 @@ _LOGGED_LEGACY_KEYS: set[str] = set()
 
 def _legacy_key(persona_id: str) -> str:
     return f"agent_runtime.personas.{persona_id}.{LEGACY_PERSONA_TOOLSETS_KEY}"
-
-
-def legacy_persona_toolsets_issues(
-    personas: Mapping[str, Any] | None,
-    *,
-    persona_id: str | None = None,
-    config_path: str | None = None,
-) -> tuple[DeclarationIssue, ...]:
-    """The refusal of ``agent_runtime.personas.<id>.toolsets`` (ruling R2, 2026-10-08).
-
-    The key admitted nothing since S0a A1 and ``AgentPersona.toolsets`` is gone.
-    Ignoring it silently would let an operator keep editing a list that does
-    nothing, so each carrier is one typed ``persona_toolsets_key_refused`` issue
-    — the row ``tool-diff`` and the HUD already print. It is NOT a raise: the
-    config read feeds the snapshot producer, and a raise there took the live
-    serve's producer down on every rebuild (2026-10-09). ``persona_id`` narrows
-    the scan to one persona."""
-
-    issues: list[DeclarationIssue] = []
-    for pid, overrides in (personas or {}).items():
-        key = str(pid or "").strip()
-        if not key or (persona_id is not None and key != persona_id):
-            continue
-        if isinstance(overrides, dict) and LEGACY_PERSONA_TOOLSETS_KEY in overrides:
-            issues.append(
-                DeclarationIssue(DeclarationIssueKind.LEGACY_PERSONA_TOOLSETS_KEY, _legacy_key(key), config_path)
-            )
-    return tuple(issues)
-
-
-def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
-    """One ``root_only_knob_in_profile_config`` issue per profile-config copy of a root-only knob.
-
-    The keys are ``config.ROOT_ONLY_CONFIG_KEYS`` (one list; a new root-only knob joins by
-    being on it). Examined: every ``profiles/<name>/config.yaml`` plus the active home's
-    config, never the root itself. A per-agent key (``personas.<id>.…``) is this agent's
-    only under its id or an alias of it; a harness-wide key (``mission_chat.…``) is every
-    agent's, since every lane runs by the root value. Raises like any read — the caller
-    (``persona_profiles``) turns a fault into no rows, as it does for the twin above.
-    """
-
-    from hermes_constants import get_config_path
-
-    from agent_runtime.vocabulary import persona_id_aliases
-    from agent_runtime.store.config.loader import _profile_config_paths, scan_misplaced_root_only_keys
-
-    ids = {persona_id, *persona_id_aliases(persona_id)}
-    paths = _profile_config_paths()
-    active = get_config_path()
-    if active not in paths:
-        paths.append(active)
-    issues: list[DeclarationIssue] = []
-    for row in scan_misplaced_root_only_keys(paths)["rows"]:
-        # MUTATION: drop this filter and
-        # test_a_per_agent_root_only_key_is_only_its_own_agents_issue reddens.
-        if row["persona_id"] is not None and row["persona_id"] not in ids:
-            continue
-        issues.append(
-            DeclarationIssue(
-                DeclarationIssueKind.ROOT_ONLY_KNOB_IN_PROFILE_CONFIG,
-                row["key"],
-                row["config_path"],
-                root_config_path=row["root_config_path"],
-                set_in_root=bool(row["set_in_root"]),
-            )
-        )
-    return tuple(issues)
 
 
 def _log_legacy_toolsets_key_once(persona_id: str, overrides: dict[str, Any]) -> None:
