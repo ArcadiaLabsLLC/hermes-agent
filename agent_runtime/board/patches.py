@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 from agent_runtime.vocabulary import BoardCard
 
 if TYPE_CHECKING:
-    from .store import BoardStore
+    from agent_runtime.board.store import BoardStore
 
 __layer__ = "stores"
 
@@ -39,7 +39,7 @@ def _projection_incomplete(store: BoardStore, board_id: str, *, departed: int = 
     list, so ``len(after) + departed`` is the length it was cut from.
     """
 
-    from .summary import MAX_BOARD_CARDS_PROJECTED
+    from agent_runtime.board.summary import MAX_BOARD_CARDS_PROJECTED
 
     scan = store.scan_cards(board_id)
     return bool(scan.unreadable) or len(scan.cards) + departed > MAX_BOARD_CARDS_PROJECTED
@@ -52,7 +52,7 @@ def board_flag(board: Any) -> bool | None:
     fault, never raising into the write)."""
 
     try:
-        from ..state_patches.board import board_def_unpublished
+        from agent_runtime.state_patches.board import board_def_unpublished
 
         return board_def_unpublished(board)
     except Exception:
@@ -80,7 +80,7 @@ def emit_card_patch(store: BoardStore, card: BoardCard, *, created: bool = False
     """
 
     try:
-        from ..state_patches.board import emit_board_card_patch, emit_board_card_refresh
+        from agent_runtime.state_patches.board import emit_board_card_patch, emit_board_card_refresh
 
         if _projection_incomplete(store, card.board_id):
             emit_board_card_refresh(store.event_log, card.board_id, card.card_id)
@@ -116,7 +116,7 @@ def emit_card_remove(
     """
 
     try:
-        from ..state_patches.board import (
+        from agent_runtime.state_patches.board import (
             board_def_unpublished,
             emit_board_card_refresh,
             emit_board_card_remove,
@@ -146,7 +146,7 @@ def emit_card_restore(store: BoardStore, card: BoardCard, *, board_flag_before: 
     """
 
     try:
-        from ..state_patches.board import board_def_unpublished, emit_board_card_refresh
+        from agent_runtime.state_patches.board import board_def_unpublished, emit_board_card_refresh
 
         if board_def_unpublished(store.get(card.board_id)) != board_flag_before:
             emit_board_card_refresh(store.event_log, card.board_id, card.card_id)
@@ -172,7 +172,7 @@ def emit_rebalance_patches(store: BoardStore, board_id: str, cards: list[BoardCa
     if not cards:
         return
     try:
-        from ..state_patches.board import emit_board_card_patch, emit_board_card_refresh
+        from agent_runtime.state_patches.board import emit_board_card_patch, emit_board_card_refresh
 
         if _projection_incomplete(store, board_id):
             emit_board_card_refresh(store.event_log, board_id, cards[0].card_id)

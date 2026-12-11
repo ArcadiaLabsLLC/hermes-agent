@@ -184,7 +184,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # row strands the canvas it owned; the phase archives the doc into
     # ``flow_graphs_stale/<ts>_graph_prune/`` and rides this event. The three
     # summary fields are what every emission carries — ``reason`` is the typed
-    # constant from flow_graph.py, never free text. No persona rides the Event
+    # constant from board/flow_graph.py, never free text. No persona rides the Event
     # envelope: by construction the owner no longer resolves to a row.
     "flow_graph.pruned": EventContract("flow_graph.pruned", "Owner-less runtime flow graph archived", ("graph_id", "owner_instance_id", "reason"), ("drawn_agent_count", "archived_to")),
     "steer.returned": EventContract("steer.returned", "Steer returned", ("action_id", "verb", "source_node_id", "target_node_id"), ("result", "stage_id", "persona_instance_id")),

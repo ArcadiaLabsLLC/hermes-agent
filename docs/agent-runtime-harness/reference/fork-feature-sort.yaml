@@ -134,7 +134,7 @@ sorts:
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:
-      - agent_runtime/board_store/patches.py
+      - agent_runtime/board/patches.py
       - agent_runtime/office_store/patches.py
       - agent_runtime/office_store/store.py
     kind: needs rewrite
@@ -142,24 +142,24 @@ sorts:
       a grandfathered layer violation.
     by: full sort
   - paths:
-      - agent_runtime/board_store/models.py
+      - agent_runtime/board/models.py
       - agent_runtime/office_store/models.py
     kind: needs rewrite
     why: ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and 
       resident_core/fold.py, so one fact is kept in three places.
     by: full sort
   - paths:
-      - agent_runtime/board_models.py
-      - agent_runtime/board_order.py
-      - agent_runtime/board_store/__init__.py
-      - agent_runtime/board_store/adopt.py
-      - agent_runtime/board_store/card_mechanics.py
-      - agent_runtime/board_store/files.py
-      - agent_runtime/board_store/rows.py
-      - agent_runtime/board_store/store.py
-      - agent_runtime/board_store/summary.py
-      - agent_runtime/flow_graph.py
-      - agent_runtime/flow_graph_reads.py
+      - agent_runtime/board/defaults.py
+      - agent_runtime/board/order.py
+      - agent_runtime/board/__init__.py
+      - agent_runtime/board/adopt.py
+      - agent_runtime/board/card_mechanics.py
+      - agent_runtime/board/files.py
+      - agent_runtime/board/rows.py
+      - agent_runtime/board/store.py
+      - agent_runtime/board/summary.py
+      - agent_runtime/board/flow_graph.py
+      - agent_runtime/board/flow_graph_reads.py
       - agent_runtime/office_layout_policy.py
       - agent_runtime/office_models.py
       - agent_runtime/office_store/__init__.py
@@ -546,7 +546,7 @@ sorts:
     why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back, so the cycle is gone (the six W0-G6 rows went stale). Their transport edges (dial, pair_call, reverse_lane, candidates -> serve_socket) wait on RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/board_store/patches.py
+      - agent_runtime/board/patches.py
       - agent_runtime/office_store/patches.py
       - agent_runtime/office_store/store.py
       - agent_runtime/patch_coverage.py

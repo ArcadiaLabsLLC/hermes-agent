@@ -16,7 +16,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
-from agent_runtime.flow_graph import FlowGraphStore, parse_flow_graph_doc
+from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.flow_graph_sync import (
     FLOW_GRAPH_PROJECTION_RELATIVE_PATH,
     PROJECTION_KIND,

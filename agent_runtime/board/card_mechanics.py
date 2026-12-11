@@ -14,7 +14,7 @@ from collections.abc import Callable
 from hermes_time import now
 from utils import atomic_json_write
 
-from .. import board_order
+import agent_runtime.board.order as board_order
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import (
     CardsUnreadable,
@@ -24,8 +24,8 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.vocabulary import BoardCard
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
-from .files import _write_card, scan_active_cards
-from .models import _order_key_of, _safe_idempotency_key, _sort_cards
+from agent_runtime.board.files import _write_card, scan_active_cards
+from agent_runtime.board.models import _order_key_of, _safe_idempotency_key, _sort_cards
 
 __layer__ = "stores"
 

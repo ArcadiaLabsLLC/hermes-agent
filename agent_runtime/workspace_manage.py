@@ -131,7 +131,7 @@ def remove_workspace(
     # office/board write cannot interleave with the removal.
     from agent_runtime.install_roots import changed
 
-    from .board_store import BoardStore
+    from agent_runtime.board import BoardStore
 
     # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
     # rather than run short. ``list_all`` drops a board whose ``board.json``

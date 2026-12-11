@@ -68,7 +68,7 @@ The ``REMOVED`` table and the ``RETIRED_WHOLE_MODULES`` absence assertion moved.
 Both were pure absence:
 
 * every one of the 24 names across the 18 live modules is now a ``Form.ATTR``
-  row scoped to its own module (``agent_runtime.board_models``,
+  row scoped to its own module (``agent_runtime.board.defaults``,
   ``.decision_contract_registry``, ``.decision_schema``, ``.event_rotation``,
   ``.locks``, ``.packets``, ``.paths``, ``.profile_artifact_sync``,
   ``.realm_sync``, ``.redaction``, ``.repo_context``, ``.runtime_instances``,
@@ -118,7 +118,7 @@ import pytest
 
 #: module -> names on the SAME module (often the same line) that must survive.
 KEPT = {
-    "agent_runtime.board_models": ("default_board_id",),
+    "agent_runtime.board.defaults": ("default_board_id",),
     "agent_runtime.vocabulary.cli_format": ("emit_json",),
     # The trio moved to the test seam as one unit (owner ruling 2026-09-25,
     # lane SEAM); the keep holds there.

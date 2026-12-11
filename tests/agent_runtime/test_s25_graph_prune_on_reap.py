@@ -30,14 +30,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
-from agent_runtime.flow_graph import (
-    GRAPH_HELD_REASON_OWNER_ALIASED,
-    GRAPH_HELD_REASON_OWNER_LIVE,
-    GRAPH_PRUNE_REASON_OWNER_NOT_LIVE,
-    FlowGraphStore,
-    classify_graph_owner_liveness,
-    parse_flow_graph_doc,
-)
+from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, GRAPH_HELD_REASON_OWNER_LIVE, GRAPH_PRUNE_REASON_OWNER_NOT_LIVE, FlowGraphStore, classify_graph_owner_liveness, parse_flow_graph_doc
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_instance_identity import reconcile_persona_instances

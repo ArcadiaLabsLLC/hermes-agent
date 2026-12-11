@@ -163,8 +163,8 @@ def _copy_default_board(
     copied: dict[str, int],
     warnings: list[dict[str, Any]],
 ) -> None:
-    from . import board_models
-    from .board_store import BoardStore
+    from agent_runtime.board import defaults as board_models
+    from agent_runtime.board import BoardStore
 
     store = BoardStore()
     source_board_id = board_models.default_board_id(source_workspace_id)

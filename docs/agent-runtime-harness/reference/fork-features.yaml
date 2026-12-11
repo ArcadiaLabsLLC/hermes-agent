@@ -772,48 +772,66 @@ features:
         paths:
           - agent_runtime/realm_publishing/
 
-  - id: places
-    name: Board, office, maps and flow charts
+  - id: board
+    name: The Mission Board and flow charts
     does: >-
-      The places agents are shown and organised: the Mission Board, the office floor and its
-      seats, workspace levels and maps, saved prefabs and the flow charts you draw.
+      The Mission Board's cards, their order and the board tool agents use, and the agent
+      flow charts you draw, read back whole.
     layer: L2
-    home: agent_runtime/places/
-    door: agent_runtime/places/__init__.py
+    home: agent_runtime/board/
+    door: agent_runtime/board/__init__.py
     truth: hermes
+    extraction: RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
-      - id: places.board
+      - id: board.cards
         name: The Mission Board
         does: The board's cards, their order and the board tool agents use.
         calls:
           - runtime.board.*
         paths:
-          - agent_runtime/board_store/
-          - agent_runtime/board_models.py
-          - agent_runtime/board_order.py
+          - agent_runtime/board/__init__.py
+          - agent_runtime/board/adopt.py
+          - agent_runtime/board/card_mechanics.py
+          - agent_runtime/board/defaults.py
+          - agent_runtime/board/files.py
+          - agent_runtime/board/models.py
+          - agent_runtime/board/order.py
+          - agent_runtime/board/patches.py
+          - agent_runtime/board/rows.py
+          - agent_runtime/board/store.py
+          - agent_runtime/board/summary.py
           - tools/board_tool.py
-      - id: places.office
-        name: The office floor
-        does: Where each agent sits on the office floor, and its surfaces.
-        calls:
-          - runtime.office.*
-          - runtime.level.*
-          - runtime.map.*
-          - runtime.prefab.*
-        paths:
-          - agent_runtime/office_store/
-          - agent_runtime/office_models.py
-          - agent_runtime/office_layout_policy.py
-          - agent_runtime/prefab_store.py
-      - id: places.flow
+      - id: board.flow
         name: Flow charts
         does: The agent flow charts you draw, read back whole.
         calls:
           - runtime.flow.*
         paths:
-          - agent_runtime/flow_graph.py
-          - agent_runtime/flow_graph_reads.py
+          - agent_runtime/board/flow_graph.py
+          - agent_runtime/board/flow_graph_reads.py
+
+  - id: office
+    name: The office floor, levels, maps and prefabs
+    does: >-
+      Where each agent sits on the office floor and its surfaces, workspace levels and maps,
+      and the prefabs you save.
+    layer: L2
+    home: agent_runtime/office/
+    door: agent_runtime/office/__init__.py
+    truth: hermes
+    extraction: RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    calls:
+      - runtime.office.*
+      - runtime.level.*
+      - runtime.map.*
+      - runtime.prefab.*
+    paths:
+      - agent_runtime/office_store/
+      - agent_runtime/office_models.py
+      - agent_runtime/office_layout_policy.py
+      - agent_runtime/prefab_store.py
 
   - id: work
     name: Work and dispatch

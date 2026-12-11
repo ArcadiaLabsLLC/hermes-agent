@@ -20,7 +20,7 @@ Cards are planning state only and never start tracked work.
 import json
 import logging
 
-from agent_runtime.board_models import CARD_PRIORITIES
+from agent_runtime.board import CARD_PRIORITIES
 from tools.registry import registry
 
 logger = logging.getLogger(__name__)
@@ -80,8 +80,8 @@ def _persona_for_session(session_id):
 def _resolve_board_target(args, task_id):
     """Return ``(board_id, workspace_id, error)`` per the §10 resolution rule."""
 
-    from agent_runtime import board_models
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import defaults as board_models
+    from agent_runtime.board import BoardStore
     from agent_runtime.store import WorkspaceStore
 
     explicit = str(args.get("board_id") or "").strip()
@@ -111,7 +111,7 @@ def board_card_add(args, **kwargs):
         return json.dumps({"ok": False, "error": error})
     created_by = _persona_for_session(session_id)
     try:
-        from agent_runtime.board_store import BoardStore
+        from agent_runtime.board import BoardStore
 
         card = BoardStore().add_card(
             board_id=board_id if workspace_id is None else None,
@@ -146,7 +146,7 @@ def board_cards(args, **kwargs):
     if error:
         return json.dumps({"ok": False, "error": error})
     try:
-        from agent_runtime.board_store import BoardStore
+        from agent_runtime.board import BoardStore
 
         store = BoardStore()
         if not store.exists(board_id):

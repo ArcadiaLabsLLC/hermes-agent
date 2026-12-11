@@ -47,7 +47,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import yaml_io
 
-from .flow_graph import owner_instance_id_of
+from agent_runtime.board import owner_instance_id_of
 
 __layer__ = "stores"
 
@@ -511,7 +511,7 @@ def apply_flow_graph_pull(
     COMING-BACK). ``None`` keeps every baseline entry, as before.
     """
 
-    from .flow_graph import FlowGraphDocError, FlowGraphStore, parse_flow_graph_doc
+    from agent_runtime.board import FlowGraphDocError, FlowGraphStore, parse_flow_graph_doc
     from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
     summary = FlowGraphPullSummary()
@@ -540,7 +540,7 @@ def apply_flow_graph_pull(
 
     def in_scope(graph_id: str) -> bool:
         # A drawing whose desk this machine does not ship is outside the walk's scope: written, never baselined.
-        from .flow_graph import owner_instance_id_of
+        from agent_runtime.board import owner_instance_id_of
 
         return published_owner_ids is None or owner_instance_id_of(graph_id) in set(published_owner_ids)
 

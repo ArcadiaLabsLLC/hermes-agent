@@ -85,7 +85,7 @@ def settle_flow_graph_scope(realm_id: str, owner_ids: Iterable[str]) -> list[str
     or a take-theirs, left exactly that (RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-DESK-REMOVED-BY-HAND-OFFERS-ITS-
     DRAWING, folded into D11). The drawing file is never touched. Returns the released graph ids."""
 
-    from ..flow_graph import owner_instance_id_of
+    from agent_runtime.board import owner_instance_id_of
     from ..flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
 
     scope = set(owner_ids)

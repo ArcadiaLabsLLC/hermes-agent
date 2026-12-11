@@ -88,7 +88,7 @@ def _lean_of(frame_row: dict, lean: dict) -> dict:
 @pytest.fixture
 def boards_in_two_workspaces():
     from agent_runtime.install_roots import paths
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from agent_runtime.store import WorkspaceStore
 
     workspaces = WorkspaceStore()
@@ -260,9 +260,9 @@ def test_an_id_resolves_as_the_frames_identity_map():
 @pytest.mark.parametrize(
     "relative",
     [
-        "agent_runtime/board_store/summary.py",
-        "agent_runtime/board_store/rows.py",
-        "agent_runtime/board_store/patches.py",
+        "agent_runtime/board/summary.py",
+        "agent_runtime/board/rows.py",
+        "agent_runtime/board/patches.py",
         "agent_runtime/persona_chat_history/chat_list.py",
         "agent_runtime/operator_channels/listing.py",
         "agent_runtime/persona_chat_history/trace.py",

@@ -15,7 +15,7 @@ import threading
 
 import pytest
 
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import BoardStore
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.patch_coverage import (
@@ -105,7 +105,7 @@ def test_each_card_write_emits_its_complete_row_before_the_domain_event(
     assert patch["op"] == PATCH_OP_UPSERT
     assert patch["id"] == board_card_patch_id(board.board_id, card.card_id)
     # The row a full rebuild projects for this card, byte for byte.
-    from agent_runtime.board_store.summary import boards_summary
+    from agent_runtime.board import boards_summary
 
     rebuilt = boards_summary(BoardStore(), WorkspaceStore().list_all()).boards
     (row,) = [r for b in rebuilt for r in b["cards"] if r["card_id"] == card.card_id]
@@ -137,7 +137,7 @@ _LIFECYCLE = _CARD_ONLY | {BOARD_CARD_LIFECYCLE_CAPABILITY}
 
 
 def _rebuilt_board(board_id: str) -> dict:
-    from agent_runtime.board_store.summary import boards_summary
+    from agent_runtime.board import boards_summary
 
     (row,) = [
         b for b in boards_summary(BoardStore(), WorkspaceStore().list_all()).boards if b["board_id"] == board_id
@@ -151,7 +151,7 @@ def _mirror_fold(held: dict, patches: list[dict]) -> dict:
     ``archived_card_ids`` ledger. The tests compare its result with a full
     rebuild, so a producer that left any board-row move out reddens here."""
 
-    from agent_runtime.board_store.models import ARCHIVED_LEDGER_CAP
+    from agent_runtime.board import ARCHIVED_LEDGER_CAP
 
     board = {**held, "cards": list(held["cards"]), "archived_card_ids": list(held["archived_card_ids"])}
     for patch in patches:
@@ -276,7 +276,7 @@ def test_an_archive_from_a_cut_list_takes_the_refresh(seeded_board, set_delta_pa
 
     store, board, first_id, _ = seeded_board
     set_delta_patches(True)
-    monkeypatch.setattr("agent_runtime.board_store.summary.MAX_BOARD_CARDS_PROJECTED", 1)
+    monkeypatch.setattr("agent_runtime.board.summary.MAX_BOARD_CARDS_PROJECTED", 1)
     before = _log_end()
     store.archive_card(first_id, board_id=board.board_id)
     assert [p["op"] for p in _board_patches(_since(before))] == [PATCH_OP_REFRESH]
@@ -292,7 +292,7 @@ def test_a_rebalancing_move_emits_one_row_per_rewritten_card_and_promotes(
     store, board, first_id, second_id = seeded_board
     third = store.add_card(board_id=board.board_id, title="third")
     set_delta_patches(True)
-    from agent_runtime import board_order
+    from agent_runtime.board import order as board_order
 
     real = board_order.allocate_between
     calls = {"n": 0}
@@ -326,7 +326,7 @@ def test_a_rebalancing_move_emits_one_row_per_rewritten_card_and_promotes(
 def test_a_truncated_board_takes_the_accounted_refresh(seeded_board, set_delta_patches, monkeypatch):
     store, board, first_id, _ = seeded_board
     set_delta_patches(True)
-    monkeypatch.setattr("agent_runtime.board_store.summary.MAX_BOARD_CARDS_PROJECTED", 1)
+    monkeypatch.setattr("agent_runtime.board.summary.MAX_BOARD_CARDS_PROJECTED", 1)
     before = _log_end()
     store.edit_card(first_id, board_id=board.board_id, title="past the cut")
     events = _since(before)
@@ -382,7 +382,7 @@ def test_a_forced_interleaving_never_inverts_revision_against_offset(
 
     _store, board, first_id, _ = seeded_board
     set_delta_patches(True)
-    import agent_runtime.board_store.store as store_module
+    from agent_runtime.board import store as store_module
 
     real = store_module.emit_card_patch
     a_in_emit = threading.Event()

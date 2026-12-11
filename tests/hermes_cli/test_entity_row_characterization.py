@@ -20,8 +20,8 @@ harness `_workspace_row`  workspace list/show/create/     `workspace_summary`
                           delete --dry-run/archive
 harness `_realm_row`      realm list/show/create/         `realm_summary`
                           bind-server/rename/adopt
-board `_board_row`        board list/show/create/update   `board_summary_row`
-board `_card_row`         board card add/edit/move/       `board_card_row`
+board `board_row`        board list/show/create/update   `board_summary_row`
+board `card_row`         board card add/edit/move/       `board_card_row`
                           archive/restore/resolve-conflict
 office `_office_actor_row` office actor upsert/remove/    `office_actor_summary_row`
                           restore/resolve-conflict
@@ -59,7 +59,7 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import BoardStore
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import RealmStore, WorkspaceStore
 from hermes_cli.harness_parts import board as board_commands
@@ -139,7 +139,7 @@ def fixture_store():
 
 
 def test_card_title_is_masked_in_place_not_blanked(fixture_store):
-    row = board_commands._card_row(fixture_store["card"])
+    row = board_commands.card_row(fixture_store["card"])
     assert row["title"] == MASKED_TITLE
     assert row["title"].startswith("Rotate api_key: ")
     assert row["title"].endswith(" before Friday")
@@ -147,7 +147,7 @@ def test_card_title_is_masked_in_place_not_blanked(fixture_store):
 
 
 def test_card_description_is_masked_in_place_not_blanked(fixture_store):
-    row = board_commands._card_row(fixture_store["card"], full=True)
+    row = board_commands.card_row(fixture_store["card"], full=True)
     assert row["description"].startswith(MASKED_DESC_HEAD)
     assert "hunter2hunter2hunter2" not in row["description"]
     # The prose AFTER the secret survives — the tail is still there, capped.
@@ -155,7 +155,7 @@ def test_card_description_is_masked_in_place_not_blanked(fixture_store):
 
 
 def test_card_checklist_text_is_masked_in_place_not_blanked(fixture_store):
-    row = board_commands._card_row(fixture_store["card"], full=True)
+    row = board_commands.card_row(fixture_store["card"], full=True)
     assert row["checklist"] == [{"text": MASKED_CHECKLIST_TEXT, "done": False}]
 
 
@@ -174,7 +174,7 @@ def test_two_secrets_in_one_field_are_both_masked_and_the_prose_survives(fixture
         title="check api_key: one and secret: two, then ship",
         description="plain prose",
     )
-    row = board_commands._card_row(card)
+    row = board_commands.card_row(card)
     assert row["title"] == "check api_key: [redacted] and secret: [redacted] then ship"
 
 
@@ -186,7 +186,7 @@ def test_a_card_with_no_secret_renders_byte_identically(fixture_store):
         title="Ship the release notes",
         description="No credentials here, just prose. 100% readable.",
     )
-    row = board_commands._card_row(clean, full=True)
+    row = board_commands.card_row(clean, full=True)
     assert row["title"] == "Ship the release notes"
     assert row["description"] == "No credentials here, just prose. 100% readable."
     assert row["description_truncated"] is False
@@ -196,7 +196,7 @@ def test_the_board_row_cards_are_masked_too(fixture_store):
     """`board show --full` reached cards through its own projection; the leak
     was not confined to the card verbs."""
 
-    row = board_commands._board_row(fixture_store["boards"], fixture_store["board"], full=True)
+    row = board_commands.board_row(fixture_store["boards"], fixture_store["board"], full=True)
     assert [card["title"] for card in row["cards"]] == [MASKED_TITLE]
 
 
@@ -204,9 +204,9 @@ def test_the_board_row_cards_are_masked_too(fixture_store):
 
 
 def test_description_cap_is_marked(fixture_store):
-    from agent_runtime.board_store.summary import BOARD_CARD_DESC_LIMIT
+    from agent_runtime.board import BOARD_CARD_DESC_LIMIT
 
-    row = board_commands._card_row(fixture_store["card"], full=True)
+    row = board_commands.card_row(fixture_store["card"], full=True)
     assert row["description_truncated"] is True
     assert len(row["description"]) <= BOARD_CARD_DESC_LIMIT
 
@@ -214,14 +214,14 @@ def test_description_cap_is_marked(fixture_store):
 def test_board_full_row_accounts_its_card_bound(fixture_store, monkeypatch):
     """A board past the projection bound reports the remainder count."""
 
-    from agent_runtime.board_store import summary as board_summary
+    from agent_runtime.board import summary as board_summary
 
     monkeypatch.setattr(board_summary, "MAX_BOARD_CARDS_PROJECTED", 1)
     boards, board = fixture_store["boards"], fixture_store["board"]
     for i in range(3):
         boards.add_card(board_id=board.board_id, title=f"filler {i}")
 
-    row = board_commands._board_row(boards, boards.get(board.board_id), full=True)
+    row = board_commands.board_row(boards, boards.get(board.board_id), full=True)
     assert len(row["cards"]) == 1
     assert row["cards_truncated"] == 3
     # The count operators read is the WHOLE column population, not the
@@ -251,7 +251,7 @@ def test_uncapped_rows_still_carry_the_accounting_key(fixture_store):
     """The marker is always present, so "no cut" is stated rather than assumed
     from a missing key (the wire's own posture)."""
 
-    board_row = board_commands._board_row(fixture_store["boards"], fixture_store["board"], full=True)
+    board_row = board_commands.board_row(fixture_store["boards"], fixture_store["board"], full=True)
     office_row = office_commands._office_surface_row(fixture_store["office"], fixture_store["workspace"].id, full=True)
     assert board_row["cards_truncated"] == 0
     assert office_row["actors_truncated"] == 0
@@ -262,8 +262,8 @@ def test_uncapped_rows_still_carry_the_accounting_key(fixture_store):
 
 def test_board_row_key_sets_are_unchanged(fixture_store):
     boards, board = fixture_store["boards"], fixture_store["board"]
-    skinny = board_commands._board_row(boards, board)
-    full = board_commands._board_row(boards, board, full=True)
+    skinny = board_commands.board_row(boards, board)
+    full = board_commands.board_row(boards, board, full=True)
     assert sorted(skinny) == ["active_cards", "columns", "id", "revision", "title", "updated_at", "workspace_id"]
     assert sorted(full) == [
         "active_cards",
@@ -283,7 +283,7 @@ def test_board_row_key_sets_are_unchanged(fixture_store):
 
 def test_board_row_non_secret_values_are_unchanged(fixture_store):
     boards, board = fixture_store["boards"], fixture_store["board"]
-    row = board_commands._board_row(boards, board, full=True)
+    row = board_commands.board_row(boards, board, full=True)
     assert row["id"] == board.board_id
     assert row["workspace_id"] == fixture_store["workspace"].id
     assert row["title"] == "S48 Board"  # board titles were never masked
@@ -300,8 +300,8 @@ def test_board_row_non_secret_values_are_unchanged(fixture_store):
 
 def test_card_row_key_sets_are_unchanged(fixture_store):
     card = fixture_store["card"]
-    skinny = board_commands._card_row(card)
-    full = board_commands._card_row(card, full=True)
+    skinny = board_commands.card_row(card)
+    full = board_commands.card_row(card, full=True)
     assert sorted(skinny) == ["column_id", "id", "priority", "state", "title", "updated_at"]
     assert sorted(full) == [
         "assignee",
@@ -326,7 +326,7 @@ def test_card_row_key_sets_are_unchanged(fixture_store):
 
 def test_card_row_non_secret_values_are_unchanged(fixture_store):
     card = fixture_store["card"]
-    row = board_commands._card_row(card, full=True)
+    row = board_commands.card_row(card, full=True)
     assert row["id"] == card.card_id
     assert row["board_id"] == card.board_id
     assert row["column_id"] == "col_queued"
@@ -543,7 +543,7 @@ def test_realm_row_delegates_to_the_snapshot_builder(fixture_store, monkeypatch)
 
 
 def test_board_and_card_rows_delegate_to_the_snapshot_builders(fixture_store, monkeypatch):
-    from agent_runtime.board_store import summary as board_summary
+    from agent_runtime.board import summary as board_summary
 
     real_board = board_summary.board_summary_row
     real_card = board_summary.board_card_row
@@ -562,8 +562,8 @@ def test_board_and_card_rows_delegate_to_the_snapshot_builders(fixture_store, mo
     monkeypatch.setattr(board_summary, "board_summary_row", _tagged_board)
     monkeypatch.setattr(board_summary, "board_card_row", _tagged_card)
     boards, board = fixture_store["boards"], fixture_store["board"]
-    assert board_commands._board_row(boards, board)["title"] == "FROM-BUILDER"
-    assert board_commands._card_row(fixture_store["card"])["priority"] == "FROM-BUILDER"
+    assert board_commands.board_row(boards, board)["title"] == "FROM-BUILDER"
+    assert board_commands.card_row(fixture_store["card"])["priority"] == "FROM-BUILDER"
 
 
 def test_office_rows_delegate_to_the_snapshot_builders(fixture_store, monkeypatch):

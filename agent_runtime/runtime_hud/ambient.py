@@ -44,8 +44,8 @@ def _board_digest_for_workspace(workspace_id: str | None) -> dict[str, Any] | No
     if not workspace_id:
         return None
     try:
-        from .. import board_models
-        from ..board_store import BoardStore
+        from agent_runtime.board import defaults as board_models
+        from agent_runtime.board import BoardStore
 
         store = BoardStore()
         board_id = board_models.default_board_id(workspace_id)

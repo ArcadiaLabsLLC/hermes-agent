@@ -18,7 +18,7 @@ import json
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
-from agent_runtime.flow_graph import FlowGraphStore, parse_flow_graph_doc
+from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.flow_graph_sync import (
     FLOW_GRAPH_PROJECTION_RELATIVE_PATH,
     PROJECTION_KIND,
@@ -203,7 +203,7 @@ def test_a_projection_that_will_not_decode_is_a_refusal_not_absence(tmp_path):
 def test_the_pull_never_rewrites_steering(monkeypatch, tmp_path):
     """THE boundary of this stage. Steering travels on ``steered_by`` in the
     instance family; a pulled drawing must not reach a peer's instance records."""
-    from agent_runtime import flow_graph as flow_graph_mod
+    from agent_runtime.board import flow_graph as flow_graph_mod
 
     def _explode(*_args, **_kwargs):
         raise AssertionError("the canvas pull must not run steering ingest")

@@ -105,7 +105,7 @@ def test_a_live_turn_feeds_the_hud_body_including_the_board_digest(
     """The whole join, end to end: real stores, the real turn body, and the
     bytes the provider received."""
 
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
 
     workspace_id = _workspace()
     store = BoardStore()
@@ -146,7 +146,7 @@ def test_the_recorded_hud_is_the_one_the_live_turn_rendered(
     this row does.
     """
 
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from agent_runtime.prompt_observability.context_store import (
         load_latest_prompt_observability_contexts,
     )

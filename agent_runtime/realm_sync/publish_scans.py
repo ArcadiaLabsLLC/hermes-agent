@@ -52,7 +52,7 @@ def _board_publish_scan(workspaces: list[Workspace]) -> BoardPublishScan:
     a pull only classifies the board directories the subtree contains.
     """
 
-    from ..board_store import BoardStore
+    from agent_runtime.board import BoardStore
 
     workspace_ids = {ws.id for ws in workspaces}
     store = BoardStore()

@@ -22,7 +22,7 @@ dispatches you, and nothing gates your reply.
 operator-chat root and can hold several. An unknown role is carried, not rejected,
 and never filters your tools.
 
-**The runtime agent graph is a picture, not a program.** `flow_graph.py` stores one
+**The runtime agent graph is a picture, not a program.** `board/flow_graph.py` stores one
 operator-authored document per owner (`graph_id: runtime:<owner>`) and reconciles
 `persona_instances[].steered_by` from it — *who steers whom*. **It enforces nothing,
 routes nothing, picks no next agent, creates no instances and binds no work.** Never

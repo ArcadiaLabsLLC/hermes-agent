@@ -1256,7 +1256,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "is_default_board_id",
-        scope=("agent_runtime.board_models",),
+        scope=("agent_runtime.board.defaults",),
     ),
     *rows(
         "s43",
@@ -1772,7 +1772,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "individually dead: reachability re-verified per symbol immediately "
         "before the cut, and checked for dynamic dispatch",
         "needs_rebalance",
-        scope=("agent_runtime.board_order",),
+        scope=("agent_runtime.board.order",),
     ),
     *rows(
         "s54",
@@ -1843,7 +1843,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "desired_parents_by_agent",
-        scope=("agent_runtime.flow_graph",),
+        scope=("agent_runtime.board.flow_graph",),
     ),
     *rows(
         "s54",
@@ -2443,8 +2443,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "c4a1fdef5",
         Form.CLASS_ATTR,
         "board convenience readers with no production or test caller",
-        "board_store.BoardStore.default_board_for_workspace",
-        "board_store.BoardStore.archive_board",
+        "board.store.BoardStore.default_board_for_workspace",
+        "board.store.BoardStore.archive_board",
         scope=_AR,
     ),
     *rows(
@@ -3194,7 +3194,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "CardsUnreadable was raised to stop",
         "_list_active_cards",
         "_list_archived_cards",
-        scope=("agent_runtime.board_store",),
+        scope=("agent_runtime.board",),
     ),
     *rows(
         "s72",

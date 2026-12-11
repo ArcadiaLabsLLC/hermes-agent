@@ -148,7 +148,7 @@ def read_persona_instance_steering(workspace_id: str) -> list[dict[str, Any]]:
     draws the edge (the parent's own: a chart asserts only its owner's edges), null when no chart does.
     ``steers`` is the inverse over this workspace's agents."""
 
-    from agent_runtime.flow_graph_reads import flow_chart_edge_origins
+    from agent_runtime.board import flow_chart_edge_origins
 
     offered_instances = offered_persona_instances()
     # MUTATION: drop the workspace filter and test_steering_answers_only_the_asked_workspace reddens.

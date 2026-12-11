@@ -123,7 +123,7 @@ def test_board_pull_refuses_a_secret_card_without_archiving_the_local_copy(
     turns into a deletion of the member's own card."""
 
     from agent_runtime.board_sync import apply_board_pull
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from agent_runtime.store import WorkspaceStore
 
     workspace = WorkspaceStore().create(name="W")

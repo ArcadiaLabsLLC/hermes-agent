@@ -204,8 +204,8 @@ def boards_summary(board_store, workspaces, *, board_ids: frozenset[str] | None 
     per card) from the local realm-sync baseline sidecar — a pure file read, the
     same Decision-7 posture and baseline machinery ``_offices_summary`` uses."""
 
-    from ..board_models import board_content_hash
-    from ..board_sync import read_board_baseline
+    from agent_runtime.board.defaults import board_content_hash
+    from agent_runtime.board_sync import read_board_baseline
 
     workspace_ids = {getattr(w, "id", None) for w in workspaces}
     realm_by_workspace = {getattr(w, "id", None): getattr(w, "realm_id", None) for w in workspaces}
@@ -277,7 +277,7 @@ def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = 
     read (an unreadable ``board.json`` names no workspace).
     """
 
-    from agent_runtime.board_store.store import BoardStore
+    from agent_runtime.board.store import BoardStore
     from agent_runtime.store import WorkspaceStore
 
     # MUTATION: list the workspaces without the archived ones and
@@ -297,7 +297,7 @@ def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = 
 def read_board(board_id: str, *, event_log: Any | None = None) -> dict | None:
     """One board's detail: the frame's ``boards[board_id]`` row (columns, masked card rows, flags), or ``None``."""
 
-    from agent_runtime.board_store.store import BoardStore
+    from agent_runtime.board.store import BoardStore
     from agent_runtime.store import WorkspaceStore
 
     rows = boards_summary(

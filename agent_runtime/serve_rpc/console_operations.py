@@ -321,7 +321,7 @@ def harness_skills_sync(rid, params, context=None):
 def _flow_apply(params):
     import json
 
-    from agent_runtime.flow_graph import FlowGraphDocError, ingest_flow_graph
+    from agent_runtime.board import FlowGraphDocError, ingest_flow_graph
 
     _exact(params, frozenset({"graph"}))
     graph = params.get("graph")
@@ -347,7 +347,7 @@ def flow_apply(rid, params, context=None):
 
 
 def _flow_get(params):
-    from agent_runtime.flow_graph_reads import read_flow_chart
+    from agent_runtime.board import read_flow_chart
 
     _exact(params, frozenset({"graph_id"}))
     return read_flow_chart(_console_text(params, "graph_id", required=True))
@@ -361,7 +361,7 @@ def flow_get(rid, params, context=None):
 
 
 def _flow_list(params):
-    from agent_runtime.flow_graph_reads import read_flow_chart_list
+    from agent_runtime.board import read_flow_chart_list
 
     _exact(params, frozenset({"instance_id"}))
     return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False))}

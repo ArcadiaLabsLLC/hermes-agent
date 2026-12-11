@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import board_models, office_models
+from agent_runtime import office_models
+from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from .realm_sync import (
     DRIFT_FAMILY_BOARD,
@@ -107,7 +108,7 @@ def _refuse_flow_graph(body):
     not have written — nor refuse what a pull would have admitted.
     """
 
-    from .flow_graph import FlowGraphDocError, parse_flow_graph_doc
+    from agent_runtime.board import FlowGraphDocError, parse_flow_graph_doc
     from .flow_graph_sync import REFUSAL_INVALID_REMOTE_DOCUMENT
     from .sync_admission import Refusal
 
@@ -206,7 +207,7 @@ def _adopt_from_upstream(
         # ``parse_flow_graph_doc`` on the way in and never written raw.
         # ``requested_by`` says which lane moved it, the way ``REVERT_ACTOR_REF``
         # does for the stores that take an ``updated_by``.
-        from .flow_graph import FlowGraphStore, parse_flow_graph_doc
+        from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 
         FlowGraphStore().set_doc(parse_flow_graph_doc(entity), requested_by=REVERT_ACTOR_REF)
         return
@@ -261,7 +262,7 @@ def _archive_local_only(item: StoreDriftItem, *, office_store, board_store) -> N
         # hand. ``record_tombstone=False`` is structural here rather than a
         # parameter: a graph carries no realm-visible ledger at all, so there is
         # nowhere for this lane to mint one.
-        from .flow_graph import FlowGraphStore
+        from agent_runtime.board import FlowGraphStore
 
         store = FlowGraphStore()
         store.archive(item.item_key, store.stale_dir())
@@ -373,7 +374,7 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
             get_shared_skills_dir().joinpath(*item.item_key.split("/"))
         )
     if item.family == DRIFT_FAMILY_FLOW_GRAPH:
-        from .flow_graph import FlowGraphStore
+        from agent_runtime.board import FlowGraphStore
         from .flow_graph_sync import flow_graph_def_hash, project_flow_graph
 
         return flow_graph_def_hash(

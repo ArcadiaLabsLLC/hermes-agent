@@ -182,7 +182,7 @@ def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstre
     X. The store matches the newer one for these, so the baseline walk cannot
     see them — and they are exactly what "go back to X" has to move."""
 
-    from .flow_graph import owner_instance_id_of
+    from agent_runtime.board import owner_instance_id_of
     from .flow_graph_sync import read_remote_flow_graphs
     from .persona_config_sync import read_remote_persona_defs
     from .persona_instance_sync import read_remote_persona_instances
@@ -268,7 +268,7 @@ def revert_realm_sync_to_version(
 ) -> dict[str, Any]:
     """Restore the selected rows to version ``to``. Writes no baseline."""
 
-    from .board_store import BoardStore
+    from agent_runtime.board import BoardStore
     from .office_store import OfficeStore
     from .store import skill_tombstoned
 

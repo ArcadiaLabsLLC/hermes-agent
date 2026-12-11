@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import board_models
+from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import BoardStore
 from agent_runtime.board_sync import (
     BoardPullAction,
     apply_board_pull,
@@ -517,7 +517,7 @@ def test_board_store_drift_excludes_boards_outside_realm():
 
 
 def test_boards_summary_rows_carry_unpublished_flag_when_realm_bound():
-    from agent_runtime.board_store.summary import boards_summary
+    from agent_runtime.board import boards_summary
 
     realm_id, ws = _make_realm_workspace()
     store = BoardStore()
@@ -535,7 +535,7 @@ def test_boards_summary_rows_carry_unpublished_flag_when_realm_bound():
 
 
 def test_boards_summary_omits_unpublished_flag_without_realm():
-    from agent_runtime.board_store.summary import boards_summary
+    from agent_runtime.board import boards_summary
 
     store = BoardStore()
     ws = WorkspaceStore().create(name="Local only")  # no realm_id → not sync-bound

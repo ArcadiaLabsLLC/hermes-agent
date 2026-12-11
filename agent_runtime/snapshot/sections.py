@@ -10,8 +10,8 @@ from contextvars import ContextVar
 from typing import Any
 
 from hermes_time import now
-from agent_runtime.board_store import BoardStore
-from agent_runtime.board_store.summary import boards_summary
+from agent_runtime.board import BoardStore
+from agent_runtime.board import boards_summary
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash

@@ -20,17 +20,7 @@ import json
 
 import pytest
 
-from agent_runtime.flow_graph import (
-    FlowGraphDocError,
-    FlowGraphStore,
-    bound_agent_ids,
-    ignored_non_owner_edges,
-    ingest_flow_graph,
-    owner_instance_id_of,
-    owner_scoped_children,
-    parse_flow_graph_doc,
-    reconcile_flow_graph_steering,
-)
+from agent_runtime.board import FlowGraphDocError, FlowGraphStore, bound_agent_ids, ignored_non_owner_edges, ingest_flow_graph, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc, reconcile_flow_graph_steering
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 

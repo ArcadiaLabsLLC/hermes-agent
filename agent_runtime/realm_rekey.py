@@ -46,7 +46,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from .board_models import default_board_id
+from agent_runtime.board import default_board_id
 from agent_runtime.store import workspace_realm_assign_lock
 from .realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
 from .realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git

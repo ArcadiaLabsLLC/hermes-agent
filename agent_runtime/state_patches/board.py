@@ -41,7 +41,7 @@ def project_board_card_wire_row(card: Any) -> dict[str, Any]:
     ``unpublished`` on this very write.
     """
 
-    from ..board_store.summary import board_card_row
+    from agent_runtime.board import board_card_row
 
     return board_card_row(card, unpublished=_board_card_unpublished(card))
 
@@ -58,8 +58,8 @@ def _board_card_unpublished(card: Any) -> bool | None:
     """
 
     try:
-        from ..board_models import board_content_hash
-        from ..board_store import BoardStore
+        from agent_runtime.board import board_content_hash
+        from agent_runtime.board import BoardStore
         from ..board_sync import read_board_baseline
         from ..store import WorkspaceStore
 
@@ -90,7 +90,7 @@ def board_def_unpublished(board: Any) -> bool | None:
     """
 
     try:
-        from ..board_models import board_content_hash
+        from agent_runtime.board import board_content_hash
         from ..board_sync import read_board_baseline
         from ..store import WorkspaceStore
 

@@ -25,11 +25,7 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime import flow_graph_sync, persona_instance_sync
-from agent_runtime.flow_graph import (
-    FlowGraphStore,
-    classify_graph_owner_liveness,
-    parse_flow_graph_doc,
-)
+from agent_runtime.board import FlowGraphStore, classify_graph_owner_liveness, parse_flow_graph_doc
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.store import RealmStore
 

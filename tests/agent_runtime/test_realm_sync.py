@@ -1407,8 +1407,8 @@ def test_status_and_sidecar_carry_agent_selection_fields(
 def test_status_surfaces_store_drift_and_unpublished_changes(
     isolate_agent_runtime_root, tmp_path
 ):
-    from agent_runtime import board_models
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import defaults as board_models
+    from agent_runtime.board import BoardStore
     from agent_runtime.board_sync import update_board_baseline_after_sync
 
     realm, _repo = _realm_with_repo(tmp_path)

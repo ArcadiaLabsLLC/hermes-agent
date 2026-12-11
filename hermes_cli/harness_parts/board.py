@@ -16,12 +16,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.board_store.rows import (  # the S48 gate reads the four here
-    _board_active_card_count,
-    _board_row,
-    _card_row,
-    _column_kind,
-)
+from agent_runtime.board import board_active_card_count, board_row, card_row, column_kind
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _list_envelope,
@@ -50,7 +45,7 @@ __all__ = [
 
 
 def _board_store():
-    from agent_runtime.board_store import BoardStore
+    from agent_runtime.board import BoardStore
 
     return BoardStore()
 
@@ -59,7 +54,7 @@ def _cmd_board_list(args) -> int:
     store = _board_store()
     workspace = getattr(args, "workspace", None)
     boards = store.list_for_workspace(workspace) if workspace else store.list_all()
-    rows = [_board_row(store, board) for board in boards]
+    rows = [board_row(store, board) for board in boards]
     _print_stage42(_list_envelope("board", _sort_rows(rows, getattr(args, "sort", None))), args=args)
     return 0
 
@@ -68,20 +63,20 @@ def _cmd_board_show(args) -> int:
     store = _board_store()
     full = bool(getattr(args, "full", False))
     board = store.get(args.board_id)
-    _print_stage42(_object_envelope("board", _board_row(store, board, full=full)), args=args)
+    _print_stage42(_object_envelope("board", board_row(store, board, full=full)), args=args)
     return 0
 
 
 def _cmd_board_create(args) -> int:
     store = _board_store()
     if getattr(args, "dry_run", False):
-        from agent_runtime import board_models
+        from agent_runtime.board import defaults as board_models
 
         row = {"id": f"board_dry_{args.workspace}", "workspace_id": args.workspace, "title": args.title or board_models.DEFAULT_BOARD_TITLE, "columns": 4, "active_cards": 0, "updated_at": now()}
         _print_stage42(_object_envelope("board", row), args=args, default_output="json")
         return 0
     board = store.create(workspace_id=args.workspace, title=getattr(args, "title", None))
-    _print_stage42(_object_envelope("board", _board_row(store, board)), args=args, default_output="json")
+    _print_stage42(_object_envelope("board", board_row(store, board)), args=args, default_output="json")
     return 0
 
 
@@ -90,7 +85,7 @@ def _cmd_board_update(args) -> int:
     columns = None
     if getattr(args, "columns_json", None):
         from agent_runtime.vocabulary import BoardColumn
-        from agent_runtime import board_models
+        from agent_runtime.board import defaults as board_models
 
         raw = _load_request_json(args.columns_json)
         if not isinstance(raw, list):
@@ -111,7 +106,7 @@ def _cmd_board_update(args) -> int:
         columns=columns,
         expect_revision=getattr(args, "expect_revision", None),
     )
-    _print_stage42(_object_envelope("board", _board_row(store, board, full=True)), args=args, default_output="json")
+    _print_stage42(_object_envelope("board", board_row(store, board, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -134,7 +129,7 @@ def _cmd_board_card_add(args) -> int:
         created_by=getattr(args, "created_by", None) or "operator",
         idempotency_key=getattr(args, "idempotency_key", None),
     )
-    _print_stage42(_object_envelope("card", _card_row(card, full=True)), args=args, default_output="json")
+    _print_stage42(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -155,7 +150,7 @@ def _cmd_board_card_edit(args) -> int:
         expect_revision=getattr(args, "expect_revision", None),
         idempotency_key=getattr(args, "idempotency_key", None),
     )
-    _print_stage42(_object_envelope("card", _card_row(card, full=True)), args=args, default_output="json")
+    _print_stage42(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -170,27 +165,27 @@ def _cmd_board_card_move(args) -> int:
         expect_revision=getattr(args, "expect_revision", None),
         idempotency_key=getattr(args, "idempotency_key", None),
     )
-    _print_stage42(_object_envelope("card", _card_row(card, full=True)), args=args, default_output="json")
+    _print_stage42(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
 def _cmd_board_card_archive(args) -> int:
     store = _board_store()
     card = store.archive_card(args.card_id, board_id=getattr(args, "board", None), reason="operator")
-    _print_stage42(_object_envelope("card", _card_row(card, full=True)), args=args, default_output="json")
+    _print_stage42(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
 def _cmd_board_card_restore(args) -> int:
     store = _board_store()
     card = store.restore_card(args.card_id, board_id=getattr(args, "board", None))
-    _print_stage42(_object_envelope("card", _card_row(card, full=True)), args=args, default_output="json")
+    _print_stage42(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
 def _cmd_board_resolve_conflict(args) -> int:
     store = _board_store()
     card = store.resolve_conflict(args.card_id, take=args.take, board_id=getattr(args, "board", None))
-    row = _card_row(card, full=True) if card is not None else {"id": args.card_id, "state": "archived", "take": args.take}
+    row = card_row(card, full=True) if card is not None else {"id": args.card_id, "state": "archived", "take": args.take}
     _print_stage42(_object_envelope("card", row), args=args, default_output="json")
     return 0

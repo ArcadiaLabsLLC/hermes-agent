@@ -25,7 +25,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.agent_create import perform_agent_create
 from agent_runtime.agent_retire import perform_agent_retire
-from agent_runtime.flow_graph import FlowGraphStore, parse_flow_graph_doc
+from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore

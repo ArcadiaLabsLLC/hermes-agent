@@ -11,14 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.flow_graph import (
-    FlowGraphDocError,
-    FlowGraphStore,
-    bound_agent_ids_of_stored,
-    owner_instance_id_of,
-    owner_scoped_children,
-    parse_flow_graph_doc,
-)
+from agent_runtime.board.flow_graph import FlowGraphDocError, FlowGraphStore, bound_agent_ids_of_stored, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc
 
 __layer__ = "stores"
 

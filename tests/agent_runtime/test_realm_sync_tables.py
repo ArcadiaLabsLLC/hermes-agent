@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import board_models
-from agent_runtime.board_store import BoardStore
+from agent_runtime.board import defaults as board_models
+from agent_runtime.board import BoardStore
 from agent_runtime.board_sync import _board_key, _card_key, read_board_baseline
 from agent_runtime.flow_graph_sync import flow_graph_baseline_key
 from agent_runtime.office_sync import _actor_key, _surface_key

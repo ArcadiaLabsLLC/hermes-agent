@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import board_models, serve_rpc
-from agent_runtime.board_store import BoardStore
+from agent_runtime import serve_rpc
+from agent_runtime.board import defaults as board_models
+from agent_runtime.board import BoardStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
