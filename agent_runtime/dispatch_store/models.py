@@ -40,14 +40,18 @@ STATE_CANCELLED = "cancelled"
 #: quietly bury.
 TERMINAL_STATES = (STATE_COMPLETED, STATE_ERROR, STATE_UNKNOWN, STATE_CANCELLED)
 
-#: How long a delivery claim is honoured before another consumer may take it.
-#: Same 300 s the delegation lane uses: long enough that a slow forge is not
-#: raced, short enough that a claimant killed mid-delivery does not strand the
-#: completion until the next reboot.
-CLAIM_EXPIRY_SECONDS = 300.0
-#: Terminal after this many failed delivery attempts. An unroutable row (its
-#: chat root deleted, say) must converge instead of replaying forever.
+#: Terminal after this many delivery attempts. Counted when the chat send queue
+#: STARTS the delivery's turn (:func:`~agent_runtime.dispatch_store.delivery.begin_delivery_attempt`),
+#: so a turn that kills the serve still burns one and the row converges instead
+#: of being rerun at every boot.
 MAX_DELIVERY_ATTEMPTS = 8
+
+
+def delivery_client_message_id(dispatch_id: str) -> str:
+    """The client message id of a dispatch's delivery send: its key in the chat send queue and
+    in the turn journal, so a re-enqueued or rerun delivery converges on one turn."""
+
+    return f"dispatch-delivery-{dispatch_id}"
 
 #: Why the attempt cap gave up, recorded on the ROW and not only on the event.
 #: One constant because the two must never drift: the Activity projection reads
@@ -84,6 +88,9 @@ DROP_REASON_FORGE_REJECTED = "forge_rejected"
 #: Outcomes of :func:`rearm_delivery`. A verb refusing a row must be able to say
 #: WHICH refusal it was, so these are values rather than a bare ``False``.
 REARM_REARMED = "rearmed"
+#: A PENDING row whose send was (re)put in its chat's send queue: a row armed
+#: before deliveries rode the queue has no send there until an operator asks.
+REARM_REQUEUED = "requeued"
 REARM_NOT_FOUND = "not_found"
 REARM_ALREADY_DELIVERED = "already_delivered"
 REARM_NOT_DROPPED = "not_dropped"
@@ -102,13 +109,13 @@ REARM_ERROR_KINDS = {
 ERROR_KIND_DISPATCH_STORE_UNAVAILABLE = "dispatch_store_unavailable"
 
 #: What :func:`~agent_runtime.dispatch_store.delivery.rearm_delivery` answers for
-#: each delivery state (rule 12: the three-arm ladder as a table). Only a DROPPED
-#: row is re-armed; a delivered one refuses (the sender was told), a pending one
-#: refuses (it is already queued). A state not listed answers
-#: :data:`REARM_NOT_DROPPED` — the refusal, never the write.
+#: each delivery state (rule 12: the three-arm ladder as a table). A DROPPED
+#: row is re-armed and a PENDING one re-queued, both by putting its send in the
+#: chat send queue; a delivered one refuses (the sender was told). A state not
+#: listed answers :data:`REARM_NOT_DROPPED` — the refusal, never the write.
 REARM_OUTCOME_BY_STATE: Mapping[str, str] = {
     DELIVERY_DELIVERED: REARM_ALREADY_DELIVERED,
-    DELIVERY_PENDING: REARM_NOT_DROPPED,
+    DELIVERY_PENDING: REARM_REQUEUED,
     DELIVERY_DROPPED: REARM_REARMED,
 }
 

@@ -224,6 +224,12 @@ class AgentCreateRefusal:
     message: str
     data: dict[str, Any]
 
+    @property
+    def reason(self) -> str | None:
+        """``data.reason``: the refusal's typed kind, which an argv door forwards as its ``error_kind``."""
+
+        return self.data.get("reason")
+
 
 @dataclass(frozen=True)
 class AgentCreateOutcome:

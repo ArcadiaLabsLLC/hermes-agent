@@ -29,6 +29,7 @@ from agent_runtime.dispatch_store import (
     running_dispatches,
 )
 from agent_runtime.relay_policy import RELAY_CHAIN, RELAY_DEADLINE
+from tests.agent_runtime._delivery_queue import delivered as queue_deliveries
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
 from tools import agent_chat_dispatch
 from tools.agent_chat_dispatch import native
@@ -182,8 +183,6 @@ def test_a_send_returns_its_handle_while_the_targets_turn_is_still_running(
     import threading
     import time
 
-    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
-
     from tools.agent_chat_dispatch import cancel_watch
 
     monkeypatch.setattr(cancel_watch, "CANCEL_POLL_SECONDS", 0.02)
@@ -211,12 +210,8 @@ def test_a_send_returns_its_handle_while_the_targets_turn_is_still_running(
            or cancel_watch._thread is not None) and time.monotonic() < give_up:
         time.sleep(0.02)
 
-    delivered = []
-    drain_once(
-        policy=DrainPolicy(sender_persona=lambda root: ("neko_supervisor", "personainst_neko")
-                           if root == SENDER_ROOT else None, sender_is_idle=lambda root: True),
-        forge=lambda **call: delivered.append(call) or (True, {"ok": True}),
-    )
+    delivered = queue_deliveries(
+        monkeypatch, lambda root: ("neko_supervisor", "personainst_neko") if root == SENDER_ROOT else None)
     assert [call["dispatch_id"] for call in delivered] == [result["dispatch_id"]]
     assert delivered[0]["root_session_id"] == SENDER_ROOT
     assert "3 failures" in delivered[0]["message"]

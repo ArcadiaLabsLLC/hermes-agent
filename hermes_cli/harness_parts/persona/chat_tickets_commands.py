@@ -72,12 +72,12 @@ def _clarify_ticket_row(record: dict, *, now: float, ttl_seconds: float) -> dict
 _DISPATCH_REDELIVER_NEXT_EXPECTED = {
     "not_found": "check the dispatch id; only rows still inside the store's retention window exist",
     "already_delivered": "nothing to do — the sender already received this reply",
-    "not_dropped": "the row is still queued; the drain will deliver it on its next pass",
+    "not_dropped": "the dispatch is still running; its reply is delivered when it finishes",
 }
 
 
 def _cmd_mission_chat_dispatch_redeliver(args) -> int:
-    """Re-arm one DROPPED dispatch reply for another delivery pass.
+    """Re-queue one settled dispatch reply's delivery in its chat's send queue.
 
     The operator's way back from a terminal give-up. A dropped row still holds a
     real answer that its sender was never told — the 2026-08-24
@@ -86,9 +86,11 @@ def _cmd_mission_chat_dispatch_redeliver(args) -> int:
     picked the fix up, the row deserves another pass rather than a hand-written
     re-send that loses the dispatch's provenance.
 
-    Refusals are TYPED, not silent: re-arming a delivered row would deliver a
-    second copy, and re-arming a pending one would tell an operator something
-    happened when nothing did.
+    A PENDING row answers ``requeued``: its send is put back in the queue (it
+    converges on one already there), which is how a row armed before deliveries
+    rode the queue gets delivered. Refusals are TYPED, not silent: re-arming a
+    delivered row would deliver a second copy, and a running dispatch has
+    nothing to deliver yet.
 
     Never prints message bodies. The ask and the reply live on the row, the row
     is a queue record and not a transcript, and an operator repairing a delivery
@@ -142,7 +144,7 @@ def _cmd_mission_chat_dispatch_redeliver(args) -> int:
         "target_instance_id": record.get("target_instance_id") or "",
         "sender_session_id": record.get("sender_session_id") or "",
     }
-    if outcome != dispatch_store.REARM_REARMED:
+    if outcome not in (dispatch_store.REARM_REARMED, dispatch_store.REARM_REQUEUED):
         data = attach_root_observability(
             {
                 "ok": False,
@@ -168,7 +170,7 @@ def _cmd_mission_chat_dispatch_redeliver(args) -> int:
             "outcome": outcome,
             **state,
             "next_expected": (
-                "the serve delivery drain picks it up on its next pass; a serve "
+                "the serve runs it in the chat's send queue once the chat is idle; a serve "
                 "process without the fix that dropped it will drop it again"
             ),
         }
@@ -177,7 +179,7 @@ def _cmd_mission_chat_dispatch_redeliver(args) -> int:
         emit_json(data)
         if args.json
         else (
-            f"re-armed {dispatch_id}: delivery_state="
+            f"{outcome} {dispatch_id}: delivery_state="
             f"{state['delivery_state']} attempts={state['delivery_attempts']}"
         )
     )

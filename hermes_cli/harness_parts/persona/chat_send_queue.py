@@ -8,11 +8,12 @@ the current turn, in arrival order. Contract:
 ``docs/agent-runtime-harness/archive/busy-root-queue-2026-10-10.md``.
 
 Who queues: an OPERATOR send — one with no ``requested_by_session`` and no
-in-process ``payload_sink``. An agent relay and a delivery forge name their
-sender's root there; both keep ``chat_busy``, because both already retry from a
-queue of their own (``dispatch_store``). Every other in-process door caller (a
-discussion member turn) keeps it because it needs the reply inside the calling
-turn.
+in-process ``payload_sink`` — and every send the runner runs from the queue,
+whatever its origin (a finished dispatch's delivery, queued by
+``dispatch_store.queue_delivery``, comes back "queued" here when it loses the
+root). An agent relay names its sender's root and keeps ``chat_busy``; every
+other in-process door caller (a discussion member turn, the background
+completion forge) keeps it because it needs the reply inside the calling turn.
 """
 
 from __future__ import annotations
@@ -35,7 +36,8 @@ __all__ = [
 def _busy_root_queues(args: Any) -> bool:
     """True when a busy root queues this send rather than refusing ``chat_busy``.
 
-    The runner's own run converges on its entry. Otherwise an operator send: no
+    The runner's own run converges on its entry, whatever its origin (an operator's,
+    a schedule's, a dispatch delivery's). Otherwise an operator send: no
     ``requested_by_session`` AND no in-process ``payload_sink`` — a door caller
     (a discussion member turn, an agent relay with no sender root) takes its
     reply inside its own call, so a "queued" answer would strand it and run the

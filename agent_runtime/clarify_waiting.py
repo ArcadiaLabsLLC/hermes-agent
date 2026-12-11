@@ -25,7 +25,7 @@ __layer__ = "stores"
 __all__ = ["clarify_question_moved_past", "waiting_clarify_question", "waiting_clarify_ticket"]
 
 #: Turn ids the runtime mints for what it delivers into a chat by itself:
-#: ``dispatch_delivery.vocabulary.delivery_client_message_id`` and the background-completion
+#: ``dispatch_store.delivery_client_message_id`` and the background-completion
 #: drain (``dispatch_delivery/completions.py``).
 _RUNTIME_DELIVERED = ("dispatch-delivery-", "bg-completion-")
 

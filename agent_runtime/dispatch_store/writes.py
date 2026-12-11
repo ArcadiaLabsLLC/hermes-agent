@@ -1,6 +1,8 @@
 """The two writes that CREATE and SETTLE a dispatch row — ``record_dispatch``
-and ``record_completion`` — and the housekeeping a settle triggers (``_prune``,
-the throttled backlog report). Both writes hold ``_DB_LOCK`` + ``_transaction``.
+and ``record_completion`` — the housekeeping a settle triggers (``_prune``,
+the throttled backlog report), and what arming a row for delivery does: put its
+send in the sender's chat send queue (``queue_delivery``), or drop it when it
+names no chat (``drop_delivery``). The writes hold ``_DB_LOCK`` + ``_transaction``.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ import logging
 import time
 from typing import Any
 
+from .. import chat_root_send_queue as send_queue
 from ..serde import bounded_text
 from .db import _DB_LOCK, _emit, _owner_identity, _transaction
 from .models import (
@@ -18,12 +21,14 @@ from .models import (
     _TABLE,
     ASK_LIMIT,
     DELIVERY_DELIVERED,
+    DELIVERY_DROPPED,
     DELIVERY_PENDING,
     REPLY_LIMIT,
     STATE_RUNNING,
     STATE_UNKNOWN,
     TERMINAL_STATES,
     _media_rows,
+    delivery_client_message_id,
 )
 
 __layer__ = "lanes"
@@ -234,8 +239,55 @@ def record_completion(
     updated, prior = _completion_update(dispatch_id, settled, result, only_if_running=only_if_running)
     if updated:
         _completion_events(str(dispatch_id), prior, settled, result, remote, media_rows)
+        # MUTATION: drop this call and test_a_finished_dispatch_to_a_busy_chat_is_delivered_once_it_goes_idle reddens.
+        if prior is not None and prior[1] != DELIVERY_DELIVERED:
+            queue_delivery(str(dispatch_id), prior[2])
     _prune()
     return updated
+
+
+def queue_delivery(dispatch_id: str, sender_session_id: str) -> bool:
+    """Put an armed row's delivery send in its sender's chat send queue; True when queued.
+
+    The send carries only the dispatch's identity under its origin
+    (``chat_root_send_queue.DISPATCH_ORIGIN_KEY``): the queue's runner reads the row when the chat is
+    idle, forges the delivered block from it, and settles the row
+    (``dispatch_delivery.drain.DispatchDeliveryLane``). Keyed by
+    :func:`delivery_client_message_id`, so arming a row twice converges on one send. Per chat, deliveries
+    run in the queue's arrival order (its ``seq``), behind any send already waiting there. A row that
+    names no chat can never be delivered, so it is dropped here, with its reason.
+    """
+
+    root = str(sender_session_id or "").strip()
+    if not root:
+        drop_delivery(dispatch_id, reason="no_sender_session")
+        return False
+    origin = {send_queue.DISPATCH_ORIGIN_KEY: str(dispatch_id), "owner": None, "gateway": False}
+    send_queue.enqueue(root, delivery_client_message_id(dispatch_id), {send_queue.ORIGIN_ARG: origin})
+    return True
+
+
+def drop_delivery(dispatch_id: str, *, reason: str) -> bool:
+    """Terminally give up on delivering a row, with the reason recorded."""
+
+    now_epoch = time.time()
+    with _DB_LOCK, _transaction() as conn:
+        cur = conn.execute(
+            f"""UPDATE {_TABLE} SET delivery_state=?, updated_at=?, delivery_claim=NULL,
+                   delivery_claimed_at=NULL, delivery_error=?
+                WHERE dispatch_id=? AND delivery_state=?""",
+            (
+                DELIVERY_DROPPED,
+                now_epoch,
+                bounded_text(reason, 200),
+                str(dispatch_id),
+                DELIVERY_PENDING,
+            ),
+        )
+        dropped = cur.rowcount == 1
+    if dropped:
+        _emit("dispatch.dropped", dispatch_id=str(dispatch_id), reason=str(reason)[:120])
+    return dropped
 
 
 def _completion_result(
@@ -310,7 +362,7 @@ def _completion_update(
 ) -> tuple[bool, tuple | None]:
     """Write the settle and arm the row for delivery; ``(updated, prior)``.
 
-    ``prior`` is the row's ``(state, delivery_state)`` read inside the same
+    ``prior`` is the row's ``(state, delivery_state, sender_session_id)`` read inside the same
     transaction — the evidence :func:`_completion_events` needs to name an
     outcome superseding one the sender was already told about.
     """
@@ -344,7 +396,7 @@ def _completion_update(
         # symptom of the supervised-id registry being process-local, so it wants
         # a name rather than to be silently absorbed.
         prior = conn.execute(
-            f"SELECT state, delivery_state FROM {_TABLE} WHERE dispatch_id=?",
+            f"SELECT state, delivery_state, sender_session_id FROM {_TABLE} WHERE dispatch_id=?",
             (str(dispatch_id),),
         ).fetchone()
         cur = conn.execute(
@@ -379,7 +431,7 @@ def _completion_events(
     already delivered) and ``dispatch.completed`` for an applied settle."""
 
     if prior is not None:
-        prior_state, prior_delivery = prior
+        prior_state, prior_delivery = prior[0], prior[1]
         if prior_delivery == DELIVERY_DELIVERED and str(prior_state or "") != settled:
             _emit(
                 "dispatch.outcome_superseded",

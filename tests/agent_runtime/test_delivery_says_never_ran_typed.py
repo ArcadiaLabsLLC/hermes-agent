@@ -7,8 +7,8 @@ dropped before the delivery — so Eternia could tell "never ran" from a real
 failure only by matching those words.
 
 Pinned through the real chain, with only the dispatched turn's door and the
-forge's chat turn faked: the supervisor (``local._run_dispatch``) records the
-turn's typed refusal on the row, the drain (``drain_once``) forges the delivery with
+delivery's chat turn faked: the supervisor (``local._run_dispatch``) records the
+turn's typed refusal on the row, the chat send queue runs the delivery with
 ``state="not_delivered"``, the chat handler's marker carries it, and the
 history projection's delivery block says it. A real failure (positive control)
 still delivers ``error``.
@@ -30,8 +30,6 @@ import json
 
 import pytest
 
-from agent_runtime import dispatch_delivery
-from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
 from agent_runtime.dispatch_delivery.vocabulary import (
     DELIVERY_STATE_NOT_DELIVERED,
     delivery_outcome_state,
@@ -41,6 +39,7 @@ from agent_runtime.operator_channels import _conversation_history_message
 from agent_runtime.persona_chat_history import PERSONA_HARNESS_DELIVERY_KIND
 from agent_runtime.relay_policy import parse_harness_delivery_marker
 from hermes_cli.harness_parts.persona import chat_history_writes
+from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
 from tools import agent_chat_dispatch
 from tools.agent_chat_dispatch import local
@@ -50,7 +49,7 @@ TARGET_ROOT = "persona_chat_personainst_dev_agent_8b319ebf_564c80cf8806"
 
 
 @pytest.fixture
-def store_home(tmp_path, monkeypatch):
+def store_home(tmp_path, monkeypatch, isolate_agent_runtime_root):
     home = tmp_path / "bg-home"
     home.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("HERMES_HOME", str(home))
@@ -74,15 +73,6 @@ def _refused(error_kind: str, error: str) -> StubTurn:
     )
 
 
-class _Forge:
-    def __init__(self):
-        self.calls: list[dict] = []
-
-    def __call__(self, **kwargs):
-        self.calls.append(kwargs)
-        return True, {"ok": True}
-
-
 def _delivered_block(monkeypatch, turn: StubTurn) -> tuple[dict, dict]:
     """Run one dispatch whose native turn answers as *turn*, deliver it, and project the
     delivered row the way the history read does. Returns (row, delivery block)."""
@@ -99,25 +89,16 @@ def _delivered_block(monkeypatch, turn: StubTurn) -> tuple[dict, dict]:
         dispatch_id, {"persona_id": "dev", "message": "STOP order", "max_seconds": 0.05}
     )
 
-    forge = _Forge()
-    tally = drain_once(
-        policy=DrainPolicy(
-            sender_persona=lambda root: ("neko_supervisor", "personainst_neko") if root == SENDER_ROOT else None,
-            sender_is_idle=lambda root: True,
-        ),
-        forge=forge,
+    turns = Turns()
+    run_deliveries(
+        monkeypatch, turns,
+        sender_persona=lambda root: ("neko_supervisor", "personainst_neko") if root == SENDER_ROOT else None,
     )
-    assert tally["delivered"] == 1, tally
-    call = forge.calls[0]
+    assert len(turns.args) == 1
+    call = turns.args[0]
 
-    # The forge's provenance -> the chat handler's marker -> the persisted row's fields.
-    requested_by = dispatch_delivery.delivery_requested_by(
-        call["dispatch_id"],
-        notify_operator=call["notify_operator"],
-        state=call["state"],
-        target_session_id=call["target_session_id"],
-        target_name=call["target_name"],
-    )
+    # The delivery turn's provenance -> the chat handler's marker -> the persisted row's fields.
+    requested_by = call.requested_by
 
     class _Store:
         def list_all(self):
@@ -131,7 +112,7 @@ def _delivered_block(monkeypatch, turn: StubTurn) -> tuple[dict, dict]:
         {
             "id": "row-1",
             "role": "operator",
-            "text": call["message"],
+            "text": call.message,
             "timestamp": "2026-11-20T10:00:00+00:00",
             "redaction_status": "safe",
             "kind": PERSONA_HARNESS_DELIVERY_KIND,

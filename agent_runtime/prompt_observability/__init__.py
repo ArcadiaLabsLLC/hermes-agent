@@ -24,7 +24,8 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   ``skills_resolver`` (which skills a persona reaches; the installed-catalog
   memo), ``skills_context`` (the available and used skill rows), ``installed_skills``
   (the installed catalog on its own: the lean list and one skill's row, no agent asked).
-* lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``.
+* lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``, ``revision`` (one agent's prompt
+  revision token, ``runtime.prompt_observability.revision``).
 
 Stores written: ``paths.prompt_observability_dir`` / ``_index_path`` /
 ``_archive_dir`` (``context_store``), ``paths.prompt_observability_catalogs_dir``
@@ -37,6 +38,7 @@ from __future__ import annotations
 from .catalog_store import persist_prompt_observability_context, skills_catalog_by_hash
 from .context_store import load_chat_latest_context_row, load_persisted_context_row
 from .mission_chat import mission_chat_prompt_observability
+from .revision import read_prompt_revision
 from .safe_views import turn_usage_from_result
 from .skills_resolver import _SkillObservabilityResolver
 from .snapshot_frame import snapshot_prompt_observability
@@ -54,6 +56,7 @@ __all__ = [
     "load_workspace_agents_context",
     "mission_chat_prompt_observability",
     "persist_prompt_observability_context",
+    "read_prompt_revision",
     "skills_catalog_by_hash",
     "slim_chat_final_observability",
     "snapshot_prompt_observability",

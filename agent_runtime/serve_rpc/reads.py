@@ -110,7 +110,11 @@ delivery turn is forged into a chat (``dispatch_delivery.forge``): re-read ``run
 when a list moves: ``workspaces {workspace_id, realm_id?, change}``, ``realms {realm_id, change}``, ``agents
 {persona_instance_id, workspace_ids}``, ``chats {persona_instance_id, session_id}`` (``serve.list_changes``).
 
-``limit`` (1-200) cuts a list to its first rows. An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
+``runtime.prompt_observability.revision`` (``instance_id``) answers ``{revision: {persona_instance_id,
+session_id, context_id, system_prompt_hash, revision}}`` (``prompt_observability.revision``): a token that
+moves when the agent's chat finishes a turn or its stored system prompt changes.
+
+``limit`` (1-200) cuts a list to its first rows. An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` / ``instance_id`` (the prompt revision) is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
 key, or a value of the wrong type, is ``invalid_params``.
@@ -157,6 +161,7 @@ __all__ = [
     "_runtime_persona_instance_steering",
     "_runtime_persona_instance_subscribe",
     "_runtime_persona_list",
+    "_runtime_prompt_observability_revision",
     "_runtime_realm_get",
     "_runtime_realm_list",
     "_runtime_skills_installed_get",
@@ -384,6 +389,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.operator.channel.get": ("channel_id",),
     "runtime.operator.channel.deliveries.subscribe": ("watch",),
     "runtime.lists.subscribe": ("watch",),
+    "runtime.prompt_observability.revision": ("instance_id",),
     "runtime.persona.instance.resolve": ("persona_instance_ids",),
     "runtime.skills.installed.get": ("skill",),
 }
@@ -624,6 +630,19 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
     return ok(rid, {"subscribed": True})
+
+
+@method("runtime.prompt_observability.revision", tier=TIER_READ)
+def _runtime_prompt_observability_revision(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """One agent's prompt revision: ``{revision: {persona_instance_id, session_id, context_id, system_prompt_hash,
+    revision}}``; re-read ``runtime.prompt_observability.agent`` when ``revision`` moves."""
+
+    def read(instance_id: str) -> dict | None:
+        from agent_runtime.prompt_observability import read_prompt_revision
+
+        return read_prompt_revision(instance_id)
+
+    return _one_item(rid, params, context, "runtime.prompt_observability.revision", "revision", "instance_id", read)
 
 
 @method("runtime.persona.instance.resolve", tier=TIER_READ)

@@ -38,7 +38,7 @@ def _forge(dispatch_id: str) -> bool:
 
 
 def test_a_forged_delivery_pushes_one_notice_to_a_watcher(isolate_agent_runtime_root, monkeypatch):
-    """KILLING MUTATION (seen red): ``_announce_delivery`` returning 0 before it publishes -> nothing heard."""
+    """KILLING MUTATION (seen red): ``announce_delivery`` returning 0 before it publishes -> nothing heard."""
     answers = iter([(0, {"ok": True}), (1, {"ok": False})])
     monkeypatch.setattr(forge, "run_mission_chat_turn", lambda _args: next(answers))
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
