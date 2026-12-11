@@ -244,7 +244,7 @@ features:
           - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
           - agent_runtime/agents/identity/persona_instance_changes.py
-          - agent_runtime/agents/identity/persona_instance_push.py
+          - agent_runtime/agents/identity/instance_working.py
           - agent_runtime/agents/identity/persona_lifecycle.py
           - agent_runtime/agents/identity/persona_runtime.py
           # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;

@@ -229,7 +229,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     """Watch one workspace's agents: its list now, then ``runtime.persona.instance.changed`` per move.
 
     The answer is ``runtime.persona.instance.list``'s for the workspace plus ``subscribed``; each later
-    notification is ``{workspace_id, persona_instance_id, state, working}`` (``persona_instance_push``),
+    notification is ``{workspace_id, persona_instance_id, state, working}`` (``agent_runtime/serve/instance_push.py``),
     sent when an agent's turn starts or ends or a write moves its state. A caller with no push channel
     is refused (``no_push_channel``): the list call is its read."""
 
@@ -240,7 +240,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, workspace_id = _id_param(params, "workspace_id", required=True)
     if not good:
         return _bad_param(rid, "workspace_id")
-    from agent_runtime.agents import persona_instance_push  # noqa: F401 — registers the push on the store's listener list
+    from agent_runtime.serve import publish_instance_change  # noqa: F401 — loading the serve registers the push
     from agent_runtime.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,

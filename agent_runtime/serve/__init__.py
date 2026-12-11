@@ -9,13 +9,16 @@ module          layer   job
 list_changes    lanes   ``runtime.lists.changed``: tells a subscribed Eternia which list moved
                         (workspaces, realms, an agent's placement, a new chat), so it re-reads
                         only that list instead of waiting for the snapshot frame
+instance_push   lanes   ``runtime.persona.instance.changed``: pushes an agent's working state to the
+                        connections watching its workspace when it moves
 ==============  ======  ==========================================================================
 """
 
 from __future__ import annotations
 
+from agent_runtime.serve.instance_push import publish_instance_change
 from agent_runtime.serve.list_changes import ListKind, publish_list_change
 
 __layer__ = "lanes"
 
-__all__ = ["ListKind", "publish_list_change"]
+__all__ = ["ListKind", "publish_instance_change", "publish_list_change"]

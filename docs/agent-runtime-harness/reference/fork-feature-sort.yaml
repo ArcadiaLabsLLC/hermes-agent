@@ -854,10 +854,10 @@ sorts:
     why: "A module-level _paused_homes set holds per-profile pause state in the serve process, so the fact lives in a process global rather than in the profile."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/identity/persona_instance_push.py
-    kind: needs rewrite
-    why: "A module-level _ANNOUNCED dict holds the last pushed state of every agent in the process, so a per-agent fact is a process global."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/agents/identity/instance_working.py
+    kind: good
+    why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
+    by: w1127m-hmdoors-agents-4 slice 7c
   - paths:
       - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
       - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
