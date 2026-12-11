@@ -168,12 +168,11 @@ def test_a_released_lock_is_immediately_takeable_again(tmp_path):
     assert results == ["acquired"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="stubs the POSIX flock")
 def test_a_fault_that_is_not_contention_is_raised_unwrapped(tmp_path, monkeypatch):
     """An errno outside the contended set is a real fault and must not spend the
     budget pretending to be a busy peer.
 
-    *Mutation:* drop the ``if exc.errno not in _CONTENDED_ERRNOS: raise`` arm.
+    *Mutation:* read every errno as contention in ``try_lock_exclusive`` (drop its ``_CONTENDED_ERRNOS`` test).
     The mutant polls a permanent fault for the whole budget and then reports it
     as ``HarnessLockUnavailable`` — a wrong diagnosis after a wrong wait.
     """
@@ -182,10 +181,13 @@ def test_a_fault_that_is_not_contention_is_raised_unwrapped(tmp_path, monkeypatc
 
     from agent_runtime import file_locks
 
-    def _boom(fd, flags):
+    def _boom(fd, *_):
         raise OSError(9, "bad file descriptor")
 
-    monkeypatch.setattr(file_locks, "fcntl", SimpleNamespace(flock=_boom, LOCK_EX=0, LOCK_NB=0, LOCK_UN=0))
+    if os.name == "nt":
+        monkeypatch.setattr(file_locks, "msvcrt", SimpleNamespace(locking=_boom, LK_NBLCK=0, LK_UNLCK=0))
+    else:
+        monkeypatch.setattr(file_locks, "fcntl", SimpleNamespace(flock=_boom, LOCK_EX=0, LOCK_NB=0, LOCK_UN=0))
     with pytest.raises(OSError) as caught:
         with _file_lock(tmp_path / "office.lock", timeout_seconds=5):
             pass

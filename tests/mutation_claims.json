@@ -1374,14 +1374,14 @@
     },
     {
       "id": "hh6-posix-file-lock-ignores-its-deadline",
-      "path": "agent_runtime/locks.py",
-      "symbol": "module/_try_acquire (POSIX arm)",
+      "path": "agent_runtime/file_locks.py",
+      "symbol": "try_lock_exclusive",
       "platforms": [
         "posix"
       ],
       "operator": "restore-blocking-flock",
-      "find": "        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)",
-      "replace": "        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)",
+      "find": "            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)",
+      "replace": "            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)",
       "test": [
         "{python}",
         "-m",
@@ -1392,8 +1392,8 @@
     },
     {
       "id": "hh6-the-deadline-is-a-budget-not-a-single-attempt",
-      "path": "agent_runtime/locks.py",
-      "symbol": "_file_lock",
+      "path": "agent_runtime/file_locks.py",
+      "symbol": "hold_file_lock",
       "operator": "refuse-on-first-contended-attempt",
       "find": "                if time.monotonic() >= deadline:",
       "replace": "                if True:",
@@ -1407,11 +1407,11 @@
     },
     {
       "id": "hh6-a-real-fault-is-not-reported-as-contention",
-      "path": "agent_runtime/locks.py",
-      "symbol": "_file_lock",
+      "path": "agent_runtime/file_locks.py",
+      "symbol": "try_lock_exclusive",
       "operator": "drop-non-contended-errno-reraise",
-      "find": "                if exc.errno not in _CONTENDED_ERRNOS:\n                    raise\n",
-      "replace": "",
+      "find": "        if exc.errno in _CONTENDED_ERRNOS:\n            raise LockUnavailable() from exc\n        raise\n",
+      "replace": "        raise LockUnavailable() from exc\n",
       "test": [
         "{python}",
         "-m",
