@@ -1084,7 +1084,7 @@ def _pool_codex_credential(exclude_access_tokens: Collection[str] = ()) -> tuple
     through ``read_credential_pool`` so a profile inherits the global-root pool (#34143)."""
     from agent.credential_pool import _parse_absolute_timestamp
     from hermes_cli.auth import _nonempty_str, read_credential_pool
-    from agent_runtime.providers.auth_extensions import codex_pool_row_refused  # fork seam: the pool's refusal rule
+    from agent_runtime.providers import codex_pool_row_refused  # fork seam: the pool's refusal rule
     try:
         rows = list(_codex_pool_dicts(read_credential_pool("openai-codex")))
         for entry in rows:

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from agent.credential_pool_admin import CredentialPoolAdminMixin
 from agent.credential_pool_model_cooldowns import CredentialPoolModelCooldownMixin, model_cooldown_until
-from agent_runtime.providers.pool_rotation import PoolRotationMixin, PoolRotationCursor
+from agent_runtime.providers import PoolRotationMixin, PoolRotationCursor
 from agent.credential_pool_errors import _normalize_error_context, redact_error_text
 from agent.credential_pool_selection import CredentialPoolSelectionMixin, seen_in_store
 from agent.credential_pool_timestamps import _parse_absolute_timestamp
-from agent_runtime.providers import pool_snapshot as _fork_pool_snapshot  # fork seam: picker pool snapshot (RT-PICKER-AUTH-REREAD)
-from agent_runtime.providers import credential_source as _fork_source  # fork seam: credential_source bench
-from agent_runtime.providers import api_key_check as _fork_key  # fork seam: a stored key with a hidden character
+from agent_runtime import providers as _fork_pool_snapshot  # fork seam: picker pool snapshot (RT-PICKER-AUTH-REREAD)
+from agent_runtime import providers as _fork_source  # fork seam: credential_source bench
+from agent_runtime import providers as _fork_key  # fork seam: a stored key with a hidden character
 
 import contextlib
 import logging
