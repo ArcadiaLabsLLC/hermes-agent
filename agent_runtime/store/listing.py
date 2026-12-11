@@ -11,7 +11,8 @@ Both lists answer most recent first and take a ``limit`` (owner 2026-12-04, row
 RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT): a
 workspace by its ``last_activity_at`` (the activity sidecar's, unknown last), a realm by its
 ``updated_at``. The realm is the workspace list's scope: scoped, that realm's workspaces; unscoped,
-only the :data:`UNSCOPED_RECENT_WORKSPACES` most recent.
+every workspace until Eternia asks per realm (the cut to the 5 most recent is row
+RT-PKG-AN-UNSCOPED-WORKSPACE-LIST-ANSWERS-ONLY-THE-FIVE-MOST-RECENT, blocked on Eternia).
 """
 
 from __future__ import annotations
@@ -32,7 +33,6 @@ __layer__ = "lanes"
 
 __all__ = [
     "REALM_LIST_FIELDS",
-    "UNSCOPED_RECENT_WORKSPACES",
     "WORKSPACE_LIST_FIELDS",
     "read_realm",
     "read_realm_list",
@@ -47,8 +47,7 @@ __all__ = [
 WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at")
 #: A lean ``runtime.realm.list`` row: its id, name, whether it is archived and its default workspace.
 REALM_LIST_FIELDS = ("id", "name", "archived", "default_workspace_id")
-#: How many workspaces an unscoped ``runtime.workspace.list`` answers (owner 2026-12-04).
-UNSCOPED_RECENT_WORKSPACES = 5
+
 
 
 def workspace_list(
@@ -88,7 +87,7 @@ def realm_list(
 def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None) -> dict[str, Any] | None:
     """``{workspaces, active_workspace_id}``, lean (:data:`WORKSPACE_LIST_FIELDS`, archived ones too, no
     roster read), most recently used first. With *realm_id*: that realm's workspaces (``None`` when no
-    realm has that id); without: the :data:`UNSCOPED_RECENT_WORKSPACES` most recent. *limit* cuts either."""
+    realm has that id); without: every workspace. *limit* cuts either."""
 
     if realm_id is not None and not realm_exists(realm_id):
         return None
@@ -104,9 +103,7 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
         for item in workspaces
     ]
     rows.sort(key=lambda row: (row["last_activity_at"] or "", row["id"]), reverse=True)
-    cap = UNSCOPED_RECENT_WORKSPACES if realm_id is None else len(rows)
-    # MUTATION: keep every row when unscoped and test_the_workspace_list_is_scoped_by_realm_newest_first reddens.
-    return {"workspaces": rows[:min(cap, limit or cap)], "active_workspace_id": store.active_id()}
+    return {"workspaces": rows[:limit or len(rows)], "active_workspace_id": store.active_id()}
 
 
 def realm_exists(realm_id: str) -> bool:

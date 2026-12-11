@@ -319,7 +319,7 @@ def test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id(seeded):
     frame_workspaces = {row["id"]: row for row in frame["workspaces"]}
     frame_realms = {row["id"]: row for row in frame["realms"]}
     realms = _result("runtime.realm.list")
-    workspaces = _result("runtime.workspace.list")["workspaces"]  # the fixture's three: fewer than the cut
+    workspaces = _result("runtime.workspace.list")["workspaces"]
 
     assert sorted(row["id"] for row in realms["realms"]) == sorted(frame_realms)
     assert [row["id"] for row in realms["realms"]] == [
@@ -352,10 +352,10 @@ def _workspace_in(realm_id: str, name: str, used: str | None) -> str:
 
 
 def test_the_workspace_list_is_scoped_by_realm_newest_first(seeded):
-    """A realm's workspaces, most recently used first (never used last); unscoped, only the 5 most recent.
+    """A realm's workspaces, most recently used first (never used last); unscoped, every workspace, newest first.
 
-    KILLING MUTATIONS (each seen red): ``read_workspace_list`` dropping the realm filter (the other realms'
-    workspaces join); keeping every row when unscoped (more than 5)."""
+    KILLING MUTATION (seen red): ``read_workspace_list`` dropping the realm filter (the other realms'
+    workspaces join)."""
 
     realm = seeded["realm"]["id"]
     never = _workspace_in(realm, "Never used", None)
@@ -367,13 +367,11 @@ def test_the_workspace_list_is_scoped_by_realm_newest_first(seeded):
     assert [row["last_activity_at"] for row in scoped] == ["2026-06-02T00:00:00Z", "2026-01-02T00:00:00Z", None]
     assert [row["id"] for row in _result("runtime.workspace.list", {"realm_id": realm, "limit": 1})["workspaces"]] == [new]
 
-    for index in range(4):
-        _workspace_in(realm, f"Filler {index}", f"2026-03-0{index + 1}T00:00:00+00:00")
     unscoped = _result("runtime.workspace.list")["workspaces"]
-    assert len(unscoped) == 5
+    assert {new, old, never, WORKSPACE, seeded["workspace"]["id"]} <= {row["id"] for row in unscoped}
     assert unscoped[0]["id"] == new
-    assert [row["last_activity_at"] for row in unscoped] == sorted(
-        (row["last_activity_at"] for row in unscoped), reverse=True)
+    assert [row["last_activity_at"] or "" for row in unscoped] == sorted(
+        (row["last_activity_at"] or "" for row in unscoped), reverse=True)
 
 
 def test_a_realms_instance_list_is_its_workspaces_agents(seeded):

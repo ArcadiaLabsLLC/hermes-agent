@@ -54,7 +54,7 @@ runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``
                                  active_workspace_id}`` — the realm's
                                  workspaces, archived too, most recently
                                  used first (``last_activity_at`` null
-                                 last); unscoped, the 5 most recent
+                                 last); unscoped, every workspace
 runtime.workspace.get            ``{workspace}`` — the frame's workspace row  ``store.listing.read_workspace``
 (``workspace_id``)
 runtime.realm.list               ``{realms: [{id, name, archived,             ``store.listing.read_realm_list``
@@ -294,7 +294,7 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
 @method("runtime.workspace.list", tier=TIER_READ)
 def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """A realm's workspaces (archived too) as lean rows, most recently used first, and the active one's id
-    (unscoped: the 5 most recent; ``limit`` cuts either)."""
+    (unscoped: every workspace; ``limit`` cuts either)."""
 
     method_name = "runtime.workspace.list"
     refused = _params_refused(rid, method_name, params)
