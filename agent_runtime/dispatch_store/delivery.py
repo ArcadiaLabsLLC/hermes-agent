@@ -1,4 +1,4 @@
-"""The delivery-state machine — claim / release / mark_delivered / drop / rearm /
+"""The delivery-state machine — begin / refund an attempt, mark_delivered, rearm,
 set_dispatch_owner — and the boot sweep that re-classifies orphaned ``running``
 rows (settling them through ``writes.record_completion``).
 """
@@ -9,45 +9,43 @@ import logging
 import time
 from typing import Any
 
-from ..serde import bounded_text
 from .db import _DB_LOCK, _emit, _owner_identity, _query, _supervised_here, _transaction, get_dispatch
 from .models import (
     _TABLE,
-    CLAIM_EXPIRY_SECONDS,
     DELIVERY_DELIVERED,
     DELIVERY_DROPPED,
     DELIVERY_PENDING,
     DROP_REASON_ATTEMPT_CAP,
     MAX_DELIVERY_ATTEMPTS,
+    REARM_ALREADY_DELIVERED,
     REARM_NOT_DROPPED,
     REARM_NOT_FOUND,
     REARM_OUTCOME_BY_STATE,
     REARM_REARMED,
+    REARM_REQUEUED,
     STATE_RUNNING,
     STATE_UNKNOWN,
 )
-from .writes import record_completion
+from .writes import queue_delivery, record_completion
 
 logger = logging.getLogger(__name__)
 
 __layer__ = "lanes"
 
 
-def claim_delivery(dispatch_id: str, claim_id: str) -> bool:
-    """Take exclusive, EXPIRING ownership of one pending delivery.
+def begin_delivery_attempt(dispatch_id: str) -> bool:
+    """Count one attempt at a PENDING row's delivery turn; True when the turn may run.
 
-    Returns ``True`` only for the consumer that won the claim. A claim older
-    than :data:`CLAIM_EXPIRY_SECONDS` is takeable — that is what stops a
-    claimant killed mid-forge from stranding the completion forever.
-
-    The attempt counter increments HERE, on the claim, not on success: a
-    consumer that crashes between claiming and delivering must still burn an
-    attempt, or an input that reliably kills the drain would be retried
-    infinitely and never converge to ``dropped``.
+    Called by the chat send queue's runner as it starts the delivery send
+    (``dispatch_delivery.drain.DispatchDeliveryLane``). The counter moves HERE, on
+    the start, not on success: a turn that kills the serve must still burn an
+    attempt, or an input that reliably kills it would be rerun at every boot and
+    never converge. A row at :data:`MAX_DELIVERY_ATTEMPTS` is dropped with
+    :data:`DROP_REASON_ATTEMPT_CAP`; a row no longer pending (delivered, dropped,
+    gone) answers False and is left as it is.
     """
 
     now_epoch = time.time()
-    claimed = False
     dropped = False
     attempts = 0
     with _DB_LOCK, _transaction() as conn:
@@ -55,78 +53,45 @@ def claim_delivery(dispatch_id: str, claim_id: str) -> bool:
             f"SELECT delivery_state, delivery_attempts FROM {_TABLE} WHERE dispatch_id=?",
             (str(dispatch_id),),
         ).fetchone()
-        if row is None:
+        if row is None or row[0] != DELIVERY_PENDING:
             return False
-        state, attempts = row
-        if state != DELIVERY_PENDING:
-            return False
-        if int(attempts or 0) >= MAX_DELIVERY_ATTEMPTS:
+        attempts = int(row[1] or 0)
+        # MUTATION: drop this cap and test_a_poisoned_delivery_stops_at_the_cap_with_a_drop_reason reddens.
+        if attempts >= MAX_DELIVERY_ATTEMPTS:
             conn.execute(
-                f"""UPDATE {_TABLE} SET delivery_state=?, updated_at=?, delivery_claim=NULL,
-                       delivery_claimed_at=NULL, delivery_error=?
+                f"""UPDATE {_TABLE} SET delivery_state=?, updated_at=?, delivery_error=?
                     WHERE dispatch_id=?""",
                 (DELIVERY_DROPPED, now_epoch, DROP_REASON_ATTEMPT_CAP, str(dispatch_id)),
             )
             dropped = True
         else:
-            cur = conn.execute(
-                f"""UPDATE {_TABLE} SET delivery_claim=?, delivery_claimed_at=?,
-                       delivery_attempts=delivery_attempts+1, updated_at=?
-                    WHERE dispatch_id=? AND delivery_state=?
-                      AND (delivery_claim IS NULL OR delivery_claimed_at < ?)""",
-                (
-                    str(claim_id),
-                    now_epoch,
-                    now_epoch,
-                    str(dispatch_id),
-                    DELIVERY_PENDING,
-                    now_epoch - CLAIM_EXPIRY_SECONDS,
-                ),
+            conn.execute(
+                f"""UPDATE {_TABLE} SET delivery_attempts=delivery_attempts+1, updated_at=?
+                    WHERE dispatch_id=?""",
+                (now_epoch, str(dispatch_id)),
             )
-            claimed = cur.rowcount == 1
     if dropped:
-        _emit(
-            "dispatch.dropped",
-            dispatch_id=str(dispatch_id),
-            reason=DROP_REASON_ATTEMPT_CAP,
-            attempts=int(attempts or 0),
-        )
+        _emit("dispatch.dropped", dispatch_id=str(dispatch_id), reason=DROP_REASON_ATTEMPT_CAP, attempts=attempts)
         return False
-    return claimed
+    return True
 
 
-def release_delivery_claim(dispatch_id: str, *, refund_attempt: bool = False) -> None:
-    """Hand a claimed-but-undelivered row back for a later attempt.
+def refund_delivery_attempt(dispatch_id: str) -> None:
+    """Un-count the attempt a delivery turn that never ran burned.
 
-    Used when the sender is BUSY: the completion is fine, the moment is wrong,
-    and holding the claim would block the next drain pass for the whole expiry
-    window.
-
-    ``refund_attempt`` un-counts the attempt the claim burned, and exists for one
-    specific and entirely real class: the sender took its chat-root lease between
-    the drain's idle probe and the forge, so the handler answered ``chat_busy``.
-    NOTHING failed there — racing a live operator is the system working — but the
-    attempt counter cannot tell, and eight unlucky races would have marched a
-    perfectly deliverable completion to a terminal ``dropped`` with no failure
-    anywhere in its history. Attempts count real failures only; the cap exists to
-    converge genuinely undeliverable rows, not to time out busy ones.
+    The sender's chat took its lease between the runner's idle check and the
+    turn, so the turn answered "queued" and stays at the head of the queue.
+    NOTHING failed there — racing a live operator is the system working — and
+    eight unlucky races must not march a deliverable reply to ``dropped``.
+    Attempts count real starts only.
     """
 
     with _DB_LOCK, _transaction() as conn:
-        if refund_attempt:
-            conn.execute(
-                f"""UPDATE {_TABLE}
-                    SET delivery_claim=NULL, delivery_claimed_at=NULL, updated_at=?,
-                        delivery_attempts=MAX(delivery_attempts-1, 0)
-                    WHERE dispatch_id=? AND delivery_state=?""",
-                (time.time(), str(dispatch_id), DELIVERY_PENDING),
-            )
-        else:
-            conn.execute(
-                f"""UPDATE {_TABLE} SET delivery_claim=NULL, delivery_claimed_at=NULL, updated_at=?
-                    WHERE dispatch_id=? AND delivery_state=?""",
-                (time.time(), str(dispatch_id), DELIVERY_PENDING),
-            )
+        conn.execute(
+            f"""UPDATE {_TABLE} SET updated_at=?, delivery_attempts=MAX(delivery_attempts-1, 0)
+                WHERE dispatch_id=? AND delivery_state=?""",
+            (time.time(), str(dispatch_id), DELIVERY_PENDING),
+        )
 
 
 def set_dispatch_owner(
@@ -235,31 +200,8 @@ def mark_delivered(dispatch_id: str) -> bool:
     return delivered
 
 
-def drop_delivery(dispatch_id: str, *, reason: str) -> bool:
-    """Terminally give up on delivering a row, with the reason recorded."""
-
-    now_epoch = time.time()
-    with _DB_LOCK, _transaction() as conn:
-        cur = conn.execute(
-            f"""UPDATE {_TABLE} SET delivery_state=?, updated_at=?, delivery_claim=NULL,
-                   delivery_claimed_at=NULL, delivery_error=?
-                WHERE dispatch_id=? AND delivery_state=?""",
-            (
-                DELIVERY_DROPPED,
-                now_epoch,
-                bounded_text(reason, 200),
-                str(dispatch_id),
-                DELIVERY_PENDING,
-            ),
-        )
-        dropped = cur.rowcount == 1
-    if dropped:
-        _emit("dispatch.dropped", dispatch_id=str(dispatch_id), reason=str(reason)[:120])
-    return dropped
-
-
 def rearm_delivery(dispatch_id: str) -> tuple[str, dict[str, Any] | None]:
-    """Put a DROPPED delivery back in the queue. Returns ``(outcome, row)``.
+    """Put a settled row's delivery back in its chat's send queue. Returns ``(outcome, row)``.
 
     The operator's way back from a terminal give-up. A dropped row is not a lost
     answer — the reply is still durable on the row and the sender still has not
@@ -270,33 +212,36 @@ def rearm_delivery(dispatch_id: str) -> tuple[str, dict[str, Any] | None]:
     The re-arm is byte-for-byte the one ``record_completion`` already performs
     when a second outcome lands on a dropped row (see the ``delivery_attempts`` /
     ``delivery_error`` CASE arms there): back to ``pending``, counter to zero,
-    previous give-up cleared, claim released. Both spellings must stay identical
-    — a re-arm that kept the exhausted counter is re-dropped by the very next
-    claim, and the operator then reads a stale reason against a delivery that
-    never got an attempt.
+    previous give-up cleared. Both spellings must stay identical — a re-arm that
+    kept the exhausted counter is re-dropped by the very next start, and the
+    operator then reads a stale reason against a delivery that never got an attempt.
+    A settled PENDING row answers ``requeued``: its send is (re)put in the queue,
+    which converges on one already there.
 
     Refuses by NAME rather than silently: ``not_found``, ``already_delivered``
     (the sender was told; re-arming would deliver a second copy) and
-    ``not_dropped`` (a pending row is already queued and needs nothing).
+    ``not_dropped`` (the dispatch is still running: there is nothing to deliver yet).
 
     Deliberately emits no EventLog row. ``dispatch.delivery_rearmed`` would be a
     new registered contract, and the registry's hash is stamped on every live
     persona instance — a migration this repair verb has no business forcing. The
     mutation is not silent regardless: the operator ran the verb and reads its
-    envelope, and the next drain pass emits the real ``dispatch.delivered`` or
+    envelope, and the delivery's turn emits the real ``dispatch.delivered`` or
     ``dispatch.dropped`` for the same row.
     """
 
     now_epoch = time.time()
     with _DB_LOCK, _transaction() as conn:
         row = conn.execute(
-            f"SELECT delivery_state FROM {_TABLE} WHERE dispatch_id=?",
+            f"SELECT delivery_state, state, sender_session_id FROM {_TABLE} WHERE dispatch_id=?",
             (str(dispatch_id),),
         ).fetchone()
         if row is None:
             return REARM_NOT_FOUND, None
         state = str(row[0] or DELIVERY_PENDING)
         outcome = REARM_OUTCOME_BY_STATE.get(state, REARM_NOT_DROPPED)
+        if row[1] == STATE_RUNNING and outcome != REARM_ALREADY_DELIVERED:
+            outcome = REARM_NOT_DROPPED
         if outcome == REARM_REARMED:
             conn.execute(
                 f"""UPDATE {_TABLE} SET delivery_state=?, delivery_attempts=0,
@@ -305,6 +250,9 @@ def rearm_delivery(dispatch_id: str) -> tuple[str, dict[str, Any] | None]:
                     WHERE dispatch_id=? AND delivery_state=?""",
                 (DELIVERY_PENDING, now_epoch, str(dispatch_id), DELIVERY_DROPPED),
             )
+    # MUTATION: drop this call and test_redeliver_re_queues_a_dropped_delivery reddens.
+    if outcome in (REARM_REARMED, REARM_REQUEUED):
+        queue_delivery(str(dispatch_id), str(row[2] or ""))
     return outcome, get_dispatch(dispatch_id)
 
 

@@ -9,8 +9,10 @@ Entry points and the modules to open, at most three:
 
 * ``record_dispatch`` / ``record_completion`` (``tools/agent_chat_*``) →
   ``writes`` → ``db``.
-* ``claim_delivery`` … ``mark_delivered`` (``dispatch_delivery``'s drain) →
-  ``delivery`` → ``db``; ``rearm_delivery`` (the CLI repair verb) likewise.
+* ``record_completion`` arms a row and puts its delivery send in the sender's
+  chat send queue (``writes.queue_delivery``); ``begin_delivery_attempt`` …
+  ``mark_delivered`` (the queue's dispatch lane, ``dispatch_delivery.drain``) →
+  ``delivery`` → ``db``; ``rearm_delivery`` (the CLI repair verb) re-queues it.
 * ``restore_undelivered_dispatches`` (``serve/boot_phases``) → ``delivery`` →
   ``writes`` (the settle) → ``db``.
 * ``running_dispatches`` / ``settled_dispatches`` / ``remote_media_completions`` (``running_work``,
@@ -51,9 +53,9 @@ inventing a second one:
 
 * ``delivery_state`` ∈ ``pending | delivered | dropped`` — the row's own record
   of whether the sender has actually been told.
-* An expiring **claim** (:data:`CLAIM_EXPIRY_SECONDS`) so competing consumers —
-  and, after a crash, the same consumer on the next boot — cannot double-deliver
-  a completion or strand one behind a dead claimant.
+* One send per row in the sender's chat send queue, keyed by
+  :func:`delivery_client_message_id`, so the queue's one-turn-per-chat runner —
+  and, after a crash, the next boot's — cannot double-deliver a completion.
 * An attempt cap (:data:`MAX_DELIVERY_ATTEMPTS`) so an undeliverable row
   converges to a terminal ``dropped`` instead of replaying on every restart
   forever.
@@ -62,7 +64,7 @@ inventing a second one:
   one landing on an unrelated process.
 * Restore-on-boot stamps ``restored=True`` and requires POSITIVE ownership proof
   before delivery (#64484): a row restored from a previous process names the
-  chat root it must be delivered into, and the drain re-proves that root is a
+  chat root it must be delivered into, and the delivery lane re-proves that root is a
   real, current chat session before forging anything into it. Absence of
   disproof is not proof.
 
@@ -90,7 +92,6 @@ from __future__ import annotations
 
 from agent_runtime.dispatch_store.models import (  # the package's export floor
     ASK_LIMIT,
-    CLAIM_EXPIRY_SECONDS,
     DELIVERY_DELIVERED,
     DELIVERY_DROPPED,
     DELIVERY_PENDING,
@@ -108,6 +109,7 @@ from agent_runtime.dispatch_store.models import (  # the package's export floor
     REARM_NOT_FOUND,
     REARM_OUTCOME_BY_STATE,
     REARM_REARMED,
+    REARM_REQUEUED,
     REMOTE_UNREACHABLE_REASON,
     REPLY_LIMIT,
     STATE_CANCELLED,
@@ -118,6 +120,7 @@ from agent_runtime.dispatch_store.models import (  # the package's export floor
     TERMINAL_STATES,
     _MAX_RETAINED_TERMINAL,
     _media_rows,
+    delivery_client_message_id,
     _RETENTION_SECONDS,
     _row_to_dict,
     _SELECT,
@@ -146,6 +149,8 @@ from agent_runtime.dispatch_store.db import (  # the package's export floor
     _transaction,
 )
 from agent_runtime.dispatch_store.writes import (  # the package's export floor
+    drop_delivery,
+    queue_delivery,
     record_completion,
     record_dispatch,
     _backlog_report_due,
@@ -159,11 +164,10 @@ from agent_runtime.dispatch_store.writes import (  # the package's export floor
 from agent_runtime.dispatch_store.delivery import (  # the package's export floor
     CANCEL_ANSWER_WINDOW_SECONDS,
     ack_dispatch_cancel,
-    claim_delivery,
-    drop_delivery,
+    begin_delivery_attempt,
     mark_delivered,
     rearm_delivery,
-    release_delivery_claim,
+    refund_delivery_attempt,
     request_dispatch_cancel,
     restore_undelivered_dispatches,
     set_dispatch_owner,
@@ -173,7 +177,6 @@ from agent_runtime.dispatch_store.delivery import (  # the package's export floo
 )
 __all__ = [
     "CANCEL_ANSWER_WINDOW_SECONDS",
-    "CLAIM_EXPIRY_SECONDS",
     "DELIVERY_DELIVERED",
     "DELIVERY_DROPPED",
     "DELIVERY_PENDING",
@@ -184,6 +187,7 @@ __all__ = [
     "REARM_NOT_DROPPED",
     "REARM_NOT_FOUND",
     "REARM_REARMED",
+    "REARM_REQUEUED",
     "REMOTE_UNREACHABLE_REASON",
     "STATE_CANCELLED",
     "STATE_ERROR",
@@ -191,18 +195,21 @@ __all__ = [
     "STATE_UNKNOWN",
     "TERMINAL_STATES",
     "ack_dispatch_cancel",
+    "begin_delivery_attempt",
     "cancel_requested_dispatches",
-    "claim_delivery",
     "dispatch_db_path",
+    "delivery_client_message_id",
     "dispatch_that_asked",
+    "drop_delivery",
     "list_dispatches",
     "mark_delivered",
     "mint_dispatch_id",
     "pending_deliveries",
+    "queue_delivery",
     "rearm_delivery",
     "record_completion",
     "record_dispatch",
-    "release_delivery_claim",
+    "refund_delivery_attempt",
     "remote_media_completions",
     "request_dispatch_cancel",
     "restore_undelivered_dispatches",

@@ -53,6 +53,8 @@ calls from one fixture.
 | `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row | `store/listing.py::read_workspace` |
 | `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `store/listing.py::read_realm_list` |
 | `runtime.lists.subscribe` (`watch?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id}`; re-read only that list. `watch: false` stops it | `serve/list_changes.py` |
+| `runtime.prompt_observability.revision` (`instance_id`) | `{revision: {persona_instance_id, session_id, context_id, system_prompt_hash, revision}}`: moves when the agent's chat finishes a turn or its stored system prompt changes; re-read `runtime.prompt_observability.agent` then | `prompt_observability/revision.py` |
+| `runtime.work.dispatches.settled` (`persona_instance_id?`, `since_revision?`) | `{rows: [{dispatch_id, persona_instance_id, session_id, state, notify_operator, completed_at}], revision}`: the sender's settled agent requests newest first (unscoped, the 5 newest); `since_revision` answers only those after it. Tier console | `running_work/settled_dispatches.py` |
 | `runtime.realm.get` (`realm_id`) | `{realm}`: the frame's realm row | `store/listing.py::read_realm` |
 | `runtime.board.list` (`workspace_id?`) | `{boards: [{board_id, workspace_id, title, revision, updated_at, orphaned}], boards_unreadable}`: the workspace's boards; unscoped, the 5 most recently updated | `board_store/summary.py::read_board_list` |
 | `runtime.board.get` (`board_id`) | `{board}`: the frame's board row (columns, at most 500 masked card rows, flags) | `board_store/summary.py::read_board` |
@@ -2492,8 +2494,8 @@ The checkout probe behind `slots.report` and every bind reads `origin` through t
 
 `runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/serve_rpc/schedule.py` over
 `work_store/schedule_ops.py::OPS`) drive `work_store/serve_scheduler.py::ServeTickScheduler`, the desktop
-runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run, only its schedule maths are borrowed
-through `_upstream_doors.schedule_next_run`). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
+runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loaded: `work_store/schedule_clock.py`
+reads `every` minutes and a five-field `cron` spec in its `tz`, the same on every platform). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
 at, minutes, expr, tz, root, settle_ticks}`) and `action` (`{type: persona_prompt,
 persona_instance_id, prompt}` | `{type: run_assignment, assignment}` | `{type: run_task, workspace_id, slot,
 task_id, persona_instance_id, goal_mode: none|until_done}` | `{type: start_batch, workspace_id,

@@ -53,6 +53,7 @@ from hermes_cli.harness_parts import runtime_commands
 from hermes_cli.harness_parts import agent_commands
 from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
+from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 
@@ -106,6 +107,12 @@ def _row(reason: str) -> dict:
         if row["reason"] == reason:
             return row
     raise AssertionError(f"no outcome row for {reason!r}; have {_reasons()}")
+
+
+def _deliver(monkeypatch, resolvable_sender, payload):
+    """Run the finished dispatch's delivery through the send queue; its turn answers ``payload``."""
+
+    run_deliveries(monkeypatch, Turns(answer=(0, payload)), sender_persona=resolvable_sender)
 
 
 def _drain_the_queue():
@@ -752,9 +759,7 @@ def test_a_bound_spawn_becomes_a_delivered_turn_in_the_senders_own_thread(
 # ---------------------------------------------------------------------------
 
 
-def test_an_empty_reply_is_recorded_as_a_silent_delivery(
-    store_home, resolvable_sender, idle_sender
-):
+def test_an_empty_reply_is_recorded_as_a_silent_delivery(store_home, resolvable_sender, monkeypatch):
     """Empty reply -> `delivered_silent`, and the SETTLEMENT is unchanged.
 
     Both halves matter. The reason has to name the silence, and the dispatch
@@ -764,48 +769,45 @@ def test_an_empty_reply_is_recorded_as_a_silent_delivery(
 
     dispatch_id = _completed()
 
-    tally = dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=_Forge(ok=True, payload={"ok": True, "reply": "  "}))
+    _deliver(monkeypatch, resolvable_sender, {"ok": True, "reply": "  "})
 
-    assert tally["delivered"] == 1
     assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DELIVERED
     assert _reasons() == [dispatch_delivery.DELIVERED_SILENT_REASON]
     assert "empty reply" in _row(dispatch_delivery.DELIVERED_SILENT_REASON)["detail"]
 
 
 def test_a_turn_that_actually_replied_is_still_a_plain_delivery(
-    store_home, resolvable_sender, idle_sender
+    store_home, resolvable_sender, monkeypatch
 ):
     """The other half of the truth table — silence must stay the exception."""
 
     _completed()
 
-    dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender),
-        forge=_Forge(ok=True, payload={"ok": True, "reply": "3 failures, all in the chat panel"})
-    )
+    _deliver(monkeypatch, resolvable_sender, {"ok": True, "reply": "3 failures, all in the chat panel"})
 
     assert _reasons() == [dispatch_delivery.DELIVERED_REASON]
 
 
 def test_a_forge_that_reports_no_reply_at_all_is_not_called_silent(
-    store_home, resolvable_sender, idle_sender
+    store_home, resolvable_sender, monkeypatch
 ):
     """Missing evidence is not evidence of silence.
 
-    A caller-supplied forge — this suite's own, and any other lane that borrows
-    the drain — may return a payload with no `reply` key. Manufacturing
+    A turn that answers a payload with no `reply` key (a stubbed turn, any other lane that borrows
+    the delivery) must not read as silent. Manufacturing
     `delivered_silent` out of that would be the same lie pointed the other way,
     and it would fire on every test in the sibling module.
     """
 
     _completed()
 
-    dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=_Forge(ok=True, payload={"ok": True}))
+    _deliver(monkeypatch, resolvable_sender, {"ok": True})
 
     assert _reasons() == [dispatch_delivery.DELIVERED_REASON]
 
 
 def test_last_delivery_itself_names_the_silence(
-    store_home, resolvable_sender, idle_sender
+    store_home, resolvable_sender, monkeypatch
 ):
     """`last_delivery` is the field a human reads first, so it carries it too.
 
@@ -815,7 +817,7 @@ def test_last_delivery_itself_names_the_silence(
 
     dispatch_id = _completed()
 
-    dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=_Forge(ok=True, payload={"ok": True, "reply": ""}))
+    _deliver(monkeypatch, resolvable_sender, {"ok": True, "reply": ""})
 
     last = dispatch_delivery._telemetry.snapshot()["last_delivery"]
     assert last["event_key"] == f"dispatch:{dispatch_id}"
@@ -824,14 +826,14 @@ def test_last_delivery_itself_names_the_silence(
 
 
 def test_a_silent_delivery_is_logged_at_warning(
-    store_home, resolvable_sender, idle_sender, caplog
+    store_home, resolvable_sender, monkeypatch, caplog
 ):
     """Not info. Nobody greps info for a lane that reported success."""
 
     _completed()
 
     with caplog.at_level(logging.WARNING, logger="agent_runtime.dispatch_delivery"):
-        dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=_Forge(ok=True, payload={"ok": True, "reply": ""}))
+        _deliver(monkeypatch, resolvable_sender, {"ok": True, "reply": ""})
 
     warnings = [
         record.getMessage()
@@ -889,7 +891,7 @@ def _payload(reply: str, block: dict | None = None) -> dict:
 
 
 def test_the_typed_block_decides_over_the_reply_text(
-    store_home, resolvable_sender, idle_sender
+    store_home, resolvable_sender, monkeypatch
 ):
     """Non-empty reply text, block says silent -> silent.
 
@@ -899,19 +901,13 @@ def test_the_typed_block_decides_over_the_reply_text(
 
     _completed()
 
-    dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender),
-        forge=_Forge(
-            ok=True,
-            payload=_payload(
-                "text the drain must not judge for itself",
-                {
-                    "state": "silent",
-                    "reason": "filtered",
-                    "finish_reason": "content_filter",
-                    "reply_chars": 0,
-                },
-            ),
-        )
+    _deliver(
+        monkeypatch,
+        resolvable_sender,
+        _payload(
+            "text the drain must not judge for itself",
+            {"state": "silent", "reason": "filtered", "finish_reason": "content_filter", "reply_chars": 0},
+        ),
     )
 
     assert _reasons() == [dispatch_delivery.DELIVERED_SILENT_REASON]
@@ -919,46 +915,35 @@ def test_the_typed_block_decides_over_the_reply_text(
 
 
 def test_a_visible_verdict_wins_even_over_an_empty_reply_field(
-    store_home, resolvable_sender, idle_sender
+    store_home, resolvable_sender, monkeypatch
 ):
     """The same authority, pointed the other way."""
 
     _completed()
 
-    dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender),
-        forge=_Forge(
-            ok=True,
-            payload=_payload(
-                "",
-                {
-                    "state": "visible",
-                    "reason": "content",
-                    "finish_reason": "stop",
-                    "reply_chars": 12,
-                },
-            ),
-        )
+    _deliver(
+        monkeypatch,
+        resolvable_sender,
+        _payload("", {"state": "visible", "reason": "content", "finish_reason": "stop", "reply_chars": 12}),
     )
 
     assert _reasons() == [dispatch_delivery.DELIVERED_REASON]
 
 
 def test_an_unreadable_verdict_is_not_treated_as_silence(
-    store_home, resolvable_sender, idle_sender
+    store_home, resolvable_sender, monkeypatch
 ):
     """A block this drain cannot parse is unknown, and unknown is not silent."""
 
     _completed()
 
-    dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender),
-        forge=_Forge(ok=True, payload=_payload("", {"state": "sideways"}))
-    )
+    _deliver(monkeypatch, resolvable_sender, _payload("", {"state": "sideways"}))
 
     assert _reasons() == [dispatch_delivery.DELIVERED_REASON]
 
 
 def test_a_payload_from_an_older_serve_still_classifies(
-    store_home, resolvable_sender, idle_sender
+    store_home, resolvable_sender, monkeypatch
 ):
     """A landed fix is not a running one.
 
@@ -969,6 +954,6 @@ def test_a_payload_from_an_older_serve_still_classifies(
 
     _completed()
 
-    dispatch_delivery.drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=_Forge(ok=True, payload=_payload("")))
+    _deliver(monkeypatch, resolvable_sender, _payload(""))
 
     assert _reasons() == [dispatch_delivery.DELIVERED_SILENT_REASON]

@@ -359,10 +359,11 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     """
 
     from agent_runtime.agent_create import perform_agent_create, perform_agent_place
+    from agent_runtime.mission_chat_outcome import ChatErrorKind
 
     if safe_assignment_text(getattr(args, "session_id", None), limit=200):
         _emit_persona_verb_payload(args, {
-            "ok": False, "error_kind": "invalid_request",
+            "ok": False, "error_kind": ChatErrorKind.INVALID_REQUEST,
             "error": "--session-id is not taken with --add-instance or --independent-agent: "
                      "a placed or new agent starts on its own chat",
         })
@@ -389,7 +390,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
         outcome = perform_agent_place(params, persona=persona, requested_by=asker)
     if outcome.refusal is not None:
         refusal = outcome.refusal
-        data = {**refusal.data, "ok": False, "error_kind": refusal.data.get("reason"), "error": refusal.message}
+        data = {**refusal.data, "ok": False, "error_kind": refusal.reason, "error": refusal.message}
         _emit_persona_verb_payload(args, data, plain=refusal.message)
         return 2
     result = dict(outcome.result or {})

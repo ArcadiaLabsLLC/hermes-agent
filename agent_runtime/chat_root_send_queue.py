@@ -51,6 +51,10 @@ SCHEDULE_ORIGIN_KEY = "schedule"
 #: The origin block a platform message carries (``messaging/bridge.py``); the ``messaging_turn`` lane and the
 #: serve's idle-drain hold read the entries that name it.
 MESSAGING_ORIGIN_KEY = "messaging"
+#: The origin key a finished dispatch's delivery carries, naming its dispatch id
+#: (``dispatch_store.queue_delivery``); the runner hands such an entry to the dispatch lane
+#: (``chat_root_send_runner.EntryLane``), which builds its turn from the dispatch row and settles the row.
+DISPATCH_ORIGIN_KEY = "dispatch"
 
 #: Fields of the send's argument namespace that are never persisted: the
 #: transport (the queued run is answered through the door's sink, never a

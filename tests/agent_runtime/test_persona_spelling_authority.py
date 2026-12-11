@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import dispatch_store
+from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     personas_equal,
@@ -560,18 +561,14 @@ def _completed_dispatch(dispatch_id="dispatch-cap-hygiene", root="persona_chat_s
     return dispatch_id
 
 
-def _drain_with(monkeypatch, forge_payload, *, root="persona_chat_sender"):
-    from agent_runtime import dispatch_delivery
+def _deliver_with(monkeypatch, turn_payload):
+    """One pass of the chat send queue whose delivery turn answers *turn_payload* (a refusal)."""
 
-    policy = dispatch_delivery.DrainPolicy(
+    run_deliveries(
+        monkeypatch,
+        Turns(answer=(2, dict(turn_payload))),
         sender_persona=lambda _root: ("profile_alice", "personainst_profile_alice"),
-        sender_is_idle=lambda _root: True,
     )
-
-    def _forge(**kwargs):
-        return False, dict(forge_payload)
-
-    return dispatch_delivery.drain_once(forge=_forge, policy=policy)
 
 
 def test_a_deterministic_forge_rejection_is_terminal_on_the_first_attempt(
@@ -581,14 +578,11 @@ def test_a_deterministic_forge_rejection_is_terminal_on_the_first_attempt(
 
     dispatch_id = _completed_dispatch()
 
-    tally = _drain_with(
-        monkeypatch, {"ok": False, "error_kind": "foreign_chat_session"}
-    )
+    _deliver_with(monkeypatch, {"ok": False, "error_kind": "foreign_chat_session"})
 
-    assert tally["dropped"] == 1
     row = dispatch_store.get_dispatch(dispatch_id)
     assert row["delivery_state"] == dispatch_store.DELIVERY_DROPPED
-    # One attempt was burned by the claim, and only one.
+    # One attempt was burned by the start, and only one.
     assert row["delivery_attempts"] == 1
     assert row["delivery_error"] == "forge_rejected:foreign_chat_session"
     assert dispatch_store.DROP_REASON_ATTEMPT_CAP not in row["delivery_error"]
@@ -604,13 +598,11 @@ def test_a_busy_sender_still_refunds_its_attempt(
 
     dispatch_id = _completed_dispatch(dispatch_id="dispatch-busy-refund")
 
-    tally = _drain_with(monkeypatch, {"ok": False, "error_kind": "chat_busy"})
+    _deliver_with(monkeypatch, {"ok": False, "error_kind": "chat_busy"})
 
-    assert tally["busy"] == 1
-    assert tally["dropped"] == 0
     row = dispatch_store.get_dispatch(dispatch_id)
     assert row["delivery_state"] == dispatch_store.DELIVERY_PENDING
-    assert row["delivery_attempts"] == 0  # claimed +1, refunded -1
+    assert row["delivery_attempts"] == 0  # started +1, refunded -1
     assert not row["delivery_error"]
 
 
@@ -621,12 +613,8 @@ def test_an_unclassified_forge_failure_still_walks_the_cap(
 
     dispatch_id = _completed_dispatch(dispatch_id="dispatch-unknown-failure")
 
-    tally = _drain_with(
-        monkeypatch, {"ok": False, "error_kind": "chat_turn_outcome_unknown"}
-    )
+    _deliver_with(monkeypatch, {"ok": False, "error_kind": "chat_turn_outcome_unknown"})
 
-    assert tally["failed"] == 1
-    assert tally["dropped"] == 0
     row = dispatch_store.get_dispatch(dispatch_id)
     assert row["delivery_state"] == dispatch_store.DELIVERY_PENDING
     assert row["delivery_attempts"] == 1  # burned, not refunded, not terminal
@@ -670,18 +658,31 @@ def test_redeliver_rearms_a_dropped_row(capsys, isolate_agent_runtime_root):
     assert "ask" not in payload and "reply" not in payload and "result" not in payload
 
 
-def test_redeliver_refuses_a_row_that_is_not_dropped(capsys, isolate_agent_runtime_root):
+def test_redeliver_requeues_a_settled_pending_row(capsys, isolate_agent_runtime_root):
     from hermes_cli import harness
 
     dispatch_id = _completed_dispatch(dispatch_id="dispatch-rearm-pending")
 
     code, payload = _redeliver(harness, dispatch_id, capsys)
 
+    assert code == 0
+    assert payload["ok"] is True
+    assert payload["outcome"] == "requeued"
+    assert payload["delivery_state"] == dispatch_store.DELIVERY_PENDING
+
+
+def test_redeliver_refuses_a_dispatch_that_is_still_running(capsys, isolate_agent_runtime_root):
+    from hermes_cli import harness
+
+    dispatch_store.record_dispatch(
+        dispatch_id="dispatch-still-running", sender_session_id="persona_chat_sender", target_persona="profile_bob", ask="x"
+    )
+
+    code, payload = _redeliver(harness, "dispatch-still-running", capsys)
+
     assert code == 2
-    assert payload["ok"] is False
     assert payload["outcome"] == "not_dropped"
     assert payload["error_kind"] == "dispatch_not_dropped"
-    assert payload["delivery_state"] == dispatch_store.DELIVERY_PENDING
 
 
 def test_redeliver_refuses_an_already_delivered_row(capsys, isolate_agent_runtime_root):

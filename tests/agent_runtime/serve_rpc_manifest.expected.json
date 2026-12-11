@@ -367,6 +367,7 @@
     "runtime.prompt_context.chat",
     "runtime.prompt_context.show",
     "runtime.prompt_observability.agent",
+    "runtime.prompt_observability.revision",
     "runtime.provider.configure",
     "runtime.provider.dependency.install",
     "runtime.provider.env_token.remove",
@@ -435,6 +436,7 @@
     "runtime.work.close",
     "runtime.work.context",
     "runtime.work.create_brain",
+    "runtime.work.dispatches.settled",
     "runtime.work.done",
     "runtime.work.edit",
     "runtime.work.inspect",
@@ -1056,6 +1058,9 @@
       "expected_handle",
       "profile"
     ],
+    "runtime.prompt_observability.revision": [
+      "instance_id"
+    ],
     "runtime.realm.adopt": [
       "credential",
       "dry_run",
@@ -1551,6 +1556,7 @@
     "runtime.prompt_context.chat": "console",
     "runtime.prompt_context.show": "console",
     "runtime.prompt_observability.agent": "read",
+    "runtime.prompt_observability.revision": "read",
     "runtime.provider.configure": "console",
     "runtime.provider.dependency.install": "console",
     "runtime.provider.env_token.remove": "console",
@@ -1619,6 +1625,7 @@
     "runtime.work.close": "console",
     "runtime.work.context": "console",
     "runtime.work.create_brain": "console",
+    "runtime.work.dispatches.settled": "console",
     "runtime.work.done": "console",
     "runtime.work.edit": "console",
     "runtime.work.inspect": "console",

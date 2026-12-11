@@ -1,9 +1,8 @@
 """The SCHEDULER contract — when something fires (dispatcher plan §2.3, stage B1).
 
-A schedule is ``(key, Trigger, Action)``. ``AT`` is an instant; ``EVERY`` and ``CRON`` are read by
-upstream's schedule maths (``cron/jobs.py::parse_schedule`` / ``compute_next_run``, borrowed through
-``_upstream_doors.schedule_next_run`` by the serve scheduler, which refuses a CRON expression they cannot
-read); ``WHEN_IDLE`` is the Launcher's ``AfterReplyScheduler`` rule; ``MANUAL`` is the default. An
+A schedule is ``(key, Trigger, Action)``. ``AT`` is an instant; ``EVERY`` is minutes and ``CRON`` a
+five-field spec in an IANA zone, both read by our own ``schedule_clock`` (a CRON trigger it cannot read
+cannot be built); ``WHEN_IDLE`` is the Launcher's ``AfterReplyScheduler`` rule; ``MANUAL`` is the default. An
 ``Action`` is one of four typed records and never a script (RT-D1 by construction).
 
 :class:`ManualScheduler` arms only ``MANUAL`` triggers: ``due`` and ``tick`` never fire, and the only
@@ -20,7 +19,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
 
-from . import receipts
+from . import receipts, schedule_clock
 from .executor import Assignment, GoalMode
 from .reasons import Reason, WorkRefused
 
@@ -65,6 +64,15 @@ def _every_defect(t: Trigger) -> str | None:
     return None if isinstance(t.minutes, int) and t.minutes >= 1 else "EVERY needs minutes >= 1"
 
 
+def _cron_defect(t: Trigger) -> str | None:
+    try:
+        schedule_clock.parse_cron(t.expr)
+        schedule_clock.zone(t.tz)
+    except ValueError as exc:
+        return f"CRON {t.expr!r} in {t.tz!r}: {exc}"
+    return None
+
+
 def _idle_defect(t: Trigger) -> str | None:
     return None if t.root.strip() and t.settle_ticks >= 1 else "WHEN_IDLE needs a root and settle_ticks >= 1"
 
@@ -74,7 +82,7 @@ _DEFECTS: dict[TriggerKind, Callable[[Trigger], str | None]] = {
     TriggerKind.MANUAL: lambda _t: None,
     TriggerKind.AT: _at_defect,
     TriggerKind.EVERY: _every_defect,
-    TriggerKind.CRON: lambda _t: None,
+    TriggerKind.CRON: _cron_defect,
     TriggerKind.WHEN_IDLE: _idle_defect,
 }
 

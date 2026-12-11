@@ -202,6 +202,8 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
                                 entries whose origin carries a messaging block (p10-messaging M4)
       surface.py        lanes   _COLLECTORS (the table over the lanes), build_running_work,
                                 find_work_row, split_work_id, peek_work, cancel_work
+      settled_dispatches.py lanes  the settled agent requests since a revision, lean
+                                (``runtime.work.dispatches.settled``)
 
     entry point                                  opens
     build_running_work (snapshot, work list)     surface -> lanes_process -> lanes_chat
@@ -256,6 +258,8 @@ from .rows import (
     elapsed_seconds,
     work_row,
 )
+from .settled_dispatches import parse_revision as parse_settled_revision
+from .settled_dispatches import read_settled_dispatches
 from .surface import (
     _COLLECTORS,
     build_running_work,
@@ -329,7 +333,9 @@ __all__ = [
     "build_running_work",
     "cancel_work",
     "find_work_row",
+    "parse_settled_revision",
     "peek_work",
+    "read_settled_dispatches",
     "running_work_store_paths",
     "split_work_id",
 ]

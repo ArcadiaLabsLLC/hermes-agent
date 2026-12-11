@@ -103,7 +103,6 @@ def test_1_the_supervisor_lets_go_once_its_native_turn_ends(store_home, monkeypa
 def test_2_the_delivery_drain_runs_both_sweeps(store_home, monkeypatch):
     orphan_swept = threading.Event()
     cancels_swept = threading.Event()
-    monkeypatch.setattr(drain, "drain_once", lambda policy=None: None)
     monkeypatch.setattr(drain, "drain_background_completions", lambda policy=None: None)
     monkeypatch.setattr(drain, "sweep_skill_lends", lambda: 0)
     monkeypatch.setattr(drain, "sweep_orphaned_dispatches", lambda: orphan_swept.set() or 0)

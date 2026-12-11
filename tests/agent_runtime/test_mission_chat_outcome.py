@@ -429,26 +429,31 @@ def test_duplicate_in_flight_is_a_turn_lifecycle_kind_and_not_a_chat_root_one():
     assert holders == ["TURN_LIFECYCLE_ERROR_KINDS"], holders
 
 
-def test_the_dispatch_lane_refunds_a_duplicate_in_flight_attempt():
+def test_the_dispatch_lane_refunds_a_duplicate_in_flight_attempt(monkeypatch, isolate_agent_runtime_root):
     """R5. ``delivery_client_message_id`` derives the idempotency key from the
-    dispatch id rather than minting one per attempt, so the delivery drain DOES
+    dispatch id rather than minting one per attempt, so the delivery DOES
     re-present an in-flight id and DOES see the new kind. Losing a race with a
     live turn is not a delivery failure: it must be refunded like ``chat_busy``,
     or eight unlucky races walk a deliverable completion to ``dropped``."""
 
-    from agent_runtime import dispatch_delivery
+    from agent_runtime import dispatch_delivery, dispatch_store
+    from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 
     kind = str(ChatErrorKind.CHAT_TURN_DUPLICATE_IN_FLIGHT)
-    assert kind in dispatch_delivery.transient_forge_refusals()
-    assert str(ChatErrorKind.CHAT_BUSY) in dispatch_delivery.transient_forge_refusals()
     assert kind not in dispatch_delivery.terminal_forge_rejections(), (
         "a duplicate-in-flight refusal is transient by definition; dropping the "
         "row on the first one discards a completion that was about to land"
     )
-    # The idempotency key really is stable across attempts — the premise above.
-    assert dispatch_delivery.delivery_client_message_id(
-        "dispatch-abc"
-    ) == dispatch_delivery.delivery_client_message_id("dispatch-abc")
+    root = "persona_chat_personainst_neko_aaaaaaaaaaaa"
+    dispatch_id = dispatch_store.mint_dispatch_id()
+    dispatch_store.record_dispatch(dispatch_id=dispatch_id, sender_session_id=root, target_persona="dev", ask="x")
+    dispatch_store.record_completion(dispatch_id, state=dispatch_store.STATE_COMPLETED, reply="done")
+
+    for refusal in (kind, str(ChatErrorKind.CHAT_BUSY)):
+        run_deliveries(monkeypatch, Turns(answer=(1, {"ok": False, "error_kind": refusal})),
+                       sender_persona=lambda _root: ("neko_supervisor", "personainst_neko"))
+        row = dispatch_store.get_dispatch(dispatch_id)
+        assert (row["delivery_state"], row["delivery_attempts"]) == (dispatch_store.DELIVERY_PENDING, 0), refusal
 
 
 def test_a_delegated_kind_may_not_also_be_owned_here():

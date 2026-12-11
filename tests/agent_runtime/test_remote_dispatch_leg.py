@@ -31,6 +31,7 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
+from tests.agent_runtime._delivery_queue import delivered as queue_deliveries
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime import dispatch_delivery, dispatch_store
 from agent_runtime.dispatch_store import (
@@ -242,8 +243,6 @@ def test_a_paired_send_returns_at_once_and_the_far_answer_arrives_as_its_own_mes
     *Killing mutation:* ``Send.remote`` refuses every paired target again (the retired
     ``remote_requires_detached``) -> no handle and nothing queued, red."""
 
-    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
-
     _pair(runtime_root, install_id="install-b", name="workstation")
     result = _send()
 
@@ -261,12 +260,8 @@ def test_a_paired_send_returns_at_once_and_the_far_answer_arrives_as_its_own_mes
     agent_chat_dispatch._run_remote_dispatch(turn["dispatch_id"], turn["spec"])
     assert connection.sent[0]["method"] == "peer.agent_chat.execute"
 
-    delivered = []
-    drain_once(
-        policy=DrainPolicy(sender_persona=lambda root: ("neko_supervisor", "personainst_neko")
-                           if root == SENDER_ROOT else None, sender_is_idle=lambda root: True),
-        forge=lambda **call: delivered.append(call) or (True, {"ok": True}),
-    )
+    delivered = queue_deliveries(
+        monkeypatch, lambda root: ("neko_supervisor", "personainst_neko") if root == SENDER_ROOT else None)
     assert [call["dispatch_id"] for call in delivered] == [result["dispatch_id"]]
     assert "suite is green on B" in delivered[0]["message"]
     assert "root-on-b" in delivered[0]["message"]
@@ -378,8 +373,6 @@ def test_a_far_question_is_answered_by_its_token_only_to_the_agent_that_asked(
     *Killing mutations:* the remote leg drops ``clarify_request`` from its completion, or
     ``Send.remote`` passes every token through -> red."""
 
-    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
-
     _pair(runtime_root, install_id="install-b", name="workstation")
     _pair(runtime_root, install_id="install-c", name="laptop", machine_id="mach_c0001")
     asked = _send()
@@ -391,10 +384,7 @@ def test_a_far_question_is_answered_by_its_token_only_to_the_agent_that_asked(
     monkeypatch.setattr("agent_runtime.gateway_peers.dial_peer",
                         lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}))
     agent_chat_dispatch._run_remote_dispatch(queued[0]["dispatch_id"], queued[0]["spec"])
-    delivered = []
-    drain_once(policy=DrainPolicy(sender_persona=lambda root: ("neko_supervisor", "personainst_neko"),
-                                  sender_is_idle=lambda root: True),
-               forge=lambda **call: delivered.append(call) or (True, {"ok": True}))
+    delivered = queue_deliveries(monkeypatch, lambda root: ("neko_supervisor", "personainst_neko"))
     assert f"clarify_token={token}" in delivered[0]["message"]
 
     for target, presented in ((_address(machine="mach_c0001"), token),
