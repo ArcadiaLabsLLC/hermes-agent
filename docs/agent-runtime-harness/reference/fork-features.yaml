@@ -75,16 +75,13 @@ features:
           - agent_runtime/vocabulary/serde.py
           - agent_runtime/vocabulary/errors.py
           - agent_runtime/vocabulary/states.py
-          - agent_runtime/status.py
           - agent_runtime/models.py
           - agent_runtime/vocabulary/permission_modes.py
           - agent_runtime/vocabulary/operation_result.py
           - agent_runtime/vocabulary/param_readers.py
           - agent_runtime/vocabulary/yaml_io.py
           - agent_runtime/vocabulary/cli_format.py
-          - agent_runtime/progress.py
           - agent_runtime/vocabulary/resolution.py
-          - agent_runtime/continuity.py
           - agent_runtime/vocabulary/__init__.py
           - agent_runtime/vocabulary/callers.py
           # Redaction moved down from observability (RT-PKG-REDACTION-MOVES-INTO-THE-SHARED-VOCABULARY,
@@ -250,6 +247,9 @@ features:
           - agent_runtime/persona_instance_push.py
           - agent_runtime/persona_lifecycle.py
           - agent_runtime/persona_runtime.py
+          # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
+          # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
+          - agent_runtime/progress.py
           - agent_runtime/instance_catalog.py
           - agent_runtime/instance_selection.py
           - agent_runtime/request_actor.py
@@ -1200,6 +1200,11 @@ features:
     truth: none
     paths:
       - hermes_cli/harness_parts/
+      # status.py (build_status: runtime_commands, verify_commands) and continuity.py (persona
+      # instance_commands) moved up from vocabulary into their one consumer (coordinator's slice plan
+      # "the module moves up into its consumer", 2026-12-11).
+      - agent_runtime/status.py
+      - agent_runtime/continuity.py
       - hermes_cli/harness.py
       - hermes_cli/harness_cli_setup.py
       - hermes_cli/harness_support.py

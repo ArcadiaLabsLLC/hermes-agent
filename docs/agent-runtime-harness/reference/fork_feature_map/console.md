@@ -13,7 +13,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, install-roots, places, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chat-turn, chats, discussions, harness-cli, prompt-observability, serve, work.

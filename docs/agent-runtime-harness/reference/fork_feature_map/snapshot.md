@@ -10,12 +10,12 @@ Kinds (files / lines): dead 52 / 14,826; copy 0 / 0; needs rewrite 4 / 849; good
 
 ## Dependencies
 
-Extraction: not started; wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-turn, chats, install-roots, lens, places, prompt-observability, providers, realms, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli.
 - Uses (links): vocabulary (51), store (34), agents (31), install-roots (28), chats (23), places (15), chat-turn (11), work (8), lens (5), realms (4), serve (4, up), install-and-update (3, up), providers (3), upstream-doors (3), prompt-observability (2), skills (2).
-- Used by (links): serve (53, up), harness-cli (36), places (18, up), agents (13, up), work (10, up), chat-turn (6, up), observability (3, up), vocabulary (3, up), chats (2, up), realms (2, up), store (2, up), console (1, up), prompt-observability (1).
+- Used by (links): serve (53, up), harness-cli (39), places (18, up), agents (13, up), work (10, up), chat-turn (6, up), observability (3, up), chats (2, up), realms (2, up), store (2, up), console (1, up), prompt-observability (1).
 
 ### Upward edges it owns
 
@@ -48,14 +48,14 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/docs/mission_control_chat_parity_stages.md` |  | 416 | needs rewrite | rewrite | A design doc whose own header says half of it describes a removed goal-room subsystem; the stale half is cut and the rest kept with the code it describes. |  |  |
 | `agent_runtime/parity.py` |  | 165 | good | move whole | Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry. | serve |  |
 | `agent_runtime/patch_coverage.py` |  | 967 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. | harness-cli, serve |  |
-| `agent_runtime/projection_accountant.py` |  | 220 | needs rewrite | rewrite | Defines its own _safe_text, repeated in events.py and persona_templates/rows.py (duplicate-bodies baseline), and parity.py imports that private name. | chats, vocabulary, work |  |
+| `agent_runtime/projection_accountant.py` |  | 220 | needs rewrite | rewrite | Defines its own _safe_text, repeated in events.py and persona_templates/rows.py (duplicate-bodies baseline), and parity.py imports that private name. | chats, harness-cli, work |  |
 | `agent_runtime/resident_core/__init__.py` |  | 20 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. | harness-cli |  |
 | `agent_runtime/resident_core/fold.py` |  | 437 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/resident_core/holder.py` |  | 330 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/resident_core/read.py` |  | 106 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. | serve |  |
 | `agent_runtime/resident_core/sections.py` |  | 171 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. | serve |  |
 | `agent_runtime/resident_core/threads.py` |  | 82 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. | serve |  |
-| `agent_runtime/snapshot/__init__.py` |  | 131 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace. | vocabulary |  |
+| `agent_runtime/snapshot/__init__.py` |  | 131 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace. | harness-cli |  |
 | `agent_runtime/snapshot/boards.py` |  | 42 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. |  |  |
 | `agent_runtime/snapshot/build.py` |  | 389 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. | console, harness-cli, serve |  |
 | `agent_runtime/snapshot/build_log.py` |  | 297 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. | serve |  |

@@ -29,12 +29,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, console, install-roots, mcp, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
 - Uses (links): vocabulary (108), chats (73), agents (45), providers (29), install-roots (28), store (17), console (12), work (11), upstream-doors (8), workspaces (8), mcp (6), observability (6), skills (6), snapshot (6, up), places (4), serve (3, up), prompt-observability (2, up), harness-cli (1, up).
-- Used by (links): harness-cli (218), chats (117), work (87), serve (43), agents (33), chat-tools (11), snapshot (11), observability (9, up), lens (8), prompt-observability (7), providers (7), realms (7), devices (6), messaging (6), skills (5), vocabulary (4, up), discussions (2), store (2, up), workspaces (2).
+- Used by (links): harness-cli (218), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), observability (9, up), lens (8), prompt-observability (7), providers (7), realms (7), devices (6), messaging (6), skills (5), discussions (2), store (2, up), workspaces (2).
 
 ### Upward edges it owns
 
@@ -84,12 +84,12 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/mission_chat_door.py` | engine | 131 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | chats, discussions, harness-cli, lens, work |  |
 | `agent_runtime/mission_chat_outcome.py` | engine | 1133 | needs rewrite | rewrite | Store and policy code routes on operation or outcome strings with if-ladders and re-spelled vocabulary members instead of a table over the shared vocabulary. | agents, chats, harness-cli, providers, work |  |
 | `agent_runtime/mission_chat_persona.py` | engine | 40 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | devices, harness-cli |  |
-| `agent_runtime/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). | chats, harness-cli, skills, vocabulary |  |
+| `agent_runtime/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). | agents, chats, harness-cli, skills |  |
 | `agent_runtime/mission_chat_prompts.py` | engine | 347 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, prompt-observability |  |
 | `agent_runtime/mission_chat_steer.py` | engine | 524 | needs rewrite | rewrite | _read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file. | harness-cli, work |  |
 | `agent_runtime/mission_chat_turn_context.py` | engine | 946 | needs rewrite | rewrite | 946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file. | harness-cli |  |
 | `agent_runtime/mission_chat_turn_resolvers.py` | engine | 218 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/mission_chat_turns/__init__.py` | engine | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, discussions, vocabulary, work |  |
+| `agent_runtime/mission_chat_turns/__init__.py` | engine | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, discussions, work |  |
 | `agent_runtime/mission_chat_turns/journal.py` | engine | 413 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/mission_chat_turns/reads.py` | engine | 294 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, harness-cli, work |  |
 | `agent_runtime/mission_chat_turns/records.py` | engine | 756 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli, providers |  |

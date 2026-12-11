@@ -10,12 +10,12 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,321; good 13 
 
 ## Dependencies
 
-Extraction: not started; wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: store, upstream-doors, vocabulary.
-- Waited on by: chat-turn, chats, harness-cli, providers.
+- Waited on by: agents, chat-turn, chats, harness-cli, providers.
 - Uses (links): chat-turn (9, up), store (6), vocabulary (6), providers (3, up), snapshot (3, up), serve (2, up), upstream-doors (1).
-- Used by (links): harness-cli (21), chat-turn (6), vocabulary (5, up), chats (3), providers (1).
+- Used by (links): harness-cli (22), chat-turn (6), agents (4), chats (3), providers (1).
 
 ### Upward edges it owns
 
@@ -31,15 +31,15 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/codex_observability.py` |  | 271 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | chat-turn, mcp |  |
 | `agent_runtime/context_build_receipt.py` |  | 52 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | harness-cli |  |
-| `agent_runtime/conversation_observability.py` |  | 229 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | chat-turn, harness-cli, mcp, upstream, vocabulary | agent/ (2) |
+| `agent_runtime/conversation_observability.py` |  | 229 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents, chat-turn, harness-cli, mcp, upstream | agent/ (2) |
 | `agent_runtime/correlation_acceptance.py` |  | 111 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. |  |  |
 | `agent_runtime/incidents.py` |  | 57 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. |  |  |
 | `agent_runtime/init_observability.py` |  | 108 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | upstream | agent/ (1) |
-| `agent_runtime/observability.py` |  | 466 | needs rewrite | rewrite | Routes event display through if-ladders (_event_display_kind, _event_display_title, listed in the ladder baseline) and repeats _safe_display_text from persona_chat_history/text.py (duplicate-bodies baseline). | harness-cli, vocabulary |  |
-| `agent_runtime/redaction_mode.py` |  | 22 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | chats, vocabulary |  |
+| `agent_runtime/observability.py` |  | 466 | needs rewrite | rewrite | Routes event display through if-ladders (_event_display_kind, _event_display_title, listed in the ladder baseline) and repeats _safe_display_text from persona_chat_history/text.py (duplicate-bodies baseline). | harness-cli |  |
+| `agent_runtime/redaction_mode.py` |  | 22 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents, chats |  |
 | `agent_runtime/send_prep_receipt.py` |  | 224 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | chat-turn |  |
 | `agent_runtime/send_window_receipt.py` |  | 195 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | chat-turn |  |
-| `agent_runtime/stream_gap_receipt.py` |  | 619 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | chat-turn, chats, upstream, vocabulary | agent/ (1) |
+| `agent_runtime/stream_gap_receipt.py` |  | 619 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents, chat-turn, chats, upstream | agent/ (1) |
 | `agent_runtime/transport_dispatch_evidence.py` |  | 169 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | harness-cli, upstream | agent/ (3) |
 | `agent_runtime/transport_phase_trace.py` |  | 218 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | chat-turn, providers, upstream | agent/ (2) |
 | `agent_runtime/turn_context_timing.py` |  | 121 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | upstream | agent/ (1) |

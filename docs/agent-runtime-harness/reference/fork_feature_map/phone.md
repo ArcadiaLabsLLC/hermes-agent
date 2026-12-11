@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 715; needs rewrite 1 / 450; good 5 /
 
 ## Dependencies
 
-Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, providers, upstream-doors, workspaces.
 - Waited on by: harness-cli, messaging, serve.
