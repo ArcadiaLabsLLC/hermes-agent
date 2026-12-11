@@ -35,11 +35,15 @@ __all__ = [
     "anthropic_resolve_claude_code_token",
     "anthropic_token_unless_benched",
     "approval_verdict_reasoning",
+    "auth_persist_provider_state",
     "codex_account_claims",
     "codex_bounded_prompt_cache_key",
+    "codex_browser_login",
     "codex_cache_scope_from_session_id",
     "codex_content_cache_key",
+    "codex_device_code_login",
     "codex_profile_declared_efforts",
+    "codex_save_tokens",
     "compression_threshold_for_model",
     "config_credential_env_refs",
     "config_env_ref_pattern",
@@ -64,7 +68,10 @@ __all__ = [
     "mcp_sdk_available_flag",
     "mcp_server_map",
     "mcp_wait_for_session",
+    "minimax_oauth_login",
     "non_continuation_child_filter",
+    "nous_device_code_login",
+    "nous_sync_pool_from_auth_store",
     "pid_exists",
     "piper_engine_importable",
     "piper_voice_for_config",
@@ -112,6 +119,7 @@ __all__ = [
     "terminal_foreground_timeouts",
     "terminate_host_pid",
     "whisper_confident_text",
+    "xai_device_code_login",
 ]
 
 
@@ -930,3 +938,64 @@ def pool_source_is_manual(source: str) -> bool:
 
     return _is_manual_source(source)
 
+
+# ── provider sign-in flows (FH-UP-PROVIDER-SIGN-IN-FLOWS-ARE-PUBLIC) ──────────
+# Each upstream OAuth flow below already takes ``open_browser`` / ``on_verification`` /
+# ``on_expiry``; only its name is private. ``agent_runtime.providers.browser_login`` drives them.
+
+
+def auth_persist_provider_state(provider_id: str, state: dict, *, set_active: bool) -> None:
+    """Save a fresh login to the selected auth store (``_persist_provider_state_to_store`` at
+    ``_auth_file_path()``), choosing the inference provider only when *set_active*."""
+    from hermes_cli.auth import _auth_file_path, _persist_provider_state_to_store
+
+    _persist_provider_state_to_store(provider_id, state, _auth_file_path(), set_active=set_active)
+
+
+def codex_device_code_login(**kwargs) -> dict:
+    """``hermes_cli.auth_codex._codex_device_code_login``."""
+    from hermes_cli.auth_codex import _codex_device_code_login
+
+    return _codex_device_code_login(**kwargs)
+
+
+def codex_browser_login(**kwargs) -> dict:
+    """``hermes_cli.auth_codex_browser._codex_browser_login``."""
+    from hermes_cli.auth_codex_browser import _codex_browser_login
+
+    return _codex_browser_login(**kwargs)
+
+
+def codex_save_tokens(tokens, **kwargs) -> None:
+    """``hermes_cli.auth_codex._save_codex_tokens``."""
+    from hermes_cli.auth_codex import _save_codex_tokens
+
+    _save_codex_tokens(tokens, **kwargs)
+
+
+def xai_device_code_login(**kwargs) -> dict:
+    """``hermes_cli.auth_xai._xai_oauth_device_code_login``."""
+    from hermes_cli.auth_xai import _xai_oauth_device_code_login
+
+    return _xai_oauth_device_code_login(**kwargs)
+
+
+def minimax_oauth_login(**kwargs) -> dict:
+    """``hermes_cli.auth_minimax._minimax_oauth_login``."""
+    from hermes_cli.auth_minimax import _minimax_oauth_login
+
+    return _minimax_oauth_login(**kwargs)
+
+
+def nous_device_code_login(**kwargs) -> dict:
+    """``hermes_cli.auth_nous._nous_device_code_login``."""
+    from hermes_cli.auth_nous import _nous_device_code_login
+
+    return _nous_device_code_login(**kwargs)
+
+
+def nous_sync_pool_from_auth_store() -> None:
+    """``hermes_cli.auth_nous._sync_nous_pool_from_auth_store``: the Nous pool row follows a new grant."""
+    from hermes_cli.auth_nous import _sync_nous_pool_from_auth_store
+
+    _sync_nous_pool_from_auth_store()
