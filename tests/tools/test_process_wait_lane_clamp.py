@@ -22,7 +22,7 @@ import time
 
 import pytest
 
-from agent_runtime.terminal_envelope import (
+from agent_runtime.chat_tools.terminal_envelope import (
     LANE_MISSION_CHAT,
     TerminalEnvelopeScope,
     terminal_envelope_scope,

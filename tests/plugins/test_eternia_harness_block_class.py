@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from agent_runtime.terminal_block_class import SAFETY_BLOCK_GUIDANCE
+from agent_runtime.chat_tools.terminal_block_class import SAFETY_BLOCK_GUIDANCE
 from approval.detection.self_repo_guard import _block_message
 from tools.self_repo_guard_vars import UNRESOLVED_ROOT, unresolved_operation
 from tools.terminal_tool_guards import _blocked_json

@@ -20,8 +20,8 @@ from pathlib import Path
 
 from hermes_constants import get_process_hermes_home
 from agent_runtime.windows_system_path import augment_windows_system_path  # fork seam: Windows tooling PATH
-from agent_runtime.bash_resolution_memo import memoize_find_bash  # fork seam: no bash re-probe per command
-from agent_runtime.terminal_pinned_hermes import front_move_line, pinned_launcher_dir  # fork seam: the serving code's hermes first (RT-AGENT-TERMINAL-HERMES-RUNS-ANOTHER-INSTALL)
+from agent_runtime.chat_tools import memoize_find_bash  # fork seam: no bash re-probe per command
+from agent_runtime.chat_tools import front_move_line, pinned_launcher_dir  # fork seam: the serving code's hermes first (RT-AGENT-TERMINAL-HERMES-RUNS-ANOTHER-INSTALL)
 from terminal_backends.environment import BaseEnvironment, _SHELL_ENV_NAME_RE
 from terminal_backends.environment_output import _pipe_stdin
 from hermes_cli._subprocess_compat import windows_hide_flags

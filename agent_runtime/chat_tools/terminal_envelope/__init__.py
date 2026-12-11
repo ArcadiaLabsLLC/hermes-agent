@@ -147,14 +147,14 @@ Stores written: ``<audit root>/terminal_envelope_decisions.jsonl`` and
 
 from __future__ import annotations
 
-from agent_runtime.terminal_envelope import (  # every family, lowest layer first
+from agent_runtime.chat_tools.terminal_envelope import (  # every family, lowest layer first
     classes,
     records,
     grants,
     decision,
     receipts,
 )
-from agent_runtime.terminal_envelope.classes import (
+from agent_runtime.chat_tools.terminal_envelope.classes import (
     CLASS_SUMMARY,
     COMMAND_CLASSES,
     DESTRUCTIVE_GIT,
@@ -168,7 +168,7 @@ from agent_runtime.terminal_envelope.classes import (
     classify_command,
     legacy_reason_for_class,
 )
-from agent_runtime.terminal_envelope.records import (
+from agent_runtime.chat_tools.terminal_envelope.records import (
     BLOCKED_ATTEMPT_LOG,
     ENVELOPE_COMMAND_NOT_GRANTABLE,
     ENVELOPE_COMMAND_REQUIRES_GRANT,
@@ -191,17 +191,17 @@ from agent_runtime.terminal_envelope.records import (
     scope_for_persona,
     terminal_envelope_scope,
 )
-from agent_runtime.terminal_envelope.grants import (
+from agent_runtime.chat_tools.terminal_envelope.grants import (
     envelope_config,
     resolve_terminal_envelope_grants,
 )
-from agent_runtime.terminal_envelope.decision import (
+from agent_runtime.chat_tools.terminal_envelope.decision import (
     envelope_decision,
     explain_terminal_envelope,
     hard_floor_command_classes,
     refusal_text,
 )
-from agent_runtime.terminal_envelope.receipts import (
+from agent_runtime.chat_tools.terminal_envelope.receipts import (
     AUDIT_ROOT_SOURCE_ENV,
     AUDIT_ROOT_SOURCE_RESOLVER,
     AUDIT_ROOT_SOURCE_SCOPE,

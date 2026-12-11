@@ -62,7 +62,7 @@ unchanged. The Mission Control control that calls it is the launcher's to build.
 `agent_runtime/` returns nothing. The gap audit filed this as G14.
 
 **Gate.** Establish whether the chat lane wants hooks at all before building a
-registration path. The terminal envelope (`agent_runtime/terminal_envelope.py`) already
+registration path. The terminal envelope (`agent_runtime/chat_tools/terminal_envelope.py`) already
 occupies the "decide whether this command may run" seam deterministically, so a hook
 lane must not become a second, ambient answer to the same question — that is exactly the
 coin-flip the envelope was built to retire.

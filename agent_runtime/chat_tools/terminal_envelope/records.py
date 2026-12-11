@@ -17,7 +17,7 @@ from typing import Any, Iterator
 from agent_runtime.permission_modes import permission_mode_is_unbounded
 from agent_runtime.personas import canonical_persona_id
 
-from agent_runtime.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT
+from agent_runtime.chat_tools.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT
 
 __layer__ = "models"
 
@@ -240,7 +240,7 @@ def scope_for_persona(
 ) -> TerminalEnvelopeScope:
     """Build the run scope from a persona. Never raises on a odd role value."""
 
-    from ..personas import role_or_attr
+    from agent_runtime.personas import role_or_attr
 
     role = role_or_attr(persona)
     return TerminalEnvelopeScope(

@@ -87,7 +87,7 @@ NETWORK_ALLOWLIST = ("localhost", "127.0.0.1", "::1", "host.docker.internal")
 #: ``tools.terminal_tool`` is an upstream module whose import pulls in the whole
 #: terminal backend stack (docker/modal/singularity probes), and this module is
 #: imported by config/policy readers that must stay cheap. Drift is guarded by
-#: ``tests/agent_runtime/test_terminal_envelope_grants.py::
+#: ``tests/agent_runtime/chat_tools/test_terminal_envelope_grants.py::
 #: test_class_patterns_mirror_the_legacy_envelope_table``, which asserts both
 #: tables reach the same verdict over a shared corpus.
 _CLASS_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (

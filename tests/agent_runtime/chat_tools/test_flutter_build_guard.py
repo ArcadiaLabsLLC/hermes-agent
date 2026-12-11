@@ -17,14 +17,14 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.flutter_build_guard import flutter_builds
+from agent_runtime.chat_tools.flutter_build_guard import flutter_builds
 from agent_runtime.machine_roots import machine_roots_cache_clear, write_machine_roots
 
 BUILD = "flutter build windows --debug --target lib/main_marionette.dart"
 
 
 def _plugin_pre_tool_call():
-    path = Path(__file__).resolve().parents[2] / "plugins" / "eternia-harness" / "__init__.py"
+    path = Path(__file__).resolve().parents[3] / "plugins" / "eternia-harness" / "__init__.py"
     spec = importlib.util.spec_from_file_location("_eternia_harness_build_guard_under_test", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

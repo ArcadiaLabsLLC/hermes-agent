@@ -27,7 +27,7 @@ An AST sweep asserting exactly this lived in
 deleted on **2026-07-30** (``2154f05428``, the mission-lane removal S0–S12) —
 not because anyone judged the invariant obsolete, but as **collateral**: that
 file's module-level imports (``agent_runtime.smoke``,
-``agent_runtime.terminal_envelope``, ``agent_runtime.stagec_mcp_visual_provider``)
+``agent_runtime.chat_tools.terminal_envelope``, ``agent_runtime.stagec_mcp_visual_provider``)
 were part of the lane being removed, so the whole 684-line module was reduced to
 a five-line retirement probe and the sweep went with it. **One day later**
 (2026-07-31, ``b9721809e6``, the upstream merge) eleven direct reads of

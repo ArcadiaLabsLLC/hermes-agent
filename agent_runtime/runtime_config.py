@@ -404,7 +404,7 @@ class TerminalEnvelopeConfig:
     ``grants`` is deny-by-default with no wildcard and no inheritance: a role
     with no entry, or a lane with no entry under that role, grants nothing. The
     classes an operator may name at all are bounded by
-    ``agent_runtime.terminal_envelope.GRANTABLE_COMMAND_CLASSES``; anything
+    ``agent_runtime.chat_tools.terminal_envelope.GRANTABLE_COMMAND_CLASSES``; anything
     else is a typed config error rather than a silent grant.
 
     Root ``config.yaml`` shape (see

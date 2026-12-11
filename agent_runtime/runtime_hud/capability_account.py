@@ -82,8 +82,8 @@ def capability_block_for_persona(
     envelope: dict[str, Any] | None = None
     try:
         from ..personas import role_or_attr
-        from ..terminal_envelope.classes import LANE_MISSION_CHAT
-        from ..terminal_envelope.decision import explain_terminal_envelope
+        from agent_runtime.chat_tools.terminal_envelope.classes import LANE_MISSION_CHAT
+        from agent_runtime.chat_tools.terminal_envelope.decision import explain_terminal_envelope
 
         envelope = explain_terminal_envelope(
             role=role_or_attr(persona),

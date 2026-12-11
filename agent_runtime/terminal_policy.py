@@ -4,7 +4,7 @@ import logging
 import os
 import re
 from typing import Optional, Dict, Any, Tuple
-from .terminal_envelope.classes import NETWORK_ALLOWLIST
+from agent_runtime.chat_tools.terminal_envelope.classes import NETWORK_ALLOWLIST
 from ._upstream_doors import (
     looks_like_help_or_version_command as _looks_like_help_or_version_command,
     strip_quotes as _strip_quotes,
@@ -91,11 +91,11 @@ def _harness_envelope_gate(
     the agent — the receipt's own subject — had no way to know it existed, so an
     agent asked to confirm the mechanism could only report it missing. Every
     other command (ungoverned lane, ungated class) gets ``None`` and pays
-    nothing; see ``agent_runtime.terminal_envelope.envelope_provenance``.
+    nothing; see ``agent_runtime.chat_tools.terminal_envelope.envelope_provenance``.
 
     Two layers, in order:
 
-    1. **The governed-lane policy** (``agent_runtime.terminal_envelope``). When
+    1. **The governed-lane policy** (``agent_runtime.chat_tools.terminal_envelope``). When
        a run has bound a :class:`TerminalEnvelopeScope` for a governed lane
        (today: mission-chat only), that module is the ONE decision point: an
        ungranted gated command is a typed refusal that names the ROOT-config
@@ -106,7 +106,7 @@ def _harness_envelope_gate(
        the envelope was inert and ``tools/approval.py``'s non-interactive
        fail-open default let ``git push`` through, unrecorded (both branches
        observed live 2026-07-26; see the module docstring of
-       ``agent_runtime/terminal_envelope.py``).
+       ``agent_runtime/chat_tools/terminal_envelope.py``).
     2. **The legacy envelope** — unchanged, and reached on every ungoverned
        lane (worker ticks, free-chat, ``hermes chat``, cron, gateway, acp) plus
        whenever the policy module cannot be imported. Import failure falls back
@@ -121,7 +121,7 @@ def _harness_envelope_gate(
         return None, None
 
     try:
-        from agent_runtime.terminal_envelope import (
+        from agent_runtime.chat_tools.terminal_envelope import (
             blocked_result,
             envelope_decision,
             envelope_provenance,
@@ -199,7 +199,7 @@ def _with_envelope_provenance(
 
 def _log_harness_blocked_attempt(command: str, reason: str) -> None:
     try:
-        from agent_runtime.terminal_envelope import record_legacy_block
+        from agent_runtime.chat_tools.terminal_envelope import record_legacy_block
 
         record_legacy_block(command, reason)
     except Exception:

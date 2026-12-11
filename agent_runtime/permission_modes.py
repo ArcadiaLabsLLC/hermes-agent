@@ -9,7 +9,7 @@ The mode names are read by three layers that cannot import each other:
 * :mod:`agent_runtime.runtime_config` / :mod:`agent_runtime.config` — the config
   dataclass + parser for ``agent_runtime.tool_permissions.default_mode``, which
   must stay cheap and import-light, and
-* :mod:`agent_runtime.terminal_envelope` — the per-command decision, imported by
+* :mod:`agent_runtime.chat_tools.terminal_envelope` — the per-command decision, imported by
   config/policy readers that must not drag the registry in.
 
 A string literal repeated in three files is exactly the drift this codebase has

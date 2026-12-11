@@ -208,7 +208,7 @@ def _cmd_persona_tool_diff(args) -> int:
     # ``hard_floor_command_classes``) — no parallel derivation of the taxonomy,
     # the stage floor, or the grant table lives here.
     if getattr(args, "explain_envelope", False):
-        from agent_runtime.terminal_envelope_explain import (
+        from agent_runtime.chat_tools.terminal_envelope_explain import (
             explain_persona_terminal_envelope,
         )
 
@@ -237,7 +237,7 @@ def _cmd_persona_tool_diff(args) -> int:
             )
         envelope = data.get("terminal_envelope")
         if envelope is not None:
-            from agent_runtime.terminal_envelope_explain import (
+            from agent_runtime.chat_tools.terminal_envelope_explain import (
                 render_terminal_envelope_explanation,
             )
 

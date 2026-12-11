@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import flutter_build_guard
+from agent_runtime.chat_tools import flutter_build_guard
 from agent_runtime.builds import flutter_argv as fa
 
 

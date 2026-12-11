@@ -18,7 +18,7 @@ Two facts made a terminal's ``hermes`` another install's:
 The seam is two calls: :func:`pinned_launcher_dir` widens the pinned dir from "a payload's" to
 "a payload's, else this checkout's own", and :func:`front_move_line` is a shell line the login
 prelude runs after the profile, putting the pinned dir first again. Pinned by
-``tests/tools/test_terminal_pinned_hermes.py``.
+``tests/agent_runtime/chat_tools/test_terminal_pinned_hermes.py``.
 """
 
 from __future__ import annotations

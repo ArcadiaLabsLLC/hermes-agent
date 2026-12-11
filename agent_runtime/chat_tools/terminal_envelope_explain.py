@@ -1,6 +1,6 @@
 """Operator-facing explanation of the terminal safety envelope for one persona.
 
-``agent_runtime.terminal_envelope`` is the authority: it owns the command-class
+``agent_runtime.chat_tools.terminal_envelope`` is the authority: it owns the command-class
 taxonomy, the ROOT-config grant table and the per-command
 decision. ``runtime_hud.render_capability_block`` already renders the
 AGENT-facing half of that posture onto the chat turn's volatile tail.
@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .terminal_envelope import (
+from agent_runtime.chat_tools.terminal_envelope import (
     GOVERNED_LANES,
     LANE_MISSION_CHAT,
     explain_terminal_envelope,
@@ -72,7 +72,7 @@ def _resolved_permission_mode(persona: Any, *, session_id: str | None = None) ->
     """
 
     try:
-        from .tool_permissions import permission_options_for_chat
+        from agent_runtime.tool_permissions import permission_options_for_chat
 
         return str(
             permission_options_for_chat(persona, session_id=session_id).permission_mode or ""

@@ -103,7 +103,7 @@ REMOVED_BINDINGS = {
     "agent_runtime/checkpoint.py": {"os"},
     "agent_runtime/observability.py": {"timedelta"},
     "agent_runtime/parity.py": {"paths"},
-    "agent_runtime/terminal_envelope/records.py": {"field", "Sequence"},
+    "agent_runtime/chat_tools/terminal_envelope/records.py": {"field", "Sequence"},
     # RETIRED at S56 (2026-08-01): the row was
     # ``"agent_runtime/worker_sessions.py": {"Path"}`` — a dead ``Path`` binding
     # in the worker-session store. S56 deleted that module WHOLE, so the row's
@@ -133,7 +133,7 @@ RETAINED_BINDINGS = {
     "agent_runtime/parity.py": {"event_rotation"},
     # ``Mapping`` left with ``_ROLE_ALIASES`` (lane 2B-B moved the alias pair to its
     # owner in ``personas``), so the retained half is three names now.
-    "agent_runtime/terminal_envelope/records.py": {"dataclass", "Any", "Iterator"},
+    "agent_runtime/chat_tools/terminal_envelope/records.py": {"dataclass", "Any", "Iterator"},
 }
 
 
@@ -221,7 +221,8 @@ def test_every_source_symbol_the_bindings_pointed_at_is_untouched():
 
     from importlib.util import find_spec
 
-    from agent_runtime import cli_format, states, terminal_envelope
+    from agent_runtime import cli_format, states
+    from agent_runtime.chat_tools import terminal_envelope
     from agent_runtime.profile_runner import RunBudgetExceeded
 
     assert callable(cli_format.emit_json)

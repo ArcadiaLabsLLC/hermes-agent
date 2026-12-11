@@ -46,7 +46,7 @@ def wait_ceiling_seconds() -> int:
       mission-chat lane, applied with ``max()`` so an operator who configured a
       longer ``TERMINAL_TIMEOUT`` keeps it and nobody's window is shortened.
 
-    Lane identity comes from ``agent_runtime.terminal_envelope``'s run scope —
+    Lane identity comes from ``agent_runtime.chat_tools.terminal_envelope``'s run scope —
     the same ContextVar the terminal tool already resolves its envelope from, so
     a wait issued inside a mission-chat turn is recognised without a second
     notion of "which lane am I on". Any failure to resolve it (the import
@@ -56,7 +56,7 @@ def wait_ceiling_seconds() -> int:
 
     ceiling = _configured_wait_ceiling()
     try:
-        from agent_runtime.terminal_envelope import (
+        from agent_runtime.chat_tools.terminal_envelope import (
             LANE_MISSION_CHAT,
             current_terminal_envelope_scope,
         )
