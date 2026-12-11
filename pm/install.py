@@ -1304,8 +1304,8 @@ def store_first_path(path: str) -> str:
 
 
 # Fork (ledger row `pm/install.py`): the Developer Edition's selection carries the provider SDKs.
-from hermes_cli.fork_install.default_extras import widen_target_selection
+from hermes_cli.fork_install import widen_target_selection
 _target_selection = widen_target_selection(_target_selection)
 # Fork (ledger row `pm/install.py`): a process borrowing another root's environment never syncs it.
-from hermes_cli.fork_install.dependency_borrow import refuse_sync_while_borrowing
+from hermes_cli.fork_install import refuse_sync_while_borrowing
 sync_venv = refuse_sync_while_borrowing(sync_venv)

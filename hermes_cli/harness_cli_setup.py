@@ -16,7 +16,7 @@ __all__ = ["setup_harness_parser"]
 def _record_harness_parser_ms(started: float) -> None:
     """The fork's boot-clock field (``harness_parser_ms``: harness import + tree build)."""
     try:
-        from hermes_cli.fork_install import boot_clock as _boot_clock
+        from hermes_cli import fork_install as _boot_clock
     except ImportError:  # stock upstream has no boot clock
         return
     _boot_clock.record_harness_parser_ms(int(max(0.0, time.monotonic() - started) * 1000))

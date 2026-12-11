@@ -24,7 +24,7 @@ GGML_DEVICE_IGPU = 2
 def probe_devices(engine_dir: Path, backend: str) -> list[dict]:
     """GPU/iGPU devices the ``backend`` library in ``engine_dir`` registers; [] on any failure."""
     from hermes_cli._subprocess_compat import windows_hide_flags
-    from hermes_cli.fork_install.child_interpreter import child_python_argv
+    from hermes_cli.fork_install import child_python_argv
 
     try:
         out = subprocess.run(

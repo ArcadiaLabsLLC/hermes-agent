@@ -1197,7 +1197,7 @@ def _refresh_windows_gateway_launchers() -> None:
     with _best_effort('Could not refresh Windows gateway launchers after update: %s'):
         from hermes_cli import gateway_windows
         if gateway_windows.is_installed():
-            from hermes_cli.fork_install.gateway_windows_launcher import write_task_script_or_warn
+            from hermes_cli.fork_install import write_task_script_or_warn
             if not write_task_script_or_warn():
                 return
             print("  ✓ Refreshed Windows gateway launcher scripts")

@@ -53,7 +53,7 @@ from agent_runtime.prompt_observability import (
 )
 from agent_runtime.skill_root_freshness import TurnRootRegistries
 from agent_runtime.tool_turn_history import persist_tool_turn_actual
-from hermes_cli.fork_install.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.transport_dispatch_evidence import begin_turn_attempts
 from agent_runtime.turn_attendance import attended_for_requester, is_work_requester
 from ..chat_admission import (

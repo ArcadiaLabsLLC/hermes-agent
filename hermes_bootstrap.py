@@ -506,7 +506,7 @@ def _legacy_post_swap_invocation(argv: list[str]) -> tuple[Path, list[str]] | No
 # without this, ``pm`` is unimportable and the launch silently skips PM adoption.
 harden_import_path(str(_root))
 try:  # fork: a fenced (test) tree never writes HKCU; no tree PATHs a non-installer root's bin
-    from hermes_cli.fork_install.registry_write_fence import install as _fence_registry
+    from hermes_cli.fork_install import install_registry_write_fence as _fence_registry
 except ModuleNotFoundError as _fence_exc:  # a minimal tree without the module still fences
     if _fence_exc.name not in ("hermes_cli.fork_install", "hermes_cli.fork_install.registry_write_fence"):
         raise
@@ -605,7 +605,7 @@ if not _pm_repair:
     # bundle without it (the phone switches it and venv_sync off) or a boot fixture holding only
     # upstream's boot files only recovers; any other import failure still raises.
     try:
-        from hermes_cli.fork_install.launch_relaunch import relaunch_if_needed
+        from hermes_cli.fork_install import relaunch_if_needed
     except ModuleNotFoundError as _sync_exc:
         if _sync_exc.name not in ("hermes_cli.fork_install", "hermes_cli.fork_install.launch_relaunch", "hermes_cli.venv_sync"):
             raise

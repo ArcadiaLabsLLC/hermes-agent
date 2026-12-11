@@ -765,7 +765,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--format", choices=["json", *_SHELL_DIALECTS], default="json")
     options = parser.parse_args(argv)
     env = activation_environment(Path(__file__).resolve().parents[1])
-    from hermes_cli.fork_install.utf8_console import utf8_stdout  # fork: ledger row pm/environments.py
+    from hermes_cli.fork_install import utf8_stdout  # fork: ledger row pm/environments.py
     utf8_stdout()
     print(json.dumps(env) if options.format == "json" else shell_exports(env, options.format))
 
@@ -776,7 +776,7 @@ def main(argv: list[str] | None = None) -> None:
 def _fork_borrowing(original):
     def borrowed(*args):
         if os.environ.get("HERMES_DEPENDENCY_ROOT", "").strip():
-            from hermes_cli.fork_install.dependency_borrow import borrowed_dependency_root
+            from hermes_cli.fork_install import borrowed_dependency_root
 
             return borrowed_dependency_root() or original(*args)
         return original(*args)
@@ -792,7 +792,7 @@ owning_home_root = _fork_borrowing(owning_home_root)
 def _fork_borrowing_checkout(original):  # HERMES_DEPENDENCY_CHECKOUT: the lender checkout's key
     def borrowed(project_root):
         if os.environ.get("HERMES_DEPENDENCY_CHECKOUT", "").strip():
-            from hermes_cli.fork_install import dependency_borrow as borrow
+            from hermes_cli import fork_install as borrow
 
             checkout = borrow.borrowed_checkout()
             return borrow.lender_install_state_dir(
@@ -808,7 +808,7 @@ install_state_dir = _fork_borrowing_checkout(install_state_dir)
 
 def _fork_borrowed_home_environment(project_root):  # a borrowed home with no state: hermes_cli/fork_install/borrowed_home.py
     try:
-        from hermes_cli.fork_install.borrowed_home import borrowed_home_environment
+        from hermes_cli.fork_install import borrowed_home_environment
     except ModuleNotFoundError as exc:
         if exc.name not in ("hermes_cli", "hermes_cli.fork_install", "hermes_cli.fork_install.borrowed_home"):
             raise

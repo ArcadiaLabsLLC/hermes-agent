@@ -44,7 +44,7 @@ def scoped_approval_policy(mode: str, *, gateway_session: bool = False, wait_wit
     extra_deny = tuple(str(glob) for glob in also_deny if isinstance(glob, str) and glob.strip())
     fold_scope = nullcontext()
     if wait_without_expiry or extra_deny:
-        from hermes_cli.fork_install.config_read_scope import readonly_section_scope
+        from hermes_cli.fork_install import readonly_section_scope
 
         fold_scope = readonly_section_scope("approvals", lambda approvals: _dispatched_approvals(
             approvals, wait_without_expiry=wait_without_expiry, also_deny=extra_deny))

@@ -66,7 +66,7 @@ def project_config(config, runtime):
 @contextmanager
 def _routed(runtime):
     from agent.auxiliary_client import scoped_runtime_main
-    from hermes_cli.fork_install.config_read_scope import readonly_config_scope
+    from hermes_cli.fork_install import readonly_config_scope
     with scoped_runtime_main(runtime), readonly_config_scope(lambda cfg: project_config(cfg, runtime)):
         yield
 

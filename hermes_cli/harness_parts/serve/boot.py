@@ -586,7 +586,7 @@ def _annotate_import_tax(timeline: Any) -> None:
     """
 
     try:
-        from hermes_cli.fork_install import boot_clock as _boot_clock
+        from hermes_cli import fork_install as _boot_clock
 
         timeline.annotate(
             _boot_clock.import_tax_segments(
