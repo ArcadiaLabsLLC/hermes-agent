@@ -192,7 +192,7 @@ def brief_tool_descriptions(request=None, **_context):
     (``agent_runtime.prompt_guidance.rewrite_request_safety_sentence``), then the persona
     prompt-cache routing (``agent_runtime.providers.cache_routing.route_persona_cache``).
 
-    The block is the one the run bound for this session (``agent_runtime.tool_blocks``).
+    The block is the one the run bound for this session (``agent_runtime.chat_tools``).
     The registry keeps upstream's full text (``tool_describe`` serves it); the briefs swap
     ``description`` by tool name in the final provider kwargs, for the chat, Responses
     and Anthropic payload shapes. Parameters are never touched.

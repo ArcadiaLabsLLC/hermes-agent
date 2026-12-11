@@ -33,7 +33,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.tool_blocks import tool_definition_name as _def_name
+from agent_runtime.chat_tools.tool_blocks import tool_definition_name as _def_name
 
 __layer__ = "policy"
 

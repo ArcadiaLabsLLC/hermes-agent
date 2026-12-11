@@ -37,7 +37,7 @@ from typing import Any, Iterable
 
 from agent_runtime.chat_tools.chat_lane_defer import AGENT_DEFER_ATTR
 from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
-from agent_runtime.tool_blocks import tool_definition_name as _def_name
+from agent_runtime.chat_tools.tool_blocks import tool_definition_name as _def_name
 
 __layer__ = "lanes"
 
@@ -234,7 +234,7 @@ def _settle(agent: Any, names: frozenset[str], *, blocked: Iterable[str] | None,
     elif source == "memo":
         source = "unchanged"  # a rebuild that landed on the same bytes still says so
     if block:
-        from agent_runtime.tool_blocks import prune_agent_tools
+        from agent_runtime.chat_tools.tool_blocks import prune_agent_tools
 
         prune_agent_tools(agent, block)  # valid names and the kanban guidance; tools already pruned
     pin_written = False
@@ -376,7 +376,7 @@ def apply_chat_lane_defer(
     if not getattr(agent, "tools", None):
         return False
     try:
-        from agent_runtime.tool_blocks import prune_agent_tools
+        from agent_runtime.chat_tools.tool_blocks import prune_agent_tools
         from tools.deferral import load_config
 
         prune_agent_tools(agent, blocked)

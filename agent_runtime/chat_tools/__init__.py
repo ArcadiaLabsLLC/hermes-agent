@@ -35,6 +35,7 @@ The agent's terminal
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 
 Tool permissions and approvals
+- ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
 - ``approval_surface_policy``: the task-scoped approval policy of an interactive surface (Mission Chat's root).
@@ -86,6 +87,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_chat_lane_tool_scope": "agent_runtime.chat_tools.chat_lane_scope",
     "approval_policy_mode": "agent_runtime.chat_tools.approval_surface_policy",
     "approval_policy_modes": "agent_runtime.chat_tools.approval_surface_policy",
+    "bind_tool_block": "agent_runtime.chat_tools.tool_blocks",
+    "blocked_call_message": "agent_runtime.chat_tools.tool_blocks",
+    "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
+    "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",
     "brief_request_tools": "agent_runtime.chat_tools.downstream_schema",
     "builtin_tool_names_for_toolsets": "agent_runtime.chat_tools.toolset_manifest",
     "builtin_toolset_names": "agent_runtime.chat_tools.toolset_manifest",
@@ -103,6 +108,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
     "default_permission_mode": "agent_runtime.chat_tools.tool_permissions",
     "denotes_same_file": "agent_runtime.chat_tools.path_identity",
+    "drop_blocked_request_tools": "agent_runtime.chat_tools.tool_blocks",
     "ensure_harness_core": "agent_runtime.chat_tools.harness_toolset",
     "ensure_lifecycle_placeholders": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "ensure_plugin_tools_discovered": "agent_runtime.chat_tools.tool_defs_observability",
@@ -138,9 +144,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "posix_match_forms": "agent_runtime.chat_tools.path_identity",
     "probe_rounds_this_thread": "agent_runtime.chat_tools.registry_probe_accounting",
     "profile_subject_name": "agent_runtime.chat_tools.tool_permissions",
+    "prune_agent_tools": "agent_runtime.chat_tools.tool_blocks",
     "read_only_code": "agent_runtime.chat_tools.approval_read_only_code",
     "render_terminal_envelope_explanation": "agent_runtime.chat_tools.terminal_envelope_explain",
+    "reprune_turn_agent": "agent_runtime.chat_tools.tool_blocks",
     "request_promotion": "agent_runtime.chat_tools.long_tool_calls",
+    "reset_tool_block": "agent_runtime.chat_tools.tool_blocks",
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "review_coordinator_budget": "agent_runtime.chat_tools.coordinator_permissions",
     "scan_registered_tools": "agent_runtime.chat_tools.toolset_scan",
@@ -156,6 +165,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sweep_orphaned_rows": "agent_runtime.chat_tools.long_tool_calls",
     "terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope.records",
     "terminal_envelope_scope_for_persona": "agent_runtime.chat_tools.terminal_envelope:scope_for_persona",
+    "tool_definition_name": "agent_runtime.chat_tools.tool_blocks",
     "tool_defs_cache_misses_this_thread": "agent_runtime.chat_tools.tool_defs_observability",
     "turn_defer_tools": "agent_runtime.chat_tools.chat_lane_defer",
     "undeclared_registered_toolsets": "agent_runtime.chat_tools.toolset_census",

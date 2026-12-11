@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.tool_blocks import blocked_tools_for, bound_tool_block, prune_agent_tools
+from agent_runtime.chat_tools import blocked_tools_for, bound_tool_block, prune_agent_tools
 
 
 def _plugin_callbacks():

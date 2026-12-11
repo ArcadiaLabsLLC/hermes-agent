@@ -119,7 +119,7 @@ def turn_permission(session: dict) -> TurnPermission:
 def bind(sid, session):
     """Bind this turn's block for its session ids; a token for :func:`reset`, or ``None``."""
 
-    from agent_runtime.tool_blocks import bind_tool_block
+    from agent_runtime.chat_tools import bind_tool_block
     from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode
 
     from .worker_app_functions import enabled
@@ -134,7 +134,7 @@ def bind(sid, session):
 
 
 def reset(token) -> None:
-    from agent_runtime.tool_blocks import reset_tool_block
+    from agent_runtime.chat_tools import reset_tool_block
 
     if token is not None:
         reset_tool_block(token)

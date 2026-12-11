@@ -1216,7 +1216,7 @@ sorts:
     why: "Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/tool_blocks.py
+      - agent_runtime/chat_tools/tool_blocks.py
     kind: needs rewrite
     why: "Holds every session's blocked-tool set in a module-level dict (_by_session, baselined) that must be patched in and out per run."
     by: design sweep (w1127m-hmsort1)

@@ -22,10 +22,10 @@ def _explicit_pm():
 
 
 def _tool_names(toolsets, blocked):
-    """The agent's tool names after the run's block prunes it (``agent_runtime.tool_blocks``)."""
+    """The agent's tool names after the run's block prunes it (``agent_runtime.chat_tools``)."""
     from types import SimpleNamespace
 
-    from agent_runtime.tool_blocks import prune_agent_tools
+    from agent_runtime.chat_tools import prune_agent_tools
     from model_tools import get_tool_definitions
 
     agent = SimpleNamespace(tools=get_tool_definitions(enabled_toolsets=toolsets, quiet_mode=True))

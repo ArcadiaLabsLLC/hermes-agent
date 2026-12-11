@@ -678,7 +678,7 @@
       "grandfathered": true,
       "files": "168 -> 167: run_agent.py byte-identical to 067fa1a257 again",
       "deleted_lines": "883 -> 876 (model_tools 3 -> 0, agent_init 4 -> 1, terminal_tool 1 -> 0); heavy unchanged at 4",
-      "reason": "the per-run block is bound by the profile runner (agent_runtime/tool_blocks.py), pruned from the constructed agent by the default factory, dropped from the wire by the plugin's llm_request middleware and refused by its pre_tool_call hook; terminal registers upstream's schema and its brief rides the middleware. The terminal container-scope hunk stays: the container key is a dispatch kwarg no tool_request rewrite reaches. docs/agent-runtime-harness/planned/plugin-fit-2026-09-26.md section 2 PF-1"
+      "reason": "the per-run block is bound by the profile runner (agent_runtime/chat_tools/tool_blocks.py), pruned from the constructed agent by the default factory, dropped from the wire by the plugin's llm_request middleware and refused by its pre_tool_call hook; terminal registers upstream's schema and its brief rides the middleware. The terminal container-scope hunk stays: the container key is a dispatch kwarg no tool_request rewrite reaches. docs/agent-runtime-harness/planned/plugin-fit-2026-09-26.md section 2 PF-1"
     },
     {
       "change": "lane DROP-EXEC (lane/drop-exec): the 19 DROP verdicts of the fix triage",
