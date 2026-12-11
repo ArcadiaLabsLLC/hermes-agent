@@ -183,7 +183,8 @@ def test_an_atomic_write_that_fails_leaves_no_temp_file(tmp_path, monkeypatch, w
 
 from PIL import Image
 
-from agent_runtime.agents import fake_draftsman, pipeline, prompts
+from agent_runtime.agents import fake_draftsman, pipeline
+from agent_runtime.agents.characters.charsheet import prompts
 from agent_runtime.agents import DraftsmanCannotRead, slots_for
 from agent_runtime.agents import frame_x_bounds
 

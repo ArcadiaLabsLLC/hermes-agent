@@ -16,7 +16,7 @@ import pytest
 from agent import prompt_builder
 from agent_runtime.agents import account_name
 from agent_runtime.agents import ACCOUNT_PROFILE_FILENAME, DISPLAY_NAME_KEY, account_display_name, account_profile_path, fill_user
-from agent_runtime.agents import catalog
+from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.agents import reference_record
 from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
 from agent_runtime.agents import _mission_chat_surface_message
@@ -132,7 +132,7 @@ def test_a_backup_of_the_namespace_root_leaves_the_name_file_out(tmp_path):
 def test_a_profile_holding_the_soul_before_the_placeholder_is_not_a_local_edit(tmp_path, monkeypatch):
     """An install seeded before ``{user}`` keeps getting the build's SOUL, not its stale copy."""
 
-    from agent_runtime.agents import resolve
+    from agent_runtime.agents.create.bundled_agents import resolve
 
     before = catalog.shipped_agent("neko_supervisor").soul_text().replace(
         "the right hand of {user}", "the right hand of the person you work with").replace(
