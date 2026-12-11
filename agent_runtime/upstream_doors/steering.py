@@ -17,6 +17,14 @@ except ImportError:  # a wheel without the process registry (phone) has no timel
     TimelineNotification = ()  # isinstance(x, ()) is False
 
 __layer__ = "models"
+__all__ = [
+    "PendingSteer",
+    "RUNTIME_NOTE_ENVELOPE",
+    "insert_pending_steer_rows",
+    "join_pending_steer",
+    "join_steer_texts",
+    "pending_steer_rows",
+]
 
 
 #: The envelope a timeline notification's model text rides in. The operator transcript

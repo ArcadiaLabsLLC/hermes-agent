@@ -10,6 +10,10 @@ import logging
 import sys
 
 __layer__ = "models"
+__all__ = [
+    "publish_module",
+    "unpublish_module",
+]
 
 logger = logging.getLogger("plugins.memory")
 
