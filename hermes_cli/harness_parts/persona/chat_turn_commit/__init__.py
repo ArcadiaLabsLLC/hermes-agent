@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from agent_runtime.mission_chat_outcome import FinalizationWarning, FinalizationWarningKind
 from agent_runtime.mission_chat_turns.states import MissionChatTurnPersistOutcome
-from agent_runtime.agents import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 from .admit import _AdmitPhases
 from .run import _RunPhases
 from .settle import _SettlePhases

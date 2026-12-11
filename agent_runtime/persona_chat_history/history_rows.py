@@ -11,7 +11,8 @@ from typing import Any
 
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents import persona_instance_display_name, safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import persona_instance_display_name
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import positive_int
 from ..conversation_owner import session_client_scope
 from ..persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt

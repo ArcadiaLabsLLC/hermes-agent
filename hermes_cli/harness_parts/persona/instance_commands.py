@@ -12,7 +12,8 @@ from agent_runtime.vocabulary import emit_operation_result
 from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.continuity import return_summary_to_parent_session
 from agent_runtime.chat_tools import review_coordinator_budget
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary, safe_assignment_text, safe_assignment_token, safe_optional_token
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 from hermes_cli.fork_install import list_flag_or_absent, list_flag_or_empty
 from .chat_coordinator import (
     _coordinator_actor_id,

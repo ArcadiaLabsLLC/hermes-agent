@@ -22,7 +22,7 @@ from agent_runtime.mission_chat_turns.states import (
     TURN_STATE_PENDING,
     TURN_STATE_PROJECTED,
 )
-from agent_runtime.agents import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from .chat_events import _mission_chat_emit, _publish_persona_chat_send_refused_event
 from .chat_history_writes import (
     _persona_chat_existing_turn,

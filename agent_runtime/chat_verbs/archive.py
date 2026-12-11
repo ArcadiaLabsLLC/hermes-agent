@@ -41,7 +41,7 @@ def set_persona_chat_archived(params: dict, *, archived: bool, caller: Any | Non
 
     from ..conversation_owner import ConversationOwnerError, request_client_scope
     from ..mission_chat_outcome import ChatErrorKind
-    from agent_runtime.agents import safe_assignment_text, safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
     from .door import caller_requester
 
     session_id = safe_assignment_text(params.get("session_id"), limit=200)

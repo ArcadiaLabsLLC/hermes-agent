@@ -13,7 +13,8 @@ import uuid
 from dataclasses import asdict
 from agent_runtime.vocabulary import CLI_CONSOLE
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id, safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,

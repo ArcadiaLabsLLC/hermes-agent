@@ -872,7 +872,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "absence remains protected across upstream syncs",
         'persona_runtime.GPTPersonaRuntime.run_tick',
         'persona_runtime.GPTPersonaRuntime._invoke_agent',
-        scope=('agent_runtime',),
+        scope=('agent_runtime.agents.identity',),
     ),
     *rows(
         "s17",
@@ -2035,7 +2035,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "persona_assignments.PersonaInstanceStore.derive_from_workers",
         "persona_assignments.PersonaInstanceStore.update_from_worker",
         "persona_assignments.PersonaInstanceStore._goal_id_for_worker",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s56",
@@ -2255,7 +2255,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "the private chat-binding guard had zero callers",
         "persona_assignments.PersonaInstanceStore._guard_or_replace_chat",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s58",
@@ -2375,7 +2375,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "the free-chat execution island had no production caller; mission_chat_reply is the sole live chat runtime",
         "persona_runtime.GPTPersonaRuntime.chat_reply",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s61",
@@ -2417,7 +2417,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "task-era persona store readers and close helpers were called only by their own tests",
         "persona_assignments.PersonaInstanceStore.list_for_task",
         "persona_assignments.PersonaInstanceStore.close_for_task",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s61",
@@ -2657,7 +2657,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "persona_assignments.PersonaInstanceStore.ensure_for_goal",
         "persona_assignments.PersonaInstanceStore.list_for_goal",
         "persona_assignments.PersonaInstanceStore.record_context",
-        scope=("agent_runtime",),
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s65",
@@ -2748,7 +2748,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "personas.AgentRole.ALICE_SUPERVISOR",
         "personas.AgentRole.DEV",
         "personas.AgentRole.QA",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s65",
@@ -3384,7 +3384,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "tests/agent_runtime/persona_instance_mint.py and production may not "
         "re-grow a callerless second door onto persona-instance creation",
         "persona_assignments.PersonaInstanceStore.create_free_floating",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s73",
@@ -3482,7 +3482,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "settle verbs still read it — but no WRITE decides on its count any "
         "more",
         "persona_assignments.PersonaInstanceStore._scan_active_assignments_for_instance",
-        scope=_AR,
+        scope=("agent_runtime.agents.identity",),
     ),
     *rows(
         "s76",
@@ -4200,6 +4200,15 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "label no workflow read — scope_for_persona gave it the autonomous grant — "
         "deleted; a stored apply_with_review reads as autonomous",
         "personas.AutonomyLevel.APPLY_WITH_REVIEW",
+        scope=("agent_runtime.agents.identity",),
+    ),
+    *rows(
+        "s-w2-agent",
+        "HEAD",
+        Form.CLASS_ATTR,
+        "runtime-queue RT-AUTONOMY-APPLY-WITH-REVIEW (owner ruling 2026-10-18): a "
+        "label no workflow read — scope_for_persona gave it the autonomous grant — "
+        "deleted; a stored apply_with_review reads as autonomous",
         "vocabulary.persona_records.AutonomyLevel.APPLY_WITH_REVIEW",
         scope=_AR,
     ),

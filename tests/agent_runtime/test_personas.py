@@ -2,7 +2,8 @@ import pytest
 from dataclasses import replace
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import AgentRole, AutonomyLevel, PERSONA_BLOCKED_TOOLS, validate_toolsets
+from agent_runtime.agents import AgentRole, PERSONA_BLOCKED_TOOLS, validate_toolsets
+from agent_runtime.vocabulary import AutonomyLevel
 from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 

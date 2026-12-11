@@ -118,7 +118,7 @@ TITLE_CALL_S = 1.0
 
 
 def _seed_persona() -> None:
-    from agent_runtime.agents import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     # h-turn1-conn: NOT the name ``_seed_chat``'s ``open_chat`` mints the instance with ("Dev"):

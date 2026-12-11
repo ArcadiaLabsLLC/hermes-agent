@@ -9,7 +9,7 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary import PersonaInstance
 from ..projection_accountant import ProjectionAccountant
-from agent_runtime.agents import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .vocabulary import canonical_chat_persona_id
 from .trace_journal import page_chat_trace_by_turn
 from .trace_rows import _bounded_message_tail, _trace_entry, _trace_fetch_limit

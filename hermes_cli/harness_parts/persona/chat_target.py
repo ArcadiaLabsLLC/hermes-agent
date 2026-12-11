@@ -11,7 +11,8 @@ import threading
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, AutonomyLevel
-from agent_runtime.agents import PERSONA_INSTANCE_ID_PREFIX, PersonaInstanceStore, normalize_persona_id as _normalize_cli_persona_id, safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import PersonaInstanceStore, normalize_persona_id as _normalize_cli_persona_id
+from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.mission_chat_persona import (
     resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id,
 )

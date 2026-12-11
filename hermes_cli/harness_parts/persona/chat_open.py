@@ -13,7 +13,8 @@ from agent_runtime.chat_session_scope import is_canonical_session_persistence
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 # Patched by the open-chat tests' config seam; the open itself no longer reads the roster.
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.agents import AgentNotPlacedError, PersonaInstanceStore, RetiredPersonaInstanceError, canonical_persona_instance_id, chat_session_owner_instance_id, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id, persona_instance_id_for, personas_equal, placed_instance_for, safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import AgentNotPlacedError, PersonaInstanceStore, RetiredPersonaInstanceError, canonical_persona_instance_id, chat_session_owner_instance_id, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id, persona_instance_id_for, personas_equal, placed_instance_for
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,

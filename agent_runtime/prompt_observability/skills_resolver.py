@@ -16,7 +16,7 @@ from typing import Any, Iterable
 from .. import idle_turn_keeper
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.upstream_doors import skills_walker
-from agent_runtime.agents import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.skills import TurnRootRegistries, queue_after_request_sent
 from .context_budget import _profile_snapshot_skill_names
 from .spans import _SPAN_CATALOG_WALK, _SPAN_SHARED_CATALOG, _accumulate_span, _note_catalog_walk

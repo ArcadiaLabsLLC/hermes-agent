@@ -135,7 +135,8 @@ def _refused(code: int, message: Any, data: dict[str, Any]) -> AgentRetireOutcom
 
 
 def _canonical_instance_id(raw: Any) -> str | None:
-    from agent_runtime.agents import canonical_persona_instance_id, safe_assignment_token
+    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.vocabulary import safe_assignment_token
 
     token = safe_assignment_token(raw)
     if not token:
@@ -159,7 +160,7 @@ def _correlation_id(raw: Any) -> str | None:
     echoes.
     """
 
-    from agent_runtime.agents import safe_assignment_text
+    from agent_runtime.vocabulary import safe_assignment_text
 
     if raw is None:
         return None

@@ -34,7 +34,8 @@ from agent_runtime.mission_chat_turns.states import (
     TURN_STATE_PROVIDER_REFUSED,
 )
 from agent_runtime.vocabulary import apply_instance_model_overrides
-from agent_runtime.agents import RetiredPersonaInstanceError, safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import RetiredPersonaInstanceError
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import (
     PersonaChatPersistenceError,
     ensure_persona_chat_session as _ensure_persona_chat_session,

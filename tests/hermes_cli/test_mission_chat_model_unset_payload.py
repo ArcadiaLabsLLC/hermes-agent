@@ -42,7 +42,7 @@ class _RealRuntime(GPTPersonaRuntime):
 
 
 def _save_dev(model):
-    from agent_runtime.agents import AgentPersona
+    from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import AgentStore
 
     AgentStore().save(AgentPersona(

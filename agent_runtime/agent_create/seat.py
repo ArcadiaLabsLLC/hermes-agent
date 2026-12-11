@@ -111,7 +111,7 @@ def write_seat(
 def _seat_request(instance: Any, *, correlation_id: str | None) -> Any | None:
     """The placement request that names ``instance``; ``None`` for an id no placement mints."""
 
-    from agent_runtime.agents import PERSONA_INSTANCE_ID_PREFIX
+    from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
     from .request import DEFAULT_AGENT_FOLDER, AgentCreateRequest
 
     instance_id = str(instance.id or "")

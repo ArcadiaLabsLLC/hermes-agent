@@ -10,7 +10,8 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.agents import emit_child_returned
 from agent_runtime.store import load_root_runtime_config
-from agent_runtime.agents import PersonaInstanceStore, safe_assignment_text
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "lanes"
 

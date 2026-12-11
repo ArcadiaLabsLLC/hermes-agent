@@ -49,7 +49,7 @@ def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: str, a
     from ..mission_chat_turns.reads import mission_chat_turn_record
     from ..mission_chat_turns.states import (
         MissionChatTurnPersistOutcome)
-    from agent_runtime.agents import safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_token
 
     record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id)
     # The resolvable set is the turn store's own table, never a literal here.
@@ -106,7 +106,7 @@ def resolve_chat_turn(
     ``chat_turn_resolution_mismatch``. A journal write that did not persist is
     ``ok: false`` on the success row's shape, as the argv verb has always said."""
     from ..mission_chat_outcome import ChatErrorKind
-    from agent_runtime.agents import safe_assignment_text, safe_assignment_token
+    from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
     from ..persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
 
     session = safe_assignment_text(session_id, limit=240)

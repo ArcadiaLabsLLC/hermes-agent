@@ -13,7 +13,8 @@ Layer: ``stores`` — it reads :mod:`agent_runtime.agents.identity.persona_assig
 
 from __future__ import annotations
 
-from agent_runtime.agents import normalize_persona_or_template_id, persona_id_from_instance_id, safe_assignment_token
+from agent_runtime.agents import normalize_persona_or_template_id, persona_id_from_instance_id
+from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "stores"
 __all__ = ["resolve_mission_chat_persona_id"]

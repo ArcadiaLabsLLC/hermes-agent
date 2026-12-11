@@ -2520,10 +2520,10 @@ def test_the_projection_and_the_delivery_lane_share_one_owner_resolver(monkeypat
     """
 
     from agent_runtime import dispatch_delivery
-    from agent_runtime.agents import persona_assignments
+    from agent_runtime import agents as agents_door
 
     monkeypatch.setattr(
-        persona_assignments,
+        agents_door,
         "chat_session_owner_persona",
         lambda session_id: ("redirected_persona", "redirected_instance"),
     )
@@ -2549,9 +2549,9 @@ def test_the_owner_lookup_is_memoized_per_build_not_per_process(home, monkeypatc
         calls.append(session_id)
         return _FIXTURE_PERSONA, _FIXTURE_INSTANCE
 
-    from agent_runtime.agents import persona_assignments
+    from agent_runtime import agents as agents_door
 
-    monkeypatch.setattr(persona_assignments, "chat_session_owner_persona", _counted)
+    monkeypatch.setattr(agents_door, "chat_session_owner_persona", _counted)
     _seed_delegation_db(
         home,
         [

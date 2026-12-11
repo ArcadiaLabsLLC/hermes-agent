@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .. import chat_session_scope
-from agent_runtime.agents import safe_assignment_text
+from agent_runtime.vocabulary import safe_assignment_text
 from ..conversation_owner import ConversationOwnerError, require_session_owner
 from .curation import (
     _decode_history_cursor,

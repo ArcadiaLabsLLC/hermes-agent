@@ -183,7 +183,8 @@ def reuse_or_place(
 
 
 def _resolve_agent(agent: str) -> Any:
-    from agent_runtime.agents import PersonaInstanceStore, safe_assignment_text
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import safe_assignment_text
     from .request import persona_roster
 
     wanted = safe_assignment_text(agent, limit=160)
@@ -213,7 +214,8 @@ def _resolve_agent(agent: str) -> Any:
 
 
 def _resolve_workspace(workspace: str | None, *, asking_session: str | None) -> str:
-    from agent_runtime.agents import safe_assignment_text, sender_scope_workspace_id
+    from agent_runtime.agents import sender_scope_workspace_id
+    from agent_runtime.vocabulary import safe_assignment_text
     from ..store import WorkspaceStore
 
     wanted = safe_assignment_text(workspace, limit=160) if workspace else ""

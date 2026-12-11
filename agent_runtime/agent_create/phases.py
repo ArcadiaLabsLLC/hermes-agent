@@ -202,7 +202,7 @@ class SkillsPhase:
     def gate_spelling(self) -> None:
         """Gate 0 — the spelling, asked before any root is walked."""
 
-        from agent_runtime.agents import safe_assignment_token
+        from agent_runtime.vocabulary import safe_assignment_token
         from agent_runtime.vocabulary import safe_id
 
         for identifier in self.ids:
