@@ -33,6 +33,9 @@ Modules:
   ``version_info_cache``: the updater's fork-history guard and plan block, the receipt's roster
   reading, and the per-commit version-info cache.
 - ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
+- ``NamespaceRefused`` is served from ``hermes_cli._namespace_bootstrap``, which stays at its flat
+  path until the next bundled-Hermes pin bump (Eternia's phone entry and bundle smoke import it at
+  the pinned commits); the door names it now so Eternia can import the door at that bump.
 
 The surface is served lazily (PEP 562) because ``hermes_bootstrap`` imports this package before
 the dependency environment is verified: an eager import would pull every module above (and the
@@ -42,10 +45,12 @@ A name is looked up on its module at each access, so a test patches the module t
 
 import importlib
 
-# public name -> the module that owns it: the single source of truth for __all__ and __getattr__
-# (``scripts/bundle_profile_closure.py`` follows this table).
+# public name -> the module that owns it: a bare name is a module of this package, a dotted one is
+# absolute. The single source of truth for __all__ and __getattr__ (``scripts/bundle_profile_closure.py``
+# follows this table).
 _EXPORTS: dict[str, str] = {
     "DEFAULT_EXTRAS": "default_extras",
+    "NamespaceRefused": "hermes_cli._namespace_bootstrap",
     "GatewayWrapperNotPinned": "gateway_windows_launcher",
     "PM_EXTRA_FOR_DISTRIBUTION": "runtime_environment",
     "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "runtime_environment",
@@ -129,7 +134,8 @@ def __getattr__(name: str):
     module = _EXPORTS.get(name)
     if module is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    return getattr(importlib.import_module(f"{__name__}.{module}"), _RENAMED.get(name, name))
+    target = module if "." in module else f"{__name__}.{module}"
+    return getattr(importlib.import_module(target), _RENAMED.get(name, name))
 
 
 def __dir__() -> list[str]:

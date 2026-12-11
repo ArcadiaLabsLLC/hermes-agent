@@ -363,7 +363,7 @@ class ChatProgressSink:
         closed set ``provider_retry_wait.safe_provider_retry_wait`` admits crosses.
         """
 
-        from .provider_retry_wait import PROVIDER_RETRY_WAIT_PHASE, safe_provider_retry_wait
+        from agent_runtime.providers import PROVIDER_RETRY_WAIT_PHASE, safe_provider_retry_wait
 
         if not isinstance(payload, dict) or payload.get("phase") != PROVIDER_RETRY_WAIT_PHASE:
             return False

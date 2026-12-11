@@ -20,7 +20,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.cache_routing import apply_persona_cache_routing, persona_cache_scope_id
+from agent_runtime.providers.cache_routing import apply_persona_cache_routing, persona_cache_scope_id
 from agent_runtime.chat_tools.chat_lane_skill_index import (
     COMPACT_ATTR,
     apply_chat_lane_skill_scope,

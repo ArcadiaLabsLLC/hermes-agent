@@ -28,7 +28,7 @@ coverage that would be slow and hard to read through two subprocesses.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields, install_address
+from agent_runtime.devices.hello_address import hello_fields, install_address
 
 import json
 import queue
@@ -38,11 +38,11 @@ from contextlib import contextmanager
 
 import pytest
 
-from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
-from agent_runtime.gateway_identity import ensure_install_identity
-from agent_runtime.gateway_peers import (
+from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.devices.gateway_peers import (
     PeerCredential,
     PeerPairingCode,
     PeerRecord,
@@ -53,7 +53,7 @@ from agent_runtime.gateway_peers import (
     redeem_peer_code,
     revoke_peer,
 )
-from agent_runtime.serve_gateway_auth import (
+from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
     device_proof,
@@ -320,7 +320,7 @@ def test_the_last_seen_stamp_lands_on_the_cache_after_a_handshake():
     """S2c: the stamp still lands on every verified hello — in
     ``peers_cache.json``, and the credential store is not touched at all."""
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         REACHABILITY_REACHABLE,
         peer_store_path,
         read_peer_cache,
@@ -612,7 +612,7 @@ def test_a_peer_proof_minted_for_the_loopback_port_does_not_verify_here():
     credential = pair_peer()
 
     with running_serve() as handle:
-        from agent_runtime.gateway_peers import peer_proof
+        from agent_runtime.devices.gateway_peers import peer_proof
 
         connection = _client(handle)
         try:
@@ -758,7 +758,7 @@ def test_a_join_that_names_no_install_is_refused_and_writes_nothing():
             connection.close()
 
     assert reply["event"] == "hello_rejected"
-    from agent_runtime.gateway_peers import list_peers
+    from agent_runtime.devices.gateway_peers import list_peers
 
     assert list_peers(_store_root()) == []
 
@@ -872,7 +872,7 @@ def test_dial_peer_uses_the_endpoint_on_the_row_and_pins_its_fingerprint():
     answered.
     """
 
-    from agent_runtime.gateway_peers import dial_peer
+    from agent_runtime.devices.gateway_peers import dial_peer
 
     identity = ensure_install_identity(_store_root())
 
@@ -901,7 +901,7 @@ def test_dial_peer_uses_the_endpoint_on_the_row_and_pins_its_fingerprint():
 
 
 def test_dial_peer_refuses_a_revoked_or_unknown_row_before_it_opens_a_socket():
-    from agent_runtime.gateway_peers import dial_peer
+    from agent_runtime.devices.gateway_peers import dial_peer
 
     pair_peer()
     revoke_peer(_store_root(), FAR_INSTALL)
@@ -916,7 +916,7 @@ def test_dial_peer_reports_an_unreachable_endpoint_as_a_transport_failure():
     """Unreachable is not refused — the distinction Stage 7's retry posture (R8)
     rests on, so it is pinned at the point the distinction is made."""
 
-    from agent_runtime.gateway_peers import dial_peer
+    from agent_runtime.devices.gateway_peers import dial_peer
 
     ensure_install_identity(_store_root())
     credential = pair_peer()
@@ -941,7 +941,7 @@ def test_dial_peer_refuses_a_root_that_cannot_name_itself_rather_than_minting_on
     paired install names it.
     """
 
-    from agent_runtime.gateway_peers import dial_peer
+    from agent_runtime.devices.gateway_peers import dial_peer
 
     credential = pair_peer()
     record_peer(

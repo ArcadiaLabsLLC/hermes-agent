@@ -128,7 +128,7 @@ not, with its own `engine-pack.json`, `licenses.json` and `sbom.cdx.json`. Measu
 
 | pack | extras | distributions | files | size | why it exists, and the code path that imports it |
 |---|---|---|---:|---:|---|
-| `speech` | `speech-tts`, `stt-onnx` | flatbuffers, numpy, onnx-asr, onnxruntime, protobuf | 894 | 73.9 MiB | local TTS and STT (`runtime.speech.*`, [runtime-speech-methods](runtime-speech-methods.md)): `agent_runtime/speech_onnx_voice.py` and `agent_runtime/speech_stt_engines.py` import onnxruntime / onnx-asr; local embeddings and image tags (`runtime.embed.texts`, `runtime.vision.tag`, [runtime-local-inference-methods](runtime-local-inference-methods.md)) run on the same onnxruntime (`agent_runtime/local_inference/runners.py`) |
+| `speech` | `speech-tts`, `stt-onnx` | flatbuffers, numpy, onnx-asr, onnxruntime, protobuf | 894 | 73.9 MiB | local TTS and STT (`runtime.speech.*`, [runtime-speech-methods](runtime-speech-methods.md)): `agent_runtime/speech_onnx_voice.py` and `agent_runtime/speech_stt_engines.py` import onnxruntime / onnx-asr; local embeddings and image tags (`runtime.embed.texts`, `runtime.vision.tag`, [runtime-local-inference-methods](runtime-local-inference-methods.md)) run on the same onnxruntime (`agent_runtime/providers/local_inference/runners.py`) |
 | `provider-bedrock` | `bedrock` | boto3, botocore, jmespath, s3transfer | 2,079 | 19.8 MiB | the AWS Bedrock provider: `agent/bedrock_adapter.py` imports boto3 (`_PROVIDER_PACKAGE_REQUIREMENTS["bedrock"]` in `hermes_cli/fork_install/runtime_environment.py`) |
 | `provider-vertex` | `vertex` | google-auth, pyasn1, pyasn1-modules | 270 | 1.9 MiB | the Google Vertex AI provider: `agent/vertex_adapter.py` imports google.auth (`_PROVIDER_PACKAGE_REQUIREMENTS["vertex"]`) |
 | `provider-azure-identity` | `azure-identity` | azure-core, azure-identity, msal, msal-extensions | 224 | 1.7 MiB | Entra ID auth for azure-foundry (`model.auth_mode: entra_id`): `agent/azure_identity_adapter.py` imports azure.identity; `runtime.provider.list` offers it on the azure-foundry row with `needed_when: {auth_mode: entra_id}` (`_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `hermes_cli/fork_install/runtime_environment.py`; re-measured 2026-10-16 after the closure resolved the shared `azure` namespace by its dotted import) |
@@ -137,7 +137,7 @@ There is no Mistral pack: owner ruling 2026-10-16 dropped `provider-mistral` (mi
 `runtime.provider.list` row and no Launcher surface reached.
 
 **Owner ruling (2026-10-15): provider packs are desktop-only, and mobile works without them.** The
-phone edition is SDK-free (`agent.provider_sdks: false`; `agent_runtime/provider_dependencies.py`
+phone edition is SDK-free (`agent.provider_sdks: false`; `agent_runtime/providers/dependencies.py`
 answers `sdk_free: true` and never names a pack).
 
 **How the Launcher fetches a pack.** The release seal step
@@ -153,7 +153,7 @@ first time speech is enabled, a provider pack when the user signs in to a provid
 unpack finds every ready pack through `HERMES_ENGINE_PACKS`, which the core's
 `site-packages/hermes-engine-packs.pth` adds to the import path; a runtime already up takes one with
 `runtime.provider.pack.activate` ([runtime-provider-methods](runtime-provider-methods.md),
-`agent_runtime/provider_packs.py`). No pack = the engine's imports fail = that provider or engine
+`agent_runtime/providers/packs.py`). No pack = the engine's imports fail = that provider or engine
 reports unavailable, never a crash and never a download by the runtime.
 
 **The build phases, measured.** Every phase prints `phase <name>: <s>s` into the build log, flushed

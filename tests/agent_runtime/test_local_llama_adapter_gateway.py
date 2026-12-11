@@ -2,7 +2,7 @@
 import time
 import uuid
 
-from agent_runtime.local_llama_adapter import binding as service
+from agent_runtime.providers.local_llama import binding as service
 from tests.agent_runtime.test_serve_gateway_lane import (
     gateway_on, device_client, pair_device, running_serve, _rpc,
 )

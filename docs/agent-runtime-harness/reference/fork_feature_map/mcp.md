@@ -21,7 +21,7 @@ Kinds (files / lines): dead 66 / 2,747; copy 0 / 0; needs rewrite 2 / 643; good 
 | `agent_runtime/mcp_environment.py` |  | 81 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | upstream | hermes_cli/ (1), tools/ (1) |
 | `agent_runtime/mcp_lane.py` |  | 326 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | chat-tools, harness-cli |  |
 | `agent_runtime/mcp_server_templates.py` |  | 332 | needs rewrite | rewrite | Spelled with if-ladders on value type (isinstance chains in _freeze and _normalize_for_diff, grandfathered ladder routing). | agents |  |
-| `agent_runtime/plugin_doors/__init__.py` |  | 36 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. |  |  |
+| `agent_runtime/plugin_doors/__init__.py` |  | 36 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | other |  |
 | `agent_runtime/plugin_doors/fork_tools.py` |  | 40 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | harness-cli |  |
 | `agent_runtime/plugin_doors/harness.py` |  | 90 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | harness-cli |  |
 | `agent_runtime/plugin_doors/harness_dashboard.py` |  | 25 | good | move whole | MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy. | harness-cli |  |

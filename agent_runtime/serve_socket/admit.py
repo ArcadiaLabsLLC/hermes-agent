@@ -4,7 +4,7 @@ The half of the socket lane that needs no listener (review w1118a.79 of
 `MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-SO-A-COMPUTER-CAN-REACH-ITS-ENGINE`): ``server.py``
 keeps the bind and the accept loop, and hands each accepted socket here. A phone, which
 runs no listener (D3 2026-09-30), hands its OUTBOUND lane here instead
-(``agent_runtime.reverse_lane``): the same hello, the same authentication, the same
+(``agent_runtime.devices.reverse_lane``): the same hello, the same authentication, the same
 typed rejections, the same read loop, the same connection table, on a byte source the
 phone dialled rather than one it accepted.
 

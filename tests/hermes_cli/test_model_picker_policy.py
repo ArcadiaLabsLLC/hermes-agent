@@ -3,8 +3,10 @@ import base64
 import json
 from pathlib import Path
 
-from hermes_cli import auth, auth_codex, model_picker_policy, provider_catalog, provider_login_catalog
-from hermes_cli.model_picker_policy import model_picker_policy_for
+from hermes_cli import auth, auth_codex, provider_catalog
+from agent_runtime.providers import picker_policy as model_picker_policy
+from agent_runtime.providers import login_catalog as provider_login_catalog
+from agent_runtime.providers.picker_policy import model_picker_policy_for
 
 
 def _token(account: str) -> str:

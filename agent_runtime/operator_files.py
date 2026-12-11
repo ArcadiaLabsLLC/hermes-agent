@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .conversations.model import Refusal
-from .media_handles import FILE_DECLARATION_PREFIX, OPERATOR_FILE_EXTENSIONS, OPERATOR_FILES_DIRNAME
+from agent_runtime.devices import FILE_DECLARATION_PREFIX, OPERATOR_FILE_EXTENSIONS, OPERATOR_FILES_DIRNAME
 from .conversations.prompt import (
     MAX_FILE_BYTES,
     MAX_FILE_COUNT,

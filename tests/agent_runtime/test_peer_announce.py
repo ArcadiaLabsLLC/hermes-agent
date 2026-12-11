@@ -22,13 +22,13 @@ un-revoke — and asserts ``peers.json`` is byte-identical afterwards.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 
 import json
 
 import pytest
 
-from agent_runtime.gateway_peers import (
+from agent_runtime.devices.gateway_peers import (
     PeerCacheRow,
     apply_peer_announce,
     peer_store_path,
@@ -162,7 +162,7 @@ def test_a_fingerprint_rotation_is_recorded_and_never_applied_to_the_pin(paired)
     which is the one thing pinning exists to prevent — so a disagreeing
     fingerprint becomes a NOTICE an operator reads and the pin does not move."""
 
-    from agent_runtime.gateway_peers import lookup_peer
+    from agent_runtime.devices.gateway_peers import lookup_peer
 
     apply_peer_announce(paired, PEER_A, {"cert_fingerprint": "cd" * 32})
 
@@ -188,7 +188,7 @@ def test_roster_changed_drops_the_cached_roster_and_fetches_nothing(paired):
     an inbound announce by dialling back would make one push edge into a loop
     with two installs in it; the next read fetches, when somebody wants it."""
 
-    from agent_runtime.gateway_peers import cache_peer_roster
+    from agent_runtime.devices.gateway_peers import cache_peer_roster
 
     cache_peer_roster(paired, PEER_A, workspace_id="ws-1", rows=[{"handle": "dev"}])
     assert read_peer_cache(paired)[PEER_A].roster["rows"] == [{"handle": "dev"}]
@@ -230,7 +230,7 @@ def test_announce_refuses_a_non_peer(tmp_path, monkeypatch):
     from agent_runtime.serve_rpc import PEER_CHAT_NOT_A_PEER_REASON
 
     monkeypatch.setattr(
-        "agent_runtime.gateway_targets.peer_store_root", lambda: tmp_path
+        "agent_runtime.devices.gateway_targets.peer_store_root", lambda: tmp_path
     )
     reply = _call({"display_name": "x"}, caller_peer=None)
 
@@ -247,7 +247,7 @@ def test_announce_refuses_a_payload_naming_another_install_and_ignores_its_own(
     from agent_runtime.serve_rpc import PEER_ANNOUNCE_NAMES_OTHER_REASON
 
     monkeypatch.setattr(
-        "agent_runtime.gateway_targets.peer_store_root", lambda: paired
+        "agent_runtime.devices.gateway_targets.peer_store_root", lambda: paired
     )
 
     refused = _call({"peer_install_id": PEER_B, "display_name": "hijack"})
@@ -261,7 +261,7 @@ def test_announce_refuses_a_payload_naming_another_install_and_ignores_its_own(
 
 def test_the_result_names_the_caller_and_the_fields_that_landed(paired, monkeypatch):
     monkeypatch.setattr(
-        "agent_runtime.gateway_targets.peer_store_root", lambda: paired
+        "agent_runtime.devices.gateway_targets.peer_store_root", lambda: paired
     )
 
     reply = _call({"display_name": "the laptop", "correlation_id": "g-1"})
@@ -279,7 +279,7 @@ def test_an_unfit_correlation_token_is_refused_rather_than_repaired(paired, monk
     from agent_runtime.serve_rpc import CORRELATION_ID_INVALID_REASON
 
     monkeypatch.setattr(
-        "agent_runtime.gateway_targets.peer_store_root", lambda: paired
+        "agent_runtime.devices.gateway_targets.peer_store_root", lambda: paired
     )
 
     reply = _call({"correlation_id": "not a token"})
@@ -302,8 +302,8 @@ def test_revoked_you_makes_the_next_send_refuse_deterministically_before_any_dia
     """
 
     from agent_runtime import serve_socket
-    from agent_runtime.gateway_peers.models import REASON_PEER_REVOKED_YOU
-    from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
+    from agent_runtime.devices.gateway_peers.models import REASON_PEER_REVOKED_YOU
+    from agent_runtime.devices.gateway_targets import TargetRefusal, resolve_install_ref
 
     assert resolve_install_ref(paired, "workstation").peer_install_id == PEER_A
 

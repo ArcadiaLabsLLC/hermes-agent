@@ -112,7 +112,8 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     # turn; live 2026-10-15 6/6 turns read ``conn=new``. The keeper arms there too and keeps the
     # process-shared pool warm through a client of its own. Its warm turns pay an actor build
     # each, so only the connection and the HEAD statuses are judged, not the warm budgets.
-    from agent_runtime import idle_turn_keeper, provider_preconnect
+    from agent_runtime import idle_turn_keeper
+    from agent_runtime.providers import preconnect as provider_preconnect
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )

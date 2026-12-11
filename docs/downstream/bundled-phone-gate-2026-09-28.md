@@ -190,7 +190,7 @@ HEIC/AVIF to JPEG; `agent.image_routing`'s opener registration was already guard
 callback wiring (`tui_gateway.agent_callbacks`, `tools.thread_context`, `session_lifecycle`) lands
 on loop placeholders that answer "no manager", the `vault.*` RPCs answer "not in this installation"
 (the in-process peer now answers a raising inline handler with -32000, as the stdio door does), and
-`cryptography` / `cffi` are omitted: `agent_runtime/gateway_tls.py` imports it guarded
+`cryptography` / `cffi` are omitted: `agent_runtime/devices/gateway_tls.py` imports it guarded
 (`cryptography_unavailable` for the mint and the read), `agent/secret_sources/bitwarden.py`'s key
 derivation likewise (its callers' best-effort cache misses), and PyJWT ships without its requested
 `crypto` extra — a new `omitted_distributions[].dropped_extras` row the closure stops following only

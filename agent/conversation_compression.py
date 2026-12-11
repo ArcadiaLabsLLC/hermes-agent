@@ -2044,7 +2044,7 @@ def check_compression_model_feasibility(agent: Any) -> None:
                 provider=_aux_provider, custom_providers=_configured_custom_providers(agent),
             )
         # Aux model must meet MINIMUM_CONTEXT_LENGTH like the main model, else it cannot summarise a full window.
-        from agent_runtime.managed_local_floor import allows_aux_floor  # fork seam: managed-local floor
+        from agent_runtime.providers.managed_local_floor import allows_aux_floor  # fork seam: managed-local floor
         if aux_context and aux_context < MINIMUM_CONTEXT_LENGTH and not allows_aux_floor(
                 agent, aux_model, aux_context, aux_base_url, _aux_inherits_main_route):
             raise ValueError(

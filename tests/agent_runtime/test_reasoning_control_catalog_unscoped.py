@@ -8,7 +8,7 @@ Seen 2026-11-22 on the owner's serve (hermes 1c98abe30bbb, ``tui_gateway_crash.l
 released its secret scope (``prompt_turn._release_turn_scopes``) while its HERMES_HOME override was
 still bound, and the serve multiplexes. Every RPC ``session.info`` read reaches the same key unscoped.
 
-Covers ``agent_runtime/reasoning_control_catalog.py::_control_catalog_key`` (its
+Covers ``agent_runtime/providers/reasoning_control_catalog.py::_control_catalog_key`` (its
 ``profile_secret_fallback`` around the env reads) through ``tui_gateway/server.py::_session_info`` and
 ``tui_gateway/session_workdir.py::_emit_settled_session_info``.
 
@@ -24,7 +24,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent import secret_scope
-from agent_runtime.reasoning_control_catalog import cached_control_capabilities, record_control_catalog
+from agent_runtime.providers.reasoning_control_catalog import cached_control_capabilities, record_control_catalog
 from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
 
 _MODEL = "future-codex-model"

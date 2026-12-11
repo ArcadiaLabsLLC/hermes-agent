@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.gateway_endpoints import (
+from agent_runtime.devices import (
     DIAL_LOCAL_POLICY,
     LOCAL_POLICY_SENTENCE,
     candidate_endpoints,
@@ -310,7 +310,7 @@ class Join:
         place.
         """
 
-        from agent_runtime.gateway_peers import note_dial_result
+        from agent_runtime.devices import note_dial_result
 
         tried = ", ".join(self.attempts) or "(none — the payload offered no address)"
         install_id = self.parsed["install_id"] or ""
@@ -424,7 +424,7 @@ class Join:
         machine the payload names (``hello_address``, machine first). A bare code names no machine; the
         row is then bound to the one the far install answered from."""
 
-        from agent_runtime.hello_address import answer_address_refusal
+        from agent_runtime.devices import answer_address_refusal
 
         expected = self.parsed.get("machine_id") or self.remote.get("machine_id")
         refusal = answer_address_refusal(self.reply, expect_machine_id=expected)
@@ -464,8 +464,8 @@ class Join:
         the same permission.
         """
 
-        from agent_runtime.gateway_peers import note_dial_result, peer_store_path, record_peer
-        from agent_runtime.serve_gateway_auth import StoreRefusal
+        from agent_runtime.devices import note_dial_result, peer_store_path, record_peer
+        from agent_runtime.devices import StoreRefusal
 
         peers = peer_store_path(self.root)
         try:

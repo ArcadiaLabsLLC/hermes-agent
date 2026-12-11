@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any, Callable, Mapping
 
 from agent_runtime.mission_chat_phases import TURN_PHASES_KEY, safe_turn_phases
-from agent_runtime.model_route import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route
+from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route
 from agent_runtime.mission_chat_workdir_words import (
     MISSION_CHAT_WORKDIR_UNRESOLVED,
     TURN_WORKDIR_KEY,

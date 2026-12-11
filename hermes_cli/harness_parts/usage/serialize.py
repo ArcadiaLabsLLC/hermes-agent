@@ -8,7 +8,7 @@ from datetime import datetime, timezone, UTC
 from typing import Optional
 
 from agent_runtime.clock import iso_timestamp
-from agent_runtime.provider_account_view import account_view
+from agent_runtime.providers import account_view
 
 from .detect import USAGE_SCHEMA, _usage_provider_label
 

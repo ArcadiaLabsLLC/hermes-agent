@@ -1,5 +1,5 @@
 """The credential-pool snapshot scope: memo inside, nothing outside (RT-PICKER-AUTH-REREAD)."""
-from agent_runtime.credential_pool_snapshot import credential_pool_snapshot, snapshot_get, snapshot_put
+from agent_runtime.providers.pool_snapshot import credential_pool_snapshot, snapshot_get, snapshot_put
 
 
 def test_outside_a_scope_nothing_is_remembered():

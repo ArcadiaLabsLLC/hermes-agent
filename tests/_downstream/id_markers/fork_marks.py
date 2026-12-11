@@ -329,7 +329,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/hermes_cli/test_external_process_provider_seam.py::"
     "test_least_used_spreads_fresh_runtimes_and_overlapping_picks_both_count": (
         _fork_replaces(
-            "agent_runtime/pool_rotation.py PoolRotationMixin._record_pick (counts in the cursor sidecar, no "
+            "agent_runtime/providers/pool_rotation.py PoolRotationMixin._record_pick (counts in the cursor sidecar, no "
             "auth.json write per pick)",
             "tests/agent/test_credential_pool_least_used_durability.py",
         ),
@@ -622,11 +622,11 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         pytest.mark.timeout(240),
     ),
     # Lane REDS3 (wave-close gate): the pool's round-robin position is a sidecar
-    # cursor (agent_runtime.pool_rotation, MCF-44), so select() leaves auth.json.
+    # cursor (agent_runtime.providers.pool_rotation, MCF-44), so select() leaves auth.json.
     "tests/hermes_cli/test_oauth_status_pool_observation.py::"
     "test_status_snapshot_leaves_round_robin_order_and_counts_untouched": (
         _fork_replaces(
-            "agent_runtime.pool_rotation sidecar cursor (credential_rotation.json)",
+            "agent_runtime.providers.pool_rotation sidecar cursor (credential_rotation.json)",
             "tests/hermes_cli/test_oauth_status_pool_observation_downstream.py",
         ),
     ),

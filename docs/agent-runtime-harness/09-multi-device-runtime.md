@@ -65,7 +65,7 @@ profile matrix and its stages are
 
 - **Install** — `<store_root>/gateway/install.json`, `{install_id,
   display_name, created_at}`, minted once per store root at boot by
-  `agent_runtime/gateway_identity.py` and echoed as the `install` block on
+  `agent_runtime/devices/gateway_identity.py` and echoed as the `install` block on
   `ready` / `hello_ok` / `version`. It NAMES and never authorises (03 §2).
   `display_name` is a cache fact the install publishes about itself; the name
   an operator reads is the ACCOUNT's device name joined on `install_id`
@@ -79,7 +79,7 @@ profile matrix and its stages are
   it and a dead owner yields (R-L2).
 - **Paired device** — `gateway/devices.json`, one row per credential a
   LAUNCHER holds: `{device_id, name, tier, verifier, …, account_device_id}`
-  (`agent_runtime/serve_gateway_auth/`). A launcher on another machine is a
+  (`agent_runtime/devices/serve_gateway_auth/`). A launcher on another machine is a
   DEVICE to this runtime, at `console` tier — every paired device has full
   control; there is no view-only level (removed 2026-11-23, a stored row with
   any other tier is no device and re-pairs) — and that is the credential the
@@ -88,14 +88,14 @@ profile matrix and its stages are
   carrying that label.
 - **Paired peer** — `gateway/peers.json`, one row per INSTALL that may call
   this one as an agent's runtime rather than as an operator's cockpit
-  (`agent_runtime/gateway_peers/`). Trust fields are written by a ceremony
+  (`agent_runtime/devices/gateway_peers/`). Trust fields are written by a ceremony
   only; cache fields (`display_name`, `endpoints`, `cert_fingerprint`,
   `last_seen`) refresh from the network. A peer holds an ALLOWLIST, not a tier.
 - **Peer directory** — the per-install cache of what each paired install last
   said about itself and its roster, read by the launcher's namespaced roster
   and by the `agent_chat_installs` tool through one door
-  (`agent_runtime/peer_directory.py`); pushed, never polled, by
-  `peer.announce` (`agent_runtime/gateway_announce.py`).
+  (`agent_runtime/devices/peer_directory.py`); pushed, never polled, by
+  `peer.announce` (`agent_runtime/devices/gateway_announce.py`).
 - **Realm, workspace, persona instance** — the identity these machines
   SHARE, owned by 01. Placement-backed instance rows travel on publish and are
   minted through the store door on pull (`PersonaInstanceStore.replicate_instance`,
@@ -234,7 +234,7 @@ by its rules) and `peer.thread.read` (a far thread by `session_id`), both
 surfaced through the `agent_chat_installs` / `agent_chat_open` /
 `agent_chat_threads` tools. Media: a reply's `MEDIA:` line names bytes the far
 install holds, so the handle is minted THERE and fetched by `peer.media.get`
-through `agent_runtime/media_proxy.py`, which re-hashes before serving (P4).
+through `agent_runtime/devices/media_proxy.py`, which re-hashes before serving (P4).
 Known gap, unchanged: A→B→A across two installs is a fresh chain root on B and
 is not detected as a cycle.
 

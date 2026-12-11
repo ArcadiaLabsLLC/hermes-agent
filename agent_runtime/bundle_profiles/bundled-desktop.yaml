@@ -225,7 +225,7 @@ packaging:
   # own output (only the distributions the core lacks) and downloaded on first
   # use (owner, 2026-09-28); bundled Hermes finds an installed pack through
   # HERMES_ENGINE_PACKS (site-packages/hermes-engine-packs.pth), or, once the
-  # runtime is up, `runtime.provider.pack.activate` (agent_runtime.provider_packs).
+  # runtime is up, `runtime.provider.pack.activate` (agent_runtime.providers.packs).
   # No pack = the engine's imports fail = that provider reports unavailable.
   packs:
     speech:
@@ -237,7 +237,7 @@ packaging:
     # Provider packs (owner ruling 2026-10-15): one per provider SDK the wheel does not
     # ship, downloaded by the Launcher only when the user signs in to that provider. A pack
     # named `provider-<extra>` carries exactly that one extra; the runtime reports a provider
-    # whose missing SDK a pack carries as `pack_available` (agent_runtime.provider_packs).
+    # whose missing SDK a pack carries as `pack_available` (agent_runtime.providers.packs).
     provider-bedrock:
       extras: [bedrock]          # boto3 + botocore, jmespath, s3transfer
     provider-vertex:

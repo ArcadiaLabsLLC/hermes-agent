@@ -29,19 +29,23 @@ __layer__ = "stores"
 #: The agent attribute the ``_skills_prompt`` seam reads.
 COMPACT_ATTR = "_chat_lane_compact_skill_categories"
 
-def chat_lane_index_skills(persona: Any, operating_skills: Iterable[str] = ()) -> tuple[str, ...] | None:
+def chat_lane_index_skills(
+    persona: Any, operating_skills: Iterable[str] = (), granted_skills: Iterable[str] = ()
+) -> tuple[str, ...] | None:
     """The skills whose categories stay in full on this persona's chat lane, or None.
 
-    The persona's declared ``skills`` plus the turn's operating manuals (the
-    admitted MCP surface's skills, ``chat_lane_bundle.operating_skills``). None
-    when the persona declares none — the lane is then left unscoped.
+    The persona's declared ``skills``, the skills its realm grants it
+    (``agent_runtime.skills.agent_skill_grant``, read at turn time) and the turn's
+    operating manuals (the admitted MCP surface's skills,
+    ``chat_lane_bundle.operating_skills``). None when the persona declares none —
+    the lane is then left unscoped, which already lists every granted skill.
     """
 
     declared = [str(s).strip() for s in (getattr(persona, "skills", None) or ()) if str(s or "").strip()]
     if not declared:
         return None
-    operating = [str(s).strip() for s in (operating_skills or ()) if str(s or "").strip()]
-    return tuple(sorted(set(declared) | set(operating)))
+    extra = [str(s).strip() for s in (*(operating_skills or ()), *(granted_skills or ())) if str(s or "").strip()]
+    return tuple(sorted(set(declared) | set(extra)))
 
 
 def _top_category(manifest: Path, root: Path) -> str:

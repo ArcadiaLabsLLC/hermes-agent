@@ -29,7 +29,7 @@ The [fork feature map](reference/fork-feature-map.md) says what each fork featur
 and how each of its files is sorted; the [fork extraction runbook](reference/fork-extraction-runbook.md) says
 how a feature moves into its folder.
 
-## The nine domains
+## The domain docs
 
 Read in this order for a full picture; each stands alone for its own territory.
 
@@ -44,7 +44,7 @@ Read in this order for a full picture; each stands alone for its own territory.
 | [06 — Office and board](06-office-and-board.md) | The scene surface: office write verbs on the RPC lane, folds, optimistic rendering vs snapshot truth, drops and their timings, the board's (unmigrated) lane. |
 | [07 — Observability](07-observability.md) | How the system is measured: the honesty contract (canonical home), the receipt census (emitter → format → consumer), the audit tools, the zero-scan lesson. |
 | [08 — Performance and debt ledger](08-performance-and-debt-ledger.md) | The numbers: live baselines with dates and sources, landed optimizations with shas, the value-ordered burn-down, the open debt register. |
-| [09 — Multi-device runtime](09-multi-device-runtime.md) | One account, many machines, one runtime per machine: the target picture, the three tiers, the entities a runtime holds (install, runtime, paired device, paired peer, peer directory), the credential doors and their membership sets, code-free pairing by account grant, dialable addresses, cross-install chat and reads, the runtime that outlives its launcher — and the ledger of what landed. The launcher half is `EterniaLauncher/docs/mission_control/10-multi-device-architecture.md`. Added 2026-09-06: the material was spread over 01/03/04 and eleven plans, and none of them said what the whole was for. |
+| [09 — Multi-device runtime](09-multi-device-runtime.md) | One account, many machines, one runtime per machine: the target picture, the three tiers, the entities a runtime holds (install, runtime, paired device, paired peer, peer directory), the credential doors and their membership sets, code-free pairing by account grant, dialable addresses, cross-install chat and reads, the runtime that outlives its launcher — and the ledger of what landed. Eternia's half is `EterniaLauncher/docs/mission_control/10-multi-device-architecture.md`. Added 2026-09-06: the material was spread over 01/03/04 and eleven plans, and none of them said what the whole was for. |
 
 ## planned/ — designed, not implemented
 
@@ -53,7 +53,7 @@ Read in this order for a full picture; each stands alone for its own territory.
   its script runs only on a click. Accepted by the owner; slices 1 (the reader) and 2 (Run on a click) built 2026-11-16.
 - [Sharing a Lens monitor's recipe with a workspace](planned/lens-shared-recipes-2026-11-15.md) — 2026-11-15:
   a `lens_recipe` realm-sync family that fills a per-workspace shelf; a pulled recipe becomes a draft only when
-  this PC's person adds it. Designed, not built; three hermes slices and one Eternia row.
+  this PC's person adds it. Slices 1–2 built 2026-11-15/16; slice 3 designed, not built.
 - [Moving a workspace out of a server-bound realm](planned/workspace-move-out-of-server-realm-2026-11-12.md) — 2026-11-12:
   the four slices and the owner decision. S1–S3 (hermes) are BUILT 2026-11-12 — the truth is
   [03 — Transport and wire](03-transport-and-wire.md) § `runtime.workspace.move_realm`; S4 (Eternia's confirm
@@ -61,24 +61,22 @@ Read in this order for a full picture; each stands alone for its own territory.
 - [Leaving and re-joining a server: the local copy stays, the server's realm comes back fresh](planned/rejoin-fresh-realm-2026-11-12.md) — 2026-11-12:
   the owned re-key of a realm that turned local (three classes of place: moves, parks, history), the owed journal
   and its triggers, the local copy's new agents, the fresh adopt, what Eternia is told. Task
-  `TASK-REJOIN-FRESH-REALM`; planned, nothing switched over.
-
-- [Agent Console suggestion completion](planned/console-next-prompt-completion-2026-10-27.md) — 2026-10-27 completion recommendations; documentation only, implementation deferred by the owner.
+  `TASK-REJOIN-FRESH-REALM`; built 2026-11-12; folding into the canon is owed.
 
 - [Agent Console follow-up suggestions](05-chat-turn-lane.md#opt-in-follow-up-drafts) — implemented through existing native owners; off by default. Historical design is archived and live qualification remains named in the domain queue.
 - [QA checkout dependency identity](planned/qa-checkout-dependency-identity-2026-11-05.md) — a pinned QA
   worktree borrows the lender CHECKOUT's environment (`HERMES_DEPENDENCY_CHECKOUT` beside
-  `HERMES_DEPENDENCY_ROOT`), refused when the dependency inputs differ. Build rows `RT-QA-CHECKOUT-BORROW-*`.
+  `HERMES_DEPENDENCY_ROOT`), refused when the dependency inputs differ. Build rows `RT-QA-CHECKOUT-BORROW-*`. Built 2026-11-05 (lane w1105h-hm); folding into [04](04-boot-and-lifecycle.md) is owed.
 - [External gateway namespace access](planned/external-gateway-namespace-access-2026-11-05.md) — the owner's own
   gateways as serve clients over the gateway lane with a per-gateway `channel` credential (recommended; the
-  shape is the owner's ruling, `RT-EXTERNAL-GATEWAY-SHAPE-RULING`). Build rows `RT-EXTERNAL-GATEWAY-*`.
+  shape is the owner's ruling, `RT-EXTERNAL-GATEWAY-SHAPE-RULING`). Build rows `RT-EXTERNAL-GATEWAY-*`. Ruled C and built 2026-11-05; folding into [03](03-transport-and-wire.md) is owed.
 - [Generated-tree host-path teach](planned/generated-tree-host-path-teach-2026-10-31.md) — a host file
   tool handed a `/doc` · `/runtime` · `/ref` path answers the `launcher_generated_*` verb to use (teach,
   never route); how a generated path is told from a real host one. Build rows `RT-GENERATED-TREE-TEACH-*`.
 - [Naming and address map](planned/naming-and-address-map-2026-10-25.md) — machine, install,
   namespace, agent profile, persona instance, realm workspace and repo slot as one typed address;
   the as-built map verified 2026-10-25 and the owner's rulings; the hermes half shipped 2026-10-25..26,
-  the launcher half is its row `MC-ADDRESS-VALUE-LAUNCHER`.
+  Eternia's half is its row `MC-ADDRESS-VALUE-LAUNCHER`.
 - [POSIX runner scratch under the named test-temp root](planned/posix-runner-scratch-root_2026-10-30.md) —
   `HERMES_TEST_TMP_ROOT` owns the per-file runner's own scratch on POSIX too (one additive line
   upstream, the seam in `scripts/_fork_runner.py`) and the 40-byte AF_UNIX budget a named root keeps.
@@ -121,7 +119,7 @@ that carried the claim rather than only at the top.
 
 - `harness-skills/` — live installed source (tests read it), not prose.
 - `upstream-prs/` — PR material for the upstream boundary.
-- The launcher's own docs — `EterniaLauncher/Launcher_Brain/` (its latency
+- Eternia's own docs — `EterniaLauncher/Launcher_Brain/` (its latency
   initiative docs are cited from 07/08 where their numbers are load-bearing).
 - General Hermes CLI docs — the rest of `docs/` (gateway, billing, middleware,
   mcp-expansion) is not Mission Control canon.

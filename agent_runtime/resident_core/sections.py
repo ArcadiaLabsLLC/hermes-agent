@@ -109,7 +109,7 @@ def rebuild_sections(core: dict[str, Any], sections: frozenset[str], *, watermar
     """
 
     from ..projection_accountant import ProjectionAccountant
-    from ..provider_probes import provider_probe_build_scope
+    from agent_runtime.providers import provider_probe_build_scope
     from ..resolution import runtime_resolution_scope
     from ..running_work import build_running_work
     from ..serde import to_jsonable

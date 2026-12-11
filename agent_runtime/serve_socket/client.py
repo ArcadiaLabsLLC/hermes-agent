@@ -18,7 +18,7 @@ from agent_runtime.serve_socket.hello import (
     hello_proof,
 )
 from agent_runtime.serve_socket.wire import _LineReader, _parse_object
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices import hello_fields
 
 __layer__ = "lanes"
 
@@ -91,7 +91,7 @@ class ServeSocketClient:
 
         import ssl
 
-        from agent_runtime.gateway_tls import stdlib_ssl_context
+        from agent_runtime.devices import stdlib_ssl_context
 
         def configure(context: ssl.SSLContext) -> None:
             context.check_hostname = False
@@ -128,11 +128,11 @@ class ServeSocketClient:
         """Answer the server's challenge and return the single reply frame.
 
         ``call_attach`` names one of your other devices' install ids: the machine owner attaches to a
-        new lane of the call to it (``agent_runtime.pair_call``); the reply is then ``call_attached``
+        new lane of the call to it (``agent_runtime.devices.pair_call``); the reply is then ``call_attached``
         with the lane id, and every byte after it is that lane's.
 
         ``reverse_attach`` names a paired device whose parked reverse lane the
-        machine owner attaches to (``agent_runtime.reverse_lane``): the reply is then
+        machine owner attaches to (``agent_runtime.devices.reverse_lane``): the reply is then
         ``reverse_attached`` with the lane id, and every byte after it is the device's.
 
         The SERVER speaks first, so this reads before it writes: one
@@ -181,10 +181,10 @@ class ServeSocketClient:
         """The GATEWAY lane's hello: same frames, a per-device credential.
 
         ``reverse_lane`` offers this connection back as a reverse lane, under the
-        lane id this device minted (``agent_runtime.reverse_lane``): the reply is then
+        lane id this device minted (``agent_runtime.devices.reverse_lane``): the reply is then
         ``reverse_lane_parked``, and the install holds the connection for its owner.
         ``pair_call`` (``{"call", "install"}``) offers it as the call between this device's
-        engine and the install's (``agent_runtime.pair_call``): the reply is then
+        engine and the install's (``agent_runtime.devices.pair_call``): the reply is then
         ``pair_call_accepted``, and every byte after it is the call's.
 
         Structurally identical to :meth:`hello` — server speaks first, one
@@ -201,7 +201,7 @@ class ServeSocketClient:
         ``serve_gateway_auth``'s docstring for the honest limit of that.
         """
 
-        from ..serve_gateway_auth import device_proof
+        from agent_runtime.devices import device_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         self.send(
@@ -240,7 +240,7 @@ class ServeSocketClient:
         port this client dialled is the computer's own loopback, which the phone never sees.
         """
 
-        from ..serve_gateway_auth.proof import reverse_lane_proof
+        from agent_runtime.devices import reverse_lane_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         self.send(
@@ -268,11 +268,11 @@ class ServeSocketClient:
         """A granted computer's hello to a PHONE's listener: the call, under the grant the phone minted.
 
         The device hello's shape, naming the computer's id on the phone and ``pair_call``
-        (``agent_runtime.pair_call.listener``), with the proof bound to the port this client dialled
+        (``agent_runtime.devices.pair_call.listener``), with the proof bound to the port this client dialled
         (``serve_gateway_auth.proof.grant_dial_proof``). The reply is ``pair_call_accepted``.
         """
 
-        from ..serve_gateway_auth.proof import grant_dial_proof
+        from agent_runtime.devices import grant_dial_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         self.send(
@@ -331,7 +331,7 @@ class ServeSocketClient:
         still names exactly one.
         """
 
-        from ..gateway_peers import peer_proof
+        from agent_runtime.devices import peer_proof
 
         nonce = self._challenge_nonce(expect_hello_contract)
         frame: dict[str, Any] = {

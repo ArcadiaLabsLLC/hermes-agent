@@ -114,7 +114,7 @@ class BootPhases:
         #
         #     Mint-iff-absent, per root, and NOT the monitoring/telemetry
         #     ``install_id``s — those are rotatable and home/db-scoped, and the
-        #     argument is written out in ``agent_runtime/gateway_identity.py``.
+        #     argument is written out in ``agent_runtime/devices/gateway_identity.py``.
         self.install_block: dict[str, Any] = {
             "install_id": None,
             "display_name": None,
@@ -122,7 +122,7 @@ class BootPhases:
         }
         if self.store_root_path is not None:
             try:
-                from agent_runtime.gateway_identity import ensure_install_identity
+                from agent_runtime.devices import ensure_install_identity
 
                 self.install_block = ensure_install_identity(self.store_root_path).frame_payload()
             except Exception as exc:
@@ -219,7 +219,7 @@ class BootPhases:
         """This serve won the per-root lock: bind the lane and advertise it."""
 
         from agent_runtime.config import harness_root_config_path
-        from agent_runtime.local_llama_adapter.binding import bind as bind_local_llama
+        from agent_runtime.providers import bind_local_llama
         from agent_runtime.serve_auth import read_token as _read_serve_token
         from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
         from agent_runtime.serve_socket.server import ServeSocketServer
@@ -421,7 +421,7 @@ class BootPhases:
         # could not read: it had just WRITTEN ``remote_gateway.listen`` and
         # respawned, and the greeting told it the feature was off.
         # ``gateway_block_when_no_listener`` splits those apart.
-        from agent_runtime.gateway_capabilities import with_capabilities
+        from agent_runtime.devices import with_capabilities
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
         self.gateway_block: dict[str, Any]
@@ -497,8 +497,8 @@ class BootPhases:
         # both sides.
         if self.gateway_block.get("outcome") == "listening" and self.store_root_path is not None:
             try:
-                from agent_runtime.gateway_announce import announce_in_background
-                from agent_runtime.gateway_endpoints import (
+                from agent_runtime.devices import announce_in_background
+                from agent_runtime.devices import (
                     candidate_endpoints,
                 )
 
@@ -733,7 +733,7 @@ class BootPhases:
         # the thing that fails a boot.
         if self.store_root_path is not None:
             try:
-                from agent_runtime.serve_gateway_auth import prune_revoked_devices
+                from agent_runtime.devices import prune_revoked_devices
 
                 prune_revoked_devices(self.store_root_path)
             except Exception:

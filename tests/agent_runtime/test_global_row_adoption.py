@@ -153,7 +153,7 @@ def test_a_saved_chat_the_move_ledger_names_counts_as_holding_a_chat():
 
 
 def test_a_gateway_bound_row_is_adopted():
-    from agent_runtime.serve_gateway_auth.store import write_devices
+    from agent_runtime.devices.serve_gateway_auth.store import write_devices
 
     ensure_default_scope(seed_active_pointers=False)
     _seed()
@@ -236,7 +236,7 @@ def test_an_adopted_agents_desk_is_no_drift():
 
 def test_a_peer_roster_omits_an_adopted_agent():
     """Kill-mutation: drop the stamp filter in ``peer_roster_projection`` → red."""
-    from agent_runtime.peer_directory import peer_roster_projection
+    from agent_runtime.devices.peer_directory import peer_roster_projection
 
     placed = _adopted_beside_a_placed_desk()
     handles = {row.get("handle") for row in peer_roster_projection(scope_workspace_id=DEFAULT_WORKSPACE_ID)["rows"]}
@@ -245,7 +245,7 @@ def test_a_peer_roster_omits_an_adopted_agent():
 
 def test_peer_thread_read_refuses_an_adopted_agent():
     """Kill-mutation: drop the ``peer`` refusal in ``read_chat_lane_tail`` → red."""
-    from agent_runtime.peer_directory import read_chat_lane_tail
+    from agent_runtime.devices.peer_directory import read_chat_lane_tail
 
     _adopted_beside_a_placed_desk()
     refused = read_chat_lane_tail(CANONICAL, session_id=CHAT, peer=True)

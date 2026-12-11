@@ -3,7 +3,7 @@
 
 Plan ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md``, ruling 3: the
 machine id and the install id are split. The install id (``gateway/install.json`` under a store
-root, :mod:`agent_runtime.gateway_identity`) names ONE namespace's data root and is re-minted by a
+root, :mod:`agent_runtime.devices.gateway_identity`) names ONE namespace's data root and is re-minted by a
 reseed; it stays per namespace. The machine id names the PC: one file,
 ``<namespaces folder>/machine-id.json``, outside both installs' base roots (``namespaces_dir``
 refuses containment either way), so the Developer Edition and the bundled harness read the same id.

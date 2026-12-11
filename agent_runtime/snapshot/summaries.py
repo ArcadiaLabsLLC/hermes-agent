@@ -22,7 +22,7 @@ __all__ = [
 def runtime_default_summary(cfg) -> dict:
     """The runtime default an agent with no persona default or instance override follows, resolved and
     provenance-stamped: the snapshot frame's ``runtime_default`` block and the body of
-    ``runtime.default_model.get`` (``agent_runtime.runtime_default_model.read_runtime_default_model``),
+    ``runtime.default_model.get`` (``agent_runtime.providers.default_model.read_runtime_default_model``),
     built here once so the two never differ. Pinned by ``tests/agent_runtime/test_runtime_default_model.py``
     and the stream goldens (``tests/agent_runtime/test_stream_contract_fixture.py``)."""
 

@@ -27,7 +27,7 @@ from agent_runtime.mission_chat_phases import (
     turn_timing_block,
 )
 from agent_runtime.mission_chat_turns.journal import transition_mission_chat_turn
-from agent_runtime.model_route import MODEL_ROUTE
+from agent_runtime.providers import MODEL_ROUTE
 from agent_runtime.mission_chat_turns.records import (
     TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOME_KEY,
     TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY,

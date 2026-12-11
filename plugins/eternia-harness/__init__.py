@@ -190,7 +190,7 @@ def brief_tool_descriptions(request=None, **_context):
     """``llm_request`` middleware: the run's blocked tools off the wire, the fork's short tool
     descriptions on it, the fork's execution-guidance Safety sentence in the system text
     (``agent_runtime.prompt_guidance.rewrite_request_safety_sentence``), then the persona
-    prompt-cache routing (``agent_runtime.cache_routing.route_persona_cache``).
+    prompt-cache routing (``agent_runtime.providers.cache_routing.route_persona_cache``).
 
     The block is the one the run bound for this session (``agent_runtime.tool_blocks``).
     The registry keeps upstream's full text (``tool_describe`` serves it); the briefs swap

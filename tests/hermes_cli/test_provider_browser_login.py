@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli import provider_browser_login as wire
+from agent_runtime.providers import browser_login as wire
 
 
 def events(capsys):
@@ -34,7 +34,7 @@ def test_catalog_advertises_only_real_machine_methods():
 
 def test_upstream_catalog_rows_carry_no_sign_in_methods():
     """Positive control: the visibility block is what adds the two keys."""
-    from hermes_cli.provider_login_catalog import provider_login_catalog
+    from agent_runtime.providers.login_catalog import provider_login_catalog
 
     rows = provider_login_catalog()
     assert {row["id"] for row in rows} >= {"openai-codex", "xai-oauth", "minimax-oauth", "nous"}
@@ -79,7 +79,7 @@ def test_unknown_method_never_enters_auth(monkeypatch, capsys):
 def test_real_drivers_persist_a_b_a_without_switching_models(
     provider, module_name, grant_name, method, tmp_path, monkeypatch, capsys
 ):
-    from hermes_cli.auth_noninteractive import auth_login_command
+    from agent_runtime.providers.auth_noninteractive import auth_login_command
     from hermes_constants import get_hermes_home
 
     module = importlib.import_module(f"hermes_cli.{module_name}")
@@ -180,7 +180,7 @@ def test_anthropic_pkce_driver_surfaces_the_link_and_saves_through_upstream_add(
     import webbrowser
     from agent import anthropic_credentials as anthropic_mod
     from hermes_cli import auth as auth_mod
-    from hermes_cli.auth_noninteractive import auth_login_command
+    from agent_runtime.providers.auth_noninteractive import auth_login_command
 
     _anthropic_home(tmp_path, monkeypatch)
     seen, exchanged = [], []

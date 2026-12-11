@@ -6,7 +6,7 @@ routes to is a verb no operator can run, and registration is exactly the half a
 handler test cannot see.
 
 The store's own rules — TTL, pending cap, lockout, constant-time compare — are
-tested at ``tests/agent_runtime/test_serve_gateway_auth.py``. What is tested HERE
+tested at ``tests/agent_runtime/devices/test_serve_gateway_auth.py``. What is tested HERE
 is the part that suite cannot see: that argparse routes to these handlers, that
 R3's two halves come out of ONE mint and agree, that a code appears on stdout and
 nowhere else, and that a typed refusal becomes the right exit family instead of a
@@ -15,7 +15,7 @@ traceback.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import hello_fields
+from agent_runtime.devices.hello_address import hello_fields
 
 import argparse
 import json
@@ -23,7 +23,7 @@ import json
 import pytest
 
 from agent_runtime import paths
-from agent_runtime.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
 @pytest.fixture(autouse=True)
@@ -71,7 +71,7 @@ def enumerated_addresses(monkeypatch):
 
 
     monkeypatch.setattr(
-        "agent_runtime.gateway_endpoints.candidates.machine_addresses",
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
         lambda: ["192.168.1.203", "10.97.7.100"],
     )
 
@@ -166,11 +166,11 @@ def test_a_wildcard_bind_with_nothing_to_enumerate_refuses_rather_than_minting(
     command succeed), and NOTHING is minted, because a code burned on a refusal
     is one of the three the operator is allowed."""
 
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from hermes_cli.harness_parts.gateway_commands import NO_DIAL_HOST_SENTENCE
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
-    monkeypatch.setattr("agent_runtime.gateway_endpoints.candidates.machine_addresses", list)
+    monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", list)
 
     code = _dispatch(["harness", "gateway", "pair", "--json"])
     out = capsys.readouterr()
@@ -198,7 +198,7 @@ def test_pair_mints_the_identity_and_the_certificate_it_has_to_name(capsys):
     goes."""
 
     from agent_runtime.paths import install_record_path
-    from agent_runtime.gateway_tls import certificate_path, read_certificate
+    from agent_runtime.devices.gateway_tls import certificate_path, read_certificate
 
     assert not certificate_path(paths.store_root()).exists()
 
@@ -215,7 +215,7 @@ def test_the_code_appears_on_stdout_and_nowhere_else(capsys):
     """The code is a short-TTL CHANNEL and stdout is the channel: printed once,
     to the operator who asked, and never recoverable. A lost code is re-minted."""
 
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
 
     _code, payload = _run(capsys, "pair")
 
@@ -233,7 +233,7 @@ def test_pair_takes_no_tier_and_the_code_it_mints_redeems_at_full_control(capsys
     "read"]`` in ``parser/machine.py`` and ``tier=`` on the mint, and both parametrised cases mint
     instead of refusing."""
 
-    from agent_runtime.serve_gateway_auth import DeviceCredential, redeem_pairing_code
+    from agent_runtime.devices.serve_gateway_auth import DeviceCredential, redeem_pairing_code
 
     with pytest.raises(SystemExit):
         _dispatch(["harness", "gateway", "pair", "--tier", tier, "--json"])
@@ -251,8 +251,8 @@ def test_a_channel_pairing_is_bound_and_refused_while_the_external_switch_is_off
     bound code only while the switch names this namespace (D5); off, it refuses before minting."""
 
     from agent_runtime import gateway_channel
-    from agent_runtime.gateway_pairing_codes import pending_codes
-    from agent_runtime.serve_gateway_auth import read_pairing
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: False)
     code = _dispatch(["harness", "gateway", "pair", "--kind", "channel", "--instance", "personainst_qa", "--json"])
@@ -273,8 +273,8 @@ def test_a_channel_pairing_carries_its_account_client_scope_to_the_device_row(ca
     ``client_scope`` copy in ``serve_gateway_auth._kind_fields`` → the redeemed row reads ``None``."""
 
     from agent_runtime import gateway_channel
-    from agent_runtime.gateway_pairing_codes import pending_codes
-    from agent_runtime.serve_gateway_auth import lookup_device, read_pairing, redeem_pairing_code
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import lookup_device, read_pairing, redeem_pairing_code
 
     monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: True)
     scope = "c" * 64
@@ -392,7 +392,7 @@ def test_a_running_serve_whose_pairing_door_failed_refuses_before_minting(
 
     import os
 
-    from agent_runtime.serve_gateway_auth import pairing_store_path
+    from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     _failed_bind_sidecar(os.getpid())
@@ -434,7 +434,7 @@ def test_devices_list_is_empty_before_anything_is_paired(capsys):
 
 
 def test_devices_list_shows_a_paired_device_and_never_its_credential(capsys):
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         DeviceCredential,
         redeem_pairing_code,
     )
@@ -456,7 +456,7 @@ def test_devices_list_shows_a_paired_device_and_never_its_credential(capsys):
 
 
 def test_revoke_refuses_the_device_and_keeps_the_row(capsys):
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         DeviceCredential,
         lookup_device,
         redeem_pairing_code,
@@ -492,8 +492,8 @@ def test_the_device_half_reports_an_unwritable_store_as_its_own_reason(
     family that means "try again in five seconds", and the one the launcher's
     fulfiller turns into a claim about the network."""
 
-    from agent_runtime import serve_gateway_auth
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices import serve_gateway_auth
+    from agent_runtime.devices.serve_gateway_auth import (
         StoreRefusal,
         device_store_path,
         pairing_store_path,
@@ -525,7 +525,7 @@ def test_revoking_an_unknown_device_is_not_found_rather_than_a_traceback(capsys)
 
 
 def test_a_dry_run_revoke_shows_the_row_it_would_cut_and_cuts_nothing(capsys):
-    from agent_runtime.serve_gateway_auth import (
+    from agent_runtime.devices.serve_gateway_auth import (
         DeviceCredential,
         lookup_device,
         redeem_pairing_code,

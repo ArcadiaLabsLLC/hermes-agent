@@ -4033,7 +4033,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: a duplicate of the readiness "
         "probe's own spelling (select under pool_rotation_scope(False), "
         "provider_probes); the test now drives that (lane h5-deadcode)",
-        "pool_rotation.PoolRotationMixin.select_without_persisting_rotation",
+        "providers.pool_rotation.PoolRotationMixin.select_without_persisting_rotation",
         scope=("agent_runtime",),
     ),
     *rows(

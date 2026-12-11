@@ -101,7 +101,7 @@ def test_a_file_line_joins_the_media_scope_only_inside_the_operator_file_store(i
     """``media_handles`` learns the ``FILE:`` prefix (one table, two rows). Killing mutation: admit
     every ``FILE:`` payload (drop the containment) -> the out-of-store line parses."""
 
-    from agent_runtime import media_handles
+    from agent_runtime.devices import media_handles
 
     [ref] = of.store_files(of.normalize_files([_file(b"scope me\n")]))
     [resolved] = of.resolve_refs([ref])

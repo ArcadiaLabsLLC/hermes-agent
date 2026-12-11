@@ -256,7 +256,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # other. This counter went red on that commit and was moved deliberately — which
 # is, again, the counter working.
 # 67 (w6-hm, 2026-10-02): ``runtime.default_model.set``, the serve op that writes
-# the serve profile's ``model.default`` (``agent_runtime.runtime_default_model``).
+# the serve profile's ``model.default`` (``agent_runtime.providers.default_model``).
 # Red at 66 on that commit and moved deliberately.
 # 68 (row H7, 79560dff44, 2026-10-04): ``build.ended``, one event per build
 # ending, emitted by the serve build sweep (``agent_runtime.builds.sweep``).

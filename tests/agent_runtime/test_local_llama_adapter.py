@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime import operator_turn_runtime, serve_rpc
 from agent_runtime.call_authorization import CALLER_PEER, UNKNOWN_CALLER, RpcCaller
-from agent_runtime.local_llama_adapter import (
+from agent_runtime.providers.local_llama import (
     FLOOR_EXEMPTION_REQUESTED_PROVIDER,
     PROVIDER_ID,
     binding,
@@ -25,9 +25,9 @@ from agent_runtime.local_llama_adapter import (
     provider,
     rpc,
 )
-from agent_runtime.local_llama_adapter.config import GENERATION_DEFAULTS, LOAD_DEFAULTS, LocalLlamaError, default_config
-from agent_runtime.local_llama_adapter.engine import scan, validate_model, write_preset
-from agent_runtime.local_llama_adapter.manager import LocalLlamaManager
+from agent_runtime.providers.local_llama.config import GENERATION_DEFAULTS, LOAD_DEFAULTS, LocalLlamaError, default_config
+from agent_runtime.providers.local_llama.engine import scan, validate_model, write_preset
+from agent_runtime.providers.local_llama.manager import LocalLlamaManager
 
 SECRET = "adapter-test-secret"
 ENDPOINT = "http://127.0.0.1:18181/v1"
@@ -81,7 +81,7 @@ class FakeEngine:
 @pytest.fixture(autouse=True)
 def fixed_admission():
     """A fixed budget, so no test here runs the real hardware probe."""
-    from agent_runtime import model_admission
+    from agent_runtime.providers import model_admission
     authority = model_admission.ModelAdmission({"vram": 1 << 40, "ram": 1 << 40})
     model_admission.set_admission(authority)
     yield authority
@@ -264,7 +264,7 @@ def test_a_failed_replacement_keeps_the_loaded_model(manager, tmp_path):
 def test_a_load_is_admitted_through_the_one_model_budget_and_released_on_unload(manager, tmp_path, fixed_admission):
     """Speech and LLMs share one authority (architecture §5.1). Mutation: drop ``self._admit(model)``
     from ``_load`` -> the over-budget load reaches the engine."""
-    from agent_runtime.model_admission import ModelAdmission, set_admission
+    from agent_runtime.providers.model_admission import ModelAdmission, set_admission
     model_id = ready(manager, tmp_path)
     request = guards(manager, model_id=model_id, preset_revision=0, load=deepcopy(LOAD_DEFAULTS) | {"context_size": 8192},
                      generation=deepcopy(GENERATION_DEFAULTS))
@@ -390,7 +390,7 @@ def test_the_local_provider_profile_needs_no_api_key():
 
 
 def test_a_quantized_v_cache_needs_flash_attention_on():
-    from agent_runtime.local_llama_adapter.config import validate_parameters
+    from agent_runtime.providers.local_llama.config import validate_parameters
     load = deepcopy(LOAD_DEFAULTS) | {"cache_type_v": "q8_0", "flash_attention": "on"}
     validate_parameters(load, deepcopy(GENERATION_DEFAULTS))
     with pytest.raises(LocalLlamaError, match="Flash Attention"):
@@ -398,7 +398,7 @@ def test_a_quantized_v_cache_needs_flash_attention_on():
 
 
 def test_an_interrupted_config_publication_is_finished_on_restart(tmp_path):
-    from agent_runtime.local_llama_adapter.config import ConfigStore
+    from agent_runtime.providers.local_llama.config import ConfigStore
     from utils import atomic_json_write
     store = ConfigStore(tmp_path / "config.yaml")
     after = default_config() | {"port": 8189}
@@ -482,7 +482,7 @@ def test_a_split_whose_later_parts_carry_only_split_keys_is_complete(tmp_path):
 
 
 def test_the_engine_serves_one_resident_model_under_upstreams_supervisor(tmp_path, monkeypatch):
-    from agent_runtime.local_llama_adapter.engine import Engine
+    from agent_runtime.providers.local_llama.engine import Engine
     binary = tmp_path / "bin" / "llama-server.exe"
     binary.parent.mkdir()
     binary.write_bytes(b"")
@@ -568,7 +568,7 @@ def test_an_unknown_caller_or_a_peer_reaches_no_console_verb(dispatched, monkeyp
 def test_an_install_runs_upstreams_installer_and_stays_inactive_until_activated(manager, tmp_path, monkeypatch):
     """Setup asks upstream's PM-owned engine API: the release is the backend's PM pin, the
     install is ``ensure_engine(backend)``, and the inventory row is ``installed_engine``."""
-    from agent_runtime.local_llama_adapter import setup as module
+    from agent_runtime.providers.local_llama import setup as module
     from hermes_cli.local_runtime import binaries
     installs, engines = [], {}
     binary = tmp_path / "store" / "llamacpp-cpu" / "llama-server.exe"
@@ -621,7 +621,7 @@ def test_setup_mutations_pass_the_same_epoch_guard(manager):
 
 # ── the provider is upstream's ``llamacpp``; the retired id is no longer read (h10b-fix) ──
 def test_the_retired_id_is_not_the_local_provider():
-    from agent_runtime.local_llama_adapter import is_local_llama_provider
+    from agent_runtime.providers.local_llama import is_local_llama_provider
     assert is_local_llama_provider(PROVIDER_ID)  # positive control
     assert not is_local_llama_provider("local-llama-hermes")
 
@@ -639,7 +639,7 @@ def test_a_row_still_naming_the_retired_id_is_refused_and_routes_to_no_provider(
     from hermes_cli.auth_constants import AuthError
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-not-a-real-key")
-    monkeypatch.setattr(provider, "resolve", lambda model, *, root=None: pytest.fail("reached the local engine"))
+    monkeypatch.setattr("agent_runtime.providers.resolve_local_llama", lambda model, *, root=None: pytest.fail("reached the local engine"))
     stale = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-stale", profile=None,
                                            provider="local-llama-hermes", model="preset-id")
 
@@ -684,7 +684,7 @@ def test_either_provider_id_resolves_through_the_adapter(provider_id, monkeypatc
     from agent_runtime import profile_runner
     monkeypatch.setattr(operator_turn_runtime, "resolve_runtime_provider", lambda **kw: pytest.fail("reached the cloud resolver"))
     calls = []
-    monkeypatch.setattr(provider, "resolve", lambda model, *, root=None: calls.append(model) or runtime_row())
+    monkeypatch.setattr("agent_runtime.providers.resolve_local_llama", lambda model, *, root=None: calls.append(model) or runtime_row())
     request = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-662", profile=None, provider=provider_id, model="preset-id")
     assert operator_turn_runtime._resolve_request_runtime(request)["model"] == "hermes-local-example"
     assert calls == ["preset-id"]
@@ -726,8 +726,8 @@ def test_a_turn_on_a_local_model_with_llama_off_is_refused_naming_llama(tmp_path
     ``provider_unavailable`` with no provider, and Eternia said "No model provider is configured". The turn's own
     route (``turn_scope``) now refuses with the block naming ``llamacpp`` and ``failure_reason: model_not_ready``.
     Mutation (2026-11-12): drop ``provider = PROVIDER_ID`` from ``LocalLlamaError`` -> no provider, red."""
-    from agent_runtime.local_llama_adapter import binding
-    from agent_runtime.local_llama_adapter.provider import turn_scope
+    from agent_runtime.providers.local_llama import binding
+    from agent_runtime.providers.local_llama.provider import turn_scope
     from agent_runtime.mission_chat_outcome import ChatErrorKind, classify_turn_failure
 
     binding.bind(tmp_path, tmp_path / "config.yaml")  # the serve owns the root; nobody turned llama on

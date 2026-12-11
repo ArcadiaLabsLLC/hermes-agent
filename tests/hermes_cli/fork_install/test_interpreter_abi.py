@@ -117,7 +117,7 @@ import hermes_bootstrap
 
 
 def test_broken_sdk_dependency_is_not_reported_as_absent():
-    from agent.transports.httpx_client import sdk_import_failure
+    from agent_runtime.providers.sdk_free.client import sdk_import_failure
 
     broken = ModuleNotFoundError("No module named 'pydantic_core._pydantic_core'",
                                  name="pydantic_core._pydantic_core")
@@ -131,7 +131,7 @@ def test_broken_sdk_dependency_is_not_reported_as_absent():
 
 def test_openai_loader_names_the_broken_dependency(monkeypatch):
     from agent import process_bootstrap
-    from agent.transports.httpx_client import SdkFreeWireUnavailable
+    from agent_runtime.providers.sdk_free.client import SdkFreeWireUnavailable
 
     class BrokenOpenai:
         def find_spec(self, name, path=None, target=None):

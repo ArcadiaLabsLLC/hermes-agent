@@ -641,7 +641,7 @@ rather than folding them, so `model_is_default` and `model_is_instance_override`
 one record. `api_mode` is not a tier of its own: it belongs to the provider it was chosen with, so
 `effective_api_mode` is the agent tier's while the effective provider is the agent tier's, and a chat
 override onto another provider derives it from the selected provider by the `persona set-model` rule
-(`agent_runtime/model_api_mode.py::turn_api_mode`). The run, the prewarm and the runtime signature all
+(`agent_runtime/providers/api_mode.py::turn_api_mode`). The run, the prewarm and the runtime signature all
 read that one answer; an Anthropic `api_mode` carried onto `openai-codex` POSTed to
 `…/codex/v1/messages` and met a Cloudflare 403 (2026-10-19). Chat-lane compaction has its own cap:
 `agent_runtime.mission_chat.compaction_threshold_tokens`, default **150,000**
@@ -1037,7 +1037,7 @@ wait read "Thinking" in the console (row `RT-CHAT-PROVIDER-RETRY-WAIT-FRAME`, la
 `MC-CONSOLE-PROVIDER-429-BACKOFF-SHOWS-THINKING`). Presentation-only like `context.compaction`: no
 element `seq`, no segment end, no EventLog row; the next frame of any kind supersedes it. The path:
 `agent/turn_api_error.py::settle_unrecovered_error` (one seam call after `compute_error_backoff`) →
-`agent_runtime/provider_retry_wait.py::emit_provider_retry_wait` → the agent's `ReceiptSink.receipt`
+`agent_runtime/providers/retry_wait.py::emit_provider_retry_wait` → the agent's `ReceiptSink.receipt`
 → `ChatProgressSink._forward_provider_retry_wait` → `_ChatProtocolV2Emitter._provider_retry_wait`;
 every hop re-reads it through `safe_provider_retry_wait`'s closed set.
 
@@ -1527,7 +1527,7 @@ superseded for the chat-turn lane by this document.
 | `turn-durability-design.md`, `run-budget-accounting.md` | §7 |
 | `send-policy-decisions-2026-08-09.md` | T5 shipped (§3); T2 and T7 are recorded decisions **not** to build (T7's registry census — 62 core tools / 93,075 bytes vs 34 deferrable / 32,182, 74% core — is that date's number; the decision, no chat-lane schema budget because deferral is maxed and the only other lever was the removed tool restriction, does not rest on it) |
 | `AGENT_CREATE_ONE_CALL_PLAN_2026-08-16.md`, `UNIFIED_AGENT_CREATE_CALL_PLAN_2026-08-16.md` | both shipped on the hermes side; §9 |
-| `PROVIDER_LOGIN_FIRST_CLASS_PLAN_2026-08-16.md` | PL-1 (`_provider_visibility_catalog` in `hermes_cli/harness.py`) and PL-2 (`hermes_cli/auth_noninteractive.py`) shipped; PL-3/4/5/6 are launcher-repo work, not tracked here |
+| `PROVIDER_LOGIN_FIRST_CLASS_PLAN_2026-08-16.md` | PL-1 (`_provider_visibility_catalog` in `hermes_cli/harness.py`) and PL-2 (`agent_runtime/providers/auth_noninteractive.py`) shipped; PL-3/4/5/6 are launcher-repo work, not tracked here |
 | `PERSONA_PROFILE_BINDING_AUTHORITY_PLAN_2026-08-16.md` | B-1 shipped; remainder → `planned/persona-binding-env-authority.md` |
 | `eager-tool-discovery-audit-2026-08-09.md` | Fix B and Fix C shipped same-night; the lazy-builtin-discovery half is a startup-perf item, not a chat-lane one |
 

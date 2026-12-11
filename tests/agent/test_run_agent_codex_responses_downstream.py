@@ -1,6 +1,6 @@
 """Fork-owned half of ``tests/agent/test_run_agent_codex_responses.py``.
 
-The SDK-free client (the embedded phone's, ``agent.transports.httpx_client``)
+The SDK-free client (the embedded phone's, ``agent_runtime.providers.sdk_free.client``)
 must take upstream's #103673 pre-stream retry exactly as the SDK does. Moved
 out of the upstream file; upstream's helpers are imported by name. Retry
 acceleration belongs to the shared agent conftest.
@@ -39,7 +39,7 @@ def test_a_prestream_failure_is_retried_once_on_either_client(monkeypatch, clien
     import httpx
     from openai import OpenAI
 
-    from agent.transports.httpx_client import SdkFreeClient
+    from agent_runtime.providers.sdk_free.client import SdkFreeClient
 
     base = "https://chatgpt.com/backend-api/codex"
     message = {"type": "message", "id": "msg_1", "role": "assistant", "status": "completed",

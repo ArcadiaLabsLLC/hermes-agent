@@ -43,7 +43,7 @@ first_event_lag_ms`` 21.5-23.0 ms on the turn-cost guard's turn 0 against
 :func:`_warm_sdk_event_parse` feeds one synthetic event of each kind a text
 or reasoning turn sees through the SDK's own ``Stream`` over an in-memory
 ``httpx.Response``: nothing is sent. Two more first-turn lazy imports,
-stack-sampled in the guard's turn 0: ``agent_runtime.gateway_targets`` (via
+stack-sampled in the guard's turn 0: ``agent_runtime.devices.gateway_targets`` (via
 the ambient HUD block, before ``context_built``) and
 ``agent_runtime.chat_live_log`` (the write-ahead's first mirror).
 
@@ -85,7 +85,7 @@ FIRST_TURN_MODULES = (
     "agent_runtime.skills_inventory", "agent_runtime.transport_phase_trace",
     "agent.chat_completion_nonstream", "agent.reasoning_timeouts",
     "agent_runtime.stream_gap_receipt", "agent_runtime.send_window_receipt",
-    "agent_runtime.gateway_targets", "agent_runtime.chat_live_log",
+    "agent_runtime.devices.gateway_targets", "agent_runtime.chat_live_log",
     # Upstream v0.21.6 adds these to the turn path (voice route, Anthropic thinking replay,
     # the dead-connection sweep helpers).
     "agent.voice_turn_route", "agent.anthropic_thinking_replay", "agent.agent_runtime_helpers_dead_connections",
@@ -93,7 +93,7 @@ FIRST_TURN_MODULES = (
     # credential lookup imports (the turn-cost guard saw both on turn 0, 2026-10-10).
     "hermes_cli.local_runtime.capabilities", "netrc",
     # ... and the effort receipt every provider dispatch logs (M2.05; the idle-box guard saw it, 2026-10-11).
-    "agent_runtime.request_effort",
+    "agent_runtime.providers.effort",
     # ... and upstream's credential service-tier negotiation every request's fast-mode overrides
     # import (`agent/fast_mode.py`; the idle-box guard saw it 10/10, 2026-10-18).
     "agent.codex_service_tiers",
