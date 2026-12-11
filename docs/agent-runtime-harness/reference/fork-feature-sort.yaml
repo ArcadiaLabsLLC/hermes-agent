@@ -843,7 +843,7 @@ sorts:
     why: "Reaches private underscore names of agent.pet.generate.atlas and .prompts (eight entries in import_layers_grandfathered) instead of a public upstream door."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/characters/charsheet_payload_contract.py
+      - hermes_cli/harness_parts/characters/payload_contract.py
     kind: needs rewrite
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
     by: design sweep (w1127m-hmsort1)

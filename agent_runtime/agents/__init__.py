@@ -4,8 +4,7 @@ The door of the fork feature ``agents``: upstream code, the serve's RPC methods 
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
 - ``characters/``: an agent's drawn character: the character sheet (spec, draft stages, generation pipeline,
-  lossless encoding), the portrait assets, the character assignment values and commands, and the payload contract
-  of every key ``harness characters`` can emit.
+  lossless encoding), the portrait assets and the character assignment values and commands.
 - ``create/``: makes, copies and retires agents, and the agents that ship with Eternia: the one create sequence, the
   bundled agents read from the build, the duplicate, copy-delete and retire verbs, the fresh-install seed, the persona
   seed defaults for a bound profile and the seed SOULs.
@@ -113,8 +112,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BINDING_SOURCE_STORE": "agent_runtime.agents.profiles.persona_profile_binding",
     "BINDING_SOURCE_UNBOUND": "agent_runtime.agents.profiles.persona_profile_binding",
     "blocked_tool_names": "agent_runtime.agents.identity.personas",
-    "build_flag_inventory": "agent_runtime.agents.characters.charsheet_payload_contract",
-    "build_payload_contract": "agent_runtime.agents.characters.charsheet_payload_contract",
     "BUSY_ACTIVE_RUN": "agent_runtime.agents.profiles.persona_profile_binding",
     "BUSY_ASSIGNMENT_IN_FLIGHT": "agent_runtime.agents.profiles.persona_profile_binding",
     "BUSY_LIVE_BINDING": "agent_runtime.agents.profiles.persona_profile_binding",
@@ -130,7 +127,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CharacterAssignmentReplication": "agent_runtime.agents.characters.character_assignment",
     "CharacterDraft": "agent_runtime.agents.characters.charsheet.draft.draft",
     "characters_dir": "agent_runtime.agents.characters.charsheet.draft.layout",
-    "charsheet_payload_contract": "agent_runtime.agents.characters.charsheet_payload_contract",
     "CharsheetRefusal": "agent_runtime.agents.characters.charsheet.errors",
     "CHAT_BINDING_CLEARED_REASON_DELETED": "agent_runtime.agents.identity.persona_assignments.vocabulary",
     "CHAT_BINDING_CLEARED_REASON_MOVED": "agent_runtime.agents.identity.persona_assignments.vocabulary",

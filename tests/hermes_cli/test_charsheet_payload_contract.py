@@ -2,7 +2,7 @@
 
 The verb exists because the launcher/hermes character payload is a cross-repo
 contract with no shared schema, and three field moves have already landed blind
-(`agent_runtime/agents/characters/charsheet_payload_contract.py` names them). Its whole value rests
+(`hermes_cli/harness_parts/characters/payload_contract.py` names them). Its whole value rests
 on one property: the dump is DERIVED from the producers, so a key a producer
 grows or drops is in it the same day. A dump built from a hand-written list
 would pass every shape assertion below and be exactly as blind as the captured
@@ -23,7 +23,7 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import charsheet_payload_contract as contract
+from hermes_cli.harness_parts.characters import payload_contract as contract
 
 
 @pytest.fixture(scope="module")

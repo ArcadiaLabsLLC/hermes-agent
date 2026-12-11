@@ -70,7 +70,7 @@ IN_MODULE_SEAMS = (
     "agent_runtime/skills/root_registry.py::skill_root_rebuilds_this_thread",
     "agent_runtime/skills/root_registry.py::skill_root_walks_this_thread",
     "agent_runtime/snapshot_build_ledger.py::builds_in_flight",
-    "agent_runtime/agents/characters/charsheet_payload_contract.py::build_flag_inventory",
+    "hermes_cli/harness_parts/characters/payload_contract.py::build_flag_inventory",
     "agent_runtime/chat_tools/tool_defs_observability.py::tool_defs_cache_hits_this_thread",
 )
 
