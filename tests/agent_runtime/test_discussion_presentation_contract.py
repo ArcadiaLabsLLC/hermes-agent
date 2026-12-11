@@ -1,0 +1,218 @@
+"""Discussion consumer contracts over the real run, hosted-task and receipt stores."""
+from __future__ import annotations
+
+from queue import Queue
+import sqlite3
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from agent_runtime.discussions import rpc
+from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
+from gateway import hosted_room_driver as driver
+from tests.agent_runtime.test_discussion_runtime import ExecutionContext, begin, room_timings
+
+
+@pytest.fixture
+def controlled_room(tmp_path, monkeypatch):
+    """Keep the worker asleep until the test supplies exact attempt evidence."""
+    context = ExecutionContext(tmp_path)
+    service = DiscussionService(context, **room_timings())
+    with monkeypatch.context() as patch:
+        patch.setattr(service.runtime, "start", lambda: None)
+        service.start()
+    run = begin(service)
+    binding, = service.bindings()
+    try:
+        yield service, context, run["run_id"], binding
+    finally:
+        service.close()
+
+
+def _read(service, operation, run_id, **extra):
+    args = {"workspace_id": "ws", **extra}
+    if operation == "run.get":
+        args["run_id"] = run_id
+    response = rpc.execute(service, operation, args, actor_id="console")
+    return response["rooms"][0] if operation == "run.active" else response
+
+
+def _start_attempt(service, run_id, binding):
+    queued = driver.list_tasks(service.store, placement=service.state.placement, room_id=run_id)[0]
+    lease = service.runtime._ensure_lease(binding)
+    attempt = driver.start_task(service.store, queued["identity"], lease, placement=service.state.placement,
+                                expected_cancel_generation=queued["cancel_generation"], clock=time.time)
+    member = service.runs.members(run_id)[0]
+    row = service.attempts.begin(run_id, queued["identity"].task_id, attempt.execution_generation, member, "Go")
+    return attempt, lease, row
+
+
+@pytest.mark.parametrize("operation", ("run.get", "run.active"))
+def test_an_active_discussion_read_does_not_write_sqlite(controlled_room, monkeypatch, operation):
+    """Killing mutation: turn the shared attempt fold back to record=True."""
+    service, context, run_id, binding = controlled_room
+    service.prepare(binding)
+    attempt, lease, row = _start_attempt(service, run_id, binding)
+    assert service.attempts.claim(row, pid=service.turns.pid, started=service.turns.started)
+    driver.mark_attempt_indeterminate(service.store, attempt, lease, placement=service.state.placement, clock=time.time)
+    committed = {"native_committed": True, "auxiliary_result": {"clarify": None}, "stored_reply": "Verified"}
+    monkeypatch.setattr(context, "journal", lambda session_id, native_id, **_: committed)
+
+    statements, writes = [], []
+    connect = sqlite3.connect
+    write_actions = {sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE,
+                     sqlite3.SQLITE_CREATE_TABLE, sqlite3.SQLITE_DROP_TABLE, sqlite3.SQLITE_ALTER_TABLE}
+
+    def observe_sql(action, subject, _detail, _database, _source):
+        if action in write_actions:
+            writes.append((action, subject))
+        return sqlite3.SQLITE_OK
+
+    def traced_connect(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connection.set_trace_callback(statements.append)
+        connection.set_authorizer(observe_sql)
+        return connection
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sqlite3, "connect", traced_connect)
+        payload = _read(service, operation, run_id)
+
+    assert payload["run"]["phase"] == "open"
+    assert payload["tasks"][0]["attempt_stage"] == "terminal"
+    assert payload["progress"]["label"] and payload["members"][0]["display"]["code"]
+    if operation == "run.get":
+        assert payload["tasks"][0]["recovery_actions"] == []
+    else:
+        assert "log" not in payload and "recovery_actions" not in payload["tasks"][0]
+    assert any("mc_discussion_attempt" in sql.lower() for sql in statements)
+    assert writes == []
+    assert not [sql for sql in statements if sql.lstrip().upper().startswith(("BEGIN IMMEDIATE", "BEGIN EXCLUSIVE"))]
+    assert service.attempts.get(run_id, row["task_id"], row["generation"])["stage"] == "running"
+
+
+def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(controlled_room, monkeypatch):
+    """Killing mutation: omit attempts from announce's mark, or drop the runtime's maintenance binding."""
+    service, _context, run_id, binding = controlled_room
+    handlers = {}
+    def method(name, *, tier):
+        return lambda handler: handlers.setdefault(name, handler)
+
+    rpc.register(method, lambda _rid, result: result, lambda *args: pytest.fail(str(args)))
+    monkeypatch.setattr(rpc, "get_service", lambda: service)
+    changes = Queue()
+    key = object()
+    peer = SimpleNamespace(caller=SimpleNamespace(kind="console", device_id="operator"),
+                           connection_key=key, emit=changes.put)
+    try:
+        subscribed = handlers["runtime.discussion.subscribe"]("watch", {"workspace_id": "ws"}, peer)
+        watermark, = subscribed["runs"]
+        service.announce((run_id,))
+        assert changes.get(timeout=2)["params"] == watermark
+
+        service.prepare(binding)
+        assert changes.get(timeout=2)["params"] == watermark
+        assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "queued"
+
+        attempt, lease, row = _start_attempt(service, run_id, binding)
+        owner_stamp = 100
+        observed = owner_stamp
+        from gateway import status
+        monkeypatch.setattr(status, "get_process_start_time", lambda _pid: observed)
+        assert service.attempts.claim(row, pid=123456, started=owner_stamp)
+        # Use the actual supervisor's maintenance callback, with scheduling frozen so
+        # nothing else can write a journal event or emit the tested invalidations.
+        monkeypatch.setattr(service.runtime, "_run_cycle", lambda: None)
+        service.runtime.start()
+        assert changes.get(timeout=5)["params"] == watermark
+        detail = _read(service, "run.get", run_id)
+        summary = _read(service, "run.active", run_id)
+        displayed = detail["tasks"][0]["display"]
+        assert displayed["code"] == "working"
+        assert detail["members"][0]["display"]["label"] == displayed["label"]
+        assert detail["progress"] == summary["progress"]
+        assert summary["progress"]["working_member_ids"] == [row["member_id"]]
+
+        service.attempts.update(row, stage="waiting_input", question={"question": "Which one?", "choices": ["A", "B"]})
+        service.runtime.wakeup()
+        assert changes.get(timeout=5)["params"] == watermark
+        assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "waiting_input"
+
+        service.attempts.update(row, stage="uncertain")
+        service.runtime.wakeup()
+        assert changes.get(timeout=5)["params"] == watermark
+        assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "uncertain"
+
+        driver.mark_attempt_indeterminate(service.store, attempt, lease, placement=service.state.placement, clock=time.time)
+        service.runtime.wakeup()
+        assert changes.get(timeout=5)["params"] == watermark
+        assert _read(service, "run.get", run_id)["tasks"][0]["recovery_actions"] == []
+
+        # The last worker disappeared and the OS has reused its PID. There is no
+        # attempt write or callback to distinguish this case from a live process.
+        observed = owner_stamp + 1
+        service.runtime.wakeup()
+        assert changes.get(timeout=5)["params"] == watermark
+        offers = _read(service, "run.get", run_id)["tasks"][0]["recovery_actions"]
+        assert [(offer["operation"], offer["label"]) for offer in offers] == [
+            ("retry", "Retry task"), ("abandon", "Leave unresolved")]
+        assert all(offer["generation"] == row["generation"] and offer["task_id"] == row["task_id"]
+                   and offer["confirm"] is True for offer in offers)
+        assert offers[-1]["native_id"] == row["native_id"]
+        service.announce((run_id,))
+        assert changes.empty()
+
+        def abandon(key, generation, native_id):
+            view = _read(service, "run.get", run_id)
+            params = {"workspace_id": "ws", "run_id": run_id, "expect_revision": view["run"]["revision"],
+                      "idempotency_key": key, "task_id": row["task_id"], "generation": generation,
+                      "native_id": native_id, "confirm": True}
+            return rpc.execute(service, "run.abandon", params, actor_id="console")
+
+        for key, generation, native_id in (
+                ("old-generation", row["generation"] + 1, row["native_id"]),
+                ("old-native-id", row["generation"], "some-other-attempt")):
+            refused = abandon(key, generation, native_id)
+            assert next(c["state"] for c in refused["commands"] if c["command_key"] == key) == "failed:stale_attempt"
+            assert refused["tasks"][0]["recovery_actions"] == offers
+        abandon("confirmed-abandon", row["generation"], row["native_id"])
+        saved = service.attempts.get(run_id, row["task_id"], row["generation"])
+        assert saved["receipt"]["error"] == "indeterminate_outcome_explicitly_abandoned"
+    finally:
+        DISCUSSION_SUBSCRIPTIONS.release(key)
+
+
+
+def test_progress_uses_durable_outcomes_even_when_tasks_and_transcript_page_are_empty(controlled_room):
+    from gateway import hosted_rooms
+
+    service, _context, run_id, _binding = controlled_room
+    first, second = service.runs.members(run_id)
+
+    def append(event_id, kind, payload, *, member=None):
+        actor = {"kind": "gateway", "id": service.context.install_id}
+        if member is not None:
+            actor = {"kind": "member", "id": member}
+        return hosted_rooms.append_event(
+            service.store, placement=service.state.placement, room_id=run_id,
+            event_id=event_id, kind=kind, actor=actor, payload=payload,
+            authority_gateway_id=service.context.install_id, authority_epoch=1)
+
+    append("reply", "message.member", {"text": "A considered reply.", "member_id": second["member_id"]},
+           member=second["member_id"])
+    last = append("failure", "turn.failed", {"member_id": first["member_id"], "round_index": 1})
+    detail = _read(service, "run.get", run_id, since_seq=last["seq"])
+    summary = _read(service, "run.active", run_id)
+    assert detail["log"]["events"] == [] and detail["tasks"] == []
+    assert detail["progress"] == summary["progress"]
+    assert detail["members"][0]["display"] == {"code": "failed", "label": "Could not answer"}
+    assert detail["progress"]["failed_member_ids"] == [first["member_id"]]
+    assert detail["progress"]["round"] == 2
+    assert detail["progress"]["detail"].endswith("Other replies are kept.")
+
+    service.state.append_user(service.runs.get(run_id), "next-topic", "Next question", actor_id="operator")
+    append("complete", "room.activity", {"reason_code": "max_rounds"})
+    assert _read(service, "run.get", run_id)["progress"]["detail"] == (
+        "The selected round limit was reached. Send a message to continue.")

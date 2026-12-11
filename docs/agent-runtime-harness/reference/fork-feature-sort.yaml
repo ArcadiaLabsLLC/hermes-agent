@@ -343,6 +343,7 @@ sorts:
       - agent_runtime/discussions/native_context.py
       - agent_runtime/discussions/room_commands.py
       - agent_runtime/discussions/room_definition.py
+      - agent_runtime/discussions/room_display.py
       - agent_runtime/discussions/room_owner.py
       - agent_runtime/discussions/room_state.py
       - agent_runtime/discussions/rpc.py

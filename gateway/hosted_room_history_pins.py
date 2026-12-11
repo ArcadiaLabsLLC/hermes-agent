@@ -43,6 +43,39 @@ def _read(store: Persistence, placement: HostedPlacement, fn: Callable[[sqlite3.
         return store.hosted_rooms._files._hosted_read(placement, fn)
 
 
+def discussion_display_evidence(store: Persistence, *, placement: HostedPlacement, room_id: str,
+                                through_seq: int) -> dict[str, Any]:
+    """Read only the current topic's display facts from the durable room history."""
+    def read(conn: sqlite3.Connection) -> dict[str, Any]:
+        topic = conn.execute(
+            """SELECT COALESCE(MAX(seq), 0) FROM hosted_room_events
+               WHERE room_id=? AND kind='message.user' AND seq<=?""", (room_id, through_seq)).fetchone()[0]
+        bounds = (room_id, topic, through_seq)
+        completion = conn.execute(
+            """SELECT json_extract(payload_json, '$.reason_code') FROM hosted_room_events
+               WHERE room_id=? AND kind='room.activity' AND seq>? AND seq<=?
+               ORDER BY seq DESC LIMIT 1""", bounds).fetchone()
+        round_index = conn.execute(
+            """SELECT json_extract(payload_json, '$.round_index') AS round_index FROM hosted_room_events
+               WHERE room_id=? AND seq>? AND seq<=? AND round_index IS NOT NULL
+               ORDER BY seq DESC LIMIT 1""", bounds).fetchone()
+        failed = conn.execute(
+            """WITH outcomes AS (
+                   SELECT json_extract(payload_json, '$.member_id') AS member_id, kind,
+                          ROW_NUMBER() OVER (PARTITION BY json_extract(payload_json, '$.member_id')
+                                             ORDER BY seq DESC) AS rank
+                   FROM hosted_room_events WHERE room_id=? AND seq>? AND seq<=?
+                     AND kind IN ('turn.failed', 'turn.settled', 'turn.cancelled')
+               )
+               SELECT member_id FROM outcomes WHERE rank=1 AND kind='turn.failed' AND member_id IS NOT NULL
+               ORDER BY member_id""", bounds)
+        return {"topic_seq": topic, "finished": completion is not None,
+                "reason": completion[0] if completion else None,
+                "round_index": round_index[0] if round_index else None,
+                "failed_member_ids": [row[0] for row in failed]}
+    return _read(store, placement, read)
+
+
 def pin_room_history(
     store: Persistence, *, placement: HostedPlacement, room_id: Any, expected_gateway_id: Any, expected_epoch: Any
 ) -> None:

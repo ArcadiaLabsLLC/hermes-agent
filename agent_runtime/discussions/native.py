@@ -121,7 +121,7 @@ class NativeTurns:
         current = dict(row) if fresh else self.attempts.get(*self._key(row)) or dict(row)
         if current["stage"] in {"terminal", "waiting_input"}:
             return current
-        answer = self._journal_answer(current)
+        answer = self._journal_answer(current, read_only=not record)
         if answer is None:
             return current
         if not record:
@@ -129,10 +129,10 @@ class NativeTurns:
         self.attempts.update(current, **answer)
         return self.attempts.get(*self._key(current)) or current
 
-    def _journal_answer(self, current: Mapping[str, Any]) -> dict[str, Any] | None:
+    def _journal_answer(self, current: Mapping[str, Any], *, read_only: bool) -> dict[str, Any] | None:
         """What the turn journal proves about ``current``: its next ``stage`` with its ``receipt`` or
         ``question``, or ``None`` when it proves nothing yet."""
-        record = self.context.journal(current["session_id"], current["native_id"])
+        record = self.context.journal(current["session_id"], current["native_id"], read_only=read_only)
         if record is not None and record.get("native_committed") is True:
             meta = record.get("auxiliary_result")
             if not isinstance(meta, dict) or "clarify" not in meta:
@@ -153,6 +153,8 @@ class NativeTurns:
         try:
             if not self.attempts.claim(row, pid=self.pid, started=self.started):
                 return  # Another owner already accepted this exact native identity.
+            if self._activity_changed is not None:
+                self._activity_changed(run["run_id"])
             payloads: list[dict[str, Any]] = []
             from .app_functions import discussion_launcher
             request = self.context.launcher.request_for(run["run_id"], row["task_id"])
@@ -190,10 +192,9 @@ class NativeTurns:
         finally:
             with self._lock:
                 self._live.pop(self._key(row), None)
-                approvals_left = bool(self._approval_ids.pop(row["native_id"], None))
+                self._approval_ids.pop(row["native_id"], None)
             current = self.attempts.get(*self._key(row))
-            waiting = current is not None and current["stage"] == "waiting_input"
-            if self._activity_changed is not None and (approvals_left or waiting):
+            if self._activity_changed is not None:
                 self._activity_changed(run["run_id"])
             if callback is not None and current is not None and current["stage"] == "terminal":
                 callback(current["receipt"])
@@ -212,11 +213,11 @@ class NativeTurns:
             "error": None if stopped else str(payload.get("error_kind") or "native_turn_refused"),
             "message_id": row["native_id"]})
 
-    def execution_absent(self, row: Mapping[str, Any]) -> bool:
-        """Positive process-exit proof. Unreadable owner identity is never idle."""
+    def execution_absent(self, row: Mapping[str, Any], *, record: bool = True) -> bool:
+        """Positive process-exit proof. A view supplies its already-folded attempt."""
         if self.is_live(row):
             return False
-        current = self.recover(row)  # a decision records what the journal proves before judging (views do not)
+        current = self.recover(row) if record else row
         if current["stage"] in {"terminal", "pending", "waiting_input"}:
             return True
         if (current.get("owner_pid"), current.get("owner_started")) == (self.pid, self.started):
@@ -245,8 +246,13 @@ class NativeTurns:
         """Operator-approved retirement of an unknown outcome, never a success."""
         if not self.execution_absent(row):
             raise DiscussionError("execution_still_live")
-        self.attempts.update(row, stage="terminal", receipt={"status": "failed", "text": "",
-            "error": "indeterminate_outcome_explicitly_abandoned", "message_id": row["native_id"]})
+        current = self.attempts.get(*self._key(row))
+        if current is None or current["stage"] == "terminal":
+            raise DiscussionError("recovery_action_unavailable")
+        abandoned = self.attempts.update(current, stage="terminal", receipt={"status": "failed", "text": "",
+            "error": "indeterminate_outcome_explicitly_abandoned", "message_id": current["native_id"]})
+        if not abandoned:
+            raise DiscussionError("recovery_action_unavailable")
 
     def interrupt(self, row: Mapping[str, Any]) -> bool:
         with self._lock:

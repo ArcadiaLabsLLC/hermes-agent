@@ -273,19 +273,22 @@ def test_clarification_resumes_same_member_session_with_fresh_turn_identity(engi
     assert all(t["status"] == "settled" for t in view["tasks"])
 
 
-def test_waiting_question_pushes_without_a_room_journal_change(engine, monkeypatch):
+def test_waiting_question_pushes_without_a_room_journal_change(engine):
     from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
 
     service, context = engine
     context.clarify = True
-    monkeypatch.setattr(service, "announce", lambda _: None)
     frames = []
     key = object()
     DISCUSSION_SUBSCRIPTIONS.register(key, frames.append, "ws")
     try:
         run = begin(service)
-        frame = wait_until(lambda: next((frame for frame in frames
-            if frame["params"]["run_id"] == run["run_id"]), None), timeout=15)
+        view = wait_until(lambda: next((view for view in (service.view("ws", run["run_id"]),)
+            if any(task["question"] for task in view["tasks"])), None), timeout=15)
+        same_watermark = lambda frame: (frame["params"]["run_id"] == run["run_id"]
+            and frame["params"]["latest_seq"] == view["log"]["latest_seq"])
+        wait_until(lambda: sum(same_watermark(frame) for frame in frames) >= 2, timeout=15)
+        frame = next(frame for frame in frames if same_watermark(frame))
         assert frame["method"] == "runtime.discussion.changed"
         assert set(frame["params"]) == {"workspace_id", "run_id", "revision", "phase", "latest_seq"}
         tasks = service.view("ws", run["run_id"])["tasks"]

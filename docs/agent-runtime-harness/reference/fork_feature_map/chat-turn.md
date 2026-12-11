@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,382; good 84 / 16,324; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,382; good 84 / 16,326; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -91,10 +91,10 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/mission_chat_turn_resolvers.py` | engine | 218 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/mission_chat_turns/__init__.py` | engine | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, discussions, work |  |
 | `agent_runtime/mission_chat_turns/journal.py` | engine | 413 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
-| `agent_runtime/mission_chat_turns/reads.py` | engine | 294 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, harness-cli, work |  |
+| `agent_runtime/mission_chat_turns/reads.py` | engine | 295 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, harness-cli, work |  |
 | `agent_runtime/mission_chat_turns/records.py` | engine | 756 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli, providers |  |
 | `agent_runtime/mission_chat_turns/states.py` | engine | 373 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli, work |  |
-| `agent_runtime/mission_chat_turns/storage.py` | engine | 418 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats |  |
+| `agent_runtime/mission_chat_turns/storage.py` | engine | 419 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats |  |
 | `agent_runtime/mission_chat_workdir.py` | engine | 398 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, harness-cli, work |  |
 | `agent_runtime/mission_chat_workdir_words.py` | engine | 52 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli |  |
 | `agent_runtime/operator_files.py` | engine | 230 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, serve |  |
