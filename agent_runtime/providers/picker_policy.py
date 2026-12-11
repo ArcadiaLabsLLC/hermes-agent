@@ -41,7 +41,7 @@ def model_picker_policy_for(slug: str) -> dict:
     policy["source"] = "hermes_cli.codex_models"
     token = None
     try:
-        from hermes_cli.auth_codex import _pool_codex_credential, _read_codex_tokens
+        from agent_runtime.upstream_doors import pool_codex_credential, read_codex_tokens
 
         # Match runtime's singleton > pool precedence using reads only. The runtime resolver
         # can import/refresh/probe and write auth, which is inappropriate on the frequent
@@ -49,9 +49,9 @@ def model_picker_policy_for(slug: str) -> dict:
         # retired by the 2026-09-17 theme-7 ruling: a persona that shares the head's
         # credentials has that store bound as its ACTIVE one, so the singleton read IS it.
         try:
-            token = _read_codex_tokens()["tokens"]["access_token"]
+            token = read_codex_tokens()["tokens"]["access_token"]
         except Exception:
-            token = _pool_codex_credential()[0]
+            token = pool_codex_credential()[0]
         model_ids = get_verified_codex_model_ids(token) if token else None
         if model_ids is not None and (not isinstance(model_ids, list) or any(
             not isinstance(mid, str) or not mid.strip() for mid in model_ids
@@ -82,9 +82,9 @@ def _unavailable_reason(token: str | None) -> str:
     live token whose catalog could not be verified."""
     if not token:
         return "credential_missing"
-    from hermes_cli.auth_codex import _codex_access_token_is_expiring
+    from agent_runtime.upstream_doors import codex_access_token_is_expiring
 
-    if _codex_access_token_is_expiring(token, _EXPIRING_SKEW_SECONDS):
+    if codex_access_token_is_expiring(token, _EXPIRING_SKEW_SECONDS):
         return "credential_expiring"
     return "catalog_unverified"
 
@@ -154,13 +154,13 @@ def _fetch_verified_models_from_api(access_token: str) -> Optional[list[str]]:
         import httpx
         from agent.codex_headers import codex_account_headers
         from agent.model_metadata import fetch_codex_catalog_entries
-        from hermes_cli.codex_models import _add_context_variants, _ranked_slugs
+        from agent_runtime.upstream_doors import codex_ranked_models
 
         headers = {"Authorization": f"Bearer {access_token}", **codex_account_headers(access_token)}
         entries, status = fetch_codex_catalog_entries(lambda url: httpx.get(url, headers=headers, timeout=5))
         if status != 200:
             return None
-        return _add_context_variants(_ranked_slugs(entries))
+        return codex_ranked_models(entries)
     except Exception:
         # HTTP exception messages may contain request headers. Never log them.
         return None

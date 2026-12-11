@@ -139,10 +139,10 @@ def set_key(
 
     Never returns, logs, or raises with the secret in it.
     """
-    from hermes_cli.auth_commands import _normalize_provider
+    from agent_runtime.upstream_doors import normalize_provider
     from agent.credential_pool import CUSTOM_POOL_PREFIX
 
-    normalized = _normalize_provider(provider)
+    normalized = normalize_provider(provider)
     if not secret:
         raise NonInteractiveAuthError("No API key provided.", code="empty_secret")
     # The one key check (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-WHEN-IT-IS-SAVED):
@@ -190,7 +190,7 @@ def set_key(
                 SOURCE_MANUAL,
                 load_pool,
             )
-            from hermes_cli.auth_commands import _provider_base_url
+            from agent_runtime.upstream_doors import provider_base_url
 
             if not normalized.startswith(CUSTOM_POOL_PREFIX):
                 raise NonInteractiveAuthError(
@@ -210,7 +210,7 @@ def set_key(
                     priority=0,
                     source=SOURCE_MANUAL,
                     access_token=secret,
-                    base_url=_provider_base_url(normalized),
+                    base_url=provider_base_url(normalized),
                 )
             )
             ack = {

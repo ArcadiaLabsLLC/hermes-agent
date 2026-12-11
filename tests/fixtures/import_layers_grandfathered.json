@@ -79,9 +79,6 @@
   "wiring"
  ],
  "private_upstream_attributes": [
-  "agent_runtime/providers/auth_extensions.py|hermes_cli.auth|_auth_file_path",
-  "agent_runtime/providers/auth_extensions.py|hermes_cli.auth|_auth_store_lock",
-  "agent_runtime/providers/auth_extensions.py|hermes_cli.auth|_read_codex_tokens",
   "agent_runtime/checkpoint_reviewed_restore.py|agent.checkpoints.manager|_GIT_TIMEOUT",
   "agent_runtime/checkpoint_reviewed_restore.py|agent.checkpoints.manager|_hash_file",
   "agent_runtime/checkpoint_reviewed_restore.py|agent.checkpoints.manager|_index_path",
@@ -139,7 +136,16 @@
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_get_orchestrator_enabled",
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_get_worktree_isolation",
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.spawn|_child_compression_cap_tokens",
-  "agent_runtime/upstream_doors/tool_guards.py|terminal_backends.process_registry.ProcessRegistry|_terminate_host_pid"
+  "agent_runtime/upstream_doors/tool_guards.py|terminal_backends.process_registry.ProcessRegistry|_terminate_host_pid",
+  "agent_runtime/upstream_doors/credentials.py|hermes_cli.auth_codex|_codex_access_token_is_expiring",
+  "agent_runtime/upstream_doors/credentials.py|hermes_cli.auth_codex|_pool_codex_credential",
+  "agent_runtime/upstream_doors/credentials.py|hermes_cli.auth_codex|_read_codex_tokens",
+  "agent_runtime/upstream_doors/credentials.py|hermes_cli.auth_commands|_normalize_provider",
+  "agent_runtime/upstream_doors/credentials.py|hermes_cli.auth_commands|_provider_base_url",
+  "agent_runtime/upstream_doors/model_transports.py|hermes_cli.codex_models|_add_context_variants",
+  "agent_runtime/upstream_doors/model_transports.py|hermes_cli.codex_models|_ranked_slugs",
+  "agent_runtime/upstream_doors/sign_in.py|hermes_cli.auth|_auth_file_path",
+  "agent_runtime/upstream_doors/sign_in.py|hermes_cli.auth|_auth_store_lock"
  ],
  "private_upstream_imports": [
   "agent/charsheet/_upstream_doors.py|agent.pet.generate.atlas|_clear_transparent_rgb",
@@ -154,13 +160,6 @@
   "agent_runtime/chat_tools/approval_surface_policy.py|approval.context|_get_approval_mode",
   "hermes_cli/fork_install/bytecode_sweep.py|hermes_cli.main|_read_git_revision_fingerprint",
   "hermes_cli/fork_install/downstream_cli.py|hermes_cli.main|_has_any_provider_configured",
-  "agent_runtime/providers/auth_noninteractive.py|hermes_cli.auth_commands|_normalize_provider",
-  "agent_runtime/providers/auth_noninteractive.py|hermes_cli.auth_commands|_provider_base_url",
-  "agent_runtime/providers/picker_policy.py|hermes_cli.auth_codex|_codex_access_token_is_expiring",
-  "agent_runtime/providers/picker_policy.py|hermes_cli.auth_codex|_pool_codex_credential",
-  "agent_runtime/providers/picker_policy.py|hermes_cli.auth_codex|_read_codex_tokens",
-  "agent_runtime/providers/picker_policy.py|hermes_cli.codex_models|_add_context_variants",
-  "agent_runtime/providers/picker_policy.py|hermes_cli.codex_models|_ranked_slugs",
   "hermes_cli/fork_install/update_restart_truth.py|hermes_cli.update_cmd_fleet_verify|_is_serve_unit",
   "scripts/verify_harness_skill_install.py|hermes_constants|_get_platform_default_hermes_home",
   "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_compression_threshold_for_model",

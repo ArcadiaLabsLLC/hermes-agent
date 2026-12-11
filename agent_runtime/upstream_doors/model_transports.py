@@ -14,6 +14,7 @@ __all__ = [
     "codex_cache_scope_from_session_id",
     "codex_content_cache_key",
     "codex_profile_declared_efforts",
+    "codex_ranked_models",
     "gguf_file_header",
     "reasoning_caps_disk_load",
     "reasoning_caps_disk_save",
@@ -80,3 +81,11 @@ def gguf_file_header(path: Path):
     from hermes_cli.local_runtime.gguf import _read_part
 
     return _read_part(Path(path))
+
+
+def codex_ranked_models(entries: object) -> list[str]:
+    """``hermes_cli.codex_models._add_context_variants(_ranked_slugs(entries))``: the picker's Codex model ids from a
+    live catalog, ranked and with their context variants, as ``hermes model`` lists them."""
+    from hermes_cli import codex_models
+
+    return codex_models._add_context_variants(codex_models._ranked_slugs(entries))

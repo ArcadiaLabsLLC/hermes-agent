@@ -29,10 +29,9 @@ def _rotation_state_path() -> Path:
     pytest seat belt, so a test that forgot to sandbox ``HERMES_HOME`` cannot
     write rotation state into the real user's Hermes root either.
     """
-    # Import at use time: auth re-exports these downstream helpers.
-    from hermes_cli import auth
+    from agent_runtime.upstream_doors import auth_file_path
 
-    return auth._auth_file_path().with_name("credential_rotation.json")
+    return auth_file_path().with_name("credential_rotation.json")
 
 
 def _empty_rotation_state() -> dict[str, Any]:
@@ -118,11 +117,10 @@ def write_pool_rotation_state(provider_id: str, state: dict[str, Any]) -> Path:
     one. An empty ``state`` drops the provider's slice, so a pool that stops
     rotating does not leave a row behind forever.
     """
-    # Import at use time: auth re-exports these downstream helpers.
-    from hermes_cli import auth
+    from agent_runtime.upstream_doors import auth_store_lock
 
     key = (provider_id or "").strip().lower()
-    with auth._auth_store_lock():
+    with auth_store_lock():
         store = _load_rotation_state()
         providers = store.get("providers")
         if not isinstance(providers, dict):
@@ -161,11 +159,10 @@ def codex_auth_store_credentials_present() -> bool:
     function is defined not to do.
     """
 
-    # Import at use time: auth re-exports these downstream helpers.
-    from hermes_cli import auth
+    from agent_runtime.upstream_doors import read_codex_tokens
 
     try:
-        auth._read_codex_tokens()
+        read_codex_tokens()
         return True
     except AuthError:
         pass

@@ -20,6 +20,7 @@ __all__ = [
     "anthropic_resolve_claude_code_token",
     "anthropic_token_unless_benched",
     "classify_exhausted_status",
+    "codex_access_token_is_expiring",
     "codex_account_claims",
     "codex_account_usage",
     "configured_model_label",
@@ -29,8 +30,12 @@ __all__ = [
     "first_env_value",
     "format_exhausted_status",
     "load_auth_store",
+    "normalize_provider",
     "openrouter_account_usage",
+    "pool_codex_credential",
     "pool_source_is_manual",
+    "provider_base_url",
+    "read_codex_tokens",
     "status_api_keys",
 ]
 
@@ -188,3 +193,39 @@ def status_api_keys() -> dict:
     from hermes_cli.status_auth import _API_KEYS
 
     return _API_KEYS
+
+
+def read_codex_tokens() -> dict:
+    """``hermes_cli.auth_codex._read_codex_tokens()``: the Codex singleton's stored tokens, read only; raises
+    ``AuthError`` when there are none."""
+    from hermes_cli import auth_codex
+
+    return auth_codex._read_codex_tokens()
+
+
+def pool_codex_credential() -> tuple[str, str]:
+    """``hermes_cli.auth_codex._pool_codex_credential()``: the pooled Codex ``(access_token, account)``."""
+    from hermes_cli import auth_codex
+
+    return auth_codex._pool_codex_credential()
+
+
+def codex_access_token_is_expiring(token: Any, skew_seconds: int) -> bool:
+    """``hermes_cli.auth_codex._codex_access_token_is_expiring``: the token expires within ``skew_seconds``."""
+    from hermes_cli import auth_codex
+
+    return auth_codex._codex_access_token_is_expiring(token, skew_seconds)
+
+
+def normalize_provider(provider: str) -> str:
+    """``hermes_cli.auth_commands._normalize_provider``: ``hermes auth``'s provider id for a name or alias."""
+    from hermes_cli import auth_commands
+
+    return auth_commands._normalize_provider(provider)
+
+
+def provider_base_url(provider: str) -> str:
+    """``hermes_cli.auth_commands._provider_base_url``: the base URL ``hermes auth add`` stores with a provider's key."""
+    from hermes_cli import auth_commands
+
+    return auth_commands._provider_base_url(provider)

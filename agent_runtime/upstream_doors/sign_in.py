@@ -10,7 +10,9 @@ from pathlib import Path
 
 __layer__ = "models"
 __all__ = [
+    "auth_file_path",
     "auth_persist_provider_state",
+    "auth_store_lock",
     "auth_store_paths",
     "codex_browser_login",
     "codex_device_code_login",
@@ -86,3 +88,20 @@ def nous_sync_pool_from_auth_store() -> None:
     from hermes_cli.auth_nous import _sync_nous_pool_from_auth_store
 
     _sync_nous_pool_from_auth_store()
+
+
+def auth_file_path() -> Path:
+    """``hermes_cli.auth._auth_file_path()``: the active profile's ``auth.json``, with upstream's pytest seat belt
+    (a test that forgot to sandbox ``HERMES_HOME`` cannot reach the real root). Read by ``providers.auth_extensions``
+    for the rotation sidecar beside it."""
+    from hermes_cli import auth
+
+    return auth._auth_file_path()
+
+
+def auth_store_lock():
+    """``hermes_cli.auth._auth_store_lock()``: the auth store's lock, so a fork write beside it (the rotation state)
+    serializes with credential writes under the existing lock order."""
+    from hermes_cli import auth
+
+    return auth._auth_store_lock()
