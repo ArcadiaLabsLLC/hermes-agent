@@ -74,11 +74,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-tools, install-roots, observability, providers, skills, store, upstream-doors, vocabulary.
-- Waited on by: chat-turn, chats, discussions, harness-cli, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (153), store (72), install-roots (42), chats (41), chat-turn (33), chat-tools (24), places (23), upstream-doors (15), skills (13), snapshot (13, up), devices (10), providers (10), realms (9), mcp (6), harness-cli (5, up), install-and-update (5, up), observability (5), serve (4, up), prompt-observability (3, up), work (3), workspaces (3), discussions (2), console (1).
+- Waits on: chat-tools, install-roots, mcp, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-turn, chats, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
+- Uses (links): vocabulary (163), store (72), install-roots (42), chats (41), chat-turn (33), chat-tools (24), places (23), upstream-doors (15), skills (13), snapshot (13, up), providers (10), realms (9), mcp (6), harness-cli (5, up), install-and-update (5, up), observability (5), serve (4, up), prompt-observability (3, up), work (3), workspaces (3), discussions (2), console (1).
 - Used by (links): harness-cli (156), chats (108), serve (62), work (46), chat-turn (45), realms (44), snapshot (32), chat-tools (21), prompt-observability (18), store (12, up), vocabulary (10, up), console (9), devices (9), places (8), mcp (7), providers (7), discussions (6), install-roots (6, up), skills (6), messaging (4), lens (3), workspaces (2).
 
 ### Upward edges it owns

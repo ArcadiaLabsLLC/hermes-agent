@@ -24,8 +24,8 @@ Every fork-owned production file under a flat 800-code-line ceiling, split to a 
 
 ## The facts that shape it
 
-- Files 1 and 2 (`persona_commands.py` 6,271 + `harness.py` 5,105) are ONE namespace: the parts are `exec`'d into harness.py's globals, and 263 test patches on `harness.<name>` depend on that. Converting a part to a module makes those patches silent no-ops unless harness.py stops re-exporting — gate W0-G4. [[Touching the harness CLI]].
-- File 3 (`serve.py`) is one 3,760-line function with 39 closures; `_handle_message` reads 21 enclosing locals. H4 turns it into `ServeSession`, last, gated on RB-7/RO-9 and an operator boot.
+- Files 1 and 2 (`persona_commands.py` 6,271 + `harness.py` 5,105) are ONE namespace: the parts were `exec`'d into harness.py's globals (retired: they are real modules now, lane H1; gate W0-G4 reds a re-export shim). [[Touching the harness CLI]].
+- File 3 (`serve.py`) was one function with closures; it is now the package `harness_parts/serve/` with `ServeSession` (H4, done).
 - The by-name dead-code census finds **0** unreferenced top-level names in the 41 (the 2026-08 waves burned them). The delete list = 12 test-only production functions + the argv fallback lanes R-C4 marked for delete + a coverage reach census (W0-D). The 16 `serve_rpc` names the census printed as dead are `@method`-registered false positives.
 - All 41 are fork-only; the fence is a proof, not a design constraint.
 

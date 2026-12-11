@@ -21,7 +21,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: providers, upstream-doors.
 - Waited on by: serve.

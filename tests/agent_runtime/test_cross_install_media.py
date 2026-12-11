@@ -30,7 +30,9 @@ import types
 
 import pytest
 
-from agent_runtime import dispatch_store, media_handles, media_proxy
+from agent_runtime import dispatch_store
+
+from agent_runtime.devices import media_handles, media_proxy
 from agent_runtime.serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
 from agent_runtime.dispatch_store import (
     STATE_COMPLETED,
@@ -384,7 +386,7 @@ def test_the_remote_leg_puts_the_far_installs_map_on_the_row(store_home, monkeyp
     ]
     frames.append({"id": "chat-1", "event": "exit", "code": 0})
     monkeypatch.setattr(
-        "agent_runtime.gateway_peers.dial_peer",
+        "agent_runtime.devices.gateway_peers.dial_peer",
         lambda *_a, **_k: (_Connection(frames), {"event": "hello_ok"}),
     )
 

@@ -28,7 +28,7 @@ have satisfied.
 
 from __future__ import annotations
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 
 import contextlib
 import json
@@ -533,9 +533,9 @@ def test_record_peer_refuses_the_unwritable_family_rather_than_writing_unlocked(
     the lock, the contention and the raise are all real, and only the ten
     seconds a test cannot afford to wait are not."""
 
-    from agent_runtime import gateway_peers
+    from agent_runtime.devices import gateway_peers
     from agent_runtime.paths import gateway_dir
-    from agent_runtime.gateway_peers import PeerRecord, peer_store_path
+    from agent_runtime.devices.gateway_peers import PeerRecord, peer_store_path
 
     real_store_lock = gateway_peers.store_lock
     for _home in (gateway_peers.trust_store, gateway_peers.cache, gateway_peers.ceremony):

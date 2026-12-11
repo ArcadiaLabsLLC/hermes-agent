@@ -15,7 +15,7 @@ from collections.abc import Callable
 from . import paths
 from .bundled_agents import directory_fields, sync_shipped_agents
 from .config import ensure_persisted_personas, load_agent_runtime_config
-from .gateway_identity import read_install_identity
+from agent_runtime.devices import read_install_identity
 from .mission_chat_turns import last_turn_started_by_instance
 from .persona_assignments import PersonaInstanceStore
 from .persona_assignments.summary import persona_instance_mission_fields

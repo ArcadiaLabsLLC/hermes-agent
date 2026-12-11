@@ -20,18 +20,18 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import call_authorization as ca
-from agent_runtime.hello_address import (
+from agent_runtime.devices.hello_address import (
     HELLO_MACHINE_MISMATCH,
     HELLO_NAMESPACE_MISMATCH,
     hello_fields,
     install_address,
 )
-from agent_runtime.reverse_lane import grants
-from agent_runtime.serve_gateway_auth import device_proof, device_store_path
+from agent_runtime.devices.reverse_lane import grants
+from agent_runtime.devices.serve_gateway_auth import device_proof, device_store_path
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
 from agent_runtime.serve_socket.server import ServeSocketServer
-from tests.agent_runtime.test_reverse_lane import (
+from tests.agent_runtime.devices.test_reverse_lane import (
     _phone_root,
     computer,
     phone,
@@ -80,7 +80,7 @@ def _rejected_detail(handle, timeout: float = WAIT) -> str | None:
 def proof_spy(monkeypatch):
     """Counts every device proof check the gateway authenticator makes."""
 
-    import agent_runtime.serve_gateway_auth as auth
+    import agent_runtime.devices.serve_gateway_auth as auth
 
     calls: list[object] = []
     real = auth.verify_device_proof
@@ -263,8 +263,8 @@ def test_a_lane_hello_from_another_machine_than_the_grants_is_refused(phone, com
 
     MUTATION: drop the address check in ``reverse_lane.lanes.lane_authenticator`` -> admitted, red."""
 
-    from agent_runtime.reverse_lane.lanes import lane_authenticator
-    from agent_runtime.serve_gateway_auth.proof import reverse_lane_proof
+    from agent_runtime.devices.reverse_lane.lanes import lane_authenticator
+    from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 
     device = computer.pair_phone()
     credential = grants.grant_computer(_phone_root(), computer_install_id="computer-install",
@@ -308,9 +308,9 @@ def test_dial_peer_sends_nothing_to_an_install_that_answers_from_another_machine
     MUTATION: drop the ``answer_address_refusal`` check in ``gateway_peers.dial.Dial.attempt`` ->
     the dial answers a connection, red."""
 
-    from agent_runtime import hello_address
-    from agent_runtime.gateway_identity import ensure_install_identity
-    from agent_runtime.gateway_peers import dial_peer, record_peer
+    from agent_runtime.devices import hello_address
+    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.devices.gateway_peers import dial_peer, record_peer
     from tests.agent_runtime.test_serve_gateway_peer_lane import pair_peer
 
     mine = install_address()

@@ -48,7 +48,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, observability, store, vocabulary.
-- Waited on by: harness-cli, realms, serve, snapshot.
+- Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, work, workspaces.
 - Uses (links): vocabulary (103), realms (23), snapshot (18, up), install-roots (13), store (11), agents (8), observability (3).
 - Used by (links): realms (41), serve (34), agents (23), harness-cli (20), snapshot (15), workspaces (5), chat-turn (4), install-roots (4, up), console (3), store (1, up), work (1).
 

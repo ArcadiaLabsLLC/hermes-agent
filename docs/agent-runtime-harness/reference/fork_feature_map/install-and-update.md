@@ -10,10 +10,10 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 697; good 41 / 
 
 ## Dependencies
 
-Extraction: held: row closed, 6 files outside its home (`RT-PKG-THE-FORKS-INSTALL-AND-UPDATE-CODE-LIVES-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: held: row closed, 6 files outside its home (`RT-PKG-THE-FORKS-INSTALL-AND-UPDATE-CODE-LIVES-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-tools, install-roots, vocabulary.
-- Waited on by: harness-cli.
+- Waited on by: devices, harness-cli.
 - Uses (links): install-roots (3), vocabulary (2), chat-tools (1).
 - Used by (links): install-roots (45, up), harness-cli (30), providers (13, up), agents (5, up), store (4, up), messaging (3, up), snapshot (3, up), devices (2, up), vocabulary (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
 

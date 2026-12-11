@@ -80,7 +80,7 @@ Mechanisms, preferring what exists:
 | `pillow-heif` | 2 | `agent.image_routing:448`, `tools.vision_tools_image_prep:211` — both guarded | M4, one row, zero code | HEIC / AVIF decode (iPhone camera output!) | Matrix admits Pillow only. **D2**: the host transcodes HEIC→JPEG/PNG before an image reaches Hermes (Launcher owns the picker) — recommended |
 | `ruamel-yaml-clib` | 2 | requirement of `ruamel-yaml` (pure wheel); the C accelerator has a pure fallback inside ruamel | `placeholder_distributions` (the `av` precedent), zero code | nothing (slower YAML) | yes |
 | `psutil` | 4 (process ×2, unproven ×2) | 34 kept sites, 28 guarded; unguarded: fork `agent_runtime/discussions/native.py:155`, `agent_runtime/conversations/native_peer.py:124`; upstream `hermes_constants_scratch:63,84` (drop, Bucket D1), `agent/transports/codex_app_server.py:67` (drop, D1), `hermes_cli/process_identity.py:432` (`_kill_process_tree_windows`, Windows-only) | M4 after guarding: 2 fork guards (M5), 1 one-line seam in `process_identity` (M6 with fork carry). **No psutil shim**: 28 guarded sites have ImportError fallbacks a shim would defeat | pid liveness via psutil → stdlib fallbacks (`pid_exists_stdlib`) | yes — a phone has no sibling processes |
-| `cryptography` + `cffi` | 4 | `agent.secret_sources.bitwarden:118-119` unguarded (drop, D1); fork `agent_runtime/gateway_tls.py:313-316,369-370` (`_mint`, `_der_from_pem`) unguarded; `agent.vault_store:248,276` (Fernet) unguarded | M4 after: gateway_tls guard (M5 — phone never mints a gateway cert: service mode absent) + vault decision **D3** (drop `agent.vault_store` + `agent.vault_backends.*`, or M6 guard the two Fernet imports) | local Fernet secrets vault (`hermes vault`, `tui_gateway.methods_vault`) | Spec §7.6: Hermes owns credentials, the OS stores them — the host store binding is the phone's vault; dropping is consistent, owner confirms |
+| `cryptography` + `cffi` | 4 | `agent.secret_sources.bitwarden:118-119` unguarded (drop, D1); fork `agent_runtime/devices/gateway_tls.py:313-316,369-370` (`_mint`, `_der_from_pem`) unguarded; `agent.vault_store:248,276` (Fernet) unguarded | M4 after: gateway_tls guard (M5 — phone never mints a gateway cert: service mode absent) + vault decision **D3** (drop `agent.vault_store` + `agent.vault_backends.*`, or M6 guard the two Fernet imports) | local Fernet secrets vault (`hermes vault`, `tui_gateway.methods_vault`) | Spec §7.6: Hermes owns credentials, the OS stores them — the host store binding is the phone's vault; dropping is consistent, owner confirms |
 
 ### Bucket B — pty imports (2 findings)
 
@@ -171,7 +171,7 @@ does not have; none is on Spec §7.2's tool list.
 | `agent_runtime.repo_context` | 6 | `_git_output`, `_run_git_quiet`, `worktree_patch_size`, `_remove_harness_worktree` all through `git_cmd.run_git` |
 | `agent_runtime.store_file_io` | 1 | `narrow_windows_acl`'s `icacls` → new `agent_runtime/store_file_io_windows.py`, switched off, imported lazily under `os.name == "nt"` |
 | `agent_runtime.provider_signin` | 1 | the sign-in child's `Popen` → new `agent_runtime/provider_signin_child.py`, switched off, imported behind `auth.subprocess_signin` (the switch that already decides it) |
-| `agent_runtime.gateway_endpoints.routes` | 1 | `run_route_command` → new `agent_runtime/gateway_endpoints/route_command.py`, switched off, lazy |
+| `agent_runtime.devices.gateway_endpoints.routes` | 1 | `run_route_command` → new `agent_runtime/devices/gateway_endpoints/route_command.py`, switched off, lazy |
 | `tools.agent_chat_dispatch.local` | 1 | `_spawn_child` → new `tools/agent_chat_dispatch/local_child.py`, switched off, imported behind `conversations.subprocess_worker` (the in-process peer is the phone's path) |
 
 **D4 — sites no rebinding can name → M6 with fork carry (6 sites, 3 modules incl. `hermes_cli.venv_sync`).**
@@ -327,7 +327,7 @@ only, never the suite; re-take `docs/downstream/bundled-phone-gate-2026-09-28.md
 ### Lane G5 — owner-gated remainder — after D2–D5 are answered
 - Rows: Bucket D5 (both); Bucket A `cryptography`/`cffi` (with the D3 vault decision);
   `pillow-heif` if G1 landed without D2.
-- Files: `bundled-phone.yaml`; `agent_runtime/gateway_tls.py` (guard `_mint` /
+- Files: `bundled-phone.yaml`; `agent_runtime/devices/gateway_tls.py` (guard `_mint` /
   `_der_from_pem`); per D3 either `switched_off_modules` (`agent.vault_store`,
   `agent.vault_backends`) or G4's Fernet PR; per D4 `plugins.web.ddgs` switch-off or an in-process
   seam; per D5 new `agent_runtime/conversations/in_process_slash.py` + a `_SlashWorker.__init__`

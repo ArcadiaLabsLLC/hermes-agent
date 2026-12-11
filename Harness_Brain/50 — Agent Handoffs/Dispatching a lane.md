@@ -6,9 +6,9 @@ tags: [handoff, process, agents]
 # Dispatching a lane
 
 The hermes deployment book: how an orchestrating session runs subagents on THIS repo. Rules of record:
-`CLAUDE.md` § Briefing a subagent (the brief format); [[Running the tests]] (every test a lane or a
-landing runs); [[Merging upstream]] (release and daily-branch lanes). The launcher's
-`docs/tooling/SUBAGENT_DEPLOYMENT_PLAYBOOK_2026-09-21.md` is the general method; this page is what
+`docs/agent_context/BRIEFING_SUBAGENTS.md` (the brief format); [[Running the tests]] (every test a lane or a
+landing runs); [[Merging upstream]] (release and daily-branch lanes). Eternia's
+`EterniaLauncher/docs/agent_context/ORCHESTRATION.md` is the general method; this page is what
 differs here, each rule with the incident that bought it.
 
 > [!important] A brief is a work order — ≤ 40 lines, one page to read, steps, capped report
@@ -16,16 +16,15 @@ differs here, each rule with the incident that bought it.
 > fields with a cap (≤ 30 lines; queue rows are not capped — filed as found, named by ID). No history, no rationale, no restated rules. A judgment
 > call gets a one-line decision rule.
 
-## 1. Cut lanes thick, by domain
+## 1. Cut lanes thick, one per task
 
-One Opus lane per DOMAIN (a plan section, a queue heading, a set of files that move together), never
-one lane per queue row (since 2026-12-09 one lane per task, with helper agents; `EterniaLauncher/docs/agent_context/ORCHESTRATION.md`, "One lane per task, with helper agents"). The 2026-10-16 queue sweep cut twelve thin lanes; with a peer session's lanes
+One lane per task, never one lane per queue row (`EterniaLauncher/docs/agent_context/ORCHESTRATION.md`, "One lane per task, with helper agents", owner 2026-12-09). The 2026-10-16 queue sweep cut twelve thin lanes; with a peer session's lanes
 the box sat at 100% CPU over 16 cores and ~100 python processes, and four red-triage lanes had to be
 stopped because nothing they measured could be trusted. Thick lanes mean fewer worktrees, fewer setups,
-one owner who can tell load from a real red across a whole domain.
+one owner who can tell load from a real red across a whole task.
 
 - Design: the strongest model, ONE sitting at a time (owner may ask for more); the doc is the product.
-- Review, exec, landing: Opus. Nothing on Sonnet.
+- Every lane runs on Opus at effort medium (`EterniaLauncher/docs/agent_context/BRIEFING_SUBAGENTS.md`, owner 2026-12-05); a lane gives searches, sorts and large reads to helper agents (`EterniaLauncher/docs/agent_context/ORCHESTRATION.md`, "One lane per task, with helper agents", owner 2026-12-09).
 - Lanes report a tool-call count.
 
 ## 2. The box is shared — budget the heavy work
@@ -37,7 +36,7 @@ Every lane, every peer session (`ListAgents`), the live serve and the gate share
   time, and never beside a landing gate.
 - **Quiet-box lanes**: a lane that JUDGES a timeout or a flake runs only when nothing heavy is running —
   under load anything times out, and the lane "fixes" the machine. Check first:
-  `wmic cpu get loadpercentage` and the python process count.
+  `free -g`, `uptime` and the python process count.
 - **Search with `git grep -n <pattern> -- <paths>` or the Grep tool, never `grep -rn` over the tree**, and wait
   for a background command's completion notice instead of an `until grep …; do sleep` loop. In the launcher on
   2026-10-21, slow `grep -r` searches cost lanes 279 minutes and polling loops 280.
@@ -49,7 +48,7 @@ Every lane, every peer session (`ListAgents`), the live serve and the gate share
 | shared thing | hazard | rule |
 |---|---|---|
 | git index, stash, rerere cache | one lane's `stash pop` applied another's entry (2026-09-29); a merge records rerere preimages every worktree then sees | never stash; check any rerere answer by hand; a stopped merge is `--abort`ed |
-| worktree paths | `git -C <clone> worktree add worktrees/x` resolves INSIDE the clone (2026-10-15) | always an ABSOLUTE path beside the clone under a `.worktrees` parent: `X:/Eternia/.worktrees/<lane>` (pm reclaims install states only there; owner 2026-10-18) |
+| worktree paths | `git -C <clone> worktree add worktrees/x` resolves INSIDE the clone (2026-10-15) | always an ABSOLUTE path beside the clone under a `.worktrees` parent: `<neutral>/.worktrees/<lane>` (pm reclaims install states only there; owner 2026-10-18) |
 | `.git` packs | interrupted concurrent fetches left `.idx` without `.pack` | fetch once at setup; no background `git log --all` (it triggers partial-clone fetches) |
 | the test venv `~/.venvs/hermes-test` | an install while a gate ran half-removed a package; a held `.pyd` blocks uv | never change the venv while any test runs; install at a landing, on a quiet box |
 | the uv cache | `os error 32` under concurrent lanes | each lane sets `UV_CACHE_DIR=<scratch>/uv-cache` |
@@ -134,7 +133,7 @@ live itself…"; what differs here:
 
 - **The serve runs from the lane's own worktree, never the primary.** The lane takes an Eternia
   worktree to drive, publishes its hermes worktree's launchers once, and launches the QA copy with
-  `hermes_checkout` naming that worktree (`EterniaLauncher/docs/agent_context/STAGEC_QA.md`, "A hermes
+  `hermes_checkout` naming that worktree (`EterniaLauncher/docs/agent_context/STAGEC_QA_RECIPES.md`, "A hermes
   lane serves its QA copy from its own hermes worktree"). No lane edits, switches or fast-forwards the
   primary checkout: other lanes' serves run from it.
 - **That QA copy's serve is the only serve a lane starts** — in its own lane namespace, on its own
@@ -151,12 +150,12 @@ live itself…"; what differs here:
 
 ```
 <Lane name>: <one sentence of the outcome>. Never push main.
-Setup (cwd X:/Eternia): fetch; worktree add X:/Eternia/.worktrees/hermes-<lane> -b <branch> <base>.
-Scratch X:/Eternia/.worktrees/<lane>-scratch/, own UV_CACHE_DIR there.
+Setup (cwd <neutral>): fetch; worktree add <neutral>/.worktrees/hermes-<lane> -b <branch> <base>.
+Scratch <neutral>/.worktrees/<lane>-scratch/, own UV_CACHE_DIR there.
 Read: <one page> + <plan section / queue row>.
 Steps: 1. … 2. … (decision rules inline: "if the tree differs from the plan, follow the tree and say so in the commit")
 Run: per `Running the tests.md` § "What a lane runs" (name it; do not restate it). `scripts/run_tests.sh -j 4` while other lanes are live; never `-n`.
-Host: shell scripts run with Git Bash's absolute path (`C:/Program Files/Git/bin/bash.exe`) — a bare `bash` from Python is WSL; never start a real serve or gateway (a QA copy's own serve, § 8, is the one exception); a test whose red writes real machine state runs once by hand.
+Host: Windows: shell scripts run with Git Bash's absolute path — a bare `bash` from Python is WSL; never start a real serve or gateway (a QA copy's own serve, § 8, is the one exception); a test whose red writes real machine state runs once by hand.
 Upstream files / fixtures: § 4 of this page (the brief names which apply).
 Commits: one MOVE, one CHANGE; push per commit; never main; never amend/force/stash; leave the worktree.
 Report (≤30 lines): tip SHA; per-file outcome; test counts + reds marked caused/pre-existing/load; rows filed, by ID (not capped, never held for the report); tool-call count.

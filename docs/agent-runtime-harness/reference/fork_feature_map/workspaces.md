@@ -43,11 +43,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, observability, store, vocabulary.
-- Waited on by: chats, discussions, harness-cli, phone, prompt-observability, realms, serve, work.
-- Uses (links): vocabulary (23), store (21), install-roots (18), realms (17), work (8), observability (5), places (5), chats (4), prompt-observability (3, up), agents (2), chat-turn (2), devices (2), install-and-update (2, up), serve (2, up).
+- Waits on: install-roots, observability, places, store, vocabulary.
+- Waited on by: agents, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, serve, work.
+- Uses (links): vocabulary (25), store (21), install-roots (18), realms (17), work (8), observability (5), places (5), chats (4), prompt-observability (3, up), agents (2), chat-turn (2), install-and-update (2, up), serve (2, up).
 - Used by (links): serve (65), work (50), harness-cli (42), realms (39), phone (23), chats (20), install-roots (10, up), chat-turn (8), agents (3), console (3), store (3, up), devices (2), discussions (2), messaging (1), prompt-observability (1).
 
 ### Upward edges it owns

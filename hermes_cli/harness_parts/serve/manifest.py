@@ -79,7 +79,7 @@ def _access_block(connection: Any) -> dict[str, Any]:
     hello; a change closes the connection (``gateway_access.drop_remote_callers``), so the next hello
     reads the new value."""
     from agent_runtime.call_authorization import caller_for_connection
-    from agent_runtime.gateway_access import gateway_access_allowed, is_remote_user
+    from agent_runtime.devices import gateway_access_allowed, is_remote_user
 
     if not is_remote_user(caller_for_connection(connection)):
         return {}

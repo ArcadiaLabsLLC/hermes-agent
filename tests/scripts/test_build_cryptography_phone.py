@@ -96,7 +96,7 @@ class Absent:
             raise ModuleNotFoundError(f"left out on the phone: {name}", name=name)
 
 sys.meta_path.insert(0, Absent())
-from agent_runtime import gateway_tls
+from agent_runtime.devices import gateway_tls
 with tempfile.TemporaryDirectory() as store:
     minted = gateway_tls.ensure_certificate(store)
     read = gateway_tls.read_certificate(store)
