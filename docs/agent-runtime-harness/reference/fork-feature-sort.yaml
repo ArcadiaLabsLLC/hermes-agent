@@ -1220,9 +1220,9 @@ sorts:
     by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - agent_runtime/chat_tools/tool_full_descriptions.py
-    kind: needs rewrite
-    why: "Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined)."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: an immutable table of the three skills tools' fork-worded full text; every other fork tool's full text is its own schema's description, led by its wire line (owner 2026-12-11)."
+    by: rebuild (w1127m-hmdoors-chat-tools-3)
   - paths:
       - agent_runtime/chat_tools/tool_blocks.py
     kind: good

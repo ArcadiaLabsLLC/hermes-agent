@@ -195,6 +195,7 @@ def test_the_grandfathered_baseline_still_describes_the_code(agent_runtime_dupli
 # ``tests/fixtures/duplicate_bodies_grandfathered.json`` and only shrinks.
 
 from scripts import god_file_probe as _probe
+from scripts.god_file_body_hash import normalized_body_hash
 
 
 def _fork_wide_drift() -> tuple[_probe.Drift, _probe.Drift]:
@@ -220,8 +221,8 @@ def test_alpha_renaming_collides_a_renamed_clone():
         "def c(values, limit=4):\n    acc = 0\n    for v in values:\n"
         "        acc += v\n    if acc > limit:\n        return limit\n    return acc\n"
     ).body[0]
-    assert _probe.normalized_body_hash(one) == _probe.normalized_body_hash(two)
-    assert _probe.normalized_body_hash(one) != _probe.normalized_body_hash(other), "a default is behaviour"
+    assert normalized_body_hash(one) == normalized_body_hash(two)
+    assert normalized_body_hash(one) != normalized_body_hash(other), "a default is behaviour"
 
 
 @pytest.fixture(scope="module")
