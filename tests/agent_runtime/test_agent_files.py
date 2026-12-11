@@ -219,6 +219,15 @@ def test_a_search_past_its_deadline_is_refused_never_answered_in_part(two_roots,
     assert took < 2.0, f"refused after {took:.2f} s"
 
 
+def test_file_continuation_checks_the_revision_in_the_rpc(two_roots):
+    path = "app/src/main.dart"
+    first = _call("runtime.agent.files.read", {"path": path})["result"]
+    expected = {"path": path, "offset": 1, "expected_revision": first["revision"]}
+    assert _call("runtime.agent.files.read", expected)["result"]["revision"] == first["revision"]
+    refused = _call("runtime.agent.files.read", {**expected, "expected_revision": "sha256:" + "0" * 64})
+    assert _reason(refused) == "file_changed" and "result" not in refused
+
+
 def test_an_unknown_agent_is_refused(two_roots):
     frame = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "t", "method": "runtime.agent.files.tree",

@@ -1,6 +1,7 @@
 """``runtime.speech.*`` — status, load/unload, streaming recognize, synthesize, call settings.
 
-Translation shims over the ``speech`` door (:mod:`agent_runtime.speech`); the contract a
+Translation shims over the ``speech`` door (:mod:`agent_runtime.speech`): the serve owns one
+speech service and hands it over as ``RpcContext.speech``. The contract a
 client integrates from is ``docs/agent-runtime-harness/runtime-speech-methods.md``.
 Audio rides the method lane as base64 PCM inside frames (~32 KB/s in, one
 chunk per push; synthesized audio comes back as ``runtime.speech.synthesize.chunk``
@@ -16,6 +17,7 @@ from __future__ import annotations
 from concurrent.futures import Future
 from typing import Any, Callable
 
+from agent_runtime.speech import SpeechRefused
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
 from agent_runtime.serve_rpc.protocol import (
@@ -51,10 +53,11 @@ FINAL_TIMEOUT_SECONDS = 120.0
 _FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "conflict": ERR_CONFLICT, "not_found": ERR_NOT_FOUND}
 
 
-def _service():
-    from agent_runtime.speech import speech_service
-
-    return speech_service()
+def _service(context: RpcContext | None):
+    """This serve's speech service; a ``service_unavailable`` refusal with no serve behind the call."""
+    if context is None or context.speech is None:
+        raise SpeechRefused("service_unavailable", "conflict", "no serve owns a speech service here")
+    return context.speech()
 
 
 def _refused(rid: Any, method_name: str, refusal) -> dict:
@@ -72,8 +75,6 @@ def _params(params: Any) -> dict:
 
 
 def _speech_answer(rid: Any, method_name: str, work: Callable[[], Any]) -> dict:
-    from agent_runtime.speech import SpeechRefused
-
     try:
         result = work()
         if isinstance(result, Future):
@@ -85,8 +86,13 @@ def _speech_answer(rid: Any, method_name: str, work: Callable[[], Any]) -> dict:
         return _failed(rid, method_name, exc)
 
 
-def _deferred(rid: Any, method_name: str, context: RpcContext, future: Future) -> dict:
-    """Answer a worker-run result on the same ``id``: on the transport's pool when it has one."""
+def _deferred(rid: Any, method_name: str, context: RpcContext, start: Callable[[], Future]) -> dict:
+    """Start the worker-run job here (a refusal answers at once), then answer its result on the same ``id``:
+    on the transport's pool when it has one."""
+    try:
+        future = start()
+    except SpeechRefused as refusal:
+        return _refused(rid, method_name, refusal)
     return defer_or_inline(rid, method_name, context, lambda: _speech_answer(rid, method_name, lambda: future))
 
 
@@ -98,7 +104,7 @@ def _emitter(context: RpcContext) -> Callable[[str, dict], bool] | None:
 def _runtime_speech_status(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Both models' state (``unavailable`` + reason, ``available``, ``loading``, ``loaded``) and the
     admission budget. Params (optional): ``models_dir``, ``stt_model``, ``tts_voice``, ``tts_preset`` to inspect."""
-    return _speech_answer(rid, "runtime.speech.status", lambda: _service().status(_params(params)))
+    return _speech_answer(rid, "runtime.speech.status", lambda: _service(context).status(_params(params)))
 
 
 @method("runtime.speech.call_settings", tier=TIER_READ)
@@ -118,23 +124,22 @@ def _runtime_speech_call_settings(rid: Any, params: dict, context: RpcContext | 
 @method("runtime.speech.load", tier=TIER_CONSOLE)
 def _runtime_speech_load(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Load from explicit local paths. Params: ``models_dir``, ``stt_model``, ``tts_voice``, ``tts_preset``, ``which``."""
-    context = context or RpcContext()
-    service = _service()
-    work = lambda: service.load(_params(params))
-    return defer_or_inline(rid, "runtime.speech.load", context, lambda: _speech_answer(rid, "runtime.speech.load", work))
+    work = lambda: _service(context).load(_params(params))
+    return defer_or_inline(rid, "runtime.speech.load", context or RpcContext(),
+                           lambda: _speech_answer(rid, "runtime.speech.load", work))
 
 
 @method("runtime.speech.unload", tier=TIER_CONSOLE)
 def _runtime_speech_unload(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Unload and release the reservation. Params: ``which`` (``stt`` | ``tts`` | ``both``)."""
-    return _speech_answer(rid, "runtime.speech.unload", lambda: _service().unload(_params(params)))
+    return _speech_answer(rid, "runtime.speech.unload", lambda: _service(context).unload(_params(params)))
 
 
 @method("runtime.speech.recognize.begin", tier=TIER_CONSOLE)
 def _runtime_speech_recognize_begin(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Open a stream. Params: ``sample_rate`` (16000), ``encoding`` (``pcm_s16le``), ``language`` (``en``)."""
     context = context or RpcContext()
-    return _speech_answer(rid, "runtime.speech.recognize.begin", lambda: _service().recognize_begin(
+    return _speech_answer(rid, "runtime.speech.recognize.begin", lambda: _service(context).recognize_begin(
         _params(params), connection_key=context.connection_key, emit=_emitter(context)))
 
 
@@ -142,42 +147,32 @@ def _runtime_speech_recognize_begin(rid: Any, params: dict, context: RpcContext 
 def _runtime_speech_recognize_push(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Append one chunk. Params: ``stream_id``, ``seq`` (0, 1, …), ``audio`` (base64 PCM)."""
     context = context or RpcContext()
-    return _speech_answer(rid, "runtime.speech.recognize.push", lambda: _service().recognize_push(
+    return _speech_answer(rid, "runtime.speech.recognize.push", lambda: _service(context).recognize_push(
         _params(params), connection_key=context.connection_key))
 
 
 @method("runtime.speech.recognize.end", tier=TIER_CONSOLE)
 def _runtime_speech_recognize_end(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Close the stream; the reply (and a ``.final`` event) carries the final text. Params: ``stream_id``."""
-    from agent_runtime.speech import SpeechRefused
-
     context = context or RpcContext()
-    try:
-        future = _service().recognize_end(_params(params), connection_key=context.connection_key)
-    except SpeechRefused as refusal:
-        return _refused(rid, "runtime.speech.recognize.end", refusal)
-    return _deferred(rid, "runtime.speech.recognize.end", context, future)
+    return _deferred(rid, "runtime.speech.recognize.end", context, lambda: _service(context).recognize_end(
+        _params(params), connection_key=context.connection_key))
 
 
 @method("runtime.speech.recognize.cancel", tier=TIER_CONSOLE)
 def _runtime_speech_recognize_cancel(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Drop a stream without a result. Params: ``stream_id``."""
     context = context or RpcContext()
-    return _speech_answer(rid, "runtime.speech.recognize.cancel", lambda: _service().recognize_cancel(
+    return _speech_answer(rid, "runtime.speech.recognize.cancel", lambda: _service(context).recognize_cancel(
         _params(params), connection_key=context.connection_key))
 
 
 @method("runtime.speech.synthesize", tier=TIER_CONSOLE)
 def _runtime_speech_synthesize(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Text in; audio out as ``runtime.speech.synthesize.chunk`` events, then this reply. Params: ``text``."""
-    from agent_runtime.speech import SpeechRefused
-
     context = context or RpcContext()
     if context.emit is None:
         return err(rid, ERR_INVALID_PARAMS, "runtime.speech.synthesize refused: push_channel_required",
                    {"reason": "push_channel_required"})
-    try:
-        future = _service().synthesize(_params(params), emit=context.push)
-    except SpeechRefused as refusal:
-        return _refused(rid, "runtime.speech.synthesize", refusal)
-    return _deferred(rid, "runtime.speech.synthesize", context, future)
+    return _deferred(rid, "runtime.speech.synthesize", context,
+                     lambda: _service(context).synthesize(_params(params), emit=context.push))
