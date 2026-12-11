@@ -44,3 +44,27 @@ read by heading; this file does not restate them:
 - **The whole-frame pipeline waits.** Files sorted `delete-dead: legacy` into the per-call reads stay until
   `RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL` closes: Eternia's
   Mission Control still reads the frame. A move skips them.
+
+## Adding a feature
+
+Owner 2026-12-11: "yes add it" (a runbook for new fork code, like Eternia's). The order is Eternia's
+runbook, "Part 3 — Procedure B: add a new feature", read by heading. What differs in Hermes:
+
+1. **Upstream first.** Read the map's [Upstream areas](fork-feature-map.md#upstream-areas) and
+   [Same job twice](fork-feature-map.md#same-job-twice). If upstream already does the job, build on it
+   through its public functions or a door in `agent_runtime/_upstream_doors.py`. If it lacks a hook, draft
+   an upstream PR body under `docs/agent-runtime-harness/upstream-prs/`; the owner opens upstream PRs.
+   Never redo an upstream job beside it. Borrowing a piece (a parser, a formula) never pulls in upstream's
+   runner, store or per-profile config when a ruling scrapped them (for example `RT-DISPATCH-B4-SCHEDULER`).
+2. **Find the owner on the fork map.** Widen the fork feature whose `does` line covers the job. A
+   widening beyond a ruled feature is a DECISION row. A new job gets a new entry with its `does` line in
+   [`fork-features.yaml`](fork-features.yaml).
+3. **Plugin surface first** (Upstream Sync, owner 2026-09-26): register through upstream's hooks,
+   registries and entry points. An upstream file is touched only with a footprint ledger row that names its
+   retirement, in the same commit, and never raises the `[up-fp]` ratchet.
+4. **Its home and facade from day one.** New code goes in `agent_runtime/<feature>/` behind its
+   `__init__.py` facade (see "What differs in Hermes" above); no new flat module. Upstream lines and
+   Eternia's RPCs reach it only through the facade.
+5. **No legacy.** No compatibility fields or fallbacks for older Eternia or Hermes builds.
+6. **Gates.** Tests at the door, written after the code, each watched red under a named mutation; the
+   map's `--check` green (sort the new files `good` and redraw with `--write`); prepush green under the cap.
