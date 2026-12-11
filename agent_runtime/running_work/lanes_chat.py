@@ -13,7 +13,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from ..clock import parse_iso_utc
+from agent_runtime.vocabulary import parse_iso_utc
 from ..projection_accountant import ProjectionAccountant
 
 from ..builds.vocabulary import OUTCOME_LOST

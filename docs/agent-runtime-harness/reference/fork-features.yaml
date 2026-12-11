@@ -98,18 +98,18 @@ features:
         name: Process helpers
         does: Clocks, file locks, git and child-process pipes, each with one owner.
         paths:
-          - agent_runtime/clock.py
-          - agent_runtime/file_locks.py
+          - agent_runtime/vocabulary/clock.py
+          - agent_runtime/vocabulary/file_locks.py
           - agent_runtime/locks.py
           - agent_runtime/git_cmd.py
-          - agent_runtime/host_tools.py
-          - agent_runtime/process_state.py
-          - agent_runtime/lazy_door.py
-          - agent_runtime/process_start.py
+          - agent_runtime/vocabulary/host_tools.py
+          - agent_runtime/vocabulary/process_state.py
+          - agent_runtime/vocabulary/lazy_door.py
+          - agent_runtime/vocabulary/process_start.py
           - agent_runtime/process_index.py
-          - agent_runtime/process_notifications.py
-          - agent_runtime/process_env_defaults.py
-          - agent_runtime/windows_system_path.py
+          - agent_runtime/vocabulary/process_notifications.py
+          - agent_runtime/vocabulary/process_env_defaults.py
+          - agent_runtime/vocabulary/windows_system_path.py
 
   - id: install-roots
     name: Where this install lives

@@ -88,7 +88,9 @@ from agent_runtime.vocabulary import (
 )
 from .anchor_config import merge_keys, same_path
 from .namespace import namespace_named
-from agent_runtime import host_tools  # the root is read through the module, so the test seal can point it at the sandbox
+from agent_runtime.vocabulary import (  # the root is read through the module, so the test seal can point it at the sandbox
+    host_tools,
+)
 
 __layer__ = "stores"
 

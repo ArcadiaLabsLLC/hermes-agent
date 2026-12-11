@@ -9,7 +9,7 @@ from collections.abc import Mapping
 
 from agent_runtime.parse_cache import cached_yaml_file
 from agent_runtime.vocabulary.errors import ProbeIsolationViolation
-from agent_runtime import host_tools  # the root is read through the module, so the test seal can point it at the sandbox
+import agent_runtime.vocabulary.host_tools as host_tools  # the root is read through the module, so the test seal can point it at the sandbox
 
 __layer__ = "models"
 

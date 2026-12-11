@@ -12,7 +12,7 @@ from utils import atomic_json_write
 from agent_runtime.install_roots import paths
 from .conversation_owner import client_scope as validate_client_scope
 from .serde import read_versioned_receipt
-from .file_locks import HarnessLockUnavailable
+from agent_runtime.vocabulary import HarnessLockUnavailable
 from .locks import persona_chat_instance_lock, persona_chat_mint_lock
 
 __layer__ = "stores"

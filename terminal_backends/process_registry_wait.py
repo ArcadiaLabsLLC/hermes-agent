@@ -10,8 +10,8 @@ import os
 
 def max_wait_timeout() -> int:
     """``TERMINAL_TIMEOUT``: the default wait, and the cap on a requested one."""
-    # fork: the mission-chat lane's floor rides the same ceiling (agent_runtime/process_notifications.py)
-    from agent_runtime.process_notifications import wait_ceiling_seconds
+    # fork: the mission-chat lane's floor rides the same ceiling (agent_runtime/vocabulary/process_notifications.py)
+    from agent_runtime.vocabulary import wait_ceiling_seconds
     return wait_ceiling_seconds()
 
 

@@ -123,7 +123,7 @@ def make_marked_realms_local() -> list[str]:
 
 
 def _detach_brains(realm_id: str) -> None:
-    from .clock import now_iso
+    from agent_runtime.vocabulary import now_iso
     from .store import WorkspaceStore
     from .work_store.default_brain import detach_left_remote
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..clock import parse_iso
+from agent_runtime.vocabulary import parse_iso
 from ..models import PersonaInstance
 from ..persona_chat_history.vocabulary import (
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,

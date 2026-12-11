@@ -48,7 +48,7 @@ The rules the bodies carry are load-bearing, so they live here once:
   directory through ``paths.lock_dir()``, and this one must not, so the path
   comes from the caller and the primitive comes from ``locks``.
 - ``iso_stamp`` / ``stamp_passed`` (the UTC stamp and its reader) live in
-  :mod:`agent_runtime.clock` since lane L1 (2026-09-26): a pure clock fact a
+  :mod:`agent_runtime.vocabulary.clock` since lane L1 (2026-09-26): a pure clock fact a
   ``models`` module reads may not sit in a ``stores`` module.
 
 Importers keep their conventional private names via alias imports; the body
@@ -69,7 +69,7 @@ from typing import Any
 # that module derives a path from ``paths.lock_dir()``, and this lane must not,
 # so the path-taking form is the one door it can use. :func:`store_lock` below
 # is that public name for this package.
-from .file_locks import HarnessLockUnavailable
+from agent_runtime.vocabulary import HarnessLockUnavailable
 from .locks import _file_lock
 
 __layer__ = "stores"

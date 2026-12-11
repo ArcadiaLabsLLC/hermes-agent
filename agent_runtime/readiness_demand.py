@@ -32,7 +32,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
-from .process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 

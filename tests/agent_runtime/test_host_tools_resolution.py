@@ -1,6 +1,6 @@
 """FH-ONE-HOST-TOOL-RESOLVER: the fork's own modules find git, node, uv and python in ONE place.
 
-``agent_runtime/host_tools.py`` answers "which tool on this host"; a fork production module that
+``agent_runtime/vocabulary/host_tools.py`` answers "which tool on this host"; a fork production module that
 spells the lookup itself — ``which("git")`` through ANY binding (``shutil.which``, an inline
 ``import shutil`` inside a function, ``__import__("shutil").which``, a ``from shutil import which``
 alias), or a bare ``["git", ...]`` argv — is refused here unless it is on the shrink-only baseline
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.gate
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE = REPO_ROOT / "tests" / "fixtures" / "host_tool_lookups_baseline.json"
-RESOLVER = "agent_runtime/host_tools.py"
+RESOLVER = "agent_runtime/vocabulary/host_tools.py"
 #: Product code only: ``scripts/`` and ``tests/`` are standalone developer tools and fixtures (the upstream
 #: scan exempts them for the same reason), which spawn the developer's own git.
 _OUT_OF_SCOPE = ("scripts/", "tests/")
@@ -103,7 +103,7 @@ def test_no_new_bare_host_tool_lookup_in_fork_modules(live):
     new = live - _baseline()
     assert not new, (
         "A fork module looks up a host tool itself:\n" + _render(new)
-        + "\nAsk agent_runtime.host_tools instead (git_command / git_resolution / git_runs / node_executable);"
+        + "\nAsk agent_runtime.vocabulary.host_tools instead (git_command / git_resolution / git_runs / node_executable);"
         " the baseline is shrink-only and is never added to."
     )
 
@@ -130,7 +130,7 @@ def test_every_spelling_of_a_bare_lookup_is_a_site(planted):
 
 def test_a_lookup_through_the_resolver_is_not_a_site():
     planted = (
-        "from agent_runtime.host_tools import git_command\n"
+        "from agent_runtime.vocabulary.host_tools import git_command\n"
         "import subprocess\n"
         'subprocess.run([git_command(), "status"])\n'
         'shutil.which("llama-server")\n'

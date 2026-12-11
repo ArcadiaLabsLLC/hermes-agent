@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime.install_roots import namespace_seed as seeding
-from agent_runtime.file_locks import try_lock_exclusive, unlock
+from agent_runtime.vocabulary import try_lock_exclusive, unlock
 from agent_runtime.serve_registry import register_serve_instance
 from agent_runtime.serve_socket.owner_lock import socket_lock_path
 from hermes_cli import _namespace_bootstrap as ns

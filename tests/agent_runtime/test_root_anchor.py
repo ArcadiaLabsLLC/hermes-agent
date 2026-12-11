@@ -40,7 +40,7 @@ def anchor_env(tmp_path, monkeypatch):
         "LOCALAPPDATA": str(appdata),
         "HERMES_AGENT_RUNTIME_ROOT": str(real_root),
     }
-    from agent_runtime.host_tools import platform_default_root
+    from agent_runtime.vocabulary import platform_default_root
 
     config_path = platform_default_root(env) / "config.yaml"
     return env, real_root, config_path
@@ -539,7 +539,7 @@ def test_a_probe_prefixed_root_refuses_to_declare_a_head(tmp_path, monkeypatch):
 
     assert report.head.outcome is RootAnchorOutcome.PROBE_ISOLATED
     assert report.outcome is RootAnchorOutcome.PROBE_ISOLATED
-    from agent_runtime.host_tools import platform_default_root
+    from agent_runtime.vocabulary import platform_default_root
 
     assert not (platform_default_root(env) / "config.yaml").exists()
 

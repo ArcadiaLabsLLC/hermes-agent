@@ -1388,7 +1388,7 @@ def test_a_key_another_process_is_holding_refuses_to_claim_it_is_clean(qa_person
     """
 
     from agent_runtime import agent_create_reservations
-    from agent_runtime.file_locks import HarnessLockUnavailable
+    from agent_runtime.vocabulary import HarnessLockUnavailable
 
     _seed_workspace()
 
@@ -1502,7 +1502,7 @@ def test_each_refusal_names_the_half_it_failed_in(
     """
 
     from agent_runtime import agent_create_reservations
-    from agent_runtime.file_locks import HarnessLockUnavailable
+    from agent_runtime.vocabulary import HarnessLockUnavailable
     from agent_runtime.office_store import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 

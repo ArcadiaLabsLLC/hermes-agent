@@ -42,7 +42,7 @@ from agent_runtime.providers.local_inference.models import (
     model_folder,
 )
 from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission, admission
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
 

@@ -62,7 +62,7 @@ def _admitted_origin(args: Any) -> dict[str, Any]:
 def admit_turn_record(args: Any, *, now: str | None = None) -> ChatTurnRecord:
     """The turn's one record, taken at admission from its send and the serve request it arrived on."""
 
-    from agent_runtime.clock import now_iso_micro
+    from agent_runtime.vocabulary import now_iso_micro
 
     requested_by = getattr(args, "requested_by", None)
     return ChatTurnRecord(

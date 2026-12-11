@@ -1,5 +1,5 @@
 """The runtime's named cross-process locks: each is a lock-file path under the install's lock folder, held
-through :func:`agent_runtime.file_locks.hold_file_lock` with the configured deadline. The platform split and the
+through :func:`agent_runtime.vocabulary.file_locks.hold_file_lock` with the configured deadline. The platform split and the
 deadline loop live there, once."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import hashlib
 from pathlib import Path
 from typing import Iterator
 
-from agent_runtime.file_locks import hold_file_lock
+from agent_runtime.vocabulary.file_locks import hold_file_lock
 from agent_runtime.install_roots import paths
 
 __layer__ = "stores"

@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import time
 
-from agent_runtime import clock, serde
+from agent_runtime import serde
+from agent_runtime.vocabulary import clock
 
 
 def test_safe_text_is_one_bounded_line_or_none():

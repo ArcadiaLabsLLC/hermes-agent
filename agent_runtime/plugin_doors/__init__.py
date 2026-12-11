@@ -9,7 +9,7 @@ fork runtime ONLY through its door here, and the doors are the only fork names o
 ``docs/agent-runtime-harness/planned/fork-plugins-public-doors-2026-11-21.md``.
 
 Layer: ``wiring`` — a door re-exports from any lower layer, and only the plugins import it. Each door binds
-:func:`agent_runtime.lazy_door.lazy_door`.
+:func:`agent_runtime.vocabulary.lazy_door.lazy_door`.
 """
 
 from __future__ import annotations

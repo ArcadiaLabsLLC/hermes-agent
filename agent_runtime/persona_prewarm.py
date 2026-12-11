@@ -439,7 +439,7 @@ def _reset_publish() -> None:
         _publish.clear()
 
 
-from .process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 register_process_state(__name__, _reset_publish, holds=("_publish",))
 

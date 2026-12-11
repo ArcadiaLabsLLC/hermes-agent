@@ -19,7 +19,7 @@ vocabulary  models  limits, the hello contract version, ``REJECT_*``, owner stat
 wire        models  line framing, JSON/text coercion, the reached-at stamp
 hello       policy  rate limiter, proof, ``HelloAuthOutcome``, hello errors
 owner_lock  stores  the one-owner lock, owner record, drain wait (byte locks:
-                    ``agent_runtime.file_locks``)
+                    ``agent_runtime.vocabulary.file_locks``)
 connection  stores  ``SocketConnection``
 target      stores  ``SocketTarget``, ``resolve_socket_target``
 handshake   lanes   TLS wrap, the hello, authentication, rejection, read loop

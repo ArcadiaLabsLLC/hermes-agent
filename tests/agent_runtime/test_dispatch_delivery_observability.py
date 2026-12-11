@@ -26,9 +26,12 @@ import pytest
 from agent_runtime import dispatch_delivery, persona_chat_continuity
 from agent_runtime.dispatch_delivery import DrainPolicy
 from agent_runtime.dispatch_store import DELIVERY_DELIVERED, get_dispatch
-from agent_runtime.file_locks import try_lock_fd, unlock_fd
+from agent_runtime.vocabulary import (
 
 # Reused AS-IS from the drain's own suite: these are the fixtures whose
+    try_lock_fd,
+    unlock_fd,
+)
 # overrides this module has to prove are still honored.
 from tests.agent_runtime.test_dispatch_delivery import (
     SENDER_ROOT,

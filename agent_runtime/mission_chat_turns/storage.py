@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from agent_runtime.install_roots import paths
-from agent_runtime.file_locks import LockUnavailable, try_lock_exclusive, unlock
+from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 from agent_runtime.serde import safe_assignment_text
 
 from agent_runtime.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
@@ -231,7 +231,7 @@ def try_session_lock(
     """Hold ``lock_path``'s exclusive byte-0 lock for the ``with`` body; yield
     whether it was acquired.
 
-    The byte lock is :mod:`agent_runtime.file_locks`' (one owner of the
+    The byte lock is :mod:`agent_runtime.vocabulary.file_locks`' (one owner of the
     platform split); this adds the bounded poll and the ``acquired: bool``
     contract the journal is written against — a chat turn never hangs on a stuck
     lock, it gets the typed ``SKIPPED_LOCK_TIMEOUT`` outcome. The handle opens

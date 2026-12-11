@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from agent_runtime.file_locks import HarnessLockUnavailable
+from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.locks import _file_lock, task_lock
 
 
@@ -21,7 +21,7 @@ def test_first_seed_contention_retries_before_entering_writer(tmp_path, monkeypa
     writer after the peer releases.
     """
     import io
-    from agent_runtime import file_locks
+    from agent_runtime.vocabulary import file_locks
 
     take = file_locks.try_lock_exclusive
     attempts = []
@@ -40,7 +40,7 @@ def test_first_seed_contention_retries_before_entering_writer(tmp_path, monkeypa
 
 def test_seed_contention_respects_the_same_deadline(tmp_path, monkeypatch):
     """Seeding cannot evade the acquisition budget or flush a deferred write."""
-    from agent_runtime import file_locks
+    from agent_runtime.vocabulary import file_locks
 
     def contended_seed(handle):
         raise file_locks.LockUnavailable()
@@ -179,7 +179,7 @@ def test_a_fault_that_is_not_contention_is_raised_unwrapped(tmp_path, monkeypatc
 
     from types import SimpleNamespace
 
-    from agent_runtime import file_locks
+    from agent_runtime.vocabulary import file_locks
 
     def _boom(fd, *_):
         raise OSError(9, "bad file descriptor")
@@ -205,7 +205,7 @@ def test_a_second_take_by_the_holding_thread_refuses_at_once(tmp_path):
     *Mutation:* drop the ``key in held`` refusal in ``_file_lock``. The inner take waits its 30 s budget and
     the elapsed bound fails (recorded in the commit).
     """
-    from agent_runtime.file_locks import HarnessLockReentered
+    from agent_runtime.vocabulary import HarnessLockReentered
 
     path = tmp_path / "assign.lock"
     with _file_lock(path, timeout_seconds=30):
@@ -229,7 +229,7 @@ def test_a_second_take_by_the_holding_thread_refuses_at_once(tmp_path):
 
 def test_the_realm_assign_lock_taken_inside_itself_refuses_at_once(isolate_agent_runtime_root):
     """The lock the row was seen on, through its own door."""
-    from agent_runtime.file_locks import HarnessLockReentered
+    from agent_runtime.vocabulary import HarnessLockReentered
     from agent_runtime.locks import workspace_realm_assign_lock
 
     started = time.monotonic()

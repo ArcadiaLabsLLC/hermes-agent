@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Iterator, Mapping
 
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 __all__ = ["bound", "current_turn_request_id", "drop", "get", "put"]

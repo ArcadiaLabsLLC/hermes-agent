@@ -18,7 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import file_locks, mission_chat_turns
+from agent_runtime import mission_chat_turns
+from agent_runtime.vocabulary import file_locks
 from agent_runtime.mission_chat_turns import (
     MissionChatTurnPersistOutcome,
     mark_stale_inflight_turns_interrupted,
@@ -345,7 +346,7 @@ def test_concurrent_processes_do_not_lose_writes(isolate_agent_runtime_root):
 
 def _hold_lock(lock_path):
     """Take a session's lock the way another process would: its own handle,
-    the store's byte-lock owner (``agent_runtime.file_locks``)."""
+    the store's byte-lock owner (``agent_runtime.vocabulary.file_locks``)."""
 
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     handle = os.fdopen(os.open(str(lock_path), os.O_CREAT | os.O_RDWR), "r+b")

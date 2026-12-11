@@ -13,8 +13,8 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field as dataclass_field
 from typing import Any, Callable, Iterable
 
-from ..clock import now_iso_micro
-from ..process_state import register_process_state
+from agent_runtime.vocabulary import now_iso_micro
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 

@@ -30,15 +30,17 @@ Media across devices
 - ``media_proxy``: fetching one artifact's bytes from a paired install, verified.
 - ``media_cache``: the proxy cache for cross-install media.
 
-The surface is exported lazily (PEP 562, :func:`agent_runtime.lazy_door.lazy_door`): the serve, its socket and
+The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_door.lazy_door`): the serve, its socket and
 the agent-chat tools import this door while device modules import them, so eager submodule imports here would close
 an import cycle. A name is resolved from its module on every read, so a test that replaces a name on its own module
 is what every caller of the door gets.
 """
 
-from agent_runtime.lazy_door import lazy_door
+from agent_runtime.vocabulary import (
 
 #: The door itself holds only a name table; it imports nothing but the lazy-door helper (models).
+    lazy_door,
+)
 __layer__ = "models"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.

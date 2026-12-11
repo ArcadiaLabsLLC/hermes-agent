@@ -58,7 +58,7 @@ def set_recipe(workspace_id: str | None, slot: str, *_args: Any, **_kwargs: Any)
 def checkout_commit(path: Path) -> str | None:
     """The commit ``path``'s working tree is on, or None (not a repository, git absent)."""
 
-    from .host_tools import git_command
+    from agent_runtime.vocabulary import git_command
 
     try:
         done = subprocess.run([git_command(), "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True,

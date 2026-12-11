@@ -7,7 +7,7 @@ Eternia half is ``EterniaLauncher/test/support/test_seal.dart``, the same four p
     ``scripts/run_tests.sh`` forwards. The seal adds nothing here.
 (b) Home: ``HERMES_HOME`` is a per-test folder (``_hermetic_environment``) and the upstream
     platform default is pinned there too. The fork's one resolver for the platform root,
-    ``agent_runtime.host_tools.platform_default_root``, read ``Path.home()`` straight through, so
+    ``agent_runtime.vocabulary.host_tools.platform_default_root``, read ``Path.home()`` straight through, so
     ``agent_runtime.vocabulary.resolution`` handed every test the real ``~/.hermes`` (seen 2026-11-16). The
     seal points it at the test's own folder by the same rule as the upstream pin: a root under
     the native parent moves to ``tmp_path``; a test that moves ``HOME`` or ``LOCALAPPDATA`` itself
@@ -39,7 +39,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import host_tools as _host_tools
+from agent_runtime.vocabulary import host_tools as _host_tools
 from tests._downstream.load_wait import wait_for
 
 #: the folders (or single test files) whose tests fail on a leftover thread or child (see (d)); one
@@ -183,7 +183,7 @@ def _kill_children(running: _Running) -> None:
 @pytest.fixture(autouse=True)
 def _test_seal(monkeypatch, tmp_path, _hermetic_environment):
     """(b) and (c), per test."""
-    from agent_runtime import host_tools
+    from agent_runtime.vocabulary import host_tools
 
     unsealed = host_tools.platform_default_root
 

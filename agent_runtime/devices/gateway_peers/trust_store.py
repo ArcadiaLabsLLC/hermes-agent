@@ -19,7 +19,7 @@ from ..gateway_identity import clean_display_name
 from ..hello_address import clean_machine_id
 from ..serve_gateway_auth import StoreRefusal, store_lock
 from agent_runtime.store_file_io import HarnessLockUnavailable
-from agent_runtime.clock import iso_stamp as _iso
+from agent_runtime.vocabulary import iso_stamp as _iso
 from agent_runtime.store_file_io import os_error_reason as _os_reason
 from agent_runtime.store_file_io import write_secure_json as _write_secure
 from .cache import _clear_revoked_you, _touch_cache

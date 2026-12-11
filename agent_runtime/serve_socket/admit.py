@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.clock import now_iso
+from agent_runtime.vocabulary import now_iso
 from agent_runtime.serve_socket.vocabulary import (
     BROADCAST_BUDGET_SECONDS,
     DEFAULT_MAX_CONNECTIONS,

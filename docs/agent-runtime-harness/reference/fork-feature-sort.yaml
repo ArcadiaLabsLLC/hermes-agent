@@ -76,7 +76,7 @@ sorts:
   - paths:
       - agent_runtime/locks.py
     kind: needs rewrite
-    why: Its copy of the platform-split byte-0 lock and its deadline loop folded into agent_runtime/file_locks.py 
+    why: Its copy of the platform-split byte-0 lock and its deadline loop folded into agent_runtime/vocabulary/file_locks.py 
       (hold_file_lock); what is left is a catalogue of named lock paths that reaches up into install-roots for 
       the lock folder and into the store's config for the deadline, so each named lock moves to the feature that 
       takes it.
@@ -604,7 +604,7 @@ sorts:
   # string-named imports), the copy sweep, the legacy sweep and the design sweep, as the first sort did.
   # vocabulary
   - paths:
-      - agent_runtime/lazy_door.py
+      - agent_runtime/vocabulary/lazy_door.py
     kind: good
     why: "The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring)."
     by: w1127m-hmdoors-devices2
@@ -622,25 +622,25 @@ sorts:
       - agent_runtime/__init__.py
       - agent_runtime/vocabulary/address.py
       - agent_runtime/vocabulary/cli_format.py
-      - agent_runtime/clock.py
+      - agent_runtime/vocabulary/clock.py
       - agent_runtime/vocabulary/errors.py
       - agent_runtime/vocabulary/event_cursor.py
       - agent_runtime/vocabulary/event_record.py
       - agent_runtime/vocabulary/event_rotation.py
-      - agent_runtime/file_locks.py
+      - agent_runtime/vocabulary/file_locks.py
       - agent_runtime/git_cmd.py
-      - agent_runtime/host_tools.py
+      - agent_runtime/vocabulary/host_tools.py
       - agent_runtime/vocabulary/operation_result.py
       - agent_runtime/vocabulary/param_readers.py
       - agent_runtime/vocabulary/permission_modes.py
-      - agent_runtime/process_env_defaults.py
-      - agent_runtime/process_notifications.py
-      - agent_runtime/process_start.py
-      - agent_runtime/process_state.py
+      - agent_runtime/vocabulary/process_env_defaults.py
+      - agent_runtime/vocabulary/process_notifications.py
+      - agent_runtime/vocabulary/process_start.py
+      - agent_runtime/vocabulary/process_state.py
       - agent_runtime/vocabulary/resolution.py
       - agent_runtime/vocabulary/states.py
       - agent_runtime/vocabulary/store_events.py
-      - agent_runtime/windows_system_path.py
+      - agent_runtime/vocabulary/windows_system_path.py
       - agent_runtime/vocabulary/yaml_io.py
     kind: good
     why: "Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import."

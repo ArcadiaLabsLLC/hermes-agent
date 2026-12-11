@@ -257,7 +257,7 @@ def number_or_bounded_text(value: Any, *, limit: int) -> int | float | str | Non
     the three-arm coercion the provider-refusal block carried inline
     (``reset_at``: an epoch or an ISO string, from a provider's error body).
     One implementation per input type (``functools.singledispatch`` — the
-    standard library's type table, as :func:`agent_runtime.clock.iso_timestamp`).
+    standard library's type table, as :func:`agent_runtime.vocabulary.clock.iso_timestamp`).
     """
 
     return None

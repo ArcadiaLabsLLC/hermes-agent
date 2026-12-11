@@ -49,7 +49,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 

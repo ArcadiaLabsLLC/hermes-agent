@@ -68,7 +68,7 @@ The surface is exported lazily (PEP 562): upstream's ``terminal_backends`` and `
 while ``agent_runtime`` modules import them, so eager submodule imports here would close an import cycle.
 """
 
-from agent_runtime.lazy_door import lazy_door
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "models"  # holds no code and imports nothing at load; each name's own module carries its layer
 

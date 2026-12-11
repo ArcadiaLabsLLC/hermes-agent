@@ -78,7 +78,7 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from .serde import read_versioned_receipt
-from .file_locks import HarnessLockUnavailable
+from agent_runtime.vocabulary import HarnessLockUnavailable
 from .locks import chat_turn_reservation_lock
 
 __layer__ = "stores"
@@ -268,7 +268,7 @@ def unsettled_chat_receipts(session_scope: str | set[str], *, peer_prefix: str |
 def _process_started(pid: int) -> float | None:
     """The owner identity an accept records: psutil's create time, or the platform's own read
     where the profile ships no psutil (the phone) — :mod:`.process_start`."""
-    from .process_start import ProcessGone, process_started
+    from agent_runtime.vocabulary import ProcessGone, process_started
 
     try:
         return process_started(pid)
@@ -282,7 +282,7 @@ def _owner_proven_dead(record: ChatTurnRecord) -> bool:
     Proof comes from :mod:`.process_start`, never from the phone's ``psutil`` stand-in, whose
     empty process table answers "no such process" for a live owner too.
     """
-    from .process_start import ProcessGone, process_started
+    from agent_runtime.vocabulary import ProcessGone, process_started
 
     if record.owner_pid is None or record.owner_started is None:
         return False

@@ -502,7 +502,7 @@ def _reset_snapshot_catalog_memos():
     A fork module that keeps state for the whole process (the skill-catalog and
     profile-template memos, the chat-lane bundle, the resident-chat registry, the
     idle keeper, ``builds.detect``) declares its reset beside the global with
-    ``agent_runtime.process_state.register_process_state``; this fixture runs them
+    ``agent_runtime.vocabulary.process_state.register_process_state``; this fixture runs them
     all (plan ``process-global-state-reset-2026-10-15.md`` S1). A new leak is
     retired by a declaration in the owning module, never by a line here. Only
     modules already imported have registered, which is exactly the state a test
@@ -511,7 +511,7 @@ def _reset_snapshot_catalog_memos():
     A test that monkeypatches a resolver BETWEEN two turn-path calls still calls
     ``invalidate_chat_lane_bundles()`` itself: the memo cannot see a function patch.
     """
-    from agent_runtime.process_state import reset_all_process_state
+    from agent_runtime.vocabulary import reset_all_process_state
 
     reset_all_process_state()
     yield

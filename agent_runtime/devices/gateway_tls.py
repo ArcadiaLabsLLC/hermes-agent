@@ -235,7 +235,7 @@ def ensure_certificate(
         # runtime) each saw `absent`; on Windows the losers' replace failed `permission_denied`, and
         # an interleaving could pair one process's key with another's certificate. ONE minter per
         # root: re-read under a cross-process lock, mint only if still absent.
-        from agent_runtime.file_locks import HarnessLockUnavailable
+        from agent_runtime.vocabulary import HarnessLockUnavailable
         from agent_runtime.store_file_io import store_lock
 
         lock = gateway_dir(store_root) / MINT_LOCK_FILENAME

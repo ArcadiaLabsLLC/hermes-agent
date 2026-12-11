@@ -199,7 +199,7 @@ def running_work_turn_rows(
     every session file.
     """
 
-    from agent_runtime.clock import parse_iso_utc
+    from agent_runtime.vocabulary import parse_iso_utc
 
     def _keep(record: dict[str, Any]) -> bool:
         state = _record_state(record)

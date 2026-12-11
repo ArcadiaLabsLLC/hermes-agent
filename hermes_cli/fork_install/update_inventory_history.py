@@ -34,7 +34,7 @@ def inventory_history(git_cmd: list[str] | None = None, root: Path | None = None
     try:
         from hermes_cli.fork_install.update_history import assess_history, has_fork_ancestry
 
-        from agent_runtime.host_tools import git_command
+        from agent_runtime.vocabulary import git_command
 
         git_cmd = git_cmd or [git_command()]
         if root is None:

@@ -1374,7 +1374,7 @@
     },
     {
       "id": "hh6-posix-file-lock-ignores-its-deadline",
-      "path": "agent_runtime/file_locks.py",
+      "path": "agent_runtime/vocabulary/file_locks.py",
       "symbol": "try_lock_exclusive",
       "platforms": [
         "posix"
@@ -1392,7 +1392,7 @@
     },
     {
       "id": "hh6-the-deadline-is-a-budget-not-a-single-attempt",
-      "path": "agent_runtime/file_locks.py",
+      "path": "agent_runtime/vocabulary/file_locks.py",
       "symbol": "hold_file_lock",
       "operator": "refuse-on-first-contended-attempt",
       "find": "                if time.monotonic() >= deadline:",
@@ -1407,7 +1407,7 @@
     },
     {
       "id": "hh6-a-real-fault-is-not-reported-as-contention",
-      "path": "agent_runtime/file_locks.py",
+      "path": "agent_runtime/vocabulary/file_locks.py",
       "symbol": "try_lock_exclusive",
       "operator": "drop-non-contended-errno-reraise",
       "find": "        if exc.errno in _CONTENDED_ERRNOS:\n            raise LockUnavailable() from exc\n        raise\n",

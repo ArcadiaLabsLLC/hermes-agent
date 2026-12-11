@@ -8,7 +8,7 @@ import base64
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.clock import iso_stamp as _now_iso
+from agent_runtime.vocabulary import iso_stamp as _now_iso
 
 from agent_runtime.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,

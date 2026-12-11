@@ -37,7 +37,7 @@ from hermes_cli._namespace_bootstrap import (
 from utils import rmtree_readonly
 
 from agent_runtime import store_epoch
-from agent_runtime.file_locks import LockUnavailable, try_lock_exclusive, unlock
+from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 
 __layer__ = "lanes"
 

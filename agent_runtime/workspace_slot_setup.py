@@ -47,7 +47,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any, Callable
 
-from .host_tools import git_command
+from agent_runtime.vocabulary import git_command
 from .workspace_slot_recipe import CLONE_STEP_ID, url_carries_credential
 from .workspace_slot_runs import (
     LOCK,
@@ -350,7 +350,7 @@ def run_step(workspace_id: str | None, slot: str, step_id: str, *, sha256: str, 
     background process in the slot's checkout, under its environment overlay.
     """
 
-    from .host_tools import script_shell
+    from agent_runtime.vocabulary import script_shell
     from .workspace_slot_overlay import SlotBinding, overlay_for
     from .workspace_slot_recipe_store import SCRIPT_ITEM_ID, bound_recipe
     from .workspace_slot_repo_recipe import read_script

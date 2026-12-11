@@ -63,7 +63,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 

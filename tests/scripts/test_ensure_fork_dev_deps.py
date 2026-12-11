@@ -36,7 +36,7 @@ def test_a_held_install_lock_makes_a_second_installer_wait_then_admits_it(tmp_pa
     installer and the TimeoutError control reds."""
     import pytest
 
-    from agent_runtime.file_locks import try_lock_exclusive, unlock
+    from agent_runtime.vocabulary import try_lock_exclusive, unlock
     from scripts.ensure_fork_dev_deps import install_lock
 
     lock = tmp_path / ".fork-dev-deps.lock"

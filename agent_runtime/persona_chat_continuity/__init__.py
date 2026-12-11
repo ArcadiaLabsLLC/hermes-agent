@@ -40,7 +40,7 @@ this map is ``stores`` because the highest layer it re-exports is ``stores``.
     PersonaChatClarifyTicketStore.*                      clarify_tickets -> clarify_index
     persona_chat_runtime_registry().acquire/finish       runtime_registry
 
-The fd byte lock the lease and the mint take is ``agent_runtime.file_locks``'
+The fd byte lock the lease and the mint take is ``agent_runtime.vocabulary.file_locks``'
 ``try_lock_fd`` / ``unlock_fd``. A test patches a name where it is BOUND
 (``persona_chat_continuity.lease.unlock_fd``, ``...clarify_index._atomic_json``);
 a patch on this package's attribute reaches no caller.

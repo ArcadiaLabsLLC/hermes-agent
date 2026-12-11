@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 3 / 2,242; good 43 / 7,230; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 3 / 2,242; good 43 / 7,232; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -30,7 +30,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 - to **agents** (L2, 6): `agent_runtime/install_roots/namespace_seed/instances.py` 42; `agent_runtime/install_roots/namespace_seed/shipped.py` 24; `agent_runtime/install_roots/profile_identity.py` 13, 33, 39
 - to **serve** (L4, 6): `agent_runtime/install_roots/namespace_admin.py` 70, 76
 - to **places** (L2, 4): `agent_runtime/install_roots/namespace_seed/instances.py` 40; `agent_runtime/install_roots/paths.py` 349, 360, 371
-- to **chats** (L2, 2): `agent_runtime/install_roots/root_anchor.py` 446; `agent_runtime/install_roots/root_observability.py` 73
+- to **chats** (L2, 2): `agent_runtime/install_roots/root_anchor.py` 448; `agent_runtime/install_roots/root_observability.py` 73
 - to **realms** (L2, 1): `agent_runtime/install_roots/namespace_seed/instances.py` 133
 
 ## Files
@@ -79,7 +79,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/process_stamp.py` | edition | 339 | good | move whole | Rebuilt: process_stamp is the stamp model and its one owned per-process memo (no module globals), checkout_probe reads the checkout (root, HEAD, dirty status, code tree, baked sha). |  |  |
 | `agent_runtime/install_roots/profile_home.py` | roots | 366 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/profile_identity.py` | roots | 48 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
-| `agent_runtime/install_roots/root_anchor.py` | roots | 450 | good | move whole | Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic. |  |  |
+| `agent_runtime/install_roots/root_anchor.py` | roots | 452 | good | move whole | Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic. |  |  |
 | `agent_runtime/install_roots/root_observability.py` | roots | 134 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/run_provenance.py` | edition | 60 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/worktree_age.py` | roots | 13 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |

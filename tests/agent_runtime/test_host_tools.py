@@ -1,4 +1,4 @@
-"""FH-ONE-HOST-TOOL-RESOLVER: ``agent_runtime.host_tools`` — which git this host runs, and whether it runs.
+"""FH-ONE-HOST-TOOL-RESOLVER: ``agent_runtime.vocabulary.host_tools`` — which git this host runs, and whether it runs.
 
 The phone case is the one h12 left as a guess (w1115e-h12, RT-REKEY-BRAIN-AND-WORKTREES-FOLLOW): on the
 phone wheel ``agent_runtime.git_cmd`` is a loud stand-in (``loop_tool_lifecycles``), and the re-key's old
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import host_tools
+from agent_runtime.vocabulary import host_tools
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

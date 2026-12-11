@@ -320,7 +320,7 @@ def test_run_step_refusals_are_typed(workspace, registry, bound_launcher):
 
 
 def test_the_shell_door_runs_powershell_on_windows():
-    from agent_runtime.host_tools import script_shell
+    from agent_runtime.vocabulary import script_shell
 
     argv = script_shell(Path("C:/repo/.eternia/setup/windows.ps1"), windows=True)
     assert argv[0] in ("pwsh", "powershell") and argv[1:3] == ["-NoProfile", "-File"]

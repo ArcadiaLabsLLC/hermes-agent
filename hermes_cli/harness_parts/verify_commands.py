@@ -17,7 +17,7 @@ from pathlib import Path
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.host_tools import git_command
+from agent_runtime.vocabulary import git_command
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.migrations import effective_config_summary, migration_status
 from agent_runtime.profile_context import active_profile_name

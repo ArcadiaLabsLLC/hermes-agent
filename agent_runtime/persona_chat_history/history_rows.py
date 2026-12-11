@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ..clock import iso_timestamp
+from agent_runtime.vocabulary import iso_timestamp
 from ..models import PersonaInstance
 from ..persona_assignments import (
     persona_instance_display_name,

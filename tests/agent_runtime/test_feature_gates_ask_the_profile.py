@@ -191,7 +191,7 @@ def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeyp
 
 
 def test_a_phone_asks_no_git_program(phone):
-    from agent_runtime import host_tools
+    from agent_runtime.vocabulary import host_tools
     from agent_runtime.work import service
 
     assert service.git_shipped() is False

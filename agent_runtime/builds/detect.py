@@ -49,7 +49,7 @@ from functools import cache
 from typing import Any, Callable, Iterable
 
 from agent_runtime.builds.flutter_argv import COMMAND_OTHER, COMMAND_RUN, recognize_argv
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 from agent_runtime.builds.unknowns import (
     UNKNOWN_CWD_UNREADABLE,
     UNKNOWN_ENV_UNOBSERVED,

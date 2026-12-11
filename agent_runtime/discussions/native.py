@@ -39,7 +39,7 @@ class NativeTurns:
             # Embedded hosts without a kernel fingerprint still have the process-local
             # birth stamp used by chat reservations. Negative values distinguish its
             # domain from persisted gateway fingerprints on every platform.
-            from agent_runtime.process_start import process_started
+            from agent_runtime.vocabulary import process_started
             self.started = -round(process_started(self.pid) * 100)
 
     def _key(self, row: Mapping[str, Any]) -> tuple[str, str, int]:

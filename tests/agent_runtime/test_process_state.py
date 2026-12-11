@@ -1,4 +1,4 @@
-"""``agent_runtime.process_state``: process-global state is declared beside its
+"""``agent_runtime.vocabulary.process_state``: process-global state is declared beside its
 global, and one call puts every declared piece back the way a fresh import left
 it. Plan ``docs/agent-runtime-harness/archive/process-global-state-reset-2026-10-15.md`` S1/S2.
 
@@ -13,7 +13,7 @@ import importlib
 
 import pytest
 
-from agent_runtime import process_state
+from agent_runtime.vocabulary import process_state
 
 
 @pytest.fixture

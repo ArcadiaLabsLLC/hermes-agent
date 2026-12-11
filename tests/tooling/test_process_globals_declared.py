@@ -1,4 +1,4 @@
-"""Census: process-global state in fork modules is DECLARED (``agent_runtime.process_state``).
+"""Census: process-global state in fork modules is DECLARED (``agent_runtime.vocabulary.process_state``).
 
 Plan ``docs/agent-runtime-harness/archive/process-global-state-reset-2026-10-15.md``
 S4. A fork module that keeps state for the whole process registers its reset
@@ -51,7 +51,7 @@ _MUTATORS = {
     "append", "add", "update", "setdefault", "pop", "popitem", "clear", "extend",
     "insert", "discard", "remove", "move_to_end", "appendleft", "popleft",
 }
-_EXEMPT_PATHS = {"agent_runtime/process_state.py"}
+_EXEMPT_PATHS = {"agent_runtime/vocabulary/process_state.py"}
 
 
 def _is_container(value: ast.AST) -> bool:
@@ -116,7 +116,7 @@ def _dotted(path: str) -> str:
 def _declared(path: str, source: str) -> frozenset[str]:
     if "register_process_state" not in source:
         return frozenset()
-    from agent_runtime import process_state
+    from agent_runtime.vocabulary import process_state
 
     try:
         importlib.import_module(_dotted(path))

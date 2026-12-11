@@ -10,8 +10,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.clock import iso_stamp as _iso
-from agent_runtime.clock import stamp_passed as _stamp_passed
+from agent_runtime.vocabulary import iso_stamp as _iso
+from agent_runtime.vocabulary import stamp_passed as _stamp_passed
 from agent_runtime.store_file_io import HarnessLockUnavailable
 from agent_runtime.store_file_io import os_error_reason as _os_reason
 from .proof import proof_from_verifier

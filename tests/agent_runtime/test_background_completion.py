@@ -45,7 +45,7 @@ class _NullCtx:
 def test_register_writes_no_process_env(monkeypatch):
     """Plugin code writes no process env (v0216 plan §2): discovery runs at unpredictable
     points in any process, so a write here leaks into whatever process it lands in. The
-    defaults live in ``agent_runtime.process_env_defaults``, applied by process composers."""
+    defaults live in ``agent_runtime.vocabulary.process_env_defaults``, applied by process composers."""
     import os
 
     for key in ("HERMES_KANBAN_CLAIM_TTL_SECONDS", "HERMES_DISABLE_LAZY_INSTALLS"):

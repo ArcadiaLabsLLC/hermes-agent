@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.file_locks import LockUnavailable, try_lock_exclusive, unlock
-from agent_runtime.clock import now_iso
+from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
+from agent_runtime.vocabulary import now_iso
 from agent_runtime.install_roots import store_identity
 from agent_runtime.serde import safe_int, write_json_atomic
 from agent_runtime.store_file_io import os_error_reason

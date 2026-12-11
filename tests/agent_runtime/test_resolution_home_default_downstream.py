@@ -1,6 +1,6 @@
 """FH-RUNTIME-HOME-DEFAULT-DUPLICATE: the agent-runtime default home is hermes_constants' default.
 
-``agent_runtime.host_tools.platform_default_root`` (the root ``agent_runtime.vocabulary.resolution`` resolves
+``agent_runtime.vocabulary.host_tools.platform_default_root`` (the root ``agent_runtime.vocabulary.resolution`` resolves
 with) reads a passed environment mapping, so it restates
 ``hermes_constants._get_platform_default_hermes_home`` (which reads ``os.environ``); this pins the
 two to one answer, ``HERMES_DATA_DIR_SUFFIX`` included.
@@ -11,7 +11,7 @@ import os
 import pytest
 
 import hermes_constants
-from agent_runtime import host_tools
+from agent_runtime.vocabulary import host_tools
 
 
 @pytest.mark.parametrize("suffix", ["", "-dev"])

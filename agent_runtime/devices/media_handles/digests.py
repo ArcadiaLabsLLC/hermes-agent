@@ -6,7 +6,7 @@ import hashlib
 import threading
 from pathlib import Path
 
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 from .grammar import HANDLE_PREFIX, MAX_FETCH_BYTES
 

@@ -107,7 +107,7 @@ def test_a_queued_run_is_recorded_as_its_queued_sender(monkeypatch, isolate_agen
 
 
 def test_the_journal_start_is_the_admission_instant(monkeypatch, isolate_agent_runtime_root):
-    from agent_runtime import clock
+    from agent_runtime.vocabulary import clock
 
     real_now = clock.now_iso_micro
     stamps = iter([ADMITTED_AT])

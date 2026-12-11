@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.process_env_defaults import HARNESS_PROCESS_ENV_DEFAULTS
+from agent_runtime.vocabulary import HARNESS_PROCESS_ENV_DEFAULTS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

@@ -367,7 +367,7 @@ def _reset_concurrent_provider_warm_for_tests() -> None:
 
 
 def _register_concurrent_provider_warm_state() -> None:
-    from agent_runtime.process_state import register_process_state
+    from agent_runtime.vocabulary import register_process_state
 
     register_process_state(
         __name__, _reset_concurrent_provider_warm_for_tests, holds=("_CONCURRENT_PROVIDER_WARM",)

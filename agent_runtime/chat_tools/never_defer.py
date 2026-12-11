@@ -10,7 +10,7 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 from tools.mcp.schema import mcp_prefixed_tool_name, sanitize_mcp_name_component
 from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
 

@@ -23,7 +23,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def test_the_fork_platform_root_is_this_tests_folder(tmp_path):
-    from agent_runtime import host_tools
+    from agent_runtime.vocabulary import host_tools
     from agent_runtime.vocabulary import resolution
 
     assert host_tools.platform_default_root().parent == tmp_path
@@ -32,7 +32,7 @@ def test_the_fork_platform_root_is_this_tests_folder(tmp_path):
 
 
 def test_a_test_that_moves_home_still_gets_its_own_layout(monkeypatch, tmp_path):
-    from agent_runtime import host_tools
+    from agent_runtime.vocabulary import host_tools
 
     monkeypatch.setenv("HOME", str(tmp_path / "elsewhere"))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "elsewhere"))

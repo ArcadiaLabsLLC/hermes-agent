@@ -45,7 +45,7 @@ import time
 import weakref
 from typing import Any, Callable
 
-from .process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "policy"
 

@@ -7,7 +7,7 @@ import math
 from datetime import datetime, timezone, UTC
 from typing import Optional
 
-from agent_runtime.clock import iso_timestamp
+from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.providers import account_view
 
 from .detect import USAGE_SCHEMA, _usage_provider_label
@@ -24,7 +24,7 @@ __all__ = [
 ]
 
 # ``reset_at`` / ``fetched_at`` are written by the fork's one wall-clock
-# normalizer, ``agent_runtime.clock.iso_timestamp`` (naive read as UTC,
+# normalizer, ``agent_runtime.vocabulary.clock.iso_timestamp`` (naive read as UTC,
 # ``Z``-suffixed); the human render reads them back with ``clock.parse_iso``.
 # The launcher parses both with ``DateTime.tryParse``, which accepts ``Z``
 # (owner ruling 2026-09-25).

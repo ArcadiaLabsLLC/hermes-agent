@@ -146,7 +146,7 @@ from agent_runtime.chat_tools.chat_lane_scope import (  # re-exported: the scope
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.mcp_admission.resolve import resolve_mcp_admission
 from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 

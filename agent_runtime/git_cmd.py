@@ -13,7 +13,7 @@ here, and ``agent_runtime.chat_tools.loop_tool_lifecycles`` answers that import 
 with a loud stand-in, so a git call on the phone fails loudly instead of the
 module failing to load.
 
-Which git it runs is the host resolver's answer (``agent_runtime.host_tools.git_command``: PM's
+Which git it runs is the host resolver's answer (``agent_runtime.vocabulary.host_tools.git_command``: PM's
 Git for Windows where installed, else the bare ``git`` on the caller's PATH).
 
 ``config`` pairs are rendered as ``git -c`` arguments and never written to
@@ -28,7 +28,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .host_tools import git_command
+from agent_runtime.vocabulary.host_tools import git_command
 
 __layer__ = "stores"
 __all__ = ["UNTRACKED_PATHS_Z", "run_git"]

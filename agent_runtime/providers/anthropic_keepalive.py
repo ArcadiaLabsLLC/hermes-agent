@@ -45,7 +45,7 @@ import logging
 import threading
 from typing import Any
 
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "policy"
 

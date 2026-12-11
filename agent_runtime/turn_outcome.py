@@ -33,7 +33,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
-from agent_runtime.host_tools import git_command
+from agent_runtime.vocabulary import git_command
 
 __layer__ = "policy"
 

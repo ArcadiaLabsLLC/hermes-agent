@@ -9,10 +9,7 @@ from __future__ import annotations
 
 from hermes_cli import kanban_db
 
-from agent_runtime.process_env_defaults import (
-    KANBAN_CLAIM_TTL_SECONDS,
-    apply_harness_process_env_defaults,
-)
+from agent_runtime.vocabulary import KANBAN_CLAIM_TTL_SECONDS, apply_harness_process_env_defaults
 
 _TTL = "HERMES_KANBAN_CLAIM_TTL_SECONDS"
 _LAZY = "HERMES_DISABLE_LAZY_INSTALLS"

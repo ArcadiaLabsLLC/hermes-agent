@@ -18,7 +18,7 @@ import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
-from ..host_tools import git_command
+from agent_runtime.vocabulary import git_command
 from .grammar import (ARCHIVE_DIR, OWNER_DECISION, STARTABLE, Row, Status, asks_owner, blocked_reason, is_queue,
                       is_queue_archive, parse_note)
 from .queue_notes import is_note_name, note_paths

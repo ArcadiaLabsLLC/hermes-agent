@@ -22,7 +22,7 @@ import threading
 import weakref
 from typing import Any
 
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 from agent_runtime.providers.connection_target import (
     STATUS_NO_CLIENT,
     STATUS_NO_TARGET,

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import checkout_bound_enabled
-from .host_tools import git_command
+from agent_runtime.vocabulary import git_command
 from .repo_context import resolve_affected_repo_workdir, safe_affected_repo_labels
 from agent_runtime.vocabulary import RunState
 from .store import ACTIVE_RUN_STATES

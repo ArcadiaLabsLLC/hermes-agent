@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.clock import now_iso
+from agent_runtime.vocabulary import now_iso
 from ..hello_address import clean_machine_id
 from agent_runtime.install_roots import gateway_dir
 from agent_runtime.store_file_io import read_json_object as _read_json

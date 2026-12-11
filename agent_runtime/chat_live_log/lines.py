@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
-from agent_runtime.clock import now_iso
+from agent_runtime.vocabulary import now_iso
 from agent_runtime.redaction import mask_secret_lines
 
 __layer__ = "policy"

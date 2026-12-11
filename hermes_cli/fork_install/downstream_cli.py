@@ -58,7 +58,7 @@ def cmd_postinstall(args):
     from hermes_cli.fork_install.install_method import stamp_install_method
     import pm
     from hermes_cli.fork_install.path_setup import register_hermes_command
-    from agent_runtime.host_tools import git_resolution
+    from agent_runtime.vocabulary import git_resolution
     from hermes_constants import get_hermes_home
 
     stamp_install_method("pip")

@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.clock import now_iso
+from agent_runtime.vocabulary import now_iso
 from agent_runtime.serve_socket.vocabulary import (
     CALL_DOOR_CALLS_ONLY,
     CALL_DOOR_FILENAME,

@@ -22,11 +22,24 @@ The event log
 - ``event_rotation``: Size-gated, offset-safe rotation of the append-only event log (Stage C6a).
 - ``store_events``: The one way a store appends its DOMAIN event (program rule 15).
 
+Process helpers
+- ``clock``: Monotonic-clock helpers the fork shares: one owner each (program rule 15).
+- ``file_locks``: Exclusive, non-blocking byte-0 file locks on an open handle (program rule 15).
+- ``lazy_door``: A package door that serves its names lazily (PEP 562), shared by every door that must not import
+  eagerly.
+- ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
+  (FH-ONE-HOST-TOOL-RESOLVER, task one-tool-resolver-per-host).
+- ``process_env_defaults``: The harness's process-env defaults, applied where the fork composes a process.
+- ``process_notifications``: Downstream process-registry policy: checkpoint home and the mission-chat wait ceiling.
+- ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
+- ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
+- ``windows_system_path``: Append-only Windows system-tooling PATH policy for local child environments.
+
 The surface is served lazily (PEP 562): modules here reach the install roots and the store, which import this
 door back, so eager submodule imports would close an import cycle; a name is imported on first read.
 """
 
-from agent_runtime.lazy_door import lazy_door
+from agent_runtime.vocabulary.lazy_door import lazy_door
 
 __layer__ = "models"  # holds no code and imports nothing at load; each name's own module carries its layer
 
@@ -43,8 +56,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AddressError": "agent_runtime.vocabulary.address",
     "AgentRuntimeError": "agent_runtime.vocabulary.errors",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
+    "apply_harness_process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
     "assert_probe_isolation": "agent_runtime.vocabulary.resolution",
+    "augment_windows_system_path": "agent_runtime.vocabulary.windows_system_path",
     "CALLER_COMPUTER": "agent_runtime.vocabulary.callers",
     "CALLER_DEVICE": "agent_runtime.vocabulary.callers",
     "CALLER_LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
@@ -54,10 +69,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "callers": "agent_runtime.vocabulary.callers",
     "CardAmbiguous": "agent_runtime.vocabulary.errors",
     "CardsUnreadable": "agent_runtime.vocabulary.errors",
+    "checkpoint_path": "agent_runtime.vocabulary.process_notifications",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
     "cli_format": "agent_runtime.vocabulary.cli_format",
+    "clock": "agent_runtime.vocabulary.clock",
     "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
     "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",
+    "declared_globals": "agent_runtime.vocabulary.process_state",
     "DefaultScopeReconciliationRequired": "agent_runtime.vocabulary.errors",
     "DEVICE_KIND_CHANNEL": "agent_runtime.vocabulary.callers",
     "DEVICE_KIND_DEVICE": "agent_runtime.vocabulary.callers",
@@ -65,6 +83,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "dump": "agent_runtime.vocabulary.yaml_io",
     "dump_to": "agent_runtime.vocabulary.yaml_io",
     "effective_permission_mode": "agent_runtime.vocabulary.permission_modes",
+    "elapsed_ms": "agent_runtime.vocabulary.clock",
     "emit_json": "agent_runtime.vocabulary.cli_format",
     "emit_json_line": "agent_runtime.vocabulary.cli_format",
     "emit_operation_result": "agent_runtime.vocabulary.operation_result",
@@ -75,25 +94,46 @@ _LAZY_EXPORTS: dict[str, str] = {
     "event_rotation": "agent_runtime.vocabulary.event_rotation",
     "EventPayloadTooLarge": "agent_runtime.vocabulary.errors",
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "file_locks": "agent_runtime.vocabulary.file_locks",
     "format_cursor": "agent_runtime.vocabulary.event_cursor",
+    "git_command": "agent_runtime.vocabulary.host_tools",
+    "GIT_DOOR": "agent_runtime.vocabulary.host_tools",
+    "git_resolution": "agent_runtime.vocabulary.host_tools",
+    "git_runs": "agent_runtime.vocabulary.host_tools",
+    "HARNESS_PROCESS_ENV_DEFAULTS": "agent_runtime.vocabulary.process_env_defaults",
+    "HarnessLockReentered": "agent_runtime.vocabulary.file_locks",
+    "HarnessLockUnavailable": "agent_runtime.vocabulary.file_locks",
     "here": "agent_runtime.vocabulary.address",
+    "hold_file_lock": "agent_runtime.vocabulary.file_locks",
+    "host_tools": "agent_runtime.vocabulary.host_tools",
     "IdempotencyKeyVerbMismatch": "agent_runtime.vocabulary.errors",
     "IdempotentReplayUnresolved": "agent_runtime.vocabulary.errors",
     "is_profile_subject": "agent_runtime.vocabulary.permission_modes",
+    "iso_stamp": "agent_runtime.vocabulary.clock",
+    "iso_timestamp": "agent_runtime.vocabulary.clock",
     "journal_id": "agent_runtime.vocabulary.event_cursor",
     "JournalRefusal": "agent_runtime.vocabulary.event_cursor",
+    "KANBAN_CLAIM_TTL_SECONDS": "agent_runtime.vocabulary.process_env_defaults",
     "Kind": "agent_runtime.vocabulary.address",
+    "lazy_door": "agent_runtime.vocabulary.lazy_door",
     "list_envelope": "agent_runtime.vocabulary.cli_format",
     "load": "agent_runtime.vocabulary.yaml_io",
     "LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
+    "LockUnavailable": "agent_runtime.vocabulary.file_locks",
+    "MISSION_CHAT_WAIT_MAX_SECONDS": "agent_runtime.vocabulary.process_notifications",
+    "node_executable": "agent_runtime.vocabulary.host_tools",
     "normalize_permission_mode": "agent_runtime.vocabulary.permission_modes",
     "NotFound": "agent_runtime.vocabulary.errors",
+    "now_iso": "agent_runtime.vocabulary.clock",
+    "now_iso_micro": "agent_runtime.vocabulary.clock",
     "object_envelope": "agent_runtime.vocabulary.cli_format",
     "operation_result": "agent_runtime.vocabulary.operation_result",
     "Page": "agent_runtime.vocabulary.event_cursor",
     "param_readers": "agent_runtime.vocabulary.param_readers",
     "parse": "agent_runtime.vocabulary.address",
     "parse_cursor": "agent_runtime.vocabulary.event_cursor",
+    "parse_iso": "agent_runtime.vocabulary.clock",
+    "parse_iso_utc": "agent_runtime.vocabulary.clock",
     "PERMISSION_MODE_BOUNDED": "agent_runtime.vocabulary.permission_modes",
     "permission_mode_is_restriction": "agent_runtime.vocabulary.permission_modes",
     "permission_mode_is_unbounded": "agent_runtime.vocabulary.permission_modes",
@@ -105,10 +145,18 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_instance_address": "agent_runtime.vocabulary.address",
     "persona_instance_address_field": "agent_runtime.vocabulary.address",
     "PersonaInstancesUnreadable": "agent_runtime.vocabulary.errors",
+    "platform_default_root": "agent_runtime.vocabulary.host_tools",
     "PROBE_ISOLATION_ENV": "agent_runtime.vocabulary.resolution",
     "probe_isolation_required": "agent_runtime.vocabulary.resolution",
     "PROBE_ROOT_PREFIX": "agent_runtime.vocabulary.resolution",
     "ProbeIsolationViolation": "agent_runtime.vocabulary.errors",
+    "process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
+    "process_notifications": "agent_runtime.vocabulary.process_notifications",
+    "process_start": "agent_runtime.vocabulary.process_start",
+    "process_started": "agent_runtime.vocabulary.process_start",
+    "process_state": "agent_runtime.vocabulary.process_state",
+    "ProcessGone": "agent_runtime.vocabulary.process_start",
+    "ProcessStateResetError": "agent_runtime.vocabulary.process_state",
     "profile_permission_subject": "agent_runtime.vocabulary.permission_modes",
     "profile_subject_name": "agent_runtime.vocabulary.permission_modes",
     "PROFILE_SUBJECT_PREFIX": "agent_runtime.vocabulary.permission_modes",
@@ -117,6 +165,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_strings": "agent_runtime.vocabulary.param_readers",
     "read_text": "agent_runtime.vocabulary.param_readers",
     "Refuse": "agent_runtime.vocabulary.param_readers",
+    "register_process_state": "agent_runtime.vocabulary.process_state",
+    "registered_process_state": "agent_runtime.vocabulary.process_state",
+    "reset_all_process_state": "agent_runtime.vocabulary.process_state",
     "resolution": "agent_runtime.vocabulary.resolution",
     "resolution_payload": "agent_runtime.vocabulary.resolution",
     "resolution_table": "agent_runtime.vocabulary.resolution",
@@ -134,12 +185,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "runtime_resolution_scope": "agent_runtime.vocabulary.resolution",
     "RuntimeResolution": "agent_runtime.vocabulary.resolution",
     "SCAN_BUDGET_BYTES": "agent_runtime.vocabulary.event_cursor",
+    "script_shell": "agent_runtime.vocabulary.host_tools",
     "SHIPPED_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
     "SkillTombstoneRefused": "agent_runtime.vocabulary.errors",
     "SkippedSpan": "agent_runtime.vocabulary.event_cursor",
     "sort_rows": "agent_runtime.vocabulary.cli_format",
     "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.cli_format",
     "StaleRevision": "agent_runtime.vocabulary.errors",
+    "stamp_passed": "agent_runtime.vocabulary.clock",
     "states": "agent_runtime.vocabulary.states",
     "STDIO_OWNER": "agent_runtime.vocabulary.callers",
     "store_events": "agent_runtime.vocabulary.store_events",
@@ -153,11 +206,20 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TIER_CONSOLE": "agent_runtime.vocabulary.callers",
     "TIER_READ": "agent_runtime.vocabulary.callers",
     "TIERS": "agent_runtime.vocabulary.callers",
+    "ToolResolution": "agent_runtime.vocabulary.host_tools",
     "TRANSPORT_GATEWAY": "agent_runtime.vocabulary.callers",
+    "try_lock_exclusive": "agent_runtime.vocabulary.file_locks",
+    "try_lock_fd": "agent_runtime.vocabulary.file_locks",
     "turn_address": "agent_runtime.vocabulary.address",
     "UNKNOWN_CALLER": "agent_runtime.vocabulary.callers",
+    "unlock": "agent_runtime.vocabulary.file_locks",
+    "unlock_fd": "agent_runtime.vocabulary.file_locks",
     "UNREADABLE_LINE": "agent_runtime.vocabulary.event_cursor",
     "UnreadableEvent": "agent_runtime.vocabulary.event_record",
+    "wait_ceiling_seconds": "agent_runtime.vocabulary.process_notifications",
+    "WINDOWS_PATH_SEP": "agent_runtime.vocabulary.windows_system_path",
+    "windows_system_path": "agent_runtime.vocabulary.windows_system_path",
+    "windows_system_path_dirs": "agent_runtime.vocabulary.windows_system_path",
     "WorkerSessionState": "agent_runtime.vocabulary.states",
     "WorkspaceDeleteBlocked": "agent_runtime.vocabulary.errors",
     "WorkspaceUnresolved": "agent_runtime.vocabulary.errors",

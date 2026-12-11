@@ -592,7 +592,7 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
     assert result["protected"] == [result["home"]]
     # The turn a phone's chat sends (runtime.chat.message) is RESERVED: its accept records the serve's
     # process identity, which on a phone (no psutil: the stand-in) comes from the platform's own read
-    # (agent_runtime/process_start.py). The host's real psutil is hidden in the phone child, so a
+    # (agent_runtime/vocabulary/process_start.py). The host's real psutil is hidden in the phone child, so a
     # psutil-only read refuses the accept here as it did on the Android emulator
     # (RT-PHONE-TURN-RESERVATION-NEEDS-PROCESS-IDENTITY). Positive control: the stand-in is in place.
     reserved = result["reserved"]

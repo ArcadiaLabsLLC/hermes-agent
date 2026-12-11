@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Mapping, Protocol
 
-from ..clock import iso_timestamp
+from agent_runtime.vocabulary import iso_timestamp
 from ..turn_budget import CHECKPOINT_TRIGGER_TIMER, CHECKPOINT_TRIGGER_TOOL_GATE
 from ..mission_chat_turns.reads import (
     mission_chat_turn_records,

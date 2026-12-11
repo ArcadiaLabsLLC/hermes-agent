@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from .. import chat_heads, chat_session_scope
-from ..clock import iso_timestamp
+from agent_runtime.vocabulary import iso_timestamp
 from ..models import PersonaInstance
 from ..projection_accountant import ProjectionAccountant
 from ..persona_assignments import safe_assignment_text, safe_assignment_token

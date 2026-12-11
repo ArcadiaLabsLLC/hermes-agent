@@ -60,7 +60,7 @@ def install_lock(path: Path | None = None, *, wait: float = LOCK_WAIT_SECONDS):
     """Hold the venv's exclusive install lock; wait for another lane's install to finish."""
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    from agent_runtime.file_locks import LockUnavailable, try_lock_exclusive, unlock
+    from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 
     path = path or Path(sys.prefix) / ".fork-dev-deps.lock"
     deadline = time.monotonic() + wait

@@ -16,7 +16,7 @@ from agent_runtime.persona_assignments import persona_instance_visibility_ref
 from agent_runtime.persona_chat_history.vocabulary import _SECRET_RE
 from agent_runtime.persona_lifecycle import is_agent_copy
 from agent_runtime.persona_profiles import effective_toolsets
-from agent_runtime.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.readiness_demand import READINESS_NOT_CHECKED
 from agent_runtime.chat_tools import profile_readiness_for_visibility, resolve_tool_visibility

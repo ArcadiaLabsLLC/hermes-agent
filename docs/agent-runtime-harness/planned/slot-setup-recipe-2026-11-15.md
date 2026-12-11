@@ -163,7 +163,7 @@ was shown; a script that changed since is refused `script_changed` and Eternia s
 in `LOCAL_CONSOLE_METHODS` (a paired device never runs it) and keeps its `stale_request` / `step_running`
 refusals; the run is the same visible background process as today (`process_registry.spawn_local`), in the
 slot's checkout with its overlay: `powershell -NoProfile -File <script>` on Windows (`pwsh` where it is
-installed), `bash <script>` on macOS and Linux, resolved through `agent_runtime.host_tools` (a shell door added there beside `git_command`; today it answers git and node only).
+installed), `bash <script>` on macOS and Linux, resolved through `agent_runtime.vocabulary.host_tools` (a shell door added there beside `git_command`; today it answers git and node only).
 
 The Eternia row this design leads to (filed in Eternia's `mission-control-queue.md`, 2026-11-16):
 

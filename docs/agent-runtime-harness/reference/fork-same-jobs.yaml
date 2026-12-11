@@ -88,7 +88,7 @@ groups:
     side: fork
     sort: twice
     job: Tell whether a recorded process is still the same process (pid alive and start time matches).
-    keeps: agent_runtime/process_start.py with serve_registry.pid_alive (one process_identity answer)
+    keeps: agent_runtime/vocabulary/process_start.py with serve_registry.pid_alive (one process_identity answer)
     goes:
       - 'agent_runtime/running_work/ownership.py: _pid_identity'
       - 'agent_runtime/dispatch_store/delivery.py: _identity_state'

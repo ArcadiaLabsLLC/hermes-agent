@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.clock import now_iso
+from agent_runtime.vocabulary import now_iso
 from agent_runtime.install_roots import path_exists_safe
 
 from agent_runtime.chat_live_log.files import (

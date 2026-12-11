@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime import process_start
+from agent_runtime.vocabulary import process_start
 
 linux_only = pytest.mark.skipif(not os.path.exists("/proc/self/stat"), reason="reads /proc")
 

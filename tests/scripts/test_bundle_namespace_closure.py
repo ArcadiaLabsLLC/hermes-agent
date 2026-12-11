@@ -63,7 +63,7 @@ PHONE_NAMESPACE_MODULES = {
     "agent_runtime.install_roots.namespace_admin",
     "hermes_cli._namespace_bootstrap",
     "agent_runtime.store_epoch",
-    "agent_runtime.file_locks",
+    "agent_runtime.vocabulary.file_locks",
 }
 PHONE_SWITCHED_OFF = ("agent_runtime.serve_registry", "agent_runtime.serve_socket")
 

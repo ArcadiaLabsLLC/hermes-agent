@@ -69,7 +69,7 @@ def _read(env: Mapping[str, str]) -> list[tuple[str, str]] | None:
                  if k != "GIT_CONFIG_PARAMETERS" and not k.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))}
     probe_env.pop("GIT_CONFIG_COUNT", None)
     probe_env["GIT_TERMINAL_PROMPT"] = "0"
-    from agent_runtime.host_tools import git_command
+    from agent_runtime.vocabulary import git_command
 
     git = git_command()
     if git == "git" and not _git_usable(env):

@@ -27,7 +27,7 @@ from agent_runtime.chat_tools.terminal_envelope import (
     TerminalEnvelopeScope,
     terminal_envelope_scope,
 )
-from agent_runtime.process_notifications import MISSION_CHAT_WAIT_MAX_SECONDS, wait_ceiling_seconds
+from agent_runtime.vocabulary import MISSION_CHAT_WAIT_MAX_SECONDS, wait_ceiling_seconds
 from terminal_backends.process_registry import ProcessRegistry, ProcessSession
 
 

@@ -1484,7 +1484,7 @@ def test_the_policy_sees_the_actor_set_the_write_lands_beside(monkeypatch):
     """
 
     from agent_runtime import locks
-    from agent_runtime.file_locks import HarnessLockUnavailable
+    from agent_runtime.vocabulary import HarnessLockUnavailable
 
     monkeypatch.setattr(locks, "_lock_timeout_seconds", lambda value: 0.2)
 

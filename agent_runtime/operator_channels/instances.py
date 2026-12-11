@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Iterable
 
-from ..clock import parse_iso
+from agent_runtime.vocabulary import parse_iso
 from ..models import PersonaInstance
 from ..persona_chat_history.vocabulary import canonical_chat_persona_id
 from ..serde import safe_assignment_text, safe_assignment_token
