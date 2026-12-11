@@ -41,7 +41,7 @@ from utils import atomic_json_write
 
 from . import paths
 from .machine_roots import (
-    _ROOT_NAME_RE,
+    ROOT_NAME_RE,
     MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION,
     MACHINE_ROOTS_SCHEMA_VERSION,
     MachineRoots,
@@ -298,7 +298,7 @@ def normalize_declaration(entry: Any) -> tuple[str, dict[str, Any]]:
     if not isinstance(entry, dict):
         raise SlotRefused(REASON_INVALID_DECLARATION, "every slot is an object")
     name = str(entry.get("name") or "")
-    if not _ROOT_NAME_RE.match(name):
+    if not ROOT_NAME_RE.match(name):
         raise SlotRefused(REASON_INVALID_SLOT_NAME, f"{name!r} is not a root name ([A-Za-z0-9_]+)")
     repo = entry.get("repo") or {}
     clone_url = str(repo.get("clone_url") or "") if isinstance(repo, dict) else ""
