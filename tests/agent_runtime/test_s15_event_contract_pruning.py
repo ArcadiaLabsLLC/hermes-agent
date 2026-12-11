@@ -20,11 +20,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime.decision_contract_registry import (
-    contract_hash,
-    contract_manifest,
-    event_catalog,
-)
+from agent_runtime.vocabulary import contract_hash, contract_manifest, event_catalog
 from agent_runtime.events import ALLOWED_EVENT_TYPES
 
 

@@ -1979,7 +1979,7 @@ sorts:
     why: "Defines its own _safe_text, repeated in events.py and persona_templates/rows.py (duplicate-bodies baseline), and parity.py imports that private name."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/decision_contract_registry.py
+      - agent_runtime/vocabulary/event_contracts.py
       - agent_runtime/parity.py
     kind: good
     why: "Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry."

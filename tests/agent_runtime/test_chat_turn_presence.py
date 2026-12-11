@@ -32,7 +32,7 @@ from agent_runtime.chat_turn_presence import (
     STATE_ABSENT,
     ChatTurnPresence,
 )
-from agent_runtime.decision_contract_registry import event_catalog
+from agent_runtime.vocabulary import event_catalog
 from agent_runtime.events import EventLog
 from tests._downstream.persona_source import package_source, turn_body
 

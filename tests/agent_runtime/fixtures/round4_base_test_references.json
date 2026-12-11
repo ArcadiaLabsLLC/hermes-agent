@@ -255,16 +255,16 @@
   "test_steer_verbs_run_without_permission_scope": [["agent_runtime.coordinator_permissions","authorize_coordinator_action"]]
  },
  "tests/agent_runtime/test_decision_contract_registry.py": {
-  "test_contract_cli_dump_and_verify_examples": [["agent_runtime.decision_contract_registry","contract_hash"]],
-  "test_event_allowlist_is_catalog_projected": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
+  "test_contract_cli_dump_and_verify_examples": [["agent_runtime.vocabulary.event_contracts","contract_hash"]],
+  "test_event_allowlist_is_catalog_projected": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
   "test_harness_skill_examples_validate_against_live_contracts": [["agent_runtime.decision_contract_examples","verify_harness_skill_examples"]],
-  "test_hud_shapes_are_not_filtered_by_role": [["agent_runtime.decision_contract_registry","hud_shape_index_for_stage"],["agent_runtime.personas","AgentRole"]],
-  "test_no_role_filtered_decision_surface_survives": [["agent_runtime","decision_contract_registry"],["agent_runtime.decision_contract_registry","canonical_role_value"],["agent_runtime.decision_contract_registry","contract_manifest"],["agent_runtime.decision_contract_registry","hud_shape_index_for_stage"],["agent_runtime.decision_schema","DecisionType"],["agent_runtime.personas","AgentRole"]],
-  "test_payload_contract_facade_matches_registry": [["agent_runtime.decision_contract_registry","payload_contract"],["agent_runtime.decision_payload_contracts","payload_contract"],["agent_runtime.decision_schema","DecisionType"]],
-  "test_persona_role_tokens_are_preserved_as_data": [["agent_runtime.decision_contract_registry","canonical_role_value"],["agent_runtime.decision_contract_registry","contract_manifest"]],
-  "test_qa_registry_exposes_nested_and_enum_choices": [["agent_runtime.decision_contract_registry","hud_shape_index_for_stage"]],
-  "test_registry_covers_every_decision_type_and_projects_schema": [["agent_runtime.decision_contract_registry","agent_decision_json_schema"],["agent_runtime.decision_contract_registry","contract_manifest"],["agent_runtime.decision_contract_registry","verify_registry"],["agent_runtime.decision_schema","DECISION_SCHEMA"],["agent_runtime.decision_schema","DecisionType"]],
-  "test_registry_shapes_remain_available_without_stage_graph": [["agent_runtime.decision_contract_registry","contract_hash"],["agent_runtime.decision_contract_registry","hud_shape_index_for_stage"]]
+  "test_hud_shapes_are_not_filtered_by_role": [["agent_runtime.vocabulary.event_contracts","hud_shape_index_for_stage"],["agent_runtime.personas","AgentRole"]],
+  "test_no_role_filtered_decision_surface_survives": [["agent_runtime","decision_contract_registry"],["agent_runtime.vocabulary.event_contracts","canonical_role_value"],["agent_runtime.vocabulary.event_contracts","contract_manifest"],["agent_runtime.vocabulary.event_contracts","hud_shape_index_for_stage"],["agent_runtime.decision_schema","DecisionType"],["agent_runtime.personas","AgentRole"]],
+  "test_payload_contract_facade_matches_registry": [["agent_runtime.vocabulary.event_contracts","payload_contract"],["agent_runtime.decision_payload_contracts","payload_contract"],["agent_runtime.decision_schema","DecisionType"]],
+  "test_persona_role_tokens_are_preserved_as_data": [["agent_runtime.vocabulary.event_contracts","canonical_role_value"],["agent_runtime.vocabulary.event_contracts","contract_manifest"]],
+  "test_qa_registry_exposes_nested_and_enum_choices": [["agent_runtime.vocabulary.event_contracts","hud_shape_index_for_stage"]],
+  "test_registry_covers_every_decision_type_and_projects_schema": [["agent_runtime.vocabulary.event_contracts","agent_decision_json_schema"],["agent_runtime.vocabulary.event_contracts","contract_manifest"],["agent_runtime.vocabulary.event_contracts","verify_registry"],["agent_runtime.decision_schema","DECISION_SCHEMA"],["agent_runtime.decision_schema","DecisionType"]],
+  "test_registry_shapes_remain_available_without_stage_graph": [["agent_runtime.vocabulary.event_contracts","contract_hash"],["agent_runtime.vocabulary.event_contracts","hud_shape_index_for_stage"]]
  },
  "tests/agent_runtime/test_decision_contracts.py": {
   "test_delivery_contract_packet_normalizes_auth_shape_without_leaking_values": [["agent_runtime.decision_contracts","validate_planning_decision"],["agent_runtime.decision_schema","DecisionType"]],
@@ -1373,7 +1373,7 @@
   "test_projected_delta_drops_an_artifact_the_new_profile_cannot_back": [["agent_runtime.persona_profile_binding","rebind_persona_profile"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_realm_artifact_delta_reports_the_paths_that_move": [["agent_runtime.persona_profile_binding","rebind_persona_profile"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_rebind_cascades_every_instance_projection": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_profile_binding","rebind_persona_profile"],["agent_runtime.store","AgentStore"]],
-  "test_rebind_emits_a_registered_event_naming_every_moved_row": [["agent_runtime.decision_contract_registry","allowed_event_types"],["agent_runtime.decision_contract_registry","validate_event_payload"],["agent_runtime.events","EventLog"],["agent_runtime.persona_profile_binding","REBIND_EVENT_TYPE"],["agent_runtime.persona_profile_binding","rebind_persona_profile"]],
+  "test_rebind_emits_a_registered_event_naming_every_moved_row": [["agent_runtime.vocabulary.event_contracts","allowed_event_types"],["agent_runtime.vocabulary.event_contracts","validate_event_payload"],["agent_runtime.events","EventLog"],["agent_runtime.persona_profile_binding","REBIND_EVENT_TYPE"],["agent_runtime.persona_profile_binding","rebind_persona_profile"]],
   "test_rebind_event_stays_inside_the_payload_cap": [["agent_runtime.events","EVENT_PAYLOAD_LIMIT_BYTES"],["agent_runtime.events","EventLog"],["agent_runtime.persona_profile_binding","REBIND_EVENT_TYPE"],["agent_runtime.persona_profile_binding","rebind_persona_profile"]],
   "test_rebind_leaves_other_personas_instances_alone": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_profile_binding","rebind_persona_profile"],["agent_runtime.store","AgentStore"]],
   "test_rebind_refuses_on_a_live_run_binding": [["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_profile_binding","BUSY_LIVE_BINDING"],["agent_runtime.persona_profile_binding","PersonaProfileRebindError"],["agent_runtime.persona_profile_binding","rebind_persona_profile"]],
@@ -1654,7 +1654,7 @@
   "test_context_file_summary_absent_file_has_no_token_estimate": [["agent_runtime.prompt_observability","_context_file_summary"]],
   "test_context_file_summary_carries_bytes_over_four_token_estimate": [["agent_runtime.prompt_observability","_context_file_summary"]],
   "test_layer_text_size_helper_relationship": [["agent_runtime.prompt_observability","_layer_text_size"]],
-  "test_mission_chat_prompt_observability_has_no_empty_mission_hud_placeholder": [["agent_runtime.decision_contract_registry","contract_hash"],["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
+  "test_mission_chat_prompt_observability_has_no_empty_mission_hud_placeholder": [["agent_runtime.vocabulary.event_contracts","contract_hash"],["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
   "test_mission_chat_prompt_observability_omits_retired_mission_hud_key": [["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
   "test_persona_envelope_layers_carry_separate_estimates": [["agent_runtime.prompt_observability","_mission_chat_identity_prompt_chars"],["agent_runtime.prompt_observability","_mission_chat_operative_rules_chars"],["agent_runtime.prompt_observability","mission_chat_prompt_observability"]],
   "test_persona_section_reconciles_identity_rules_and_soul_no_overlap": [["agent_runtime","persona_runtime"],["agent_runtime.models","AgentPersona"]],
@@ -2073,20 +2073,20 @@
  "tests/agent_runtime/test_s15_event_contract_pruning.py": {
   "test_appending_a_de_registered_event_type_is_refused": [["agent_runtime.events","Event"],["agent_runtime.events","EventLog"]],
   "test_the_near_miss_survivors_stay_registered": [["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
-  "test_the_registry_publishes_exactly_the_surviving_event_count": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.decision_contract_registry","verify_registry"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
-  "test_the_s11_role_filtering_shells_are_gone": [["agent_runtime.decision_contract_registry","contract_manifest"],["agent_runtime.decision_contract_registry","verify_registry"],["agent_runtime.decision_schema","DecisionType"]],
-  "test_the_unemittable_event_types_are_no_longer_registered": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]]
+  "test_the_registry_publishes_exactly_the_surviving_event_count": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.vocabulary.event_contracts","verify_registry"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
+  "test_the_s11_role_filtering_shells_are_gone": [["agent_runtime.vocabulary.event_contracts","contract_manifest"],["agent_runtime.vocabulary.event_contracts","verify_registry"],["agent_runtime.decision_schema","DecisionType"]],
+  "test_the_unemittable_event_types_are_no_longer_registered": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]]
  },
  "tests/agent_runtime/test_s16_decision_role_surface_removal.py": {
-  "test_no_decision_contract_publishes_a_role_gate_on_the_wire": [["agent_runtime","decision_contract_registry"],["agent_runtime.decision_contract_registry","contract_manifest"],["agent_runtime.decision_contract_registry","payload_contract"],["agent_runtime.decision_schema","DecisionType"]],
-  "test_role_tokens_remain_first_class_data": [["agent_runtime.decision_contract_registry","canonical_role_value"],["agent_runtime.decision_contract_registry","contract_manifest"],["agent_runtime.decision_contract_registry","hud_shape_index_for_stage"],["agent_runtime.decision_schema","DecisionType"],["agent_runtime.personas","AgentRole"]],
-  "test_the_decision_contract_no_longer_models_roles": [["agent_runtime","decision_contract_registry"],["agent_runtime.decision_contract_registry","DecisionContract"],["agent_runtime.decision_schema","DecisionType"]],
-  "test_the_registry_still_verifies_clean": [["agent_runtime.decision_contract_registry","verify_registry"]]
+  "test_no_decision_contract_publishes_a_role_gate_on_the_wire": [["agent_runtime","decision_contract_registry"],["agent_runtime.vocabulary.event_contracts","contract_manifest"],["agent_runtime.vocabulary.event_contracts","payload_contract"],["agent_runtime.decision_schema","DecisionType"]],
+  "test_role_tokens_remain_first_class_data": [["agent_runtime.vocabulary.event_contracts","canonical_role_value"],["agent_runtime.vocabulary.event_contracts","contract_manifest"],["agent_runtime.vocabulary.event_contracts","hud_shape_index_for_stage"],["agent_runtime.decision_schema","DecisionType"],["agent_runtime.personas","AgentRole"]],
+  "test_the_decision_contract_no_longer_models_roles": [["agent_runtime","decision_contract_registry"],["agent_runtime.vocabulary.event_contracts","DecisionContract"],["agent_runtime.decision_schema","DecisionType"]],
+  "test_the_registry_still_verifies_clean": [["agent_runtime.vocabulary.event_contracts","verify_registry"]]
  },
  "tests/agent_runtime/test_s16b_live_event_registration.py": {
-  "test_each_real_emit_payload_satisfies_its_contract_and_appends": [["agent_runtime.decision_contract_registry","validate_event_payload"],["agent_runtime.events","Event"],["agent_runtime.events","EventLog"]],
+  "test_each_real_emit_payload_satisfies_its_contract_and_appends": [["agent_runtime.vocabulary.event_contracts","validate_event_payload"],["agent_runtime.events","Event"],["agent_runtime.events","EventLog"]],
   "test_realm_archive_now_lands_its_event_through_the_live_store_path": [["agent_runtime.events","EventLog"],["agent_runtime.models","Realm"],["agent_runtime.store","RealmStore"]],
-  "test_the_live_emitted_types_are_registered": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
+  "test_the_live_emitted_types_are_registered": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
   "test_the_residue_half_emitters_stay_unregistered": [["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","Event"],["agent_runtime.events","EventLog"]]
  },
  "tests/agent_runtime/test_s17_run_store_residue_removal.py": {
@@ -2123,8 +2123,8 @@
   "test_simplified_contract_survives_on_its_public_decision_type_callers": [["agent_runtime","operator_channels"],["agent_runtime","simplified_contract"],["agent_runtime","store"]]
  },
  "tests/agent_runtime/test_s21_hollow_seam_ring.py": {
-  "test_every_operator_summary_type_is_still_registered": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"]],
-  "test_no_registered_event_type_can_reach_a_removed_delta_op": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","Event"],["agent_runtime.stream","_delta_op"]],
+  "test_every_operator_summary_type_is_still_registered": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"]],
+  "test_no_registered_event_type_can_reach_a_removed_delta_op": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","Event"],["agent_runtime.stream","_delta_op"]],
   "test_status_drops_the_fields_computed_over_the_empty_task_list": [["agent_runtime.status","build_status"]],
   "test_status_keeps_every_field_an_operator_can_still_learn_from": [["agent_runtime.status","build_status"]],
   "test_the_de_registered_types_get_no_operator_summary": [["agent_runtime.events","Event"],["agent_runtime.events","operator_event_summary"]],
@@ -2164,7 +2164,7 @@
   "test_a_graph_addressed_by_a_drifted_spelling_of_a_live_owner_is_held": [["agent_runtime.events","EventLog"],["agent_runtime.flow_graph","FlowGraphStore"],["agent_runtime.flow_graph","GRAPH_HELD_REASON_OWNER_ALIASED"],["agent_runtime.persona_instance_identity","reconcile_persona_instances"]],
   "test_apply_archives_the_stale_graph_emits_the_typed_event_and_is_idempotent": [["agent_runtime.events","EventLog"],["agent_runtime.flow_graph","FlowGraphStore"],["agent_runtime.flow_graph","GRAPH_PRUNE_REASON_OWNER_NOT_LIVE"],["agent_runtime.persona_instance_identity","reconcile_persona_instances"]],
   "test_dry_run_reports_the_stale_graph_and_writes_nothing": [["agent_runtime.events","EventLog"],["agent_runtime.flow_graph","FlowGraphStore"],["agent_runtime.flow_graph","GRAPH_PRUNE_REASON_OWNER_NOT_LIVE"],["agent_runtime.persona_instance_identity","reconcile_persona_instances"]],
-  "test_flow_graph_pruned_is_registered_with_the_payload_the_phase_emits": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
+  "test_flow_graph_pruned_is_registered_with_the_payload_the_phase_emits": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
   "test_owner_liveness_is_the_only_prune_signal": [["agent_runtime.flow_graph","GRAPH_HELD_REASON_OWNER_LIVE"],["agent_runtime.flow_graph","GRAPH_PRUNE_REASON_OWNER_NOT_LIVE"],["agent_runtime.flow_graph","classify_graph_owner_liveness"]],
   "test_the_emitted_payload_satisfies_its_contract_under_strict_validation": [["agent_runtime.events","EventLog"],["agent_runtime.persona_instance_identity","reconcile_persona_instances"]],
   "test_the_graph_of_an_instance_this_reconciler_prunes_goes_with_it": [["agent_runtime.events","EventLog"],["agent_runtime.flow_graph","FlowGraphStore"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_instance_identity","reconcile_persona_instances"]],
@@ -2299,8 +2299,8 @@
   "test_no_operator_summary_arm_went_missing": [["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"]],
   "test_the_lookalike_keep_set_survives": [["agent_runtime","checkpoint"],["agent_runtime","paths"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
   "test_the_one_live_checklist_name_survives_and_still_rejects": [["agent_runtime","role_checklists"],["agent_runtime.decision_schema","DecisionPayloadInvalid"]],
-  "test_the_registry_chokepoint_still_reaches_the_validator": [["agent_runtime.decision_contract_registry","validate_payload_keys"]],
-  "test_the_registry_lost_exactly_six_contracts": [["agent_runtime.decision_contract_registry","event_catalog"]],
+  "test_the_registry_chokepoint_still_reaches_the_validator": [["agent_runtime.vocabulary.event_contracts","validate_payload_keys"]],
+  "test_the_registry_lost_exactly_six_contracts": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
   "test_the_two_writerless_checkpoint_classes_are_gone": [["agent_runtime","checkpoint"]]
  },
  "tests/agent_runtime/test_s45_test_only_module_removal.py": {
@@ -2335,17 +2335,17 @@
   "test_no_operator_summary_arm_went_missing": [["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"]],
   "test_no_production_module_still_imports_it": [["agent_runtime","__file__"]],
   "test_the_production_envelope_that_advertised_the_deleted_workflow_is_itself_gone": [["agent_runtime.migrations","effective_config_summary"],["agent_runtime.status","build_status"]],
-  "test_the_registry_lost_exactly_three_contracts": [["agent_runtime.decision_contract_registry","event_catalog"]]
+  "test_the_registry_lost_exactly_three_contracts": [["agent_runtime.vocabulary.event_contracts","event_catalog"]]
  },
  "tests/agent_runtime/test_s50_launcher_process_hygiene_removal.py": {
   "test_no_production_module_still_imports_it": [["agent_runtime","__file__"]],
-  "test_s50_moved_no_event_contract": [["agent_runtime.decision_contract_registry","event_catalog"]],
+  "test_s50_moved_no_event_contract": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
   "test_the_dirty_state_lane_this_module_sat_beside_is_untouched": [["agent_runtime","dirty_state"]]
  },
  "tests/agent_runtime/test_s52_repo_bundle_write_lane_removal.py": {
   "test_appending_a_retired_repo_bundle_event_is_refused": [["agent_runtime.events","Event"],["agent_runtime.events","EventLog"]],
   "test_historical_rows_still_read_back": [["agent_runtime","paths"],["agent_runtime.events","EventLog"]],
-  "test_the_registry_lost_exactly_seven_contracts": [["agent_runtime.decision_contract_registry","event_catalog"]],
+  "test_the_registry_lost_exactly_seven_contracts": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
   "test_the_repo_lock_wire_is_now_a_constant": [["agent_runtime","status"]],
   "test_the_surviving_operator_summary_types_still_render": [["agent_runtime.events","Event"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"],["agent_runtime.events","operator_event_summary"]],
   "test_the_two_operator_summary_rows_and_their_shared_arm_went_too": [["agent_runtime","events"],["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","Event"],["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"],["agent_runtime.events","operator_event_summary"]]
@@ -2358,11 +2358,11 @@
   "test_the_foreground_runtime_family_is_now_empty": [["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
   "test_the_read_path_still_projects_a_persisted_lane": [["agent_runtime","runtime_instances"],["agent_runtime.runtime_instances","GoalRuntimeInstanceStore"]],
   "test_the_read_side_survives_without_the_orphaned_latest_alias": [["agent_runtime","runtime_instances"],["agent_runtime.runtime_instances","GoalRuntimeInstanceStore"]],
-  "test_the_registry_lost_exactly_four_contracts": [["agent_runtime.decision_contract_registry","event_catalog"]],
+  "test_the_registry_lost_exactly_four_contracts": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
   "test_the_three_state_constants_the_read_path_uses_survive": [["agent_runtime","runtime_instances"],["agent_runtime.runtime_instances","GoalRuntimeInstanceStore"]]
  },
  "tests/agent_runtime/test_s54_individual_dead_symbols.py": {
-  "test_s54_moved_no_event_contract": [["agent_runtime.decision_contract_registry","event_catalog"]],
+  "test_s54_moved_no_event_contract": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
   "test_the_delivery_directive_janitor_still_builds_real_worktrees": [["agent_runtime","delivery_directive"]],
   "test_the_kept_incident_constant_is_addressed_by_value_somewhere_live": [["agent_runtime","incidents"],["agent_runtime","observability"]],
   "test_the_repo_context_worktree_lane_was_NOT_cut": [["agent_runtime","repo_context"]]
@@ -2370,9 +2370,9 @@
  "tests/agent_runtime/test_s55_registered_events_have_emitters.py": {
   "test_allowlisted_types_are_still_appendable": [["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
   "test_each_allowlisted_type_is_witnessed_on_the_dynamic_dispatch_path": [["agent_runtime","profile_runner"],["agent_runtime","progress"]],
-  "test_every_registered_event_type_has_a_production_emitter": [["agent_runtime.decision_contract_registry","event_catalog"]],
-  "test_the_allowlist_is_not_a_dumping_ground": [["agent_runtime.decision_contract_registry","event_catalog"]],
-  "test_the_worker_session_family_needed_no_temporary_exemption": [["agent_runtime.decision_contract_registry","event_catalog"]]
+  "test_every_registered_event_type_has_a_production_emitter": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
+  "test_the_allowlist_is_not_a_dumping_ground": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
+  "test_the_worker_session_family_needed_no_temporary_exemption": [["agent_runtime.vocabulary.event_contracts","event_catalog"]]
  },
  "tests/agent_runtime/test_s56_config_block_removal.py": {
   "test_an_operator_config_that_still_disables_the_old_block_does_not_suppress_the_roster": [["agent_runtime","status"],["agent_runtime.config","load_agent_runtime_config"]],
@@ -2390,14 +2390,14 @@
   "test_build_observability_no_longer_accepts_worker_sessions": [["agent_runtime","observability"]],
   "test_build_snapshot_no_longer_accepts_a_worker_store": [["agent_runtime","snapshot"]],
   "test_build_status_no_longer_accepts_a_worker_store": [["agent_runtime","status"]],
-  "test_every_worker_session_contract_is_de_registered": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
+  "test_every_worker_session_contract_is_de_registered": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"]],
   "test_no_worker_session_type_was_an_operator_summary_type": [["agent_runtime.events","OPERATOR_SUMMARY_EVENT_TYPES"]],
   "test_runtime_instances_keeps_its_checkpoint_row_on_purpose": [["agent_runtime","checkpoint"]],
   "test_runtime_instances_keeps_its_own_lanes_sub_key": [["agent_runtime.runtime_instances","runtime_instances_summary"]],
   "test_the_busy_reason_vocabulary_lost_its_worker_arm": [["agent_runtime","persona_profile_binding"]],
   "test_the_derivation_is_now_a_worker_free_ensure_pass": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
   "test_the_dirty_state_envelope_dropped_every_worker_row": [["agent_runtime","dirty_state"]],
-  "test_the_event_count_delta_is_ten": [["agent_runtime.decision_contract_registry","event_catalog"]],
+  "test_the_event_count_delta_is_ten": [["agent_runtime.vocabulary.event_contracts","event_catalog"]],
   "test_the_observability_envelope_dropped_every_worker_row": [["agent_runtime","observability"]],
   "test_the_persona_instance_worker_field_is_gone": [["agent_runtime","models"]],
   "test_the_repo_bundle_store_read_side_went_at_s57": [["agent_runtime","models"]],
@@ -2680,7 +2680,7 @@
   "test_patch_fits_4096_for_realistic_steer_row": [["agent_runtime.events","EVENT_PAYLOAD_LIMIT_BYTES"],["agent_runtime.state_patches","PATCH_OP_UPSERT"],["agent_runtime.state_patches","build_state_patch"]],
   "test_persona_instance_projection_parity_with_summary": [["agent_runtime","state_patches"],["agent_runtime.persona_assignments","PersonaInstanceStore"],["agent_runtime.persona_assignments","persona_instance_summary"],["agent_runtime.store","AgentStore"]],
   "test_projection_is_side_effect_free_no_persona_updated": [["agent_runtime.persona_assignments","PersonaInstanceStore"]],
-  "test_state_patched_contract_registered": [["agent_runtime.decision_contract_registry","allowed_event_types"],["agent_runtime.decision_contract_registry","validate_event_payload"],["agent_runtime.state_patches","STATE_PATCHED_EVENT_TYPE"]]
+  "test_state_patched_contract_registered": [["agent_runtime.vocabulary.event_contracts","allowed_event_types"],["agent_runtime.vocabulary.event_contracts","validate_event_payload"],["agent_runtime.state_patches","STATE_PATCHED_EVENT_TYPE"]]
  },
  "tests/agent_runtime/test_states.py": {
   "test_agent_run_states_have_expected_values": [["agent_runtime.vocabulary.states","RunState"]],
@@ -2871,7 +2871,7 @@
   "test_used_estimated_bool_mirrors_the_basis": [["agent_runtime.prompt_observability","BUDGET_BASIS_METERED_FIRST_CALL"],["agent_runtime.prompt_observability","_context_budget"]]
  },
  "tests/agent_runtime/test_tombstone_registry.py": {
-  "test_tombstoned_event_type_is_deregistered": [["agent_runtime.decision_contract_registry","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","Event"],["agent_runtime.events","EventLog"]]
+  "test_tombstoned_event_type_is_deregistered": [["agent_runtime.vocabulary.event_contracts","event_catalog"],["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","Event"],["agent_runtime.events","EventLog"]]
  },
  "tests/agent_runtime/test_tool_visibility.py": {
   "test_chat_lane_preview_matches_actual_lane_with_restore_config": [["agent_runtime.config","load_agent_runtime_config"]],

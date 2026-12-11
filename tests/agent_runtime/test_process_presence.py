@@ -15,7 +15,7 @@ from datetime import datetime, timezone, UTC
 
 import pytest
 
-from agent_runtime.decision_contract_registry import event_catalog
+from agent_runtime.vocabulary import event_catalog
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event
 from agent_runtime.patch_coverage import batch_is_patch_coverable

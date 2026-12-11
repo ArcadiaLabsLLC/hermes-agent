@@ -274,7 +274,7 @@ def test_all_three_guard_refusals_satisfy_the_registered_event_contract(
     failure, which is exactly the failure mode that would make the tests above
     pass on an empty ``EventLog``."""
 
-    from agent_runtime.decision_contract_registry import validate_event_payload
+    from agent_runtime.vocabulary import validate_event_payload
 
     db = _canonical_db()
     _chat_lane(monkeypatch, db)

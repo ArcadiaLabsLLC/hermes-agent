@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log): Appends, rotates and reads back the runtime's own event log after a saved cursor.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 6 / 3,011; good 28 / 4,793; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 6 / 3,011; good 29 / 5,301; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -18,8 +18,8 @@ Extraction: in progress (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDE
 
 - Waits on: upstream-doors.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
-- Uses (links): store (11, up), chats (9, up), agents (8, up), install-roots (8, up), snapshot (7, up), observability (5, up), chat-turn (4, up), providers (3, up), install-and-update (2, up), serve (1, up), upstream-doors (1), work (1, up).
-- Used by (links): serve (254), harness-cli (216), agents (178), chats (131), chat-turn (108), places (99), realms (90), work (88), chat-tools (61), store (60), snapshot (49), devices (37), install-roots (29), workspaces (25), console (23), prompt-observability (16), providers (16), lens (15), messaging (10), skills (7), mcp (6), observability (6), discussions (5), install-and-update (2).
+- Uses (links): store (11, up), chats (9, up), agents (8, up), install-roots (8, up), observability (5, up), chat-turn (4, up), providers (3, up), snapshot (3, up), install-and-update (2, up), serve (1, up), upstream-doors (1), work (1, up).
+- Used by (links): serve (255), harness-cli (217), agents (178), chats (131), chat-turn (108), places (99), realms (90), work (88), chat-tools (61), store (60), snapshot (51), devices (37), install-roots (29), workspaces (25), console (23), prompt-observability (16), providers (16), lens (15), messaging (10), skills (7), mcp (6), observability (6), discussions (5), install-and-update (2).
 
 ### Upward edges it owns
 
@@ -28,10 +28,10 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 - to **chats** (L2, 9): `agent_runtime/continuity.py` 8, 146, 150; `agent_runtime/progress.py` 398; `agent_runtime/status.py` 10, 17
 - to **agents** (L2, 8): `agent_runtime/continuity.py` 11, 13; `agent_runtime/status.py` 12, 18, 19
 - to **install-roots** (L1, 8): `agent_runtime/events.py` 16; `agent_runtime/process_index.py` 92; `agent_runtime/vocabulary/address.py` 135; `agent_runtime/vocabulary/event_cursor.py` 29; `agent_runtime/vocabulary/event_rotation.py` 56; `agent_runtime/vocabulary/host_tools.py` 40; `agent_runtime/vocabulary/process_notifications.py` 24
-- to **snapshot** (L3, 7): `agent_runtime/events.py` 17; `agent_runtime/status.py` 6, 11, 24
 - to **observability** (L1, 5): `agent_runtime/progress.py` 20, 21, 356; `agent_runtime/status.py` 9
 - to **chat-turn** (L2, 4): `agent_runtime/progress.py` 19, 331
 - to **providers** (L2, 3): `agent_runtime/progress.py` 372; `agent_runtime/status.py` 20
+- to **snapshot** (L3, 3): `agent_runtime/status.py` 11, 24
 - to **install-and-update** (L5, 2): `agent_runtime/vocabulary/address.py` 133
 - to **serve** (L4, 1): `agent_runtime/process_index.py` 82
 - to **work** (L2, 1): `agent_runtime/status.py` 145
@@ -47,12 +47,13 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/process_index.py` | process | 166 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. | chats |  |
 | `agent_runtime/progress.py` | words | 816 | needs rewrite | rewrite | Decides what survives in a progress payload with a long if-ladder on the key name, and drops or scrubs fields with only an observe-mode flag to account for it. | agents |  |
 | `agent_runtime/status.py` | words | 227 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. | harness-cli |  |
-| `agent_runtime/vocabulary/__init__.py` | words | 299 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, other, places, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, work, workspaces | terminal_backends/ (3) |
+| `agent_runtime/vocabulary/__init__.py` | words | 308 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, other, places, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, work, workspaces | terminal_backends/ (3) |
 | `agent_runtime/vocabulary/address.py` | words | 182 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn |  |
 | `agent_runtime/vocabulary/callers.py` | words | 322 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. |  |  |
 | `agent_runtime/vocabulary/cli_format.py` | words | 66 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/clock.py` | process | 243 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/errors.py` | words | 331 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
+| `agent_runtime/vocabulary/event_contracts.py` | events | 499 | good | move whole | Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry. |  |  |
 | `agent_runtime/vocabulary/event_cursor.py` | events | 211 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/event_record.py` | events | 70 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/event_rotation.py` | events | 393 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli, serve, snapshot |  |

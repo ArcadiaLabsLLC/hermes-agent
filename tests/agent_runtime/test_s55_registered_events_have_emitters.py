@@ -104,7 +104,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.decision_contract_registry import event_catalog
+from agent_runtime.vocabulary import event_catalog
 
 pytestmark = pytest.mark.gate
 

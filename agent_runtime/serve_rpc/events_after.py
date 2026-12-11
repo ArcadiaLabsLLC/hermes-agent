@@ -71,7 +71,7 @@ class _Refused(Exception):
 def project_payload(event_type: str, payload: dict[str, Any]) -> dict[str, Any]:
     """``payload`` reduced to its contract's summary and detail fields, minus redacted ones."""
 
-    from agent_runtime.decision_contract_registry import event_catalog
+    from agent_runtime.vocabulary import event_catalog
 
     contract = event_catalog().get(event_type) or {}
     redacted = set(contract.get("redacted_fields") or ())

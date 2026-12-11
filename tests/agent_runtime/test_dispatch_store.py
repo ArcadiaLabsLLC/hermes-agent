@@ -337,7 +337,7 @@ def test_every_mutation_emits_its_registered_event(store_home, monkeypatch):
 
 
 def test_the_event_types_are_registered_contracts():
-    from agent_runtime.decision_contract_registry import allowed_event_types
+    from agent_runtime.vocabulary import allowed_event_types
 
     allowed = allowed_event_types()
     for kind in (

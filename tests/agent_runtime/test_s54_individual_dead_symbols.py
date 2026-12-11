@@ -116,7 +116,7 @@ from datetime import UTC
 REMOVED = {
     "agent_runtime.board_order": ("needs_rebalance",),
     "agent_runtime.checkpoint": ("discover_classes",),
-    "agent_runtime.decision_contract_registry": (
+    "agent_runtime.vocabulary.event_contracts": (
         "all_decision_contracts",
         "role_shape_ids",
         "object_contract",
@@ -160,7 +160,7 @@ REMOVED = {
 KEPT = {
     "agent_runtime.board_order": ("rebalance", "MAX_KEY_LENGTH"),
     "agent_runtime.checkpoint": ("ENTITY_CLASSES", "ENTITY_CLASS_NAMES", "build_checkpoint"),
-    "agent_runtime.decision_contract_registry": (
+    "agent_runtime.vocabulary.event_contracts": (
         "contract_manifest",
         "event_catalog",
         "validate_event_payload",
@@ -310,7 +310,7 @@ def test_s54_moved_no_event_contract():
     invariant here — this file's cut must not make the catalog disagree with it.
     """
 
-    from agent_runtime.decision_contract_registry import event_catalog
+    from agent_runtime.vocabulary import event_catalog
     from tests.agent_runtime.test_s15_event_contract_pruning import SURVIVING_EVENT_COUNT
 
     assert len(event_catalog()) == SURVIVING_EVENT_COUNT

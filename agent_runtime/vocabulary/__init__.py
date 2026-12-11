@@ -20,6 +20,8 @@ Words
   top of upstream's agent.redact.
 
 The event log
+- ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
+  catalogue's hash.
 - ``event_record``: One event-log line's record shape.
 - ``event_cursor``: Reading the event log after a durable cursor (row ``RT-LAUNCHER-EVENT-CURSOR``).
 - ``event_rotation``: Size-gated, offset-safe rotation of the append-only event log (Stage C6a).
@@ -60,6 +62,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "address": "agent_runtime.vocabulary.address",
     "AddressError": "agent_runtime.vocabulary.address",
     "AgentRuntimeError": "agent_runtime.vocabulary.errors",
+    "allowed_event_types": "agent_runtime.vocabulary.event_contracts",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
     "apply_harness_process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
@@ -83,6 +86,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "clock": "agent_runtime.vocabulary.clock",
     "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
     "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",
+    "contract_hash": "agent_runtime.vocabulary.event_contracts",
+    "contract_manifest": "agent_runtime.vocabulary.event_contracts",
+    "CONTRACT_SCHEMA_VERSION": "agent_runtime.vocabulary.event_contracts",
     "declared_globals": "agent_runtime.vocabulary.process_state",
     "dedupe_tokens": "agent_runtime.vocabulary.serde",
     "DefaultScopeReconciliationRequired": "agent_runtime.vocabulary.errors",
@@ -99,6 +105,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "emit_store_event": "agent_runtime.vocabulary.store_events",
     "ENV_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
     "errors": "agent_runtime.vocabulary.errors",
+    "event_catalog": "agent_runtime.vocabulary.event_contracts",
+    "event_contracts": "agent_runtime.vocabulary.event_contracts",
     "event_cursor": "agent_runtime.vocabulary.event_cursor",
     "event_record": "agent_runtime.vocabulary.event_record",
     "event_rotation": "agent_runtime.vocabulary.event_rotation",
@@ -277,6 +285,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "UNREADABLE_LINE": "agent_runtime.vocabulary.event_cursor",
     "UnreadableEvent": "agent_runtime.vocabulary.event_record",
     "UNTRACKED_PATHS_Z": "agent_runtime.vocabulary.git_cmd",
+    "validate_event_payload": "agent_runtime.vocabulary.event_contracts",
     "wait_ceiling_seconds": "agent_runtime.vocabulary.process_notifications",
     "WINDOWS_PATH_SEP": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path": "agent_runtime.vocabulary.windows_system_path",

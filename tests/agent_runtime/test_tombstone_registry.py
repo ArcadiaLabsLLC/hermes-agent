@@ -774,7 +774,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'prompt_contract_markdown',
         '_PM_QA',
         '_COMMON_SHAPE_IDS',
-        scope=('agent_runtime.decision_contract_registry',),
+        scope=('agent_runtime.vocabulary.event_contracts',),
     ),
     *rows(
         "s16",
@@ -787,7 +787,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "could never fail again. Kept rather than dropped — the fork retirement "
         "rule requires a clean upstream sync over the region first, and the "
         "member-level history is what records WHY role gating went",
-        "decision_contract_registry.DecisionContract.allowed_roles",
+        "vocabulary.event_contracts.DecisionContract.allowed_roles",
         scope=_AR,
     ),
     *rows(
@@ -1260,7 +1260,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "FieldContract",
-        scope=("agent_runtime.decision_contract_registry",),
+        scope=("agent_runtime.vocabulary.event_contracts",),
     ),
     *rows(
         "s43",
@@ -1787,7 +1787,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "all_decision_contracts",
         "role_shape_ids",
         "object_contract",
-        scope=("agent_runtime.decision_contract_registry",),
+        scope=("agent_runtime.vocabulary.event_contracts",),
     ),
     *rows(
         "s54",
@@ -2730,7 +2730,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "payload_contract",
         "validate_object_payload",
         "validate_payload_keys",
-        scope=("agent_runtime.decision_contract_registry",),
+        scope=("agent_runtime.vocabulary.event_contracts",),
     ),
     *rows(
         "s65",
@@ -2848,7 +2848,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "event_catalog(). The ledger's settled closed-loop rule — a symbol "
         "whose whole importer set is its own test is not covered code",
         "verify_registry",
-        scope=("agent_runtime.decision_contract_registry",),
+        scope=("agent_runtime.vocabulary.event_contracts",),
     ),
     # -- S70 — the free-floating assignment lane (2026-08-09) ------------
     # `persona instance create --message/--auto-run` and `persona instance
@@ -5183,7 +5183,7 @@ def test_tombstoned_class_attribute_is_gone():
 
 
 def _row_tombstoned_event_type_is_deregistered(row: Tombstone):
-    from agent_runtime.decision_contract_registry import event_catalog
+    from agent_runtime.vocabulary import event_catalog
     from agent_runtime.events import Event, EventLog
     from hermes_time import now
 

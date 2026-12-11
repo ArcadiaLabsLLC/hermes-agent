@@ -578,7 +578,7 @@ def test_every_covered_domain_event_is_registered_or_declared_historical():
     back onto the live half instead of sitting in the compatibility bucket).
     """
 
-    from agent_runtime.decision_contract_registry import event_catalog
+    from agent_runtime.vocabulary import event_catalog
     from agent_runtime.patch_coverage import (
         COVERED_DOMAIN_EVENT_TYPES,
         HISTORICAL_COVERED_DOMAIN_EVENT_TYPES,

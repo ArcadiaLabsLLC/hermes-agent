@@ -307,7 +307,7 @@ def test_the_refusal_record_satisfies_its_registered_contract(
     sits inside a ``try/except`` — so a missing registration is a SILENT drop of
     the record, which is the exact failure mode this event exists to end."""
 
-    from agent_runtime.decision_contract_registry import event_catalog, validate_event_payload
+    from agent_runtime.vocabulary import event_catalog, validate_event_payload
     from agent_runtime.events import ALLOWED_EVENT_TYPES
 
     assert "persona_chat.send_refused" in ALLOWED_EVENT_TYPES

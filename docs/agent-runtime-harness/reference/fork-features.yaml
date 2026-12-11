@@ -97,6 +97,9 @@ features:
         does: Appends, rotates and reads back the runtime's own event log after a saved cursor.
         paths:
           - agent_runtime/events.py
+          # event_contracts.py moved down from snapshot (ruling a, coordinator 2026-12-11, "move the code
+          # down" from the map's upward-edge section): the catalogue of event types and their summary
+          # fields imports nothing of the fork, and the event log's append checks against it.
           - agent_runtime/vocabulary/event_*.py
           - agent_runtime/vocabulary/store_events.py
       - id: vocabulary.process
@@ -1084,7 +1087,6 @@ features:
       - agent_runtime/projection_accountant.py
       - agent_runtime/checkpoint.py
       - agent_runtime/resident_core/
-      - agent_runtime/decision_contract_registry.py
       - agent_runtime/docs/mission_control_chat_parity_stages.md
     rows: [RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL]
 

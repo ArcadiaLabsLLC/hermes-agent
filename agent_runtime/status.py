@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 
 from .config import ensure_persisted_personas, load_agent_runtime_config
-from .decision_contract_registry import CONTRACT_SCHEMA_VERSION, contract_hash
+from agent_runtime.vocabulary.event_contracts import CONTRACT_SCHEMA_VERSION, contract_hash
 from .dirty_state import build_dirty_state
 from .events import CachedEventLog, EventLog
 from .observability import build_observability

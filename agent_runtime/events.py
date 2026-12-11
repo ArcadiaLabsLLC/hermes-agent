@@ -14,7 +14,7 @@ from typing import Any
 
 import agent_runtime.vocabulary.event_rotation as event_rotation
 from agent_runtime.install_roots import paths
-from .decision_contract_registry import allowed_event_types, validate_event_payload
+from agent_runtime.vocabulary.event_contracts import allowed_event_types, validate_event_payload
 from agent_runtime.vocabulary.event_record import decode_event_record, history_event, recent_history
 from agent_runtime.vocabulary.errors import EventPayloadTooLarge
 from agent_runtime.vocabulary.file_locks import hold_file_lock

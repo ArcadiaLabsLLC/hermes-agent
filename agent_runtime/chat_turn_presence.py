@@ -81,7 +81,7 @@ __all__ = [
     "ChatTurnPresence",
 ]
 
-#: Registered in :mod:`agent_runtime.decision_contract_registry` in the same
+#: Registered in :mod:`agent_runtime.vocabulary.event_contracts` in the same
 #: commit as this emitter, per S55.
 EVENT_TURN_STARTED = "persona_chat.turn_started"
 EVENT_TURN_ENDED = "persona_chat.turn_ended"

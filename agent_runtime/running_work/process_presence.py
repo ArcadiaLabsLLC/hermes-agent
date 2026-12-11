@@ -40,7 +40,7 @@ __all__ = [
     "install_process_presence",
 ]
 
-#: Registered in :mod:`agent_runtime.decision_contract_registry` in the same
+#: Registered in :mod:`agent_runtime.vocabulary.event_contracts` in the same
 #: commit as this emitter, per S55.
 EVENT_PROCESS_STARTED = "running_work.process_started"
 EVENT_PROCESS_ENDED = "running_work.process_ended"

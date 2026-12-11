@@ -76,7 +76,7 @@ split is structural, not an oversight, and the script names both halves
 > **CROSS-STACK COPY STATUS (w1112b-turnapp, 2026-11-12) — mirrored on launcher branch `wave/w1112b-turnapp`, landing right after this one (row `FH-STREAM-GOLDENS-RED-ON-MAIN-20261112`).**
 > Seven generated goldens moved for one reason: `core.decision_contract_hash` went
 > `313d619c…` → `04fa3b83…` when `6db8a4213e` (realm re-key) added two lines to
-> `agent_runtime/decision_contract_registry.py` without regenerating. Copy `delta.json`,
+> `agent_runtime/vocabulary/event_contracts.py` without regenerating. Copy `delta.json`,
 > `delta_agent_create_narrow_profile.json`, `delta_batch.json`, `hydrate.json`,
 > `hydrate_authoritative_same_offset.json`, `hydrate_running_work_owner.json`,
 > `hydrate_stale_first.json` and `MANIFEST.sha256` into `test/fixtures/harness_stream/`.

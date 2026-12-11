@@ -144,7 +144,7 @@ def test_every_persona_updated_rides_beside_its_persona_patch():
     root = Path(__file__).resolve().parents[2]
     allowed = {
         "agent_runtime/state_patches/persona.py",  # the paired emitter
-        "agent_runtime/decision_contract_registry.py",  # the contract
+        "agent_runtime/vocabulary/event_contracts.py",  # the contract
         "agent_runtime/patch_coverage.py",  # the coverage tables
     }
     literal = re.compile(r"""["']persona\.updated["']""")

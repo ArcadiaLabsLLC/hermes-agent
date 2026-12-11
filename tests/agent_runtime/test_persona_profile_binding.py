@@ -316,7 +316,7 @@ def test_dry_run_still_refuses_an_invalid_target(profiles):
 # 6. typed event
 # --------------------------------------------------------------------------- #
 def test_rebind_emits_a_registered_event_naming_every_moved_row(profiles):
-    from agent_runtime.decision_contract_registry import allowed_event_types, validate_event_payload
+    from agent_runtime.vocabulary import allowed_event_types, validate_event_payload
 
     assert REBIND_EVENT_TYPE in allowed_event_types()
     _seed(_persona())

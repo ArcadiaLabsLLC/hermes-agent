@@ -89,7 +89,7 @@ gesture behind it.
 ### P3 — D-D1 stays deferred, deliberately
 
 Registering `correlation_id` as a contract detail field in
-`agent_runtime/decision_contract_registry.py` is **refused, not pending**. The
+`agent_runtime/vocabulary/event_contracts.py` is **refused, not pending**. The
 hash derives from the registry rows alone, so registering would move
 `decision_contract_hash` inside every generated core and force a cross-stack
 fixture landing for zero diagnostic gain. It stays an unregistered optional

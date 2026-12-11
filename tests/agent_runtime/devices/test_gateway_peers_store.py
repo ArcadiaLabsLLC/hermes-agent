@@ -1352,7 +1352,7 @@ def test_every_store_door_emits_its_event_with_ids_and_never_a_secret(
     row; what HAPPENED to it is here."""
 
     from agent_runtime.devices import gateway_peers
-    from agent_runtime.decision_contract_registry import event_catalog
+    from agent_runtime.vocabulary import event_catalog
 
     seen: list = []
     monkeypatch.setattr(PEER_EVENTS, "emit", lambda event_type, payload, **_kw: seen.append((event_type, payload)))
