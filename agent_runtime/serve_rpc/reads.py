@@ -303,7 +303,7 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
     good, realm_id = _id_param(params, "realm_id", required=False)
     if not good:
         return _bad_param(rid, "realm_id")
-    good, limit = _limit_param(params)
+    good, limit = _row_limit_param(params)
     if not good:
         return _bad_limit(rid)
 
@@ -338,7 +338,7 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
     refused = _params_refused(rid, method_name, params)
     if refused is not None:
         return refused
-    good, limit = _limit_param(params)
+    good, limit = _row_limit_param(params)
     if not good:
         return _bad_limit(rid)
 
@@ -387,7 +387,7 @@ _ID_LIMIT = 200
 _ROW_LIMIT = 200
 
 
-def _limit_param(params: dict) -> tuple[bool, int | None]:
+def _row_limit_param(params: dict) -> tuple[bool, int | None]:
     """``(ok, value)``: ``limit`` absent, or a whole number from 1 to 200 (never a bool)."""
 
     value = params.get("limit")
