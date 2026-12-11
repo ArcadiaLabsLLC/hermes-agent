@@ -18,22 +18,6 @@
    "site": "agent_runtime/discussions/run_store.py|RunStore.request|ladder|operation"
   },
   {
-   "arms": 6,
-   "site": "agent_runtime/providers/local_llama/manager.py|LocalLlamaManager._execute|ladder|kind"
-  },
-  {
-   "arms": 3,
-   "site": "agent_runtime/providers/local_llama/manager.py|LocalLlamaManager._precheck|ladder|kind"
-  },
-  {
-   "arms": 3,
-   "site": "agent_runtime/providers/local_llama/rpc.py|_lifecycle|ladder|operation"
-  },
-  {
-   "arms": 5,
-   "site": "agent_runtime/providers/local_llama/rpc.py|_setup|ladder|operation"
-  },
-  {
    "arms": 3,
    "site": "agent_runtime/install_roots/machine_roots.py|_walk|isinstance|value"
   },

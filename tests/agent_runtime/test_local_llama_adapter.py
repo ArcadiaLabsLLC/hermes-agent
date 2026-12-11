@@ -560,6 +560,10 @@ def test_an_unknown_caller_or_a_peer_reaches_no_console_verb(dispatched, monkeyp
         assert "error" in call(suffix, caller=peer)
         if suffix not in ("status", "setup.capabilities"):
             assert "error" in call(suffix, caller=UNKNOWN_CALLER)
+    # Every placed caller today holds console, so the declared tier is read where it is kept.
+    read = {suffix for suffix in [*rpc.LIFECYCLE, *rpc.SETUP]
+            if serve_rpc.method_tier("runtime.local_llama." + suffix) == "read"}
+    assert read == {"status", "setup.capabilities"}
 
 
 # ── setup over upstream's installer ────────────────────────────────────
