@@ -56,6 +56,8 @@ LAUNCHER_SPANS: tuple[str, ...] = (
 
 _PAIR = re.compile(r"([a-z_]+)=(\S+)")
 _LOG_STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?:,(\d{3}))?")
+_LAUNCHER_STAMP = re.compile(r"^\[(\d{4}-\d{2}-\d{2}T[^\]]+)\]")
+_CHAT_PREFIX = re.compile(r"\[(persona_chat_[^\]\s]+)\]")
 _ACCEPT_ANCHOR = "chat_turn_accept_to_anchor "
 _LAUNCHER_ANCHOR = "[MissionChatTiming] "
 
@@ -65,6 +67,53 @@ def _int(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _ms_number(value: Any) -> int | float | None:
+    """``value`` as a number: an int for whole-number text, a float when fractional, else ``None``."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        pass
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _span_ms(value: Any) -> int | None:
+    """The census keeps whole milliseconds only: a fractional or missing value is no span."""
+    return value if isinstance(value, int) else None
+
+
+def parse_local_stamp(text: str) -> datetime | None:
+    """An ISO stamp, aware; a naive one is read as local time."""
+    try:
+        stamp = datetime.fromisoformat(str(text))
+    except ValueError:
+        return None
+    return stamp if stamp.tzinfo else stamp.astimezone()
+
+
+def log_stamp(line: str) -> datetime | None:
+    """A hermes log line's leading ``YYYY-MM-DD HH:MM:SS[,mmm]`` (local time), as aware UTC."""
+    match = _LOG_STAMP.match(line)
+    if not match:
+        return None
+    local = datetime.strptime(match.group(1), "%Y-%m-%d %H:%M:%S") + timedelta(
+        milliseconds=int(match.group(2) or 0))
+    return local.astimezone(UTC)
+
+
+def receipt_fields(text: str) -> dict[str, str]:
+    """A receipt's ``key=value`` pairs."""
+    return dict(_PAIR.findall(text))
+
+
+def chat_prefix(head: str) -> str | None:
+    """The ``[persona_chat_…]`` chat a log line names before its receipt, or ``None``."""
+    match = _CHAT_PREFIX.search(head)
+    return match.group(1) if match else None
 
 
 def _utc(text: str) -> datetime | None:
@@ -100,26 +149,28 @@ def parse_accept_line(line: str) -> dict[str, Any] | None:
 
     if _ACCEPT_ANCHOR not in line:
         return None
-    match = _LOG_STAMP.match(line)
-    if not match:
+    at = log_stamp(line)
+    if at is None:
         return None
-    local = datetime.strptime(match.group(1), "%Y-%m-%d %H:%M:%S") + timedelta(
-        milliseconds=int(match.group(2) or 0))
-    fields = dict(_PAIR.findall(line.split(_ACCEPT_ANCHOR, 1)[1]))
-    return {"at": local.astimezone(UTC), "turn": fields.get("turn"),
-            "accept_queue": _int(fields.get("queue_ms")), "accept_to_anchor": _int(fields.get("total_ms"))}
+    head, tail = line.split(_ACCEPT_ANCHOR, 1)
+    fields = receipt_fields(tail)
+    return {"at": at, "turn": fields.get("turn"), "chat": chat_prefix(head),
+            "accept_queue": _int(fields.get("queue_ms")), "accept_to_anchor": _ms_number(fields.get("total_ms"))}
 
 
 def parse_launcher_line(line: str) -> dict[str, Any] | None:
-    """One ``[MissionChatTiming]`` line's turn id and launcher spans, or ``None``."""
+    """One ``[MissionChatTiming]`` line's turn id, ``send`` kind, stamp (``at``) and launcher spans, or ``None``."""
 
     if _LAUNCHER_ANCHOR not in line:
         return None
-    fields = dict(_PAIR.findall(line.split(_LAUNCHER_ANCHOR, 1)[1]))
+    fields = receipt_fields(line.split(_LAUNCHER_ANCHOR, 1)[1])
     if not fields.get("turn_id"):
         return None
     spans = {name: _int(fields.get(f"{name}_ms")) for name in LAUNCHER_SPANS}
-    return {"turn": fields["turn_id"], **{k: v for k, v in spans.items() if v is not None}}
+    stamp = _LAUNCHER_STAMP.match(line)
+    return {"turn": fields["turn_id"], "send": fields.get("send"),
+            "at": parse_local_stamp(stamp.group(1)) if stamp else None,
+            **{k: v for k, v in spans.items() if v is not None}}
 
 
 def turn_spans(turn: dict[str, Any]) -> dict[str, int]:
@@ -152,8 +203,9 @@ def join_turns(turns: list[dict[str, Any]], log_lines: Iterable[str],
                     and abs((row["at"] - turn["anchored_at"]).total_seconds()) <= ANCHOR_JOIN_S]
             accept = min(near, key=lambda row: abs(row["at"] - turn["anchored_at"]), default=None)
         if accept is not None:
-            spans.update({k: accept[k] for k in ("accept_queue", "accept_to_anchor") if accept[k] is not None})
-        spans.update({k: v for k, v in (launcher.get(turn["turn_id"]) or {}).items() if k != "turn"})
+            whole = {"accept_queue": accept["accept_queue"], "accept_to_anchor": _span_ms(accept["accept_to_anchor"])}
+            spans.update({k: v for k, v in whole.items() if v is not None})
+        spans.update({k: v for k, v in (launcher.get(turn["turn_id"]) or {}).items() if k in LAUNCHER_SPANS})
         joined.append({**turn, "spans": spans})
     return joined
 

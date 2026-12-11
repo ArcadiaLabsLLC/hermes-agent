@@ -96,6 +96,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CLARIFY_TICKET_RE": "agent_runtime.vocabulary.redaction",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
     "cli_format": "agent_runtime.vocabulary.cli_format",
+    "clip_display_text": "agent_runtime.vocabulary.redaction",
     "clock": "agent_runtime.vocabulary.clock",
     "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
     "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",

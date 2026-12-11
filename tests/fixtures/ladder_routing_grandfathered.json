@@ -30,14 +30,6 @@
    "site": "agent_runtime/mission_chat_outcome.py|_reset_delta_seconds|isinstance|value"
   },
   {
-   "arms": 5,
-   "site": "agent_runtime/observability/health.py|_event_display_kind|ladder|event_type"
-  },
-  {
-   "arms": 5,
-   "site": "agent_runtime/observability/health.py|_event_display_title|ladder|kind"
-  },
-  {
    "arms": 3,
    "site": "agent_runtime/observability/health.py|_safe_event_payload|isinstance|value"
   },

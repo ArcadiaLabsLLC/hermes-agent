@@ -615,3 +615,11 @@ def scrub_display_text(text: str, *, roots: tuple[str, ...] = ()) -> str:
     progress, event and observability lanes share -- no word list decides."""
 
     return scrub_secret_values(mask_local_paths(text, roots=roots))
+
+
+def clip_display_text(value: Any, limit: int = 500, ellipsis: str = "...") -> str:
+    """:func:`scrub_display_text` over *value*'s whitespace-collapsed text, cut to ``limit - 3``
+    characters plus *ellipsis* when longer than *limit*; ``""`` for no text."""
+
+    text = scrub_display_text(" ".join(str(value or "").strip().split()))
+    return f"{text[:limit - 3]}{ellipsis}" if len(text) > limit else text

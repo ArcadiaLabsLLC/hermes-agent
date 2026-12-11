@@ -188,6 +188,7 @@ def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
 
 from agent_runtime.store import events as _events
 import agent_runtime.observability.health as _observability
+from agent_runtime.vocabulary import clip_display_text
 from agent_runtime.profile_runner.dispatch_payloads import _agent_chat_target_label, _scrub_dispatch_order
 from agent_runtime.profile_runner.tool_payloads import _safe_command_label, _safe_reasoning_summary
 
@@ -218,7 +219,7 @@ _VALUE_LANES = {
     "tool_payloads.command_label": lambda text: _safe_command_label({"command": text}),
     "tool_payloads.reasoning_summary": lambda text: _safe_reasoning_summary(("_thinking", text), {}),
     "events.text": lambda text: _events._safe_text(text, limit=500),
-    "observability.display_text": _observability._safe_display_text,
+    "observability.display_text": clip_display_text,  # health's summary clip
     "observability.reasoning_summary": lambda text: _observability._safe_event_payload(
         {"reasoning_summary": text}
     ).get("reasoning_summary"),
