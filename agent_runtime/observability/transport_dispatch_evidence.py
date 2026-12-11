@@ -24,8 +24,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.providers import ModelRoute, execution_model_route
-
 __layer__ = "policy"
 
 logger = logging.getLogger(__name__)
@@ -54,21 +52,26 @@ class _Attempt:
 class TransportAttempts:
     """The physical provider attempts of one turn and what their transport proved."""
 
-    def __init__(self, publish_route: Callable[[ModelRoute], bool] | None = None) -> None:
+    def __init__(
+        self,
+        route_of: Callable[[object, object], dict[str, Any] | None] | None = None,
+        publish_route: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> None:
         self._lock = threading.Lock()
         self._attempts: list[_Attempt] = []
+        self._route_of = route_of
         self._publish_route = publish_route
-        self._active_route: ModelRoute | None = None
-        self._published_route: ModelRoute | None = None
+        self._active_route: dict[str, Any] | None = None
+        self._published_route: dict[str, Any] | None = None
         self._request_id: object = None
-        self._reply_route: ModelRoute | None = None
+        self._reply_route: dict[str, Any] | None = None
 
     def open(self) -> None:
         with self._lock:
             self._attempts.append(_Attempt())
 
     def dispatch(self, provider: object, model: object, request_id: object) -> None:
-        route = execution_model_route(provider, model)
+        route = self._route_of(provider, model) if self._route_of is not None else None
         with self._lock:
             self._request_id = request_id
             self._active_route = route
@@ -83,11 +86,11 @@ class TransportAttempts:
     def record_reply(self, response_model: object, request_id: object) -> None:
         with self._lock:
             route = self._active_route
-            if route is not None and request_id == self._request_id:
-                self._reply_route = execution_model_route(route["provider"], response_model) or route
+            if route is not None and request_id == self._request_id and self._route_of is not None:
+                self._reply_route = self._route_of(route["provider"], response_model) or route
 
     @property
-    def reply_route(self) -> ModelRoute | None:
+    def reply_route(self) -> dict[str, Any] | None:
         with self._lock:
             return self._reply_route.copy() if self._reply_route is not None else None
 
@@ -114,11 +117,17 @@ class TransportAttempts:
 
 
 def begin_turn_attempts(
-    agent: Any, *, publish_route: Callable[[ModelRoute], bool] | None = None,
+    agent: Any,
+    *,
+    route_of: Callable[[object, object], dict[str, Any] | None] | None = None,
+    publish_route: Callable[[dict[str, Any]], bool] | None = None,
 ) -> TransportAttempts:
-    """A fresh ledger for the turn *agent* is about to run (a resident agent serves many turns)."""
+    """A fresh ledger for the turn *agent* is about to run (a resident agent serves many turns).
 
-    ledger = TransportAttempts(publish_route)
+    *route_of* resolves a dispatch's provider/model route (the caller passes providers'
+    ``execution_model_route``); without it no route is recorded or published."""
+
+    ledger = TransportAttempts(route_of, publish_route)
     try:
         setattr(agent, _LEDGER_ATTR, ledger)
     except Exception:

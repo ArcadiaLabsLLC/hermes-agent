@@ -56,6 +56,7 @@ from agent_runtime.skill_root_freshness import TurnRootRegistries
 from agent_runtime.tool_turn_history import persist_tool_turn_actual
 from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.observability import begin_turn_attempts
+from agent_runtime.providers import execution_model_route
 from agent_runtime.turn_attendance import attended_for_requester, is_work_requester
 from ..chat_admission import (
     _prewarm_constructions_overlapped,
@@ -437,7 +438,8 @@ class _RunPhases:
         turn_phases.mark("agent_ready")
         # Per-attempt transport evidence (RT-PROVIDER-REQUEST-START): the settle reads
         # "nothing left" only off it, never off an absent `request_sent`.
-        self.transport_attempts = begin_turn_attempts(agent, publish_route=self.presence.publish_model_route)
+        self.transport_attempts = begin_turn_attempts(
+            agent, route_of=execution_model_route, publish_route=self.presence.publish_model_route)
         turn_phases.count_delta("registry_probe_rounds", _registry_probe_rounds())
         turn_phases.count_delta("visibility_bundle_builds", _visibility_bundle_builds())
         try:
