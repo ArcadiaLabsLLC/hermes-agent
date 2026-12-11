@@ -281,7 +281,7 @@ class SkillTombstoneRefused(AgentRuntimeError):
       does nothing; the delete lane for those ids is the constant plus
       ``docs/agent-runtime-harness/harness-skills/``.
     - ``skill_slug_invalid`` — the slug is not a safe canonical slug shape
-      (``skill_promotion.validate_skill_slug``'s reason travels in the message).
+      (``store.validate_skill_slug``'s reason travels in the message).
     """
 
     def __init__(self, code: str, message: str, *, safe_details: dict | None = None):

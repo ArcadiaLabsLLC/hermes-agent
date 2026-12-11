@@ -46,7 +46,6 @@
   "store|agents": 5,
   "store|install-and-update": 4,
   "store|places": 1,
-  "store|skills": 1,
   "store|snapshot": 2,
   "workspaces|install-and-update": 2,
   "workspaces|prompt-observability": 3,

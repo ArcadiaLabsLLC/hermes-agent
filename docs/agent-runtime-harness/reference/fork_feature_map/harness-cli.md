@@ -14,7 +14,7 @@ Extraction: not started; wave 15 of the [extraction order](../fork-feature-map.m
 
 - Waits on: agents, chat-tools, chat-turn, chats, console, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, phone, places, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: nothing.
-- Uses (links): chat-turn (220), vocabulary (214), agents (163), chats (113), install-roots (107), serve (82), store (68), mcp (62), work (46), workspaces (42), snapshot (39), realms (33), install-and-update (30), skills (30), console (28), observability (22), providers (21), places (20), prompt-observability (9), upstream-doors (8), phone (7), chat-tools (6), lens (4), discussions (3), messaging (3).
+- Uses (links): chat-turn (220), vocabulary (214), agents (163), chats (113), install-roots (107), serve (82), store (69), mcp (62), work (46), workspaces (42), snapshot (39), realms (33), install-and-update (30), skills (29), console (28), observability (22), providers (21), places (20), prompt-observability (9), upstream-doors (8), phone (7), chat-tools (6), lens (4), discussions (3), messaging (3).
 - Used by (links): serve (15, up), agents (5, up), work (3, up), chat-turn (1, up), chats (1, up).
 
 ### Upward edges it owns

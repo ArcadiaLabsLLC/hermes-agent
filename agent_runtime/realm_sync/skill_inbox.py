@@ -319,7 +319,7 @@ def _mirror_realm_skill_inbox(
     ``com1`` … — a realm publishing such a package would otherwise crash the
     mirror on Windows, a pull DoS). Reserved packages are skipped on every
     platform for deterministic behaviour (a reserved slug can never be promoted
-    anyway — ``validate_skill_slug`` refuses it) and reported so the caller can
+    anyway — ``store.validate_skill_slug`` refuses it) and reported so the caller can
     record them as ``refused``.
 
     ``tombstoned`` are the package slugs the realm's skill-delete ledger blocks

@@ -34,6 +34,7 @@ from .ledgers import (
     _prune_skill_tombstones,
     active_skill_tombstones,
     skill_tombstone_matches,
+    validate_skill_slug,
 )
 
 __layer__ = "stores"
@@ -247,8 +248,6 @@ class RealmStore:
         (in-memory only) without saving and without emitting the store event.
         """
         from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
-
-        from ..skill_promotion import validate_skill_slug
 
         clean = str(slug or "").strip()
         reason = validate_skill_slug(clean)

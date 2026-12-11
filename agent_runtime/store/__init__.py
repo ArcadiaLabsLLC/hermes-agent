@@ -28,7 +28,8 @@ event_rotation stores  the log's slices: sealing the live slice at the cap, the
 event_cursor stores  this store's journal id and a bounded page read after a cursor
 store_events stores  ``emit_store_event``: a store write's event and its listeners
 ledgers     policy  skill tombstones, workspace lifts, ``prune_settled_ledger``,
-                    ``ledger_time``, the two caps, the two selection normalizers
+                    ``ledger_time``, the two caps, the two selection normalizers,
+                    ``validate_skill_slug`` (the one skill-slug shape check)
 base        stores  the model files (``_write_model`` — the ONE writer), the
                     slug / display-name bounds, the active-pointer
                     compare-and-set + its scope patch, ``AgentStore``,
@@ -247,6 +248,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TerminalEnvelopeConfig": "agent_runtime.store.runtime_config",
     "unbind_host_store": "agent_runtime.store.host_store.binding",
     "validate_runtime_config": "agent_runtime.store.migrations",
+    "validate_skill_slug": "agent_runtime.store.ledgers",
     "WINDOWS_STORE_GRANT": "agent_runtime.store.file_io",
     "workspace_create_lock": "agent_runtime.store.locks",
     "workspace_lift_is_active": "agent_runtime.store.ledgers",

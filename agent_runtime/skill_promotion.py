@@ -47,7 +47,8 @@ from agent_runtime.install_roots import get_shared_skills_dir
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import is_windows_reserved_component, safe_path_token
+from agent_runtime.install_roots import safe_path_token
+from agent_runtime.store import validate_skill_slug
 
 __layer__ = "stores"
 
@@ -57,10 +58,6 @@ _REALM_INBOX_DIRNAME = ".realm_inbox"
 _PROVENANCE_DIRNAME = ".provenance"
 _ARCHIVE_DIRNAME = ".archive"
 
-# One slug component: 1..120 chars from the same safe alphabet the realm-sync
-# path hygiene allows. A category slug is exactly two such components joined by
-# a single ``/`` (multi-level nesting is out of scope — design §"Out of scope").
-_SLUG_COMPONENT_RE = re.compile(r"^[A-Za-z0-9_.-]{1,120}$")
 # ── Dataclasses (pinned API) ───────────────────────────────────────────────
 
 
@@ -160,45 +157,6 @@ def _archive_root() -> Path:
 
 
 # ── Slug validation ────────────────────────────────────────────────────────
-
-
-def validate_skill_slug(skill: str) -> str | None:
-    """Return an error reason string when ``skill`` is not a safe canonical slug.
-
-    Accepts at most one ``/`` (category form). Every component must match
-    :data:`_SLUG_COMPONENT_RE`, must not be ``.``/``..`` and must not start with
-    a dot (dot-leading components are how the excluded ``.realm_inbox`` /
-    ``.provenance`` / ``.archive`` dirs are named — they can never be a promotion
-    target), and must not resolve to a Windows reserved device name (``con``,
-    ``nul``, ``com1`` … — including with an extension like ``con.md``). Traversal,
-    absolute and drive-letter shapes are rejected as a side effect of the
-    alphabet (no ``/`` inside a component, no ``\\``, no ``:``).
-    """
-
-    raw = str(skill or "").strip()
-    if not raw:
-        return "empty skill slug"
-    if raw.startswith(("/", "\\")):
-        return "absolute skill slug is not allowed"
-    if ":" in raw:
-        return "drive-letter / scheme in skill slug is not allowed"
-    if "\\" in raw:
-        return "backslash in skill slug is not allowed"
-    parts = raw.split("/")
-    if len(parts) > 2:
-        return "multi-level (>1 category) skill nesting is not supported"
-    for part in parts:
-        if not part:
-            return "empty slug component"
-        if part in (".", ".."):
-            return "traversal component in skill slug is not allowed"
-        if part.startswith("."):
-            return "dot-leading slug component is not allowed"
-        if not _SLUG_COMPONENT_RE.match(part):
-            return f"invalid slug component {part!r}"
-        if is_windows_reserved_component(part):
-            return f"reserved device name in skill slug component {part!r}"
-    return None
 
 
 # Historical private name, kept for this module's own call sites (the alias

@@ -482,7 +482,7 @@ def _cmd_skills_delete(args) -> int:
 
 def _skill_delete_refusal(slug: str, args) -> int | None:
     """The exit code of a refusal printed before anything is written, or None."""
-    from agent_runtime.skill_promotion import validate_skill_slug
+    from agent_runtime.store import validate_skill_slug
     from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
     # Refuse BEFORE anything is written, reading the SAME two authorities the
