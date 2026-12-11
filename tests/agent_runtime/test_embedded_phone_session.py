@@ -149,14 +149,11 @@ class Phone:
 
 @pytest.fixture()
 def app(tmp_path, monkeypatch):
-    from agent_runtime.providers import signin as provider_signin
-
     app_dir = tmp_path / "app"
     for name, value in app_folder_environment(app_dir).items():
         Path(value).mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv(name, value)
     monkeypatch.delenv(KEY_ENV, raising=False)
-    monkeypatch.setattr(provider_signin, "_REGISTRY", None)  # the registry binds the profile's runner
     binding.unbind_host_store()
     yield app_dir
     binding.unbind_host_store()
@@ -289,14 +286,12 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
     Runs in the child interpreter the test starts (:data:`_CHILD`), so the phone wheel's absent
     modules are really absent and nothing an earlier test imported is already loaded.
     """
-    from agent_runtime.providers import signin as provider_signin
     from agent_runtime.providers import browser_login as wire
 
     for name, value in app_folder_environment(app).items():
         Path(value).mkdir(parents=True, exist_ok=True)
         os.environ[name] = value
     os.environ.pop(KEY_ENV, None)
-    provider_signin._REGISTRY = None
     home = Path(os.environ["HERMES_HOME"])
     Provider.requests = []
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)

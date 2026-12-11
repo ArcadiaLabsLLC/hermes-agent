@@ -600,7 +600,6 @@ features:
           - agent_runtime/providers/pool_rotation.py
           - agent_runtime/providers/pool_snapshot.py
           - agent_runtime/providers/pool_verify.py
-          - agent_runtime/providers/preconnect.py
           - agent_runtime/providers/probes.py
           - agent_runtime/providers/refusal_pool.py
           - agent_runtime/providers/retry_wait.py
@@ -615,6 +614,10 @@ features:
           - agent_runtime/providers/anthropic_keepalive.py
           - agent_runtime/providers/stream_reuse.py
           - agent_runtime/providers/cache_routing.py
+          - agent_runtime/providers/connection_target.py
+          - agent_runtime/providers/preconnect.py
+          - agent_runtime/providers/keep_warm.py
+          - agent_runtime/providers/idle_connection.py
           - agent_runtime/providers/sdk_free/
       - id: providers.models
         name: Model choice

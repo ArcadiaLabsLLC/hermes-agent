@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import overload
 
 from .namespace import assert_namespace_isolation
 from agent_runtime.resolution import assert_probe_isolation, resolve_runtime
@@ -978,18 +979,24 @@ def incident_path(incident_id: str) -> Path:
     return incidents_dir() / f"{incident_id}.json"
 
 
-def safe_path_token(value: str | None) -> str:
+@overload
+def safe_path_token(value: object) -> str: ...
+@overload
+def safe_path_token(value: object, *, fallback: str) -> str: ...
+@overload
+def safe_path_token(value: object, *, fallback: None) -> str | None: ...
+def safe_path_token(value: object, *, fallback: str | None = "item") -> str | None:
     """Sanitize an id/token into ONE filesystem-safe path segment.
 
-    Public because it is the single authority: realm_sync and
-    skill_promotion each carried a byte-identical private copy, and a
-    directory written by one and read by the other has to agree on the
-    spelling. Idempotent for already-safe tokens.
+    The single authority for spelling an id as a file or folder name: a
+    directory written by one feature and read by another agrees on the
+    spelling. Idempotent for already-safe tokens. ``fallback`` names what an
+    id that sanitizes away entirely becomes (``None`` lets the caller tell
+    "no id" apart).
     """
 
     text = "".join(ch if ch.isalnum() or ch in "_.-" else "_" for ch in str(value or "").strip())
-    return text.strip("._")[:120] or "item"
-
+    return text.strip("._")[:120] or fallback
 
 
 # Windows reserved device basenames. A path component whose STEM (the text
