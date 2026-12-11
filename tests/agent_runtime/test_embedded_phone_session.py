@@ -688,7 +688,7 @@ def test_an_unbound_host_store_is_refused_before_any_request(app):
 
 
 def test_the_loop_placeholders_are_registered_before_the_serve_thread(app, monkeypatch):
-    from agent_runtime import loop_tool_lifecycles
+    from agent_runtime.chat_tools import loop_tool_lifecycles
 
     seen: list = []
     monkeypatch.setattr(loop_tool_lifecycles, "ensure_lifecycle_placeholders",

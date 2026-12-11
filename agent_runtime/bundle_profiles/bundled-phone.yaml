@@ -318,7 +318,7 @@ packaging:
     # tools.* before the move — the terminal scope (tools.terminal_scope: per-run workdir grounding), the
     # file tools' workspace paths (tools.file_tools_paths), credential files, env passthrough and sudo
     # (tools.terminal_tool_sudo) with the config and path helpers they import. The package's __init__
-    # imports the base environment, which a placeholder answers (agent_runtime/loop_tool_lifecycles.py).
+    # imports the base environment, which a placeholder answers (agent_runtime/chat_tools/loop_tool_lifecycles.py).
     - terminal_backends.conformance
     - terminal_backends.daytona
     - terminal_backends.docker
@@ -424,7 +424,7 @@ packaging:
     # webhook listener's ingress and the wake self-post over the API server's loopback. Kept code reaches each
     # only lazily, so each still ships (the lazy import forces it); only their aiohttp lines fail, and a phone
     # serves no API server, no webhook and no loopback wake post. The kanban notifier binds one wake name at
-    # module level, which a placeholder answers (agent_runtime/loop_tool_lifecycles.py).
+    # module level, which a placeholder answers (agent_runtime/chat_tools/loop_tool_lifecycles.py).
     - gateway.platforms.api_server_authority_runs
     - gateway.platforms.webhook_ingress
     - gateway.wake
@@ -674,7 +674,7 @@ packaging:
     - tools.skills_hub_search
     - tools.skills_hub_skillssh
     # Fork spawn seams (phone-gate plan 2026-09-30, bucket D3): the fork's one git chokepoint (every
-    # fork caller imports run_git from it; agent_runtime/loop_tool_lifecycles.py answers that import
+    # fork caller imports run_git from it; agent_runtime/chat_tools/loop_tool_lifecycles.py answers that import
     # with a loud stand-in, so realm sync and the build stamp fail loudly — the `unswitched` gap
     # above), and the switched-off siblings that now hold each fork module's own spawn: the store
     # files' Windows ACL narrowing and the gateway's routing-table command. (The local dispatch

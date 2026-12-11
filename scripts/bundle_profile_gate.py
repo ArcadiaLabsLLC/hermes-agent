@@ -266,7 +266,7 @@ class Absent:
             raise ModuleNotFoundError(f"switched off: {name}", name=name)
 
 sys.meta_path.insert(0, Absent())
-from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders, is_lifecycle_placeholder
+from agent_runtime.chat_tools import ensure_lifecycle_placeholders, is_lifecycle_placeholder
 
 ensure_lifecycle_placeholders()
 answered = {}
@@ -284,7 +284,7 @@ print(json.dumps(answered))
 
 
 def placeholder_seams(manifest, walk, index: dict[str, Path]) -> dict[str, list[str]]:
-    """The pinned modules the loop's placeholders (``agent_runtime.loop_tool_lifecycles``) answer:
+    """The pinned modules the loop's placeholders (``agent_runtime.chat_tools.loop_tool_lifecycles``) answer:
     every name kept code imports from them at module level resolves on the placeholder the embedded
     entry registers. Proven at run time in a child interpreter, never by reading the placeholder
     table's spelling: a name the table lacks raises there, and the module stays pinned."""
@@ -325,7 +325,7 @@ class Absent:
 
 sys.meta_path.insert(0, Absent())
 import importlib
-from agent_runtime.loop_tool_lifecycles import ensure_lifecycle_placeholders
+from agent_runtime.chat_tools import ensure_lifecycle_placeholders
 from agent_runtime.provider_sdk_shim import ensure_provider_sdk_shim
 from agent_runtime.spawn_stand_ins import ensure_spawn_stand_ins, spawn_stand_in_of
 
@@ -603,7 +603,7 @@ def render_markdown(result: dict) -> str:
     seams = result.get("placeholder_seams") or {}
     if seams:
         lines += ["", "Switched-off modules kept code imports at module level that the loop's placeholders "
-                  "(`agent_runtime/loop_tool_lifecycles.py`) answer — proven at run time, not pinned: "
+                  "(`agent_runtime/chat_tools/loop_tool_lifecycles.py`) answer — proven at run time, not pinned: "
                   + "; ".join(f"`{m}` ({', '.join(f'`{n}`' for n in names)})" for m, names in seams.items()) + "."]
     in_tree = result.get("forced_tree_seams") or []
     if in_tree:

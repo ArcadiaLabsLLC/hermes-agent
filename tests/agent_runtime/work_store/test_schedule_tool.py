@@ -186,7 +186,7 @@ def _plugin_tools() -> dict[str, str]:
 
 
 def test_the_tool_is_opt_in_never_harness_core():
-    from agent_runtime.harness_toolset import HARNESS_CORE_INCLUDES
+    from agent_runtime.chat_tools.harness_toolset import HARNESS_CORE_INCLUDES
 
     tools = _plugin_tools()
     assert "skill_search" in tools, f"positive control: the walk saw the real tool list, got {tools}"

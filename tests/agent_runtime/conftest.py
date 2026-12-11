@@ -159,7 +159,7 @@ def reset_chat_lane_tool_form_memo():
     test's monkeypatched ``get_tool_definitions`` from the next test's.
     """
 
-    from agent_runtime.chat_lane_tool_form import clear_tool_form_memo
+    from agent_runtime.chat_tools.chat_lane_tool_form import clear_tool_form_memo
 
     clear_tool_form_memo()
     yield
@@ -569,7 +569,7 @@ def _place_git_stand_in(monkeypatch) -> None:
     import sys
 
     from agent_runtime import git_cmd
-    from agent_runtime.loop_tool_lifecycles import GIT_COMMAND, not_shipped
+    from agent_runtime.chat_tools.loop_tool_lifecycles import GIT_COMMAND, not_shipped
 
     real, stand_in = git_cmd.run_git, not_shipped(GIT_COMMAND, "run_git")
     for module in list(sys.modules.values()):

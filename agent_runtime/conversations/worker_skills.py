@@ -240,7 +240,7 @@ def _rescope(child: dict, lent: tuple[str, ...]) -> None:
     compact(keep) is "every category minus the kept ones", so compact(parent_keep ∪ lent) is the parent's
     compact set ∩ compact(lent); with nothing lent the child is back to its built state, unscoped.
     """
-    from agent_runtime.chat_lane_skill_index import COMPACT_ATTR, compact_skill_categories
+    from agent_runtime.chat_tools import COMPACT_ATTR, compact_skill_categories
 
     owner = child.get("owner_session_record") or {}
     parent = owner.get("agent") if isinstance(owner, dict) else None

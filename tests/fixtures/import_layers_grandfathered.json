@@ -138,7 +138,7 @@
   "scripts/generate_agent_runtime_stream_fixtures.py|agent.subagents.background|_persist_dispatch",
   "tests/_downstream/hermes_cli_conftest/isolation.py|hermes_constants|_get_platform_default_hermes_home",
   "tests/_downstream/plugin_module_keep.py|hermes_cli.plugins_loader|_evict_modules",
-  "tools/tool_defs_observability.py|tools.registry.registry|_generation"
+  "agent_runtime/chat_tools/tool_defs_observability.py|tools.registry.registry|_generation"
  ],
  "private_upstream_imports": [
   "agent/charsheet/_upstream_doors.py|agent.pet.generate.atlas|_clear_transparent_rgb",
@@ -214,8 +214,8 @@
   "agent_runtime/_upstream_doors.py|tui_gateway.methods_subagents|_visible_subagent_records",
   "agent_runtime/_upstream_doors.py|tui_gateway.server|_current_session_steer_authority",
   "agent_runtime/_upstream_doors.py|tui_gateway.server|_session_uses_compute_host",
-  "agent_runtime/approval_surface_policy.py|approval.context|_VALID_MODES",
-  "agent_runtime/approval_surface_policy.py|approval.context|_get_approval_mode",
+  "agent_runtime/chat_tools/approval_surface_policy.py|approval.context|_VALID_MODES",
+  "agent_runtime/chat_tools/approval_surface_policy.py|approval.context|_get_approval_mode",
   "hermes_cli/fork_install/bytecode_sweep.py|hermes_cli.main|_read_git_revision_fingerprint",
   "hermes_cli/fork_install/downstream_cli.py|hermes_cli.main|_has_any_provider_configured",
   "hermes_cli/auth_noninteractive.py|hermes_cli.auth_commands|_normalize_provider",

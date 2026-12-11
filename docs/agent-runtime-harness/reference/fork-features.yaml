@@ -479,22 +479,22 @@ features:
         calls:
           - runtime.persona.toolset.*
         paths:
-          - agent_runtime/chat_lane_*.py
-          - agent_runtime/tool_surface.py
+          - agent_runtime/chat_tools/chat_lane_*.py
+          - agent_runtime/chat_tools/tool_surface.py
           - agent_runtime/tool_visibility.py
-          - agent_runtime/toolset_*.py
-          - agent_runtime/bundled_toolsets.py
-          - agent_runtime/harness_toolset.py
-          - agent_runtime/loop_tool_lifecycles.py
-          - agent_runtime/generated_tree_teach.py
-          - tools/toolset_manifest.py
-          - tools/toolset_manifest.json
-          - tools/toolset_scan.py
+          - agent_runtime/chat_tools/toolset_*.py
+          - agent_runtime/chat_tools/bundled_toolsets.py
+          - agent_runtime/chat_tools/harness_toolset.py
+          - agent_runtime/chat_tools/loop_tool_lifecycles.py
+          - agent_runtime/chat_tools/generated_tree_teach.py
+          - agent_runtime/chat_tools/toolset_manifest.py
+          - agent_runtime/chat_tools/toolset_manifest.json
+          - agent_runtime/chat_tools/toolset_scan.py
           - tools/tool_search_downstream.py
           - tools/tool_full_descriptions.py
-          - tools/downstream_schema.py
-          - tools/tool_defs_observability.py
-          - tools/registry_probe_accounting.py
+          - agent_runtime/chat_tools/downstream_schema.py
+          - agent_runtime/chat_tools/tool_defs_observability.py
+          - agent_runtime/chat_tools/registry_probe_accounting.py
       - id: chat-tools.permissions
         name: Tool permissions and approvals
         does: What a chat may do without asking, what it must ask, and a coordinator's budget.

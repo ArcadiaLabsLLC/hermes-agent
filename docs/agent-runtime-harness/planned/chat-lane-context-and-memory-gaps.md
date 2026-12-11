@@ -120,9 +120,9 @@ typed drop row on the same list as the MCP and capability drops — the G5 patte
 (`persona_runtime.chat_lane_capability_drops:688`) — so a missing skill is an explained
 absence rather than an unexplained one.
 
-**Built (R6).** The filter stays. `agent_runtime/chat_lane_scope.py::chat_lane_capability_drops`
+**Built (R6).** The filter stays. `agent_runtime/chat_tools/chat_lane_scope.py::chat_lane_capability_drops`
 now leads its list with one `DROP_KIND_SKILL` row (code `skill_dropped_by_chat_lane_surface`,
-`agent_runtime/chat_lane_toolsets.py::chat_lane_skill_drops`) per ASSIGNED skill whose
+`agent_runtime/chat_tools/chat_lane_toolsets.py::chat_lane_skill_drops`) per ASSIGNED skill whose
 manifest excludes the lane's surface or mode, on every permission mode (the filter is not the
 cost policy). The row's `restorable_via` names the SKILL.md key, not the restore knob; the
 HUD renders it as its own `skills_dropped` line. Unassigned skills are not reported; an

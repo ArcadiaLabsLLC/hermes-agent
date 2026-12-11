@@ -61,7 +61,7 @@ def _dirty_and_read(module_name: str):
         )
     if module_name == "agent_runtime.idle_turn_keeper":
         return lambda: module._REFRESHES.__setitem__("leak", lambda: None), lambda: not module._REFRESHES
-    if module_name == "agent_runtime.chat_lane_bundle":
+    if module_name == "agent_runtime.chat_tools.chat_lane_bundle":
         return lambda: module._memo.__setitem__(("leak", "leak"), None), lambda: not module._memo
     memo = {
         "agent_runtime.prompt_observability.skills_resolver": "_skill_catalog_memo",
@@ -73,7 +73,7 @@ def _dirty_and_read(module_name: str):
 
 OWNERS = (
     "agent_runtime.builds.detect",
-    "agent_runtime.chat_lane_bundle",
+    "agent_runtime.chat_tools.chat_lane_bundle",
     "agent_runtime.idle_turn_keeper",
     "agent_runtime.persona_chat_continuity.runtime_registry",
     "agent_runtime.prompt_observability.skills_resolver",

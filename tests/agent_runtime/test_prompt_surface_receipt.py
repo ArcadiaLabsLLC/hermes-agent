@@ -125,7 +125,7 @@ def test_the_safe_view_keeps_names_and_counts():
 def test_the_visibility_token_figure_is_measured_from_the_schema():
     """The names-only envelope (~12 tokens a tool) read 1,149 for a ~16.6k request."""
     from agent_runtime.tool_visibility import _estimate_model_tool_tokens, _ensure_tool_registry_populated
-    from tools.downstream_schema import wire_tool_chars
+    from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
     from tools.registry import registry
 
     _ensure_tool_registry_populated()
@@ -143,14 +143,14 @@ def test_the_visibility_token_figure_is_measured_from_the_schema():
 # the form it describes; the wire capture runs AFTER the transport aliased the bridge
 # (``hermes_tool_search``), so the join reverses the transport's own alias map.
 
-from tests.agent_runtime.test_chat_lane_defer import NEKO_DEFER
-from tests.agent_runtime.test_tool_surface import harness_lane  # fixture
+from tests.agent_runtime.chat_tools.test_chat_lane_defer import NEKO_DEFER
+from tests.agent_runtime.chat_tools.test_tool_surface import harness_lane  # fixture
 
 _BLOCK = ("skill_manage",)
 
 
 def _factory_agent(lane):
-    from agent_runtime.chat_lane_tool_form import apply_chat_lane_defer
+    from agent_runtime.chat_tools.chat_lane_tool_form import apply_chat_lane_defer
 
     agent = lane.build_agent()
     apply_chat_lane_defer(agent, NEKO_DEFER, blocked=_BLOCK)
@@ -159,7 +159,7 @@ def _factory_agent(lane):
 
 def test_the_wire_names_are_the_surface_eager_set_plus_bridge(harness_lane):
     from agent_runtime.persona_turn_binding import bind_persona_turn_agent, capture_final_request_tools
-    from agent_runtime.tool_surface import receipt_names, unaliased_wire_names
+    from agent_runtime.chat_tools.tool_surface import receipt_names, unaliased_wire_names
 
     agent = _factory_agent(harness_lane)
     agent.api_mode = "codex_responses"
@@ -190,9 +190,9 @@ def test_the_wire_names_are_the_surface_eager_set_plus_bridge(harness_lane):
 
 def test_hud_renders_the_deferred_line(harness_lane):
     from agent_runtime.runtime_hud.capability import render_capability_block, resolve_capability_block
-    from agent_runtime.tool_surface import AGENT_SURFACE_ATTR
+    from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 
-    from agent_runtime.tool_surface import receipt_names
+    from agent_runtime.chat_tools.tool_surface import receipt_names
 
     receipt = getattr(_factory_agent(harness_lane), AGENT_SURFACE_ATTR)
     block = resolve_capability_block(surface=receipt)
@@ -214,7 +214,7 @@ def test_hud_renders_the_deferred_line(harness_lane):
 
 def test_the_safe_view_keeps_reasons_and_counts_only(harness_lane):
     from agent_runtime.prompt_observability.safe_views import _safe_tool_schema
-    from agent_runtime.tool_surface import AGENT_SURFACE_ATTR
+    from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 
     receipt = getattr(_factory_agent(harness_lane), AGENT_SURFACE_ATTR)
     tainted = {**receipt, "deferred": {name: {**row, "schema": {"description": "SECRET body"}}

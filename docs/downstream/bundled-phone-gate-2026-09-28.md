@@ -39,7 +39,7 @@ LSP / verify / ACP / desktop-bot integrations switched off; the rest are reached
 modules and stay on the work list); native 5 -> 5, provider_sdk 1 -> 1, unproven 2 -> 2 (lane
 p2-hsdk's area). Kept modules 2046 -> 1659; lazy unguarded sites 765 -> 580. The three remaining
 pins: `tools.terminal_tool_lifecycle` / `tools.browser_tool_lifecycle` are answered at run time by
-`agent_runtime/loop_tool_lifecycles.py`'s placeholders (the gate does not know them yet — a
+`agent_runtime/chat_tools/loop_tool_lifecycles.py`'s placeholders (the gate does not know them yet — a
 runtime-queue row), and `tools.skills_hub` is pinned by `tools.skills_hub_clawhub`.
 
 **Re-taken at lane h7-phone (2026-09-29): 156 -> 152 findings.** The baseline is this tree's own
@@ -212,6 +212,6 @@ How each shipped distribution is first reached (first target):
 | distribution | via |
 |---|---|
 
-Switched-off modules kept code imports at module level that the loop's placeholders (`agent_runtime/loop_tool_lifecycles.py`) answer — proven at run time, not pinned: `agent_runtime.git_cmd` (`run_git`); `tools.browser_tool_lifecycle` (`cleanup_browser`); `tools.terminal_tool_lifecycle` (`cleanup_vm`, `get_active_env`, `is_persistent_env`); `tools.tts_tool_local` (`_LOCAL_TTS_MODEL_CACHES`, `_generate_kittentts`, `_generate_neutts`, `_generate_piper_tts`, `_load_kittentts_model_for_config`, `_load_piper_voice_for_config`).
+Switched-off modules kept code imports at module level that the loop's placeholders (`agent_runtime/chat_tools/loop_tool_lifecycles.py`) answer — proven at run time, not pinned: `agent_runtime.git_cmd` (`run_git`); `tools.browser_tool_lifecycle` (`cleanup_browser`); `tools.terminal_tool_lifecycle` (`cleanup_vm`, `get_active_env`, `is_persistent_env`); `tools.tts_tool_local` (`_LOCAL_TTS_MODEL_CACHES`, `_generate_kittentts`, `_generate_neutts`, `_generate_piper_tts`, `_load_kittentts_model_for_config`, `_load_piper_voice_for_config`).
 
 Lazy, unguarded imports into switched-off modules (an ImportError if the line runs on a phone; each must sit behind its feature's own switch or a seam): 828 sites, into 146 modules.

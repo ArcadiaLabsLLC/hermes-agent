@@ -28,7 +28,7 @@ import types
 
 import pytest
 
-from agent_runtime.chat_lane_toolsets import (
+from agent_runtime.chat_tools.chat_lane_toolsets import (
     ChatLaneDrop,
     DROP_KIND_TOOL,
     DROP_KIND_TOOLSET,
@@ -394,7 +394,7 @@ def test_capability_block_for_persona_degrades_each_half_independently(monkeypat
     versa. Both halves are best-effort — the account decorates a turn, it never
     blocks one — but "best effort" must not mean "all or nothing"."""
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import terminal_envelope
 
     persona = types.SimpleNamespace(id="dev", role="dev")

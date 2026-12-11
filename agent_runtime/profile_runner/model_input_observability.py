@@ -494,7 +494,7 @@ def _rendered_skills_prompt_chars(agent) -> int | None:
         except Exception:
             compact = None
         # h-prompt S3: the same persona-scoped demotion the seam unions in.
-        from agent_runtime.chat_lane_skill_index import COMPACT_ATTR
+        from agent_runtime.chat_tools import COMPACT_ATTR
 
         scoped = getattr(agent, COMPACT_ATTR, None)
         if isinstance(scoped, frozenset) and scoped:
@@ -605,7 +605,7 @@ def _agent_wire_tool_chars(agent) -> dict[str, int]:
         return receipt["per_tool_chars"]
 
     try:
-        from tools.downstream_schema import wire_tool_chars
+        from agent_runtime.chat_tools import wire_tool_chars
 
         measured = wire_tool_chars(list(getattr(agent, "tools", None) or []))
     except Exception:
@@ -629,14 +629,14 @@ def _agent_tools_json_bytes(agent) -> int | None:
 
 
 def _surface_receipt(agent) -> dict[str, Any] | None:
-    from agent_runtime.tool_surface import AGENT_SURFACE_ATTR
+    from agent_runtime.chat_tools import AGENT_SURFACE_ATTR
 
     receipt = getattr(agent, AGENT_SURFACE_ATTR, None)
     return receipt if isinstance(receipt, dict) else None
 
 
 def _surface_fields(agent) -> dict[str, Any]:
-    from agent_runtime.tool_surface import not_computed
+    from agent_runtime.chat_tools import not_computed
 
     receipt = _surface_receipt(agent)
     if receipt is None:

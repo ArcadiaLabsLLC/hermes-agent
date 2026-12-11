@@ -57,7 +57,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_explicit_empty_list_yields_no_toolsets": (
         _fork_replaces(
             "plugins' default-on plugin toolsets (catalog, desktop_ui, lens, project)",
-            "tests/agent_runtime/test_chat_lane_toolsets.py",
+            "tests/agent_runtime/chat_tools/test_chat_lane_toolsets.py",
         ),
     ),
     # The local recovery probe asserts a frozen-safe recovered turn carries NO tools; the
@@ -104,7 +104,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/tools/test_web_tools_config.py::TestCheckWebApiKey::"
     "test_xai_only_env_end_to_end_toolset_gate": (
         _fork_replaces(
-            "model_tools.get_tool_definitions via tools.tool_defs_observability.with_tool_describe",
+            "model_tools.get_tool_definitions via agent_runtime.chat_tools.tool_defs_observability.with_tool_describe",
             "tests/tools/test_tool_search_downstream.py",
         ),
     ),
@@ -506,7 +506,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     **{
         f"tests/tools/test_tool_defs_memo_availability.py::{name}": (
             _fork_replaces(
-                "model_tools.get_tool_definitions via tools.tool_defs_observability.with_tool_describe",
+                "model_tools.get_tool_definitions via agent_runtime.chat_tools.tool_defs_observability.with_tool_describe",
                 "tests/tools/test_tool_defs_memo_availability_downstream.py",
             ),
         )

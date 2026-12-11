@@ -9,7 +9,7 @@ of them reds here instead of on the provider's meter:
 * the eager tool wire — the dev persona's live eager set (the record's 25, less the three
   promoted ``launcher_qa`` tools whose text the server owns and the two bridge tools whose
   listing depends on the deferred catalog), from the real registry, measured as the wire
-  carries it (``tools.downstream_schema.wire_tool_chars``: briefed, compact JSON);
+  carries it (``agent_runtime.chat_tools.downstream_schema.wire_tool_chars``: briefed, compact JSON);
 * the fork's share of the system prompt — the identity block and the operative rules at the
   default (``lean_operative_rules`` off);
 * the per-turn volatile tail — the capability account and wall-budget line every delivery
@@ -55,7 +55,7 @@ def _tokens(chars: int) -> int:
 
 def _tool_wire_tokens() -> tuple[int, dict[str, int]]:
     import model_tools  # registers the built-in tools
-    from tools.downstream_schema import wire_tool_chars
+    from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
     from tools.registry import registry
     from tools.tool_search_downstream import tool_describe_schema
 

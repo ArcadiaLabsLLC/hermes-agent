@@ -57,7 +57,7 @@ def _harness_lane(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _flag_off(monkeypatch):
-    from agent_runtime import chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_scope
 
     monkeypatch.setattr(chat_lane_scope, "admission_enabled", lambda: False)
 
@@ -172,7 +172,7 @@ def test_the_flag_off_and_flag_on_lines_are_ONE_voice():
 def test_the_agent_is_told_about_its_declared_dark_server_with_the_flag_off():
     """THE G5 FIX. This returned "" before 2026-07-26."""
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
 
     line = chat_lane_bundle.mission_chat_admission_line(
         _qa_declaring("launcher_qa"), session_id=None
@@ -186,7 +186,7 @@ def test_a_persona_that_declares_nothing_still_pays_nothing():
     """Byte-stability where it is owed: the overwhelming majority of turns
     declare no MCP server, and their volatile envelope must not change."""
 
-    from agent_runtime import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_bundle
 
     assert (
         chat_lane_bundle.mission_chat_admission_line(_qa_declaring(), session_id=None)
@@ -227,8 +227,8 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
 
     from agent_runtime import mcp_admission
     from agent_runtime import parse_cache
-    from agent_runtime import chat_lane_bundle
-    from agent_runtime import chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
     from agent_runtime import profile_context
 
     def _never_config(*_args, **_kwargs):

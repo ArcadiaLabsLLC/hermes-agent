@@ -23,7 +23,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.agent_runtime.test_chat_lane_defer import _names, lane  # the fixture
+from tests.agent_runtime.chat_tools.test_chat_lane_defer import _names, lane  # the fixture
 from tests.tools.test_tool_search import _td
 
 VAULT = ("browser_vault",)  # upstream v0.22.2 folded the five ``browser_vault_*`` verbs into one

@@ -121,7 +121,7 @@ def test_the_models_reader_and_the_manifest_read_one_switched_off_list():
 def test_a_module_is_switched_off_only_by_the_installed_bundle_profile(monkeypatch):
     """Moved from ``test_bundled_toolsets`` with the reader (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-
     BUNDLE-SHIPS (c)). Killing mutation: drop ``install_is_bundled``'s check -> the first assertion reds."""
-    from agent_runtime import bundled_toolsets
+    from agent_runtime.chat_tools import bundled_toolsets
 
     monkeypatch.setattr(installed_profile, "edition_bundled", lambda: False)
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS", frozenset({"android", "ios"}))

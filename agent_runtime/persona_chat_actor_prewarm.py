@@ -544,7 +544,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     from pathlib import Path
 
     from . import paths
-    from .chat_lane_bundle import chat_lane_bundle
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
     from .config import load_agent_runtime_config
     from .mission_chat_turn_context import (
         mission_chat_runtime_signature_components,
@@ -1093,7 +1093,7 @@ def _prompt_surface_kwargs(persona: Any, instance: Any, root: str, lane_bundle: 
     request matches the first turn's byte for byte."""
 
     from .cache_routing import persona_cache_scope_id
-    from .chat_lane_skill_index import chat_lane_index_skills
+    from agent_runtime.chat_tools import chat_lane_index_skills
 
     return {
         "chat_lane_defer_tools": list(lane_bundle.defer_tools),

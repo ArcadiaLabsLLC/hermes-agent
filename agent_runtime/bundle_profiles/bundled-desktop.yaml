@@ -13,7 +13,7 @@
 #                         agent_runtime.bundle_profiles.route_gate
 # "Present but off" (shell family) means the code ships and the bundled serve's
 # chat request subtracts `toolsets.disabled` whatever the shared config.yaml says
-# (agent_runtime/bundled_toolsets.py); a single agent opts back in only through the
+# (agent_runtime/chat_tools/bundled_toolsets.py); a single agent opts back in only through the
 # approval record `<its profile home>/approvals/toolsets.json`, written by
 # `runtime.persona.toolset.approve` on the bundled edition (owner ruling 2026-10-21).
 schema_version: 1

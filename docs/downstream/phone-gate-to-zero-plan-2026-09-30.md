@@ -45,7 +45,7 @@ Mechanisms, preferring what exists:
   level (else the gate reports it `pinned`) and the phone turn path never reaches it (the e2e
   `tests/agent_runtime/test_embedded_phone_session.py` runs with every switched-off prefix absent
   and records every import of one).
-- **M2 stand-in table (module level)** — `agent_runtime/loop_tool_lifecycles.py::_LOOP_NAMES`: a
+- **M2 stand-in table (module level)** — `agent_runtime/chat_tools/loop_tool_lifecycles.py::_LOOP_NAMES`: a
   switched-off module replaced in `sys.modules` by a placeholder carrying exactly the names kept
   code imports; the gate proves it in a child interpreter (`placeholder_seams`). Exists.
 - **M3 spawn-site stand-ins (function level) — NEW, one fork module.** For a kept module the phone
@@ -265,7 +265,7 @@ only, never the suite; re-take `docs/downstream/bundled-phone-gate-2026-09-28.md
   `loop_tool_lifecycles.py` (table: `agent_runtime.git_cmd`, `hermes_cli.secret_prompt`),
   `hermes_cli/process_identity.py` (one-line guard — the thin seam; the PR is G4's),
   `bundled-phone.yaml` (its `switched_off_modules` and `omitted_distributions` sections only —
-  G1 has landed), `tests/agent_runtime/test_loop_tool_lifecycles.py`, the touched modules' tests,
+  G1 has landed), `tests/agent_runtime/chat_tools/test_loop_tool_lifecycles.py`, the touched modules' tests,
   the gate doc.
 - Done-test: gate **67 → 50** (`process` and `unproven` rows empty, `native` 2 → 2); realm-sync
   tests still pass on desktop (the chokepoint changes no desktop behaviour).

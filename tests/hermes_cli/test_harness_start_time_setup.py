@@ -110,7 +110,7 @@ def counted(monkeypatch):
     monkeypatch.setattr(start_time, "_MIGRATED", set())
     for name in ("bind_mission_chat_door",):
         monkeypatch.setattr(f"hermes_cli.harness_parts.mission_chat_door_binding.{name}", lambda: ran.append("door"))
-    monkeypatch.setattr("agent_runtime.harness_toolset.ensure_harness_core", lambda: ran.append("harness_core"))
+    monkeypatch.setattr("agent_runtime.chat_tools.harness_toolset.ensure_harness_core", lambda: ran.append("harness_core"))
     monkeypatch.setattr("agent_runtime.running_work.process_presence.install_process_presence", lambda: None)
     monkeypatch.setattr("agent_runtime.guardrail_mcp_names.add_registry_spelled_filesystem_reads", lambda: None)
     return ran

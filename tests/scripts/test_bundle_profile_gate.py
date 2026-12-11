@@ -148,7 +148,7 @@ def test_the_phone_profile_names_only_known_targets():
 
 def test_a_pin_the_loop_placeholders_answer_is_a_seam_proven_at_run_time(tmp_path):
     """``run_agent`` imports ``cleanup_vm`` / ``get_active_env`` from the terminal lifecycle at module
-    level; the phone does not ship it and ``agent_runtime.loop_tool_lifecycles`` registers a
+    level; the phone does not ship it and ``agent_runtime.chat_tools.loop_tool_lifecycles`` registers a
     placeholder carrying those names. The gate asks the placeholder in a child interpreter: every name
     answered -> not pinned. A name it lacks, or a bare ``import m``, keeps the pin."""
     from types import SimpleNamespace
