@@ -299,14 +299,14 @@ def test_a_fork_submodule_under_an_upstream_package_is_not_a_private_name(tmp_pa
 
 def test_fork_only_trees_are_discovered_not_listed():
     """Positive control both ways: a directory with no upstream file is walked; one
-    sharing a directory with upstream is not, and the live tree finds the two known."""
+    sharing a directory with upstream is not, and the live tree finds the known one."""
     upstream = frozenset({"tools/registry.py", "agent/pet/generate/core.py"})
     assert probe.fork_only_tree("tools/agent_chat_dispatch/outcome.py", upstream) == "tools/agent_chat_dispatch/"
-    assert probe.fork_only_tree("agent_runtime/agents/characters/charsheet/sub/x.py", upstream) == "agent_runtime/agents/characters/charsheet/"
+    assert probe.fork_only_tree("agent/fork_only_pkg/sub/x.py", upstream) == "agent/fork_only_pkg/"
     assert probe.fork_only_tree("tools/agent_chat_tool.py", upstream) is None
     assert probe.fork_only_tree("agent/pet/generate/fork_only.py", upstream) is None
     roots = probe.layered_roots()
-    assert {"agent_runtime/agents/characters/charsheet/", "tools/agent_chat_dispatch/"} <= set(roots) - set(probe.LAYERED_ROOTS)
+    assert {"tools/agent_chat_dispatch/"} <= set(roots) - set(probe.LAYERED_ROOTS)
 
 
 def test_packages_under_scripts_and_downstream_are_walked_and_flat_files_are_not():

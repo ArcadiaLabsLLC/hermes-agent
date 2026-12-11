@@ -300,7 +300,7 @@ def _resolve_producer(producer: str) -> list[str]:
     from pathlib import Path
 
     path, _, names = producer.partition("::")
-    if not (Path(contract.__file__).resolve().parents[1] / path).is_file():
+    if not (Path(contract.__file__).resolve().parents[3] / path).is_file():
         return [f"{path} (no such file)"]
     module = importlib.import_module(path.removesuffix(".py").replace("/", "."))
     missing = []

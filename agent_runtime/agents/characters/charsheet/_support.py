@@ -1,5 +1,5 @@
 """The charsheet package's one owner of the time stamp, the two atomic writers, the slug
-helpers, and its one call-time reach into ``agent_runtime`` (ruling Q9).
+helpers, and its one reach into the install roots for the shared character library.
 
 Sub-100 by statement (ruling 3): it exists to retire duplicate helper copies and
 a hidden module-level import, not to hold a flow.
@@ -70,11 +70,8 @@ def write_bytes_atomic(path: Path, data: bytes) -> None:
 def shared_characters_dir() -> Path:
     """``agent_runtime.install_roots.profile_home.get_shared_characters_dir``, imported at CALL time.
 
-    The package's ONE reach into ``agent_runtime`` (ruling Q9). ``agent_runtime``
-    is not in the shipped wheel — the packaging boundary
-    :mod:`agent_runtime.agents.characters.charsheet` opens with — so the reach lives here, lazily: every
-    module of the package imports cleanly in a plain wheel, and only a call that
-    resolves the install-wide library needs the runtime.
+    The package's ONE reach into the install roots. Ruling Q9's packaging boundary (a plain wheel
+    without ``agent_runtime``) is gone: the package lives in ``agent_runtime`` and ships in the one wheel.
     """
     from agent_runtime.install_roots import get_shared_characters_dir
 

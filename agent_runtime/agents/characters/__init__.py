@@ -8,3 +8,5 @@
 
 Outside code imports ``agent_runtime.agents``, never this folder.
 """
+
+__layer__ = "models"

@@ -83,6 +83,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
+__layer__ = "lanes"  # beside the characters CLI commands it drives to build each payload
+
 # Bumped, never tolerated: a reader that silently under-read an older shape
 # would report "clean" about a hole this dump exists to show. The launcher's
 # gate refuses a schema it does not know.

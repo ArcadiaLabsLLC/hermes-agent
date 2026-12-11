@@ -40,7 +40,7 @@
   "serve|snapshot": 46,
   "snapshot|install-and-update": 3,
   "snapshot|serve": 4,
-  "store|agents": 5,
+  "store|agents": 2,
   "store|snapshot": 1,
   "workspaces|install-and-update": 2,
   "workspaces|prompt-observability": 3,

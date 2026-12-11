@@ -1,6 +1,8 @@
 """Lossless encoding shared by pet and character-sheet consumers."""
 import io
 
+__layer__ = "models"
+
 def atlas_to_webp_bytes(atlas) -> bytes:
     """Encode an atlas image to lossless WebP bytes (the on-disk pet format)."""
     buf = io.BytesIO()
