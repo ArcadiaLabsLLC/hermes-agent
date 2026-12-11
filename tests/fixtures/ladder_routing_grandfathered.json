@@ -83,10 +83,6 @@
   },
   {
    "arms": 6,
-   "site": "agent_runtime/vocabulary/serde.py|to_jsonable|isinstance|value"
-  },
-  {
-   "arms": 6,
    "site": "agent_runtime/skill_promotion.py|execute_promotion|ladder|action"
   },
   {

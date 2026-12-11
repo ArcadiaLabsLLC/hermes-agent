@@ -104,7 +104,7 @@ _BY_ORIGIN = {
 }
 
 
-def _coerce_datetime(raw: Any) -> datetime:
+def _datetime_from_iso(raw: Any) -> datetime:
     if isinstance(raw, datetime):
         return raw
     text = str(raw)
@@ -130,7 +130,7 @@ def _coerce(annotation: Any, raw: Any) -> Any:
     if by_origin is not None:
         return by_origin(get_args(annotation), raw)
     if annotation is datetime:
-        return _coerce_datetime(raw)
+        return _datetime_from_iso(raw)
     if isinstance(annotation, type) and issubclass(annotation, Enum):
         return annotation(raw)
     if isinstance(annotation, type) and is_dataclass(annotation):
