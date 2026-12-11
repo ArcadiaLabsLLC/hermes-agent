@@ -2,7 +2,7 @@
 RT-FU-A-BUNDLED-DESKTOP-WRITES-ITS-PROFILE-SWITCHES-TO-ITS-CONFIG).
 
 ``hermes_cli.config_switches.with_install_switches`` (applied by ``load_config_readonly`` and by the provider
-read view ``agent.provider_access.provider_configuration``) lays the SHIPPED profile's install-only switches
+read view ``agent_runtime.providers.provider_configuration``) lays the SHIPPED profile's install-only switches
 over the config in memory, on the serve root and on every second profile alike. Nothing is written: the
 bundled desktop's serve root is the account's shared namespace home, which the Developer Edition opens too.
 ``PER_PROFILE_KEYS`` and ``HELD_OUT_KEYS`` follow the config.

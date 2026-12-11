@@ -84,7 +84,6 @@ DOOR: dict[str, str] = {
     # registration
     "register_suggestion_task": "agent_runtime.console_suggestions.generation",
     "register_summary_tasks": "agent_runtime.text_summary",
-    "SharedProviderAccess": "agent_runtime.providers",
 }
 
 __all__ = sorted(DOOR)

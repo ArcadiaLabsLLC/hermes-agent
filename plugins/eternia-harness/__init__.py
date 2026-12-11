@@ -414,9 +414,6 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import register_summary_tasks
 
     register_summary_tasks(ctx)  # runtime.text.summarize's auxiliary slots (message_digest)
-    from agent_runtime.plugin_doors.harness import SharedProviderAccess
-
-    ctx.register_provider_access(SharedProviderAccess())
     from agent_runtime.plugin_doors.fork_tools import import_fork_tool_modules
 
     import_fork_tool_modules()  # agent chat, board and course tools: upstream's builtin list names only its own

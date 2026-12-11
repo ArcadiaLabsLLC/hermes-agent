@@ -944,11 +944,6 @@ class PluginContext(PluginCapabilityCtxMixin, PluginIdleTaskCtxMixin):
     def register_delegation_provider(self, provider):
         return register_scoped_provider(self, "register_delegation_provider", provider)
 
-    # Fork: the provider-access port row (ledger row ``hermes_cli/plugins.py``, PR #128648 has no door for it).
-    @scoped_provider_registrar
-    def register_provider_access(self, provider):
-        return register_scoped_provider(self, "register_provider_access", provider)
-
 
 # Every mutating entry point plugins reach through ``ctx`` during register(), mixins included.
 ignore_registrars_after_abandoned_load(PluginContext)

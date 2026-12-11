@@ -22,6 +22,8 @@ A host that drives them breaks on any rename.
 - `persist_provider_state(provider_id, state, *, set_active)`: saves a fresh login to the active
   auth store (`_persist_provider_state_to_store` at `_auth_file_path()`), choosing the inference
   provider only when `set_active`.
+- `auth_file_path()` and `global_auth_file_path()`: the active and the shared auth store paths, so a
+  caller can stamp the stores' revisions without reading a credential.
 - Additive; the private names stay as aliases inside their modules.
 
 ## Tests
@@ -31,5 +33,5 @@ A host that drives them breaks on any rename.
 
 ## What the fork drops when it merges
 
-The eight doors in `agent_runtime/_upstream_doors.py` under "provider sign-in flows" call the
-public names; their nine W0-G6 rows leave `tests/fixtures/import_layers_grandfathered.json`.
+The eight doors in `agent_runtime/_upstream_doors.py` under "provider sign-in flows" and
+`auth_store_paths` call the public names; their eleven W0-G6 rows leave `tests/fixtures/import_layers_grandfathered.json`.

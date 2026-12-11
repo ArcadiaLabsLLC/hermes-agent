@@ -1,6 +1,9 @@
 """Provider-only reads from an explicitly bound credential owner.
 
-Profile config, tools and memory keep their own home. No credential is copied.
+Profile config, tools and memory keep their own home. No credential is copied. Upstream's
+credential readers and writers reach these through the providers door (``provider_secret``,
+``provider_credential_file``, ``authentication_owner_stamps``); unbound, each answers as if
+no owner existed (None, the profile's own file).
 """
 from __future__ import annotations
 
@@ -16,8 +19,9 @@ def bound_provider_home() -> Path | None:
     return Path(home).expanduser().resolve() if home else None
 
 
-def bound_provider_secret(key: str) -> str | None:
-    """None means unbound; an empty bound value must not borrow a profile's key."""
+def provider_secret(key: str) -> str | None:
+    """The bound owner's value for *key*: None means unbound; empty is an authoritative miss
+    (a bound home must not borrow a profile's key). Errors propagate."""
     home = bound_provider_home()
     if home is None:
         return None
@@ -44,4 +48,21 @@ def bound_provider_config() -> dict | None:
 
 
 def provider_credential_file(name: str, profile_home: Path) -> Path:
+    """The file upstream's native credential readers AND writers use: the bound owner's, else the profile's."""
     return (bound_provider_home() or profile_home) / name
+
+
+def authentication_owner_stamps() -> tuple:
+    """Revision identities of the auth stores provider resolution reads (the profile's and the
+    shared one). No credential is read; creation, rotation, replacement and sign-out all change
+    the identity, so a caller memoising on it needs no separate auth-path cascade."""
+    from agent_runtime._upstream_doors import auth_store_paths
+
+    stamps = []
+    for path in auth_store_paths():
+        try:
+            stat = path.stat()
+            stamps.append((str(path), stat.st_mtime_ns, stat.st_size, stat.st_ino))
+        except FileNotFoundError:
+            stamps.append((str(path), None, None, None))
+    return tuple(stamps)
