@@ -1733,7 +1733,8 @@
         "deleted_lines": 941,
         "heavy": 2
       },
-      "reason": "agent/provider_access.py (a fork port with a plugin registrar kind) is gone: upstream's fork lines import provider_secret, provider_credential_file, provider_configuration and authentication_owner_stamps from the providers door, so hermes_cli/plugins_registrars.py is back to upstream bytes and hermes_cli/plugins_context.py loses register_provider_access."
+      "reason": "agent/provider_access.py (a fork port with a plugin registrar kind) is gone: upstream's fork lines import provider_secret, provider_credential_file, provider_configuration and authentication_owner_stamps from the providers door, so hermes_cli/plugins_registrars.py is back to upstream bytes and hermes_cli/plugins_context.py loses register_provider_access.",
+      "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR (owner \"Yes, start them\", the fork extraction runbook)"
     }
   ]
 }
