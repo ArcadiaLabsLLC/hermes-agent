@@ -29,13 +29,13 @@ from hermes_constants import get_hermes_home
 
 from agent_runtime.agents.create.agent_profile_create import create_agent_profile, free_profile_name
 from agent_runtime.agents.create.bundled_agents import SHIPPED_AGENTS, shipped_soul_for_turn
-from agent_runtime.store import ensure_persisted_personas
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.independent import _carried_model_config
 from agent_runtime.agents.identity.seat_follow import follow_seat
-from agent_runtime.store import AgentStore
+from agent_runtime.agents.identity.agent_store import AgentStore
 
 __layer__ = "stores"
 

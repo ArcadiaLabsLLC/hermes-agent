@@ -69,7 +69,7 @@ def _office_workspaces() -> list:
 
 
 def _agent(persona_id: str):
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return AgentStore().get(persona_id)
 
@@ -194,7 +194,7 @@ def test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent(qa_perso
 
 
 def _personas() -> set[str]:
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return {p.id for p in AgentStore().list_all()}
 

@@ -16,7 +16,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.store import ensure_persisted_personas
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
 from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, chat_session_owner_instance_id, persona_chat_session_id_for, persona_instance_id_for

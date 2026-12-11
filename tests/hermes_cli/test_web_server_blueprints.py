@@ -47,7 +47,7 @@ def test_profile_promote_endpoint_persists_persona(client, monkeypatch):
     assert data["ok"] is True
     assert data["persona_id"] == "fresh"
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentStore().get("fresh")
     assert persona.hermes_profile == "fresh"

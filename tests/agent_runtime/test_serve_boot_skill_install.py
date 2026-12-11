@@ -154,7 +154,8 @@ def test_boot_install_runs_exactly_what_a_realm_pull_runs(monkeypatch):
         return [_result("harness-runtime-model")]
 
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: cfg)
-    patch_where_bound(monkeypatch, runtime_config, "ensure_persisted_personas", _ensure_personas)
+    from agent_runtime import agents as agents_door
+    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", _ensure_personas)
     monkeypatch.setattr(skill_install, "install_harness_skills", _install_skills)
     monkeypatch.setattr(
         skill_install, "install_harness_skills_for_personas", _install_for_personas
@@ -176,7 +177,8 @@ def test_boot_install_summary_names_every_failed_package(monkeypatch):
     from agent_runtime.skills import install as skill_install
 
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: object())
-    patch_where_bound(monkeypatch, runtime_config, "ensure_persisted_personas", lambda _cfg: [])
+    from agent_runtime import agents as agents_door
+    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda _cfg: [])
     monkeypatch.setattr(
         skill_install,
         "install_harness_skills",
@@ -239,7 +241,8 @@ def test_a_namespaced_boot_installs_into_its_namespace_not_the_base_root(tmp_pat
     monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(namespace / "profiles" / "neko"))
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: object())
-    patch_where_bound(monkeypatch, runtime_config, "ensure_persisted_personas", lambda _cfg: [])
+    from agent_runtime import agents as agents_door
+    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda _cfg: [])
 
     summary = install_harness_skills_at_boot()
 

@@ -113,7 +113,7 @@ def qa_persona():
     """
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",
@@ -133,7 +133,7 @@ def dev_persona():
     """A SECOND roster persona, for the tests whose subject is not ``qa``."""
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="dev",
@@ -416,7 +416,7 @@ def _refuse_placement(monkeypatch, exc: Exception):
 
 def test_a_refused_placement_retires_the_instance_and_says_so(qa_persona, monkeypatch):
     from agent_runtime.vocabulary import SyncConflict
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from hermes_cli.profiles import list_profiles
 
     _seed_workspace()
@@ -1676,7 +1676,7 @@ def test_a_malformed_position_on_the_wire_still_refuses_and_writes_nothing(
 
 def _persona_with_profile(persona_id: str, profile: str | None):
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id=persona_id,

@@ -23,7 +23,7 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary, persona_instance_tool_detail
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.chat_tools.tool_permissions import default_permission_mode
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
@@ -66,7 +66,7 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     # asserts the chat override does not mutate the *persisted* typed persona, so persist
     # `dev` explicitly (it stays resolvable via the dormant catalog either way).
     from agent_runtime.store import persona_records_from_config as _persona_records_from_config
-    from agent_runtime.store import AgentStore as _AgentStore
+    from agent_runtime.agents import AgentStore as _AgentStore
     _AgentStore().save(next(p for p in _persona_records_from_config(cfg) if p.id == "dev"))
     captured: dict = {}
 

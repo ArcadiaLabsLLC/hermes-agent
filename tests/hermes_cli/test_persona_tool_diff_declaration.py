@@ -57,7 +57,7 @@ def bound_profile_home():
 
 def _seed_persona(persona_id: str = "dev"):
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id=persona_id,

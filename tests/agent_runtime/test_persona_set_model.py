@@ -31,10 +31,11 @@ from hermes_cli.harness_parts.persona import (
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import paths
-from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas
+from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
 from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite, persona_instance_summary
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 
 
 def _persona(persona_id: str = "dev", *, model: str | None = "gpt-test", provider: str | None = "openai-codex") -> AgentPersona:

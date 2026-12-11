@@ -245,7 +245,7 @@ def seed_all_persona_profiles(personas: Iterable[Any] | None = None) -> dict[str
     """Startup sweep: seed every persisted persona's bound profile (idempotent)."""
 
     if personas is None:
-        from agent_runtime.store import AgentStore
+        from agent_runtime.agents.identity.agent_store import AgentStore
 
         personas = AgentStore().list_all()
     reports = [seed_persona_profile(home) for home in persona_profile_homes(personas)]

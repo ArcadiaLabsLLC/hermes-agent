@@ -55,7 +55,7 @@ def _lead(dev_persona, autonomy: AutonomyLevel) -> dict:
     """A seated ``dev`` instance with ``autonomy``: the agent whose terminal runs the verbs."""
 
     from agent_runtime.agents import perform_agent_place
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     dev_persona.autonomy = autonomy
     AgentStore().save(dev_persona)

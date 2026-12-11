@@ -113,8 +113,8 @@ def place_if_missing(persona_id: str, *, dry_run: bool) -> bool:
     would be) added.
     """
 
-    from agent_runtime.store import ensure_persisted_personas
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.roster import ensure_persisted_personas
+    from agent_runtime.agents.identity.agent_store import AgentStore
     from agent_runtime.agents.create.bundled_agents.sort_existing import place_shipped
 
     shipped = shipped_agent(persona_id)

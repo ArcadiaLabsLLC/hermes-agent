@@ -56,7 +56,7 @@ def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
 
 
 def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsys):
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
     result = rpc.persona_model("model", {"persona_id":qa_persona.id, "model":"inherited"})
     assert "result" in result, result

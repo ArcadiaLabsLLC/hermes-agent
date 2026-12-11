@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 12 / 7,108; good 51 / 16,066; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 12 / 7,110; good 51 / 16,068; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms
@@ -41,7 +41,7 @@ Extraction: not started; wave 11 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-turn, chats, install-roots, lens, office, skills, store, vocabulary, work, workspaces.
 - Waited on by: agents, harness-cli, prompt-observability, serve, snapshot.
-- Uses (links): vocabulary (145), store (76), install-roots (70), skills (53), workspaces (40), board (24), lens (19), office (17), chat-turn (7), work (7), serve (3, up), snapshot (2, up), chats (1).
+- Uses (links): vocabulary (151), install-roots (70), store (70), skills (53), workspaces (40), board (24), lens (19), office (17), chat-turn (7), work (7), serve (3, up), snapshot (2, up), chats (1).
 - Used by (links): serve (53), harness-cli (34), workspaces (21), lens (16), office (15), agents (9), board (4), snapshot (4), work (4), prompt-observability (2), install-roots (1, up), skills (1).
 
 ### Upward edges it owns
@@ -60,7 +60,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/level_sync.py` | sync | 322 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve |  |
 | `agent_runtime/map_sync.py` | sync | 393 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve |  |
 | `agent_runtime/office_sync.py` | sync | 679 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. | snapshot |  |
-| `agent_runtime/persona_config_sync.py` | sync | 1022 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. |  |  |
+| `agent_runtime/persona_config_sync.py` | sync | 1023 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. |  |  |
 | `agent_runtime/persona_instance_sync/__init__.py` | sync | 127 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents |  |
 | `agent_runtime/persona_instance_sync/contract.py` | sync | 378 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents, harness-cli, install-roots |  |
 | `agent_runtime/persona_instance_sync/projection.py` | sync | 441 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
@@ -85,9 +85,9 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/realm_revert_writes.py` | revert | 427 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_sync/__init__.py` | sync | 268 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents, harness-cli, prompt-observability, serve, skills, work |  |
 | `agent_runtime/realm_sync/adoption.py` | sync | 97 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/realm_sync/artifacts.py` | sync | 803 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/realm_sync/artifacts.py` | sync | 804 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_sync/document_family.py` | sync | 562 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | lens, office |  |
-| `agent_runtime/realm_sync/drift.py` | sync | 890 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/realm_sync/drift.py` | sync | 891 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_sync/families.py` | sync | 432 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents, lens, office |  |
 | `agent_runtime/realm_sync/git.py` | sync | 766 | needs rewrite | rewrite | 757 lines holding authorization, clone/init, git plumbing, redaction and a retired shared-clone migration, with a _git body duplicated in build_stamp.py (duplicate_bodies_grandfathered.json). | work, workspaces |  |
 | `agent_runtime/realm_sync/git_binary.py` | sync | 317 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | workspaces |  |
@@ -105,7 +105,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/realm_sync/publish.py` | sync | 754 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_sync/publish_keep.py` | sync | 150 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_sync/publish_scans.py` | sync | 315 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/realm_sync/pull.py` | sync | 872 | needs rewrite | rewrite | 871 lines holding the generic overwrite, the applier ordering, the secret scan and the ledger reconciliation, which are several jobs in one file. |  |  |
+| `agent_runtime/realm_sync/pull.py` | sync | 873 | needs rewrite | rewrite | 871 lines holding the generic overwrite, the applier ordering, the secret scan and the ledger reconciliation, which are several jobs in one file. |  |  |
 | `agent_runtime/realm_sync/record_merge.py` | sync | 384 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve |  |
 | `agent_runtime/realm_sync/remote.py` | sync | 74 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli |  |
 | `agent_runtime/realm_sync/revocation.py` | sync | 235 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | serve, workspaces |  |

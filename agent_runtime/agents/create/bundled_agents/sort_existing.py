@@ -94,8 +94,8 @@ def _sort_entry(shipped: ShippedAgent, stored: dict[str, AgentPersona], names: d
 def plan_sort(names: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """What :func:`apply_sort` would do, read only."""
 
-    from agent_runtime.store import ensure_persisted_personas
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.roster import ensure_persisted_personas
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     roster = ensure_persisted_personas()
     stored = {persona.id: persona for persona in AgentStore().list_all()}
@@ -163,7 +163,7 @@ _SORT_ACTIONS = {"adopt": _adopt, "place": _place, "copy": _copy_then_fold, "fol
 def apply_sort(names: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Carry out :func:`plan_sort`; returns the receipt (the plan, with what was made)."""
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     store = AgentStore()
     stored = {persona.id: persona for persona in store.list_all()}

@@ -457,7 +457,7 @@ def _home_agent_toolsets() -> list[str]:
     from agent_runtime.agents import is_runtime_persona
     from agent_runtime.agents import effective_toolsets
     from agent_runtime.readiness_demand import home_agent_persona_id
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
     home = home_agent_persona_id(agents)
@@ -537,7 +537,8 @@ def install_harness_skills_at_boot() -> str:
     Returns the one-line summary; raising is not part of the contract.
     """
 
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.install_roots import get_shared_skills_dir
     from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
 

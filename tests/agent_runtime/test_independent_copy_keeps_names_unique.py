@@ -30,7 +30,7 @@ def _copy(key: str, name: str) -> dict:
 
 
 def _personas() -> set[str]:
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return {p.id for p in AgentStore().list_all()}
 

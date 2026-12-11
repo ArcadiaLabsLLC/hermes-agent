@@ -32,7 +32,7 @@ def lead(qa_persona, dev_persona):
     """A seated ``dev`` instance whose agent may spawn (autonomous), and its chat session."""
 
     from agent_runtime.agents import perform_agent_place
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     dev_persona.autonomy = AutonomyLevel.AUTONOMOUS
     AgentStore().save(dev_persona)
@@ -122,7 +122,7 @@ def test_the_spawn_budget_stops_the_rest_and_says_to_ask_the_operator(lead, monk
 def test_an_agent_that_only_proposes_places_nothing(lead, dev_persona, monkeypatch):
     # Mutation: answer ``ok`` from ``_spawn_review`` -> a seat is placed for a propose-only lead.
     from agent_runtime.agents import staff
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     dev_persona.autonomy = AutonomyLevel.PROPOSE_ONLY
@@ -140,7 +140,7 @@ def test_a_shipped_leads_refusal_names_the_setting_and_what_was_left(lead, dev_p
     # Mutation: answer the old fixed sentence from ``staff_agent_instances`` -> no ``settings`` or
     # ``still_wanted`` and the message names neither setting; the asserts red.
     from agent_runtime.agents import perform_agent_place, staff
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     dev_persona.autonomy = AutonomyLevel.PROPOSE_ONLY

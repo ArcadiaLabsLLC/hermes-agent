@@ -35,7 +35,8 @@ from agent_runtime.prompt_observability import _SkillObservabilityResolver
 from agent_runtime.running_work import build_running_work
 from agent_runtime.agents import rows as template_rows
 from agent_runtime.agents import instance_agent_rows, persona_readiness, persona_template_rows
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.workspace_lists import realm_list, workspace_list
 
 from agent_runtime.snapshot.context import SnapshotSummary, _SNAPSHOT_BUILD_CONTEXT

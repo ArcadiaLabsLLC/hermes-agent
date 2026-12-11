@@ -47,7 +47,8 @@ def seeded(qa_persona, dev_persona):
 
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import WorkerSessionState
-    from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.agents import AgentStore
 
     qa_persona.model, qa_persona.provider = "anthropic/claude-test", "openrouter"
     AgentStore().save(qa_persona)

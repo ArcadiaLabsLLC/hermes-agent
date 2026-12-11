@@ -21,7 +21,8 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_ACTIVE_RUN, BUSY_ASSIGNMENT_IN_FLIGHT, BUSY_LIVE_BINDING, BUSY_NON_IDLE_STATE, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, instance_busy_reason, rebind_persona_profile, resolve_effective_binding
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from hermes_time import now
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 

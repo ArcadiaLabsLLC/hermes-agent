@@ -8,7 +8,7 @@ from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentR
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 
 
 @pytest.fixture
@@ -106,7 +106,7 @@ def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
     from hermes_constants import get_config_path
     from utils import atomic_roundtrip_yaml_update
     from agent_runtime.install_roots import paths
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
 
     config = get_config_path()
     atomic_roundtrip_yaml_update(config, "agent_runtime.personas.character_config", {

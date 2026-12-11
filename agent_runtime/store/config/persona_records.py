@@ -1,6 +1,6 @@
 """Persona records declared in config, and their merge with a persisted roster the caller passes in.
 
-Map: ``agent_runtime/store/config/__init__.py``. The store READ is ``config.roster``
+Map: ``agent_runtime/store/config/__init__.py``. The store READ is ``agents.identity.roster``
 (``stores``); everything here takes the roster as an argument.
 """
 
@@ -179,7 +179,7 @@ def skill_sources_for(stored, cfg: AgentRuntimeConfig) -> dict[str, dict[str, An
     difference an operator previously had to diff two files to see.
 
     ``stored`` is the persisted roster, passed in: this module is ``policy`` and
-    never reads the store (``config.roster`` is the reader).
+    never reads the store (``agents.identity.roster`` is the reader).
     """
 
     stored_by_id = {persona.id: persona for persona in stored}

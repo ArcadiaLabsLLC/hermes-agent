@@ -95,9 +95,9 @@ from .state_patches import (
     OFFICE_ACTOR_ENTITY,
     OFFICE_CONFLICT_ENTITY,
     OFFICE_SURFACE_ENTITY,
-    PERSONA_ENTITY,
     PERSONA_INSTANCE_ENTITY,
 )
+from agent_runtime.agents import PERSONA_ENTITY
 from agent_runtime.store import (
     FOLDABLE_PATCH_OPS,
     PATCH_OP_REMOVE,
@@ -535,7 +535,7 @@ LIVE_COVERED_DOMAIN_EVENT_TYPES: frozenset[str] = frozenset(
         # NEVER covered bare. Eternia reads the catalog row the create adds to
         # ``agents`` (the library's Local list, the roster's readiness join), so
         # the event pairs with a ``persona`` patch, appended first by the ONE
-        # emitter, ``state_patches.persona.emit_persona_updated``: a complete-row
+        # emitter, ``agents.identity.persona_patch.emit_persona_updated``: a complete-row
         # ``created: true`` upsert for an agent copy's first record, a
         # ``refresh`` for every other write and every departure. A ``refresh``
         # is never foldable, so an edit's batch keeps its full core; only the

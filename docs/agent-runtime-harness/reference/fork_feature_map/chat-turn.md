@@ -33,14 +33,14 @@ Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md
 
 - Waits on: board, console, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (149), chats (73), install-roots (37), providers (29), store (24), work (11), observability (10), upstream-doors (8), workspaces (8), console (7), mcp (6), skills (5), snapshot (4, up), serve (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
-- Used by (links): harness-cli (222), chats (117), work (86), serve (43), agents (37), snapshot (11), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
+- Uses (links): vocabulary (153), chats (73), install-roots (37), providers (29), store (21), work (11), observability (10), upstream-doors (8), workspaces (8), console (7), mcp (6), skills (5), serve (3, up), snapshot (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
+- Used by (links): harness-cli (222), chats (117), work (86), serve (43), agents (37), chat-tools (9), snapshot (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **snapshot** (L3, 4): `agent_runtime/persona_prewarm.py` 418; `agent_runtime/turn_section_read.py` 116, 119; `agent_runtime/turn_section_reuse.py` 55
 - to **serve** (L4, 3): `agent_runtime/chat_turn.py` 878
+- to **snapshot** (L3, 3): `agent_runtime/turn_section_read.py` 116, 119; `agent_runtime/turn_section_reuse.py` 55
 - to **prompt-observability** (L3, 2): `agent_runtime/mission_chat_turn_resolvers.py` 66; `agent_runtime/operator_turn_runtime.py` 55
 - to **harness-cli** (L5, 1): `agent_runtime/persona_chat_actor_prewarm.py` 542
 
@@ -127,7 +127,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/prompt_guidance.py` | engine | 155 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |
 | `agent_runtime/prompt_sources.py` | engine | 46 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, realms |  |
 | `agent_runtime/qa_turn_overrides.py` | engine | 120 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
-| `agent_runtime/readiness_demand.py` | warmup | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli, snapshot |  |
+| `agent_runtime/readiness_demand.py` | warmup | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli, other, snapshot |  |
 | `agent_runtime/reply_cut_off.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/repo_context.py` | engine | 421 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, snapshot, work |  |
 | `agent_runtime/run_budget.py` | engine | 473 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |

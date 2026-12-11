@@ -70,7 +70,7 @@ PLACEMENT_ID = "chara_a2_7b31d0e4_agent_1"
 @pytest.fixture
 def qa_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",

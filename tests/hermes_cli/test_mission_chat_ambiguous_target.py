@@ -43,9 +43,10 @@ def _seed_two_instances(monkeypatch, tmp_path, persona="dev"):
     """
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from tests.agent_runtime.persona_samples import sample_persona
 
     cfg = load_agent_runtime_config()
@@ -243,9 +244,11 @@ def _seed_dev_scoped(monkeypatch, tmp_path, placements, *, active="ws_home"):
     """
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore, WorkspaceStore
+    from agent_runtime.store import WorkspaceStore
+    from agent_runtime.agents import AgentStore
     from tests.agent_runtime.persona_samples import sample_persona
 
     cfg = load_agent_runtime_config()
@@ -346,7 +349,8 @@ def test_sender_session_scopes_candidates_to_sender_workspace(tmp_path, monkeypa
     # session can be threaded directly (the CLI arg path has no sender session).
     from hermes_cli.harness_parts.persona.chat_target import _mission_chat_target_decision
 
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import WorkspaceStore
 

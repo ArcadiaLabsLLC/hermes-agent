@@ -23,12 +23,12 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths, profile_home
 from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.agents import REFERENCE_BODY
-from agent_runtime.store import ensure_persisted_personas
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, apply_persona_config_pull
 from agent_runtime.agents import load_persona_instance_aliases
 from agent_runtime.agents import reconcile_profile_personas
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_cli import profiles as profile_mod
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_config_path

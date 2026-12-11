@@ -106,7 +106,7 @@ def read_turn_sections(
     so a client removing them can only converge on that core.
     """
 
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
     from .operator_channels import operator_channel_summary
     from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
     from .persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
@@ -117,7 +117,7 @@ def read_turn_sections(
     from .operator_channels.listing import operator_channel_rows
     from .persona_chat_history.chat_list import chat_list_rows
     from .snapshot_turn_yield import snapshot_yield_point
-    from .store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     timings: dict[str, int] = {}
     snapshot_yield_point()

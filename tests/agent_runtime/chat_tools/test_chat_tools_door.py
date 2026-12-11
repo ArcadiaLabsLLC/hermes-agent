@@ -27,7 +27,7 @@ def _call(method: str, params: dict, caller: RpcCaller | None = None) -> dict:
 def test_a_phone_paired_at_read_cannot_grant_a_persona_the_shell(tmp_path: Path, monkeypatch):
     """Killing mutation: declare ``runtime.persona.toolset.approve`` at ``TIER_READ`` -> the read-tier
     phone's grant runs and writes the approval, red."""
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     monkeypatch.setattr(AgentStore, "get", lambda self, pid: SimpleNamespace(id=pid, hermes_profile=None))
     monkeypatch.setattr(bundled_toolsets, "persona_home", lambda _persona: tmp_path)

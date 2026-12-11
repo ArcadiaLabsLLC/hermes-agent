@@ -27,7 +27,7 @@ from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

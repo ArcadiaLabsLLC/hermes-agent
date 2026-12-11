@@ -333,7 +333,8 @@ def _live_chat_root(persona_id: str = "dev") -> tuple[str, object, object]:
     )
     # h-turn1-conn: the instance as the send path reads it -- after its
     # ``ensure_for_personas`` re-stamps the canonical row's ``display_name``.
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
 
     store = PersonaInstanceStore()
     _ensure_hidden_copies(store, ensure_persisted_personas(load_agent_runtime_config()))

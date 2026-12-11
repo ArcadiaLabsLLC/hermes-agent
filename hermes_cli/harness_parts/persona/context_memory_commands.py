@@ -16,7 +16,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import emit_operation_result
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 from .chat_target import _persona_by_id
 from .model_and_skills_commands import _template_write_store_target
 

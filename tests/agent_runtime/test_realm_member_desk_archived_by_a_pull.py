@@ -30,7 +30,8 @@ from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
-from agent_runtime.store import AgentStore, WorkspaceStore
+from agent_runtime.store import WorkspaceStore
+from agent_runtime.agents import AgentStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
 
 AGENT = "personainst_qa_agent_1f933b64"

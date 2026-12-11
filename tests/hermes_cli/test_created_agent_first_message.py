@@ -68,7 +68,7 @@ def qa_persona(isolate_agent_runtime_root):
     """
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",

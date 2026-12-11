@@ -88,7 +88,7 @@ def test_positive_control_an_agent_with_its_own_model_publishes_it(two_profiles)
 def test_the_persona_state_patch_carries_the_same_answer(two_profiles):
     """The persona patch is built by the same ``_agent_summary``, so Eternia reads one answer on both."""
 
-    from agent_runtime.state_patches.persona import project_persona_wire_row
+    from agent_runtime.agents import project_persona_wire_row
 
     row = project_persona_wire_row(_persona())
 

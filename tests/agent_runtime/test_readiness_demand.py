@@ -56,7 +56,7 @@ def _persona(persona_id: str, profile: str | None = None):
 
 @pytest.fixture
 def three_agents(isolate_agent_runtime_root):
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     store = AgentStore()
     personas = [_persona("neko_supervisor"), _persona("base"), _persona("qa_helper")]
@@ -177,7 +177,7 @@ def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
 
 def test_the_readied_row_is_a_merge_carrying_the_walked_readiness(three_agents):
     from agent_runtime.store import EventLog
-    from agent_runtime.state_patches.persona import emit_persona_readied
+    from agent_runtime.agents import emit_persona_readied
 
     log = EventLog()
     assert emit_persona_readied(log, three_agents[1]) is True

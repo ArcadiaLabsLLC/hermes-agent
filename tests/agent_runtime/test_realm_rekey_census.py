@@ -28,7 +28,8 @@ from agent_runtime.realm_rekey_agents import parked_agents_dir, restore_parked_a
 from agent_runtime.realm_rekey import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.revocation import read_realm_shared_from
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 #: Only the top-level ``sceneId`` is the level's address; the same text deeper in the document is the author's.

@@ -18,7 +18,8 @@ from agent_runtime.skills.resolution import resolve_skills
 from agent_runtime.skills.sync import SkillResolveError, resolve_held_skill, skill_baseline_key
 from agent_runtime.skills.refusals import SkillGrantReason, SkillGrantRefused
 from agent_runtime.skills.workspace import skill_slug
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 
 __layer__ = "stores"
 

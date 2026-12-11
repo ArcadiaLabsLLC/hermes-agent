@@ -72,7 +72,7 @@ def test_workspace_rename_emits_specific_event_exactly_once():
 
 def test_agent_store_save_emits_persona_updated():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     AgentStore().save(
         AgentPersona(

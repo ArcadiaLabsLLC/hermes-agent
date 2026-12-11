@@ -92,7 +92,7 @@ def test_the_seed_writes_the_build_s_reference_and_the_seat_still_resolves(base:
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(item.store_root))
     monkeypatch.setenv("HERMES_HOME", str(item.head_home))
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     seat = PersonaInstanceStore().get(HIRED)
     agent = AgentStore().get(seat.persona_id)

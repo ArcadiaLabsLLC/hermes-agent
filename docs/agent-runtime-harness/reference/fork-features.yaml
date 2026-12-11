@@ -191,7 +191,7 @@ features:
   - id: store
     name: The runtime's stores
     does: >-
-      Reads and writes the runtime's own files on disk: personas, workspaces, realms, runs and
+      Reads and writes the runtime's own files on disk: workspaces, realms, runs and
       the event log, with conflict sidecars, typed outcomes and a read-only open for a store it
       cannot write.
     layer: L1

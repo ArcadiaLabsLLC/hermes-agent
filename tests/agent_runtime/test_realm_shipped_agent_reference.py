@@ -23,7 +23,8 @@ from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, apply_persona_config_pull
 from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
 from agent_runtime.realm_sync.families import published_relative_path
-from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_config_path
 
@@ -164,7 +165,7 @@ def test_pull_places_a_shipped_agent_the_install_never_held(tmp_path):
 
 
 def test_a_pulled_copy_keeps_its_based_on(tmp_path):
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents import ensure_persisted_personas
 
     _install_with_shipped_agents()
     subtree = tmp_path / "pulled"

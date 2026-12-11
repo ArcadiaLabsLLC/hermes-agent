@@ -14,14 +14,15 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from agent_runtime.store import ensure_persisted_personas
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, instances_by_identity, resolve_persona_instance_ids
 from agent_runtime.agents.identity.persona_assignments.summary import PersonaRoster, instances_in_turn, persona_instance_list_row, persona_instance_summary, persona_instance_working
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.store import AgentStore, WorkspaceStore
+from agent_runtime.store import WorkspaceStore
+from agent_runtime.agents.identity.agent_store import AgentStore
 
 __layer__ = "stores"
 

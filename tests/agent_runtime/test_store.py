@@ -10,7 +10,8 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.vocabulary import RunState, TaskState
-from agent_runtime.store import AgentStore, IncidentStore, RunStore
+from agent_runtime.store import IncidentStore, RunStore
+from agent_runtime.agents import AgentStore
 from agent_runtime.snapshot import build_snapshot
 
 

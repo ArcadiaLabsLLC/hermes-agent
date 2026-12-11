@@ -20,7 +20,7 @@ from agent_runtime.agents.identity.persona_assignments.roster import read_person
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_tool_detail
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.store import AgentStore
+from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.chat_tools import resolve_tool_visibility
 
 __layer__ = "lanes"
@@ -67,7 +67,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> 
     if not token:
         return None
     from agent_runtime.agents.profiles.agent_settings_summary import agent_settings_summary
-    from agent_runtime.store import ensure_persisted_personas
+    from agent_runtime.agents.identity.roster import ensure_persisted_personas
 
     event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()

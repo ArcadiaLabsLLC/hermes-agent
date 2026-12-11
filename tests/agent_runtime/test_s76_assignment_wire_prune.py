@@ -44,7 +44,7 @@ import pytest
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.status import build_status
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 

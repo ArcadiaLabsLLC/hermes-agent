@@ -65,7 +65,7 @@ sorts:
       - agent_runtime/state_patches/office.py
       - agent_runtime/board/patches.py
       - agent_runtime/office/patches.py
-      - agent_runtime/state_patches/persona.py
+      - agent_runtime/agents/identity/persona_patch.py
       - agent_runtime/state_patches/persona_instance.py
     kind: dead
     dead: legacy
@@ -81,6 +81,11 @@ sorts:
       w1127m-hmdoors-vocabulary-2, its two upward reaches now same-layer; the event log's lock went to events.py.
       Kept as one catalogue, not split per feature, because the store's own writers take these locks.
     by: copy sweep; re-sorted by w1127m-hmdoors-vocabulary; moved by w1127m-hmdoors-vocabulary-2
+  - paths:
+      - agent_runtime/agents/identity/agent_store.py
+    kind: good
+    why: AgentStore carried up from store/base.py (RT-PKG-AN-AGENTS-RECORD-IS-WRITTEN-BY-THE-AGENTS-FEATURE-NOT-THE-STORE).
+    by: w1127m-hmdoors-agents-3
   - paths:
       - agent_runtime/providers/local_llama/engine.py
     kind: good
@@ -775,7 +780,7 @@ sorts:
       - agent_runtime/store/config/knobs.py
       - agent_runtime/store/config/loader.py
       - agent_runtime/store/config/persona_records.py
-      - agent_runtime/store/config/roster.py
+      - agent_runtime/agents/identity/roster.py
       - agent_runtime/store/config/schema.py
       - agent_runtime/store/config/sections.py
       - agent_runtime/store/harness_settings.py

@@ -47,7 +47,7 @@ from tests._downstream.persona_source import package_source
 
 @pytest.fixture(autouse=True)
 def _persist_explicit_chat_persona_data():
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
     from tests.agent_runtime.persona_samples import sample_personas
 
     store = AgentStore()
@@ -897,7 +897,7 @@ def test_the_chat_lane_resolves_the_sender_and_hands_it_to_the_runtime():
 def test_mission_chat_reply_puts_the_marker_on_the_run_request(monkeypatch):
     # Hop 2: the runtime request carries the marker to the runner.
     from agent_runtime.agents import persona_runtime
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = next(item for item in AgentStore().list_all() if item.id == "qa")
     captured: dict[str, object] = {}

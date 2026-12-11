@@ -446,7 +446,7 @@ def test_a_section_may_publish_two_payload_keys_from_one_probe(
 
 
 def _qa_persona_saved():
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     persona = AgentPersona(
         id="qa",

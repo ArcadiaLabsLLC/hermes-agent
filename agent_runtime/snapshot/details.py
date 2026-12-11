@@ -9,7 +9,7 @@ from contextlib import contextmanager
 
 from agent_runtime.store import CachedEventLog
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.store import AgentStore
+from agent_runtime.agents import AgentStore
 
 from agent_runtime.snapshot.context import logger
 

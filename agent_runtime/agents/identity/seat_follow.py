@@ -94,7 +94,7 @@ def _moved_from(instance: Any) -> str | None:
     """The agent a seat was moved away from, when its record still says so: the
     ``based_on`` of the copy it now sits under (``persona sort-shipped``'s Beta copy)."""
 
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     try:
         based_on = AgentStore().get(instance.persona_id).based_on

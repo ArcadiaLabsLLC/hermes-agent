@@ -122,7 +122,7 @@ def _mcp_resolution(instance: Any) -> dict[str, Any]:
     """
 
     from agent_runtime.mcp_admission import MCP_SDK_UNAVAILABLE, mcp_sdk_available, resolve_mcp_admission
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents.identity.agent_store import AgentStore
 
     base = {
         "basis": "resolved_now",
@@ -179,7 +179,8 @@ def _next_models(instance: Any) -> dict[str, Any]:
 
     try:
         from agent_runtime.chat_session_scope import resolve_instance_chat_scope
-        from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.agents.identity.roster import ensure_persisted_personas
         from agent_runtime.vocabulary import apply_instance_model_overrides
         from agent_runtime.persona_chat_durability import persona_session_db_for
         from agent_runtime.persona_chat_session import next_turn_model_selection

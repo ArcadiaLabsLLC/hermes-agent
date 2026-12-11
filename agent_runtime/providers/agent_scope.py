@@ -36,7 +36,8 @@ class AgentProviderTarget:
 
 
 def _persona_for(target: AgentProviderTarget) -> Any:
-    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import ensure_persisted_personas
 
     persona_id = target.persona_id
     if target.persona_instance_id:

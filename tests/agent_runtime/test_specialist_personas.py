@@ -11,7 +11,7 @@ from agent_runtime.agents import _agent_summary
 
 
 def _personas_by_id():
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     return {persona.id: persona for persona in AgentStore().list_all()}
 

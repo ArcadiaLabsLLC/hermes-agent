@@ -63,7 +63,7 @@ from agent_runtime.store import McpAdmissionConfig
 
 @pytest.fixture(autouse=True)
 def _persist_explicit_persona_data():
-    from agent_runtime.store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     store = AgentStore()
     for persona in sample_personas():
