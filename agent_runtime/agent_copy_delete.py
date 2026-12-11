@@ -52,7 +52,7 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from .persona_assignments import PersonaInstanceStore
 from .persona_assignments.independent import _OWNER_FILE
 from .persona_lifecycle import is_agent_copy
-from .profile_context import active_profile_name
+from agent_runtime.install_roots import active_profile_name
 from .request_actor import request_actor
 from .store import RealmStore, WorkspaceStore
 

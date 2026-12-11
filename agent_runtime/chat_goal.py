@@ -106,7 +106,7 @@ class _ChatStoreGoal:
 
         if self._home is None:
             return contextlib.nullcontext()
-        from .profile_context import process_home_scope
+        from agent_runtime.install_roots import process_home_scope
 
         return process_home_scope(self._home)
 
