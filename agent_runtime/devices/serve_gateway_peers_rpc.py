@@ -63,9 +63,9 @@ __all__ = [
     "PEER_DIRECTORY_CONTRACT",
     "PEER_DIRECTORY_SUBSCRIPTIONS",
     "PEER_DIRECTORY_WATCH_KEY",
-    "peer_directory",
     "peer_directory_row",
     "peer_directory_rows",
+    "read_peer_directory",
     "release_peer_directory",
     "subscribe_peer_directory",
 ]
@@ -134,7 +134,7 @@ def peer_directory_rows(store_root: Any) -> list[dict]:
 
 
 
-def peer_directory(store_root: Any) -> dict:
+def read_peer_directory(store_root: Any) -> dict:
     """The directory as ``runtime.gateway.peers.list`` and ``.subscribe`` answer it.
 
     ``{contract, store_revision: [trust_ns, cache_ns], count, peers}``: the rows are

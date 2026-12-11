@@ -34,12 +34,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chat-turn, chats, install-roots, messaging, store, vocabulary, work, workspaces.
-- Waited on by: serve.
+- Waits on: agents, chat-tools, chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work, workspaces.
+- Waited on by: nothing.
 - Uses (links): vocabulary (28), store (23), install-roots (12), agents (9), chats (8), chat-turn (6), work (5), serve (4, up), install-and-update (2, up), messaging (2), workspaces (2), chat-tools (1).
-- Used by (links): serve (2).
+- Used by (links): nothing.
 
 ### Upward edges it owns
 
@@ -85,7 +85,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/devices/media_handles/scope.py` | media | 216 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
 | `agent_runtime/devices/media_proxy.py` | media | 283 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). | other |  |
 | `agent_runtime/devices/peer_chat_cancel.py` | peers | 97 | good | move whole | The peer stores split by job: records reads peers.json, events holds the event log append, the listeners and the revision memo on one declared PEER_EVENTS object, trust_store keeps the writes and the proof; no cache <-> trust_store cycle. peer_chat_cancel reads the peer requested-by prefix from gateway_peers.models, not serve_rpc. | other |  |
-| `agent_runtime/devices/peer_directory.py` | peers | 446 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). | other, serve |  |
+| `agent_runtime/devices/peer_directory.py` | peers | 446 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). | other |  |
 | `agent_runtime/devices/serve_gateway_auth/__init__.py` | pairing | 225 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
 | `agent_runtime/devices/serve_gateway_auth/devices.py` | pairing | 243 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/serve_gateway_auth/pairing.py` | pairing | 342 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

@@ -10,13 +10,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.devices import (
-    PEER_DIRECTORY_CONTRACT,
-    TargetRefusal,
-    cache_peer_roster,
-    peer_store_root,
-    resolve_install_ref,
-)
 from agent_runtime.vocabulary import iso_stamp
 
 __layer__ = "lanes"
@@ -42,6 +35,14 @@ def fetch_peer_roster(install: str) -> dict[str, Any]:
     over an unmade call would be the most misleading answer available.
     """
 
+    # Read through the door at call time: a name is resolved from its module on every read.
+    from agent_runtime.devices import (
+        PEER_DIRECTORY_CONTRACT,
+        TargetRefusal,
+        cache_peer_roster,
+        peer_store_root,
+        resolve_install_ref,
+    )
     from tools.agent_chat_remote import call_peer_method
 
     root = peer_store_root()

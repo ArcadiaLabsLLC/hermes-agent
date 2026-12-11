@@ -90,7 +90,7 @@ def _runtime_gateway_peers_subscribe(
     has no word for a KIND.
     """
 
-    from agent_runtime.devices import peer_directory, peer_store_root, subscribe_peer_directory
+    from agent_runtime.devices import peer_store_root, read_peer_directory, subscribe_peer_directory
 
     key = None if context is None else context.connection_key
     emit = None if context is None else context.emit
@@ -104,7 +104,7 @@ def _runtime_gateway_peers_subscribe(
             "directory with runtime.gateway.peers.list instead.",
             {"reason": "no_push_channel"},
         )
-    return ok(rid, {**peer_directory(peer_store_root()), "subscribed": True})
+    return ok(rid, {**read_peer_directory(peer_store_root()), "subscribed": True})
 
 
 @method("runtime.gateway.peers.list", tier=TIER_READ)
@@ -120,9 +120,9 @@ def _runtime_gateway_peers_list(
     which is how a registry fills with sinks nothing will ever write to.
     """
 
-    from agent_runtime.devices import peer_directory, peer_store_root
+    from agent_runtime.devices import peer_store_root, read_peer_directory
 
-    return ok(rid, peer_directory(peer_store_root()))
+    return ok(rid, read_peer_directory(peer_store_root()))
 
 
 @method("runtime.gateway.peers.roster", tier=TIER_CONSOLE)
