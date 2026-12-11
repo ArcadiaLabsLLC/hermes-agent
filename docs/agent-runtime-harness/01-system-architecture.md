@@ -780,7 +780,7 @@ fractional `order_key` whose moves allocate the midpoint between neighbours
 
 Agents reach it through the upstream-owned `tools/board_tool.py`, where
 resolution is now **two rungs**, not three — explicit `board_id`, else the active
-workspace's default board (`board_tool.py:79-102`) — and passively, as the
+workspace's default board (`tools/board_tool.py::_resolve_board_target`) — and passively, as the
 advisory `board` digest row of `HUD_FIELDS`.
 
 ## Skills
