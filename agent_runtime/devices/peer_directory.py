@@ -80,6 +80,7 @@ __all__ = [
     "PEER_THREAD_CONTRACT",
     "ROSTER_ROW_CAP",
     "installs_hud_block",
+    "peer_roster",
     "peer_roster_projection",
     "read_chat_lane_tail",
     "resolve_far_target_scope",
@@ -132,6 +133,12 @@ def resolve_far_target_scope(target: Any = None) -> str | None:
         if getattr(instance, "id", None) == token:
             return effective_workspace_id(instance, active_workspace_id=active)
     return active
+
+
+def peer_roster(target: Any = None) -> dict[str, Any]:
+    """Who is addressable here for a far ``target``: the roster in the workspace that target resolves in."""
+
+    return peer_roster_projection(scope_workspace_id=resolve_far_target_scope(target))
 
 
 def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:

@@ -66,6 +66,7 @@ __all__ = [
     "announce_in_background",
     "announce_roster_changed",
     "announce_to_peers",
+    "receive_peer_announce",
 ]
 
 #: The method every announce calls. A constant rather than a literal at four
@@ -254,3 +255,18 @@ def _announce_once(
     if refusal:
         return str(refusal.get("reason") or "refused")[:200]
     return None
+
+
+def receive_peer_announce(peer_install_id: str, payload: dict[str, Any]) -> list[str]:
+    """Record what a paired install announced about ITSELF; the cache fields written.
+
+    The row written is the proven ``peer_install_id``'s, in ``peers_cache.json`` and no
+    other file: an announce cannot write a credential, un-revoke an edge or move the dial
+    pin (``apply_peer_announce``). ``roster_changed`` drops the cached roster and never
+    fetches one, so an inbound announce never dials back.
+    """
+
+    from .gateway_peers import apply_peer_announce
+    from .gateway_targets import peer_store_root
+
+    return apply_peer_announce(peer_store_root(), peer_install_id, payload)

@@ -4,7 +4,6 @@ and cancel, media get, announce, roster list and thread read.
 
 from __future__ import annotations
 
-import base64
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
@@ -23,7 +22,7 @@ from agent_runtime.serve_rpc.params import (
     ParamRefused,
     _correlation_id_param,
 )
-from agent_runtime.serve_rpc.media import MEDIA_CONTRACT
+from agent_runtime.serve_rpc.media import media_block, media_refused
 
 __layer__ = "lanes"
 
@@ -43,6 +42,19 @@ __all__ = [
     "_peer_roster_list",
     "_peer_thread_read",
 ]
+
+
+def _proven_peer(context: RpcContext | None) -> str | None:
+    """The install id the TRANSPORT proved about the caller; never read from params."""
+
+    caller = None if context is None else context.caller
+    return None if caller is None else caller.peer_install_id
+
+
+def _not_a_peer(rid: Any, message: str) -> dict:
+    """A peer verb called on a connection that proved no paired install: refused, never defaulted."""
+
+    return err(rid, ERR_HANDLER_FAILED, message, {"reason": PEER_CHAT_NOT_A_PEER_REASON})
 
 
 # ── peer.ping ────────────────────────────────────────────────────────────────
@@ -191,16 +203,13 @@ def _peer_agent_chat_execute(
     implementations that agree today.
     """
 
-    caller = None if context is None else context.caller
-    peer_install_id = None if caller is None else caller.peer_install_id
+    peer_install_id = _proven_peer(context)
     if not peer_install_id:
-        return err(
+        return _not_a_peer(
             rid,
-            ERR_HANDLER_FAILED,
             "peer.agent_chat.execute runs a turn on behalf of a PAIRED INSTALL, "
             "and this connection proved none; a local client sends chat turns "
             "with runtime.chat.message",
-            {"reason": PEER_CHAT_NOT_A_PEER_REASON},
         )
 
     from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, perform_chat_turn
@@ -248,16 +257,13 @@ def _peer_agent_chat_cancel(
 
     from agent_runtime.serve_rpc.params import _text_param
 
-    caller = None if context is None else context.caller
-    peer_install_id = None if caller is None else caller.peer_install_id
+    peer_install_id = _proven_peer(context)
     if not peer_install_id:
-        return err(
+        return _not_a_peer(
             rid,
-            ERR_HANDLER_FAILED,
             "peer.agent_chat.cancel stops a turn a PAIRED INSTALL asked for, and "
             "this connection proved none; a local client stops its turns with "
             "runtime.operator.conversation.stop or runtime.work.cancel",
-            {"reason": PEER_CHAT_NOT_A_PEER_REASON},
         )
     dispatch_id = _text_param(params, "dispatch_id")
     if dispatch_id is None or len(dispatch_id) > 160:
@@ -338,25 +344,20 @@ def _peer_media_get(
     larger scope from it.
     """
 
-    from agent_runtime.devices import HANDLE_RE, MediaRefusal, REASON_HANDLE_INVALID, build_media_scope, read_artifact_bytes, resolve_handle
+    from agent_runtime.devices import MediaRefusal, REASON_HANDLE_INVALID, read_peer_media
 
-    caller = None if context is None else context.caller
-    peer_install_id = None if caller is None else caller.peer_install_id
+    peer_install_id = _proven_peer(context)
     if not peer_install_id:
-        return err(
+        return _not_a_peer(
             rid,
-            ERR_HANDLER_FAILED,
             "peer.media.get answers a PAIRED INSTALL, and this connection "
             "proved none; a local client fetches artifacts with "
             "runtime.media.get",
-            {"reason": PEER_CHAT_NOT_A_PEER_REASON},
         )
-
     try:
         correlation_id = _correlation_id_param(params)
     except ParamRefused as refused:
         return refused.frame(rid)
-
     raw = params.get("handle")
     if raw is None:
         return err(
@@ -365,50 +366,14 @@ def _peer_media_get(
             "invalid params: handle is required",
             {"reason": REASON_HANDLE_INVALID},
         )
-    # The grammar first, on the RAW argument, before a scope is derived — the
-    # ordering ``runtime.media.get`` states its reason for, and the reason it
-    # matters MORE here: this caller is on another machine, so "make the server
-    # hash its disk" would be a remote-triggered cost.
-    if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            "peer.media.get names an artifact by handle "
-            "(sha256:<64 hex>); it does not accept a path",
-            {"reason": REASON_HANDLE_INVALID},
-        )
 
-    # ``remote_completions=()`` is the acyclicity, spelled as an argument rather
-    # than trusted to a later check: the scope this verb resolves against simply
-    # does not contain the remote half.
-    scope = build_media_scope(remote_completions=())
-    resolved = resolve_handle(raw, scope)
-    if isinstance(resolved, MediaRefusal):
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            f"peer.media.get refused: {resolved.reason}",
-            resolved.refusal_data(),
-        )
-
-    data = read_artifact_bytes(resolved)
-    if isinstance(data, MediaRefusal):
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            f"peer.media.get refused: {data.reason}",
-            data.refusal_data(),
-        )
-
-    result: dict[str, Any] = {
-        "contract": MEDIA_CONTRACT,
-        "handle": resolved.handle,
-        "media_type": resolved.media_type,
-        "size_bytes": len(data),
-        "encoding": "base64",
-        "data": base64.b64encode(data).decode("ascii"),
-        "peer": peer_install_id,
-    }
+    # Local rows only: a handle this install holds as a REMOTE row is
+    # ``unknown_handle`` here, never a second proxy hop (``read_peer_media``).
+    answer = read_peer_media(raw)
+    if isinstance(answer, MediaRefusal):
+        return media_refused(rid, "peer.media.get", answer)
+    artifact, data = answer
+    result = {**media_block(artifact.handle, artifact.media_type, data), "peer": peer_install_id}
     if correlation_id is not None:
         result["correlation_id"] = correlation_id
     return ok(rid, result)
@@ -465,7 +430,7 @@ def _peer_announce(rid: Any, params: dict, context: RpcContext | None = None) ->
 
     **Three things this cannot do**, each by construction rather than by a check
     somebody has to remember. It cannot write a credential —
-    ``apply_peer_announce`` opens the cache file and no other. It cannot
+    ``receive_peer_announce`` opens the cache file and no other. It cannot
     un-revoke: ``revoked_you`` is one-way and both it and the trust ``revoked``
     are cleared only by a trust write, so no install can announce itself back
     into an edge this operator cut. And it cannot move the dial pin: an
@@ -486,19 +451,15 @@ def _peer_announce(rid: Any, params: dict, context: RpcContext | None = None) ->
     somebody actually wants it.
     """
 
-    from agent_runtime.devices import apply_peer_announce
-    from agent_runtime.devices import peer_store_root
+    from agent_runtime.devices import receive_peer_announce
 
-    caller = None if context is None else context.caller
-    peer_install_id = None if caller is None else caller.peer_install_id
+    peer_install_id = _proven_peer(context)
     if not peer_install_id:
-        return err(
+        return _not_a_peer(
             rid,
-            ERR_HANDLER_FAILED,
             "peer.announce records what a PAIRED INSTALL says about itself, and "
             "this connection proved none; there is no local caller this verb "
             "would mean anything for",
-            {"reason": PEER_CHAT_NOT_A_PEER_REASON},
         )
 
     try:
@@ -523,7 +484,7 @@ def _peer_announce(rid: Any, params: dict, context: RpcContext | None = None) ->
     payload = dict(params)
     if correlation_id is not None:
         payload["correlation_id"] = correlation_id
-    written = apply_peer_announce(peer_store_root(), peer_install_id, payload)
+    written = receive_peer_announce(peer_install_id, payload)
 
     result: dict[str, Any] = {
         "accepted": True,
@@ -610,21 +571,15 @@ def _peer_roster_list(rid: Any, params: dict, context: RpcContext | None = None)
     is the allowlist, as always.
     """
 
-    from agent_runtime.devices import (
-        peer_roster_projection,
-        resolve_far_target_scope,
-    )
+    from agent_runtime.devices import peer_roster
 
-    caller = None if context is None else context.caller
-    peer_install_id = None if caller is None else caller.peer_install_id
+    peer_install_id = _proven_peer(context)
     if not peer_install_id:
-        return err(
+        return _not_a_peer(
             rid,
-            ERR_HANDLER_FAILED,
             "peer.roster.list answers a PAIRED INSTALL about who is addressable "
             "here; this connection proved none, and a local client already has "
             "agent_chat_threads",
-            {"reason": PEER_CHAT_NOT_A_PEER_REASON},
         )
 
     try:
@@ -642,10 +597,7 @@ def _peer_roster_list(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    projection = peer_roster_projection(
-        scope_workspace_id=resolve_far_target_scope(target)
-    )
-    result = {**projection, "peer": peer_install_id}
+    result = {**peer_roster(target), "peer": peer_install_id}
     if correlation_id is not None:
         result["correlation_id"] = correlation_id
     return ok(rid, result)
@@ -691,16 +643,13 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
 
     from agent_runtime.devices import PEER_THREAD_CONTRACT, read_chat_lane_tail
 
-    caller = None if context is None else context.caller
-    peer_install_id = None if caller is None else caller.peer_install_id
+    peer_install_id = _proven_peer(context)
     if not peer_install_id:
-        return err(
+        return _not_a_peer(
             rid,
-            ERR_HANDLER_FAILED,
             "peer.thread.read answers a PAIRED INSTALL with one thread it was "
             "already given the session id for; this connection proved none, and "
             "a local client has agent_chat_open",
-            {"reason": PEER_CHAT_NOT_A_PEER_REASON},
         )
 
     try:
@@ -733,16 +682,10 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
     data = read_chat_lane_tail(target, session_id=session_id, limit=limit or 20, peer=True)
     if data.get("ok") is False:
         kind = str(data.get("error_kind") or "")
-        # Three distinct refusals, in this order, because an operator (and a
-        # calling agent) acts differently on each: an unknown teammate is a
-        # target to fix, a foreign session is a pointer that does not belong to
-        # that lane, and everything else is this install's storage answering.
-        if kind == PEER_UNSUPPORTED_PERSONA_REASON:
-            reason = PEER_UNSUPPORTED_PERSONA_REASON
-        elif kind == PEER_FOREIGN_SESSION_REASON:
-            reason = PEER_FOREIGN_SESSION_REASON
-        else:
-            reason = PEER_THREAD_UNREADABLE_REASON
+        # An unknown teammate and a foreign session keep their own words; any
+        # other failure is this install's storage answering.
+        shared = (PEER_UNSUPPORTED_PERSONA_REASON, PEER_FOREIGN_SESSION_REASON)
+        reason = kind if kind in shared else PEER_THREAD_UNREADABLE_REASON
         return err(
             rid,
             ERR_HANDLER_FAILED,

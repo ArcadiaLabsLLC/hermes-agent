@@ -36,6 +36,7 @@ __all__ = [
     "_runtime_media_get",
     "_runtime_media_index",
     "media_block",
+    "media_refused",
 ]
 
 
@@ -281,13 +282,12 @@ def _runtime_media_get(
     clients (``media_proxy._ask``) already do.
     """
 
-    from agent_runtime.devices import HANDLE_RE, MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact, build_media_scope, read_artifact_bytes, resolve_handle
+    from agent_runtime.devices import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact, read_artifact_bytes, resolve_media_handle
 
     try:
         correlation_id = _correlation_id_param(params)
     except ParamRefused as refused:
         return refused.frame(rid)
-
     raw = params.get("handle")
     if raw is None:
         return err(
@@ -297,29 +297,9 @@ def _runtime_media_get(
             {"reason": REASON_HANDLE_INVALID},
         )
 
-    # The grammar runs against a scope that is only derived once the argument
-    # has passed it, so a malformed handle costs no scan at all. That ordering
-    # is also what keeps a caller from using this verb as a way to make the
-    # server hash its disk.
-    if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            "runtime.media.get names an artifact by handle "
-            "(sha256:<64 hex>); it does not accept a path",
-            {"reason": REASON_HANDLE_INVALID},
-        )
-
-    scope = build_media_scope(agent_files=True)
-    resolved = resolve_handle(raw, scope)
+    resolved = resolve_media_handle(raw)
     if isinstance(resolved, MediaRefusal):
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            f"runtime.media.get refused: {resolved.reason}",
-            resolved.refusal_data(),
-        )
-
+        return media_refused(rid, "runtime.media.get", resolved)
     if isinstance(resolved, RemoteMediaArtifact):
         return _proxied_media_get(rid, resolved, correlation_id, context)
     return _media_get_frame(rid, resolved, read_artifact_bytes(resolved), correlation_id)
@@ -442,12 +422,7 @@ def _media_get_frame(
     from agent_runtime.devices import MediaRefusal
 
     if isinstance(data, MediaRefusal):
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            f"runtime.media.get refused: {data.reason}",
-            data.refusal_data(),
-        )
+        return media_refused(rid, "runtime.media.get", data)
 
     result = media_block(resolved.handle, resolved.media_type, data)
     if correlation_id is not None:
@@ -467,3 +442,22 @@ def media_block(handle: str, media_type: str, data: bytes) -> dict[str, Any]:
         "encoding": "base64",
         "data": base64.b64encode(data).decode("ascii"),
     }
+
+
+def media_refused(rid: Any, verb: str, refusal: Any) -> dict:
+    """A media handle's refusal as ONE error frame, the same words on the device and the peer verb.
+
+    ``handle_invalid`` says what a handle is, because the caller sent a path or junk; every
+    other reason is ``<verb> refused: <reason>`` with the refusal's own data.
+    """
+
+    from agent_runtime.devices import REASON_HANDLE_INVALID
+
+    if refusal.reason == REASON_HANDLE_INVALID:
+        return err(
+            rid,
+            ERR_HANDLER_FAILED,
+            f"{verb} names an artifact by handle (sha256:<64 hex>); it does not accept a path",
+            {"reason": REASON_HANDLE_INVALID},
+        )
+    return err(rid, ERR_HANDLER_FAILED, f"{verb} refused: {refusal.reason}", refusal.refusal_data())
