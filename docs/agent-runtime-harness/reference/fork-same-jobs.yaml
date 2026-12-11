@@ -226,7 +226,7 @@ groups:
     side: fork
     sort: legacy
     job: Keep old import paths answering after a move.
-    keeps: agent_runtime/sync_merge.py, agent_runtime/work_store/reasons.py, agent_runtime/devices/media_cache.py
+    keeps: agent_runtime/vocabulary/sync_merge.py, agent_runtime/work_store/reasons.py, agent_runtime/devices/media_cache.py
     goes:
       - 'agent_runtime/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases'
       - 'agent_runtime/work/model.py: the Reason and WorkRefused re-export'

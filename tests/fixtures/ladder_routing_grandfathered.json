@@ -71,11 +71,11 @@
   },
   {
    "arms": 4,
-   "site": "agent_runtime/sync_merge.py|classify_three_way_pull|ladder|ls"
+   "site": "agent_runtime/vocabulary/sync_merge.py|classify_three_way_pull|ladder|ls"
   },
   {
    "arms": 3,
-   "site": "agent_runtime/sync_merge.py|classify_three_way_pull|ladder|rs"
+   "site": "agent_runtime/vocabulary/sync_merge.py|classify_three_way_pull|ladder|rs"
   },
   {
    "arms": 3,

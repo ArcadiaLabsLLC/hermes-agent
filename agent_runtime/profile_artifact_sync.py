@@ -95,8 +95,8 @@ from .realm_sync.families import (
     entity_key,
     split_entity_key,
 )
-from .sync_merge import PullAction, classify_three_way_pull
-from .sync_take import SyncTake
+from agent_runtime.vocabulary import PullAction, classify_three_way_pull
+from agent_runtime.vocabulary import SyncTake
 
 __layer__ = "stores"
 

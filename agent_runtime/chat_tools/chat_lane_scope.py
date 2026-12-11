@@ -22,7 +22,7 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
     scope_chat_lane_toolsets,
 )
 from agent_runtime.store import chat_lane_restore_toolsets
-from agent_runtime.mcp_admission.outcomes import render_mcp_admission_line
+from agent_runtime.mcp_admission.outcomes import render_mcp_admission_line, render_stale_manual_clause
 from agent_runtime.mcp_admission.resolve import (
     admission_enabled,
     admitted_operating_skill_ids,
@@ -280,7 +280,7 @@ def mission_chat_admission_line(
     # The admitted manuals' freshness rides the same voice (RT-SKILL-FRESHNESS-CHECK):
     # it is a fact about the MCP surface this turn has, and only an admitted server's
     # granted manual is checked, so a persona with no admission reads nothing new.
-    from agent_runtime.skills import render_stale_manual_clause, stale_skills
+    from agent_runtime.skills import stale_skills
 
     manuals = admitted_operating_skill_ids(admission, granted_skills=getattr(persona, "skills", None) or ())
     return line + render_stale_manual_clause(stale_skills(manuals))

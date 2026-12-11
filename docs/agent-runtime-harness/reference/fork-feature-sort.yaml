@@ -482,7 +482,7 @@ sorts:
   - paths:
       - agent_runtime/board_sync.py
       - agent_runtime/office_sync.py
-      - agent_runtime/sync_merge.py
+      - agent_runtime/vocabulary/sync_merge.py
       - agent_runtime/persona_config_sync.py
     kind: needs rewrite
     why: Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on 
@@ -1601,8 +1601,8 @@ sorts:
       - agent_runtime/realm_sync/workspace_changes.py
       - agent_runtime/realm_verbs.py
       - agent_runtime/sync_admission.py
-      - agent_runtime/sync_take.py
-      - agent_runtime/sync_text.py
+      - agent_runtime/vocabulary/sync_take.py
+      - agent_runtime/vocabulary/sync_text.py
       - agent_runtime/workspace_slots_sync.py
     kind: good
     why: Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door.

@@ -123,7 +123,8 @@ first; no module imports one above it (W0-G6)::
                                 tool tables, MCP_OPERATING_SKILLS (+ MCP_OPERATING_SKILL_STALE), the two defaults
                                 (a vocabulary module: exempt from the floor)
       outcomes.py       models  McpAdmissionDenial, McpAdmission, McpAdmissionOutcome,
-                                McpTeardownOutcome, McpCallBudget; render_mcp_admission_line
+                                McpTeardownOutcome, McpCallBudget; render_mcp_admission_line and the
+                                stale-manual clause that rides it (render_stale_manual_clause)
       resolve.py        policy  resolution, pure (zero spawns): admission_config / _enabled,
                                 resolve_mcp_admission (Resolution: gate -> configured ->
                                 resolve_roots -> admission), scope_toolsets_to_admission,
@@ -168,6 +169,7 @@ from .outcomes import (
     McpCallBudget,
     McpTeardownOutcome,
     render_mcp_admission_line,
+    render_stale_manual_clause,
 )
 from .registration import (
     Admission,

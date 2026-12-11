@@ -785,6 +785,28 @@ advisory `board` digest row of `HUD_FIELDS`.
 
 ## Skills
 
+### An agent's skill list holds pointers, not copies (RULED 2026-12-11)
+
+The owner's ruling (2026-12-11, in chat), worked as `RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES`
+in `Harness_Brain/20 — Active Initiatives/runtime-queue.md`:
+
+- An agent's skill list holds POINTERS, not copies: `local/<skill>` points into the machine's
+  own shared skills folder; `realm/<realm>/<skill>` points into that realm's synced git folder
+  on the machine.
+- A realm owns what sits in its folder. Pulling a realm updates its folder, so every agent
+  pointing there gets the new version. Editing a realm skill edits it in the realm folder;
+  publishing commits and pushes it (git's conflict handling applies). Sharing a local skill into
+  a realm moves its folder into the realm folder and repoints its pointers.
+- No automatic realm grant (owner: "that way its i but consistent"): a skill reaches an agent
+  only through an explicit pointer on a persona, an agent or a workspace.
+- Two skills with one name stop colliding because each pointer names where its skill lives.
+- This replaces the realm skill inbox -> promotion copy into one shared namespace, and the
+  overloaded `Realm.skill_publish_mode` / `skill_selection` that both published and granted.
+  Old bare-name lists get no converter: they stop resolving and the user re-assigns.
+
+Until that row lands, the shared canonical root, the inbox and promotion described below and
+under the three-way model are what runs; they are retired by the row, not extended.
+
 `docs/agent-runtime-harness/harness-skills/` is **installed source and stays
 live in place**. It is the repo-side origin
 (`agent_runtime/skills/install.py::harness_skill_source_root`);

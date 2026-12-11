@@ -123,7 +123,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_converged_skill_baselines": "agent_runtime.skills.sync",
     "reject_staged": "agent_runtime.skills.review_pending",
     "remove_workspace_skill": "agent_runtime.skills.workspace",
-    "render_stale_manual_clause": "agent_runtime.skills.freshness",
     "REPLACED_ARCHIVE_DIR_NAME": "agent_runtime.skills.install",
     "required_preload_skill_ids": "agent_runtime.skills.resolution",
     "resolution": "agent_runtime.skills.resolution",
