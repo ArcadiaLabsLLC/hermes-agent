@@ -7,6 +7,7 @@ from . import paths
 from .chat_lane_bundle import ChatLaneBundle, chat_lane_bundle
 from .cache_routing import persona_cache_scope_id
 from .chat_lane_skill_index import chat_lane_index_skills
+from .skills import agent_skill_grant
 from .mcp_admission import LANE_MISSION_CHAT
 from .model_api_mode import turn_api_mode
 from .launcher_invocation import launcher_invocation
@@ -278,7 +279,8 @@ class GPTPersonaRuntime:
                     # scoped to the persona INSTANCE so a new chat's first turn hits
                     # the bucket the instance's previous chat filled (R5).
                     cache_scope_id=persona_cache_scope_id(persona_instance_id, perm_session_id),
-                    chat_lane_index_skills=chat_lane_index_skills(persona, lane_bundle.operating_skills),
+                    chat_lane_index_skills=chat_lane_index_skills(
+                        persona, lane_bundle.operating_skills, agent_skill_grant(persona_instance_id)),
                     tool_execution_scope_id=root_chat_session_id or perm_session_id,
                     conversation_history=conversation_history,
                     reuse_current_user_message=reuse_current_user_message, user_image_paths=tuple(user_image_paths or ()),
