@@ -49,7 +49,7 @@ pytestmark = pytest.mark.timeout(280)
 #: 22 -> 21: tools.plugin_guard's spawn site left the tree. ``browser`` counts upstream's ``browser.*`` package.
 CEILING = {
     "browser": 9,
-    "lazy_unshipped": 355,
+    "lazy_unshipped": 354,
     "pinned": 2,
     "subprocess_call": 21,
 }
