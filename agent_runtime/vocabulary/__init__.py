@@ -46,8 +46,9 @@ Process helpers
 - ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
 - ``windows_system_path``: Append-only Windows system-tooling PATH policy for local child environments.
 
-The surface is served lazily (PEP 562): modules here reach the install roots and the store, which import this
-door back, so eager submodule imports would close an import cycle; a name is imported on first read.
+The surface is served lazily (PEP 562): nearly every fork module imports this door, most for one or two names,
+and an eager load would pull every module here (yaml, git, redaction) into each of them; a name is imported on
+first read.
 """
 
 from agent_runtime.vocabulary.lazy_door import lazy_door
