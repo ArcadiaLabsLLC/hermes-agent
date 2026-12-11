@@ -11,7 +11,7 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 - **file-tools** (Fork file-tool helpers): File identity, version clocks and long-call bookkeeping for the file and MCP tools.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 1,126; good 55 / 11,916; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 858; good 55 / 11,916; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
@@ -21,12 +21,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: in progress (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: in progress (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-turn, console, install-roots, mcp, observability, skills, store, upstream-doors, vocabulary.
-- Waited on by: chats, devices, discussions, harness-cli, install-and-update, messaging, serve, work.
-- Uses (links): vocabulary (40), agents (22), mcp (22), install-roots (12), chat-turn (11), store (10), console (9), skills (6), work (5), upstream-doors (4), chats (2), observability (2), install-and-update (1, up).
-- Used by (links): serve (87), devices (19), harness-cli (9), agents (7), work (7), messaging (5), console (2), discussions (2), providers (2), chats (1), install-and-update (1).
+- Waits on: agents, chat-turn, chats, console, install-roots, mcp, observability, skills, store, upstream-doors, vocabulary, work.
+- Waited on by: devices, discussions, harness-cli, install-and-update, messaging, serve.
+- Uses (links): vocabulary (59), agents (22), mcp (22), install-roots (12), chat-turn (11), store (10), console (9), skills (6), work (5), upstream-doors (4), chats (2), observability (2), install-and-update (1, up).
+- Used by (links): serve (8), harness-cli (6), agents (2), work (2), console (1), devices (1), discussions (1), install-and-update (1), messaging (1).
 
 ### Upward edges it owns
 
@@ -37,7 +37,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/call_authorization.py` | permissions | 1126 | needs rewrite | rewrite | A 1,126-line file holding the caller vocabulary, route proving and the authorization arms together, under a layer named models. | agents, chats, console, devices, discussions, harness-cli, messaging, providers, serve, work |  |
+| `agent_runtime/call_authorization.py` | permissions | 858 | needs rewrite | rewrite | The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE). | agents, console, devices, discussions, harness-cli, messaging, serve, work |  |
 | `agent_runtime/chat_tools/approval_read_only_code.py` | permissions | 259 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/approval_surface_policy.py` | permissions | 96 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/bash_resolution_memo.py` | terminal | 56 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |

@@ -11,7 +11,8 @@ from threading import Condition, Thread
 import time
 from uuid import uuid4
 
-from agent_runtime.call_authorization import authorize_call, TIER_CONSOLE
+from agent_runtime.call_authorization import authorize_call
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.operator_conversation import validate_operator_conversation
 from agent_runtime.persona_chat_history.suggestion_context import suggestion_context
 from .generation import generate_suggestion

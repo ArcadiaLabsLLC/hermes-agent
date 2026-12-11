@@ -23,7 +23,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import LOCAL_CONSOLE
+from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.mission_chat_outcome import ChatErrorKind
 from agent_runtime.persona_assignments import (

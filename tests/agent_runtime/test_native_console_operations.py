@@ -71,7 +71,7 @@ def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsy
 def test_device_authorization_cannot_bypass_console_tier():
     from agent_runtime import serve_rpc
     from agent_runtime.serve_rpc.protocol import RpcContext
-    from agent_runtime.call_authorization import UNKNOWN_CALLER
+    from agent_runtime.vocabulary import UNKNOWN_CALLER
     frame = {"jsonrpc":"2.0", "id":"gate", "method":"runtime.persona.instance.set_model",
              "params":{"persona_instance_id":"missing", "model":"x"}}
     denied = serve_rpc.handle_request(frame, context=RpcContext(caller=UNKNOWN_CALLER))

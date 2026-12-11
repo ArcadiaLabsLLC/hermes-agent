@@ -90,7 +90,7 @@ def test_a_closed_episode_is_refused_and_an_unknown_one_is_not_found():
 
 def test_a_decision_that_moves_no_state_still_moves_the_push_lane(isolate_agent_runtime_root):
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import TIER_CONSOLE
+    from agent_runtime.vocabulary import TIER_CONSOLE
 
     missed = _episode("ends", EpisodeState.MISSED, missed_deadline_ms=1_000)
     LensStore().save_episode(missed)

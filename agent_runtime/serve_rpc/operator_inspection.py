@@ -1,7 +1,7 @@
 """Native session capabilities; no session activation or execution."""
 import json
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.operator_session_inspection import (
     inspect_operator_memory, inspect_operator_settings, inspect_operator_skills, inspect_operator_permissions,

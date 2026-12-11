@@ -27,7 +27,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.param_readers import read_flag, read_text
 from agent_runtime.serve_rpc.params import ParamRefused
 from agent_runtime.serve_rpc.protocol import RpcContext, defer_or_inline, ok

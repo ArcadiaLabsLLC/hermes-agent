@@ -1,5 +1,5 @@
 """Console history controls: the same exact-conversation RPC boundary."""
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.operator_history import apply_operator_history, preview_operator_history, operator_history_status, operator_history_origin
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.operator_checkpoints import (

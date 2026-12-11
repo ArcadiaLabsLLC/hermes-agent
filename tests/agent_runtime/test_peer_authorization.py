@@ -27,20 +27,22 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.call_authorization import (
-    CALLER_DEVICE,
-    CALLER_PEER,
-    CALLER_UNKNOWN,
     LOCAL_CONSOLE_METHODS,
     PEER_METHOD_ALLOWLIST,
     REASON_SCOPE_DENIED,
+    authorize_call,
+    caller_for_connection,
+)
+from agent_runtime.vocabulary import (
+    CALLER_DEVICE,
+    CALLER_PEER,
+    CALLER_UNKNOWN,
     TIER_CONSOLE,
     TIER_READ,
     TRANSPORT_GATEWAY,
     LOCAL_CONSOLE,
     RpcCaller,
     STDIO_OWNER,
-    authorize_call,
-    caller_for_connection,
 )
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 

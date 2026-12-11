@@ -27,7 +27,7 @@ import base64
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.profile_avatar import (
     AVATAR_EXTENSIONS, AVATAR_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused,
     read_profile_avatar, replace_profile_avatar,

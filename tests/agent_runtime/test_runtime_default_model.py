@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.events import EventLog
 from agent_runtime.serve_rpc import default_model as family

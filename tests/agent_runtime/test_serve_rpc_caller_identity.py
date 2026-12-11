@@ -23,11 +23,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import (
-    CALLER_LOCAL_CONSOLE,
-    CALLER_STDIO_OWNER,
-    TIER_READ,
-)
+from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, TIER_READ
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 PROBE = "runtime.test.whoami"
 

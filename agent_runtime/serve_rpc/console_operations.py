@@ -1,7 +1,7 @@
 """Native twins of the Agent Console's local operations, behind existing owners."""
 from functools import partial
 
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from .protocol import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
 from .registry import method
 from agent_runtime.param_readers import read_text

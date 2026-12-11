@@ -19,7 +19,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE, authorize_call
+from agent_runtime.call_authorization import authorize_call
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import defer_or_refuse, err, ok
 from agent_runtime.work_store.reasons import Reason, WorkRefused
 

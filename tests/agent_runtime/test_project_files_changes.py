@@ -111,9 +111,13 @@ def test_the_serve_verbs_answer_the_local_owner(project):
 
 
 def test_a_paired_device_never_names_this_devices_folder(project):
-    from agent_runtime.call_authorization import (
-        CALLER_DEVICE, LOCAL_CONSOLE, LOCAL_CONSOLE_METHODS, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller,
-        authorize_call,
+    from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS, authorize_call
+    from agent_runtime.vocabulary import (
+        CALLER_DEVICE,
+        LOCAL_CONSOLE,
+        TIER_CONSOLE,
+        TRANSPORT_GATEWAY,
+        RpcCaller,
     )
 
     device = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_1", device_tier=TIER_CONSOLE)

@@ -15,7 +15,7 @@ import time
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import (
+from agent_runtime.vocabulary import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
     CALLER_PEER,

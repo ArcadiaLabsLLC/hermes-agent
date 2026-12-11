@@ -4,7 +4,7 @@ The declared method names are the capability boundary. The agent record is the o
 owner of its character: an agent with no record has none until a choice is saved.
 """
 
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.character_assignment import CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.character_assignment_service import read_character_assignment, restore_character_assignment, write_character_assignment
 from agent_runtime.errors import NotFound

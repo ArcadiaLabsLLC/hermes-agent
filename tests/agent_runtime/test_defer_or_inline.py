@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve_rpc import handle_request
 from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext, ok
 

@@ -18,22 +18,20 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.call_authorization import (
+from agent_runtime.call_authorization import REASON_SCOPE_DENIED, authorize_call, caller_for_connection
+from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,
     CALLER_STDIO_OWNER,
     CALLER_UNKNOWN,
     CLI_CONSOLE,
     LOCAL_CONSOLE,
-    REASON_SCOPE_DENIED,
     STDIO_OWNER,
     TIER_CONSOLE,
     TIER_READ,
     TRANSPORT_GATEWAY,
     UNKNOWN_CALLER,
     RpcCaller,
-    authorize_call,
-    caller_for_connection,
 )
 
 

@@ -16,7 +16,7 @@ from agent_runtime.session_controls import apply_session_speed, resolved_session
 from agent_runtime.store import AgentStore
 from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
-from agent_runtime.call_authorization import UNKNOWN_CALLER
+from agent_runtime.vocabulary import UNKNOWN_CALLER
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, qa_persona, placed_agent
 from tests.agent_runtime.test_instance_conversation_owner import chat_head, OWNER, OTHER
 from tests.agent_runtime.test_profile_runner import FakeAgent

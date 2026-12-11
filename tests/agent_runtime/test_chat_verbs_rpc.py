@@ -13,7 +13,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS, TIER_CONSOLE
+from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chat_verbs import queue_skill as queue_skill_verb
 from agent_runtime.chat_verbs import turn_resolve as turn_resolve_verb
 from agent_runtime.mission_chat_door import CHAT_DELETE_VERB, INSTANCE_CREATE_VERB, bind_chat_verb

@@ -40,7 +40,7 @@ import pytest
 
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.devices.gateway_peers import (
     PeerCredential,

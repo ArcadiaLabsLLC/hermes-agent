@@ -8,7 +8,7 @@ import pytest
 from agent_runtime.chat_turn import ChatTurnSpawnRefused
 from agent_runtime.discussions import rpc
 from agent_runtime.serve_rpc import handle_request, RpcContext
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.test_serve_idle_drain import rig, request
 from tests.agent_runtime.test_discussion_runtime import engine
 from tests.agent_runtime.test_native_discussion_room import spec

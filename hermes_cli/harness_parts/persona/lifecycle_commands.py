@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import asdict
-from agent_runtime.call_authorization import CLI_CONSOLE
+from agent_runtime.vocabulary import CLI_CONSOLE
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
@@ -70,11 +70,8 @@ def _console_denial(action: str) -> dict | None:
     refused retire.
     """
 
-    from agent_runtime.call_authorization import (
-        CLI_CONSOLE,
-        TIER_CONSOLE,
-        authorize_call,
-    )
+    from agent_runtime.call_authorization import authorize_call
+    from agent_runtime.vocabulary import CLI_CONSOLE, TIER_CONSOLE
     from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
 
     decision = authorize_call(TIER_CONSOLE, CLI_CONSOLE)

@@ -1,4 +1,4 @@
-from agent_runtime.call_authorization import STDIO_OWNER, UNKNOWN_CALLER
+from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.install_roots import execution_identity
 from agent_runtime.serve_rpc import handle_request, method_tier
 from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext

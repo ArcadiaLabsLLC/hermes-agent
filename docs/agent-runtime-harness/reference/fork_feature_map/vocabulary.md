@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log): Appends, rotates and reads back the runtime's own event log after a saved cursor.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,547; good 23 / 2,894; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,547; good 25 / 3,286; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Extraction: not started; wave 2 of the [extraction order](../fork-feature-map.md
 - Waits on: upstream-doors.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): observability (13, up), store (13, up), agents (10, up), chats (9, up), install-roots (9, up), snapshot (7, up), chat-turn (4, up), providers (3, up), install-and-update (2, up), serve (1, up), upstream-doors (1), work (1, up).
-- Used by (links): harness-cli (211), agents (180), serve (174), chats (120), places (103), chat-turn (101), realms (90), work (83), store (63), snapshot (48), chat-tools (40), install-roots (28), workspaces (25), console (22), devices (19), lens (15), prompt-observability (15), providers (12), skills (7), mcp (6), messaging (6), discussions (4), observability (4), install-and-update (2).
+- Used by (links): serve (253), harness-cli (214), agents (185), chats (121), places (103), chat-turn (101), realms (90), work (88), store (63), chat-tools (59), snapshot (48), devices (37), install-roots (28), workspaces (25), console (23), lens (15), prompt-observability (15), providers (14), messaging (10), skills (7), mcp (6), discussions (5), observability (4), install-and-update (2).
 
 ### Upward edges it owns
 
@@ -70,5 +70,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/states.py` | words | 89 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, messaging, observability, store |  |
 | `agent_runtime/status.py` | words | 227 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. | harness-cli |  |
 | `agent_runtime/store_events.py` | events | 76 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | devices, lens, other, places, realms, snapshot, store, work |  |
+| `agent_runtime/vocabulary/__init__.py` | words | 70 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, chat-tools, chats, console, devices, discussions, harness-cli, messaging, providers, serve, work |  |
+| `agent_runtime/vocabulary/callers.py` | words | 322 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. |  |  |
 | `agent_runtime/windows_system_path.py` | process | 71 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | upstream | terminal_backends/ (1) |
 | `agent_runtime/yaml_io.py` | words | 60 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, other, providers, realms, store |  |

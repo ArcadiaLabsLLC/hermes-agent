@@ -1,5 +1,6 @@
 """The operator-authorized native conversation directory."""
-from agent_runtime.call_authorization import TIER_CONSOLE, authorize_call
+from agent_runtime.call_authorization import authorize_call
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.conversation_owner import ConversationOwnerError
 from agent_runtime.instance_history import (
     CONVERSATION_LIST_METHOD, InstanceHistoryRefused, list_instance_conversations,

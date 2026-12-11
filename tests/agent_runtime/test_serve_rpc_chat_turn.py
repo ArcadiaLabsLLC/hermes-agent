@@ -30,12 +30,8 @@ import threading
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import (
-    CALLER_DEVICE,
-    TIER_CONSOLE,
-    RpcCaller,
-    authorize_call,
-)
+from agent_runtime.call_authorization import authorize_call
+from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from agent_runtime.chat_turn import (
     CHAT_MESSAGE_METHOD,
     CHAT_STEER_METHOD,

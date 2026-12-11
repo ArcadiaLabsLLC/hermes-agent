@@ -106,7 +106,7 @@ def test_receipts_today_counts_the_utc_day_and_only_capped_outcomes():
 
 def test_the_receipt_verbs_are_on_the_method_lane():
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import TIER_CONSOLE
+    from agent_runtime.vocabulary import TIER_CONSOLE
 
     LensStore().save_receipt(_receipt())
 

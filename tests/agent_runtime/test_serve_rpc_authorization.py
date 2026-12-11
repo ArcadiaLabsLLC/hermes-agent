@@ -31,22 +31,24 @@ from agent_runtime import serve_rpc
 from agent_runtime.agent_create import perform_agent_create
 from agent_runtime.agent_retire import perform_agent_retire
 from agent_runtime.call_authorization import (
+    LOCAL_CONSOLE_METHODS,
+    REASON_SCOPE_DENIED,
+    REASON_UNKNOWN_TIER,
+    authorize_call,
+)
+from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,
     CALLER_PEER,
     CALLER_STDIO_OWNER,
     CALLER_UNKNOWN,
     LOCAL_CONSOLE,
-    LOCAL_CONSOLE_METHODS,
-    REASON_SCOPE_DENIED,
-    REASON_UNKNOWN_TIER,
     STDIO_OWNER,
     TIER_CONSOLE,
     TIER_READ,
     UNKNOWN_CALLER,
     TRANSPORT_GATEWAY,
     RpcCaller,
-    authorize_call,
 )
 
 

@@ -34,10 +34,10 @@ from agent_runtime import agent_file_handles, chat_live_log, serve_rpc
 from agent_runtime.install_roots import paths
 
 from agent_runtime.devices.media_handles import digests, grammar
-from agent_runtime.call_authorization import (
+from agent_runtime.call_authorization import REASON_SCOPE_DENIED
+from agent_runtime.vocabulary import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
-    REASON_SCOPE_DENIED,
     STDIO_OWNER,
     TIER_CONSOLE,
     TRANSPORT_GATEWAY,

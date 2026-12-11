@@ -215,7 +215,7 @@ def test_a_caller_without_the_console_tier_is_refused_before_the_service_runs():
     agent is never told which persona ids exist. ``data.reason`` is the
     assertion because that is what the launcher's decoders branch on."""
 
-    from agent_runtime.call_authorization import RpcCaller
+    from agent_runtime.vocabulary import RpcCaller
 
     frame = serve_rpc.handle_request(
         {

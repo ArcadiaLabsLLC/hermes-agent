@@ -24,7 +24,7 @@ import textwrap
 
 import pytest
 
-from agent_runtime import call_authorization as ca
+from agent_runtime import vocabulary
 from agent_runtime import serve_rpc
 from agent_runtime.agent_settings_summary import SAFE_SETTINGS_FIELDS
 from agent_runtime.models import AgentPersona
@@ -72,16 +72,16 @@ def agent(bundled_persona_profiles):
 def _ask(caller, agent_id: str) -> dict:
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "s", "method": DETAIL,
                                      "params": {"instance_id": agent_id}},
-                                    serve_rpc.RpcContext(caller=caller, transport=ca.TRANSPORT_GATEWAY))
+                                    serve_rpc.RpcContext(caller=caller, transport=vocabulary.TRANSPORT_GATEWAY))
 
 
-def _paired_device() -> ca.RpcCaller:
-    return ca.RpcCaller(kind=ca.CALLER_DEVICE, connection_key="c1", transport=ca.TRANSPORT_GATEWAY,
-                        device_id="dev_phone", device_tier=ca.TIER_CONSOLE)
+def _paired_device() -> vocabulary.RpcCaller:
+    return vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, connection_key="c1", transport=vocabulary.TRANSPORT_GATEWAY,
+                        device_id="dev_phone", device_tier=vocabulary.TIER_CONSOLE)
 
 
 def test_the_settings_block_is_exactly_model_provider_and_toolsets(agent):
-    settings = _ask(ca.STDIO_OWNER, agent)["result"]["settings"]
+    settings = _ask(vocabulary.STDIO_OWNER, agent)["result"]["settings"]
 
     assert SAFE_SETTINGS_FIELDS == ("model", "provider", "toolsets")
     assert list(settings) == list(SAFE_SETTINGS_FIELDS)
@@ -89,7 +89,7 @@ def test_the_settings_block_is_exactly_model_provider_and_toolsets(agent):
 
 
 def test_no_secret_from_the_config_file_reaches_any_reply(agent):
-    for caller in (ca.STDIO_OWNER, _paired_device()):
+    for caller in (vocabulary.STDIO_OWNER, _paired_device()):
         wire = json.dumps(_ask(caller, agent))
         for secret in _SECRETS:
             assert secret not in wire, (caller.kind, secret)
@@ -98,7 +98,7 @@ def test_no_secret_from_the_config_file_reaches_any_reply(agent):
 
 
 def test_a_paired_device_reads_the_block(agent):
-    expected = _ask(ca.STDIO_OWNER, agent)["result"]["settings"]
+    expected = _ask(vocabulary.STDIO_OWNER, agent)["result"]["settings"]
     reply = _ask(_paired_device(), agent)
     assert "result" in reply, reply
     assert reply["result"]["settings"] == expected

@@ -452,7 +452,7 @@ HELLO_OP = "hello"
 READER_STOP = "shutdown"
 
 #: The transport name the gateway listener tags its connections and frames with.
-#: The same string ``call_authorization.TRANSPORT_GATEWAY`` keys its structural
+#: The same string ``agent_runtime.vocabulary.TRANSPORT_GATEWAY`` keys its structural
 #: guard on; spelled in both places rather than imported across the boundary,
 #: for the reason that module gives (it must not import a transport to answer a
 #: question about an object it was handed) and pinned equal by a test.
