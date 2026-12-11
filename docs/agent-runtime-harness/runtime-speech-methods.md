@@ -144,7 +144,8 @@ file it is given.
 | `runtime.speech.recognize.push` | console | `stream_id`, `seq` (0, 1, 2 …), `audio` (base64 PCM) |
 | `runtime.speech.recognize.end` | console | `stream_id` |
 | `runtime.speech.recognize.cancel` | console | `stream_id` |
-| `runtime.speech.synthesize` | console | `text` (1–4000 chars) |
+| `runtime.speech.synthesize` | console | `text` (1–4000 chars), optional caller-supplied `synth_id` |
+| `runtime.speech.synthesize.cancel` | console | `synth_id` on the calling connection |
 | `runtime.admission.status` | read | — |
 | `runtime.admission.reserve` | console | `holder`, `kind` (`llm` \| `stt` \| `tts` \| `embed` \| `vision`, default `llm`), `resource` (`vram` \| `ram`), `bytes`, `lease_seconds?` (default 120, max 3600) |
 | `runtime.admission.release` | console | `holder` |
@@ -208,8 +209,13 @@ adopted_partial, final_latency_ms}`. `adopted_partial: true` means the last
 partial already covered every byte and was used as the final instead of a
 second pass.
 
-**synthesize** — after the chunk events:
-`{contract, synth_id, sample_rate, channels: 1, encoding: "pcm_s16le", chunks,
+**synthesize** — the caller can supply the id before the first chunk. When
+an existing caller omits the field, Hermes assigns an id and includes it on
+every chunk and the terminal receipt. An explicitly supplied id must be
+valid. Keep the omitted-field compatibility through the desktop and Android
+bundle pin rollout. Once both pins carry this contract, require the id.
+After the chunk events:
+`{contract, synth_id, cancelled, sample_rate, channels: 1, encoding: "pcm_s16le", chunks,
 bytes, audio_ms, first_chunk_ms, elapsed_ms}`.
 
 **admission.status** — `{contract, shared_memory, pools: {name:
@@ -227,6 +233,14 @@ reserved_bytes, lease_seconds}`. **release** — `{contract, holder, released}`.
 | `runtime.speech.recognize.partial` | `{stream_id, index, text, audio_ms}` — a preview; the final replaces it |
 | `runtime.speech.recognize.final` | the `recognize.end` result without `contract` |
 | `runtime.speech.synthesize.chunk` | `{synth_id, seq, sample_rate, audio}` — `seq` from 0; the reply follows the last one |
+
+Synthesis requires a unique caller-generated ID (1–64 ASCII letters, digits,
+underscores or hyphens). All PCM notifications and the terminal receipt echo
+it. A cancellation is scoped to the authenticated connection and ID. It stops
+further chunks and avoids running the next engine segment. A currently executing
+engine segment can finish before cancellation settles. Unload cancels the
+selected direction's work and releases its admission reservation after its
+worker has drained.
 
 ## Audio framing — decision
 

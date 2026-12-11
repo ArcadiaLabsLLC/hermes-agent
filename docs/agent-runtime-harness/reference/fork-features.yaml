@@ -986,7 +986,7 @@ features:
 
   - id: speech
     name: Speech
-    does: Turns speech into text and text into speech on this device.
+    does: Turns speech into text and text into speech on this device, and prepares a chat turn's spoken reply.
     layer: L2
     home: agent_runtime/speech/
     door: agent_runtime/speech/__init__.py

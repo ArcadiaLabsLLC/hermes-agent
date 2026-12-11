@@ -12,7 +12,7 @@ Creates, copies, places and retires your agents, and keeps who each agent is: it
 - **characters** (Agent looks): Draws and keeps each agent's character, portrait and pet sprites.
 - **subagents** (Agents an agent starts): Tracks the child agents a running agent starts, and the skills lent to them.
 
-Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 20 / 10,205; good 107 / 20,202; not sorted yet 2 / 27.
+Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 20 / 10,205; good 107 / 20,202; not sorted yet 3 / 45.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -133,6 +133,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/agents/characters/charsheet/revisions.py` | characters | 329 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/characters/charsheet/spec.py` | characters | 468 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/characters/charsheet_payload_contract.py` | characters | 660 | needs rewrite | rewrite | 658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered). | other |  |
+| `agent_runtime/agents/create/__init__.py` | create | 18 | not sorted yet |  |  |  |  |
 | `agent_runtime/agents/create/agent_copy_delete.py` | create | 262 | needs rewrite | rewrite | Imports upward into agent_runtime.state_patches (import_layers_grandfathered). | other |  |
 | `agent_runtime/agents/create/agent_create/__init__.py` | create | 121 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | chat-turn, other |  |
 | `agent_runtime/agents/create/agent_create/outcome.py` | create | 302 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |

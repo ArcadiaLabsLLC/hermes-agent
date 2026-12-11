@@ -10,6 +10,7 @@ Upstream code, the serve's ``runtime.speech.*`` methods and every other fork fea
 - ``inspection``: whether a named model can load, typed before any loader runs and with no network.
 - ``recognition``: streaming recognition over pushed PCM: streams, partials and the final text.
 - ``synthesis``: text to speech on the loaded voice, pushed as PCM chunks.
+- ``spoken_reply``: visible chat text prepared for speech, independent of inference.
 - ``engines``: the real engines behind one seam, and the user's speech config.
 - ``stt_engines``: the two ONNX STT engines (Whisper, Parakeet TDT), which one a model folder names, and their
   chunked decoders.
@@ -33,6 +34,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SpeechEngines": "agent_runtime.speech.engines",
     "SpeechRefused": "agent_runtime.speech.contract",
     "SpeechService": "agent_runtime.speech.service",
+    "SpokenReply": "agent_runtime.speech.spoken_reply",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)
