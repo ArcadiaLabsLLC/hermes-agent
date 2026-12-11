@@ -548,7 +548,6 @@ sorts:
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
-      - agent_runtime/agents/identity/harness_query/serve_route.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
       transport and discovery layer.

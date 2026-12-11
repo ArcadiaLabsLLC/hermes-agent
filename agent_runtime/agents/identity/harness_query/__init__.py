@@ -9,21 +9,17 @@ receipt named.
 Modules (lowest first):
 
 * ``core`` (lanes) — the four questions, answered from the first-class readers.
-* ``serve_route`` (lanes) — carries a CLI's question to the running serve,
-  which alone observes hot/busy/cold.
 
 Doors onto it: the in-turn tool ``harness_query`` (``tools/harness_query_tool.py``,
 in-process, so it is the serve answering whenever the turn runs in the serve)
-and the verb ``hermes harness query`` (serve first, direct read otherwise).
+and the verb ``hermes harness query`` (``hermes_cli/harness_parts/query_commands.py``: the running serve
+first, which alone observes hot/busy/cold, a direct read of this core otherwise).
 Stores written: none.
 """
 
 from __future__ import annotations
 
-from typing import Any
-
 from agent_runtime.agents.identity.harness_query.core import LIVE_RUNTIME_STATES, QA_PERSONA_ID, QUESTIONS, answer, observer, resolve_instance
-from hermes_cli.harness_parts.query_serve_route import query_argv, query_via_serve
 
 __layer__ = "lanes"
 
@@ -32,23 +28,6 @@ __all__ = [
     "QA_PERSONA_ID",
     "QUESTIONS",
     "answer",
-    "answer_routed",
     "observer",
-    "query_argv",
-    "query_via_serve",
     "resolve_instance",
 ]
-
-
-def answer_routed(
-    question: str, *, instance: str | None = None, limit: int | None = None, direct: bool = False
-) -> dict[str, Any]:
-    """The serve's answer when one is live, else this process's; ``answered_by`` says which."""
-
-    if not direct:
-        payload, answered_by = query_via_serve(question, instance, limit)
-        if payload is not None:
-            return {**payload, "answered_by": answered_by}
-    else:
-        answered_by = {"lane": "direct_read", "serve_fallback": "direct_requested"}
-    return {**answer(question, instance=instance, limit=limit), "answered_by": answered_by}

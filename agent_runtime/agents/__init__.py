@@ -99,7 +99,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AgentStore": "agent_runtime.agents.identity.agent_store",
     "all_registered_toolsets": "agent_runtime.agents.identity.personas",
     "answer": "agent_runtime.agents.identity.harness_query.core",
-    "answer_routed": "agent_runtime.agents.identity.harness_query",
     "apply_sort": "agent_runtime.agents.create.bundled_agents.sort_existing",
     "archive_failed_placement_identity": "agent_runtime.agents.identity.persona_assignments.independent",
     "available_persona_summary": "agent_runtime.agents.identity.persona_templates.rows",
