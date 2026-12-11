@@ -2,7 +2,7 @@
 import pytest
 
 from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
-from agent_runtime.runtime_hud import render_runtime_context_envelope, render_skill_preload_envelope
+from agent_runtime.vocabulary import render_runtime_context_envelope, render_skill_preload_envelope
 from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 
 

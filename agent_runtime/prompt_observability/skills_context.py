@@ -86,7 +86,8 @@ def _shared_catalog_and_realm_rows(
         # realm publish-state read instead of repeating both per persona.
         return skill_resolver.shared_catalog(), skill_resolver.realm_publish_states()
     try:
-        from agent_runtime.skills import build_realm_publish_states, build_shared_catalog
+        from agent_runtime.realm_sync import build_realm_publish_states
+        from agent_runtime.skills import build_shared_catalog
 
         _, _, catalog = build_shared_catalog()
         shared_by_name = {

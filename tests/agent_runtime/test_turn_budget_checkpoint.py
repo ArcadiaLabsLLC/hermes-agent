@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import mission_chat_turns, runtime_hud, turn_budget
+from agent_runtime import mission_chat_turns, runtime_hud, turn_budget, vocabulary
 from agent_runtime.mission_chat_turns import (
     INFLIGHT_TURN_STATES,
     TERMINAL_TURN_STATES,
@@ -597,11 +597,11 @@ def test_budget_exhausted_is_a_recognised_journal_state():
 
 def test_volatile_budget_is_emitted_on_every_delivery():
     for delivery in (
-        runtime_hud.RUNTIME_CONTEXT_DELIVERY_SNAPSHOT,
-        runtime_hud.RUNTIME_CONTEXT_DELIVERY_UNCHANGED,
-        runtime_hud.RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE,
+        vocabulary.RUNTIME_CONTEXT_DELIVERY_SNAPSHOT,
+        vocabulary.RUNTIME_CONTEXT_DELIVERY_UNCHANGED,
+        vocabulary.RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE,
     ):
-        envelope = runtime_hud.render_runtime_context_envelope(
+        envelope = vocabulary.render_runtime_context_envelope(
             context_id="ctx_abc",
             revision="hud_deadbeefdeadbeef",
             delivery=delivery,
@@ -610,18 +610,18 @@ def test_volatile_budget_is_emitted_on_every_delivery():
         )
         assert "- Wall budget: ~140s left of 540s." in envelope
     # And the whole envelope still strips cleanly from the transcript row.
-    envelope = runtime_hud.render_runtime_context_envelope(
+    envelope = vocabulary.render_runtime_context_envelope(
         context_id="ctx_abc",
         revision="hud_deadbeefdeadbeef",
-        delivery=runtime_hud.RUNTIME_CONTEXT_DELIVERY_SNAPSHOT,
+        delivery=vocabulary.RUNTIME_CONTEXT_DELIVERY_SNAPSHOT,
         situational_hud_content="## Runtime Situation\n- Mission: none",
         volatile_content="- Wall budget: ~140s left of 540s.",
     )
-    remainder, metadata = runtime_hud.extract_runtime_context_envelope(
+    remainder, metadata = vocabulary.extract_runtime_context_envelope(
         f"operator text\n\n{envelope}"
     )
     assert remainder == "operator text"
-    assert metadata["delivery"] == runtime_hud.RUNTIME_CONTEXT_DELIVERY_SNAPSHOT
+    assert metadata["delivery"] == vocabulary.RUNTIME_CONTEXT_DELIVERY_SNAPSHOT
 
 
 def test_turn_budget_never_churns_the_hud_revision():

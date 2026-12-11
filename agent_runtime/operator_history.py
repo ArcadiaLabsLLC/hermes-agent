@@ -114,7 +114,7 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
 
 def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=False, branch=False):
     from session_rules.turns import retryable_user_text, user_originated_turn_view
-    from .runtime_hud.envelopes import extract_runtime_context_envelope, extract_skill_preload_envelope
+    from agent_runtime.vocabulary import extract_runtime_context_envelope, extract_skill_preload_envelope
     from .persona_chat_history.text import _safe_display_body_text, _INTERNAL_SCAFFOLDING_MARKERS
     from .persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
