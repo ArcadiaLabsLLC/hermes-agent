@@ -18,6 +18,7 @@ import subprocess
 import threading
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -473,8 +474,11 @@ def test_synthesize_pushes_base64_pcm_chunks_then_replies(fakes):
     _engines, root = fakes
     wire = Wire()
     _loaded(wire, root)
-    reply = wire.result("runtime.speech.synthesize", {"text": "Hello there."})
+    reply = wire.result("runtime.speech.synthesize", {"text": "Hello there.", "synth_id": "utterance-1"})
     chunks = wire.named(".synthesize.chunk")
+    assert reply["synth_id"] == "utterance-1"
+    assert {c["synth_id"] for c in chunks} == {"utterance-1"}
+    assert reply["cancelled"] is False
     audio = b"".join(base64.b64decode(c["audio"]) for c in chunks)
     assert [c["seq"] for c in chunks] == list(range(reply["chunks"])) == [0, 1, 2]
     assert len(audio) == reply["bytes"] == 40200
@@ -485,10 +489,40 @@ def test_synthesize_pushes_base64_pcm_chunks_then_replies(fakes):
     assert no_channel["error"]["data"]["reason"] == "push_channel_required"
 
 
+def test_synth_cancel_only_stops_its_connection_and_frees_the_worker(fakes, monkeypatch):
+    """The owner cancels at chunk one; another connection cannot cancel it."""
+    engines, root = fakes
+    wire, other = Wire(), Wire("conn-b")
+    _loaded(wire, root)
+    rendered = []
+
+    def synthesize(_voice, text):
+        rendered.append((text, 1))
+        yield 16000, bytes(4)
+        rendered.append((text, 2))
+        yield 16000, bytes(4)
+
+    def receive(frame):
+        wire.events.append(frame)
+        if frame["params"]["synth_id"] == "interrupted":
+            params = {"synth_id": "interrupted"}
+            assert other.result("runtime.speech.synthesize.cancel", params)["cancelled"] is False
+            assert wire.result("runtime.speech.synthesize.cancel", params)["cancelled"] is True
+
+    monkeypatch.setattr(engines, "synthesize", synthesize)
+    wire.context = RpcContext(connection_key="conn-a", transport="socket", emit=receive)
+    interrupted = wire.result("runtime.speech.synthesize", {"text": "First", "synth_id": "interrupted"})
+    following = wire.result("runtime.speech.synthesize", {"text": "Next", "synth_id": "next"})
+    assert interrupted["cancelled"] and interrupted["chunks"] == 1
+    assert not following["cancelled"] and following["chunks"] == 2
+    assert rendered == [("First", 1), ("Next", 1), ("Next", 2)]
+
+
 def test_recognize_and_synthesize_refuse_before_a_model_is_loaded(fakes):
     wire = Wire()
     assert wire.call("runtime.speech.recognize.begin")["error"]["data"]["reason"] == "model_not_loaded"
-    assert wire.call("runtime.speech.synthesize", {"text": "x"})["error"]["data"]["reason"] == "model_not_loaded"
+    assert wire.call("runtime.speech.synthesize", {"text": "x"})["error"]["data"]["reason"] == "synth_id_invalid"
+    assert wire.call("runtime.speech.synthesize", {"text": "x", "synth_id": "x"})["error"]["data"]["reason"] == "model_not_loaded"
 
 
 def test_unload_releases_the_reservations(fakes, authority):
@@ -500,8 +534,35 @@ def test_unload_releases_the_reservations(fakes, authority):
     assert authority.status()["reservations"] == []
 
 
+def test_unload_cancels_voice_work_before_releasing_its_reservation(fakes, authority, monkeypatch):
+    engines, root = fakes
+    wire, playing = Wire(), Wire("conn-playing")
+    _loaded(wire, root)
+    running, let_engine_return = threading.Event(), threading.Event()
+
+    def synthesize(_voice, _text):
+        running.set()
+        assert let_engine_return.wait(3)
+        yield 16000, bytes(4)
+
+    monkeypatch.setattr(engines, "synthesize", synthesize)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        talk = pool.submit(playing.result, "runtime.speech.synthesize", {"text": "First", "synth_id": "first"})
+        try:
+            assert running.wait(3)
+            unload = pool.submit(Wire("conn-unload").result, "runtime.speech.unload", {"which": "tts"})
+            assert _wait(lambda: wire.result("runtime.speech.status")["tts"]["state"] == "unloading")
+            assert {r["holder"] for r in authority.status()["reservations"]} == {"speech:stt", "speech:tts"}
+        finally:
+            let_engine_return.set()
+        assert talk.result(timeout=3)["cancelled"]
+        assert playing.named(".synthesize.chunk") == []
+        assert unload.result(timeout=3)["stt"]["state"] == "loaded"
+    assert {r["holder"] for r in authority.status()["reservations"]} == {"speech:stt"}
+
+
 def test_unloading_speech_to_text_ends_its_open_streams(fakes):
-    """Mutation: ``_unload_slot`` stops clearing ``_streams`` -> the stream still answers after STT unload."""
+    """Mutation: ``unload`` stops clearing ``_streams`` -> the stream still answers after STT unload."""
     _engines, root = fakes
     wire = Wire()
     _loaded(wire, root)

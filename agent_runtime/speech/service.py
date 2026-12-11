@@ -29,6 +29,7 @@ import base64
 import binascii
 import importlib.util
 import json
+import re
 import threading
 import time
 import uuid
@@ -78,6 +79,8 @@ STREAM_IDLE_SECONDS = 60.0
 #: Synthesized audio is pushed in chunks of at most this many raw bytes (base64 adds a third).
 OUT_CHUNK_BYTES = 32 * 1024
 MAX_TEXT_CHARS = 4000
+MAX_SYNTHESIS_JOBS = 8
+_SYNTH_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 #: Estimated resident bytes per byte on disk, and fixed runtime overhead (measured on the CPU
 #: path in the contract doc; an estimate, so it rounds up).
@@ -282,7 +285,7 @@ def _configured_paths() -> tuple[Any, Any]:
 class _Slot:
     kind: str
     holder: str
-    state: str = "unloaded"  # unloaded | loading | loaded
+    state: str = "unloaded"  # unloaded | loading | loaded | unloading
     path: Path | None = None
     model: Any = None
     reserved: int = 0
@@ -322,7 +325,7 @@ class SpeechService:
         self.stt = _Slot("stt", STT_HOLDER)
         self.tts = _Slot("tts", TTS_HOLDER)
         self._streams: dict[str, _Stream] = {}
-        self._synth_active = 0
+        self._syntheses: dict[tuple[str | None, str], threading.Event] = {}
         self._stt_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="speech-stt")
         self._tts_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="speech-tts")
 
@@ -379,7 +382,7 @@ class SpeechService:
 
     def _slot_view(self, slot: _Slot, params: dict | None = None) -> dict:
         engine = slot.engine or (stt_engines.WHISPER if slot.kind == "stt" else "onnxruntime")
-        if slot.state in ("loaded", "loading"):
+        if slot.state in ("loaded", "loading", "unloading"):
             view = {"state": slot.state, "reason": None, "model_path": str(slot.path)}
             if slot.kind == "tts":
                 view.update(preset=slot.preset, presets=list(slot.presets))
@@ -425,6 +428,8 @@ class SpeechService:
         with self._lock:
             if slot.state == "loading":
                 return {"state": "loading", "reason": "load_in_progress"}
+            if slot.state == "unloading":
+                return {"state": "refused", "reason": "unload_in_progress"}
             already_loaded = slot.state == "loaded"
             if already_loaded and slot.path == path and preset in (None, slot.preset):
                 return {"state": "loaded", "reason": None}
@@ -471,7 +476,7 @@ class SpeechService:
         return int(disk_bytes * _TTS_DISK_FACTOR) + _TTS_OVERHEAD
 
     def _busy(self, slot: _Slot) -> bool:
-        return bool(self._streams) if slot.kind == "stt" else self._synth_active > 0
+        return bool(self._streams) if slot.kind == "stt" else bool(self._syntheses)
 
     def _mark_idle(self, slot: _Slot) -> None:
         if slot.state == "loaded":
@@ -491,7 +496,7 @@ class SpeechService:
     def _evict(self, slot: _Slot) -> None:
         """The admission authority's evictor: unload an IDLE model, refuse a busy one."""
         with self._lock:
-            if self._busy(slot):
+            if slot.state == "unloading" or self._busy(slot):
                 raise RuntimeError(f"speech {slot.kind} model is in use")
             if slot.state == "loaded":
                 self._drop(slot, "evicted")
@@ -500,21 +505,36 @@ class SpeechService:
         which = params.get("which", "both")
         if which not in ("stt", "tts", "both"):
             raise SpeechRefused("which_invalid", "invalid_params", "which must be stt, tts or both")
+        slots = [slot for slot in (self.stt, self.tts) if which in (slot.kind, "both")]
+        drains = []
         with self._lock:
-            for slot in (self.stt, self.tts):
-                if which in (slot.kind, "both"):
-                    self._unload_slot(slot)
-            return self.status()
-
-    def _unload_slot(self, slot: _Slot) -> None:
-        """Unload one model (caller holds the lock); unloading STT ends every open recognition stream."""
-        if slot.kind == "stt":
-            for stream in self._streams.values():
-                stream.ended = True
-            self._streams.clear()
-        if slot.state == "loaded":
-            self._drop(slot, "unloaded")
-        slot.error = None
+            for slot in slots:
+                if slot.state in ("loading", "unloading"):
+                    raise SpeechRefused(f"{'load' if slot.state == 'loading' else 'unload'}_in_progress",
+                                        "conflict", model=slot.kind)
+            for slot in slots:
+                slot.error = None
+                if slot.state != "loaded":
+                    continue
+                slot.state = "unloading"
+                if slot.kind == "stt":
+                    for stream in self._streams.values():
+                        stream.ended = True
+                    self._streams.clear()
+                    pool = self._stt_pool
+                else:
+                    for stopped in self._syntheses.values():
+                        stopped.set()
+                    pool = self._tts_pool
+                # Each direction uses one worker. A barrier after the last accepted
+                # job ensures no model reference is still being used at release.
+                drains.append((slot, pool.submit(lambda: None)))
+        for slot, drain in drains:
+            drain.result()
+            with self._lock:
+                if slot.state == "unloading":
+                    self._drop(slot, "unloaded")
+        return self.status()
 
     # ── recognition ─────────────────────────────────────────────────────
 
@@ -620,7 +640,7 @@ class SpeechService:
             ended_at = time.perf_counter()
             pcm = bytes(stream.pcm)
             pending = stream.partial_future if stream.partial_running else None
-        return self._stt_pool.submit(self._final, stream, model, pcm, ended_at, pending)
+            return self._stt_pool.submit(self._final, stream, model, pcm, ended_at, pending)
 
     def _final(self, stream: _Stream, model: Any, pcm: bytes, ended_at: float,
                pending: Future | None) -> dict:
@@ -653,51 +673,87 @@ class SpeechService:
 
     # ── synthesis ───────────────────────────────────────────────────────
 
-    def synthesize(self, params: dict, *, emit: Callable[[str, dict], bool]) -> Future:
+    def synthesize(
+        self, params: dict, *, connection_key: str | None, emit: Callable[[str, dict], bool],
+    ) -> Future:
         text = params.get("text")
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT_CHARS:
             raise SpeechRefused("text_invalid", "invalid_params", f"text must be 1-{MAX_TEXT_CHARS} characters")
+        key = (connection_key, _synthesis_id(params))
         with self._lock:
             if self.tts.state != "loaded":
                 raise SpeechRefused("model_not_loaded", "conflict", "load the text-to-speech voice first",
                                     model="tts")
-            voice = self.tts.model
-            self._synth_active += 1
+            if key in self._syntheses:
+                raise SpeechRefused("synth_id_in_use", "conflict", synth_id=key[1])
+            if len(self._syntheses) >= MAX_SYNTHESIS_JOBS:
+                raise SpeechRefused("too_many_syntheses", "conflict", limit=MAX_SYNTHESIS_JOBS)
+            stopped = self._syntheses[key] = threading.Event()
             self._mark_idle(self.tts)
-        return self._tts_pool.submit(self._synthesize, voice, text, emit)
+            return self._tts_pool.submit(self._synthesize, self.tts.model, text, emit, key, stopped)
 
-    def _synthesize(self, voice: Any, text: str, emit: Callable[[str, dict], bool]) -> dict:
-        synth_id, started = str(uuid.uuid4()), time.perf_counter()
+    def cancel_synthesis(self, params: dict, *, connection_key: str | None) -> dict:
+        synth_id = _synthesis_id(params)
+        with self._lock:
+            stopped = self._syntheses.get((connection_key, synth_id))
+            if stopped is not None:
+                stopped.set()
+        return {"contract": SPEECH_CONTRACT, "synth_id": synth_id, "cancelled": stopped is not None}
+
+    def _synthesize(
+        self, voice: Any, text: str, emit: Callable[[str, dict], bool],
+        key: tuple[str | None, str], stopped: threading.Event,
+    ) -> dict:
+        synth_id = key[1]
+        started = time.perf_counter()
         seq, total, rate, first_ms = 0, 0, None, None
         try:
-            for sample_rate, pcm in self.engines.synthesize(voice, text):
+            audio = iter(()) if stopped.is_set() else iter(self.engines.synthesize(voice, text))
+            while not stopped.is_set():
+                segment = next(audio, None)
+                if segment is None:
+                    break
+                sample_rate, pcm = segment
                 rate = rate or sample_rate
                 for offset in range(0, len(pcm), OUT_CHUNK_BYTES):
+                    if stopped.is_set():
+                        break
                     piece = pcm[offset:offset + OUT_CHUNK_BYTES]
+                    if not emit("runtime.speech.synthesize.chunk",
+                                {"synth_id": synth_id, "seq": seq, "sample_rate": sample_rate,
+                                 "audio": base64.b64encode(piece).decode("ascii")}):
+                        stopped.set()
+                        break
                     if first_ms is None:
                         first_ms = int((time.perf_counter() - started) * 1000)
-                    emit("runtime.speech.synthesize.chunk",
-                         {"synth_id": synth_id, "seq": seq, "sample_rate": sample_rate,
-                          "audio": base64.b64encode(piece).decode("ascii")})
                     seq += 1
                     total += len(piece)
-            return {"contract": SPEECH_CONTRACT, "synth_id": synth_id, "sample_rate": rate, "channels": 1,
-                    "encoding": INPUT_ENCODING, "chunks": seq, "bytes": total,
-                    "audio_ms": int(total * 1000 / (2 * rate)) if rate else 0,
-                    "first_chunk_ms": first_ms, "elapsed_ms": int((time.perf_counter() - started) * 1000)}
         finally:
             with self._lock:
-                self._synth_active -= 1
+                del self._syntheses[key]
                 self._mark_idle(self.tts)
+        return {"contract": SPEECH_CONTRACT, "synth_id": synth_id, "cancelled": stopped.is_set(),
+                "sample_rate": rate, "channels": 1, "encoding": INPUT_ENCODING, "chunks": seq,
+                "bytes": total, "audio_ms": int(total * 1000 / (2 * rate)) if rate else 0,
+                "first_chunk_ms": first_ms, "elapsed_ms": int((time.perf_counter() - started) * 1000)}
 
     def close(self) -> None:
         with self._lock:
             self._streams.clear()
+            for stopped in self._syntheses.values():
+                stopped.set()
             for slot in (self.stt, self.tts):
                 if slot.state == "loaded":
                     self._drop(slot, "closed")
         self._stt_pool.shutdown(wait=False, cancel_futures=True)
         self._tts_pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _synthesis_id(params: dict) -> str:
+    value = params.get("synth_id")
+    if not isinstance(value, str) or _SYNTH_ID.fullmatch(value) is None:
+        raise SpeechRefused("synth_id_invalid", "invalid_params")
+    return value
 
 
 def _ms(pcm_bytes: int) -> int:
