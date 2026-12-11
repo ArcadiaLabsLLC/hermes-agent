@@ -553,7 +553,7 @@ def _prompt_surface(
     """What this turn's request is made of, by part, in chars (lane h-prompt-tools S0)."""
 
     from tools.tool_search_catalog import TOOL_SEARCH_NAME
-    from tools.tool_search_downstream import PROMOTED_MCP_TOOLS
+    from agent_runtime.chat_tools import PROMOTED_MCP_TOOLS
 
     receipt = getattr(agent, "_hermes_turn_wire_tool_receipt", None)
     listing_chars = receipt["listing_chars"] if isinstance(receipt, dict) else 0

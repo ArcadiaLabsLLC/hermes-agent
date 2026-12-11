@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Optional
 
+__layer__ = "models"
 
 FULL_TOOL_DESCRIPTIONS: Mapping[str, str] = MappingProxyType({
     'agent_chat_send': (

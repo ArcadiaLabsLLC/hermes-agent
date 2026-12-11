@@ -21,7 +21,7 @@ import pytest
 
 from agent_runtime.chat_tools.downstream_schema import BRIEF_DESCRIPTIONS, brief_request_tools
 from tools.registry import registry, discover_builtin_tools
-from tools.tool_full_descriptions import FULL_TOOL_DESCRIPTIONS, full_tool_description
+from agent_runtime.chat_tools.tool_full_descriptions import FULL_TOOL_DESCRIPTIONS, full_tool_description
 from tools.deferral import dispatch_tool_describe, TOOL_DESCRIBE_NAME
 
 

@@ -7,7 +7,7 @@ ruling L2.17, 2026-10-10), so the tool stays directly callable while its manual 
 ``tool_describe`` away. The rewrite is
 :func:`brief_request_tools`, which the eternia-harness plugin registers as ``llm_request``
 middleware; the registry and upstream's tool files keep their text, and ``tool_describe``
-serves it (``tools.tool_full_descriptions`` for the fork's mirrored registrations).
+serves it (``agent_runtime.chat_tools.tool_full_descriptions`` for the fork's mirrored registrations).
 
 The one-liner is, in order: the hand-written entry in :data:`BRIEF_DESCRIPTIONS` (the one
 table, for tools whose first sentence is not a usable summary or whose upstream text the
@@ -20,7 +20,7 @@ correct use depends on their longer text; they ride unchanged or with their tabl
 import json
 from typing import Any, Dict, Iterable, Optional
 
-__layer__ = "models"
+__layer__ = "stores"  # it reads the promoted MCP set from tool_search_downstream (stores)
 
 #: The one table of hand-written wire text: one sentence each, except the tools in
 #: :data:`KEEP_FULL_WIRE_DESCRIPTIONS`. An entry exists only while it is shorter than the
@@ -79,7 +79,7 @@ KEEP_FULL_WIRE_DESCRIPTIONS = frozenset({
 ONE_LINE_MAX_CHARS = 300
 
 #: The promoted-MCP brief (lane h-prompt-tools S2): a server's manual rides every turn once
-#: its tool is promoted eager (``tools.tool_search_downstream.PROMOTED_MCP_TOOLS``), so the wire
+#: its tool is promoted eager (``agent_runtime.chat_tools.tool_search_downstream.PROMOTED_MCP_TOOLS``), so the wire
 #: carries the first sentence (at most this many chars) and every parameter description clipped
 #: to the second bound. The registry keeps the server's text: ``tool_describe`` serves the full
 #: description AND the full ``parameters`` from it, one call away.
@@ -161,7 +161,7 @@ def _briefed(entry: Any) -> Optional[dict[str, Any]]:
     inner = entry.get("function")
     target = inner if isinstance(inner, dict) else entry
     rewritten = _briefed_target(target)
-    from tools.tool_search_downstream import PROMOTED_MCP_TOOLS
+    from agent_runtime.chat_tools.tool_search_downstream import PROMOTED_MCP_TOOLS
 
     name = target.get("name")
     if name not in KEEP_FULL_WIRE_DESCRIPTIONS and name not in PROMOTED_MCP_TOOLS:
@@ -183,7 +183,7 @@ def _briefed_target(target: dict[str, Any]) -> Optional[dict[str, Any]]:
     name = target.get("name")
     brief = BRIEF_DESCRIPTIONS.get(name)
     if brief is None:
-        from tools.tool_search_downstream import PROMOTED_MCP_TOOLS
+        from agent_runtime.chat_tools.tool_search_downstream import PROMOTED_MCP_TOOLS
 
         description = target.get("description")
         if name in PROMOTED_MCP_TOOLS:

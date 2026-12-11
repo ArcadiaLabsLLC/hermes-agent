@@ -15,7 +15,7 @@ doors, both fork-only:
   eternia-harness ``pre_llm_call`` hook): upstream's ``assemble_tool_defs`` over the lane's
   raw definitions with the persona's names deferred;
 * **the bridge** — the run binds the same names for its turn
-  (``tools.tool_search_downstream.scoped_turn_defer``), so ``tool_search`` finds them and
+  (``agent_runtime.chat_tools.tool_search_downstream.scoped_turn_defer``), so ``tool_search`` finds them and
   ``tool_call`` resolves them as it does any curated deferred tool.
 """
 
