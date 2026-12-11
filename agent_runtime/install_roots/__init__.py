@@ -5,6 +5,8 @@ import only the names in ``__all__``; the modules here import one another, never
 
 Roots and homes
 - ``paths``: the runtime root and the path catalogue of every store under it.
+- ``runtime_resolution``: which runtime root this process resolved (env, config or default), with the
+  probe-isolation check.
 - ``machine_roots``: the machine-local root registry and the one chokepoint for config path tokens
   (``docs/machine_roots_path_portability.md``).
 - ``machine_identity``: one machine id per PC, kept with the shared namespaces folder.
@@ -92,6 +94,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PACKAGING_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",
     "PERSONA_CHAT_LEASES_DIRNAME": "agent_runtime.install_roots.paths",
     "PHONE_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",
+    "PROBE_ISOLATION_ENV": "agent_runtime.install_roots.runtime_resolution",
+    "PROBE_ROOT_PREFIX": "agent_runtime.install_roots.runtime_resolution",
     "PUSH_TIMEOUT_S": "agent_runtime.install_roots.brain_remote",
     "PathTokenIssue": "agent_runtime.install_roots.machine_roots",
     "PersonaProfileBinding": "agent_runtime.install_roots.profile_home",
@@ -105,6 +109,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RootAnchorOutcome": "agent_runtime.install_roots.root_anchor",
     "RootAnchorReport": "agent_runtime.install_roots.root_anchor",
     "RouteGateError": "agent_runtime.install_roots.bundle_profiles.route_gate",
+    "RuntimeResolution": "agent_runtime.install_roots.runtime_resolution",
     "SERVE_AUTH_TOKEN_FILENAME": "agent_runtime.install_roots.paths",
     "SERVE_INSTANCES_DIRNAME": "agent_runtime.install_roots.paths",
     "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.paths",
@@ -112,12 +117,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SOURCE_BUILD_SHA_FILE": "agent_runtime.install_roots.process_stamp",
     "SOURCE_GIT": "agent_runtime.install_roots.process_stamp",
     "SOURCE_UNKNOWN": "agent_runtime.install_roots.process_stamp",
+    "STORE_MARKER_DIRS": "agent_runtime.install_roots.runtime_resolution",
     "STORE_ROOT_KEY": "agent_runtime.install_roots.root_anchor",
     "WORK_DIRNAME": "agent_runtime.install_roots.paths",
     "anchor_config": "agent_runtime.install_roots.anchor_config",
     "apply_model_download_switch": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "apply_to_config": "agent_runtime.install_roots.bundle_profiles.manifest",
     "assert_namespace_isolation": "agent_runtime.install_roots.namespace",
+    "assert_probe_isolation": "agent_runtime.install_roots.runtime_resolution",
     "attach_characters_home": "agent_runtime.install_roots.root_observability",
     "attach_root_observability": "agent_runtime.install_roots.root_observability",
     "available_profile_template_summaries": "agent_runtime.install_roots.profile_home",
@@ -194,6 +201,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "platform_supported": "agent_runtime.install_roots.machine_roots",
     "prefetch_build_stamp": "agent_runtime.install_roots.process_stamp",
+    "probe_isolation_required": "agent_runtime.install_roots.runtime_resolution",
     "profile_home": "agent_runtime.install_roots.profile_home",
     "profile_is_tombstoned": "agent_runtime.install_roots.profile_home",
     "protected_reason": "agent_runtime.install_roots.namespace_config_guard",
@@ -207,11 +215,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reset_build_stamp_cache": "agent_runtime.install_roots.process_stamp",
     "reset_hermes_auth_home_override": "agent_runtime.install_roots.profile_home",
     "reset_hermes_head_home": "agent_runtime.install_roots.profile_home",
+    "resolution_payload": "agent_runtime.install_roots.runtime_resolution",
+    "resolution_table": "agent_runtime.install_roots.runtime_resolution",
     "resolve_mcp_servers": "agent_runtime.install_roots.machine_roots",
+    "resolve_runtime": "agent_runtime.install_roots.runtime_resolution",
     "root_anchor": "agent_runtime.install_roots.root_anchor",
     "run_provenance": "agent_runtime.install_roots.run_provenance",
     "runs_here": "agent_runtime.install_roots.module_presence",
     "runtime_profile_identity": "agent_runtime.install_roots.profile_identity",
+    "runtime_resolution": "agent_runtime.install_roots.runtime_resolution",
+    "runtime_resolution_scope": "agent_runtime.install_roots.runtime_resolution",
     "safe_path_token": "agent_runtime.install_roots.paths",
     "set_hermes_auth_home_override": "agent_runtime.install_roots.profile_home",
     "shipped": "agent_runtime.install_roots.module_presence",
@@ -219,6 +232,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "store_identity": "agent_runtime.install_roots.namespace",
     "store_root": "agent_runtime.install_roots.paths",
     "superseded": "agent_runtime.install_roots.namespace_seed.superseded",
+    "suspect_default_root": "agent_runtime.install_roots.runtime_resolution",
     "unlink_quietly": "agent_runtime.install_roots.paths",
     "uv_lock_digest_for": "agent_runtime.install_roots.build_identity",
     "validate_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",

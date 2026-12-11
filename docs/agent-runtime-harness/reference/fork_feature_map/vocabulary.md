@@ -27,7 +27,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 - to **install-roots** (L1, 5): `agent_runtime/process_index.py` 92; `agent_runtime/vocabulary/address.py` 135; `agent_runtime/vocabulary/host_tools.py` 40; `agent_runtime/vocabulary/process_notifications.py` 24
 - to **install-and-update** (L5, 2): `agent_runtime/vocabulary/address.py` 133
 - to **serve** (L4, 1): `agent_runtime/process_index.py` 82
-- to **store** (L1, 1): `agent_runtime/vocabulary/resolution.py` 10
+- to **store** (L1, 1): `agent_runtime/install_roots/runtime_resolution.py` 10
 
 ## Files
 
@@ -61,7 +61,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/vocabulary/process_start.py` | process | 132 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/process_state.py` | process | 86 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/redaction.py` | words | 617 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents |  |
-| `agent_runtime/vocabulary/resolution.py` | words | 214 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli |  |
+| `agent_runtime/install_roots/runtime_resolution.py` | words | 214 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli |  |
 | `agent_runtime/vocabulary/run_records.py` | words | 47 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/serde.py` | words | 519 | good | move whole | Records go to JSON through one singledispatch table and come back through one origin -> reader table (rebuilt from the isinstance ladders by w1127m-hmdoors-vocabulary-2), beside the bounded wire-value readers and the LF-pinned atomic writers; standard library only. |  |  |
 | `agent_runtime/vocabulary/states.py` | words | 89 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli |  |

@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping
 
-from agent_runtime.vocabulary import resolve_runtime, runtime_resolution_scope
+from agent_runtime.install_roots import resolve_runtime, runtime_resolution_scope
 from agent_runtime.vocabulary import NotFound
 from hermes_constants import set_hermes_home_override, reset_hermes_home_override
 from agent_runtime.install_roots import record_hermes_head_home_if_unset, reset_hermes_head_home, get_hermes_head_home

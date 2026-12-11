@@ -652,7 +652,7 @@ sorts:
       - agent_runtime/vocabulary/process_notifications.py
       - agent_runtime/vocabulary/process_start.py
       - agent_runtime/vocabulary/process_state.py
-      - agent_runtime/vocabulary/resolution.py
+      - agent_runtime/install_roots/runtime_resolution.py
       - agent_runtime/vocabulary/states.py
       - agent_runtime/store/store_events.py
       - agent_runtime/vocabulary/windows_system_path.py

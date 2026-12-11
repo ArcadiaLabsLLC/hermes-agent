@@ -1927,7 +1927,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "individually dead at the cut",
         "assert_pinned",
         "_normalized_path",
-        scope=("agent_runtime.vocabulary.resolution",),
+        scope=("agent_runtime.install_roots.runtime_resolution",),
     ),
     *rows(
         "s54",

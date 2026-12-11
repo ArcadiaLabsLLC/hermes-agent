@@ -176,7 +176,7 @@ def _list_read(rid: Any, params: dict, context: RpcContext | None, method_name: 
         return err(rid, ERR_INVALID_PARAMS, "No parameters expected.", {"reason": "invalid_params"})
 
     def answer() -> dict:
-        from agent_runtime.vocabulary import runtime_resolution_scope
+        from agent_runtime.install_roots import runtime_resolution_scope
         from agent_runtime.vocabulary import to_jsonable
 
         try:
@@ -420,7 +420,7 @@ def _scoped_list_read(rid: Any, context: RpcContext | None, method_name: str, ke
     """A list scoped by an id that must exist: the list's answer, or ``not_found`` when *read* finds no scope."""
 
     def answer() -> dict:
-        from agent_runtime.vocabulary import runtime_resolution_scope
+        from agent_runtime.install_roots import runtime_resolution_scope
         from agent_runtime.vocabulary import to_jsonable
 
         try:
@@ -711,7 +711,7 @@ def _detail_read(rid: Any, context: RpcContext | None, method_name: str, field: 
     """:func:`_list_read` for one item: ``{field: row}``, or ``not_found`` (4001) when *read* finds none."""
 
     def answer() -> dict:
-        from agent_runtime.vocabulary import runtime_resolution_scope
+        from agent_runtime.install_roots import runtime_resolution_scope
         from agent_runtime.vocabulary import to_jsonable
 
         try:

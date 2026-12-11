@@ -20,7 +20,7 @@ import json
 
 import pytest
 
-from agent_runtime.vocabulary import PROBE_ISOLATION_ENV, resolve_runtime
+from agent_runtime.install_roots import PROBE_ISOLATION_ENV, resolve_runtime
 from agent_runtime.install_roots import RootAnchorOutcome, RootAnchorReport, publish_store_root_anchor
 
 

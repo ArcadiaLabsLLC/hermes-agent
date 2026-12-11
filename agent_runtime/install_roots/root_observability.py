@@ -9,7 +9,7 @@ incident: the platform-default SHADOW runtime answered every probe cleanly).
 So the envelope itself must carry the answer's frame of reference. This module
 is the one attach point:
 
-* ``resolution`` — :func:`agent_runtime.vocabulary.resolution.resolution_payload`:
+* ``resolution`` — :func:`agent_runtime.install_roots.runtime_resolution.resolution_payload`:
   the resolved store root, which ladder rung won, and the trace.
 * ``chat_scope`` (chat lanes only) —
   :meth:`agent_runtime.chat_session_scope.ChatSessionScope.payload`: which
@@ -60,7 +60,7 @@ def attach_root_observability(
         return payload
     if "resolution" not in payload:
         try:
-            from agent_runtime.vocabulary import resolution_payload
+            from agent_runtime.install_roots.runtime_resolution import resolution_payload
 
             payload["resolution"] = resolution_payload(resolution)
         except Exception as exc:  # accounted, never raised

@@ -110,7 +110,7 @@ def rebuild_sections(core: dict[str, Any], sections: frozenset[str], *, watermar
 
     from ..projection_accountant import ProjectionAccountant
     from agent_runtime.providers import provider_probe_build_scope
-    from agent_runtime.vocabulary import runtime_resolution_scope
+    from agent_runtime.install_roots import runtime_resolution_scope
     from ..running_work import build_running_work
     from agent_runtime.vocabulary import to_jsonable
     from ..snapshot.details import persona_session_db_scope

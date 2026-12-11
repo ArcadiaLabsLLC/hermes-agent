@@ -9,7 +9,6 @@ Words
   ``RT-NAMING-ADDRESS-VALUE``).
 - ``errors``: The runtime's typed errors, each carrying the reason a reply names.
 - ``states``: The task, run, worker-session and lane states, as string enums.
-- ``resolution``: Which runtime root and store this process resolved, and the probe-isolation check.
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
 - ``operation_result``: Result delivery shared by local CLI and direct native operation adapters.
 - ``param_readers``: Refusing params readers: one validation body, each lane's own exception (D1.08).
@@ -74,7 +73,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_harness_process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "apply_instance_model_overrides": "agent_runtime.vocabulary.persona_records",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
-    "assert_probe_isolation": "agent_runtime.vocabulary.resolution",
     "augment_windows_system_path": "agent_runtime.vocabulary.windows_system_path",
     "AutonomyLevel": "agent_runtime.vocabulary.persona_records",
     "BEARER_TOKEN_RE": "agent_runtime.vocabulary.redaction",
@@ -211,9 +209,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "platform_default_root": "agent_runtime.vocabulary.host_tools",
     "positive_float": "agent_runtime.vocabulary.serde",
     "positive_int": "agent_runtime.vocabulary.serde",
-    "PROBE_ISOLATION_ENV": "agent_runtime.vocabulary.resolution",
-    "probe_isolation_required": "agent_runtime.vocabulary.resolution",
-    "PROBE_ROOT_PREFIX": "agent_runtime.vocabulary.resolution",
     "ProbeIsolationViolation": "agent_runtime.vocabulary.errors",
     "process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "process_notifications": "agent_runtime.vocabulary.process_notifications",
@@ -241,10 +236,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "register_process_state": "agent_runtime.vocabulary.process_state",
     "registered_process_state": "agent_runtime.vocabulary.process_state",
     "reset_all_process_state": "agent_runtime.vocabulary.process_state",
-    "resolution": "agent_runtime.vocabulary.resolution",
-    "resolution_payload": "agent_runtime.vocabulary.resolution",
-    "resolution_table": "agent_runtime.vocabulary.resolution",
-    "resolve_runtime": "agent_runtime.vocabulary.resolution",
     "RESTRICTION_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
     "ROUTE_MACHINE_KIND": "agent_runtime.vocabulary.callers",
     "ROUTE_MACHINE_NOT_PROVEN": "agent_runtime.vocabulary.callers",
@@ -257,8 +248,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "run_git": "agent_runtime.vocabulary.git_cmd",
     "run_records": "agent_runtime.vocabulary.run_records",
     "RunState": "agent_runtime.vocabulary.states",
-    "runtime_resolution_scope": "agent_runtime.vocabulary.resolution",
-    "RuntimeResolution": "agent_runtime.vocabulary.resolution",
     "safe_assignment_text": "agent_runtime.vocabulary.serde",
     "safe_assignment_token": "agent_runtime.vocabulary.serde",
     "safe_block": "agent_runtime.vocabulary.serde",
@@ -285,12 +274,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "stamp_passed": "agent_runtime.vocabulary.clock",
     "states": "agent_runtime.vocabulary.states",
     "STDIO_OWNER": "agent_runtime.vocabulary.callers",
-    "STORE_MARKER_DIRS": "agent_runtime.vocabulary.resolution",
     "StoreCorrupt": "agent_runtime.vocabulary.errors",
     "strict_int": "agent_runtime.vocabulary.serde",
     "stripped_str": "agent_runtime.vocabulary.serde",
     "SUPPORTED_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
-    "suspect_default_root": "agent_runtime.vocabulary.resolution",
     "sync_content_hash": "agent_runtime.vocabulary.serde",
     "SYNC_HASH_EXCLUDE": "agent_runtime.vocabulary.serde",
     "SyncConflict": "agent_runtime.vocabulary.errors",

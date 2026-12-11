@@ -24,7 +24,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 def test_the_fork_platform_root_is_this_tests_folder(tmp_path):
     from agent_runtime.vocabulary import host_tools
-    from agent_runtime.vocabulary import resolution
+    from agent_runtime.install_roots import runtime_resolution as resolution
 
     assert host_tools.platform_default_root().parent == tmp_path
     # the resolver the runtime reads through, with no HERMES_HOME

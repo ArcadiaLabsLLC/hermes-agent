@@ -79,7 +79,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import (
+from agent_runtime.install_roots.runtime_resolution import (
     PROBE_ROOT_PREFIX,
     STORE_MARKER_DIRS,
     RuntimeResolution,

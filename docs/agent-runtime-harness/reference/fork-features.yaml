@@ -85,7 +85,6 @@ features:
           - agent_runtime/vocabulary/param_readers.py
           - agent_runtime/vocabulary/yaml_io.py
           - agent_runtime/vocabulary/cli_format.py
-          - agent_runtime/vocabulary/resolution.py
           - agent_runtime/vocabulary/__init__.py
           - agent_runtime/vocabulary/callers.py
           # Redaction moved down from observability (RT-PKG-REDACTION-MOVES-INTO-THE-SHARED-VOCABULARY,
@@ -142,6 +141,10 @@ features:
         paths:
           - agent_runtime/install_roots/__init__.py
           - agent_runtime/install_roots/paths.py
+          # runtime_resolution.py moved up from vocabulary (w1127m-hmdoors-vocabulary-4): which runtime root
+          # this process resolved reads the root config through the store's parse cache, so it is this
+          # feature's job, not a shared word.
+          - agent_runtime/install_roots/runtime_resolution.py
           - agent_runtime/install_roots/machine_roots.py
           - agent_runtime/install_roots/docs/machine_roots_path_portability.md
           - agent_runtime/install_roots/machine_identity.py

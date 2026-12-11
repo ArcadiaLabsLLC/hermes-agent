@@ -1,6 +1,6 @@
 """FH-RUNTIME-HOME-DEFAULT-DUPLICATE: the agent-runtime default home is hermes_constants' default.
 
-``agent_runtime.vocabulary.host_tools.platform_default_root`` (the root ``agent_runtime.vocabulary.resolution`` resolves
+``agent_runtime.vocabulary.host_tools.platform_default_root`` (the root ``agent_runtime.install_roots.runtime_resolution`` resolves
 with) reads a passed environment mapping, so it restates
 ``hermes_constants._get_platform_default_hermes_home`` (which reads ``os.environ``); this pins the
 two to one answer, ``HERMES_DATA_DIR_SUFFIX`` included.

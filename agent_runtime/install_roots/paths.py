@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import overload
 
 from .namespace import assert_namespace_isolation
-from agent_runtime.vocabulary import assert_probe_isolation, resolve_runtime
+from agent_runtime.install_roots.runtime_resolution import assert_probe_isolation, resolve_runtime
 
 __layer__ = "models"
 

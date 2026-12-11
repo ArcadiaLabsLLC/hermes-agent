@@ -10,7 +10,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import ProbeIsolationViolation
-from agent_runtime.vocabulary import (
+from agent_runtime.install_roots import (
     PROBE_ISOLATION_ENV,
     assert_probe_isolation,
     probe_isolation_required,

@@ -22,7 +22,7 @@ from .migrations import effective_config_summary
 from agent_runtime.vocabulary.states import RunState
 from .store import ACTIVE_RUN_STATES, AgentStore, IncidentStore, RunStore
 from .snapshot import parity_envelope, persona_session_db_scope
-from agent_runtime.vocabulary.resolution import runtime_resolution_scope
+from agent_runtime.install_roots import runtime_resolution_scope
 
 __layer__ = "lanes"
 

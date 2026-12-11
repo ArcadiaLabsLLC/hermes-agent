@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import NamespaceIsolationViolation, assert_namespace_isolation
-from agent_runtime.vocabulary import RuntimeResolution, resolve_runtime
+from agent_runtime.install_roots import RuntimeResolution, resolve_runtime
 from agent_runtime.install_roots import RootAnchorOutcome, publish_store_root_anchor
 
 

@@ -8,8 +8,7 @@ from pathlib import Path
 from collections.abc import Mapping
 
 from agent_runtime.parse_cache import cached_yaml_file
-from agent_runtime.vocabulary.errors import ProbeIsolationViolation
-import agent_runtime.vocabulary.host_tools as host_tools  # the root is read through the module, so the test seal can point it at the sandbox
+from agent_runtime.vocabulary import ProbeIsolationViolation, host_tools  # the root is read through the module, so the test seal can point it at the sandbox
 
 __layer__ = "models"
 
