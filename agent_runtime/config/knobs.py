@@ -164,7 +164,7 @@ def mission_chat_lean_operative_rules() -> bool:
 
     Off is today's prompt byte for byte. On drops the rules the upstream
     foundation already states and moves the ``agent_chat_send`` threading
-    bullets to that tool's describe doc (``tools/tool_full_descriptions.py``).
+    bullets to that tool's describe doc (``agent_runtime/chat_tools/tool_full_descriptions.py``).
     Harness-wide, so ROOT config only; a fault reads as off.
     """
 

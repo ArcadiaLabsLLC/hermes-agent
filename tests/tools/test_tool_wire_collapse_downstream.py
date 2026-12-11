@@ -137,7 +137,7 @@ def test_the_kept_tools_ride_their_long_text(lane):
 
 def test_tool_describe_serves_the_full_description_of_every_collapsed_tool(lane):
     """The full text is one call away: the registry's (or the fork mirror's), never the line."""
-    from tools.tool_full_descriptions import full_tool_description
+    from agent_runtime.chat_tools.tool_full_descriptions import full_tool_description
     from tools.deferral import dispatch_tool_describe
 
     raw, _eager, wire = lane

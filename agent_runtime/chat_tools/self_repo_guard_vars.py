@@ -35,6 +35,8 @@ _ASSIGNMENT_RE = re.compile(r"(?P<name>[A-Za-z_][A-Za-z0-9_]*)=(?P<value>.*)", r
 #: Builtins whose ``NAME=value`` operands set a shell variable for the statements after them.
 _ASSIGNING_BUILTINS = frozenset({"export", "declare", "typeset", "local", "readonly"})
 
+__layer__ = "policy"
+
 
 class BoundEnv(dict):
     """A statement's ``VAR=value`` prefix (the dict, read for ``GIT_WORK_TREE`` and friends)

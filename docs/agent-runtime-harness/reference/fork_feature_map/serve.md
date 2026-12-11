@@ -15,6 +15,24 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.events.after`: hermes-connection.snapshot-read-model
 - `runtime.lists.subscribe`: no Eternia caller
 
+## Dependencies
+
+Extraction: not started; wave 16 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-tools, chat-turn, chats, console, discussions, install-roots, lens, messaging, observability, phone, places, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
+- Waited on by: devices, harness-cli.
+- Uses (links): vocabulary (170), lens (120), chat-tools (89), chats (87), workspaces (65), agents (62), realms (56), snapshot (54, up), chat-turn (43), work (39), places (34), providers (27), install-roots (23), console (20), harness-cli (15, up), skills (15), store (15), prompt-observability (6), messaging (4), speech (4), observability (2), upstream-doors (2), discussions (1), install-and-update (1, up), phone (1).
+- Used by (links): harness-cli (82), devices (40, up), chats (13, up), work (9, up), messaging (7, up), install-roots (6, up), console (5, up), agents (4, up), discussions (4, up), snapshot (4, up), chat-turn (3, up), realms (3, up), lens (2, up), observability (2, up), workspaces (2, up), vocabulary (1, up).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **snapshot** (L3, 54): `agent_runtime/serve_office_subscriptions.py` 131, 133; `agent_runtime/serve_rpc/console_operations.py` 129, 142; `agent_runtime/serve_rpc/events_after.py` 74; `agent_runtime/serve_rpc/office_read.py` 213; `agent_runtime/serve_rpc/params.py` 141, 142; `agent_runtime/stream/__init__.py` 60, 62, 63; `agent_runtime/stream/build.py` 11, 12, 13, 15, 16, 18, 19, 20, 21, 22; `agent_runtime/stream/build_policy.py` 13; `agent_runtime/stream/fingerprint.py` 11; `agent_runtime/stream/fold_variants.py` 17; `agent_runtime/stream/frames.py` 19, 25, 26, 578, 579, 580, 581; `agent_runtime/stream/session.py` 10, 15, 16, 18; `agent_runtime/stream_resume.py` 81, 82, 83
+- to **harness-cli** (L5, 15): `agent_runtime/serve_rpc/characters.py` 306, 348; `agent_runtime/serve_rpc/console_operations.py` 40, 60, 75, 243, 266; `agent_runtime/serve_rpc/gateway_actions.py` 81, 96, 115, 142, 160, 173; `agent_runtime/serve_rpc/pets.py` 121
+- to **install-and-update** (L5, 1): `agent_runtime/gateway/contract_seam.py` 55
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/boot_timeline.py` | registry | 186 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | harness-cli |  |

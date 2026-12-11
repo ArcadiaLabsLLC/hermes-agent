@@ -46,7 +46,7 @@ CONTROLS = {
     # Upstream's own caller is ``dispatch_tool_search``, which looks ``search_catalog`` up by module
     # name at call time; a rarity tie answered by upstream alone drops the editor's echo.
     "tools/deferral.py::search_catalog": (
-        "tests/tools/test_tool_search_downstream.py"
+        "tests/agent_runtime/chat_tools/test_tool_search_downstream.py"
         "::TestRarityTieKeepsEveryTiedWord::test_the_bridge_search_finds_the_tool_a_tie_used_to_drop"
     ),
 }

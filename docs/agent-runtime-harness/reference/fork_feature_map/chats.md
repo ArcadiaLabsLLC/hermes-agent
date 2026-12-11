@@ -89,6 +89,24 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.workspace.chat.share`: hermes-connection.projects, workspace-sharing
 - `runtime.workspace.conversations`: hermes-connection.agents
 
+## Dependencies
+
+Extraction: not started; wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-tools, chat-turn, console, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work, workspaces.
+- Waited on by: devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot.
+- Uses (links): vocabulary (119), chat-turn (117), agents (108), upstream-doors (58), install-roots (35), work (33), workspaces (20), observability (17), providers (14), store (14), serve (13, up), console (9), skills (8), chat-tools (2), snapshot (2, up), harness-cli (1, up).
+- Used by (links): harness-cli (105), serve (87), chat-turn (73), agents (41), snapshot (23), work (15), discussions (13), vocabulary (9, up), devices (8), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 13): `agent_runtime/conversations/in_process_peer.py` 125; `agent_runtime/conversations/worker_app_functions.py` 11, 36; `agent_runtime/conversations/worker_permissions.py` 75; `agent_runtime/conversations/worker_skills.py` 126; `agent_runtime/conversations/worker_subagents.py` 112; `agent_runtime/persona_open_chat.py` 135, 291, 305, 329
+- to **snapshot** (L3, 2): `agent_runtime/persona_chat_history/summary.py` 16; `agent_runtime/persona_chat_history/trace.py` 11
+- to **harness-cli** (L5, 1): `agent_runtime/operator_session_models.py` 353
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/auxiliary_chat.py` | sessions | 86 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, discussions, harness-cli |  |

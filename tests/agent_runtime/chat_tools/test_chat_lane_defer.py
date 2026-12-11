@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.tools.test_tool_search import _td
-from tests.tools.test_tool_search_downstream import _launcher_qa_registration
+from tests.agent_runtime.chat_tools.test_tool_search_downstream import _launcher_qa_registration
 
 #: The 27 non-MCP, non-bridge tools of the recorded request, plus two curated deferrals —
 #: re-spelt for upstream v0.22.2, which folded the five ``browser_vault_*`` verbs into one.
@@ -116,7 +116,7 @@ def test_a_deferred_tool_is_found_and_callable_through_the_bridge(lane):
     """The bridge reads its config through ``load_config_readonly``; the turn's scope adds the
     persona's names there, and ONLY there — the assembly loader never sees them."""
     import tools.deferral as ts
-    from tools.tool_search_downstream import scoped_turn_defer
+    from agent_runtime.chat_tools.tool_search_downstream import scoped_turn_defer
 
     raw, _build_agent = lane
     call = {"calls": [{"name": "memory", "arguments": {}}]}

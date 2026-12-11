@@ -171,7 +171,7 @@ def _mission_chat_operative_rules() -> str:
 #: same turn / never end asking permission" beyond the operator-specific cases
 #: (``<act_dont_ask>`` + ``<mandatory_tool_use>``), "you have real tools", and
 #: "never fabricate" (``<external_state_verification>``). Moved to
-#: ``tools/tool_full_descriptions.py`` (``agent_chat_send``): answering a
+#: ``agent_runtime/chat_tools/tool_full_descriptions.py`` (``agent_chat_send``): answering a
 #: teammate's ``clarify_request``, ``session_id`` / ``new_session`` threading,
 #: ``@personainst_*`` addressing and ``ambiguous_target``. Kept, shortened: every
 #: rule that is about THIS channel.

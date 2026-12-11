@@ -16,7 +16,7 @@ import pytest
 
 from tests.agent_runtime.chat_tools.test_chat_lane_defer import _BUILTINS, _MCP_VERBS, NEKO_DEFER, _names
 from tests.tools.test_tool_search import _td
-from tests.tools.test_tool_search_downstream import _launcher_qa_registration
+from tests.agent_runtime.chat_tools.test_tool_search_downstream import _launcher_qa_registration
 
 #: The fork's harness tools, by the toolset each registers into (``agent_runtime/chat_tools/toolset_manifest.json``).
 HARNESS_TOOLS = {

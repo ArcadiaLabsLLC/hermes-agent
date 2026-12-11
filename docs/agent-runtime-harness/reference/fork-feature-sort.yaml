@@ -1218,7 +1218,7 @@ sorts:
     why: "Rebuilt: the terminal tool's gate reads its refusals from terminal_envelope/classes.py's one pattern table (ungoverned_block_reason) and logs under its own name."
     by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
-      - tools/tool_full_descriptions.py
+      - agent_runtime/chat_tools/tool_full_descriptions.py
     kind: needs rewrite
     why: "Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined)."
     by: design sweep (w1127m-hmsort1)
@@ -1238,7 +1238,7 @@ sorts:
     why: "Keeps adopted calls, args and tokens in three process-wide mutable globals (baselined) in a 445-line file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - tools/tool_search_downstream.py
+      - agent_runtime/chat_tools/tool_search_downstream.py
     kind: needs rewrite
     why: "Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned)."
     by: design sweep (w1127m-hmsort1)

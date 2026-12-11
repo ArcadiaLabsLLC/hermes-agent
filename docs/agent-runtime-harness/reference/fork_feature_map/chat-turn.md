@@ -27,6 +27,25 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.settles.list`: hermes-connection
 - `runtime.settles.rearm`: hermes-connection
 
+## Dependencies
+
+Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, console, install-roots, mcp, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
+- Uses (links): vocabulary (100), chats (73), agents (45), providers (29), install-roots (27), observability (19), console (12), store (11), work (11), upstream-doors (8), workspaces (8), mcp (6), skills (6), snapshot (6, up), places (4), serve (3, up), prompt-observability (2, up), chat-tools (1), harness-cli (1, up).
+- Used by (links): harness-cli (219), chats (117), work (87), serve (43), agents (33), snapshot (11), chat-tools (10), observability (9, up), lens (8), prompt-observability (7), providers (7), realms (7), devices (6), messaging (6), skills (5), vocabulary (4, up), discussions (2), store (2, up), workspaces (2).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **snapshot** (L3, 6): `agent_runtime/chat_turn.py` 348; `agent_runtime/persona_prewarm.py` 418; `agent_runtime/turn_section_read.py` 116, 119; `agent_runtime/turn_section_reuse.py` 55
+- to **serve** (L4, 3): `agent_runtime/chat_turn.py` 874
+- to **prompt-observability** (L3, 2): `agent_runtime/mission_chat_turn_resolvers.py` 66; `agent_runtime/operator_turn_runtime.py` 55
+- to **harness-cli** (L5, 1): `agent_runtime/persona_chat_actor_prewarm.py` 542
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |

@@ -8,6 +8,21 @@ The mutation gate's exemptions and notes for the fork's tests.
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 2 / 136; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: done; wave 1 of the [extraction order](../fork-feature-map.md#extraction-order).
+
+- Waits on: nothing.
+- Waited on by: nothing.
+- Uses (links): nothing.
+- Used by (links): nothing.
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `tool/test_quality/README.md` |  | 133 | good | move whole | Mutation-gate notes and an empty exemption list read by the mutation check. |  |  |
