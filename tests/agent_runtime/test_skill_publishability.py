@@ -1,21 +1,16 @@
-"""Skill publishability: can a resolvable skill reach a realm, and may it be
-promoted into the shared root?
+"""Skill publishability: can a resolvable skill reach a realm?
 
-Pins three contracts that were previously invisible or unenforced:
+Pins two contracts that were previously invisible or unenforced:
 
 1. **Typed publishability per resolver tier.** ``shared_core`` publishes;
    ``profile_local`` / ``external`` structurally cannot, and now SAY so with a
    typed reason instead of silently reporting an empty realm-sync list.
 2. **Installer-owned suppression.** The bundled hermes catalog that
    ``tools.skills_sync`` materializes into every profile (tracked by content
-   hash in ``<profile_home>/skills/.bundled_manifest``) is neither offered for
-   promotion nor admitted by the guarded door — pristine and operator-edited
-   copies are distinct typed classes, both refused.
-3. **The refusal is a real guard, not an advisory.** ``execute_promotion``
-   returns a typed ``refused`` result and leaves the shared root byte-identical,
-   including on ``--dry-run``.
+   hash in ``<profile_home>/skills/.bundled_manifest``) is reported as such on
+   every row — pristine and operator-edited copies are distinct typed classes.
 
-Fixture pattern mirrors ``test_skill_promotion.py``: ``tests/conftest.py`` points
+``tests/conftest.py`` points
 HERMES_HOME at a per-test tempdir, so ``get_skills_dir()`` is
 ``<home>/skills`` (the ``profile_local`` root) and ``get_shared_skills_dir()`` is
 ``<home>/shared/skills``.
@@ -35,7 +30,6 @@ from agent.skill_utils import (
 )
 from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.skills import publishability as sp
-from agent_runtime.skills import classify_promotion, execute_promotion
 from agent_runtime.install_roots import get_shared_skills_dir
 
 
@@ -98,15 +92,6 @@ def _seed_bundled(slug: str, *, body: str = "# Bundled\n", name: str | None = No
     _write_manifest(root, {**existing, manifest_name: _dir_hash(pkg)})
     sp.cache_clear()
     return pkg
-
-
-def _snapshot(root: Path) -> dict[str, bytes]:
-    out: dict[str, bytes] = {}
-    if root.exists():
-        for path in sorted(root.rglob("*")):
-            if path.is_file():
-                out[path.relative_to(root).as_posix()] = path.read_bytes()
-    return out
 
 
 # ── 1. publishability per source_kind ──────────────────────────────────────
@@ -273,45 +258,31 @@ def test_sabotage_manifest_naming_a_different_skill_does_not_suppress():
 # ── 3. reserved installer slugs (target identity) ──────────────────────────
 
 
-def test_promoting_any_source_onto_an_installer_managed_slug_is_refused(tmp_path):
-    """A package authored anywhere may not claim a slug the installer manages:
+def test_an_installer_managed_slug_is_reserved():
+    """No package may claim a slug the installer manages:
     the shared-root copy would collide with the installer's copy at resolver
     index 0 on every profile."""
     _seed_bundled("gaming")
-    outside = _write_package(tmp_path / "authored", "gaming")
 
-    refusal = sp.promotion_refusal("gaming", outside)
+    refusal = sp.reserved_slug_refusal("gaming")
     assert refusal is not None
     assert refusal.code == sp.BLOCK_INSTALLER_SLUG_RESERVED
 
 
-def test_sabotage_a_distinct_slug_for_the_same_bytes_is_allowed(tmp_path):
-    """Sabotage-verify the reserved-slug rule: the identical source package
-    under a slug the installer does NOT manage is admitted, so the refusal is
-    keyed on the slug and not on something incidental to the source."""
+def test_sabotage_a_distinct_slug_is_not_reserved():
+    """Sabotage-verify the reserved-slug rule: a slug the installer does NOT
+    manage is free, so the refusal is keyed on the slug."""
     _seed_bundled("gaming")
-    outside = _write_package(tmp_path / "authored", "gaming")
 
-    assert sp.promotion_refusal("my-gaming", outside) is None
+    assert sp.reserved_slug_refusal("my-gaming") is None
 
 
-def test_categorized_slug_is_refused_when_its_leaf_is_installer_managed(tmp_path):
+def test_categorized_slug_is_refused_when_its_leaf_is_installer_managed():
     _seed_bundled("gaming")
-    outside = _write_package(tmp_path / "authored", "gaming")
 
-    refusal = sp.promotion_refusal("creative/gaming", outside)
+    refusal = sp.reserved_slug_refusal("creative/gaming")
     assert refusal is not None
     assert refusal.code == sp.BLOCK_INSTALLER_SLUG_RESERVED
-
-
-def test_realm_inbox_source_is_never_installer_owned():
-    """The inbox lives under the SHARED root, which is never installer-managed —
-    a realm mirror must not be mistaken for a bundled package."""
-    from agent_runtime.skills import realm_inbox_dir
-
-    inbox_pkg = _write_package(realm_inbox_dir("realm_x"), "from-realm")
-    assert sp.owning_profile_skills_root(inbox_pkg) is None
-    assert sp.classify_installer_ownership(inbox_pkg) is None
 
 
 def test_shared_root_is_excluded_even_if_it_carries_a_manifest():
@@ -326,84 +297,7 @@ def test_shared_root_is_excluded_even_if_it_carries_a_manifest():
     assert sp.classify_installer_ownership(pkg) is None
 
 
-# ── 4. the guarded door actually refuses, and writes nothing ───────────────
-
-
-def test_execute_promotion_refuses_a_bundled_source_and_writes_nothing():
-    pkg = _seed_bundled("gaming")
-    shared = _shared()
-    before = _snapshot(shared)
-
-    plan = classify_promotion("gaming", pkg)
-    assert plan.action == "promote_new"  # the pure comparison still says "new"
-
-    result = execute_promotion(plan, source={"kind": "profile", "profile": "default"})
-    assert result.action == "refused"
-    assert result.reason_code == sp.BLOCK_INSTALLER_OWNED_PRISTINE
-    assert result.provenance_path is None
-    assert result.archived_previous_to is None
-    # Canonical root byte-identical, and the source was NOT archived away.
-    assert _snapshot(shared) == before
-    assert (pkg / "SKILL.md").is_file()
-
-
-def test_execute_promotion_refuses_an_adopt_over_a_reserved_slug(tmp_path):
-    """The adopt path is the OTHER write path — it must be gated too, or the
-    guard would only cover half the door."""
-    _seed_bundled("gaming")
-    shared = _shared()
-    _write_package(shared, "gaming", body="# Canonical\n")
-    source = _write_package(tmp_path / "authored", "gaming", body="# Diverged\n")
-    before = _snapshot(shared)
-
-    plan = classify_promotion("gaming", source)
-    assert plan.action == "hold_divergent"
-
-    result = execute_promotion(
-        plan, source={"kind": "path", "path": str(source)}, adopt_divergent=True
-    )
-    assert result.action == "refused"
-    assert result.reason_code == sp.BLOCK_INSTALLER_SLUG_RESERVED
-    assert _snapshot(shared) == before
-
-
-def test_dry_run_reports_the_refusal_not_a_promise_to_promote():
-    """The policy gate runs BEFORE the dry-run short-circuit: a preview that
-    said 'would promote' for something the real run refuses is a lie."""
-    pkg = _seed_bundled("gaming")
-    shared = _shared()
-    before = _snapshot(shared)
-
-    plan = classify_promotion("gaming", pkg)
-    result = execute_promotion(
-        plan, source={"kind": "profile", "profile": "default"}, dry_run=True
-    )
-    assert result.action == "refused"
-    assert result.reason_code == sp.BLOCK_INSTALLER_OWNED_PRISTINE
-    assert _snapshot(shared) == before
-
-
-def test_an_unowned_profile_package_still_promotes_through_the_same_door():
-    """The guard must not become a wall: an operator's own package promotes
-    exactly as before, with provenance recorded."""
-    pkg = _write_package(_profile_skills(), "my-own-skill")
-    plan = classify_promotion("my-own-skill", pkg)
-    result = execute_promotion(plan, source={"kind": "profile", "profile": "default"})
-
-    assert result.action == "promoted"
-    assert result.reason_code is None
-    assert (get_shared_skills_dir() / "my-own-skill" / "SKILL.md").is_file()
-    # S54 deleted ``promotion_provenance`` (a callerless read-back accessor).
-    # What matters here is what the PRODUCTION WRITER recorded, so the record is
-    # read off disk directly.
-    import json
-
-    record = get_shared_skills_dir() / ".provenance" / "my-own-skill.json"
-    provenance = json.loads(record.read_text(encoding="utf-8"))
-    assert provenance["source"]["kind"] == "profile"
-
-
-# ── 5. CLI: --dry-run leaves the store byte-identical ──────────────────────
+# ── 4. CLI ─────────────────────────────────────────────────────────────────
 
 
 def _parser():
@@ -413,58 +307,6 @@ def _parser():
     subs = parser.add_subparsers(dest="command")
     build_parser(subs)
     return parser
-
-
-def test_cli_promote_dry_run_leaves_the_shared_root_byte_identical(capsys, tmp_path):
-    """stage42 gate: ``_add_stage42_global_args(mutation=True)`` auto-registers
-    ``--dry-run``; a verb that does not READ ``args.dry_run`` silently mutates on
-    a preview. Assert the store is byte-identical AND the envelope says so."""
-    source = _write_package(tmp_path / "authored", "my-own-skill")
-    shared = _shared()
-    before = _snapshot(shared)
-
-    args = _parser().parse_args(
-        [
-            "harness", "skills", "promote", "my-own-skill",
-            "--from-path", str(source), "--dry-run", "--json",
-        ]
-    )
-    assert args.dry_run is True
-    assert args.func(args) == 0
-
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["dry_run"] is True
-    assert payload["action"] == "dry_run"
-    assert payload["classification"] == "promote_new"
-    assert _snapshot(shared) == before
-    assert not (shared / "my-own-skill").exists()
-
-    # And the non-dry run through the SAME verb does write — proving the
-    # byte-identity above is the dry-run flag doing its job, not a broken verb.
-    args = _parser().parse_args(
-        [
-            "harness", "skills", "promote", "my-own-skill",
-            "--from-path", str(source), "--json",
-        ]
-    )
-    assert args.func(args) == 0
-    assert (shared / "my-own-skill" / "SKILL.md").is_file()
-
-
-def test_cli_promote_refuses_an_installer_owned_source_with_a_typed_code(capsys):
-    _seed_bundled("gaming")
-    shared = _shared()
-    before = _snapshot(shared)
-
-    args = _parser().parse_args(
-        ["harness", "skills", "promote", "gaming", "--from-profile", "default", "--json"]
-    )
-    assert args.func(args) == 2
-
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["kind"] == "error"
-    assert payload["error"]["safe_details"]["reason_code"] == sp.BLOCK_INSTALLER_OWNED_PRISTINE
-    assert _snapshot(shared) == before
 
 
 def test_cli_publishable_lists_every_tier_with_typed_reasons(capsys):
@@ -529,18 +371,3 @@ def test_prompt_observability_publishability_agrees_with_the_inventory_vocabular
     assert _skill_publishability("external") == (False, sp.REASON_EXTERNAL_DIR_ONLY)
     # An unresolved skill is explicitly unresolved, never silently defaulted.
     assert _skill_publishability(None) == (False, "unresolved")
-
-
-# ── 7. inbox rows carry the door's verdict ────────────────────────────────
-
-
-def test_inbox_rows_do_not_advertise_a_promotion_the_door_would_refuse():
-    from agent_runtime.skills import list_inbox_packages, realm_inbox_dir
-
-    _seed_bundled("gaming")
-    _write_package(realm_inbox_dir("realm_x"), "gaming", body="# From a realm\n")
-
-    row = next(r for r in list_inbox_packages() if r["skill"] == "gaming")
-    assert row["action"] == "promote_new"
-    assert row["promotion_block_reason"] == sp.BLOCK_INSTALLER_SLUG_RESERVED
-    assert row["promotion_block_detail"]

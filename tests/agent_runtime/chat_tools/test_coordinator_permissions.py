@@ -184,7 +184,7 @@ def test_the_budget_review_reads_its_own_inputs_and_the_gate_reads_none_of_them(
     widen itself.
     """
 
-    from agent_runtime.call_authorization import authorize_call
+    from agent_runtime.chat_tools import authorize_call
     from agent_runtime.vocabulary import CLI_CONSOLE, TIER_CONSOLE
 
     narrow = CoordinatorPermissionScope(max_spawns=0)

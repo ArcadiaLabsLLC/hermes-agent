@@ -24,7 +24,7 @@ families           policy  ``SyncFamily`` (the ONE family vocabulary) and
                            generic destination, owning applier); the
                            profile-file destination vocabulary; secret /
                            hard-excluded predicates
-ledgers            policy  the RD-11 ledger unions and the tombstone receipt rows
+ledgers            policy  the RD-11 ledger unions
 git_port           models  ``SyncGit`` — the named git steps realm sync asks
                            for, and their typed answers (the ONE verb contract)
 git                stores  authorization, the sync repo and the realm's skills
@@ -41,11 +41,12 @@ publish_scans      stores  the board / office / level / map one-pass scans
 persona_artifacts  stores  profile files, the three synthesized projections,
                            the base-seed and portability guards
 artifacts          stores  ``_resolve_artifacts_with_projection`` — the ONE
-                           "what does this realm publish" pass; skill packages
+                           "what does this realm publish" pass (a realm's
+                           skills are not artifacts: its skills folder is
+                           their home, committed in place)
 drift              stores  ``DRIFT_WALKS`` -> ``store_drift_items`` and the
                            counts derived from its rows
 sidecar            stores  status sidecar, manifest, timestamps, sync events
-skill_inbox        lanes   the pull's skill lane: mirror, then admit each package
 pull               lanes   ``pull_realm_sync`` over ``PULL_APPLIERS`` (ORDER is
                            the argument); the secret scan both verbs run
 publish            lanes   ``publish_realm_sync`` and ``BASELINE_FAMILIES``
@@ -57,11 +58,10 @@ remote             lanes   ``remote set|clear``: a local realm's backup remote,
 =================  ======  =====================================================
 
 Stores written: the realm sync git repo (``git``), ``realm_sync_state/``
-(``sidecar``), the per-family baselines (through each applier), the skills
-inbox (``skill_inbox``), the event log (``sidecar``). The per-family appliers
-(``board_sync``, ``office_sync``, ``level_sync``, ``map_sync``,
-``persona_config_sync``, ``persona_instance_sync``, ``flow_graph_sync``,
-``profile_artifact_sync``, ``skill_promotion``) are imported LAZILY, inside the
+(``sidecar``), the per-family baselines (through each applier), the event log
+(``sidecar``). The per-family appliers (``board_sync``, ``office_sync``,
+``level_sync``, ``map_sync``, ``persona_config_sync``, ``persona_instance_sync``,
+``flow_graph_sync``, ``profile_artifact_sync``) are imported LAZILY, inside the
 function that calls them, and must stay that way.
 
 Re-exported below: every public name, plus each private name a module outside
@@ -93,9 +93,7 @@ from agent_runtime.realm_sync.families import (
 )
 from agent_runtime.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
-    merge_skill_tombstone_ledgers,
     merge_workspace_lift_ledgers,
-    skill_tombstone_rows,
 )
 from agent_runtime.realm_sync.git import (
     _git,
@@ -123,7 +121,6 @@ from agent_runtime.realm_sync.persona_artifacts import (
 from agent_runtime.realm_sync.artifacts import (
     _resolve_artifacts_with_projection,
     _workspaces_for_realm,
-    publishable_skill_packages,
     realm_agent_selection_state,
     resolve_realm_sync_artifacts,
     sync_artifacts_for_workspace_agent,
@@ -157,12 +154,6 @@ from agent_runtime.realm_sync.sidecar import (
     build_realm_publish_states,
     read_realm_sync_sidecar,
     realm_sync_sidecar_path,
-)
-from agent_runtime.realm_sync.skill_inbox import (
-    SkillSyncSummary,
-    _held_skill_packages_for_realm,
-    _mirror_realm_skill_inbox,
-    apply_skill_inbox_pull,
 )
 from agent_runtime.realm_sync.pull import (
     PULL_APPLIERS,
@@ -213,7 +204,6 @@ __all__ = [
     "RealmMembershipProvider",
     "RealmSyncArtifact",
     "RealmSyncError",
-    "SkillSyncSummary",
     "StoreDriftItem",
     "SyncFamily",
     "SyncPathFamily",
@@ -231,10 +221,8 @@ __all__ = [
     "_flow_graph_status_row",
     "_git",
     "_git_clone",
-    "_held_skill_packages_for_realm",
     "_is_hard_excluded_path",
     "_kind_for_sync_path",
-    "_mirror_realm_skill_inbox",
     "_office_publish_scan",
     "_office_store_drift",
     "_office_wanted_persona_ids",
@@ -247,14 +235,11 @@ __all__ = [
     "_safe_display_path",
     "_sync_repo_path",
     "_workspaces_for_realm",
-    "apply_skill_inbox_pull",
     "build_realm_publish_states",
     "is_secretish_path",
     "merge_deleted_workspace_ledgers",
-    "merge_skill_tombstone_ledgers",
     "merge_workspace_lift_ledgers",
     "publish_realm_sync",
-    "publishable_skill_packages",
     "pull_realm_sync",
     "read_realm_sync_sidecar",
     "realm_agent_selection_state",
@@ -262,7 +247,6 @@ __all__ = [
     "realm_skills_dir",
     "realm_sync_status",
     "resolve_realm_sync_artifacts",
-    "skill_tombstone_rows",
     "store_drift_items",
     "sync_artifacts_for_workspace_agent",
 ]

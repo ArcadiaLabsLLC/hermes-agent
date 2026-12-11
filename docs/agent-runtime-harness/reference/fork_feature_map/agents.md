@@ -12,7 +12,7 @@ Creates, copies, places and retires your agents, and keeps who each agent is: it
 - **characters** (Agent looks): Draws and keeps each agent's character, portrait and pet sprites.
 - **subagents** (Agents an agent starts): Tracks the child agents a running agent starts, and the skills lent to them.
 
-Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 17 / 9,428; good 108 / 20,215; not sorted yet 3 / 44.
+Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 17 / 9,426; good 108 / 20,215; not sorted yet 3 / 44.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -76,9 +76,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: board, chat-tools, chat-turn, chats, console, discussions, install-roots, mcp, observability, office, prompt-observability, providers, realms, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces.
+- Waits on: board, chat-turn, chats, console, discussions, install-roots, mcp, observability, office, prompt-observability, providers, realms, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: nothing.
-- Uses (links): vocabulary (225), store (60), install-roots (51), chats (42), chat-turn (37), office (16), upstream-doors (16), providers (14), skills (14), realms (9), snapshot (8, up), board (6), mcp (6), observability (3), work (3), workspaces (3), chat-tools (2), discussions (2), console (1), prompt-observability (1, up).
+- Uses (links): vocabulary (227), store (60), install-roots (51), chats (42), chat-turn (37), office (16), upstream-doors (16), providers (14), skills (13), realms (9), snapshot (8, up), board (6), mcp (6), observability (3), work (3), workspaces (3), discussions (2), console (1), prompt-observability (1, up).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -185,7 +185,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/agents/identity/persona_instance_changes.py` | identity | 85 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/identity/persona_instance_identity.py` | identity | 995 | needs rewrite | rewrite | God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, archiving and event emission in single bodies. | other |  |
 | `agent_runtime/agents/identity/persona_lifecycle.py` | identity | 57 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
-| `agent_runtime/agents/identity/persona_runtime.py` | identity | 560 | needs rewrite | rewrite | mission_chat_reply is a 244-line method doing prompt assembly, lane setup, execution and settlement in one body. | other |  |
+| `agent_runtime/agents/identity/persona_runtime.py` | identity | 558 | needs rewrite | rewrite | mission_chat_reply is a 244-line method doing prompt assembly, lane setup, execution and settlement in one body. | other |  |
 | `agent_runtime/agents/identity/persona_templates/__init__.py` | identity | 23 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
 | `agent_runtime/agents/identity/persona_templates/listing.py` | identity | 211 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/identity/persona_templates/rows.py` | identity | 368 | needs rewrite | rewrite | Module-level mutable memo and reconcile tick (process_globals_allowlist, reason owed) kept in a row builder, so a read of the template list runs a profile-persona reconcile as a side effect. | other |  |

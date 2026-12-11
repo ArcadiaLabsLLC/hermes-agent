@@ -39,6 +39,7 @@ PARENT_POLL_SECONDS = 1.0
 _SYNCHRONIZE = 0x00100000
 _WAIT_OBJECT_0 = 0x0
 _WAIT_TIMEOUT = 0x102
+_ERROR_INVALID_PARAMETER = 87
 
 
 def process_alive(pid: int) -> bool:
@@ -114,7 +115,13 @@ class ParentWatch:
         self.create_time = create_time
         self.stop = threading.Event()
         self.fired = threading.Event()
-        self._handle = _open_sync(pid) if sys.platform == "win32" and pid > 0 else None
+        self._handle = None
+        self._missing = False
+        if sys.platform == "win32" and pid > 0:
+            import ctypes
+
+            self._handle = _open_sync(pid)
+            self._missing = self._handle is None and ctypes.get_last_error() == _ERROR_INVALID_PARAMETER
         self._was_child = sys.platform != "win32" and os.getppid() == pid
         self._thread = threading.Thread(target=self._run, name="harness-serve-parent-watch", daemon=True)
 
@@ -124,8 +131,10 @@ class ParentWatch:
 
     def _gone(self) -> bool:
         if sys.platform == "win32":
-            if self._handle is None:  # could not open it: gone already (or never ours)
-                return True
+            if self._handle is None:
+                self.stop.wait(self.poll_seconds)
+                # Access denied is an unknown observation, not proof of exit.
+                return self._missing
             return _wait(self._handle, int(self.poll_seconds * 1000)) == _WAIT_OBJECT_0
         # A direct parent that died may linger as a zombie ``kill(0)`` still finds; being
         # reparented away from it is the earlier, certain signal.

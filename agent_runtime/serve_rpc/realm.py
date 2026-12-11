@@ -1,4 +1,4 @@
-"""``runtime.realm.*`` — the ten realm verbs the launcher runs, on the method lane (plus ``revoked`` and ``publishing.push``, lane-only).
+"""``runtime.realm.*`` — the eight realm verbs the launcher runs, on the method lane (plus ``revoked`` and ``publishing.push``, lane-only).
 
 Each handler validates its params, calls :mod:`agent_runtime.realm_verbs` (the
 one implementation the argv verbs also call) and returns the argv verb's
@@ -21,7 +21,7 @@ lane's own ``sync_auth_failed``. ``yes`` (publish / resolve / revert): argv's
 ``retryable`` beside it. The JSON-RPC code is :data:`REASON_CODES`'s, and an
 unlisted reason is ``ERR_HANDLER_FAILED``.
 
-**Tier: ``console`` for all ten**, reads included: ``status`` reaches the
+**Tier: ``console`` for all eight**, reads included: ``status`` reaches the
 backend under a credential, and every ``show`` hands back the realm's publish
 roster. None is on ``LOCAL_CONSOLE_METHODS`` — unlike ``runtime.realm.use``, no
 verb here moves the machine owner's session pointer.
@@ -100,7 +100,6 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.realm_verbs import RealmSelectionInvalid
-    from agent_runtime.skills import SkillResolveError
     from agent_runtime.realm_sync.record_merge import RecordHoldResolveError
 
     try:
@@ -109,7 +108,7 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
         return _refusal(rid, exc.reason, str(exc))
     except RealmSyncError as exc:
         return _refusal(rid, exc.code, str(exc), exc.safe_details, exc.retryable)
-    except (SkillResolveError, ProfileArtifactResolveError, RecordHoldResolveError, RealmSelectionInvalid) as exc:
+    except (ProfileArtifactResolveError, RecordHoldResolveError, RealmSelectionInvalid) as exc:
         return _refusal(rid, exc.code, str(exc))
     except NotFound:
         # Never the store's message: it is the realm JSON's ABSOLUTE PATH, which
@@ -202,21 +201,6 @@ def _sync_resolve(p: dict) -> dict:
     return realm_sync_resolve(realm_id, key=key, take=take.value, dry_run=_param_flag(p, "dry_run"))
 
 
-def _skills_show(p: dict) -> dict:
-    """Params: ``realm_id``."""
-    from agent_runtime.realm_verbs import realm_skills_show
-
-    return realm_skills_show(_realm(p))
-
-
-def _skills_set(p: dict) -> dict:
-    """Params: ``realm_id``; exactly one of ``all`` / ``skills`` (list) / ``none``; ``dry_run``."""
-    from agent_runtime.realm_verbs import realm_skills_set
-
-    return realm_skills_set(_realm(p), publish_all=_param_flag(p, "all"), skills=_param_strings(p, "skills"),
-                            publish_none=_param_flag(p, "none"), dry_run=_param_flag(p, "dry_run"))
-
-
 def _agents_show(p: dict) -> dict:
     """Params: ``realm_id``."""
     from agent_runtime.realm_verbs import realm_agents_show
@@ -300,8 +284,6 @@ REALM_METHODS: dict[str, Callable[[dict], dict]] = {
     "runtime.realm.sync.publish": _sync_publish,
     "runtime.realm.sync.revert": _revert,
     "runtime.realm.sync.resolve": _sync_resolve,
-    "runtime.realm.skills.show": _skills_show,
-    "runtime.realm.skills.set": _skills_set,
     "runtime.realm.agents.show": _agents_show,
     "runtime.realm.agents.set": _agents_set,
     "runtime.realm.adopt": _adopt,

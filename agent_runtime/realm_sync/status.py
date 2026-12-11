@@ -10,10 +10,9 @@ if TYPE_CHECKING:
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Realm, Workspace
-from ..store import RealmStore, skill_tombstoned
+from ..store import RealmStore
 from .families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
 from .models import RealmMembershipProvider, RealmSyncError, _safe_display_path
-from .ledgers import _skill_tombstone_rows
 from .host_refusal import host_refusal_reported, report_host_refusal
 from .git import (
     _authorize,
@@ -30,6 +29,7 @@ from .publish_scans import _level_publish_scan, _map_publish_scan, _office_publi
 from .artifacts import (
     _distinct_skill_package_count,
     _flow_graph_projection,
+    skill_folder_artifacts,
     _workspaces_for_realm,
     artifact_kind_counts,
     realm_agent_selection_state,
@@ -54,7 +54,6 @@ from .sidecar import (
     _workspace_sync_statuses,
     _write_sync_sidecar,
 )
-from .skill_inbox import _held_skill_packages_for_realm
 from .record_merge import held_record_keys
 from .adoption import store_adopted
 from .workspace_changes import workspace_publish_changes
@@ -76,7 +75,7 @@ __all__ = [
 #: The families this status already compares by CONTENT in its own rows, so the publish
 #: compare (``publish_changes``) leaves them to those rows: ``store_drift`` (boards, office,
 #: agents and their definitions, canvases, skills, levels), the ``maps`` / ``prefabs`` rows,
-#: the Lens recipe count, ``workspace_changes`` and ``skill_deletes_waiting``. A member's
+#: the Lens recipe count and ``workspace_changes``. A member's
 #: pulled board or office row differs from the team's in bytes only by
 #: ``updated_by: realm_sync``, which those rows rightly ignore and a byte compare does not
 #: (RT-REALM-MEMBER-TOLD-UNPUBLISHED-OVER-A-WORKSPACE-NEVER-SHARED). Every family NOT named
@@ -121,15 +120,6 @@ def realm_sync_status(
     artifacts = resolve_realm_sync_artifacts(realm_id)
     workspaces = _workspaces_for_realm(realm)
     workspace_statuses = _workspace_sync_statuses(realm, repo)
-    # Installs that predate the skill baseline sidecar (2026-09-12): record the
-    # agreement between canonical and inbox as the baseline BEFORE the held read
-    # and the drift walk below decide against it, so the operator's first local
-    # edit after the lane landed reads ``changed`` rather than ``held``.
-    from agent_runtime.skills import realm_inbox_dir as _realm_inbox_dir
-    from agent_runtime.skills import record_converged_skill_baselines
-
-    record_converged_skill_baselines(realm.id, _realm_inbox_dir(realm.id))
-    skills_drift = _held_skill_packages_for_realm(realm)
     state = _sync_state(git)
     # The clone may hold a team commit the store has not adopted yet (``adoption``): then the
     # store-vs-clone compares below would name the teammate's change as this machine's, so the
@@ -147,13 +137,11 @@ def realm_sync_status(
     prefab_row = _prefab_status_row(realm.id)
     lens_recipe_unpublished = _lens_recipe_unpublished(realm.id, workspaces)
     workspace_changes = workspace_publish_changes(realm, repo)
-    skill_deletes_waiting = _skill_deletes_waiting(realm, repo)
     publish_changes = publish_set_changes(realm, repo, artifacts, counted_elsewhere=_COUNTED_BY_OWN_ROWS)
     checked_at = _write_sync_sidecar(
         realm,
         repo=repo,
         git=git,
-        skills_drift=skills_drift,
         artifacts=artifacts,
         profile_artifacts_held=profile_artifacts_held,
     )
@@ -177,7 +165,7 @@ def realm_sync_status(
         # ``_status_repo`` for why a denial answers here rather than raising.
         "remote_checked": remote_check["checked"],
         "remote_check_error": remote_check["error"],
-        **_skill_and_agent_rows(realm, artifacts, skills_drift),
+        **_skill_and_agent_rows(realm, repo),
         "conflicts": git["conflicts"],
         "last_pull": _timestamp_file(repo, "last_pull.txt"),
         "last_publish": _timestamp_file(repo, "last_publish.txt"),
@@ -205,7 +193,7 @@ def realm_sync_status(
         "store_drift": store_drift,
         "unpublished_changes": adopted and _has_unpublished(store_drift, (level_row, map_row, prefab_row),
                                                             lens_recipe_unpublished, workspace_changes,
-                                                            skill_deletes_waiting, publish_changes),
+                                                            publish_changes),
         # The paths the next publish would add, rewrite or remove, by the publish's
         # OWN compare (``publish.publish_set_changes``): every family the publish
         # writes counts toward the flag above, so a family no row below names — the
@@ -213,11 +201,6 @@ def realm_sync_status(
         # A-HAND-PUBLISH) — still says "unpublished". The rows above stay for the
         # sheet's names. Subtree-relative, sorted; additive and absent-tolerant.
         "publish_changes": publish_changes,
-        # Skills deleted for the whole realm here (``skill_tombstones`` above) that the team's
-        # copy in this machine's sync clone still carries: the delete travels with the next
-        # publish, and until then the drift walk says nothing (a tombstoned slug has no row by
-        # design). The slugs, sorted. Additive and absent-tolerant.
-        "skill_deletes_waiting": skill_deletes_waiting,
         # The realm's WORKSPACES against the team's copy in this machine's sync clone
         # (``workspace_changes.workspace_publish_changes``): one row per workspace the next
         # publish adds, rewrites or REMOVES for the team — ``left`` names the realm it moved to,
@@ -251,20 +234,13 @@ def realm_sync_status(
     }
 
 
-def _skill_and_agent_rows(realm: Any, artifacts: list, skills_drift: Any) -> dict[str, Any]:
-    """The status envelope's skill and agent selection rows (``realm_sync_status``)."""
+def _skill_and_agent_rows(realm: Any, repo: Path) -> dict[str, Any]:
+    """The status envelope's skill and agent selection rows (``realm_sync_status``). ``skills_published``
+    counts the packages in the realm's skills folder, where its skills live."""
 
     agent_state = realm_agent_selection_state(realm.id)
     return {
-        "skills_drift": skills_drift,
-        "skill_publish_mode": realm.skill_publish_mode,
-        "skill_selection": sorted(realm.skill_selection or []),
-        # Additive: the realm's skill-delete ledger as receipt rows. The
-        # launcher's realm-sync sheet reads this envelope absent-tolerantly, so
-        # a "deleted from realm" row with a restore affordance needs nothing
-        # else from the backend.
-        "skill_tombstones": _skill_tombstone_rows(realm),
-        "skills_published": _distinct_skill_package_count(artifacts),
+        "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
         "agent_publish_mode": agent_state["mode"],
         "agent_selection": agent_state["selection"],
         "agents_published": len(agent_state["published"]),
@@ -385,18 +361,6 @@ def _status_repo(
         _ensure_repo_gitattributes(repo)
         remote_check = {"checked": False, "error": auth_error.code}
     return repo, remote_check
-
-
-def _skill_deletes_waiting(realm: Realm, repo: Path) -> list[str]:
-    """The skill packages the clone's realm subtree still holds that this realm's delete ledger blocks
-    (``store.skill_tombstoned``, the publish filter's own question): the next publish removes them."""
-
-    from agent_runtime.skills import iter_skill_packages
-
-    skills = _realm_subtree(repo, realm.id) / "skills"
-    if not skills.is_dir():
-        return []
-    return sorted(slug for slug, _dir in iter_skill_packages(skills) if skill_tombstoned(realm, slug) is not None)
 
 
 def _status_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, Any]:

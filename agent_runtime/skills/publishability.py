@@ -11,15 +11,14 @@ already typed by :func:`agent_runtime.skills.policy.skill_source_kind`:
 ``external``            ``skills.external_dirs`` from config.yaml   **no**
 ======================  ==========================================  ============
 
-``agent_runtime.realm_sync._skill_artifacts`` reads ONLY the shared root, so a
-skill can be fully resolvable to a running agent and still be *structurally
+A realm's skills live in its own skills folder (``realm_sync.realm_skills_dir``), never in a
+profile or an external root, so a skill can be fully resolvable to a running agent and still be *structurally
 incapable* of reaching a realm. Before this module nothing in the product said
 so: a profile-local skill simply reported an empty ``realm_sync`` list, which
 reads as "no realms" rather than "cannot travel". This module is the ONE place
 that answers both questions with a typed reason, so every surface (the
 ``skills_inventory/v1`` contract, the per-persona prompt-observability skills
-catalog, the ``hermes harness skills`` verbs, and the promotion door itself)
-agrees.
+catalog and the ``hermes harness skills`` verbs) agrees.
 
 **The shared root stays the SOLE publish source** (operator ruling, 2026-07-25).
 Publishing ``profile_local`` was considered and rejected: the installer already
@@ -27,9 +26,8 @@ distributes the bundled catalog to every member, so a realm republishing it
 creates a second authority for the same artifact, turns every hermes version
 bump into HELD-divergent noise on every member's pull, and re-creates the
 multi-root collision class this repo already paid to retire. The answer for a
-profile-local skill is therefore *promotion into the shared root* through the
-existing guarded door (:mod:`agent_runtime.skills.promotion`), never a second
-publish source.
+profile-local skill is therefore a copy of its own in the shared root, never a
+second publish source.
 
 Installer-owned packages are the exception that must NOT be offered for
 promotion. ``profile_local`` on this machine is overwhelmingly the **bundled
@@ -47,11 +45,8 @@ Promoting one of those:
    (``skill_collision`` — the exact readiness failure the shared-skills-root
    migration was paid to retire).
 
-Both refusals are enforced at the write paths of the guarded door (see
-:func:`promotion_refusal`, called from
-:func:`agent_runtime.skills.promotion.execute_promotion`) and reported ahead of
-time on every inventory row, so the affordance is suppressed *and* the action is
-refused — never one without the other.
+Both are reported on every inventory row (:func:`classify_installer_ownership`,
+:func:`reserved_slug_refusal`).
 
 Bundled-state detection reuses ``tools.skills_sync``'s own primitives
 (``dir_hash`` for the manifest's MD5 contract, ``read_skill_name`` for the
@@ -97,14 +92,12 @@ BLOCK_INSTALLER_SLUG_RESERVED = "installer_catalog_slug_reserved"
 # The escape hatch we name in every installer-owned refusal. Deliberate friction
 # with an honest route, not a wall: an operator who genuinely wants their edits
 # shared authors the work as a package of their OWN (a distinct slug, outside a
-# profile's installer-managed tree) and promotes that. The promoted artifact is
-# then unambiguously theirs — the installer keeps owning its catalog, members'
-# updates keep flowing, and the provenance sidecar records the origin.
+# profile's installer-managed tree). That copy is then unambiguously theirs —
+# the installer keeps owning its catalog and members' updates keep flowing.
 _ESCAPE_HATCH = (
-    "To share your edits, copy the package to a distinct slug outside any "
-    "profile's installer-managed skills tree and promote that "
-    "(`hermes harness skills promote <new-slug> --from-path <dir>`) — the "
-    "installer keeps owning its catalog and your copy travels as your own skill."
+    "To share your edits, copy the package to a distinct slug in this machine's "
+    "shared skills folder — the installer keeps owning its catalog and your copy "
+    "travels as your own skill."
 )
 
 
@@ -381,8 +374,7 @@ def owning_profile_skills_root(path: Path) -> Path | None:
     A root qualifies only when it is named ``skills`` AND carries a
     ``.bundled_manifest`` — the marker ``tools.skills_sync`` writes when it
     materializes the bundled catalog there. The canonical shared root is
-    explicitly excluded (it is never installer-managed), which is also why a
-    realm-inbox source (``shared/skills/.realm_inbox/…``) never matches.
+    explicitly excluded (it is never installer-managed).
     Returns ``None`` when nothing above ``path`` is installer-managed.
     """
 
@@ -492,36 +484,8 @@ _INSTALLER_REFUSAL_TEXT: dict[str, Callable[[str, str, str], str]] = {
 }
 
 
-def promotion_refusal(skill: str, source_dir: Path | None) -> PromotionRefusal | None:
-    """The one policy seam the guarded door consults before any write.
-
-    Returns a typed refusal, or ``None`` when the promotion may proceed. Two
-    independent rules, both about the installer's catalog:
-
-    1. **Source identity** — the source package is installer-owned
-       (:func:`classify_installer_ownership`). Refused whatever the target slug:
-       a pristine copy is a pure duplicate, an edited one must travel under its
-       own identity (see :data:`_ESCAPE_HATCH`).
-    2. **Target identity** — the target slug (bare name, or the leaf of a
-       ``<category>/<name>`` slug) is a name the installer manages in some
-       profile. Refused whatever the source: the shared-root copy would collide
-       with every profile's installer copy.
-
-    Rule 2 also covers realm pulls: a realm publishing a package named after a
-    bundled skill would otherwise auto-promote into the shared root and break
-    resolution for every persona. The pull isolates refusals per package
-    (``SkillSyncSummary.refused``), so one such package can never abort a pull.
-    """
-
-    if source_dir is not None:
-        owned = classify_installer_ownership(Path(source_dir))
-        if owned is not None:
-            return owned
-    return reserved_slug_refusal(skill)
-
-
 def reserved_slug_refusal(skill: str) -> PromotionRefusal | None:
-    """Rule 2 of :func:`promotion_refusal` alone: the target slug is a name the installer manages."""
+    """The slug (bare, or a ``<category>/<name>`` slug's leaf) is a name the installer manages in some profile."""
 
     slug = str(skill or "").strip()
     if not slug:
@@ -649,7 +613,7 @@ def build_publishability_rows(roots: Iterable[Path] | None = None) -> list[dict[
     from agent_runtime.skills.content_hash import skill_package_content_hash
     from agent_runtime.skills.policy import skill_source_kind
 
-    from agent_runtime.skills.promotion import iter_skill_packages
+    from agent_runtime.skills.scan import iter_skill_packages
 
     search_roots = list(roots) if roots is not None else skill_search_roots()
     rows: list[dict[str, Any]] = []

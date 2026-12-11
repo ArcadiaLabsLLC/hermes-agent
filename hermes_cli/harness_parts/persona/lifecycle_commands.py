@@ -65,7 +65,7 @@ def _console_denial(action: str) -> dict | None:
     refused retire.
     """
 
-    from agent_runtime.call_authorization import authorize_call
+    from agent_runtime.chat_tools import authorize_call
     from agent_runtime.vocabulary import CLI_CONSOLE, TIER_CONSOLE
     from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
 

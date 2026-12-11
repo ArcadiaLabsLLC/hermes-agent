@@ -1250,7 +1250,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-tools
   - paths:
-      - agent_runtime/call_authorization.py
+      - agent_runtime/chat_tools/call_authorization.py
     kind: needs rewrite
     why: "The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE)."
     by: design sweep (w1127m-hmsort1)
@@ -1368,11 +1368,6 @@ sorts:
     why: "Rebuilt 2026-12-11 from the 837-line resolution.py: name resolution (one resolve core for one name or many), the per-root registry (one declared cache object), the package content hash (declared cache), provenance and surface/mode policy, the frontmatter memo, and the shared disk listing, one job each."
     by: w1127m-hmdoors-skills-2
   - paths:
-      - agent_runtime/skills/promotion.py
-    kind: good
-    why: "Rebuilt 2026-12-11: classify_promotion builds one plan through a partial and one occupancy check; execute_promotion dispatches the plan's action through a step table (policy gate, dry run, hold, noop, install), no 173-line ladder."
-    by: w1127m-hmdoors-skills-2
-  - paths:
       - agent_runtime/skills/publishability.py
     kind: good
     why: "Rebuilt 2026-12-11: its manifest and dir-hash caches declared with their reason; the installer-state ladder is one state function and a code -> refusal-text table; a package's installer ownership is classified once (the slug rule stands alone as reserved_slug_refusal)."
@@ -1399,15 +1394,14 @@ sorts:
       - agent_runtime/skills/inspection.py
       - agent_runtime/skills/install.py
       - agent_runtime/skills/search.py
-      - agent_runtime/skills/sync.py
       - agent_runtime/skills/view_result.py
     kind: good
-    why: "Used skill install, sync, search, review-gate, activity and inspection modules with one job each and no design fault found."
+    why: "Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found."
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/skills/
     kind: good
-    why: "New behind its door: a workspace's own skills, a realm's skills granted to its agents and the give-from-realm write, one job each."
+    why: "New behind its door: a workspace's own skills and where a skill pointer resolves, one job each (the realm grant went with RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3a)."
     by: w1127m-hmskills1 (RT-FU-A-WORKSPACE-HAS-ITS-OWN-SKILLS-AND-A-REALM-GRANTS-ITS-SKILLS-TO-ITS-AGENTS)
   # providers
   - paths:
@@ -1558,11 +1552,6 @@ sorts:
       - agent_runtime/realm_rekey_agents.py
     kind: needs rewrite
     why: A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/realm_sync/skill_inbox.py
-    kind: needs rewrite
-    why: "_admit_inbox_package routes by an if-ladder on the bucket instead of a table, and ladder_routing_grandfathered.json lists it."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/realm_sync/git.py
@@ -2138,6 +2127,14 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # harness-cli
   - paths:
+      - agent_runtime/serve_lifecycle/__init__.py
+      - agent_runtime/serve_lifecycle/recovery.py
+      - agent_runtime/serve_lifecycle/registration.py
+      - hermes_cli/harness_parts/serve/recover_command.py
+    kind: good
+    why: The local command calls the one recovery facade and returns its result.
+    by: serve lifetime slice (2026-12-11)
+  - paths:
       - hermes_cli/harness_parts/persona/chat_events.py
     kind: needs rewrite
     why: '977 lines holding two jobs: event-log publishes and the protocol-v2 frame emitter.'
@@ -2171,11 +2168,6 @@ sorts:
       - hermes_cli/harness_parts/serve/session.py
     kind: needs rewrite
     why: '1282 lines holding one session object with boot order, end reason, registry row, stdio owner and the serve_loop entry, a god object rebuilt from captured closures.'
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - hermes_cli/harness_parts/skills_promotion_commands.py
-    kind: needs rewrite
-    why: '764 lines holding three jobs (promote, delete, restore) plus shared source-resolution and archive helpers.'
     by: design sweep (w1127m-hmsort1)
   - paths:
       - hermes_cli/harness_support.py

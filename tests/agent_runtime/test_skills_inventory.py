@@ -154,33 +154,27 @@ def test_build_skills_inventory_shape_is_stable():
     for realm in payload["realms"]:
         assert realm["realm_id"]
         assert isinstance(realm["server_bound"], bool)
-        assert isinstance(realm["skills_drift"], list)
         # None (never checked) or a state string, never a bare bool.
         assert realm["sync_state"] is None or isinstance(realm["sync_state"], str)
         # Additive per-realm publish-selection fields (design §4).
-        assert realm["skill_publish_mode"] in {"all", "selected"}
-        assert isinstance(realm["skill_selection"], list)
         assert realm["agent_publish_mode"] in {"workspace", "selected"}
         assert isinstance(realm["agent_selection"], list)
 
 
 def test_realm_publish_states_carry_selection_read_from_store():
-    """build_realm_publish_states reads mode + selection STRAIGHT from the
+    """build_realm_publish_states reads the agent mode + selection STRAIGHT from the
     RealmStore realm (design §4) — fresher than the sidecar, present even when
     the realm has never been sync-checked (no sidecar on disk)."""
     from agent_runtime.realm_sync import build_realm_publish_states
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(name="Inventory Realm")
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["beta", "alpha"])
     RealmStore().set_agent_selection(realm.id, mode="selected", selection=["qa", "dev"])
 
     row = next(r for r in build_realm_publish_states() if r["realm_id"] == realm.id)
 
     # No sidecar was ever written for this realm.
     assert row["sync_state"] is None
-    assert row["skill_publish_mode"] == "selected"
-    assert row["skill_selection"] == ["alpha", "beta"]  # sorted + deduped
     assert row["agent_publish_mode"] == "selected"
     assert row["agent_selection"] == ["dev", "qa"]
 

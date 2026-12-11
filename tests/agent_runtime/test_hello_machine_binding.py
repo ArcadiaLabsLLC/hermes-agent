@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import call_authorization as ca
+from agent_runtime.chat_tools import call_authorization as ca
 from agent_runtime.devices.hello_address import (
     HELLO_MACHINE_MISMATCH,
     HELLO_NAMESPACE_MISMATCH,

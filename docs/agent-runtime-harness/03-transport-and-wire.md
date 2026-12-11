@@ -66,17 +66,12 @@ calls from one fixture.
 | `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
 | `runtime.skills.installed.get` (`skill`) | `{skill}`: the catalog row an agent's `available_skills` carries for that skill (no agent asked, so `status: available`, `load_state: catalog_only`) | `prompt_observability/installed_skills.py::read_installed_skill` |
 
-A workspace's own skills and the realm grant (`agent_runtime/serve_rpc/skill_grants.py`, the `skills` feature's
-door `agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
+A workspace's own skills (`agent_runtime/serve_rpc/skill_grants.py`, the `skills` feature's door
+`agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
 `{workspace_id, realm_id, skills}`; `runtime.workspace.skills.add` (`workspace_id`, `skill`) answers that plus
-`{added, realm_added}` and also puts the skill in the workspace's realm's list (`runtime.realm.skills.show`'s
-`selection`, the publish mode untouched), which the realm's agents are granted at turn time;
-`runtime.workspace.skills.remove` (`workspace_id`, `skill`) answers it plus `{removed}` and leaves the realm's list
-alone; `runtime.persona.instance.skills.give_from_realm` (`persona_instance_id`, `realm_id`, `skill`) answers
-`{persona_instance_id, realm_id, skill, fetched, given, skills}`: the realm's copy is installed when this machine
-lacks it, and the skill joins the agent's own list. Refusals carry `error.data.reason`: `invalid_request`,
-`workspace_not_found`, `realm_not_found`, `agent_not_found` (4001 for the not-founds), `agent_not_in_realm`,
-`skill_not_in_realm`, `skill_not_fetched`, `skill_fetch_refused` (4090).
+`{added}`; `runtime.workspace.skills.remove` (`workspace_id`, `skill`) answers it plus `{removed}`. Neither write
+touches the workspace's realm: no realm grants its skills (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
+Refusals carry `error.data.reason`: `invalid_request` or `workspace_not_found` (4001).
 
 The saved flow charts read back at the console tier of `runtime.flow.apply` (`agent_runtime/serve_rpc/console_operations.py`): `runtime.flow.get` (`graph_id`) answers `{found: true, graph_id, owner_instance_id, doc, updated_at}`, the document as applied, or `{found: false, graph_id}`; `runtime.flow.list` (`instance_id?`) answers `{flow_charts: [{graph_id, owner_instance_id, updated_at}]}` newest first, the charts binding that agent to a node or owned by it, unscoped the 5 most recently saved (`agent_runtime/board/flow_graph_reads.py`; pinned by `tests/agent_runtime/test_flow_chart_and_steering_reads.py`).
 
@@ -1839,9 +1834,8 @@ ledger. Moving INTO a server-bound realm needs neither gate.
 the realm adds, rewrites or removes against the team's copy in its sync clone — `{workspace_id, name, change,
 realm_id, realm_name, to_realm_id, to_realm_name}`, `change` one of `added` (new here, moved in or restored),
 `changed` (a rename, an archive, its agent list), `left` (moved to the realm `to_realm_id` / `to_realm_name` name;
-the team loses it at the publish) and `deleted` (the two `to_*` keys are null except on `left`). It also carries
-`skill_deletes_waiting`: the slugs of skills deleted for the whole realm here that the team's copy still holds.
-Either one lights `unpublished_changes`. A realm this machine has never published has no rows. The rows are the
+the team loses it at the publish) and `deleted` (the two `to_*` keys are null except on `left`). A row lights
+`unpublished_changes`. A realm this machine has never published has no rows. The rows are the
 publish's own set (`artifacts._workspaces_for_realm`, the delete ledger already subtracted) compared file by file
 with the clone's realm subtree — `agent_runtime/realm_sync/workspace_changes.py`; both keys are additive and
 absent-tolerant.

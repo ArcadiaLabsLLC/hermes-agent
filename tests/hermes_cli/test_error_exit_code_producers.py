@@ -412,9 +412,9 @@ def _declared_code_classes() -> dict[str, str]:
     """Every ``AgentRuntimeError`` subclass carrying a CLASS-level ``code``.
 
     ``inspect.getattr_static`` rather than ``getattr`` so an instance attribute
-    set in ``__init__`` (``WorkspaceDeleteBlocked``, ``SkillTombstoneRefused``,
-    ``WorkspaceUnresolved``) cannot be mistaken for a declaration — those three
-    carry a code but only once raised, and a static walk cannot see it.
+    set in ``__init__`` (``WorkspaceDeleteBlocked``, ``WorkspaceUnresolved``)
+    cannot be mistaken for a declaration — those two carry a code but only once
+    raised, and a static walk cannot see it.
     """
 
     import importlib

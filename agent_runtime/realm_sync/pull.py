@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
-from agent_runtime.install_roots import get_shared_skills_dir
 
 if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
@@ -22,7 +21,7 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
-from ..store import RealmStore, skill_tombstoned
+from ..store import RealmStore
 from .models import (
     RealmMembershipProvider,
     RealmSyncArtifact,
@@ -36,7 +35,6 @@ from .ledgers import (
     drop_left_workspace_ids,
     forget_leaves_the_team_never_held,
     merge_deleted_workspace_ledgers,
-    merge_skill_tombstone_ledgers,
     merge_workspace_lift_ledgers,
 )
 from .host_refusal import host_refusal_reported
@@ -50,10 +48,9 @@ from .git import (
     sync_git,
 )
 from .persona_artifacts import _artifacts_from_subtree
-from .artifacts import _iter_publishable_skill_packages, team_held_workspace_ids
+from .artifacts import skill_folder_artifacts, team_held_workspace_ids
 from .sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar, _write_timestamp
 from .record_merge import held_record_keys, merge_record_pull
-from .skill_inbox import apply_skill_inbox_pull
 
 __layer__ = "lanes"
 __all__ = [
@@ -62,7 +59,6 @@ __all__ = [
     "PULL_APPLIERS",
     "PullApplier",
     "_PullRun",
-    "_apply_skill_tombstones",
     "_apply_workspace_tombstones",
     "_artifact_contains_secret_assignment",
     "_assert_no_secret_artifacts",
@@ -78,8 +74,6 @@ __all__ = [
     "_pull_prefab",
     "_pull_profile_files",
     "_pull_shared_chats",
-    "_pull_skill_inbox",
-    "_pull_skill_tombstones",
     "_pull_workspace_tombstones",
     "_pulled_artifact_bytes",
     "file_contains_secret_assignment",
@@ -108,7 +102,9 @@ def pull_realm_sync(
     credential: RealmSyncCredential | None = None,
 ) -> dict[str, Any]:
     """Pull this realm: the generic overwrite loop, then every applier in
-    ``PULL_APPLIERS`` order, then the skill reconcile and the report. A clone
+    ``PULL_APPLIERS`` order, then the skill reconcile and the report. The merge
+    itself updates the realm's skills folder in place (``git.realm_skills_dir``), so
+    every agent pointing there reads the new version. A clone
     or pull the git host refuses for its authorization is reported to the
     backend first (``host_refusal``, RT-REALM-SYNC-REPORTS-A-REJECTED-PUSH)."""
 
@@ -136,7 +132,9 @@ def _pull_realm_sync(
         dropped = _pull_remote_into_repo(repo, credential=credential)
     subtree = _realm_subtree(repo, realm.id)
     artifacts = _artifacts_from_subtree(subtree)
-    _assert_no_secret_artifacts(artifacts)
+    # The skills folder has no destination (the folder is their home), so its files are scanned beside the
+    # artifacts: a pulled skill holding a secret refuses the pull as any pulled artifact does.
+    _assert_no_secret_artifacts([*artifacts, *skill_folder_artifacts(subtree)])
     if dry_run:
         return _sync_result(realm, "pull", "dry_run", artifacts, repo=repo, git=_git_state(repo), changed=False) | {
             ARTIFACTS_UPDATED_KEY: 0}
@@ -174,7 +172,6 @@ def _pull_realm_sync(
         run.realm,
         repo=repo,
         git=git_after,
-        skills_drift=run.skill.held,
         artifacts=artifacts,
         profile_artifacts_held=sorted(set(run.profile_files.held)),
     )
@@ -301,8 +298,8 @@ def _workspaces_moved_out(artifacts: list[RealmSyncArtifact], *, realm: Realm) -
 @dataclass
 class _PullRun:
     """One pull's working state, handed to every applier in turn: the realm
-    record the appliers decide against (re-read by the skill lane, see
-    ``_pull_skill_inbox``), the pulled subtree, and each applier's summary."""
+    record the appliers decide against (re-read once the realm record arrived, see
+    ``_pull_persona_config``), the pulled subtree, and each applier's summary."""
 
     realm: Realm
     subtree: Path
@@ -313,8 +310,6 @@ class _PullRun:
     map: Any = None
     prefab: Any = None
     lens_recipe: Any = None
-    skill: Any = None
-    skill_tombstones: dict[str, list] | None = None
     persona: Any = None
     profile_files: Any = None
     instance: Any = None
@@ -430,30 +425,6 @@ def _pull_shared_chats(run: _PullRun) -> bool:
     return False
 
 
-def _pull_skill_inbox(run: _PullRun) -> bool:
-    # Realm skills: excluded from the generic loop too (skills/* →
-    # _destination_for_sync_path None). Mirror them into the resolver-invisible
-    # per-realm inbox and admit them to the canonical root only through the one
-    # guarded promotion door (auto-adopt new, converge identical, hold divergent).
-    # Re-read first: the overwrite loop above may have replaced the realm record
-    # with the publisher's snapshot, so the skill lane must decide against the
-    # ledger that just ARRIVED, not the one this pull started with (the same
-    # reason ``_apply_workspace_tombstones`` re-reads). Every use of the realm
-    # after this — sidecar, result, event — wants the pulled record too.
-    run.realm = RealmStore().get(run.realm.id)
-    run.skill = apply_skill_inbox_pull(run.realm, run.subtree)
-    return bool(run.skill.adopted or run.skill.updated or run.skill.removed or run.skill.tombstoned)
-
-
-def _pull_skill_tombstones(run: _PullRun) -> bool:
-    # Skill deletions: archive the local canonical copy of anything the pulled
-    # ledger blocks. AFTER the inbox applier (the archive must not race the
-    # promotion loop's occupancy guard) and BEFORE install_harness_skills (a
-    # no-op for tombstonable slugs, but the order is the argument).
-    run.skill_tombstones = _apply_skill_tombstones(run.realm)
-    return bool(run.skill_tombstones["archived"])
-
-
 def _pull_persona_config(run: _PullRun) -> bool:
     # Persona definitions: excluded from the generic loop too
     # (profiles/<name>/config.yaml → _destination_for_sync_path None). The member's
@@ -462,6 +433,12 @@ def _pull_persona_config(run: _PullRun) -> bool:
     # authored, and divergent definitions are HELD, never clobbered.
     from ..persona_config_sync import apply_persona_config_pull
 
+    # Re-read first: the overwrite loop above may have replaced the realm record
+    # with the publisher's snapshot, so the appliers from here on decide against
+    # the record that just ARRIVED (the same reason ``_apply_workspace_tombstones``
+    # re-reads). Every use of the realm after this — sidecar, result, event —
+    # wants the pulled record too.
+    run.realm = RealmStore().get(run.realm.id)
     run.persona = apply_persona_config_pull(run.realm.id, run.subtree)
     return bool(run.persona.changed)
 
@@ -556,8 +533,6 @@ PULL_APPLIERS: Final[tuple[PullApplier, ...]] = (
     PullApplier("lens_recipe_sync", _pull_lens_recipes),
     PullApplier("workspace_slots_sync", _pull_workspace_slots),
     PullApplier("workspace_chat_fold", _pull_shared_chats),
-    PullApplier("skill_sync", _pull_skill_inbox),
-    PullApplier("skill_tombstones", _pull_skill_tombstones),
     PullApplier("persona_config_sync", _pull_persona_config),
     PullApplier("profile_artifact_sync", _pull_profile_files),
     PullApplier("persona_instance_sync", _pull_persona_instances),
@@ -572,7 +547,6 @@ def _pull_accounting(run: _PullRun, install_results: list[Any]) -> dict[str, Any
     rows: dict[str, Any] = {
         "board_sync": run.board.as_dict(),
         "office_sync": run.office.as_dict(),
-        "skill_sync": run.skill.as_dict(),
         # Emitted UNCONDITIONALLY for the reason the two rows below are: an
         # omitted key cannot tell "this realm publishes no level" apart from
         # "this ack came from a hermes with no level family", and the launcher's
@@ -610,8 +584,6 @@ def _pull_accounting(run: _PullRun, install_results: list[Any]) -> dict[str, Any
     tombstones = run.workspace_tombstones
     if tombstones["deleted"] or tombstones["archived"] or tombstones["warnings"]:
         rows["workspace_tombstones"] = tombstones
-    if any(run.skill_tombstones.values()):
-        rows["skill_tombstones"] = run.skill_tombstones
     # ``profile_sync`` carries the W-H4 rows (which profile homes this pull
     # touched/materialized) PLUS the persona-definition merge accounting PLUS the
     # profile-FILE merge accounting. Emitted whenever any half has something to
@@ -690,73 +662,6 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
     return summary
 
 
-def _apply_skill_tombstones(realm: Realm) -> dict[str, list]:
-    """Apply the realm's ``skill_tombstones`` ledger to the CANONICAL root.
-
-    The workspace twin one function up, with one deliberate difference: this
-    lane ARCHIVES where that one hard-deletes. ``shared/skills`` is governed by
-    the promotion door's standing "never delete — archive" invariant, and a
-    skill package is always operator/agent-authored content — i.e. always
-    evidence — so the displaced copy moves to ``.archive/<UTC ts>/<slug>``
-    (resolver- and publish-invisible) instead of going away. That also makes
-    restore-with-content a two-step operator verb (un-tombstone + promote from
-    the archive) rather than a data-recovery incident.
-
-    Packages are matched through ``skill_tombstoned``, the same rule the mirror
-    and the publish filter ask, so "deleted" means one thing in all three
-    places. ``CANONICAL_SHARED_SKILL_IDS`` are skipped with a warning rather
-    than archived: the installer re-copies them from repo source on the very
-    same pull, so archiving one would be undone within the same verb — belt to
-    the store chokepoint's suspenders, for a ledger written by a peer that did
-    not enforce it. Per-slug isolation: one failed archive is a typed warning
-    row, never an aborted pull.
-
-    ``realm`` must be the PULLED record (see ``pull_realm_sync``'s re-read).
-    """
-
-    summary: dict[str, list] = {"archived": [], "skipped_installer_owned": [], "warnings": []}
-    if not (getattr(realm, "skill_tombstones", None) or []):
-        return summary
-    root = get_shared_skills_dir()
-    if not root.exists():
-        return summary
-
-    from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
-
-    from agent_runtime.skills import archive_package
-
-    # Materialized before the first move: the walk reads the directory the
-    # archive step is about to mutate.
-    for slug, package_dir in list(_iter_publishable_skill_packages(root)):
-        if skill_tombstoned(realm, slug) is None:
-            continue
-        if slug in CANONICAL_SHARED_SKILL_IDS:
-            summary["skipped_installer_owned"].append(slug)
-            summary["warnings"].append(
-                {
-                    "code": "skill_tombstone_installer_owned",
-                    "skill": slug,
-                    "message": (
-                        "Tombstoned in the realm but hermes-installed here; the "
-                        "installer re-copies it from repo source on every pull, so "
-                        "the local package is left intact."
-                    ),
-                }
-            )
-            continue
-        try:
-            archive_package(package_dir, slug)
-            summary["archived"].append(slug)
-        except Exception as exc:  # accounted, never silent
-            summary["warnings"].append(
-                {"code": "skill_tombstone_failed", "skill": slug, "message": str(exc)}
-            )
-    # The ``.provenance/<slug>.json`` sidecar is deliberately left in place:
-    # provenance is history (what was promoted, from where), not liveness, and a
-    # later promotion of the same slug overwrites it.
-    return summary
-
-
 def _pulled_artifact_bytes(artifact: RealmSyncArtifact, *, realm: Realm) -> bytes:
     """Reconcile the incoming realm JSON with local truth during a Git pull.
 
@@ -766,7 +671,7 @@ def _pulled_artifact_bytes(artifact: RealmSyncArtifact, *, realm: Realm) -> byte
        so workspace membership can travel through Git, but a server-bound
        realm's identity/default pointer is authoritative from backend adoption.
        An older repo snapshot must never roll that pointer back.
-    2. **Resurrection-guard ledgers** (every realm). ``skill_tombstones`` and
+    2. **Resurrection-guard ledgers** (every realm). ``workspace_lifts`` and
        ``deleted_workspace_ids`` are UNIONED rather than adopted, so a
        concurrent publish cannot drop a delete another member recorded (RD-11).
        Not gated on ``server_id``: a local-only realm with a sync repo loses a
@@ -810,7 +715,6 @@ def _pulled_artifact_bytes(artifact: RealmSyncArtifact, *, realm: Realm) -> byte
     # test_a_workspace_that_only_passed_through_leaves_the_realm_in_sync reddens.
     forget_leaves_the_team_never_held(current, team_held_workspace_ids(artifact.source))
     mergers = {
-        "skill_tombstones": merge_skill_tombstone_ledgers,
         "workspace_lifts": merge_workspace_lift_ledgers,
         # Reads the lift register merged one iteration earlier — the tuple's
         # order is what guarantees it is there. Falls back to the incoming and

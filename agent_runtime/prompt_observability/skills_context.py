@@ -248,21 +248,8 @@ def _skill_realm_sync(
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for realm in realms:
-        mode = str(realm.get("skill_publish_mode") or "all")
-        selection = {str(item) for item in realm.get("skill_selection") or []}
-        published = mode == "all" or skill_name in selection
         state = str(realm.get("sync_state") or "")
-        drift = {str(item) for item in realm.get("skills_drift") or []}
-        if not published:
-            status = "not_published"
-        elif not state:
-            status = "unknown"
-        elif skill_name in drift:
-            status = "drifted"
-        elif state == "in_sync":
-            status = "in_sync"
-        else:
-            status = "unknown"
+        status = "in_sync" if state == "in_sync" else "unknown"
         rows.append(
             {
                 "realm_id": safe_assignment_token(realm.get("realm_id")),

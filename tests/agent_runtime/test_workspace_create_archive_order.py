@@ -83,11 +83,11 @@ def test_create_joins_the_realm_without_overwriting_an_intervening_settings_chan
 
     def create_and_edit_settings(*args, **kwargs):
         workspace = create(*args, **kwargs)
-        realms.set_skill_selection(realm.id, mode="selected", selection=["collaborator-edit"])
+        realms.set_agent_selection(realm.id, mode="selected", selection=["collaborator-edit"])
         return workspace
 
     monkeypatch.setattr(WorkspaceStore, "create", create_and_edit_settings)
     reply = _rpc("runtime.workspace.create", name="Joining", idempotency_key="join", realm_id=realm.id)
     stored = realms.get(realm.id)
     assert stored.workspace_ids == [reply["result"]["id"]]
-    assert stored.skill_selection == ["collaborator-edit"]
+    assert stored.agent_selection == ["collaborator-edit"]

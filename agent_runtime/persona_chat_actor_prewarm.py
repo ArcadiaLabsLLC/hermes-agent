@@ -1094,13 +1094,11 @@ def _prompt_surface_kwargs(persona: Any, instance: Any, root: str, lane_bundle: 
 
     from agent_runtime.providers import persona_cache_scope_id
     from agent_runtime.chat_tools import chat_lane_index_skills
-    from .skills import agent_skill_grant
 
     return {
         "chat_lane_defer_tools": list(lane_bundle.defer_tools),
         "cache_scope_id": persona_cache_scope_id(getattr(instance, "id", None), root),
-        "chat_lane_index_skills": chat_lane_index_skills(
-            persona, lane_bundle.operating_skills, agent_skill_grant(getattr(instance, "id", None))),
+        "chat_lane_index_skills": chat_lane_index_skills(persona, lane_bundle.operating_skills),
     }
 
 

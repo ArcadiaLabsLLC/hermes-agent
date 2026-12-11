@@ -48,6 +48,8 @@ The agent's terminal
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 
 Tool permissions and approvals
+- ``call_authorization``: who may call what: the front-door authorization arms for the method lane (the
+  connection's caller, the method allowlists, ``authorize_call`` and the service backstop).
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
@@ -78,6 +80,7 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 _LAZY_EXPORTS: dict[str, str] = {
     "AGENT_SURFACE_ATTR": "agent_runtime.chat_tools.tool_surface",
     "COMPACT_ATTR": "agent_runtime.chat_tools.chat_lane_skill_index",
+    "CallAuthorization": "agent_runtime.chat_tools.call_authorization",
     "ChatLaneBundle": "agent_runtime.chat_tools.chat_lane_bundle",
     "ChatToolPermissionStore": "agent_runtime.chat_tools.tool_permissions",
     "CoordinatorPermissionScope": "agent_runtime.chat_tools.coordinator_permissions",
@@ -89,12 +92,17 @@ _LAZY_EXPORTS: dict[str, str] = {
     "FILE_WRITE_TOOLS": "agent_runtime.chat_tools.tool_permissions",
     "FORK_COMPLETION_EVENTS": "agent_runtime.chat_tools.fork_completion_events",
     "LANE_MISSION_CHAT": "agent_runtime.chat_tools.terminal_envelope.classes",
+    "LOCAL_CONSOLE_METHODS": "agent_runtime.chat_tools.call_authorization",
     "OFFICE_ACTOR_REMOVE_ACTION": "agent_runtime.chat_tools.coordinator_permissions",
     "OPERATOR_ACTORS": "agent_runtime.chat_tools.coordinator_permissions",
+    "PEER_METHOD_ALLOWLIST": "agent_runtime.chat_tools.call_authorization",
     "PERMISSION_MODE_READ_ONLY": "agent_runtime.chat_tools.tool_permissions",
     "PROMOTED_MCP_TOOLS": "agent_runtime.chat_tools.never_defer",
+    "REASON_SCOPE_DENIED": "agent_runtime.chat_tools.call_authorization",
+    "REASON_UNKNOWN_TIER": "agent_runtime.chat_tools.call_authorization",
     "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
+    "SERVICE_DEFAULT_CALLER": "agent_runtime.chat_tools.call_authorization",
     "ShellVars": "agent_runtime.chat_tools.self_repo_guard_vars",
     "TOOLSET_APPROVAL_MODES": "agent_runtime.chat_tools.bundled_toolsets:APPROVAL_MODES",
     "TerminalEnvelopeScope": "agent_runtime.chat_tools.terminal_envelope",
@@ -111,6 +119,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "approval_policy_modes": "agent_runtime.chat_tools.approval_surface_policy",
     "approve_persona_toolset": "agent_runtime.chat_tools.bundled_toolsets",
     "attach_hit_parameters": "agent_runtime.chat_tools.tool_describe",
+    "authorize_call": "agent_runtime.chat_tools.call_authorization",
     "blocked_call_message": "agent_runtime.chat_tools.tool_blocks",
     "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
     "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",
@@ -120,6 +129,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bump_check_fn_epoch": "agent_runtime.chat_tools.registry_probe_accounting",
     "bump_tool_defs_counter": "agent_runtime.chat_tools.tool_defs_observability",
     "bundle_builds_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
+    "caller_for_connection": "agent_runtime.chat_tools.call_authorization",
     "chat_container_scope": "agent_runtime.chat_tools.terminal_policy",
     "chat_lane_capability_drops": "agent_runtime.chat_tools.chat_lane_bundle",
     "chat_lane_index_skills": "agent_runtime.chat_tools.chat_lane_skill_index",
@@ -155,6 +165,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "generated_tree_write_refusal": "agent_runtime.chat_tools.generated_tree_teach",
     "is_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "is_lifecycle_placeholder": "agent_runtime.chat_tools.loop_tool_lifecycles",
+    "is_machine_owner": "agent_runtime.chat_tools.call_authorization",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
     "is_unresolved": "agent_runtime.chat_tools.self_repo_guard_vars",
     "keep_tied_intent_words": "agent_runtime.chat_tools.bridge_rebinds",
@@ -199,6 +210,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "scope_chat_lane_toolsets": "agent_runtime.chat_tools.chat_lane_toolsets",
     "scoped_approval_policy": "agent_runtime.chat_tools.approval_surface_policy",
     "scoped_turn_defer": "agent_runtime.chat_tools.turn_defer",
+    "service_backstop": "agent_runtime.chat_tools.call_authorization",
     "set_chat_permission": "agent_runtime.chat_tools.permission_operations",
     "settle_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "settle_turn_tool_form": "agent_runtime.chat_tools.chat_lane_tool_form",

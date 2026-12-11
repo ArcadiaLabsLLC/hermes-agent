@@ -92,9 +92,6 @@ def test_harness_runtime_model_is_hash_tracked():
 
 
 def test_publish_dry_run_is_allowlisted_and_excludes_state(isolate_agent_runtime_root, tmp_path):
-    skill = get_shared_skills_dir() / "demo-skill" / "SKILL.md"
-    skill.parent.mkdir(parents=True)
-    skill.write_text("---\nname: demo-skill\n---\n# Demo\n", encoding="utf-8")
     (isolate_agent_runtime_root / "blueprints").mkdir(parents=True)
     (isolate_agent_runtime_root / "blueprints" / "already-git-tracked.yaml").write_text("id: bp\n", encoding="utf-8")
     (isolate_agent_runtime_root / "state.db").write_text("do not sync\n", encoding="utf-8")
@@ -107,7 +104,6 @@ def test_publish_dry_run_is_allowlisted_and_excludes_state(isolate_agent_runtime
 
     assert result["state"] == "dry_run"
     assert result["secrets_excluded"] == []
-    assert "skills/demo-skill/SKILL.md" in paths
     assert any(path.startswith("store/workspaces/") for path in paths)
     assert f"store/realms/{realm.id}.json" in paths
     # ``dev``'s role prompt is REPOSITORY-bundled
@@ -154,11 +150,12 @@ def test_a_local_realm_with_no_remote_publishes_into_its_own_history(isolate_age
 
 
 def test_publish_secret_candidate_hard_fails(isolate_agent_runtime_root, tmp_path):
+    """A secret in a file of the realm's skills folder refuses the publish, before anything is committed."""
     get_hermes_home()
-    skill = get_shared_skills_dir() / "leaky-skill" / "SKILL.md"
+    realm, repo = _realm_with_repo(tmp_path)
+    skill = repo / "realms" / realm.id / "skills" / "leaky-skill" / "SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("---\nname: leaky-skill\n---\napi_key = \"sk-test-secret-value-123456\"\n", encoding="utf-8")
-    realm, _repo = _realm_with_repo(tmp_path)
 
     proc = _run_harness("realm", "sync", "publish", realm.id, "--dry-run", "--json")
     payload = json.loads(proc.stdout)
@@ -188,89 +185,13 @@ def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path
     assert harness_skill_hash_mismatches(["harness-runtime-model"]) == []
 
 
-def test_publish_syncs_multi_file_skill_package(isolate_agent_runtime_root, tmp_path):
-    # A multi-file skill (references/, scripts/) must sync WHOLE, while junk
-    # (__pycache__) and dotfiles are pruned so they never ride the realm repo.
-    pkg = get_shared_skills_dir() / "multi-skill"
-    (pkg / "references").mkdir(parents=True)
-    (pkg / "scripts").mkdir(parents=True)
-    (pkg / "__pycache__").mkdir(parents=True)
-    (pkg / "SKILL.md").write_text("---\nname: multi-skill\n---\n# Multi\n", encoding="utf-8")
-    (pkg / "references" / "guide.md").write_text("# Guide\n", encoding="utf-8")
-    (pkg / "scripts" / "run.py").write_text("print('hi')\n", encoding="utf-8")
-    (pkg / "__pycache__" / "x.pyc").write_text("junk\n", encoding="utf-8")
-    (pkg / ".scratch_note").write_text("local only\n", encoding="utf-8")
+def test_sync_destination_gives_skills_no_destination(isolate_agent_runtime_root, tmp_path):
+    from agent_runtime.realm_sync import _destination_for_sync_path
 
-    realm, _repo = _realm_with_repo(tmp_path)
-    result = publish_realm_sync(realm.id, dry_run=True)
-    paths = [item["path"] for item in result["artifacts"]]
-
-    assert "skills/multi-skill/SKILL.md" in paths
-    assert "skills/multi-skill/references/guide.md" in paths
-    assert "skills/multi-skill/scripts/run.py" in paths
-    assert all("__pycache__" not in path for path in paths)
-    assert all(".scratch_note" not in path for path in paths)
-
-
-def test_publish_refuses_duplicate_profile_skill_authority(
-    isolate_agent_runtime_root, tmp_path
-):
-    shared = get_shared_skills_dir() / "duplicate-skill" / "SKILL.md"
-    shared.parent.mkdir(parents=True)
-    shared.write_text("---\nname: duplicate-skill\n---\n# Shared\n", encoding="utf-8")
-    profile = get_hermes_home() / "skills" / "duplicate-skill" / "SKILL.md"
-    profile.parent.mkdir(parents=True)
-    profile.write_text("---\nname: duplicate-skill\n---\n# Profile\n", encoding="utf-8")
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    with pytest.raises(RealmSyncError) as exc:
-        publish_realm_sync(realm.id, dry_run=True)
-
-    assert exc.value.code == "skill_authority_conflict"
-    assert exc.value.safe_details["skill"] == "duplicate-skill"
-    assert exc.value.safe_details["resolution_status"] == "collision"
-
-
-def test_sync_destination_routes_skills_to_inbox_not_shared_root(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.realm_sync import _destination_for_sync_path, _mirror_realm_skill_inbox
-    from agent_runtime.skills import classify_promotion, realm_inbox_dir
-
-    # C3: skills no longer pull straight into the canonical shared root through
-    # the generic overwrite loop. Every skills/* path leaves the loop (returns
-    # None) — apply_skill_inbox_pull mirrors them into the resolver-invisible
-    # per-realm inbox and promotes through the one guarded door, so a realm pull
-    # can never silently clobber a local canonical skill of the same id.
+    # Skills never pull through the generic overwrite loop: the realm's skills folder in the clone is their
+    # home, so every skills/* path has no destination and the merge updates the folder in place.
     assert _destination_for_sync_path("skills/foo/references/guide.md") is None
     assert _destination_for_sync_path("skills/foo/SKILL.md") is None
-
-    # Real (non-vacuous) traversal proof: the INBOX MIRROR route confines every
-    # write strictly UNDER the realm inbox — a hostile source tree can never
-    # escape it — and the guarded promotion door refuses traversal / absolute /
-    # drive-letter / multi-level slugs so none can become canonical. (The old
-    # ``_destination_for_sync_path("skills/foo/../evil.md") is None`` assertion was
-    # vacuous: EVERY skills/* path returns None regardless of traversal.)
-    source_skills = tmp_path / "subtree" / "skills"
-    (source_skills / "legit").mkdir(parents=True)
-    (source_skills / "legit" / "SKILL.md").write_text(
-        "---\nname: legit\n---\n# L\n", encoding="utf-8"
-    )
-    inbox = realm_inbox_dir("hostile-realm")
-    removed, reserved, tombstoned = _mirror_realm_skill_inbox(source_skills, inbox)
-    assert removed == [] and reserved == [] and tombstoned == []
-    written = [p for p in inbox.rglob("*") if p.is_file()]
-    assert written, "mirror should have written the legit package"
-    inbox_resolved = inbox.resolve()
-    for path in written:
-        # Every mirrored file is strictly contained under the inbox root — no
-        # write escapes to a parent/sibling location.
-        assert inbox_resolved in path.resolve().parents
-    assert not (inbox.parent / "evil.md").exists()
-
-    # The guarded promotion door refuses hostile slugs outright — never promoted,
-    # so never written to the canonical root.
-    for hostile in ("../x", "a/../../x", "/abs/x", "C:evil", "skills/../x"):
-        plan = classify_promotion(hostile, source_skills / "legit")
-        assert plan.action == "refuse_invalid", hostile
 
 
 def test_realm_sync_status_cli_uses_stage42_envelope(isolate_agent_runtime_root, tmp_path):
@@ -783,19 +704,24 @@ def test_snapshot_reads_sidecar_and_never_calls_git(isolate_agent_runtime_root, 
     assert unsynced_row["sync"] is None
 
 
-def test_workspace_add_agent_names_the_agents_realm_sync_artifacts(isolate_agent_runtime_root, tmp_path):
+def test_workspace_add_agent_names_the_agents_realm_sync_artifacts(isolate_agent_runtime_root, tmp_path, monkeypatch):
     """Positive control for ``sync_artifacts_for_workspace_agent`` through its one
     production caller, ``workspace add-agent`` (dead-code queue row 58: live, and
     reached by no test until this one).
 
     A realm-bound workspace answers with a ``realm_sync_set_updated`` warning that
-    names exactly the artifacts carrying the agent's token — the ``dev`` skill
-    package, never the unrelated one — and a workspace bound to no realm answers
-    with none.
+    names exactly the artifacts carrying the agent's token — never the unrelated one —
+    and a workspace bound to no realm answers with none.
     """
 
-    _make_shared_skill("dev")
-    _make_shared_skill("other-kit")
+    from agent_runtime.realm_sync import RealmSyncArtifact, artifacts as realm_sync_artifacts
+
+    source = tmp_path / "doc.json"
+    source.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(realm_sync_artifacts, "resolve_realm_sync_artifacts", lambda realm_id: [
+        RealmSyncArtifact(kind="doc", source=source, relative_path=f"store/docs/{name}/doc.json", destination=source)
+        for name in ("dev", "other-kit")
+    ])
     realm, _repo = _realm_with_repo(tmp_path)
     bound = WorkspaceStore().create(name="Bound", realm_id=realm.id)
     loose = WorkspaceStore().create(name="Loose")
@@ -806,7 +732,7 @@ def test_workspace_add_agent_names_the_agents_realm_sync_artifacts(isolate_agent
     (warning,) = bound_payload["warnings"]
     assert warning["code"] == "realm_sync_set_updated"
     named = {row["path"] for row in warning["artifacts"]}
-    assert "skills/dev/SKILL.md" in named
+    assert "store/docs/dev/doc.json" in named
     assert not any("other-kit" in path for path in named)
     assert warning["artifact_count"] == len(warning["artifacts"])
     assert "warnings" not in loose_payload
@@ -857,9 +783,6 @@ def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root,
     import agent_runtime.realm_membership as realm_membership_module
 
     get_hermes_home()
-    skill = get_shared_skills_dir() / "notify-skill" / "SKILL.md"
-    skill.parent.mkdir(parents=True)
-    skill.write_text("---\nname: notify-skill\n---\n# Notify\n", encoding="utf-8")
     realm, _repo = _realm_with_remote(tmp_path)
     credential = _test_credential(realm.id)
 
@@ -880,9 +803,6 @@ def test_publish_notify_posts_counts_only(isolate_agent_runtime_root, tmp_path, 
     import agent_runtime.realm_membership as realm_membership_module
 
     get_hermes_home()
-    skill = get_shared_skills_dir() / "counts-skill" / "SKILL.md"
-    skill.parent.mkdir(parents=True)
-    skill.write_text("---\nname: counts-skill\n---\n# Counts\n", encoding="utf-8")
     realm, _repo = _realm_with_remote(tmp_path)
     credential = _test_credential(realm.id)
     captured: dict = {}
@@ -897,27 +817,11 @@ def test_publish_notify_posts_counts_only(isolate_agent_runtime_root, tmp_path, 
     assert "warnings" not in result
     assert captured["realm_id"] == realm.id
     assert re.fullmatch(r"[0-9a-f]{40}", captured["commit"])
-    assert captured["artifact_counts"]["skill"] >= 1
     assert all(isinstance(count, int) for count in captured["artifact_counts"].values())
     assert set(captured) == {"realm_id", "commit", "artifact_counts"}
 
 
-# ── per-realm skill publish selection (REALM_SKILL_SELECTION_DESIGN §2–5, §9) ──
-
-
-def _make_shared_skill(slug: str, *, body: str | None = None) -> Path:
-    skill = get_shared_skills_dir() / slug / "SKILL.md"
-    skill.parent.mkdir(parents=True, exist_ok=True)
-    skill.write_text(body or f"---\nname: {slug}\n---\n# {slug}\n", encoding="utf-8")
-    return skill
-
-
-def _resolved_skill_packages(realm_id: str) -> set[str]:
-    packages: set[str] = set()
-    for artifact in resolve_realm_sync_artifacts(realm_id):
-        if artifact.kind == "skill":
-            packages.add(Path(artifact.relative_path).parts[1])
-    return packages
+# ── realm publish and agent selection ──
 
 
 def _resolved_persona_packages(realm_id: str) -> set[str]:
@@ -939,28 +843,10 @@ def _resolved_persona_packages(realm_id: str) -> set[str]:
     }
 
 
-def test_skill_selection_defaults_to_publish_all(isolate_agent_runtime_root, tmp_path):
-    # Back-compat lock: a realm with no selection publishes every shared skill.
-    for slug in ("alpha", "beta"):
-        _make_shared_skill(slug)
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    assert realm.skill_publish_mode == "all"
-    assert realm.skill_selection == []
-    assert {"alpha", "beta"} <= _resolved_skill_packages(realm.id)
-
-    status = realm_sync_status(realm.id)
-    assert status["skill_publish_mode"] == "all"
-    assert status["skill_selection"] == []
-    assert status["skills_published"] >= 2
-
-
 def test_status_counts_the_realms_artifacts_by_kind(isolate_agent_runtime_root, tmp_path):
     """RT-REALM-SYNC-STATUS-ARTIFACT-COUNTS: status answers ``artifact_counts`` by kind,
     beside the old integer total, so Eternia's realm sheet can say what is shared."""
 
-    for slug in ("alpha", "beta"):
-        _make_shared_skill(slug)
     realm, _repo = _realm_with_repo(tmp_path)
     WorkspaceStore().create(name="Counted", realm_id=realm.id)
 
@@ -970,71 +856,21 @@ def test_status_counts_the_realms_artifacts_by_kind(isolate_agent_runtime_root, 
 
     status = realm_sync_status(realm.id)
     assert status["artifact_counts"] == expected
-    assert status["artifact_counts"]["skill"] >= 2
     assert "workspace" in status["artifact_counts"]
     assert sum(status["artifact_counts"].values()) == status["artifacts"]  # the int stays
 
 
-def test_selected_mode_filters_skill_artifacts(isolate_agent_runtime_root, tmp_path):
-    for slug in ("alpha", "beta", "gamma"):
-        _make_shared_skill(slug)
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["gamma", "alpha"])
-
-    assert _resolved_skill_packages(realm.id) == {"alpha", "gamma"}
-    status = realm_sync_status(realm.id)
-    assert status["skill_publish_mode"] == "selected"
-    assert status["skill_selection"] == ["alpha", "gamma"]  # sorted + deduped
-    assert status["skills_published"] == 2
-
-
-def test_republish_prunes_deselected_skills_from_subtree(isolate_agent_runtime_root, tmp_path):
-    for slug in ("alpha", "beta"):
-        _make_shared_skill(slug)
-    realm, repo = _realm_with_remote(tmp_path)
-    subtree_skills = repo / "realms" / realm.id / "skills"
-
-    publish_realm_sync(realm.id)
-    assert (subtree_skills / "alpha" / "SKILL.md").exists()
-    assert (subtree_skills / "beta" / "SKILL.md").exists()
-
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-    publish_realm_sync(realm.id)
-
-    assert (subtree_skills / "alpha" / "SKILL.md").exists()
-    assert not (subtree_skills / "beta").exists()  # deselected → pruned on republish
-
-
-def test_skills_drift_only_covers_selected(isolate_agent_runtime_root, tmp_path):
-    # Drift is computed over the RESOLVED (already-filtered) artifacts, so a
-    # deselected skill can never surface as drift.
-    for slug in ("alpha", "beta"):
-        _make_shared_skill(slug)
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    status = realm_sync_status(realm.id)
-    assert "beta" not in status["skills_drift"]
-    assert _resolved_skill_packages(realm.id) == {"alpha"}
-
-
 def test_selection_travels_on_pull_while_authority_preserved(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
     realm, repo = _realm_with_remote(tmp_path)
     realm = RealmStore().bind_server(realm.id, "srv_selection")
     realm.default_workspace_id = "ws_backend_default"
     realm.default_workspace_name = "Backend Office"
     realm.default_workspace_version = 8
     realm = RealmStore().save(realm)
-    # Local starts in the default "all" mode with no selection.
-    assert realm.skill_publish_mode == "all"
 
     incoming = {
         **json.loads(runtime_paths.realm_path(realm.id).read_text(encoding="utf-8")),
         # Realm-wide truth authored by another member (travels on pull).
-        "skill_publish_mode": "selected",
-        "skill_selection": ["alpha"],
         "agent_publish_mode": "selected",
         "agent_selection": ["qa"],
         # Stale authority fields must NOT roll our backend-owned pointer back.
@@ -1050,105 +886,12 @@ def test_selection_travels_on_pull_while_authority_preserved(isolate_agent_runti
 
     pulled = RealmStore().get(realm.id)
     # Selection is NOT an authority field → it adopts the incoming realm truth.
-    assert pulled.skill_publish_mode == "selected"
-    assert pulled.skill_selection == ["alpha"]
     assert pulled.agent_publish_mode == "selected"
     assert pulled.agent_selection == ["qa"]
     # Authority fields are still preserved against the stale incoming copy.
     assert pulled.default_workspace_id == "ws_backend_default"
     assert pulled.default_workspace_name == "Backend Office"
     assert pulled.default_workspace_version == 8
-
-
-def test_set_skill_selection_preserves_unknown_slug(isolate_agent_runtime_root, tmp_path):
-    # Only alpha exists locally; "ghost" is owned by another member → preserved,
-    # never stripped on save (dropping it would corrupt realm truth).
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["ghost", "alpha", "alpha"])
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_selection == ["alpha", "ghost"]  # deduped + sorted, unknown kept
-
-
-def test_set_skill_selection_rejects_malformed_slug(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    for bad in ("bad/slug", "bad\\slug", ".hidden", ""):
-        with pytest.raises(ValueError):
-            RealmStore().set_skill_selection(realm.id, mode="selected", selection=[bad])
-    # A rejected write never mutates the realm.
-    assert RealmStore().get(realm.id).skill_publish_mode == "all"
-
-
-def test_set_skill_selection_names_every_malformed_slug(isolate_agent_runtime_root, tmp_path):
-    # A batch save reports ALL offenders in one typed error, not just the first
-    # — the launcher sends the whole checkbox set in one --skills batch.
-    realm, _repo = _realm_with_repo(tmp_path)
-    with pytest.raises(ValueError) as excinfo:
-        RealmStore().set_skill_selection(
-            realm.id, mode="selected", selection=["bad/slug", ".hidden", "fine"]
-        )
-    message = str(excinfo.value)
-    assert "bad/slug" in message
-    assert ".hidden" in message
-    assert "fine" not in message
-    assert RealmStore().get(realm.id).skill_publish_mode == "all"  # untouched
-
-
-def test_set_skill_selection_dry_run_does_not_mutate(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    would_be = RealmStore().set_skill_selection(
-        realm.id, mode="selected", selection=[], dry_run=True
-    )
-    assert would_be.skill_selection == []  # the preview reflects the request
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_selection == ["alpha"]  # disk untouched
-    events = [
-        event
-        for event in EventLog().tail(50)
-        if event.type == "realm.updated" and event.payload.get("change") == "skill_selection"
-    ]
-    assert len(events) == 1  # only the seeding write emitted
-
-
-def test_set_skill_selection_emits_store_event(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["a", "b"])
-
-    events = [event for event in EventLog().tail(20) if event.type == "realm.updated"]
-    match = next(event for event in events if event.payload.get("change") == "skill_selection")
-    assert match.payload["mode"] == "selected"
-    assert match.payload["selection_count"] == 2
-
-
-def test_all_mode_keeps_selection_list(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha", "beta"])
-    RealmStore().set_skill_selection(realm.id, mode="all", selection=[])
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_publish_mode == "all"
-    assert stored.skill_selection == ["alpha", "beta"]  # intact — restores on switch back
-
-
-def test_status_and_sidecar_carry_selection_fields(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    status = realm_sync_status(realm.id)  # writes the sidecar
-    assert status["skill_publish_mode"] == "selected"
-    assert status["skill_selection"] == ["alpha"]
-    assert status["skills_published"] == 1
-
-    sidecar = read_realm_sync_sidecar(realm.id)
-    assert sidecar["skill_publish_mode"] == "selected"
-    assert sidecar["skill_selection"] == ["alpha"]
-    assert sidecar["skills_published"] == 1
 
 
 def test_sidecar_read_defaults_when_fields_absent(isolate_agent_runtime_root, tmp_path):
@@ -1160,95 +903,7 @@ def test_sidecar_read_defaults_when_fields_absent(isolate_agent_runtime_root, tm
     sidecar_path.write_text(json.dumps(legacy), encoding="utf-8")
 
     sidecar = read_realm_sync_sidecar(realm.id)
-    assert sidecar["skill_publish_mode"] == "all"
-    assert sidecar["skill_selection"] == []
     assert sidecar["skills_published"] == 0
-
-
-# ── CLI: `realm skills show|set` (design §5) ────────────────────────────────
-
-
-def test_realm_skills_show_cli_envelope(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    _make_shared_skill("beta")
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha", "ghost"])
-
-    proc = _run_harness("realm", "skills", "show", realm.id, "--json")
-    payload = json.loads(proc.stdout)
-
-    assert proc.returncode == 0
-    assert payload["schema_version"] == 1
-    assert payload["kind"] == "realm_skill_selection"
-    assert payload["id"] == realm.id
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == ["alpha", "ghost"]
-    assert "alpha" in payload["catalog"] and "beta" in payload["catalog"]
-    assert "ghost" not in payload["catalog"]
-    assert payload["missing"] == ["ghost"]  # honest accounting: selection − catalog
-
-
-def test_realm_skills_set_cli_selected_and_all(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    _make_shared_skill("beta")
-    realm, _repo = _realm_with_repo(tmp_path)
-
-    proc = _run_harness("realm", "skills", "set", realm.id, "--skills", "beta,alpha,beta", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == ["alpha", "beta"]
-
-    proc = _run_harness("realm", "skills", "set", realm.id, "--all", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["mode"] == "all"
-    assert payload["selection"] == ["alpha", "beta"]  # --all keeps the list intact
-
-
-def test_realm_skills_set_cli_none(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-    proc = _run_harness("realm", "skills", "set", realm.id, "--none", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == []
-
-
-def test_realm_skills_set_cli_dry_run_previews_without_mutating(isolate_agent_runtime_root, tmp_path):
-    _make_shared_skill("alpha")
-    realm, _repo = _realm_with_repo(tmp_path)
-    RealmStore().set_skill_selection(realm.id, mode="selected", selection=["alpha"])
-
-    proc = _run_harness("realm", "skills", "set", realm.id, "--none", "--dry-run", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 0
-    assert payload["dry_run"] is True
-    assert payload["mode"] == "selected"
-    assert payload["selection"] == []  # the previewed would-be state
-
-    stored = RealmStore().get(realm.id)
-    assert stored.skill_selection == ["alpha"]  # nothing was written
-
-
-def test_realm_skills_set_cli_malformed_slug_is_typed_error(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    proc = _run_harness("realm", "skills", "set", realm.id, "--skills", "bad/slug", "--json")
-    payload = json.loads(proc.stdout)
-    assert proc.returncode == 2
-    assert payload["kind"] == "error"
-    assert payload["error"]["code"] == "invalid_request"
-
-
-def test_realm_skills_set_cli_requires_exactly_one_flag(isolate_agent_runtime_root, tmp_path):
-    realm, _repo = _realm_with_repo(tmp_path)
-    both = _run_harness("realm", "skills", "set", realm.id, "--all", "--none", "--json")
-    assert both.returncode == 2
-    assert json.loads(both.stdout)["error"]["code"] == "invalid_request"
-    neither = _run_harness("realm", "skills", "set", realm.id, "--json")
-    assert neither.returncode == 2
-    assert json.loads(neither.stdout)["error"]["code"] == "invalid_request"
 
 
 # ── per-realm persona-definition selection (Agent Sync) ────────────────────
@@ -1538,6 +1193,78 @@ def test_publish_no_diff_second_run_is_graceful_noop(isolate_agent_runtime_root,
     assert second["state"] == "published"
     assert second["conflicts"] == []
     assert second["ahead"] == 0
+
+
+def test_a_skill_edited_in_the_realm_folder_is_committed_by_the_next_publish(isolate_agent_runtime_root, tmp_path):
+    """RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES: a realm's skills live in its skills folder in the
+    clone, so the next publish commits an edit made there, and a skill folder deleted there is committed as a
+    deletion. KILLING MUTATION: ``_skill_folder_changes`` answers [] in ``_stage_commit_and_push`` -> the
+    publish after the edit reads ``changed`` False and HEAD keeps the old SKILL.md, red."""
+    import shutil
+
+    realm, repo = _realm_with_remote(tmp_path)
+    WorkspaceStore().create(name="WS", realm_id=realm.id)
+    skills = repo / "realms" / realm.id / "skills"
+    (skills / "team-kit").mkdir(parents=True)
+    (skills / "team-kit" / "SKILL.md").write_text("---\nname: team-kit\n---\n# v1\n", encoding="utf-8")
+    assert "skills/team-kit/SKILL.md" in publish_realm_sync(realm.id)["changed_paths"]
+
+    (skills / "team-kit" / "SKILL.md").write_text("---\nname: team-kit\n---\n# v2\n", encoding="utf-8")
+    edited = publish_realm_sync(realm.id)
+    assert edited["changed"] is True and edited["changed_paths"] == ["skills/team-kit/SKILL.md"]
+    assert _git_in(repo, "show", f"HEAD:realms/{realm.id}/skills/team-kit/SKILL.md").stdout.endswith("# v2\n")
+
+    shutil.rmtree(skills / "team-kit")
+    deleted = publish_realm_sync(realm.id)
+    assert deleted["changed"] is True and deleted["changed_paths"] == ["skills/team-kit/SKILL.md"]
+    assert _git_in(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"realms/{realm.id}/skills").stdout == ""
+    assert _git_in(repo, "status", "--porcelain").stdout == ""
+
+
+def test_junk_in_a_realm_skills_folder_is_never_published_nor_drift(isolate_agent_runtime_root, tmp_path):
+    """A realm skill folder's dot-prefixed and excluded names (``__pycache__``, ``node_modules``, ``.DS_Store`` …)
+    stay out of the publish's commit and out of git's status. KILLING MUTATION: skip
+    ``_ensure_skill_folder_excludes`` in ``_ensure_sync_repo`` -> the junk is committed and the drift lists it, red."""
+    from agent_runtime.realm_sync.drift import _skill_store_drift_items
+
+    realm, repo = _realm_with_remote(tmp_path)
+    WorkspaceStore().create(name="WS", realm_id=realm.id)
+    kit = repo / "realms" / realm.id / "skills" / "team-kit"
+    for rel in ("SKILL.md", "__pycache__/x.pyc", "node_modules/m/index.js", ".DS_Store", "scripts/.cache/c"):
+        (kit / rel).parent.mkdir(parents=True, exist_ok=True)
+        (kit / rel).write_text("---\nname: team-kit\n---\n# v1\n" if rel == "SKILL.md" else "junk\n", encoding="utf-8")
+
+    published = publish_realm_sync(realm.id)["changed_paths"]
+    assert [path for path in published if path.startswith("skills/")] == ["skills/team-kit/SKILL.md"]
+    committed = _git_in(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"realms/{realm.id}/skills").stdout
+    assert committed.split() == [f"realms/{realm.id}/skills/team-kit/SKILL.md"]
+    assert _git_in(repo, "status", "--porcelain").stdout == ""
+    assert _skill_store_drift_items(realm.id) == []
+
+
+def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pull(isolate_agent_runtime_root, tmp_path):
+    """RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES: the pull's merge updates the realm's skills
+    folder in place, so every agent pointing there reads the teammate's version. KILLING MUTATION: skip
+    ``_pull_remote_into_repo`` in ``_pull_realm_sync`` -> the folder still holds v1, red."""
+    realm, repo = _realm_with_remote(tmp_path)
+    WorkspaceStore().create(name="WS", realm_id=realm.id)
+    skill = repo / "realms" / realm.id / "skills" / "team-kit" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: team-kit\n---\n# v1\n", encoding="utf-8")
+    publish_realm_sync(realm.id)
+    teammate = tmp_path / "teammate"
+    subprocess.run(["git", "clone", "-q", str(tmp_path / "origin.git"), str(teammate)], check=True, capture_output=True)
+    _git_in(teammate, "config", "user.email", "teammate@localhost")
+    _git_in(teammate, "config", "user.name", "Teammate")
+    (teammate / "realms" / realm.id / "skills" / "team-kit" / "SKILL.md").write_text(
+        "---\nname: team-kit\n---\n# v2\n", encoding="utf-8")
+    _git_in(teammate, "commit", "-qam", "the teammate edits the skill")
+    _git_in(teammate, "push", "-q")
+
+    result = pull_realm_sync(realm.id)
+
+    assert result["state"] == "pulled"
+    assert skill.read_text(encoding="utf-8").endswith("# v2\n")
 
 
 # ── held profile files: the operator resolution path ───────────────────────
