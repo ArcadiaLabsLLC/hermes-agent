@@ -8,28 +8,20 @@ from __future__ import annotations
 
 from agent_runtime.operation_result import emit_operation_result
 
-from datetime import datetime, timedelta, timezone, UTC
 from agent_runtime.cli_format import emit_json
 from agent_runtime.config import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.harness_query import resolve_instance
-from agent_runtime.mcp_admission import LANE_MISSION_CHAT, resolve_mcp_admission
-from agent_runtime.mcp_lane import HARNESS_LANE
-from agent_runtime.mission_chat_workdir import mission_chat_workdir_for_persona
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
     persona_instance_summary,
 )
-from agent_runtime.chat_tools import chat_lane_capability_drops
 from agent_runtime.chat_tools import (
-    ChatToolPermissionStore,
-    default_permission_mode,
-    extra_blocked_tools_for_permission_mode,
     is_profile_subject,
-    permission_state_for_chat,
-    permission_state_for_subject,
+    persona_tool_diff,
+    profile_permission_preview,
     profile_subject_name,
+    set_chat_permission,
 )
-from agent_runtime.chat_tools import ToolVisibilityOptions, resolve_tool_visibility
 from hermes_cli.harness_support import emit_harness_error
 from .chat_target import _persona_by_id
 
@@ -118,18 +110,13 @@ def _profile_subject_refusal(args) -> bool:
 
 
 def _cmd_profile_permission_preview(args) -> int:
-    """A PROFILE conversation's preview (D2.07 decision 7): the mode and its blocked names, no
-    persona toolset to diff. A requested mode previews that mode; none previews the record."""
+    """A PROFILE conversation's preview (D2.07 decision 7): the mode and its blocked names."""
     if _profile_subject_refusal(args):
         return 2
-    subject, session_id = str(args.persona_id), str(args.session_id or "")
-    state = permission_state_for_subject(subject, session_id=session_id)
-    requested = str(args.permission_mode or "").strip()
-    if requested:
-        state = {**state, "mode": requested, "source": "cli_preview",
-                 "blocked_tools": extra_blocked_tools_for_permission_mode(requested)}
-    emit_operation_result(args, {"ok": True, "permission_state": state})
+    emit_operation_result(args, profile_permission_preview(
+        str(args.persona_id), session_id=str(args.session_id or ""), permission_mode=str(args.permission_mode or "")))
     return 0
+
 
 
 def _cmd_persona_tool_diff(args) -> int:
@@ -144,77 +131,16 @@ def _cmd_persona_tool_diff(args) -> int:
     # No flag ⇒ the RUNTIME DEFAULT, so the preview describes what a real turn
     # gets. Hardcoding ``profile_default`` here would have made every preview
     # report the bounded shape while every turn ran under the configured default.
-    permission_mode = str(args.permission_mode or "").strip() or default_permission_mode()
-    visibility = resolve_tool_visibility(
+    data = persona_tool_diff(
         persona,
-        ToolVisibilityOptions(
-            permission_mode=permission_mode,
-            permission_source="cli_preview",
-            repo_scope=args.repo_scope,
-            workdir=args.workdir,
-            session_id=args.session_id,
-            # S27: no ``task_id``/``goal_id``. Their ``--task``/``--goal`` flags
-            # were the only writers and nothing emitted them (the Launcher's
-            # permission-preview argv never carried either), so this preview
-            # could only ever correlate against a mission record deleted in S8.
-            # The fields themselves stay on ToolVisibilityOptions -- the CHAT
-            # lane fills them from the live persona-instance row.
-            # This command IS the harness lane; say so rather than letting the
-            # lane be inferred from argv.
-            entry_point_lane=HARNESS_LANE,
-            # G5: account for what the CHAT lane takes AWAY from this persona,
-            # under the mode the operator is asking about (``--permission-mode
-            # unbounded`` genuinely bypasses the cost policy and so honestly
-            # reports no drops). Accounting only — the resolved tool list is
-            # unchanged; these rows explain absences it would otherwise show as
-            # nothing at all.
-            chat_lane_capability_drops=chat_lane_capability_drops(
-                persona,
-                session_id=args.session_id,
-                permission_mode=permission_mode,
-            ),
-            mission_chat_workdir=mission_chat_workdir_for_persona(persona),
-        ),
+        session_id=args.session_id,
+        permission_mode=str(args.permission_mode or ""),
+        repo_scope=args.repo_scope,
+        workdir=args.workdir,
+        explain_mcp=bool(getattr(args, "explain_mcp", False)),
+        explain_envelope=bool(getattr(args, "explain_envelope", False)),
     )
-    data = {"ok": True, "tool_visibility": visibility}
-    # Slice 2 of the tool-visibility split: plugin toolsets THIS persona's
-    # declaration does not name — the Lens case, said out loud.
-    from agent_runtime.persona_profiles import declared_lane_toolsets
-    from agent_runtime.chat_tools import undeclared_registered_toolsets
-
-    data["undeclared_registered_toolsets"] = list(
-        undeclared_registered_toolsets([declared_lane_toolsets(persona)])
-    )
-    # The cost layer's split (toolvis slice 4): which of the callable names ride the schema,
-    # which the tool_search listing, which this process cannot run — through the function the
-    # tool form's owner calls, on the chat-lane bundle's tool contract (the actor's input).
-    surface = _preview_tool_surface(persona, args, permission_mode, visibility)
-    data["tool_surface"] = surface
-    counts = surface.get("counts") or {}
-    for state in ("eager", "deferred", "unavailable"):
-        visibility[f"{state}_tool_count"] = counts.get(state)
-    # Inspection only: resolve_mcp_admission is pure policy — it never connects
-    # to or registers an MCP server — so an operator can read exactly what a
-    # persona WOULD be admitted before the kill switch is ever flipped.
-    if getattr(args, "explain_mcp", False):
-        data["mcp_admission"] = resolve_mcp_admission(
-            persona,
-            lane=LANE_MISSION_CHAT,
-            permission_mode=permission_mode,
-        ).explain()
-    # Same shape, same guarantee, the other gate: what the TERMINAL safety
-    # envelope will do to this persona's mission-chat lane. Rendered entirely
-    # from the canonical envelope authorities (``explain_terminal_envelope`` +
-    # ``hard_floor_command_classes``) — no parallel derivation of the taxonomy,
-    # the stage floor, or the grant table lives here.
-    if getattr(args, "explain_envelope", False):
-        from agent_runtime.chat_tools import (
-            explain_persona_terminal_envelope,
-        )
-
-        data["terminal_envelope"] = explain_persona_terminal_envelope(
-            persona, session_id=args.session_id, permission_mode=permission_mode
-        )
+    visibility, surface = data["tool_visibility"], data["tool_surface"]
     if args.json:
         emit_operation_result(args, data)
     else:
@@ -279,45 +205,6 @@ def _cmd_persona_tool_diff(args) -> int:
     return 0
 
 
-def _preview_tool_surface(persona, args, permission_mode: str, visibility: dict) -> dict:
-    """The surface receipt for this persona's chat lane, or a typed ``unavailable`` row.
-
-    Input: ``chat_lane_bundle(...).tool_contract()`` — the resident actor's rebuild key, the
-    exact lists the factory builds from — when the asked mode is the lane's own. A
-    ``--permission-mode`` the lane is not in has no bundle, so the preview's own resolve
-    stands in and the receipt says so (``contract_source``).
-    """
-
-    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
-    from agent_runtime.mcp_admission.resolve import admission_strips
-    from agent_runtime.chat_tools import compute_tool_surface
-
-    try:
-        bundle = chat_lane_bundle(persona, session_id=args.session_id)
-        if bundle.permission_mode == permission_mode:
-            contract, source = bundle.tool_contract(), "chat_lane_bundle"
-        else:
-            contract = {
-                "enabled_toolsets": list(visibility.get("effective_toolsets") or []),
-                "blocked_tool_names": list(visibility.get("blocked_tool_names") or []),
-                "chat_lane_defer_tools": list(bundle.defer_tools),
-            }
-            source = "preview_mode_override"
-        admitted = sorted(getattr(bundle.admission, "server_names", ()) or ())
-        receipt = compute_tool_surface(
-            enabled_toolsets=contract.get("enabled_toolsets"),
-            blocked_tool_names=contract.get("blocked_tool_names") or (),
-            defer_tools=contract.get("chat_lane_defer_tools") or (),
-            admission_stripped_toolsets=admission_strips(
-                contract.get("enabled_toolsets"), admitted_servers=admitted
-            ),
-        ).receipt()
-    except Exception as exc:  # the preview reports a fault; it never hides the rest of the diff
-        return {"unavailable": f"{type(exc).__name__}", "counts": {}}
-    receipt["contract_source"] = source
-    return receipt
-
-
 def _surface_headline(visibility: dict, surface: dict) -> str:
     counts = surface.get("counts") or {}
     head = f"{visibility['persona_id']}: "
@@ -368,39 +255,15 @@ def _cmd_persona_permission_set(args) -> int:
             emit_operation_result(args, data, data["error"])
             return 2
         subject = persona.id
-    expires_at = str(args.expires_at or "").strip() or None
-    ttl_seconds = getattr(args, "ttl_seconds", None)
-    if expires_at is None and ttl_seconds is not None and ttl_seconds > 0:
-        expires_at = (datetime.now(UTC) + timedelta(seconds=ttl_seconds)).isoformat().replace("+00:00", "Z")
-    record = ChatToolPermissionStore().set(
-        persona_id=subject,
-        session_id=str(args.session_id or ""),
-        mode=str(args.mode or "profile_default"),
-        reason=str(args.reason or ""),
-        source="operator",
-        expires_at=expires_at,
-        turns_remaining=getattr(args, "turns", None),
-    )
-    data = {
-        "ok": True,
-        "permission": {
-            "persona_id": record.persona_id,
-            "session_id": record.session_id,
-            "mode": record.mode,
-            "reason": record.reason,
-            "source": record.source,
-            "updated_at": record.updated_at,
-            "expires_at": record.expires_at or None,
-            "turns_remaining": record.turns_remaining,
-        },
-        "permission_state": (
-            permission_state_for_subject(subject, session_id=record.session_id) if profile
-            else permission_state_for_chat(persona, session_id=record.session_id)),
-    }
+    data = set_chat_permission(
+        subject, persona, session_id=str(args.session_id or ""), mode=str(args.mode or ""),
+        reason=str(args.reason or ""), expires_at=args.expires_at,
+        ttl_seconds=getattr(args, "ttl_seconds", None), turns=getattr(args, "turns", None))
+    record = data["permission"]
     if args.json:
         emit_operation_result(args, data)
     else:
-        print(f"{record.persona_id}: {record.session_id} mode={record.mode}")
+        print(f"{record['persona_id']}: {record['session_id']} mode={record['mode']}")
     return 0
 
 
@@ -422,19 +285,3 @@ def _cmd_persona_instance_detail(args) -> int:
         )
     print(emit_json(detail))
     return 0
-
-
-def permission_operation_result(params: dict, *, preview: bool) -> dict:
-    """Shared CLI authority for previews and scoped/one-turn overrides."""
-    from types import SimpleNamespace
-    rows = []
-    args = SimpleNamespace(persona_id=params["persona_id"], session_id=params["session_id"],
-        permission_mode=params.get("mode"), mode=params.get("mode"),
-        reason=params.get("reason"), expires_at=params.get("expires_at"),
-        ttl_seconds=params.get("ttl_seconds"), turns=params.get("turns"),
-        repo_scope=None, workdir=None, explain_mcp=True, explain_envelope=True,
-        json=True, operation_result_sink=rows.append)
-    (_cmd_persona_tool_diff if preview else _cmd_persona_permission_set)(args)
-    if len(rows) != 1:
-        raise RuntimeError("permission operation did not produce exactly one result")
-    return rows[0]
