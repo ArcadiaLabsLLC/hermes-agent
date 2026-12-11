@@ -1329,6 +1329,11 @@ sorts:
     kind: good
     why: "Used skill install, sync, search, review-gate, activity and inspection modules with one job each and no design fault found."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/skills/
+    kind: good
+    why: "New behind its door: a workspace's own skills, a realm's skills granted to its agents and the give-from-realm write, one job each."
+    by: w1127m-hmskills1 (RT-FU-A-WORKSPACE-HAS-ITS-OWN-SKILLS-AND-A-REALM-GRANTS-ITS-SKILLS-TO-ITS-AGENTS)
   # providers
   - paths:
       - agent_runtime/provider_signin.py
@@ -2008,6 +2013,7 @@ sorts:
       - agent_runtime/serve_rpc/scope.py
       - agent_runtime/serve_rpc/settles.py
       - agent_runtime/serve_rpc/skills_pending.py
+      - agent_runtime/serve_rpc/skill_grants.py
       - agent_runtime/serve_rpc/speech.py
       - agent_runtime/serve_rpc/text.py
       - agent_runtime/serve_rpc/twin_params.py
