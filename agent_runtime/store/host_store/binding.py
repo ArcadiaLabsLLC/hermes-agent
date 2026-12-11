@@ -53,6 +53,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "models"
 
 SLOT_PREFIX = "hermes/v1"
@@ -180,3 +182,11 @@ def require() -> HostStoreBinding:
     if current is None:
         raise HostStoreNotBound("no host store is bound")
     return current
+
+
+#: Process-wide by design, a single slot: the embedding host (the phone's in-process wire, the bundled
+#: desktop's OS secure store) is the process's, not a profile's. The binding's root is the whole install
+#: root (the desktop binds ``get_default_hermes_root()``; the phone its app folder), and a slot is the
+#: path relative to it, so every profile's home under that root already has its own slots: a
+#: multi-profile serve never needs a second binding, and rebinding raises.
+register_process_state(__name__, unbind_host_store, holds=("_BINDING",))

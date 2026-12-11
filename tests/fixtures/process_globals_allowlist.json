@@ -48,7 +48,6 @@
   "agent_runtime/store/events.py|_EVENT_VIEWS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/store/events.py|_ROTATION_CAP_CACHE": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/store/events.py|_WARNED_CONTRACT_SHAPES": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/store/host_store/binding.py|_BINDING": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/idle_turn_keeper.py|_LIVE": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/live_turns.py|_turns": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/providers/local_llama/binding.py|_bindings": "seeded 2026-10-16 from the census; reason owed",

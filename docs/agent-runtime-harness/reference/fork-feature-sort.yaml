@@ -746,9 +746,9 @@ sorts:
     by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/store/host_store/binding.py
-    kind: needs rewrite
-    why: "Holds the host store binding in a module-level mutable global (_BINDING, in the process-globals census with the reason owed) that one process serving many profiles shares."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the one host store binding is the process's by design, bound over the whole install root so every profile has its own slots"
+    by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/store/config/__init__.py
       - agent_runtime/store/config/knobs.py
