@@ -69,6 +69,40 @@ def test_observed_capabilities_on_a_fresh_workspace_say_missing_and_create_nothi
     assert _tree_digest() == before
 
 
+def test_a_multiplexed_passive_work_read_lists_both_boards(tmp_path, monkeypatch):
+    from agent import secret_scope
+    from agent_runtime.git_host_account import reset_connected_cache
+    from agent_runtime.workspace_slots import bind, declare
+
+    ws = _workspace()
+    issued = "2026-12-11T10:00:00+00:00"
+    default_brain.ensure_default_brain(ws, issued_at=issued)
+    default_brain.ensure_default_brain("personal", issued_at=issued)
+    repos = {"local": {"local": True}, "shared": {"clone_url": "https://example.invalid/board.git"}}
+    brain_dir = "Fixture_Brain/20 — Active Initiatives"
+    declare(ws, [{"name": slot, "repo": repo} for slot, repo in repos.items()], issued_at=issued, machine="test")
+    for slot in repos:
+        checkout = tmp_path / slot
+        (checkout / brain_dir).mkdir(parents=True)
+        bind(ws, slot, str(checkout), issued_at=issued)
+
+    _tripwires(monkeypatch)
+    reset_connected_cache()
+    token = secret_scope.set_multiplex_context(True)
+    try:
+        caps = service.execute("capabilities", {"observe": True}, STDIO_OWNER)
+        listing = service.execute("list", {**_scope(caps, ws), "observe": True}, STDIO_OWNER)
+    finally:
+        secret_scope.reset_multiplex_context(token)
+
+    assert caps["slot_brains"] == {}
+    assert caps["personal_board"] == {"state": "present"}
+    assert caps["default_brain"][ws] == {"state": "present"}
+    assert {(board["slot"], board["local"]) for board in listing["boards"] if board["brain_dir"] == brain_dir} == {
+        ("local", True), ("shared", False),
+    }
+
+
 def test_observed_list_and_inspect_read_the_rows_and_write_nothing(monkeypatch):
     ws = _workspace()
     caps = service.execute("capabilities", {}, STDIO_OWNER)  # the ruled lifecycle creates the brain
