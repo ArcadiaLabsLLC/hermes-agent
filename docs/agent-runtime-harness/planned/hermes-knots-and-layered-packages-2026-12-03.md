@@ -240,6 +240,10 @@ on the fork's own import walk, the same way Eternia's package graph gate holds `
 
 ### 5.1 The layer table (fork-owned code; upstream as the floor and the ceiling)
 
+Since 2026-12-11 each fork module's layer is its feature's in `reference/fork-features.yaml`, and W0-G6's
+domain arm reads it there (row `RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM`);
+this table is the plan the feature layers came from.
+
 | layer | holds | may import | today's knots this boundary cuts |
 |---|---|---|---|
 | U0 upstream core (not ours) | `persistence/` + `persistence_assembly` (after the release merge), `agent/`, `tools/`, `hermes_cli.config`, `hermes_constants`, `hermes_platform` | upstream only, plus the fork's seam doors (L-seam) | — |

@@ -28,6 +28,8 @@ __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
 
+__layer__ = "lanes"
+
 
 @dataclass(frozen=True)
 class ForkCompletionEvent:

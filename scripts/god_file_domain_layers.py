@@ -1,94 +1,58 @@
-"""W0-G6's domain-layer arm: the runtime's packages only import DOWNWARD, late imports counted.
+"""W0-G6's domain-layer arm: the fork's features only import DOWNWARD, late imports counted.
 
-Plan: ``docs/agent-runtime-harness/planned/hermes-knots-and-layered-packages-2026-12-03.md``
-§5.1 (the layer table) and §7 row 3; queue row
-``RT-PKG-THE-RUNTIMES-PACKAGES-ONLY-IMPORT-DOWNWARD-COUNTING-LATE-IMPORTS``.
+Rows ``RT-PKG-THE-RUNTIMES-PACKAGES-ONLY-IMPORT-DOWNWARD-COUNTING-LATE-IMPORTS`` (the arm) and
+``RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM`` (one source
+of layers). A module's layer is its feature's layer in the fork feature map's hand-written source,
+``docs/agent-runtime-harness/reference/fork-features.yaml`` (a part has its feature's): L0 vocabulary < L1
+state < L2 domains < L3 read models < L4 transport < L5 entry and wiring. The map draws the same edges
+(``scripts/fork_feature_map.py``, "Feature dependencies"), so the drawing and the gate cannot disagree.
 
-W0-G6's role arm (``models`` -> ``wiring``) orders the modules INSIDE a package. This arm orders
-the packages: vocabulary (L0) < state (L1) < domains (L2) < read models (L3) < transport (L4) <
-entry and wiring (L5), with the seam doors beside L2. Hermes's knot is in imports written inside
-functions (plan §1: one 2,342-module cycle once they count), so the walk reads EVERY import
-statement, module-level or function-body, except the ``if TYPE_CHECKING:`` branch (never run).
+Hermes's knot is in imports written inside functions (plan
+``planned/hermes-knots-and-layered-packages-2026-12-03.md`` §1), so the walk reads EVERY import statement,
+module-level or function-body, except the ``if TYPE_CHECKING:`` branch (never run).
 
-Who is checked: every fork production module (``god_file_probe.fork_production_files``: tracked,
-not in the upstream manifest) under ``agent_runtime/``. A module the table names takes its row's
-layer; every other runtime module is a domain (L2) until its domain package exists (plan §7 row 6).
-L5 imports everything, so ``hermes_cli/harness_parts/`` is never an importer here; upstream files
-are U0 and never importers (their fork lines are the seam arm's, plan §7 row 4).
+What counts as upward: an import from a file of feature A that resolves to a file of another feature B
+whose layer ranks higher, plus the plan's §4 rule that transport (L4) never imports the ``snapshot``
+feature (a per-RPC read is a domain function, not a frame section). An edge between two features of one
+layer is not upward; the map lists the cycles such edges close.
 
-What counts as upward: an import whose TARGET the table names at a higher rank (an unnamed runtime
-module is no target: its layer is not ruled yet), plus the §4 rule that transport never imports
-``agent_runtime.snapshot`` (a per-RPC read is a domain function, not a frame section).
+The baseline is a count per ``importer feature|target feature`` in
+``tests/fixtures/import_layers_grandfathered.json`` under ``domain_upward``. It only shrinks, and it is
+EXACT: a new pair is NEW, a higher count GREW, and a lower count or a gone pair is STALE until the same
+commit lowers its row (``python scripts/god_file_probe.py --write-fixtures`` does that).
 
-The baseline is a count per ``importer path|target package`` in
-``tests/fixtures/import_layers_grandfathered.json`` under ``domain_upward``. It only shrinks, and it
-is EXACT: a new pair is NEW, a higher count GREW, and a lower count or a gone pair is STALE until the
-same commit lowers its row (``python scripts/god_file_probe.py --write-fixtures`` does that).
+The re-baseline of 2026-12-11. Until then the arm read the plan's §5.1 package table, checked only
+``agent_runtime/`` importers and skipped any target the table did not name: 198 sites in 68
+``importer path|target package`` pairs. Keyed to feature layers it sees every fork file and every target,
+so the count rose once (the hand-back of lane w1127m-hmdeps1 gives the numbers). Owner 2026-12-11, asked
+whether the larger total may become the baseline: "Yes, switch it". It is a one-time re-baseline because
+the gate starts counting edges it never saw, not a raised ceiling; from here the count only falls.
 """
 
 from __future__ import annotations
 
 import ast
-from typing import Iterable, Iterator
+from dataclasses import dataclass
+from typing import Callable, Iterable, Iterator, Mapping
 
-RUNTIME = "agent_runtime."
-RUNTIME_ROOT = "agent_runtime/"
 #: The fixture key this arm's baseline lives under.
 FIXTURE_KEY = "domain_upward"
+#: The feature map's layers, lowest first.
+LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
+#: Plan §4: "The RPC handler never imports ``agent_runtime.snapshot``": ``(importer layer, target feature)``,
+#: upward in spirit though the read model ranks below transport.
+NEVER = (("L4", "snapshot"),)
 
-#: Plan §5.1, lowest first: ``(layer, rank, the runtime's first path segments it names)``. Only
-#: the names the ruled table writes: a flat sibling such as ``serve_starter``, ``snapshot_worker`` or
-#: ``stream_gap_receipt`` is a domain (L2) until plan §7 row 6 gives it a home, never guessed by prefix.
-RUNTIME_LAYERS: tuple[tuple[str, int, tuple[str, ...]], ...] = (
-    ("L0 vocabulary", 0, ("paths", "serde", "events")),
-    ("L1 state", 1, (
-        "store", "config", "work_store", "board_store", "office_store", "dispatch_store", "persona_assignments",
-    )),
-    ("L-seam seam doors", 2, ("seams",)),
-    ("L3 read models", 3, ("snapshot", "core_cache", "state_patches", "stream")),
-    ("L4 transport", 4, ("serve_rpc", "serve_socket", "serve_registry", "gateway_peers", "pair_call", "reverse_lane")),
-)
-DOMAIN = ("L2 domains", 2)
-#: L5 outside the runtime: the serve process, the harness CLI verbs and the harness plugin.
-ENTRY = ("L5 entry and wiring", 5)
-ENTRY_PACKAGES = ("hermes_cli.harness_parts", "hermes_cli.harness", "plugins.eternia-harness")
-#: Plan §4: "The RPC handler never imports ``agent_runtime.snapshot``" — upward in spirit though
-#: the read model ranks below transport.
-TRANSPORT_NEVER_IMPORTS = "agent_runtime.snapshot"
+#: One import site: the importing file and the line.
+Site = tuple[str, int]
 
 
-def _segment(dotted: str) -> str | None:
-    """The runtime's first path segment of a dotted module, or None outside the runtime."""
-    if not dotted.startswith(RUNTIME):
-        return None
-    return dotted[len(RUNTIME):].split(".", 1)[0] or None
+@dataclass(frozen=True)
+class Home:
+    """Where a mapped file belongs: its feature and that feature's layer."""
 
-
-def entry_package(dotted: str) -> str | None:
-    """The L5 package a dotted module sits in, or None."""
-    return next((p for p in ENTRY_PACKAGES if dotted == p or dotted.startswith(p + ".")), None)
-
-
-def named_layer(dotted: str) -> tuple[str, int, str] | None:
-    """``(layer, rank, package)`` for a module the table NAMES, or None (unnamed, or not ours)."""
-    package = entry_package(dotted)
-    if package:
-        return (*ENTRY, package)
-    segment = _segment(dotted)
-    if segment is None:
-        return None
-    for layer, rank, patterns in RUNTIME_LAYERS:
-        if segment in patterns:
-            return layer, rank, RUNTIME + segment
-    return None
-
-
-def importer_layer(dotted: str) -> tuple[str, int, str] | None:
-    """The layer a runtime module is checked AT: its named row, else a domain (L2)."""
-    segment = _segment(dotted)
-    if segment is None:
-        return None
-    return named_layer(dotted) or (*DOMAIN, RUNTIME + segment)
+    feature: str
+    layer: str
 
 
 def _is_type_checking(test: ast.expr) -> bool:
@@ -119,33 +83,49 @@ def run_imports(path: str, tree: ast.Module, resolve) -> Iterator[tuple[str, int
         stack.extend(_held_statements(node))
 
 
-def upward(source: tuple[str, int, str], target: str) -> str | None:
-    """The target package when ``source``'s import of ``target`` reaches up, else None."""
-    hit = named_layer(target)
-    if hit is None or hit[2] == source[2]:
-        return None
-    if hit[1] > source[1]:
-        return hit[2]
-    if source[1] == 4 and hit[2] == TRANSPORT_NEVER_IMPORTS:
-        return hit[2]
+def _deepest(dotted: str, index: Mapping[str, str]) -> str | None:
+    """The file of the deepest module ``dotted`` names (``from pkg import name`` names ``pkg``)."""
+    parts = dotted.split(".")
+    for n in range(len(parts), 0, -1):
+        hit = index.get(".".join(parts[:n]))
+        if hit:
+            return hit
     return None
 
 
-def census(files: Iterable[str], tree_of, module_name, resolve) -> dict[str, list[int]]:
-    """``{"importer path|target package": [lines]}`` for every upward site in ``files``."""
-    found: dict[str, list[int]] = {}
-    for path in files:
-        if not path.startswith(RUNTIME_ROOT):
-            continue
-        source = importer_layer(module_name(path))
+def feature_edges(
+    homes: Mapping[str, Home], tree_of: Callable[[str], ast.Module | None], module_name, resolve
+) -> dict[tuple[str, str], list[Site]]:
+    """``{(importer feature, target feature): [sites]}`` for every import between two features' files."""
+    index = {module_name(p): p for p in homes if p.endswith(".py")}
+    out: dict[tuple[str, str], list[Site]] = {}
+    for path in sorted(index.values()):
         tree = tree_of(path)
-        if source is None or tree is None:
+        if tree is None:
             continue
-        for target, line in run_imports(path, tree, resolve):
-            package = upward(source, target)
-            if package:
-                found.setdefault(f"{path}|{package}", []).append(line)
-    return {key: sorted(lines) for key, lines in sorted(found.items())}
+        source = homes[path].feature
+        for dotted, line in run_imports(path, tree, resolve):
+            target = _deepest(dotted, index)
+            if target is None or homes[target].feature == source:
+                continue
+            out.setdefault((source, homes[target].feature), []).append((path, line))
+    return {pair: sorted(sites) for pair, sites in sorted(out.items())}
+
+
+def is_upward(source: str, target: str, layers: Mapping[str, str]) -> bool:
+    """Whether feature ``source`` importing feature ``target`` reaches up (or breaks the §4 rule)."""
+    if source == target:
+        return False
+    # MUTATION: compare with >= and test_fork_import_layers's
+    # test_the_domain_arm_flags_an_upward_feature_edge_and_a_new_one_fails reddens (a same-layer edge is flagged).
+    if LAYERS.index(layers[target]) > LAYERS.index(layers[source]):
+        return True
+    return (layers[source], target) in NEVER
+
+
+def census(edges: Mapping[tuple[str, str], list[Site]], layers: Mapping[str, str]) -> dict[str, list[Site]]:
+    """``{"importer feature|target feature": [sites]}`` for every upward edge."""
+    return {f"{a}|{b}": sites for (a, b), sites in edges.items() if is_upward(a, b, layers)}
 
 
 def compare(live: dict[str, int], fixture: dict[str, int]) -> tuple[list[str], list[str], list[str]]:
@@ -158,17 +138,5 @@ def compare(live: dict[str, int], fixture: dict[str, int]) -> tuple[list[str], l
     return new, grew, stale
 
 
-def counts(sites: dict[str, list[int]]) -> dict[str, int]:
-    return {key: len(lines) for key, lines in sites.items()}
-
-
-def kinds(sites: dict[str, int], module_name) -> dict[str, int]:
-    """The baseline summed per ``importer layer -> target package`` (what a hand-back reports)."""
-    out: dict[str, int] = {}
-    for key, count in sites.items():
-        path, package = key.split("|", 1)
-        source = importer_layer(module_name(path))
-        label = f"{source[0] if source else '?'} -> {package}"
-        out[label] = out.get(label, 0) + count
-    return dict(sorted(out.items()))
-
+def counts(sites: Mapping[str, Iterable[Site]]) -> dict[str, int]:
+    return {key: len(list(found)) for key, found in sites.items()}

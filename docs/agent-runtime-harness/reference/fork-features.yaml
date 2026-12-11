@@ -32,6 +32,8 @@
 #   calls            the Eternia calls it serves: runtime.* / peer.* method names, a trailing
 #                    .* takes every method under it; the longest pattern wins
 #   rows             its task and subtask rows
+#   extraction       the row moving the feature into its home (optional): while it is open the map
+#                    shows the feature's extraction in progress; done is read from the tree
 # A part leaves out layer, home, door and truth when they are its feature's. Two levels at
 # most: features, and the parts they are built from.
 
@@ -115,6 +117,7 @@ features:
     home: agent_runtime/install_roots/
     door: agent_runtime/install_roots/__init__.py
     truth: machine
+    extraction: RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: install-roots.roots
@@ -473,6 +476,7 @@ features:
     home: agent_runtime/chat_tools/
     door: agent_runtime/chat_tools/__init__.py
     truth: upstream
+    extraction: RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: chat-tools.scope
@@ -565,6 +569,7 @@ features:
     home: agent_runtime/providers/
     door: agent_runtime/providers/__init__.py
     truth: upstream
+    extraction: RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: providers.accounts
@@ -904,10 +909,11 @@ features:
     does: >-
       Lets your other devices pair with this install, see and call it, run agents on each
       other and fetch each other's media.
-    layer: L4
+    layer: L2
     home: agent_runtime/devices/
     door: agent_runtime/devices/__init__.py
     truth: hermes
+    extraction: RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: devices.pairing
@@ -957,7 +963,7 @@ features:
     does: >-
       Lets Hermes run inside the phone app: stand-ins for desktop-only modules, the phone's
       file tools, TLS trust and native libraries.
-    layer: L1
+    layer: L2
     home: agent_runtime/phone/
     door: agent_runtime/phone/__init__.py
     truth: machine
@@ -1021,7 +1027,7 @@ features:
     does: >-
       Measures where time and work go: per-turn timing receipts, transport traces, build
       censuses, latency checks against budgets, and incidents.
-    layer: L3
+    layer: L1
     home: agent_runtime/observability/
     door: agent_runtime/observability/__init__.py
     truth: hermes
@@ -1076,7 +1082,7 @@ features:
     does: >-
       The Mission Control runtime strip, draft suggestions, one-shot text summaries, the
       diagnostics census (the harness doctor) and Eternia's app functions as agent tools.
-    layer: L3
+    layer: L2
     home: agent_runtime/console/
     door: agent_runtime/console/__init__.py
     truth: none
@@ -1186,6 +1192,7 @@ features:
     home: hermes_cli/fork_install/
     door: hermes_cli/fork_install/__init__.py
     truth: machine
+    extraction: RT-PKG-THE-FORKS-INSTALL-AND-UPDATE-CODE-LIVES-BEHIND-ONE-DOOR
     paths:
       - hermes_cli/fork_install/
       - hermes_cli/_namespace_bootstrap.py

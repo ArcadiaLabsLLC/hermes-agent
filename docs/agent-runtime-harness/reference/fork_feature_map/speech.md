@@ -19,6 +19,21 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.speech.synthesize`: speech.client
 - `runtime.speech.unload`: no Eternia caller
 
+## Dependencies
+
+Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: providers, upstream-doors.
+- Waited on by: serve.
+- Uses (links): providers (3), upstream-doors (1).
+- Used by (links): serve (4).
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/speech_onnx_voice.py` |  | 150 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |

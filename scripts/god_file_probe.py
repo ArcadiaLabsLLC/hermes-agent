@@ -780,9 +780,16 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     }
 
 
-def domain_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list[int]]:
-    """W0-G6's domain-layer arm: ``{"path|target package": [lines]}`` (``god_file_domain_layers``)."""
-    return _domain.census(fork_production_files(root, manifest), lambda f: _tree(root, f), module_name, _resolve_from)
+def domain_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
+    """W0-G6's domain-layer arm: ``{"importer feature|target feature": [(path, line)]}``, each file's layer
+    its feature's on the fork feature map (``god_file_domain_layers``)."""
+    try:  # the map imports this probe's domain module, so it is read here, not at import
+        from scripts import fork_feature_map as _map
+    except ImportError:
+        import fork_feature_map as _map
+    homes = _map.feature_homes(root)
+    edges = _domain.feature_edges(homes, lambda f: _tree(root, f), module_name, _resolve_from)
+    return _domain.census(edges, {home.feature: home.layer for home in homes.values()})
 
 
 def domain_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:
