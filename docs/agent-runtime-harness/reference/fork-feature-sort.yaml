@@ -1,0 +1,683 @@
+# The fork feature map's sort (row
+# RT-PKG-ONE-MAP-SAYS-WHAT-EACH-FORK-FEATURE-DOES-WHERE-IT-WILL-LIVE-AND-WHICH-FILES-IT-OWNS).
+# Each entry: paths (files, globs or folders ending in /), kind (dead, copy, needs rewrite, good:
+# Eternia's capability map's words for the runbook's dead, copy, badly built and clean), why (one
+# plain sentence), and: a dead entry's dead reason (unreached: nothing running reaches it; legacy:
+# an old way still running), into for a legacy or copy entry (what replaces it); by says which
+# sweep judged it. When two entries name one file the worse kind wins (dead, copy, needs rewrite,
+# good), then the most specific path. A file no entry names is not
+# sorted. First sort 2026-12-10, lane w1127m-hmmap1: a dead check from the import graph, a
+# copy sweep over the features' does lines and docstrings, a legacy sweep, a design sweep from
+# the fork's gate baselines (tests/fixtures/*grandfathered*.json, the process-globals census),
+# and a full read of nine small features.
+
+sorts:
+  - paths:
+      - agent_runtime/chat_head_migration.py
+      - agent_runtime/machine_roots_migration.py
+      - agent_runtime/project_migration.py
+      - agent_runtime/persona_instance_adoption.py
+      - agent_runtime/office_class_key_guard.py
+      - agent_runtime/own_session_import.py
+      - agent_runtime/conversations/chat_folder_migration.py
+      - agent_runtime/conversations/legacy_routes.py
+      - agent_runtime/conversations/migration.py
+      - agent_runtime/discussions/group_migration.py
+      - agent_runtime/discussions/group_migration_store.py
+      - agent_runtime/discussions/group_migration_values.py
+      - agent_runtime/discussions/compare_import.py
+      - agent_runtime/discussions/compare_import_store.py
+      - agent/charsheet/draft/migration.py
+    kind: dead
+    dead: legacy
+    into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
+    why: One-way converters that carry old data or old layouts (process-head chats, machine-local paths, 
+      Projects, class-keyed offices, retired profile conversations and groups, per-home character stores) into
+      the new shape, which the owner's rule says should simply stop working and be redone.
+    by: legacy sweep
+  - paths:
+      - agent_runtime/store_epoch.py
+    kind: dead
+    dead: legacy
+    into: 'nothing: an older edition just does not open a newer namespace'
+    why: Keeps an older-edition guard and a migration registry so two editions can open one namespace, which 
+      the no-legacy rule replaces with the old edition just not opening.
+    by: legacy sweep
+  - paths:
+      - agent_runtime/blueprints/
+    kind: dead
+    dead: legacy
+    into: agent_runtime/persona_profiles.py (promote_profile_to_persona)
+    why: A self-described permanent compatibility package that only forwards the old promote-profile entry 
+      point to its new home.
+    by: legacy sweep
+  - paths:
+      - agent_runtime/snapshot/boards.py
+      - agent_runtime/snapshot/build.py
+      - agent_runtime/snapshot/build_log.py
+      - agent_runtime/snapshot/context.py
+      - agent_runtime/snapshot/envelope.py
+      - agent_runtime/snapshot/receipts.py
+      - agent_runtime/snapshot/sections.py
+      - agent_runtime/snapshot/warnings.py
+      - agent_runtime/snapshot_worker/
+      - agent_runtime/snapshot_build_census.py
+      - agent_runtime/snapshot_build_ledger.py
+      - agent_runtime/snapshot_turn_yield.py
+    kind: dead
+    dead: legacy
+    into: the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    why: Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads 
+      each fact by its own call.
+    by: legacy sweep
+  - paths:
+      - agent_runtime/core_cache/
+      - agent_runtime/core_cache_census.py
+      - agent_runtime/resident_core/
+    kind: dead
+    dead: legacy
+    into: the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    why: Caches and holds the whole-state frame core between builds, which has no job once nothing reads the 
+      frame.
+    by: legacy sweep
+  - paths:
+      - agent_runtime/stream/
+      - agent_runtime/patch_coverage.py
+      - agent_runtime/state_patches/board.py
+      - agent_runtime/state_patches/emit.py
+      - agent_runtime/state_patches/office.py
+      - agent_runtime/state_patches/persona.py
+      - agent_runtime/state_patches/persona_instance.py
+    kind: dead
+    dead: legacy
+    into: the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    why: Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame 
+      that per-call reads replace.
+    by: legacy sweep
+  - paths:
+      - agent_runtime/locks.py
+    kind: copy
+    into: agent_runtime/file_locks.py
+    why: Its private platform-split byte-0 lock (msvcrt.locking on Windows, flock elsewhere, same 
+      contended-errno sets and one-byte padding) does the same job as agent_runtime/file_locks.py, which was 
+      made the one owner of that split.
+    by: copy sweep
+  - paths:
+      - agent_runtime/local_llama_adapter/engine.py
+    kind: copy
+    into: hermes_cli/local_runtime/presets.py and bootstrap.py (upstream)
+    why: write_preset writes the same router models.ini sections (ctx-size, n-gpu-layers, cache types) as 
+      upstream's hermes_cli/local_runtime/presets.py render_presets / generate_presets, and scan repeats the 
+      model listing of hermes_cli/local_runtime/bootstrap.py staged_models over extra roots.
+    by: copy sweep
+  - paths:
+      - agent/transports/httpx_client.py
+      - agent/transports/httpx_responses.py
+      - agent/transports/httpx_anthropic.py
+    kind: copy
+    into: the openai and anthropic SDK clients upstream calls
+    why: Each is a hand-written raw-httpx stand-in for the openai and anthropic SDK clients 
+      (chat.completions.create, responses.create, messages.create/stream) that upstream's loop calls through 
+      agent/anthropic_adapter.py and agent/agent_runtime_helpers.py; the other side is the third-party SDK, 
+      not a repo file.
+    by: copy sweep
+  - paths:
+      - agent/transports/partial_json.py
+      - agent/transports/sdk_shapes.py
+    kind: copy
+    into: the openai and anthropic SDK clients upstream calls
+    why: partial_json re-implements jiter's partial-JSON parse and sdk_shapes mirrors the openai/anthropic SDK
+      model fields, both only to back the SDK-free clients in agent/transports/httpx_anthropic.py (other side 
+      is a third-party package).
+    by: copy sweep
+  - paths:
+      - agent_runtime/conversations/projection.py
+    kind: dead
+    dead: unreached
+    why: Only tests/agent_runtime/test_native_conversation_projection.py imports event_frames; no production 
+      module or script reaches it.
+    by: dead check
+  - paths:
+      - agent_runtime/subprocess_pumps.py
+    kind: dead
+    dead: unreached
+    why: Its only importer is tests/agent_runtime/test_agent_chat_dispatch.py; the child process it served 
+      retired and the prewarm modules never adopted it.
+    by: dead check
+  - paths:
+      - agent_runtime/model_admission_client.py
+    kind: dead
+    dead: unreached
+    why: Only tests/agent_runtime/test_runtime_speech.py imports BundledAdmissionClient; production modules 
+      mention it in docstrings only.
+    by: dead check
+  - paths:
+      - agent_runtime/host_store/fake.py
+    kind: dead
+    dead: unreached
+    why: FakeHostSecureStore is imported only by tests; no production, script or manifest path loads it.
+    by: dead check
+  - paths:
+      - mobile_core/src/hermes_mobile_core/__init__.py
+    kind: dead
+    dead: unreached
+    why: Only a held remnant that exports a version number; the phone runs the real Hermes wheel and nothing 
+      imports this package.
+    by: full sort
+  - paths:
+      - agent_runtime/phone_file_tools.py
+    kind: copy
+    into: tools/file_tools.py (upstream)
+    why: A second implementation of upstream tools/file_tools.py read_file, write_file, patch and search_files
+      under the same names and schemas, written because a phone starts no process; it re-applies V4A patches 
+      that upstream tools/patch_parser.apply_v4a_operations already applies.
+    by: full sort
+  - paths:
+      - agent_runtime/spawn_stand_ins.py
+    kind: needs rewrite
+    why: Module-level mutable _FINDER import hook that rebinds functions inside other modules, with no 
+      accounting beyond a process global (on the module-globals allowlist with its reason still owed).
+    by: full sort
+  - paths:
+      - agent_runtime/phone_native_libs.py
+      - agent_runtime/phone_tls_trust.py
+      - agent_runtime/provider_sdk_shim.py
+      - agent_runtime/psutil_stand_in.py
+      - agent_runtime/terminal_ui_stand_in.py
+    kind: good
+    why: Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design 
+      fault.
+    by: full sort
+  - paths:
+      - agent_runtime/speech_service.py
+    kind: needs rewrite
+    why: speech_service keeps a module-level mutable singleton (_service behind a global and a lock plus a 
+      set_service test hook) and is a 724-line file holding slots, streams, inspection and model loading 
+      together.
+    by: full sort
+  - paths:
+      - agent_runtime/speech_onnx_voice.py
+      - agent_runtime/speech_phonemize.py
+      - agent_runtime/speech_stt_engines.py
+      - agent_runtime/speech_text.py
+    kind: good
+    why: On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the 
+      upstream speech/ package (different engines) and no design fault.
+    by: full sort
+  - paths:
+      - agent_runtime/board_store/patches.py
+      - agent_runtime/office_store/patches.py
+      - agent_runtime/office_store/store.py
+    kind: needs rewrite
+    why: Domain store code imports the upward state_patches layer to emit wire patches from inside the store, 
+      a grandfathered layer violation.
+    by: full sort
+  - paths:
+      - agent_runtime/board_store/models.py
+      - agent_runtime/office_store/models.py
+    kind: needs rewrite
+    why: ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and 
+      resident_core/fold.py, so one fact is kept in three places.
+    by: full sort
+  - paths:
+      - agent_runtime/office_class_key_guard.py
+      - agent_runtime/office_store/guards.py
+    kind: dead
+    dead: legacy
+    into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
+    why: 'The class-to-instance re-key migration fence: it exists only to stop writes keyed by the old persona class
+      key from undoing a one-time data migration.'
+    by: full sort
+  - paths:
+      - agent_runtime/board_models.py
+      - agent_runtime/board_order.py
+      - agent_runtime/board_store/__init__.py
+      - agent_runtime/board_store/adopt.py
+      - agent_runtime/board_store/card_mechanics.py
+      - agent_runtime/board_store/files.py
+      - agent_runtime/board_store/rows.py
+      - agent_runtime/board_store/store.py
+      - agent_runtime/board_store/summary.py
+      - agent_runtime/flow_graph.py
+      - agent_runtime/flow_graph_reads.py
+      - agent_runtime/office_layout_policy.py
+      - agent_runtime/office_models.py
+      - agent_runtime/office_store/__init__.py
+      - agent_runtime/office_store/actor_writes.py
+      - agent_runtime/office_store/adoption.py
+      - agent_runtime/office_store/archive.py
+      - agent_runtime/office_store/conflicts.py
+      - agent_runtime/office_store/files.py
+      - agent_runtime/office_store/noop.py
+      - agent_runtime/office_store/normalize.py
+      - agent_runtime/office_store/surface_writes.py
+      - agent_runtime/prefab_store.py
+      - tools/board_tool.py
+    kind: good
+    why: Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable 
+      design fault (board and office store families are parallel by design, not copies).
+    by: full sort
+  - paths:
+      - agent_runtime/_upstream_doors.py
+    kind: needs rewrite
+    why: _upstream_doors.py is an 852-line god file of about 79 doors serving twenty features (grandfathered),
+      and three of its doors (session_db_read_ctx, piper_voice_for_config, piper_engine_importable) have no 
+      production caller.
+    by: full sort
+  - paths:
+      - hermes_cli/harness_parts/_upstream_doors.py
+    kind: copy
+    into: agent_runtime/_upstream_doors.py
+    why: Same job as agent_runtime/_upstream_doors.py (one adapter file over upstream private names) as a 
+      second door file; both reach agent.account_usage._fetch_anthropic_account_usage.
+    by: full sort
+  - paths:
+      - agent/steering.py
+      - plugins/memory/_module_publish.py
+      - agent_runtime/docs/upstream_sync_workflow.md
+    kind: good
+    why: Fork-owned module reached from upstream (steering payload envelope, memory plugin module publisher) 
+      or the sync-gate how-to note; one job each, no copy.
+    by: full sort
+  - paths:
+      - agent_runtime/mcp_server_templates.py
+    kind: needs rewrite
+    why: Spelled with if-ladders on value type (isinstance chains in _freeze and _normalize_for_diff, 
+      grandfathered ladder routing).
+    by: full sort
+  - paths:
+      - agent_runtime/mcp_admission/resident.py
+    kind: needs rewrite
+    why: Module-level mutable _RESIDENT_SCOPES registry (process global, allowlisted with its reason still 
+      owed) holds live admission scopes.
+    by: full sort
+  - paths:
+      - agent_runtime/guardrail_mcp_names.py
+      - agent_runtime/mcp_admission/__init__.py
+      - agent_runtime/mcp_admission/outcomes.py
+      - agent_runtime/mcp_admission/registration.py
+      - agent_runtime/mcp_admission/resolve.py
+      - agent_runtime/mcp_admission/transport.py
+      - agent_runtime/mcp_admission/vocabulary.py
+      - agent_runtime/mcp_environment.py
+      - agent_runtime/mcp_lane.py
+      - agent_runtime/plugin_doors/__init__.py
+      - agent_runtime/plugin_doors/fork_tools.py
+      - agent_runtime/plugin_doors/harness.py
+      - agent_runtime/plugin_doors/harness_dashboard.py
+      - agent_runtime/plugin_doors/lens.py
+    kind: good
+    why: MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy.
+    by: full sort
+  - paths:
+      - agent_runtime/harness_doctor/run.py
+    kind: needs rewrite
+    why: 'Layer violation: harness doctor runner imports agent_runtime.snapshot.build, upward (grandfathered).'
+    by: full sort
+  - paths:
+      - agent_runtime/console_suggestions/store.py
+    kind: needs rewrite
+    why: Store code imports the upward serve_registry layer (grandfathered layer violation).
+    by: full sort
+  - paths:
+      - agent_runtime/console_suggestions/settings.py
+    kind: needs rewrite
+    why: Suggestion mode and the enabled flag are the same fact stored twice and kept in step by a 
+      compatibility line, so a Manual mode must be guarded from turning into Auto.
+    by: full sort
+  - paths:
+      - agent_runtime/console_suggestions/generation.py
+      - agent_runtime/text_summary.py
+    kind: needs rewrite
+    why: 'Module-level mutable dict of plugin contexts keyed by home (_contexts here, _plugin_contexts in text_summary.py):
+      the same registration holder written twice, with no chokepoint.'
+    by: full sort
+  - paths:
+      - agent_runtime/console_suggestions/__init__.py
+      - agent_runtime/console_suggestions/notifications.py
+      - agent_runtime/console_suggestions/service.py
+      - agent_runtime/doctor_extensions.py
+      - agent_runtime/harness_doctor/__init__.py
+      - agent_runtime/harness_doctor/census.py
+      - agent_runtime/harness_doctor/model.py
+      - agent_runtime/harness_doctor/probes.py
+      - agent_runtime/launcher_app_function_answers.py
+      - agent_runtime/launcher_app_functions.py
+      - agent_runtime/launcher_invocation.py
+      - agent_runtime/launcher_supervision/__init__.py
+      - agent_runtime/launcher_supervision/contract.py
+      - agent_runtime/launcher_supervision/game_watch.py
+      - agent_runtime/launcher_supervision/play_sessions.py
+      - agent_runtime/launcher_supervision/policy.py
+      - agent_runtime/launcher_supervision/relaunch.py
+      - agent_runtime/launcher_supervision/watchdog.py
+      - agent_runtime/runtime_hud/__init__.py
+      - agent_runtime/runtime_hud/ambient.py
+      - agent_runtime/runtime_hud/capability.py
+      - agent_runtime/runtime_hud/capability_account.py
+      - agent_runtime/runtime_hud/envelopes.py
+      - agent_runtime/runtime_hud/fields.py
+      - agent_runtime/runtime_hud/hud.py
+      - agent_runtime/suggestions/__init__.py
+      - agent_runtime/suggestions/generation.py
+    kind: good
+    why: Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live 
+      callers; one job each, no copy of upstream doctor or summaries.
+    by: full sort
+  - paths:
+      - tool/test_quality/README.md
+      - tool/test_quality/mutation_exemptions.yaml
+    kind: good
+    why: Mutation-gate notes and an empty exemption list read by the mutation check.
+    by: full sort
+  - paths:
+      - agent_runtime/discussions/compare_archive.py
+      - agent_runtime/discussions/compare_import.py
+      - agent_runtime/discussions/compare_import_store.py
+      - agent_runtime/discussions/group_migration.py
+      - agent_runtime/discussions/group_migration_store.py
+      - agent_runtime/discussions/group_migration_values.py
+      - agent_runtime/discussions/profile_groups.py
+    kind: dead
+    dead: legacy
+    into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
+    why: 'Imports a saved local Launcher Compare, and adopts retired profile groups into agent rooms: readers and
+      migrations for an old format and an old way.'
+    by: full sort
+  - paths:
+      - agent_runtime/discussions/definition_store.py
+      - agent_runtime/discussions/run_store.py
+    kind: needs rewrite
+    why: Run/definition store keeps if-ladder routing on operation or table name (grandfathered) and repeats 
+      an _initialize body.
+    by: full sort
+  - paths:
+      - agent_runtime/discussions/service.py
+    kind: needs rewrite
+    why: DiscussionService keeps a module-level _owner singleton behind a global (allowlisted, reason owed) 
+      and mixes the live path with the retired profile-group refusals in a 458-line file.
+    by: full sort
+  - paths:
+      - agent_runtime/discussions/run_values.py
+    kind: needs rewrite
+    why: run_values is the shared values leaf yet imports the private _encode from definition_store, a store, 
+      so the leaf depends on its own consumer family.
+    by: full sort
+  - paths:
+      - gateway/hosted_room_history_pins.py
+      - gateway/hosted_room_limits.py
+    kind: needs rewrite
+    why: Reaches private underscore names of upstream hosted-room modules directly (grandfathered); 
+      hosted_room_limits also accepts a limits argument that no longer bounds anything.
+    by: full sort
+  - paths:
+      - agent_runtime/discussions/__init__.py
+      - agent_runtime/discussions/app_functions.py
+      - agent_runtime/discussions/contract.py
+      - agent_runtime/discussions/definition_rpc.py
+      - agent_runtime/discussions/definitions.py
+      - agent_runtime/discussions/executions.py
+      - agent_runtime/discussions/hosted_room_driver_ext.py
+      - agent_runtime/discussions/member_models.py
+      - agent_runtime/discussions/member_schema.py
+      - agent_runtime/discussions/native.py
+      - agent_runtime/discussions/native_context.py
+      - agent_runtime/discussions/room_commands.py
+      - agent_runtime/discussions/room_definition.py
+      - agent_runtime/discussions/room_owner.py
+      - agent_runtime/discussions/room_state.py
+      - agent_runtime/discussions/rpc.py
+      - agent_runtime/discussions/run_admission.py
+      - agent_runtime/discussions/run_records.py
+      - agent_runtime/discussions/run_rpc.py
+      - agent_runtime/discussions/run_schema.py
+      - agent_runtime/discussions/session_rpc.py
+      - gateway/hosted_room_message_intent.py
+      - gateway/hosted_room_parallel_admission.py
+    kind: good
+    why: Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, 
+      no copy.
+    by: full sort
+  - paths:
+      - agent_runtime/messaging/rpc.py
+    kind: needs rewrite
+    why: 'Layer violation: messaging domain code imports agent_runtime.serve_rpc.protocol (grandfathered, 5 reaches).'
+    by: full sort
+  - paths:
+      - hermes_cli/gateway_downstream.py
+    kind: copy
+    into: upstream's interpreter and venv lookup
+    why: Recorded parallel of upstream venv detection (_pm_runtime_venv_dir, deleted upstream) and of 
+      get_python_path with a different fallback, kept as a fork copy until the install moves.
+    by: full sort
+  - paths:
+      - agent_runtime/gateway_channel.py
+      - agent_runtime/gateway_extensions.py
+      - agent_runtime/gateway_queue_status.py
+      - agent_runtime/messaging/__init__.py
+      - agent_runtime/messaging/approvals.py
+      - agent_runtime/messaging/bindings.py
+      - agent_runtime/messaging/bridge.py
+      - agent_runtime/messaging/credentials.py
+      - agent_runtime/messaging/models.py
+      - agent_runtime/messaging/operators.py
+      - agent_runtime/messaging/refused.py
+      - agent_runtime/messaging/serve_lane.py
+      - agent_runtime/messaging/status_feed.py
+      - agent_runtime/messaging/transport.py
+      - agent_runtime/messaging/upstream_adapter_transport.py
+      - hermes_cli/gateway_home_receipt.py
+    kind: good
+    why: Messaging bridge, bindings, credentials, operators, approvals, transport and gateway 
+      channel/queue/home-receipt code with live callers; one job each.
+    by: full sort
+  - paths:
+      - agent_runtime/chat_turn.py
+    kind: needs rewrite
+    why: A domain module that imports the serve_rpc transport and state_patches upward and routes the chat 
+      verb through an if-ladder instead of a table.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/progress.py
+    kind: needs rewrite
+    why: Decides what survives in a progress payload with a long if-ladder on the key name, and drops or 
+      scrubs fields with only an observe-mode flag to account for it.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/core_cache/convergence.py
+    kind: needs rewrite
+    why: Keeps one convergence streak as nine separate module-level mutable variables (digest, streak length, 
+      diffs, seeded and reported flags) instead of one state object, shared across profiles.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/persona_chat_actor_prewarm.py
+    kind: needs rewrite
+    why: A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine
+      module-level mutables, plus a 154-line prepare function.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/chat_live_log/files.py
+    kind: needs rewrite
+    why: Dedupe state is six loose module globals (captured root, seen keys, seeded sessions, failure 
+      counters) written from scattered sites, so two profiles in one process share it.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/turn_activity.py
+    kind: needs rewrite
+    why: Admitted, hot, presence and entry counters are separate module-level mutables with no single state 
+      owner, shared across profiles.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/codex_observability.py
+      - agent_runtime/parse_cache.py
+      - agent_runtime/snapshot_build_ledger.py
+      - agent_runtime/mission_chat_door.py
+      - agent_runtime/events.py
+    kind: needs rewrite
+    why: Each keeps several process-wide mutable globals that the census lists with the reason still owed, so 
+      profiles in one process share state.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/serve_office_subscriptions.py
+    kind: needs rewrite
+    why: A 261-line subscription class that reaches up into serve_rpc, state_patches and the stream, mixing 
+      transport envelope, hub registration and office derivation in one file.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/persona_runtime.py
+    kind: needs rewrite
+    why: mission_chat_reply is a 244-line method doing prompt assembly, lane setup, execution and settlement 
+      in one body.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/persona_instance_identity.py
+      - agent_runtime/persona_profile_binding.py
+      - agent_runtime/default_scope.py
+    kind: needs rewrite
+    why: God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, 
+      archiving and event emission in single bodies.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/profile_readiness.py
+      - agent_runtime/profile_artifact_sync.py
+      - agent_runtime/skill_promotion.py
+      - agent_runtime/serve_gateway_auth/pairing.py
+    kind: needs rewrite
+    why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
+      branching instead of a typed result.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - hermes_cli/harness_parts/persona/chat_delete.py
+      - hermes_cli/harness_parts/persona/chat_open.py
+      - hermes_cli/harness_parts/persona/chat_turn_message.py
+    kind: needs rewrite
+    why: CLI verb modules carrying oversized long functions that hold domain logic instead of calling a domain
+      door.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/local_llama_adapter/manager.py
+      - agent_runtime/local_llama_adapter/rpc.py
+    kind: needs rewrite
+    why: Operation dispatch is a six-arm and five-arm if-ladder on kind and operation instead of a handler 
+      table.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/board_sync.py
+      - agent_runtime/office_sync.py
+      - agent_runtime/sync_merge.py
+      - agent_runtime/persona_config_sync.py
+    kind: needs rewrite
+    why: Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on 
+      a typed enum.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/machine_roots.py
+      - agent_runtime/machine_roots_migration.py
+      - agent_runtime/serde.py
+      - agent_runtime/mcp_server_templates.py
+    kind: needs rewrite
+    why: Walk values with three-arm isinstance ladders instead of one typed dispatch.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/discussions/run_store.py
+      - agent_runtime/discussions/definition_store.py
+      - agent_runtime/mission_chat_outcome.py
+      - agent_runtime/pool_rotation.py
+      - agent_runtime/realm_revert.py
+    kind: needs rewrite
+    why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
+      vocabulary members instead of a table over the shared vocabulary.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/batch/rpc.py
+      - agent_runtime/messaging/rpc.py
+      - agent_runtime/work/rpc.py
+      - agent_runtime/persona_open_chat.py
+      - agent_runtime/peer_chat_cancel.py
+      - agent_runtime/operator_history.py
+      - agent_runtime/scope_activation.py
+    kind: needs rewrite
+    why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
+      the RPC layer.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/console_suggestions/store.py
+      - agent_runtime/namespace_admin.py
+      - agent_runtime/process_index.py
+      - agent_runtime/realm_rekey_triggers.py
+      - agent_runtime/turn_timing_census.py
+      - agent_runtime/core_cache_census.py
+      - agent_runtime/gateway_endpoints/candidates.py
+      - agent_runtime/harness_query/serve_route.py
+    kind: needs rewrite
+    why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
+      transport and discovery layer.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/gateway_announce.py
+      - agent_runtime/gateway_targets.py
+      - agent_runtime/media_proxy.py
+      - agent_runtime/peer_directory.py
+      - agent_runtime/serve_gateway_credentials.py
+      - agent_runtime/serve_gateway_peers_rpc.py
+    kind: needs rewrite
+    why: Gateway modules and gateway_peers import each other upward with eight or nine references, so peer 
+      logic and its transport form a cycle.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/board_store/patches.py
+      - agent_runtime/office_store/patches.py
+      - agent_runtime/office_store/store.py
+      - agent_runtime/patch_coverage.py
+      - agent_runtime/resident_core/fold.py
+      - agent_runtime/persona_assignments/chat_binding.py
+      - agent_runtime/persona_assignments/replicate.py
+      - agent_runtime/persona_assignments/store.py
+      - agent_runtime/store/base.py
+      - agent_runtime/stream_resume.py
+    kind: needs rewrite
+    why: Stores import state_patches (up to eleven references), so storage writes and patch-stream emission 
+      are interwoven rather than one directed layer.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/resident_core/read.py
+      - agent_runtime/resident_core/sections.py
+      - agent_runtime/status.py
+      - agent_runtime/runtime_default_model.py
+      - agent_runtime/turn_section_read.py
+      - agent_runtime/harness_doctor/run.py
+      - agent_runtime/snapshot_worker/child.py
+      - agent_runtime/snapshot_worker/executor.py
+    kind: needs rewrite
+    why: Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot 
+      already holds.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/auth_extensions.py
+      - agent_runtime/operator_session_models.py
+      - agent_runtime/persona_seed_defaults.py
+      - agent_runtime/profile_runner/workdir.py
+      - agent_runtime/provider_account.py
+      - agent_runtime/serve_rpc/characters.py
+      - agent_runtime/serve_rpc/console_operations.py
+      - agent_runtime/serve_rpc/gateway_actions.py
+      - agent_runtime/serve_rpc/pets.py
+    kind: needs rewrite
+    why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
+      depends on the command line.
+    by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/serve_registry.py
+      - agent_runtime/serve_stream_hub.py
+      - agent_runtime/chat_session_scope.py
+      - agent_runtime/operator_turn_policy.py
+    kind: needs rewrite
+    why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
+      together as god files.
+    by: design sweep (fixtures, then read)
+  - paths: [optional-mcps/]
+    kind: dead
+    dead: legacy
+    into: upstream's plugin catalog (plugin-catalog/); upstream deleted the in-tree MCP catalog in a789234d31, so these files leave at the next release merge
+    why: The in-tree MCP catalog upstream retired, still carried here and still read by upstream-owned hermes_cli/mcp_catalog.py and hermes_cli/web_routers/mcp.py at the fork's base.
+    by: legacy sweep

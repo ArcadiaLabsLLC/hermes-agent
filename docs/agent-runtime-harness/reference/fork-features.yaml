@@ -1,0 +1,1200 @@
+# The fork feature map's hand-written source (row
+# RT-PKG-ONE-MAP-SAYS-WHAT-EACH-FORK-FEATURE-DOES-WHERE-IT-WILL-LIVE-AND-WHICH-FILES-IT-OWNS,
+# task TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES; the model is Eternia's capability map,
+# `EterniaLauncher/docs/architecture/capabilities.yaml`).
+#
+# `python scripts/fork_feature_map.py --write` reads this file, the sort in
+# fork-feature-sort.yaml and the tree, and writes fork-feature-map.md and one table per
+# feature under fork_feature_map/; never edit those by hand. `--check` checks the inputs.
+#
+# Scope: the fork's own code, every tracked file not in tests/fixtures/upstream_manifest.txt,
+# under the `scope` roots below (tests, scripts and docs are not features). Fork lines inside
+# upstream files are not features: the map lists the upstream files that reach a fork module,
+# per upstream area. `carried` names upstream-owned folders upstream has deleted that the fork
+# still carries; they are mapped like fork code.
+#
+# Each feature, and each of its parts, says:
+#   id, name, does   what it is and does, in plain words a user or Eternia would follow
+#   layer            the plan's layer (planned/hermes-knots-and-layered-packages-2026-12-03.md
+#                    §5.1): L0 vocabulary, L1 state, L2 domains, L3 read models, L4 transport,
+#                    L5 entry and wiring
+#   home             the folder the feature's code moves to (the target; may not exist yet)
+#   door             the folder's facade, `<home>__init__.py`: its docstring names each
+#                    module's job and `__all__` is the surface (upstream AGENTS.md, "Packages
+#                    and Python shape"); upstream code reaches the feature only through it
+#   truth            who owns the data it serves: hermes (the fork's stores under the runtime
+#                    root), upstream (Hermes upstream's stores: SessionDB, config.yaml, auth),
+#                    backend (Eternia's backend), machine (this host), none (keeps no data)
+#   paths            the files it owns: folders end in /, globs take * (one segment), **
+#                    and {a,b}. A file belongs to exactly one feature: an exact path beats a
+#                    glob, a glob beats a folder, the longest folder wins; two globs on one
+#                    file are an error
+#   calls            the Eternia calls it serves: runtime.* / peer.* method names, a trailing
+#                    .* takes every method under it; the longest pattern wins
+#   rows             its task and subtask rows
+# A part leaves out layer, home, door and truth when they are its feature's. Two levels at
+# most: features, and the parts they are built from.
+
+scope:
+  - agent_runtime/
+  - hermes_cli/
+  - agent/
+  - tools/
+  - gateway/
+  - pm/
+  - plugins/
+  - terminal_backends/
+  - mobile_core/src/
+  - crates/
+  - tool/
+  - hermes_read_only_invocation.py
+
+carried:
+  - optional-mcps/
+
+features:
+  - id: vocabulary
+    name: Shared words and plumbing
+    does: >-
+      The words and small helpers every other part uses: typed addresses and ids, errors,
+      serialization, the event log, clocks, locks and running git or a child process.
+    layer: L0
+    home: agent_runtime/vocabulary/
+    door: agent_runtime/vocabulary/__init__.py
+    truth: none
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: vocabulary.words
+        name: Typed words
+        does: Typed addresses, ids, states, errors and the serialization every reply uses.
+        paths:
+          - agent_runtime/__init__.py
+          - agent_runtime/address.py
+          - agent_runtime/serde.py
+          - agent_runtime/errors.py
+          - agent_runtime/states.py
+          - agent_runtime/status.py
+          - agent_runtime/models.py
+          - agent_runtime/permission_modes.py
+          - agent_runtime/operation_result.py
+          - agent_runtime/param_readers.py
+          - agent_runtime/yaml_io.py
+          - agent_runtime/cli_format.py
+          - agent_runtime/progress.py
+          - agent_runtime/resolution.py
+          - agent_runtime/continuity.py
+      - id: vocabulary.events
+        name: The event log
+        does: Appends, rotates and reads back the runtime's own event log after a saved cursor.
+        paths:
+          - agent_runtime/events.py
+          - agent_runtime/event_*.py
+          - agent_runtime/store_events.py
+      - id: vocabulary.process
+        name: Process helpers
+        does: Clocks, file locks, git and child-process pipes, each with one owner.
+        paths:
+          - agent_runtime/clock.py
+          - agent_runtime/file_locks.py
+          - agent_runtime/locks.py
+          - agent_runtime/git_cmd.py
+          - agent_runtime/host_tools.py
+          - agent_runtime/subprocess_pumps.py
+          - agent_runtime/process_state.py
+          - agent_runtime/process_start.py
+          - agent_runtime/process_index.py
+          - agent_runtime/process_notifications.py
+          - agent_runtime/process_env_defaults.py
+          - agent_runtime/windows_system_path.py
+
+  - id: install-roots
+    name: Where this install lives
+    does: >-
+      Knows where this Hermes install keeps its files on this machine: the runtime root, each
+      profile's home, the machine id, namespaces and the path tokens configs carry.
+    layer: L1
+    home: agent_runtime/install_roots/
+    door: agent_runtime/install_roots/__init__.py
+    truth: machine
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: install-roots.roots
+        name: Roots and homes
+        does: The runtime root, profile homes and the machine-local path tokens.
+        paths:
+          - agent_runtime/paths.py
+          - agent_runtime/machine_roots.py
+          - agent_runtime/machine_roots_migration.py
+          - agent_runtime/docs/machine_roots_path_portability.md
+          - agent_runtime/machine_identity.py
+          - agent_runtime/root_anchor.py
+          - agent_runtime/root_observability.py
+          - agent_runtime/profile_home.py
+          - agent_runtime/profile_identity.py
+          - agent_runtime/home_env_freshness.py
+          - agent_runtime/brain_paths.py
+          - agent_runtime/brain_remote.py
+          - agent_runtime/worktree_age.py
+      - id: install-roots.namespaces
+        name: Namespaces
+        does: Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
+        paths:
+          - agent_runtime/namespace.py
+          - agent_runtime/namespace_admin.py
+          - agent_runtime/namespace_config_guard.py
+          - agent_runtime/namespace_seed/
+          - agent_runtime/own_session_import.py
+          - agent_runtime/store_epoch.py
+      - id: install-roots.edition
+        name: Which build and edition this is
+        does: >-
+          Which code this process runs, which edition it is and what the bundled edition
+          ships or switches off.
+        paths:
+          - agent_runtime/build_identity.py
+          - agent_runtime/build_stamp.py
+          - agent_runtime/boot_code_identity.py
+          - agent_runtime/run_provenance.py
+          - agent_runtime/execution_identity.py
+          - agent_runtime/installed_profile.py
+          - agent_runtime/module_presence.py
+          - agent_runtime/bundle_profiles/
+          - agent_runtime/claude_code_release.py
+
+  - id: store
+    name: The runtime's stores
+    does: >-
+      Reads and writes the runtime's own files on disk: personas, workspaces, realms and runs,
+      with conflict sidecars, typed outcomes and a read-only open for a store it cannot write.
+    layer: L1
+    home: agent_runtime/store/
+    door: agent_runtime/store/__init__.py
+    truth: hermes
+    paths:
+      - agent_runtime/store/
+      - agent_runtime/store_conflicts.py
+      - agent_runtime/store_file_io.py
+      - agent_runtime/store_file_io_windows.py
+      - agent_runtime/json_document.py
+      - agent_runtime/read_only_snapshot.py
+      - agent_runtime/migrations.py
+      - agent_runtime/dirty_state.py
+      - agent_runtime/store_shape_pins.json
+      - agent_runtime/parse_cache.py
+      - agent_runtime/host_store/
+      - agent_runtime/config/
+      - agent_runtime/runtime_config.py
+      - agent_runtime/harness_settings.py
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+
+  - id: agents
+    name: Agents
+    does: >-
+      Creates, copies, places and retires your agents, and keeps who each agent is: its
+      template, its instances, its profile, its look and the agents it starts.
+    layer: L2
+    home: agent_runtime/agents/
+    door: agent_runtime/agents/__init__.py
+    truth: hermes
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+      - RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME
+    parts:
+      - id: agents.create
+        name: Making and removing agents
+        does: >-
+          Creates an agent from a template, duplicates or copies one, retires or deletes it,
+          and seeds the agents every install ships with.
+        calls:
+          - runtime.agent.*
+          - runtime.persona.instance.create
+        paths:
+          - agent_runtime/agent_create/
+          - agent_runtime/agent_create_*.py
+          - agent_runtime/agent_profile_create.py
+          - agent_runtime/agent_duplicate.py
+          - agent_runtime/agent_copy_delete.py
+          - agent_runtime/agent_retire.py
+          - agent_runtime/fresh_install_seed.py
+          - agent_runtime/seed_souls/
+          - agent_runtime/bundled_agents/
+          - agent_runtime/persona_seed_defaults.py
+      - id: agents.identity
+        name: Who each agent is
+        does: >-
+          The templates, the instances and their aliases, which agent is working, and who
+          asked for a change.
+        calls:
+          - runtime.persona.*
+          - runtime.admission.*
+        paths:
+          - agent_runtime/persona_templates/
+          - agent_runtime/persona_assignments/
+          - agent_runtime/personas.py
+          - agent_runtime/persona_instance_identity.py
+          - agent_runtime/persona_instance_adoption.py
+          - agent_runtime/docs/persona_instance_orphan_prune.md
+          - agent_runtime/docs/persona_instance_retirement_id_reuse.md
+          - agent_runtime/persona_instance_changes.py
+          - agent_runtime/persona_instance_push.py
+          - agent_runtime/persona_lifecycle.py
+          - agent_runtime/persona_runtime.py
+          - agent_runtime/instance_catalog.py
+          - agent_runtime/instance_selection.py
+          - agent_runtime/request_actor.py
+          - agent_runtime/account_name.py
+          - agent_runtime/seat_follow.py
+          - agent_runtime/roster_reach.py
+          - agent_runtime/harness_query/
+      - id: agents.profiles
+        name: Agent profiles
+        does: >-
+          Binds each agent to its Hermes profile and reads what that profile allows: its
+          toolsets, context, readiness, settings and files.
+        calls:
+          - runtime.profiles.*
+          - runtime.files.*
+        paths:
+          - agent_runtime/persona_profile_binding.py
+          - agent_runtime/persona_profiles.py
+          - agent_runtime/profile_context.py
+          - agent_runtime/profile_readiness.py
+          - agent_runtime/profile_persona_discovery.py
+          - agent_runtime/profile_avatar.py
+          - agent_runtime/agent_settings_summary.py
+          - agent_runtime/agent_file_handles.py
+          - agent_runtime/blueprints/
+      - id: agents.characters
+        name: Agent looks
+        does: Draws and keeps each agent's character, portrait and pet sprites.
+        calls:
+          - runtime.character.*
+          - runtime.characters.*
+          - runtime.pets.*
+        paths:
+          - agent_runtime/character_assignment.py
+          - agent_runtime/character_assignment_service.py
+          - agent_runtime/agent_portrait.py
+          - agent/charsheet/
+          - agent/pet/generate/encoding.py
+          - hermes_cli/charsheet_payload_contract.py
+      - id: agents.subagents
+        name: Agents an agent starts
+        does: Tracks the child agents a running agent starts, and the skills lent to them.
+        paths:
+          - agent_runtime/subagents/
+          - agent_runtime/skill_lends.py
+          - agent_runtime/child_events.py
+
+  - id: chats
+    name: Saved chats
+    does: >-
+      Keeps every agent's chats: which session a chat is, its history and search, undo, redo
+      and checkpoints, moving a chat, and the chats shared into a workspace.
+    layer: L2
+    home: agent_runtime/chats/
+    door: agent_runtime/chats/__init__.py
+    truth: upstream
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: chats.sessions
+        name: Chat sessions
+        does: Which session a chat is, its title and model, and opening, moving or listing it.
+        calls:
+          - runtime.persona.chat.*
+          - runtime.persona.instance.open_chat
+          - runtime.home.*
+        paths:
+          - agent_runtime/persona_chat_history/
+          - agent_runtime/persona_chat_continuity/
+          - agent_runtime/persona_chat_durability.py
+          - agent_runtime/persona_chat_identity.py
+          - agent_runtime/persona_chat_mints.py
+          - agent_runtime/persona_chat_move.py
+          - agent_runtime/persona_chat_session.py
+          - agent_runtime/persona_open_chat.py
+          - agent_runtime/chat_session_scope.py
+          - agent_runtime/chat_session_writer.py
+          - agent_runtime/chat_heads.py
+          - agent_runtime/chat_head_migration.py
+          - agent_runtime/home_next_chat.py
+          - agent_runtime/instance_history.py
+          - agent_runtime/instance_sessions.py
+          - agent_runtime/native_persistence.py
+          - agent_runtime/compression_metadata.py
+          - agent_runtime/session_*.py
+          - agent_runtime/transcript_order.py
+          - agent_runtime/auxiliary_chat.py
+          - agent_runtime/conversations/
+          - agent_runtime/conversation_access.py
+          - agent_runtime/conversation_owner.py
+      - id: chats.history
+        name: Undo, redo and checkpoints
+        does: Previews and applies history changes, undo and redo, and restores file checkpoints.
+        paths:
+          - agent_runtime/history_*.py
+          - agent_runtime/operator_history*.py
+          - agent_runtime/operator_undo.py
+          - agent_runtime/operator_redo.py
+          - agent_runtime/operator_checkpoints.py
+          - agent_runtime/operator_turn_changes.py
+          - agent_runtime/checkpoint_reviewed_restore.py
+          - agent_runtime/checkpoint_config.py
+          - agent_runtime/turn_checkpoints.py
+      - id: chats.console
+        name: The Agent Console's chats
+        does: >-
+          The Agent Console's view of each agent's chat: its channel, its settings and
+          models, approvals and what it may do.
+        calls:
+          - runtime.operator.*
+          - runtime.channel.*
+        paths:
+          - agent_runtime/operator_channels/
+          - agent_runtime/operator_conversation.py
+          - agent_runtime/operator_session_*.py
+          - agent_runtime/operator_execution.py
+          - agent_runtime/session_controls.py
+          - agent_runtime/session_control_store.py
+      - id: chats.workspace-shared
+        name: Chats shared into a workspace
+        does: Shares a chat into its workspace and recalls across the workspace's shared chats.
+        calls:
+          - runtime.workspace.chat.*
+          - runtime.workspace.conversations
+        paths:
+          - agent_runtime/workspace_chat_*.py
+      - id: chats.live-log
+        name: Live chat log and chat verbs
+        does: A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
+        paths:
+          - agent_runtime/chat_live_log/
+          - agent_runtime/chat_verbs/
+
+  - id: chat-turn
+    name: Running a chat turn
+    does: >-
+      Runs one reply from an agent: builds what the turn must know, sends it to the model on
+      the serve's gateway engine, lets you steer or stop it, and records what it left behind.
+    layer: L2
+    home: agent_runtime/chat_turn/
+    door: agent_runtime/chat_turn/__init__.py
+    truth: hermes
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: chat-turn.engine
+        name: The turn itself
+        does: >-
+          Accepts a message, runs the turn once, queues sends while a chat is busy, steers,
+          stops and budgets it, and pushes when it settles.
+        calls:
+          - runtime.chat.*
+          - runtime.settles.*
+        paths:
+          - agent_runtime/chat_turn.py
+          - agent_runtime/chat_turn_*.py
+          - agent_runtime/mission_chat_turns/
+          - agent_runtime/mission_chat_*.py
+          - agent_runtime/operator_gateway_turn.py
+          - agent_runtime/operator_turn_policy.py
+          - agent_runtime/operator_turn_runtime.py
+          - agent_runtime/operator_message.py
+          - agent_runtime/operator_files.py
+          - agent_runtime/operator_images.py
+          - agent_runtime/profile_runner/
+          - agent_runtime/live_turns.py
+          - agent_runtime/run_context.py
+          - agent_runtime/run_budget.py
+          - agent_runtime/turn_budget.py
+          - agent_runtime/turn_token_budget.py
+          - agent_runtime/turn_stop.py
+          - agent_runtime/turn_activity.py
+          - agent_runtime/turn_attendance.py
+          - agent_runtime/turn_interruption_note.py
+          - agent_runtime/turn_lock_wait.py
+          - agent_runtime/turn_secrets.py
+          - agent_runtime/turn_section_*.py
+          - agent_runtime/reply_cut_off.py
+          - agent_runtime/thinking_echo.py
+          - agent_runtime/volatile_tail.py
+          - agent_runtime/surface_prompt_note.py
+          - agent_runtime/prompt_guidance.py
+          - agent_runtime/prompt_sources.py
+          - agent_runtime/chat_goal.py
+          - agent_runtime/chat_goal_loop.py
+          - agent_runtime/clarify_waiting.py
+          - agent_runtime/chat_root_send_*.py
+          - agent_runtime/chat_observation_policy.py
+          - agent_runtime/qa_turn_overrides.py
+          - agent_runtime/receipt_sink.py
+          - agent_runtime/persona_turn_binding.py
+          - agent_runtime/tool_call_outcome.py
+          - agent_runtime/title_upgrade_defer.py
+          - agent_runtime/preparation_reads.py
+          - agent_runtime/repo_context.py
+          - agent_runtime/default_scope.py
+          - agent_runtime/agent_commit_attribution.py
+          - agent_runtime/background_completion.py
+          - agent_runtime/voice_call_rules.py
+      - id: chat-turn.warmup
+        name: Warming a chat before it starts
+        does: >-
+          Builds a chat's resident agent, system prompt and provider connection before its
+          first message, so the first reply starts fast.
+        calls:
+          - runtime.persona.prewarm
+        paths:
+          - agent_runtime/persona_chat_actor_prewarm.py
+          - agent_runtime/persona_prewarm.py
+          - agent_runtime/first_turn_warmup.py
+          - agent_runtime/idle_turn_keeper.py
+          - agent_runtime/prewarmed_system_prompt.py
+          - agent_runtime/launcher_link_prewarm.py
+          - agent_runtime/readiness_demand.py
+          - agent_runtime/plugin_uses.py
+          - agent_runtime/plugin_uses.json
+      - id: chat-turn.record
+        name: What a turn left behind
+        does: What one turn cost, produced, changed and showed, and where its context came from.
+        paths:
+          - agent_runtime/turn_outcome.py
+          - agent_runtime/turn_usage.py
+          - agent_runtime/usage_ledger.py
+          - agent_runtime/turn_visibility.py
+          - agent_runtime/summary_call_usage.py
+          - agent_runtime/tool_turn_history.py
+          - agent_runtime/patch_diff_artifacts.py
+
+  - id: chat-tools
+    name: What an agent's turn may use
+    does: >-
+      Decides which tools and toolsets an agent's turn sees and may call, which commands its
+      terminal may run, and what needs your approval.
+    layer: L2
+    home: agent_runtime/chat_tools/
+    door: agent_runtime/chat_tools/__init__.py
+    truth: upstream
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: chat-tools.scope
+        name: Which tools ride a turn
+        does: The toolsets and tool schemas a chat turn enables, and the cost rule for the rest.
+        calls:
+          - runtime.persona.toolset.*
+        paths:
+          - agent_runtime/chat_lane_*.py
+          - agent_runtime/tool_surface.py
+          - agent_runtime/tool_visibility.py
+          - agent_runtime/toolset_*.py
+          - agent_runtime/bundled_toolsets.py
+          - agent_runtime/harness_toolset.py
+          - agent_runtime/loop_tool_lifecycles.py
+          - agent_runtime/generated_tree_teach.py
+          - tools/toolset_manifest.py
+          - tools/toolset_manifest.json
+          - tools/toolset_scan.py
+          - tools/tool_search_downstream.py
+          - tools/tool_full_descriptions.py
+          - tools/downstream_schema.py
+          - tools/tool_defs_observability.py
+          - tools/registry_probe_accounting.py
+      - id: chat-tools.permissions
+        name: Tool permissions and approvals
+        does: What a chat may do without asking, what it must ask, and a coordinator's budget.
+        calls:
+          - runtime.persona.permission.*
+        paths:
+          - agent_runtime/tool_permissions.py
+          - agent_runtime/tool_blocks.py
+          - agent_runtime/approval_surface_policy.py
+          - agent_runtime/coordinator_permissions.py
+          - agent_runtime/call_authorization.py
+          - tools/approval_read_only_code.py
+          - tools/self_repo_guard_vars.py
+      - id: chat-tools.terminal
+        name: The agent's terminal
+        does: The terminal safety envelope, its timeouts, and guards against risky commands.
+        paths:
+          - agent_runtime/terminal_*.py
+          - agent_runtime/terminal_envelope/
+          - agent_runtime/bash_resolution_memo.py
+          - agent_runtime/flutter_build_guard.py
+          - terminal_backends/foreground_watch.py
+      - id: chat-tools.file-tools
+        name: Fork file-tool helpers
+        does: File identity, version clocks and long-call bookkeeping for the file and MCP tools.
+        paths:
+          - tools/path_identity.py
+          - tools/file_version_clocks.py
+          - tools/long_tool_calls.py
+          - tools/fork_completion_events.py
+          - tools/mcp_job_wake.py
+          - tools/mcp_progress_relay.py
+
+  - id: skills
+    name: Skills
+    does: >-
+      Finds, installs, searches and keeps skills fresh for every agent, and holds the
+      background review's skill changes until you approve them.
+    layer: L2
+    home: agent_runtime/skills/
+    door: agent_runtime/skills/__init__.py
+    truth: hermes
+    calls:
+      - runtime.skills.*
+      - runtime.harness.skills.*
+      - runtime.persona.set_skills
+      - runtime.chat.queue_skill
+    paths:
+      - agent_runtime/skill_*.py
+      - agent_runtime/skills_inventory.py
+      - agent_runtime/external_skill_links.py
+      - agent_runtime/queued_skills.py
+      - agent_runtime/review_*.py
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+
+  - id: providers
+    name: Model providers
+    does: >-
+      Connects agents to model providers: sign-in, keys and credentials, usage, health, which
+      model and reasoning a turn runs on, and models that run on this device.
+    layer: L2
+    home: agent_runtime/providers/
+    door: agent_runtime/providers/__init__.py
+    truth: upstream
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: providers.accounts
+        name: Provider accounts
+        does: Signs in and out, stores keys, picks which credential a provider spends, reads usage.
+        calls:
+          - runtime.provider.*
+        paths:
+          - agent_runtime/provider_*.py
+          - agent_runtime/auth_extensions.py
+          - agent_runtime/api_key_check.py
+          - agent_runtime/credential_pool_snapshot.py
+          - agent_runtime/pool_rotation.py
+          - agent_runtime/pool_verify.py
+          - agent/provider_access.py
+          - agent/provider_failure.py
+          - hermes_cli/auth_noninteractive.py
+          - hermes_cli/provider_browser_login.py
+          - hermes_cli/provider_login_catalog.py
+      - id: providers.connections
+        name: Provider connections
+        does: Keeps provider connections warm and reused, and the fork's HTTP clients for them.
+        paths:
+          - agent_runtime/anthropic_keepalive.py
+          - agent_runtime/stream_reuse.py
+          - agent_runtime/cache_routing.py
+          - agent/transports/httpx_*.py
+          - agent/transports/partial_json.py
+          - agent/transports/sdk_shapes.py
+      - id: providers.models
+        name: Model choice
+        does: Which model and reasoning effort a chat runs on, and the choices a client may offer.
+        calls:
+          - runtime.persona.set_model
+          - runtime.persona.instance.set_model
+        paths:
+          - agent_runtime/model_api_mode.py
+          - agent_runtime/model_route.py
+          - agent_runtime/reasoning_*.py
+          - agent_runtime/request_effort.py
+          - agent_runtime/runtime_default_model.py
+          - agent_runtime/cache_policy.py
+          - hermes_cli/model_picker_policy.py
+      - id: providers.local
+        name: Models on this device
+        does: Runs and admits local models (llama, embeddings, image tags) within this device's budget.
+        calls:
+          - runtime.embed.*
+          - runtime.vision.*
+        rows: [RT-PKG-THE-LOCAL-LLAMA-STATUS-SAYS-WHICH-CONTROLS-ARE-OPEN-AND-WHAT-ITS-SETTINGS-MAY-HOLD]
+        paths:
+          - agent_runtime/local_inference/
+          - agent_runtime/local_llama_adapter/
+          - agent_runtime/managed_local_floor.py
+          - agent_runtime/model_admission.py
+          - agent_runtime/model_admission_client.py
+
+  - id: workspaces
+    name: Workspaces
+    does: >-
+      Creates and manages workspaces: their realm, categories and guidance, the repositories
+      each one binds (slots) and how this machine fills them, and project folders.
+    layer: L2
+    home: agent_runtime/workspaces/
+    door: agent_runtime/workspaces/__init__.py
+    truth: hermes
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+      - RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT
+      - RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME
+    parts:
+      - id: workspaces.manage
+        name: Making and managing workspaces
+        does: Creates, renames, archives, scopes and templates workspaces.
+        calls:
+          - runtime.workspace.*
+        paths:
+          - agent_runtime/workspace_create.py
+          - agent_runtime/workspace_manage.py
+          - agent_runtime/workspace_scope.py
+          - agent_runtime/workspace_categories.py
+          - agent_runtime/workspace_template.py
+          - agent_runtime/scope_activation.py
+          - agent_runtime/project_migration.py
+      - id: workspaces.slots
+        name: Repository slots
+        does: >-
+          The repositories a workspace declares, how this machine clones and sets them up,
+          and which agent works in which.
+        calls:
+          - runtime.workspace.slot.*
+          - runtime.workspace.slots.*
+          - runtime.workspace.recipe.*
+          - runtime.persona.instance.slots.*
+        paths:
+          - agent_runtime/workspace_slot_*.py
+          - agent_runtime/workspace_slots.py
+          - agent_runtime/workspace_slots_probe.py
+          - agent_runtime/slot_worktrees.py
+          - agent_runtime/persona_slots.py
+          - agent_runtime/git_remote_adopt.py
+          - agent_runtime/git_host_account.py
+          - hermes_cli/git_line_endings.py
+      - id: workspaces.project-files
+        name: Project folders
+        does: Reads a project folder directly, with a native matcher where one is built.
+        paths:
+          - agent_runtime/project_files/
+          - crates/
+
+  - id: realms
+    name: Realms and sync
+    does: >-
+      Keeps a realm's shared copy in step across your machines: membership, pulling and
+      merging each kind of thing, reverting, re-keying a realm that went local, and publishing.
+    layer: L2
+    home: agent_runtime/realms/
+    door: agent_runtime/realms/__init__.py
+    truth: backend
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: realms.membership
+        name: Realm membership
+        does: Which realms you belong to, the default realm, leaving one, archiving one.
+        calls:
+          - runtime.realm.*
+        paths:
+          - agent_runtime/realm_membership.py
+          - agent_runtime/realm_leave.py
+          - agent_runtime/realm_manage.py
+          - agent_runtime/realm_verbs.py
+          - agent_runtime/realm_held.py
+          - agent_runtime/default_realm.py
+      - id: realms.sync
+        name: Pulling and merging
+        does: The three-way pull and merge of each synced family, with loud conflicts.
+        paths:
+          - agent_runtime/realm_sync/
+          - agent_runtime/sync_*.py
+          - agent_runtime/board_sync.py
+          - agent_runtime/office_sync.py
+          - agent_runtime/level_sync.py
+          - agent_runtime/map_sync.py
+          - agent_runtime/flow_graph_sync.py
+          - agent_runtime/persona_config_sync.py
+          - agent_runtime/persona_instance_sync/
+          - agent_runtime/profile_artifact_sync.py
+          - agent_runtime/workspace_slots_sync.py
+      - id: realms.rekey
+        name: Re-keying a realm
+        does: Gives a realm that turned local its own new keys, agents and commit.
+        paths:
+          - agent_runtime/realm_rekey*.py
+      - id: realms.revert
+        name: Reverting local changes
+        does: Puts unpublished changes back to the realm's version, per item or to a commit.
+        paths:
+          - agent_runtime/realm_revert*.py
+      - id: realms.publishing
+        name: Publishing a folder
+        does: Puts a realm's ready-made folder on the web.
+        paths:
+          - agent_runtime/realm_publishing/
+
+  - id: places
+    name: Board, office, maps and flow charts
+    does: >-
+      The places agents are shown and organised: the Mission Board, the office floor and its
+      seats, workspace levels and maps, saved prefabs and the flow charts you draw.
+    layer: L2
+    home: agent_runtime/places/
+    door: agent_runtime/places/__init__.py
+    truth: hermes
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: places.board
+        name: The Mission Board
+        does: The board's cards, their order and the board tool agents use.
+        calls:
+          - runtime.board.*
+        paths:
+          - agent_runtime/board_store/
+          - agent_runtime/board_models.py
+          - agent_runtime/board_order.py
+          - tools/board_tool.py
+      - id: places.office
+        name: The office floor
+        does: Where each agent sits on the office floor, and its surfaces.
+        calls:
+          - runtime.office.*
+          - runtime.level.*
+          - runtime.map.*
+          - runtime.prefab.*
+        paths:
+          - agent_runtime/office_store/
+          - agent_runtime/office_models.py
+          - agent_runtime/office_layout_policy.py
+          - agent_runtime/office_class_key_guard.py
+          - agent_runtime/prefab_store.py
+      - id: places.flow
+        name: Flow charts
+        does: The agent flow charts you draw, read back whole.
+        calls:
+          - runtime.flow.*
+        paths:
+          - agent_runtime/flow_graph.py
+          - agent_runtime/flow_graph_reads.py
+
+  - id: work
+    name: Work and dispatch
+    does: >-
+      Work agents hand each other and run in the background: dispatched tasks and their
+      delivery, what is running now, builds, batches, todo boards and agent requests.
+    layer: L2
+    home: agent_runtime/work/
+    door: agent_runtime/work/__init__.py
+    truth: hermes
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+      - RT-PKG-ETERNIA-READS-AN-ACCOUNTS-SETTLED-DISPATCHES-WITH-ONE-CALL-NOT-THE-FRAME
+      - RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE
+    parts:
+      - id: work.dispatch
+        name: Agent-to-agent dispatch
+        does: Sends a task to another agent, routes it, delivers it later and relays its answer.
+        calls:
+          - peer.agent_chat.*
+        paths:
+          - agent_runtime/dispatch_store/
+          - agent_runtime/dispatch_delivery/
+          - agent_runtime/dispatch_session_policy.py
+          - agent_runtime/relay_policy.py
+          - agent_runtime/target_policy.py
+          - agent_runtime/agent_request_route.py
+          - agent_runtime/delivery_capability.py
+          - agent_runtime/delivery_directive.py
+          - tools/agent_chat/
+          - tools/agent_chat_dispatch/
+          - tools/agent_chat_remote.py
+          - tools/agent_chat_tool.py
+      - id: work.running
+        name: What is running now
+        does: Running work of every kind, its builds, and cancelling or restarting it.
+        calls:
+          - runtime.work.*
+        paths:
+          - agent_runtime/running_work/
+          - agent_runtime/builds/
+      - id: work.boards
+        name: Todo boards and batches
+        does: Work on the workspace todo boards, and the batch dispatcher that runs ready rows.
+        paths:
+          - agent_runtime/work/
+          - agent_runtime/work_store/
+          - agent_runtime/batch/
+      - id: work.course
+        name: Course authoring
+        does: An agent authors a git course on a branch and opens its pull request.
+        paths:
+          - agent_runtime/course_authoring.py
+          - agent_runtime/course_tool.py
+          - tools/course_tool.py
+
+  - id: lens
+    name: Eternia Lens
+    does: >-
+      Watches what you point it at, folds it into episodes and proposals, and tells Eternia
+      when the Lens moved.
+    layer: L2
+    home: agent_runtime/lens/
+    door: agent_runtime/lens/__init__.py
+    truth: hermes
+    calls:
+      - runtime.lens.*
+    paths:
+      - agent_runtime/lens/
+      - agent_runtime/lens_push.py
+      - plugins/eternia-lens/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+
+  - id: discussions
+    name: Discussions
+    does: Several agents talking at one table about one topic.
+    layer: L2
+    home: agent_runtime/discussions/
+    door: agent_runtime/discussions/__init__.py
+    truth: hermes
+    paths:
+      - agent_runtime/discussions/
+      - gateway/hosted_room_*.py
+    rows: [RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS]
+
+  - id: messaging
+    name: Messaging platforms
+    does: Lets your agents talk on chat platforms such as Telegram through the fork's gateway.
+    layer: L2
+    home: agent_runtime/messaging/
+    door: agent_runtime/messaging/__init__.py
+    truth: upstream
+    paths:
+      - agent_runtime/messaging/
+      - agent_runtime/gateway_channel.py
+      - agent_runtime/gateway_queue_status.py
+      - agent_runtime/gateway_extensions.py
+      - hermes_cli/gateway_downstream.py
+      - hermes_cli/gateway_home_receipt.py
+    rows: []
+
+  - id: devices
+    name: Your devices together
+    does: >-
+      Lets your other devices pair with this install, see and call it, run agents on each
+      other and fetch each other's media.
+    layer: L4
+    home: agent_runtime/devices/
+    door: agent_runtime/devices/__init__.py
+    truth: hermes
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: devices.pairing
+        name: Pairing and access
+        does: Pairing codes, device and peer credentials, the certificate and the Allow access setting.
+        calls:
+          - runtime.gateway.*
+        paths:
+          - agent_runtime/serve_gateway_auth/
+          - agent_runtime/serve_gateway_credentials.py
+          - agent_runtime/gateway_pairing_codes.py
+          - agent_runtime/gateway_identity.py
+          - agent_runtime/gateway_tls.py
+          - agent_runtime/gateway_access.py
+          - agent_runtime/gateway_listen_setting.py
+          - agent_runtime/gateway_endpoints/
+          - agent_runtime/hello_address.py
+      - id: devices.peers
+        name: Paired installs
+        does: What a paired install may see here, telling it what changed, and calls between them.
+        calls:
+          - peer.*
+          - runtime.gateway.peers.*
+          - runtime.gateway.call.*
+          - runtime.gateway.reverse.*
+        paths:
+          - agent_runtime/gateway_peers/
+          - agent_runtime/serve_gateway_peers_rpc.py
+          - agent_runtime/peer_directory.py
+          - agent_runtime/peer_chat_cancel.py
+          - agent_runtime/gateway_announce.py
+          - agent_runtime/gateway_targets.py
+          - agent_runtime/gateway_capabilities.py
+          - agent_runtime/pair_call/
+          - agent_runtime/reverse_lane/
+          - agent_runtime/gateway/
+      - id: devices.media
+        name: Media across devices
+        does: Chat media as handles, fetched and cached from a paired install.
+        calls:
+          - runtime.media.*
+        paths:
+          - agent_runtime/media_*.py
+
+  - id: phone
+    name: Hermes on a phone
+    does: >-
+      Lets Hermes run inside the phone app: stand-ins for desktop-only modules, the phone's
+      file tools, TLS trust and native libraries.
+    layer: L1
+    home: agent_runtime/phone/
+    door: agent_runtime/phone/__init__.py
+    truth: machine
+    paths:
+      - agent_runtime/phone_*.py
+      - agent_runtime/psutil_stand_in.py
+      - agent_runtime/provider_sdk_shim.py
+      - agent_runtime/spawn_stand_ins.py
+      - agent_runtime/terminal_ui_stand_in.py
+      - mobile_core/src/
+    rows: []
+
+  - id: speech
+    name: Speech
+    does: Turns speech into text and text into speech on this device.
+    layer: L2
+    home: agent_runtime/speech/
+    door: agent_runtime/speech/__init__.py
+    truth: machine
+    calls:
+      - runtime.speech.*
+    paths:
+      - agent_runtime/speech_*.py
+    rows: []
+
+  - id: mcp
+    name: MCP servers
+    does: >-
+      Which MCP servers an agent's run may use, their templates and environment, and the
+      fork plugins' doors into the runtime.
+    layer: L2
+    home: agent_runtime/mcp/
+    door: agent_runtime/mcp/__init__.py
+    truth: upstream
+    paths:
+      - agent_runtime/mcp_admission/
+      - agent_runtime/mcp_environment.py
+      - agent_runtime/mcp_lane.py
+      - agent_runtime/mcp_server_templates.py
+      - agent_runtime/guardrail_mcp_names.py
+      - agent_runtime/plugin_doors/
+      - optional-mcps/
+    rows: []
+
+  - id: prompt-observability
+    name: What the model was sent
+    does: What each turn sent the model, what it cost and where a reader finds it.
+    layer: L3
+    home: agent_runtime/prompt_observability/
+    door: agent_runtime/prompt_observability/__init__.py
+    truth: hermes
+    calls:
+      - runtime.prompt_observability.*
+      - runtime.prompt_context.*
+      - runtime.persona.set_context
+    paths:
+      - agent_runtime/prompt_observability/
+    rows: [RT-PKG-ETERNIA-LISTS-AN-AGENTS-LOGS-WITH-ONE-CALL]
+
+  - id: observability
+    name: Timing and receipts
+    does: >-
+      Measures where time and work go: per-turn timing receipts, transport traces, build
+      censuses, latency checks against budgets, and incidents.
+    layer: L3
+    home: agent_runtime/observability/
+    door: agent_runtime/observability/__init__.py
+    truth: hermes
+    paths:
+      - agent_runtime/observability.py
+      - agent_runtime/conversation_observability.py
+      - agent_runtime/init_observability.py
+      - agent_runtime/codex_observability.py
+      - agent_runtime/turn_timing_census.py
+      - agent_runtime/turn_latency_check.py
+      - agent_runtime/turn_latency_budgets.json
+      - agent_runtime/turn_context_timing.py
+      - agent_runtime/context_build_receipt.py
+      - agent_runtime/send_prep_receipt.py
+      - agent_runtime/send_window_receipt.py
+      - agent_runtime/stream_gap_receipt.py
+      - agent_runtime/transport_*.py
+      - agent_runtime/correlation_acceptance.py
+      - agent_runtime/incidents.py
+      - agent_runtime/redaction.py
+      - agent_runtime/redaction_mode.py
+    rows: []
+
+  - id: snapshot
+    name: The snapshot frame
+    does: >-
+      Builds the one big snapshot of everything and its patches, the read model Eternia
+      folded before it read each fact by its own call.
+    layer: L3
+    home: agent_runtime/snapshot/
+    door: agent_runtime/snapshot/__init__.py
+    truth: hermes
+    paths:
+      - agent_runtime/snapshot/
+      - agent_runtime/snapshot_worker/
+      - agent_runtime/snapshot_*.py
+      - agent_runtime/core_cache/
+      - agent_runtime/core_cache_census.py
+      - agent_runtime/demote_core_reuse.py
+      - agent_runtime/state_patches/
+      - agent_runtime/patch_coverage.py
+      - agent_runtime/parity.py
+      - agent_runtime/projection_accountant.py
+      - agent_runtime/checkpoint.py
+      - agent_runtime/resident_core/
+      - agent_runtime/decision_contract_registry.py
+      - agent_runtime/docs/mission_control_chat_parity_stages.md
+    rows: [RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL]
+
+  - id: console
+    name: Console helpers
+    does: >-
+      The Mission Control runtime strip, draft suggestions, one-shot text summaries, the
+      health report and Eternia's app functions as agent tools.
+    layer: L3
+    home: agent_runtime/console/
+    door: agent_runtime/console/__init__.py
+    truth: none
+    calls:
+      - runtime.health
+      - runtime.client.*
+    paths:
+      - agent_runtime/runtime_hud/
+      - agent_runtime/console_suggestions/
+      - agent_runtime/suggestions/
+      - agent_runtime/text_summary.py
+      - agent_runtime/harness_doctor/
+      - agent_runtime/doctor_extensions.py
+      - agent_runtime/launcher_app_function*.py
+      - agent_runtime/launcher_invocation.py
+      - agent_runtime/launcher_supervision/
+    rows: []
+
+  - id: serve
+    name: The serve
+    does: >-
+      The long-running Hermes process Eternia talks to: its socket, its named calls and
+      pushes, who may call what, which serves are running and its stream to subscribers.
+    layer: L4
+    home: agent_runtime/serve/
+    door: agent_runtime/serve/__init__.py
+    truth: none
+    calls:
+      - runtime.events.*
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+      - RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE
+    parts:
+      - id: serve.rpc
+        name: Named calls
+        does: The registry of named calls and one handler file per area.
+        paths:
+          - agent_runtime/serve_rpc/
+      - id: serve.socket
+        name: The socket and its stream
+        does: One durable socket per runtime root, its stream hub and resume, and its pushes.
+        paths:
+          - agent_runtime/serve_socket/
+          - agent_runtime/serve_stream_hub.py
+          - agent_runtime/serve_office_subscriptions.py
+          - agent_runtime/serve_workspace_subscriptions.py
+          - agent_runtime/stream/
+          - agent_runtime/stream_resume.py
+          - agent_runtime/launcher_client_requests.py
+          - agent_runtime/request_control.py
+      - id: serve.registry
+        name: Which serves run
+        does: Which serves run on this root, who started them, their secret and boot timeline.
+        paths:
+          - agent_runtime/serve_registry.py
+          - agent_runtime/serve_starter.py
+          - agent_runtime/serve_auth.py
+          - agent_runtime/parent_watch.py
+          - agent_runtime/boot_timeline.py
+
+  - id: upstream-doors
+    name: Doors onto upstream internals
+    does: >-
+      The one place fork code reaches a private name inside upstream Hermes, so a release
+      merge shows what may break.
+    layer: L0
+    home: agent_runtime/upstream_doors/
+    door: agent_runtime/upstream_doors/__init__.py
+    truth: none
+    paths:
+      - agent_runtime/_upstream_doors.py
+      - hermes_cli/harness_parts/_upstream_doors.py
+      - agent/steering.py
+      - plugins/memory/_module_publish.py
+      - agent_runtime/docs/upstream_sync_workflow.md
+    rows: [RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE]
+
+  - id: harness-cli
+    name: The harness commands and serve process
+    does: >-
+      The `hermes harness` commands and the serve process's boot: each command parses its
+      words and calls the runtime, and the serve starts its parts in order.
+    layer: L5
+    home: hermes_cli/harness_parts/
+    door: hermes_cli/harness_parts/__init__.py
+    truth: none
+    paths:
+      - hermes_cli/harness_parts/
+      - hermes_cli/harness.py
+      - hermes_cli/harness_cli_setup.py
+      - hermes_cli/harness_support.py
+      - hermes_cli/namespace_cmd.py
+      - hermes_cli/data/plugin_api_fork.json
+      - plugins/eternia-harness/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+
+  - id: install-and-update
+    name: Installing, starting and updating Hermes
+    does: >-
+      The fork's additions to how Hermes installs, boots, updates and restarts itself: its
+      environment, interpreter, Windows console and the command-line start-up.
+    layer: L5
+    home: hermes_cli/fork_install/
+    door: hermes_cli/fork_install/__init__.py
+    truth: machine
+    paths:
+      - hermes_cli/_boot_clock.py
+      - hermes_cli/_bytecode_sweep.py
+      - hermes_cli/_downstream_cli.py
+      - hermes_cli/_namespace_bootstrap.py
+      - hermes_cli/_profile_bootstrap.py
+      - hermes_cli/_registry_write_fence.py
+      - hermes_cli/child_interpreter.py
+      - hermes_cli/config_read_scope.py
+      - hermes_cli/config_switches.py
+      - hermes_cli/flag_binding.py
+      - hermes_cli/gateway_windows_launcher.py
+      - hermes_cli/gettext_find_memo.py
+      - hermes_cli/install_method.py
+      - hermes_cli/interpreter_abi.py
+      - hermes_cli/kept_launcher_refresh.py
+      - hermes_cli/launch_relaunch.py
+      - hermes_cli/main_declared_parser.py
+      - hermes_cli/main_plugin_cli.py
+      - hermes_cli/path_setup.py
+      - hermes_cli/plugins_declared_cli.py
+      - hermes_cli/plugins_declared_cli_cache.py
+      - hermes_cli/plugins_manifest_cli_commands.py
+      - hermes_cli/runtime_environment.py
+      - hermes_cli/subcommands/postinstall.py
+      - hermes_cli/update_*.py
+      - hermes_cli/venv_integrity.py
+      - hermes_cli/version_info_cache.py
+      - hermes_cli/windows_console.py
+      - hermes_cli/windows_env.py
+      - hermes_read_only_invocation.py
+      - pm/_fork_*.py
+    rows: []
+
+  - id: test-quality
+    name: Test-quality settings
+    does: The mutation gate's exemptions and notes for the fork's tests.
+    layer: L5
+    home: tool/test_quality/
+    door: tool/test_quality/README.md
+    truth: none
+    paths:
+      - tool/
+    rows: []

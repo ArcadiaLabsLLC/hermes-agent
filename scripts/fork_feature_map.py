@@ -1,0 +1,639 @@
+"""The fork feature map: what each fork feature does, where it will live, its door and its files.
+
+Row ``RT-PKG-ONE-MAP-SAYS-WHAT-EACH-FORK-FEATURE-DOES-WHERE-IT-WILL-LIVE-AND-WHICH-FILES-IT-OWNS``
+(task ``TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES``). Reads the hand-written source
+``docs/agent-runtime-harness/reference/fork-features.yaml`` (its header says what each field
+means), the sort ``fork-feature-sort.yaml`` beside it and the tree, and writes the index
+``fork-feature-map.md`` and one file table per feature under ``fork_feature_map/``.
+
+The import graph is the plan's §2 walk (``planned/hermes-knots-and-layered-packages-2026-12-03.md``):
+every import that can run, module-level and function-body alike, ``TYPE_CHECKING`` left out
+(``scripts/god_file_domain_layers.run_imports``), plus a string literal naming a repo module (a
+dynamic import or an entry-point string). A fork file is one not in the upstream manifest.
+
+    python scripts/fork_feature_map.py --write    # redraw the map
+    python scripts/fork_feature_map.py --check    # check the inputs; exit 1 with each problem
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import re
+import subprocess
+import sys
+from collections import Counter, defaultdict, deque
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Iterable
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from agent_runtime import yaml_io  # noqa: E402
+from scripts.god_file_domain_layers import run_imports  # noqa: E402
+from scripts.god_file_scope import module_name, resolve_from  # noqa: E402
+
+REFERENCE = "docs/agent-runtime-harness/reference"
+SOURCE = f"{REFERENCE}/fork-features.yaml"
+SORT = f"{REFERENCE}/fork-feature-sort.yaml"
+INDEX = f"{REFERENCE}/fork-feature-map.md"
+TABLES = f"{REFERENCE}/fork_feature_map"
+MANIFEST = "tests/fixtures/upstream_manifest.txt"
+
+#: The sort's kinds, the worst first: when two sort entries name one file, the worse kind wins. The words
+#: are Eternia's capability map's (``EterniaLauncher/tool/monorepo/capability_map/capability_files.dart``,
+#: ``kFileKinds``), so both maps read alike: needs rewrite is the runbook's badly built, good its clean.
+KINDS = ("dead", "copy", "needs rewrite", "good")
+NOT_SORTED = "not sorted yet"
+#: Why a file is dead (owner 2026-12-11: "legacy would be a part of dead, dead reason: legacy makes more sence").
+DEAD_REASONS = ("unreached", "legacy")
+#: The columns a map counts, in order.
+COLUMNS = (*KINDS, NOT_SORTED)
+TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
+LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
+FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts"}
+PART_KEYS = {"id", "name", "does", "paths", "calls", "rows"}
+#: Production Python outside these is a node of the import graph.
+NOT_PRODUCTION = ("tests/", "scripts/", "website/", "docs/", "evals/", "skills/", "optional-skills/",
+                  "Harness_Brain/", "apps/", "ui-tui/", "web/", "nix/", "docker/")
+#: Where running code starts: the console scripts, the CLI and gateway mains, and every plugin.
+ENTRY_FILES = ("hermes_cli/main.py", "acp_adapter/entry.py", "agent/legacy_cli.py", "run_agent.py", "cli.py",
+               "gateway/run.py", "tui_gateway/entry.py")
+#: A module that registers a tool or a plugin at import is reached by discovery, not an import.
+DISCOVERED = re.compile(r"^(?:registry\.register\(|def register\(ctx)", re.MULTILINE)
+DOTTED = re.compile(r"^[A-Za-z_][\w]*(?:\.[A-Za-z_][\w-]*)+(?::[\w.]+)?$")
+
+
+# ---------------------------------------------------------------- the source
+
+
+@dataclass
+class Owner:
+    """One feature or part: the unit that owns paths and calls."""
+
+    id: str
+    name: str
+    does: str
+    feature: str
+    paths: list[str]
+    calls: list[str]
+    rows: list[str]
+
+
+@dataclass
+class Feature:
+    id: str
+    name: str
+    does: str
+    layer: str
+    home: str
+    door: str
+    truth: str
+    rows: list[str]
+    owners: list[Owner] = field(default_factory=list)
+
+
+def _owner(raw: dict, feature: str) -> Owner:
+    return Owner(raw["id"], raw.get("name", ""), " ".join(str(raw.get("does", "")).split()), feature,
+                 list(raw.get("paths") or []), list(raw.get("calls") or []), list(raw.get("rows") or []))
+
+
+def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
+    """The source's scope block, its features, and every problem with its shape."""
+    data = yaml_io.load(text) or {}
+    problems: list[str] = []
+    features: list[Feature] = []
+    seen: set[str] = set()
+    for raw in data.get("features") or []:
+        problems += _shape(raw, FEATURE_KEYS, ("id", "name", "does", "layer", "home", "door", "truth"))
+        feature = Feature(raw.get("id", "?"), raw.get("name", ""), " ".join(str(raw.get("does", "")).split()),
+                          raw.get("layer", ""), raw.get("home", ""), raw.get("door", ""), raw.get("truth", ""),
+                          list(raw.get("rows") or []))
+        if feature.truth not in TRUTHS:
+            problems.append(f"{feature.id}: truth {feature.truth!r} is not one of {', '.join(TRUTHS)}")
+        if feature.layer not in LAYERS:
+            problems.append(f"{feature.id}: layer {feature.layer!r} is not one of {', '.join(LAYERS)}")
+        if raw.get("paths") or raw.get("calls"):
+            feature.owners.append(_owner(raw, feature.id))
+        for part in raw.get("parts") or []:
+            problems += _shape(part, PART_KEYS, ("id", "name", "does", "paths"))
+            if not str(part.get("id", "")).startswith(feature.id + "."):
+                problems.append(f"{part.get('id')}: a part's id starts with its feature's, {feature.id}.")
+            feature.owners.append(_owner(part, feature.id))
+        if not feature.owners:
+            problems.append(f"{feature.id}: owns no paths")
+        for unit in [feature.id, *(o.id for o in feature.owners if o.id != feature.id)]:
+            if unit in seen:
+                problems.append(f"{unit}: the id is used twice")
+            seen.add(unit)
+        features.append(feature)
+    return data, features, problems
+
+
+def _shape(raw: dict, allowed: set[str], required: Iterable[str]) -> list[str]:
+    name = raw.get("id", "?")
+    out = [f"{name}: unknown key {k!r}" for k in raw if k not in allowed]
+    out += [f"{name}: missing {k}" for k in required if not raw.get(k)]
+    if "parts" in raw and raw.get("parts"):
+        out += [f"{p.get('id')}: a part has no parts (two levels at most)" for p in raw["parts"] if p.get("parts")]
+    return out
+
+
+# ---------------------------------------------------------------- matching paths
+
+
+def _glob_regex(pattern: str) -> re.Pattern:
+    out, i = [], 0
+    while i < len(pattern):
+        c = pattern[i]
+        if pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+            continue
+        if c == "*":
+            out.append("[^/]*")
+        elif c == "?":
+            out.append("[^/]")
+        elif c == "{":
+            end = pattern.index("}", i)
+            out.append("(?:" + "|".join(re.escape(a) for a in pattern[i + 1:end].split(",")) + ")")
+            i = end + 1
+            continue
+        else:
+            out.append(re.escape(c))
+        i += 1
+    return re.compile("".join(out) + r"\Z")
+
+
+def specificity(pattern: str, path: str) -> tuple[int, int] | None:
+    """How closely ``pattern`` names ``path``: exact (3) > glob (2) > folder (1, its length); None if not."""
+    if pattern.endswith("/"):
+        return (1, len(pattern)) if path.startswith(pattern) else None
+    if any(c in pattern for c in "*?{"):
+        return (2, 0) if _glob_regex(pattern).match(path) else None
+    return (3, 0) if path == pattern else None
+
+
+def assign(paths: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner], list[str], dict[str, int]]:
+    """Each path's owner, the problems (two owners at one rank), and how many files each pattern took."""
+    taken: dict[str, Owner] = {}
+    problems: list[str] = []
+    used: dict[str, int] = {f"{o.id}|{p}": 0 for o in owners for p in o.paths}
+    for path in paths:
+        best: list[tuple[tuple[int, int], Owner, str]] = []
+        for owner in owners:
+            for pattern in owner.paths:
+                rank = specificity(pattern, path)
+                if rank is None:
+                    continue
+                if not best or rank > best[0][0]:
+                    best = [(rank, owner, pattern)]
+                elif rank == best[0][0]:
+                    best.append((rank, owner, pattern))
+        if not best:
+            continue
+        if len({o.id for _, o, _ in best}) > 1:
+            problems.append(f"{path}: owned twice, by " + " and ".join(f"{o.id} ({p})" for _, o, p in best))
+        taken[path] = best[0][1]
+        used[f"{best[0][1].id}|{best[0][2]}"] += 1
+    return taken, problems, used
+
+
+def claim_calls(methods: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner], list[str]]:
+    """Each registered method's owner (the longest pattern wins) and the problems."""
+    claimed: dict[str, Owner] = {}
+    problems: list[str] = []
+    for method in methods:
+        best: list[tuple[int, Owner]] = []
+        for owner in owners:
+            for pattern in owner.calls:
+                hit = method == pattern or (pattern.endswith(".*") and method.startswith(pattern[:-1]))
+                if not hit:
+                    continue
+                rank = len(pattern) + (1 if method == pattern else 0)
+                if not best or rank > best[0][0]:
+                    best = [(rank, owner)]
+                elif rank == best[0][0] and owner.id != best[0][1].id:
+                    best.append((rank, owner))
+        if len(best) > 1:
+            problems.append(f"{method}: claimed twice, by {' and '.join(o.id for _, o in best)}")
+        if best:
+            claimed[method] = best[0][1]
+    for owner in owners:
+        for pattern in owner.calls:
+            if not any(m == pattern or (pattern.endswith(".*") and m.startswith(pattern[:-1])) for m in methods):
+                problems.append(f"{owner.id}: call pattern {pattern!r} matches no registered method")
+    return claimed, problems
+
+
+# ---------------------------------------------------------------- the tree
+
+
+@dataclass
+class Tree:
+    """What the map reads from the repository."""
+
+    files: list[str]  # every tracked file
+    upstream: frozenset[str]  # the upstream manifest
+    text: dict[str, str]  # production .py sources
+    lines: dict[str, int | None]  # lines of each mapped file (None: binary)
+
+
+def _git_files(root: Path) -> list[str]:
+    out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True, check=True)
+    return sorted(p for p in out.stdout.split("\0") if p and (root / p).is_file())
+
+
+def read_tree(root: Path) -> Tree:
+    files = _git_files(root)
+    manifest = (root / MANIFEST).read_text(encoding="utf-8-sig").splitlines()
+    upstream = frozenset(line for line in manifest if line and not line.startswith("#"))
+    text = {p: (root / p).read_text(encoding="utf-8", errors="replace")
+            for p in files if p.endswith(".py") and not p.startswith(NOT_PRODUCTION) and p != "conftest.py"}
+    return Tree(files, upstream, text, {})
+
+
+def population(tree: Tree, scope: list[str], carried: list[str], root: Path) -> list[str]:
+    """The mapped files: fork files under a scope root, plus the carried folders."""
+    def under(path: str, roots: list[str]) -> bool:
+        return any(path == r or (r.endswith("/") and path.startswith(r)) for r in roots)
+
+    picked = [p for p in tree.files
+              if (p not in tree.upstream and under(p, scope)) or under(p, carried)]
+    picked = [p for p in picked if "/__pycache__/" not in p and not p.startswith(NOT_PRODUCTION)]
+    for path in picked:
+        if path not in tree.lines:
+            data = (root / path).read_bytes()
+            tree.lines[path] = None if b"\0" in data[:8192] else data.count(b"\n") + (0 if data.endswith(b"\n") or not data else 1)
+    return picked
+
+
+@dataclass
+class Graph:
+    edges: dict[str, set[str]]  # file -> the modules it names in an import (the deepest each)
+    reached: set[str]  # from the entry points, packages an import runs included
+    methods: dict[str, str]  # method -> file registering it
+
+
+def _module_index(text: dict[str, str]) -> dict[str, str]:
+    return {module_name(p): p for p in text}
+
+
+def _target(dotted: str, index: dict[str, str]) -> list[str]:
+    """The repo files an import of ``dotted`` runs, deepest module first, then its packages."""
+    parts = dotted.split(".")
+    out = []
+    for n in range(len(parts), 0, -1):
+        hit = index.get(".".join(parts[:n]))
+        if hit:
+            out.append(hit)
+    return out
+
+
+def _methods(path: str, module: ast.Module) -> dict[str, str]:
+    out = {}
+    for node in ast.walk(module):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for deco in node.decorator_list:
+                if (isinstance(deco, ast.Call) and getattr(deco.func, "id", getattr(deco.func, "attr", "")) == "method"
+                        and deco.args and isinstance(deco.args[0], ast.Constant) and isinstance(deco.args[0].value, str)):
+                    out[deco.args[0].value] = path
+    return out
+
+
+def build_graph(tree: Tree) -> Graph:
+    index = _module_index(tree.text)
+    edges: dict[str, set[str]] = defaultdict(set)
+    runs: dict[str, set[str]] = defaultdict(set)
+    methods: dict[str, str] = {}
+    roots = {p for p in ENTRY_FILES if p in tree.text}
+    for path, source in tree.text.items():
+        try:
+            module = ast.parse(source, filename=path)
+        except SyntaxError:
+            continue
+        named = [dotted for dotted, _line in run_imports(path, module, resolve_from)]
+        named += [node.value.split(":")[0] for node in ast.walk(module)
+                  if isinstance(node, ast.Constant) and isinstance(node.value, str) and DOTTED.match(node.value)]
+        for dotted in named:
+            for spelling in {dotted, dotted.replace("-", "_")}:
+                hits = _target(spelling, index)
+                if hits:
+                    edges[path].add(hits[0])
+                    runs[path].update(hits)
+        runs[path].update(_target(module_name(path), index)[1:])
+        if (path.startswith("plugins/") and path.endswith("/__init__.py")) or DISCOVERED.search(source):
+            roots.add(path)
+        if path not in tree.upstream:
+            methods.update({k: v for k, v in _methods(path, module).items() if k.startswith(("runtime.", "peer."))})
+    edges = {p: t - {p} for p, t in edges.items()}
+    reached: set[str] = set()
+    queue = deque(sorted(roots))
+    while queue:
+        path = queue.popleft()
+        if path in reached:
+            continue
+        reached.add(path)
+        queue.extend(runs.get(path, ()))
+    return Graph(edges, reached, methods)
+
+
+# ---------------------------------------------------------------- the sort
+
+
+@dataclass
+class Verdict:
+    kind: str
+    why: str
+    dead: str = ""  # unreached | legacy, for a dead file
+    into: str = ""  # what replaces a legacy file, or the piece a copy folds into
+
+    @property
+    def action(self) -> str:
+        """What happens to the file when its feature moves, in Eternia's verdict words."""
+        if self.kind == "dead":
+            return "delete-dead: unreached" if self.dead == "unreached" else f"delete-dead: legacy → {self.into}"
+        if self.kind == "copy":
+            return f"delete-copy → {self.into}"
+        return {"needs rewrite": "rewrite", "good": "move whole"}[self.kind]
+
+
+def load_sort(text: str) -> tuple[list[dict], list[str]]:
+    data = yaml_io.load(text) or {}
+    problems = []
+    entries = list(data.get("sorts") or [])
+    for entry in entries:
+        name = f"sort {entry.get('paths')}"
+        kind = entry.get("kind")
+        if kind not in KINDS:
+            problems.append(f"{name}: kind {kind!r} is not one of {', '.join(KINDS)}")
+        if not entry.get("why"):
+            problems.append(f"{name}: says no why")
+        if not entry.get("paths"):
+            problems.append("a sort entry names no paths")
+        if kind == "dead" and entry.get("dead") not in DEAD_REASONS:
+            problems.append(f"{name}: a dead entry says why with dead: {' or '.join(DEAD_REASONS)}")
+        if (kind == "copy" or entry.get("dead") == "legacy") and not entry.get("into"):
+            problems.append(f"{name}: a copy or legacy entry names what replaces it (into)")
+    return entries, problems
+
+
+def apply_sort(paths: list[str], entries: list[dict]) -> tuple[dict[str, Verdict], list[str]]:
+    """Each path's verdict and the entries' problems. The worse kind wins; within a kind, the most
+    specific path."""
+    out: dict[str, tuple[tuple[int, int, int], Verdict]] = {}
+    problems = []
+    for entry in entries:
+        kind = entry.get("kind", "")
+        verdict = Verdict(kind, " ".join(str(entry.get("why", "")).split()), str(entry.get("dead") or ""),
+                          " ".join(str(entry.get("into") or "").split()))
+        worse = len(KINDS) - KINDS.index(kind) if kind in KINDS else 0
+        for pattern in entry.get("paths") or []:
+            hit = False
+            for path in paths:
+                rank = specificity(pattern, path)
+                if rank is None:
+                    continue
+                hit = True
+                key = (worse, *rank)
+                if path not in out or key > out[path][0]:
+                    out[path] = (key, verdict)
+            if not hit:
+                problems.append(f"sort path {pattern!r} names no mapped file")
+    return {p: v for p, (_, v) in out.items()}, problems
+
+
+# ---------------------------------------------------------------- the map
+
+
+@dataclass
+class Map:
+    features: list[Feature]
+    files: list[str]
+    owner: dict[str, Owner]
+    verdict: dict[str, Verdict]
+    graph: Graph
+    tree: Tree
+    calls: dict[str, Owner]
+    problems: list[str]
+
+    def kind(self, path: str) -> str:
+        return self.verdict[path].kind if path in self.verdict else NOT_SORTED
+
+    def counts(self, paths: Iterable[str]) -> dict[str, tuple[int, int]]:
+        """``{column: (files, lines)}``."""
+        files, lines = Counter(), Counter()
+        for p in paths:
+            files[self.kind(p)] += 1
+            lines[self.kind(p)] += self.tree.lines.get(p) or 0
+        return {c: (files[c], lines[c]) for c in COLUMNS}
+
+    def legacy(self, paths: list[str]) -> str:
+        """Whether a feature is legacy: all, part or none of its files are dead as legacy."""
+        n = sum(1 for p in paths if p in self.verdict and self.verdict[p].dead == "legacy")
+        return "whole" if paths and n == len(paths) else ("part" if n else "no")
+
+
+def draw(root: Path = ROOT) -> Map:
+    data, features, problems = load_source((root / SOURCE).read_text(encoding="utf-8"))
+    tree = read_tree(root)
+    files = population(tree, list(data.get("scope") or []), list(data.get("carried") or []), root)
+    owners = [o for f in features for o in f.owners]
+    owner, owned_twice, used = assign(files, owners)
+    problems += owned_twice
+    problems += [f"{key.split('|')[0]}: path {key.split('|')[1]!r} owns no file" for key, n in used.items() if not n]
+    graph = build_graph(tree)
+    calls, call_problems = claim_calls(sorted(graph.methods), owners)
+    problems += call_problems
+    entries, sort_problems = load_sort((root / SORT).read_text(encoding="utf-8")) if (root / SORT).is_file() else ([], [])
+    verdict, applied = apply_sort(files, entries)
+    problems += sort_problems + applied
+    for path, v in verdict.items():
+        if v.kind == "dead" and v.dead == "unreached" and path in graph.reached:
+            problems.append(f"{path}: sorted dead but the import graph reaches it")
+    return Map(features, files, owner, verdict, graph, tree, calls, problems)
+
+
+def _feature_of(m: Map, path: str) -> str | None:
+    o = m.owner.get(path)
+    return o.feature if o else None
+
+
+def importers(m: Map) -> dict[str, set[str]]:
+    back: dict[str, set[str]] = defaultdict(set)
+    for src, targets in m.graph.edges.items():
+        for t in targets:
+            if t != src:
+                back[t].add(src)
+    return back
+
+
+def _area(path: str) -> str:
+    return path.split("/")[0] + "/" if "/" in path else path
+
+
+def _lines(m: Map, paths: Iterable[str]) -> int:
+    return sum(m.tree.lines.get(p) or 0 for p in paths)
+
+
+def upstream_reach(m: Map) -> dict[str, dict[str, Counter]]:
+    """``{upstream area: {fork feature: Counter(fork file reached)}}``."""
+    out: dict[str, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
+    mapped = set(m.files)
+    for src, targets in m.graph.edges.items():
+        if src not in m.tree.upstream:
+            continue
+        for t in targets:
+            if t in mapped and t not in m.tree.upstream:
+                out[_area(src)][_feature_of(m, t) or "(unowned)"][t] += 1
+    return out
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "\\|")
+
+
+def _fl(pair: tuple[int, int]) -> str:
+    return f"{pair[0]} / {pair[1]:,}"
+
+
+def _counts_line(counts: dict[str, tuple[int, int]]) -> str:
+    return "; ".join(f"{c} {_fl(counts[c])}" for c in COLUMNS)
+
+
+def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
+    mine = [p for p in m.files if p in m.owner and m.owner[p].feature == feature.id]
+    rows = []
+    for path in mine:
+        o = m.owner[path]
+        v = m.verdict.get(path)
+        users = sorted({_feature_of(m, s) or ("upstream" if s in m.tree.upstream else "other")
+                        for s in back.get(path, ()) if _feature_of(m, s) != feature.id})
+        from_up = Counter(_area(s) for s in back.get(path, ()) if s in m.tree.upstream)
+        lines = m.tree.lines.get(path)
+        rows.append(f"| `{path}` | {o.id.removeprefix(feature.id + '.') if o.id != feature.id else ''} | "
+                    f"{'bin' if lines is None else lines} | {m.kind(path)} | "
+                    f"{_cell(v.action) if v else ''} | {_cell(v.why) if v else ''} | {', '.join(users)} | "
+                    f"{', '.join(f'{a} ({n})' for a, n in sorted(from_up.items()))} |")
+    head = [f"# {feature.name}", "",
+            f"Generated by `python scripts/fork_feature_map.py --write` from [`fork-features.yaml`](../fork-features.yaml) "
+            f"and [`fork-feature-sort.yaml`](../fork-feature-sort.yaml). Do not edit: change the source and redraw. "
+            f"Index: [the fork feature map](../fork-feature-map.md#{feature.id}).", "",
+            f"`{feature.id}` · {feature.layer} · home `{feature.home}` · door `{feature.door}` · truth {feature.truth}"
+            f" · legacy: {m.legacy(mine)}", "",
+            feature.does, ""]
+    for o in feature.owners:
+        if o.id != feature.id:
+            head.append(f"- **{o.id.removeprefix(feature.id + '.')}** ({o.name}): {o.does}")
+    if feature.owners[0].id != feature.id:
+        head.append("")
+    head.append("Kinds (files / lines): " + _counts_line(m.counts(mine)) + ".")
+    head += ["", "| file | part | lines | kind | verdict | why | used by | reached from upstream by |",
+             "|---|---|---:|---|---|---|---|---|"]
+    return "\n".join(head + rows) + "\n"
+
+
+def render_index(m: Map, back: dict[str, set[str]]) -> str:
+    owned = [p for p in m.files if p in m.owner]
+    unowned = [p for p in m.files if p not in m.owner]
+    total = m.counts(owned)
+    out = ["# Fork feature map", "",
+           "Generated by `python scripts/fork_feature_map.py --write` from [`fork-features.yaml`](fork-features.yaml) "
+           "(written by hand), [`fork-feature-sort.yaml`](fork-feature-sort.yaml) (the sort) and the tree. Do not edit: "
+           "change the source and redraw; `--check` checks the inputs. Row "
+           "`RT-PKG-ONE-MAP-SAYS-WHAT-EACH-FORK-FEATURE-DOES-WHERE-IT-WILL-LIVE-AND-WHICH-FILES-IT-OWNS`; plan "
+           "[`hermes-knots-and-layered-packages-2026-12-03.md`](../planned/hermes-knots-and-layered-packages-2026-12-03.md).",
+           "",
+           "Each fork feature is one folder (its home) whose `__init__.py` is its door: the facade upstream's "
+           "`AGENTS.md` describes (\"Packages and Python shape\"). Upstream code reaches a feature only through its "
+           "door. A file's kind is its sort, in the words of Eternia's capability map: dead, copy, needs rewrite "
+           "(Eternia's `docs/agent_context/WEAKNESS_ESCALATION.md` signals: the runbook's badly built), good (clean) "
+           "or not sorted yet. The verdict says what happens to it when its feature moves: move whole, rewrite, "
+           "`delete-dead: unreached` (nothing running reaches it), `delete-dead: legacy → X` (an old way still "
+           "running; X replaces it) or `delete-copy → X`. The legacy column says whether all, part or none of a "
+           "feature is legacy.", "",
+           "## Totals", "",
+           "| | files | lines |", "|---|---:|---:|",
+           f"| Mapped fork files | {len(m.files)} | {_lines(m, m.files):,} |",
+           f"| ... owned by a feature | {len(owned)} | {_lines(m, owned):,} |",
+           f"| ... unowned | {len(unowned)} | {_lines(m, unowned):,} |"]
+    out += [f"| {c} | {total[c][0]} | {total[c][1]:,} |" for c in COLUMNS]
+    unreached = [p for p in owned if p.endswith(".py") and p in m.tree.text and p not in m.graph.reached
+                 and m.kind(p) == NOT_SORTED]
+    out += ["", f"Not reached by the import graph from the entry points and not yet sorted: {len(unreached)} files "
+            f"({_lines(m, unreached):,} lines). Registered calls: {len(m.graph.methods)}, "
+            f"{len(m.calls)} claimed by a feature.", "",
+            "## Features", "",
+            "Counts are files / lines.", "",
+            "| feature | layer | does | home and door | truth | files / lines | "
+            + " | ".join(COLUMNS) + " | legacy | calls | rows |",
+            "|---|---|---|---|---|---:|" + "---:|" * len(COLUMNS) + "---|---:|---|"]
+    for f in m.features:
+        mine = [p for p in owned if m.owner[p].feature == f.id]
+        counts = m.counts(mine)
+        ncalls = sum(1 for o in m.calls.values() if o.feature == f.id)
+        door_state = "exists" if (ROOT / f.door).exists() else "to make"
+        out.append(f"| <a id=\"{f.id}\"></a>[{f.name}](fork_feature_map/{f.id}.md) `{f.id}` | {f.layer} | {_cell(f.does)} | "
+                   f"`{f.home}`, door `{f.door}` ({door_state}) | {f.truth} | {len(mine)} / {_lines(m, mine):,} | "
+                   + " | ".join(_fl(counts[c]) for c in COLUMNS)
+                   + f" | {m.legacy(mine)} | {ncalls} | {', '.join(f'`{r}`' for r in f.rows)} |")
+    out += ["", "## Upstream areas that reach the fork", "",
+            "Fork lines inside upstream files are not features. These are the upstream files that import a fork "
+            "module today, per upstream area, and the features they reach (a link is one upstream file importing one fork file; function-body imports counted): each is a door that feature's facade "
+            "must offer once its code moves.", "",
+            "| upstream area | upstream files | links | features reached (links) | most-reached fork files |",
+            "|---|---:|---:|---|---|"]
+    reach = upstream_reach(m)
+    mapped = set(m.files)
+    for area in sorted(reach, key=lambda a: -sum(sum(c.values()) for c in reach[a].values())):
+        feats = reach[area]
+        sites = sum(sum(c.values()) for c in feats.values())
+        srcs = {s for s, ts in m.graph.edges.items() if s in m.tree.upstream and _area(s) == area
+                and any(t in mapped and t not in m.tree.upstream for t in ts)}
+        files = Counter()
+        for c in feats.values():
+            files.update(c)
+        out.append(f"| `{area}` | {len(srcs)} | {sites} | "
+                   + ", ".join(f"{fid} ({sum(c.values())})" for fid, c in sorted(feats.items(), key=lambda kv: -sum(kv[1].values())))
+                   + " | " + ", ".join(f"`{p}` ({n})" for p, n in files.most_common(4)) + " |")
+    unclaimed = sorted(set(m.graph.methods) - set(m.calls))
+    out += ["", "## Calls no feature claims", "",
+            (", ".join(f"`{x}`" for x in unclaimed) if unclaimed else "None.") , "",
+            "## Unowned files", ""]
+    out += [f"- `{p}` ({m.tree.lines.get(p) or 0} lines)" for p in unowned] or ["None."]
+    return "\n".join(out) + "\n"
+
+
+def outputs(m: Map) -> dict[str, str]:
+    back = importers(m)
+    out = {INDEX: render_index(m, back)}
+    for f in m.features:
+        out[f"{TABLES}/{f.id}.md"] = render_table(m, f, back)
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--write", action="store_true", help="redraw the map")
+    group.add_argument("--check", action="store_true", help="check the inputs; exit 1 on any problem")
+    args = parser.parse_args(argv)
+    m = draw(ROOT)
+    for problem in m.problems:
+        print(f"PROBLEM {problem}")
+    if args.write:
+        written = outputs(m)
+        (ROOT / TABLES).mkdir(parents=True, exist_ok=True)
+        for stale in (ROOT / TABLES).glob("*.md"):
+            if f"{TABLES}/{stale.name}" not in written:
+                stale.unlink()
+        for path, text in written.items():
+            (ROOT / path).write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote {INDEX} and {len(m.features)} feature tables")
+    return 1 if m.problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
