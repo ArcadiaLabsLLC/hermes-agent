@@ -70,7 +70,7 @@ def delegation_knobs() -> dict:
         "oneshot_max_children": knobs._get_oneshot_max_children,
         "inherit_mcp_toolsets": knobs._get_inherit_mcp_toolsets,
         "compression_threshold_tokens": lambda: delegate_tool._child_compression_cap_tokens(
-            knobs._cfg().get("compression_threshold_tokens")),
+            knobs._load_config().get("compression_threshold_tokens")),
     }
 
 
