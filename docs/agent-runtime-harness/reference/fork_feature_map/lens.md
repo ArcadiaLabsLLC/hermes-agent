@@ -46,6 +46,22 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.lens.subscribe`: hermes-connection
 - `runtime.lens.undo`: lens.actions, lens.calls
 
+## Dependencies
+
+Extraction: not started; wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-turn, chats, install-roots, mcp, store, upstream-doors, vocabulary.
+- Waited on by: harness-cli, realms, serve, snapshot.
+- Uses (links): realms (16), vocabulary (15), chat-turn (8), mcp (7), chats (5), store (5), agents (3), serve (2, up), upstream-doors (2), install-roots (1).
+- Used by (links): serve (120), realms (19), mcp (7), snapshot (5), harness-cli (4).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 2): `agent_runtime/lens_push.py` 13
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/lens/__init__.py` |  | 20 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). |  |  |

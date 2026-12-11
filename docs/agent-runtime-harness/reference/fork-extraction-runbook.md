@@ -49,6 +49,13 @@ read by heading; this file does not restate them:
   when the fork code it calls is deleted, and the [upstream footprint ledger](../planned/upstream-footprint-ledger.md) is updated with it.
 - **Fork route first.** A fix or a move tries a fork-owned seam before any upstream edit, tests included;
   an upstream edit names what was tried.
+- **Order and upward edges from the map.** The map's [Extraction order](fork-feature-map.md#extraction-order)
+  says which features can be extracted side by side (one wave shares no edge) and what each waits on; a lane
+  names its row in its feature's `extraction:` key so the map shows it in progress. Each feature's page lists
+  the upward edges it owns, with their sites: the rebuild slices remove them, and W0-G6's domain arm, which
+  reads its layers from `fork-features.yaml`, only lets that count fall (owner 2026-12-11: "have it do a
+  feature dependency map too we need it for the extraction"; row
+  `RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM`).
 - **Gates.** Each slice runs `scripts/prepush.sh` green before it is handed to `main`, and the map's
   `python scripts/fork_feature_map.py --check` stays green (redraw with `--write` after any sort or move).
 - **Tests under the cap.** Hermes tests run through `scripts/run_tests.sh` under

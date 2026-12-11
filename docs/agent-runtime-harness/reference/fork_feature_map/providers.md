@@ -35,6 +35,23 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.provider.usage`: hermes-connection, hermes-connection.providers
 - `runtime.vision.tag`: no Eternia caller
 
+## Dependencies
+
+Extraction: in progress (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: install-roots, observability, store, upstream-doors, vocabulary.
+- Waited on by: agents, chat-turn, chats, harness-cli, phone, serve, snapshot, speech, work.
+- Uses (links): install-and-update (13, up), vocabulary (12), store (11), upstream-doors (11), agents (8), chat-turn (7), install-roots (7), observability (3), chat-tools (2), harness-cli (1, up).
+- Used by (links): chat-turn (29), harness-cli (28), serve (27), chats (14), agents (10), phone (6), observability (3, up), snapshot (3), speech (3), vocabulary (3, up), work (2).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **install-and-update** (L5, 13): `agent/provider_access.py` 85; `agent_runtime/providers/credential_source.py` 108; `agent_runtime/providers/dependencies.py` 53, 54, 73, 81, 112, 153; `agent_runtime/providers/health.py` 7; `agent_runtime/providers/local_llama/provider.py` 69; `agent_runtime/providers/sdk_free/client.py` 215
+- to **harness-cli** (L5, 1): `agent_runtime/providers/account.py` 51
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent/provider_access.py` | accounts | 112 | needs rewrite | rewrite | The low agent/ port imports upward into agent_runtime to register its own implementation, and reaches upstream private auth names (import-layers baseline). | agents, chat-turn, upstream | agent/ (3), hermes_cli/ (6), tui_gateway/ (1) |

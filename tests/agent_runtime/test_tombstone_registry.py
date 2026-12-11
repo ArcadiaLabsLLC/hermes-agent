@@ -3942,7 +3942,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "_LAUNCHER_QA_CORE_TOOLS",
-        scope=("tools.tool_search_downstream",),
+        scope=("agent_runtime.chat_tools.tool_search_downstream",),
     ),
     # -- lane pb-192: the fork modules left upstream's tui_gateway/ ------
     *rows(

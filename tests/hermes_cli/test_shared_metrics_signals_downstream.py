@@ -5,7 +5,7 @@ Upstream v0.23.1 (6393828580) anchors "a shipped built-in the session lacks is r
 on ``browser_exec`` in a session that never narrowed its toolsets. Upstream's tool_search
 scope holds deferred names only, so an eager ``browser_exec`` reads as missing. The fork
 widens that scope to every name the session really carries, eager too
-(``tools.tool_search_downstream.admit_direct_in_scope``), so an available ``browser_exec``
+(``agent_runtime.chat_tools.tool_search_downstream.admit_direct_in_scope``), so an available ``browser_exec``
 is in the session and correctly not reported. The upstream ids carry an xfail row in
 ``tests/_downstream/id_markers/fork_marks.py``; here the same assertions run on a session
 that really lacks ``browser_exec`` (its toolsets disabled).

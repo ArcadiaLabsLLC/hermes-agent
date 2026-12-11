@@ -8,6 +8,22 @@ The one place fork code reaches a private name inside upstream Hermes, so a rele
 
 Kinds (files / lines): dead 0 / 0; copy 1 / 189; needs rewrite 1 / 867; good 3 / 237; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: not started; wave 1 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: nothing.
+- Waited on by: agents, chat-tools, chat-turn, chats, console, discussions, harness-cli, install-roots, lens, mcp, messaging, observability, phone, prompt-observability, providers, serve, skills, snapshot, speech, vocabulary, work.
+- Uses (links): install-roots (1, up).
+- Used by (links): chats (58), agents (15), harness-cli (15), providers (11), work (10), chat-turn (8), skills (7), mcp (6), prompt-observability (3), snapshot (3), chat-tools (2), console (2), install-roots (2), lens (2), serve (2), discussions (1), messaging (1), observability (1), phone (1), speech (1), vocabulary (1).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **install-roots** (L1, 1): `hermes_cli/harness_parts/_upstream_doors.py` 167
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent/steering.py` |  | 122 | good | move whole | Fork-owned module reached from upstream (steering payload envelope, memory plugin module publisher) or the sync-gate how-to note; one job each, no copy. | chat-turn, chats, upstream | agent/ (3) |

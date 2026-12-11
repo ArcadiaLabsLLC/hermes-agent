@@ -19,6 +19,11 @@ dynamic import or an entry-point string). A fork file is one not in the upstream
     python scripts/fork_feature_map.py --refresh <Eternia checkout>   # copy its calls export, redraw
     python scripts/fork_feature_map.py --check --eternia <Eternia checkout>   # also: is the copy stale?
 
+The feature dependencies (row ``RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM``)
+are that walk between features, through ``scripts/god_file_domain_layers.feature_edges``, the same edges W0-G6's
+domain arm counts: the index draws them with their layers, upward edges and cycles, and the extraction order in
+waves; each feature's page lists what it uses, what uses it and the sites of its upward edges.
+
 Which Eternia capabilities use each call comes from a committed copy of Eternia's calls export
 (``EterniaLauncher/docs/architecture/capability_map/hermes_calls.json``, drawn with Eternia's capability
 map) at ``eternia-callers.json`` beside the source (row
@@ -45,7 +50,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agent_runtime import yaml_io
-from scripts.god_file_domain_layers import run_imports
+from scripts import god_file_domain_layers as domain
+from scripts.god_file_domain_layers import Home, run_imports
 from scripts.god_file_scope import module_name, resolve_from
 from scripts.upstream_footprint import ledger_rows
 
@@ -78,7 +84,10 @@ DEAD_REASONS = ("unreached", "legacy")
 COLUMNS = (*KINDS, NOT_SORTED)
 TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
 LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
-FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts"}
+FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts", "extraction"}
+#: Where open queue rows live; a row found only under the archive is closed.
+QUEUES = "Harness_Brain/20 — Active Initiatives"
+ARCHIVE = "Harness_Brain/80 — Archive"
 PART_KEYS = {"id", "name", "does", "paths", "calls", "rows"}
 AREA_KEYS = {"id", "name", "does", "door", "paths"}
 GROUP_KEYS = {"id", "side", "sort", "job", "keeps", "goes", "rec", "waits"}
@@ -122,6 +131,7 @@ class Feature:
     truth: str
     rows: list[str]
     owners: list[Owner] = field(default_factory=list)
+    extraction: str = ""  # the row moving it into its home, while one is open or after it closed
 
 
 def _owner(raw: dict, feature: str) -> Owner:
@@ -139,7 +149,7 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
         problems += _shape(raw, FEATURE_KEYS, ("id", "name", "does", "layer", "home", "door", "truth"))
         feature = Feature(raw.get("id", "?"), raw.get("name", ""), " ".join(str(raw.get("does", "")).split()),
                           raw.get("layer", ""), raw.get("home", ""), raw.get("door", ""), raw.get("truth", ""),
-                          list(raw.get("rows") or []))
+                          list(raw.get("rows") or []), extraction=str(raw.get("extraction") or ""))
         if feature.truth not in TRUTHS:
             problems.append(f"{feature.id}: truth {feature.truth!r} is not one of {', '.join(TRUTHS)}")
         if feature.layer not in LAYERS:
@@ -390,14 +400,18 @@ def read_tree(root: Path) -> Tree:
     return Tree(files, upstream, text, {})
 
 
-def population(tree: Tree, scope: list[str], carried: list[str], root: Path) -> list[str]:
+def _picked(files: list[str], upstream: frozenset[str], scope: list[str], carried: list[str]) -> list[str]:
     """The mapped files: fork files under a scope root, plus the carried folders."""
     def under(path: str, roots: list[str]) -> bool:
         return any(path == r or (r.endswith("/") and path.startswith(r)) for r in roots)
 
-    picked = [p for p in tree.files
-              if (p not in tree.upstream and under(p, scope)) or under(p, carried)]
-    picked = [p for p in picked if "/__pycache__/" not in p and not p.startswith(NOT_PRODUCTION)]
+    picked = [p for p in files if (p not in upstream and under(p, scope)) or under(p, carried)]
+    return [p for p in picked if "/__pycache__/" not in p and not p.startswith(NOT_PRODUCTION)]
+
+
+def population(tree: Tree, scope: list[str], carried: list[str], root: Path) -> list[str]:
+    """The mapped files, each one's line count read into ``tree.lines``."""
+    picked = _picked(tree.files, tree.upstream, scope, carried)
     for path in picked:
         if path not in tree.lines:
             data = (root / path).read_bytes()
@@ -410,6 +424,7 @@ class Graph:
     edges: dict[str, set[str]]  # file -> the modules it names in an import (the deepest each)
     reached: set[str]  # from the entry points, packages an import runs included
     methods: dict[str, str]  # method -> file registering it
+    parsed: dict[str, ast.Module] = field(default_factory=dict)  # file -> its parse
 
 
 def _module_index(text: dict[str, str]) -> dict[str, str]:
@@ -438,17 +453,21 @@ def _methods(path: str, module: ast.Module) -> dict[str, str]:
     return out
 
 
-def build_graph(tree: Tree) -> Graph:
+def build_graph(tree: Tree, keep: frozenset[str] = frozenset()) -> Graph:
+    """The import graph; the parses of the files in ``keep`` are kept for the feature edges."""
     index = _module_index(tree.text)
     edges: dict[str, set[str]] = defaultdict(set)
     runs: dict[str, set[str]] = defaultdict(set)
     methods: dict[str, str] = {}
+    parsed: dict[str, ast.Module] = {}
     roots = {p for p in ENTRY_FILES if p in tree.text}
     for path, source in tree.text.items():
         try:
             module = ast.parse(source, filename=path)
         except SyntaxError:
             continue
+        if path in keep:
+            parsed[path] = module
         named = [dotted for dotted, _line in run_imports(path, module, resolve_from)]
         named += [node.value.split(":")[0] for node in ast.walk(module)
                   if isinstance(node, ast.Constant) and isinstance(node.value, str) and DOTTED.match(node.value)]
@@ -472,7 +491,7 @@ def build_graph(tree: Tree) -> Graph:
             continue
         reached.add(path)
         queue.extend(runs.get(path, ()))
-    return Graph(edges, reached, methods)
+    return Graph(edges, reached, methods, parsed)
 
 
 # ---------------------------------------------------------------- the sort
@@ -558,6 +577,7 @@ class Map:
     same_jobs: list[dict] = field(default_factory=list)
     callers: Callers | None = None
     registered: list[str] = field(default_factory=list)  # decorator scan and the serve-RPC manifest
+    deps: Deps | None = None
 
     def kind(self, path: str) -> str:
         return self.verdict[path].kind if path in self.verdict else NOT_SORTED
@@ -576,6 +596,214 @@ class Map:
         return "whole" if paths and n == len(paths) else ("part" if n else "no")
 
 
+# ---------------------------------------------------------------- feature dependencies
+
+
+def feature_homes(root: Path = ROOT) -> dict[str, Home]:
+    """Each mapped file's feature and layer, read without drawing the map: W0-G6's domain arm reads its
+    layers here (one source of layers, row
+    ``RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM``)."""
+    data, features, _problems = load_source((root / SOURCE).read_text(encoding="utf-8"))
+    manifest = (root / MANIFEST).read_text(encoding="utf-8-sig").splitlines()
+    upstream = frozenset(line for line in manifest if line and not line.startswith("#"))
+    files = _picked(_git_files(root), upstream, list(data.get("scope") or []), list(data.get("carried") or []))
+    owner, _twice, _used = assign(files, [o for f in features for o in f.owners])
+    layer = {f.id: f.layer for f in features}
+    return {p: Home(o.feature, layer[o.feature]) for p, o in owner.items() if layer[o.feature] in domain.LAYERS}
+
+
+def strong_components(nodes: Iterable[str], edges: Iterable[tuple[str, str]]) -> list[list[str]]:
+    """The groups of two or more nodes that reach one another (Tarjan), each sorted, the list sorted."""
+    succ: dict[str, list[str]] = defaultdict(list)
+    for a, b in edges:
+        succ[a].append(b)
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    stack: list[str] = []
+    on: set[str] = set()
+    out: list[list[str]] = []
+
+    def visit(v: str) -> None:
+        index[v] = low[v] = len(index)
+        stack.append(v)
+        on.add(v)
+        for w in sorted(succ[v]):
+            if w not in index:
+                visit(w)
+                low[v] = min(low[v], low[w])
+            elif w in on:
+                low[v] = min(low[v], index[w])
+        if low[v] == index[v]:
+            group = []
+            while True:
+                w = stack.pop()
+                on.discard(w)
+                group.append(w)
+                if w == v:
+                    break
+            # MUTATION: keep groups of 3+ only and test_a_cycle_is_listed_cut_and_the_waves_share_no_edge reddens.
+            if len(group) > 1:
+                out.append(sorted(group))
+
+    for v in sorted(nodes):
+        if v not in index:
+            visit(v)
+    return sorted(out)
+
+
+@dataclass
+class Deps:
+    """The feature graph and what the extraction reads from it."""
+
+    edges: dict[tuple[str, str], list[domain.Site]]  # (importer, target) -> import sites
+    layers: dict[str, str]
+    cycles: list[list[str]]  # features that reach one another
+    cuts: list[tuple[str, str]]  # the edges to cut first, so the rest has an order
+    waves: list[list[str]]  # lowest first; no edge inside a wave
+    state: dict[str, str]
+
+    def upward(self, pair: tuple[str, str]) -> bool:
+        return domain.is_upward(pair[0], pair[1], self.layers)
+
+    def uses(self, feature: str) -> list[tuple[str, str]]:
+        return [p for p in self.edges if p[0] == feature]
+
+    def used_by(self, feature: str) -> list[tuple[str, str]]:
+        return [p for p in self.edges if p[1] == feature]
+
+    def waits_on(self, feature: str) -> list[str]:
+        """The features whose doors it needs, the cut edges left out."""
+        return sorted(b for a, b in self.edges if a == feature and (a, b) not in self.cuts)
+
+    def waited_on_by(self, feature: str) -> list[str]:
+        return sorted(a for a, b in self.edges if b == feature and (a, b) not in self.cuts)
+
+    def wave(self, feature: str) -> int:
+        return next(i for i, w in enumerate(self.waves, 1) if feature in w)
+
+    def cycle(self, feature: str) -> int | None:
+        return next((i for i, c in enumerate(self.cycles, 1) if feature in c), None)
+
+
+#: The largest knot ``cut_cycles`` orders exactly (2^n orders tried by subset); a larger one is cut greedily.
+EXACT_CUT = 16
+
+
+def _cheapest_order(group: list[str], weight: dict[tuple[str, str], int]) -> list[tuple[str, str]]:
+    """The edges of ``group`` whose cut costs the fewest import sites so the rest has an order (an exact
+    minimum feedback arc set, by subset: a feature placed next cuts its edges to features not yet placed)."""
+    n = len(group)
+    w = [[weight.get((a, b), 0) for b in group] for a in group]
+    full = (1 << n) - 1
+    # out[v][mask]: the sites of v's edges into ``mask`` (what placing v now cuts when ``mask`` is unplaced).
+    out = [[0] * (1 << n) for _ in range(n)]
+    for v in range(n):
+        for mask in range(1, 1 << n):
+            low = (mask & -mask).bit_length() - 1
+            out[v][mask] = out[v][mask & (mask - 1)] + w[v][low]
+    cost = [None] * (1 << n)
+    came: list[int] = [-1] * (1 << n)
+    cost[0] = 0
+    for mask in range(1 << n):
+        if cost[mask] is None:
+            continue
+        for v in range(n):
+            if mask >> v & 1:
+                continue
+            nxt = mask | 1 << v
+            total = cost[mask] + out[v][full ^ nxt]
+            if cost[nxt] is None or total < cost[nxt]:
+                cost[nxt], came[nxt] = total, v
+    order, mask = [], full
+    while mask:
+        order.append(came[mask])
+        mask ^= 1 << came[mask]
+    order.reverse()
+    place = {group[v]: i for i, v in enumerate(order)}
+    return sorted((a, b) for (a, b) in weight if a in place and b in place and place[b] > place[a])
+
+
+def cut_cycles(nodes: list[str], edges: dict[tuple[str, str], list], layers: dict[str, str]) -> list[tuple[str, str]]:
+    """The edges to cut so the features have an order: every upward edge inside a cycle (it is a defect the
+    gate already counts), then, in each knot left, the cut costing the fewest import sites."""
+    knots = strong_components(nodes, edges)
+    inside = lambda p, groups: any(p[0] in g and p[1] in g for g in groups)  # noqa: E731
+    cuts = {p for p in edges if inside(p, knots) and domain.is_upward(p[0], p[1], layers)}
+    kept = {p: len(v) for p, v in edges.items() if p not in cuts}
+    for group in strong_components(nodes, kept):
+        if len(group) <= EXACT_CUT:
+            cuts.update(_cheapest_order(group, {p: n for p, n in kept.items() if p[0] in group and p[1] in group}))
+            continue
+        left = {p: n for p, n in kept.items() if p[0] in group and p[1] in group}
+        while knot := strong_components(group, left):
+            pick = min((p for p in left if inside(p, knot)), key=lambda p: (left[p], p))
+            cuts.add(pick)
+            del left[pick]
+    return sorted(cuts)
+
+
+def waves_of(nodes: list[str], edges: Iterable[tuple[str, str]]) -> list[list[str]]:
+    """Each feature's wave is one past the highest wave it waits on (an acyclic graph): wave 1 waits on
+    nothing, and two features of one wave share no edge."""
+    needs: dict[str, set[str]] = {n: set() for n in nodes}
+    for a, b in edges:
+        needs[a].add(b)
+    level: dict[str, int] = {}
+
+    def depth(n: str) -> int:
+        if n not in level:
+            level[n] = 1 + max((depth(d) for d in needs[n]), default=0)
+        return level[n]
+
+    out: dict[int, list[str]] = defaultdict(list)
+    for n in nodes:
+        out[depth(n)].append(n)
+    return [sorted(out[k]) for k in sorted(out)]
+
+
+def open_rows(root: Path) -> tuple[set[str], set[str]]:
+    """``(open, closed)`` row ids: a row line in an active queue note is open; one only in the archive is
+    closed."""
+    row = re.compile(r"^- \*\*`([A-Z0-9][A-Z0-9-]+)`", re.MULTILINE)
+
+    def ids(folder: str) -> set[str]:
+        base = root / folder
+        return {i for f in (base.rglob("*.md") if base.is_dir() else ()) for i in row.findall(f.read_text(encoding="utf-8"))}
+
+    live = ids(QUEUES)
+    return live, ids(ARCHIVE) - live
+
+
+def extraction_state(feature: Feature, files: list[str], live: set[str], root: Path,
+                     closed: frozenset[str] = frozenset()) -> str:
+    """done: its door exists and no file of it lives outside its home; in progress: its extraction row is
+    open; held: the row closed with files still outside the home; else not started."""
+    # MUTATION: drop the outside-home test and test_extraction_state_reads_the_door_the_home_and_the_open_row
+    # reddens.
+    if (root / feature.door).is_file() and files and all(p.startswith(feature.home) for p in files):
+        return "done"
+    if feature.extraction in live:
+        return "in progress"
+    if feature.extraction in closed:
+        return f"held: row closed, {sum(1 for p in files if not p.startswith(feature.home))} files outside its home"
+    return "not started"
+
+
+def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
+               root: Path, live: set[str], closed: frozenset[str] = frozenset()) -> Deps:
+    layers = {f.id: f.layer for f in features if f.layer in domain.LAYERS}
+    homes = {p: Home(o.feature, layers[o.feature]) for p, o in owner.items() if o.feature in layers}
+    edges = domain.feature_edges(homes, parsed.get, module_name, resolve_from)
+    nodes = sorted(layers)
+    cuts = cut_cycles(nodes, edges, layers)
+    waves = waves_of(nodes, [p for p in edges if p not in cuts])
+    files: dict[str, list[str]] = defaultdict(list)
+    for p, o in owner.items():
+        files[o.feature].append(p)
+    state = {f.id: extraction_state(f, files[f.id], live, root, closed) for f in features}
+    return Deps(edges, layers, strong_components(nodes, edges), cuts, waves, state)
+
+
 def draw(root: Path = ROOT) -> Map:
     data, features, problems = load_source((root / SOURCE).read_text(encoding="utf-8"))
     tree = read_tree(root)
@@ -584,7 +812,7 @@ def draw(root: Path = ROOT) -> Map:
     owner, owned_twice, used = assign(files, owners)
     problems += owned_twice
     problems += [f"{key.split('|')[0]}: path {key.split('|')[1]!r} owns no file" for key, n in used.items() if not n]
-    graph = build_graph(tree)
+    graph = build_graph(tree, frozenset(owner))
     registered = set(graph.methods)
     if (root / RPC_MANIFEST).is_file():
         listed = json.loads((root / RPC_MANIFEST).read_text(encoding="utf-8")).get("methods") or []
@@ -614,8 +842,12 @@ def draw(root: Path = ROOT) -> Map:
     if (root / CALLERS).is_file():
         callers, caller_problems = load_callers((root / CALLERS).read_text(encoding="utf-8"))
         problems += caller_problems
+    live, closed = open_rows(root)
+    problems += [f"{f.id}: extraction row {f.extraction} is in no queue note" for f in features
+                 if f.extraction and f.extraction not in live | closed]
+    deps = build_deps(features, owner, graph.parsed, root, live, frozenset(closed))
     return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs, callers,
-               sorted(registered))
+               sorted(registered), deps)
 
 
 def _feature_of(m: Map, path: str) -> str | None:
@@ -693,6 +925,158 @@ def _counts_line(counts: dict[str, tuple[int, int]]) -> str:
     return "; ".join(f"{c} {_fl(counts[c])}" for c in COLUMNS)
 
 
+# ---------------------------------------------------------------- drawing the dependencies
+
+
+def _reduced(nodes: list[str], edges: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """The acyclic ``edges`` with every edge another path already implies left out (transitive reduction)."""
+    succ: dict[str, set[str]] = defaultdict(set)
+    for a, b in edges:
+        succ[a].add(b)
+
+    def reach(start: str, skip: tuple[str, str]) -> set[str]:
+        seen, todo = set(), [start]
+        while todo:
+            v = todo.pop()
+            for w in succ[v]:
+                if (v, w) != skip and w not in seen:
+                    seen.add(w)
+                    todo.append(w)
+        return seen
+
+    return {(a, b) for a, b in edges if b not in reach(a, (a, b))}
+
+
+#: The fewest links an upward edge carries to be drawn (every one is in the table and on its page).
+RED_MIN = 5
+
+
+def _node(fid: str) -> str:
+    return fid.replace("-", "_")
+
+
+def _mermaid(m: Map) -> list[str]:
+    """Features by layer, lowest at the bottom: the black arrows are what each waits on (implied ones left
+    out), the red ones the upward reaches, labelled with their sites."""
+    d = m.deps
+    waits = _reduced(sorted(d.layers), {p for p in d.edges if p not in d.cuts and not d.upward(p)})
+    up = sorted(p for p in d.edges if d.upward(p) and len(d.edges[p]) >= RED_MIN)
+    out = ["```mermaid", "flowchart BT"]
+    for layer in reversed(domain.LAYERS):
+        members = [f.id for f in m.features if f.layer == layer]
+        if members:
+            out.append(f"  subgraph {layer}")
+            out += [f"    {_node(x)}[{x}]" for x in members]
+            out.append("  end")
+    arrows = [f"  {_node(a)} --> {_node(b)}" for a, b in sorted(waits)]
+    arrows += [f"  {_node(a)} -->|{len(d.edges[(a, b)])}| {_node(b)}" for a, b in up]
+    out += arrows
+    if up:
+        red = ",".join(str(i) for i in range(len(waits), len(arrows)))
+        out.append(f"  linkStyle {red} stroke:#d33,stroke-width:1.5px,color:#d33")
+    return out + ["```"]
+
+
+def _pairs(m: Map, pairs: Iterable[tuple[str, str]], other: int) -> str:
+    d = m.deps
+    return ", ".join(f"{p[other]} ({len(d.edges[p])}{', up' if d.upward(p) else ''})"
+                     for p in sorted(pairs, key=lambda p: (-len(d.edges[p]), p))) or "nothing"
+
+
+def _feature_link(fid: str) -> str:
+    return f"[{fid}](fork_feature_map/{fid}.md)"
+
+
+def render_dependencies(m: Map) -> list[str]:
+    d = m.deps
+    up = [p for p in d.edges if d.upward(p)]
+    sites = sum(len(v) for v in d.edges.values())
+    up_sites = sum(len(d.edges[p]) for p in up)
+    out = ["", "## Feature dependencies", "",
+           f"A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` "
+           f"left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate "
+           f"reads its layers from this map's source). {len(d.edges)} feature edges carry {sites:,} links; "
+           f"{len(up)} edges ({up_sites:,} links) reach UP to a higher layer (or break the plan's §4 rule: "
+           f"transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild "
+           f"slices: its page lists the sites.", "",
+           "The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a "
+           f"feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows "
+           f"are the upward edges of {RED_MIN} links or more, labelled with their links (every upward edge is in the "
+           "table below and on its feature's page).", ""]
+    out += _mermaid(m)
+    out += ["", "### Cycles", ""]
+    if not d.cycles:
+        out.append("None.")
+    for i, group in enumerate(d.cycles, 1):
+        cut = [p for p in d.cuts if p[0] in group and p[1] in group]
+        plain = [p for p in cut if not d.upward(p)]
+        out.append(f"{i}. {len(group)} features reach one another: {', '.join(group)}. Cut first: its "
+                   f"{len(cut) - len(plain)} upward edges, then "
+                   + (", ".join(f"{a} → {b} ({len(d.edges[(a, b)])})" for a, b in plain) or "nothing more")
+                   + " (the cut costing the fewest links).")
+    out += ["", "### Every edge", "",
+            "| from | layer | to | layer | links | upward |", "|---|---|---|---|---:|---|"]
+    out += [f"| {a} | {d.layers[a]} | {b} | {d.layers[b]} | {len(v)} | {'**up**' if d.upward((a, b)) else ''} |"
+            for (a, b), v in d.edges.items()]
+    return out
+
+
+def render_order(m: Map) -> list[str]:
+    d = m.deps
+    out = ["", "## Extraction order", "",
+           "Features in dependency order, lowest first (Eternia's runbook, \"Lower layers first\"): a feature's "
+           "wave is one past the highest wave it waits on, so the features of one wave share no edge and can "
+           "be extracted side by side. *Waits on* are the features whose doors it needs (the cut edges left "
+           "out); *state* is done (its door exists and no file of it lives outside its home), in progress (its "
+           "`extraction` row in `fork-features.yaml` is open), held (that row closed with files still outside "
+           "the home) or not started. The cut-check columns: files / "
+           "lines, parts, fan-in and fan-out (features), upward edges it owns (links), and its cycle.", "",
+           "| wave | feature | layer | state | waits on | waited on by | files / lines | parts | fan-in | "
+           "fan-out | upward (links) | cycle |",
+           "|---:|---|---|---|---|---|---:|---:|---:|---:|---|---|"]
+    by_id = {f.id: f for f in m.features}
+    for wave, members in enumerate(d.waves, 1):
+        for fid in members:
+            f = by_id[fid]
+            mine = [p for p in m.files if p in m.owner and m.owner[p].feature == fid]
+            up = [p for p in d.uses(fid) if d.upward(p)]
+            cyc = d.cycle(fid)
+            out.append(f"| {wave} | {_feature_link(fid)} | {f.layer} | {d.state[fid]} | "
+                       f"{', '.join(d.waits_on(fid)) or 'nothing'} | {', '.join(d.waited_on_by(fid)) or 'nothing'} | "
+                       f"{len(mine)} / {_lines(m, mine):,} | {sum(1 for o in f.owners if o.id != fid)} | "
+                       f"{len({a for a, _ in d.used_by(fid)})} | {len({b for _, b in d.uses(fid)})} | "
+                       f"{len(up)} ({sum(len(d.edges[p]) for p in up)}) | {cyc or ''} |")
+    return out
+
+
+def render_feature_deps(m: Map, feature: Feature) -> list[str]:
+    """A feature's page: its state and wave, what it uses and what uses it, and every site of its upward edges."""
+    d = m.deps
+    fid = feature.id
+    up = [p for p in d.uses(fid) if d.upward(p)]
+    out = ["", "## Dependencies", "",
+           f"Extraction: {d.state[fid]}" + (f" (`{feature.extraction}`)" if feature.extraction else "")
+           + f"; wave {d.wave(fid)} of the [extraction order](../fork-feature-map.md#extraction-order)"
+           + (f"; in cycle {d.cycle(fid)}" if d.cycle(fid) else "") + ".", "",
+           f"- Waits on: {', '.join(d.waits_on(fid)) or 'nothing'}.",
+           f"- Waited on by: {', '.join(d.waited_on_by(fid)) or 'nothing'}.",
+           f"- Uses (links): {_pairs(m, d.uses(fid), 1)}.",
+           f"- Used by (links): {_pairs(m, d.used_by(fid), 0)}.", "",
+           "### Upward edges it owns", ""]
+    if not up:
+        return out + ["None."]
+    out.append("Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove "
+               "them: move the code down, publish an event or return a result):")
+    for p in sorted(up, key=lambda p: (-len(d.edges[p]), p)):
+        sites = defaultdict(list)
+        for path, line in d.edges[p]:
+            sites[path].append(line)
+        out.append(f"- to **{p[1]}** ({d.layers[p[1]]}, {len(d.edges[p])}): "
+                   + "; ".join(f"`{path}` {', '.join(str(n) for n in sorted(set(lines)))}"
+                               for path, lines in sorted(sites.items())))
+    return out
+
+
 def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
     mine = [p for p in m.files if p in m.owner and m.owner[p].feature == feature.id]
     rows = []
@@ -726,7 +1110,8 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
                                           if m.callers else " (no Eternia callers copy: callers not shown):")]
         head += [f"- `{meth}`" + (f": {', '.join(m.callers.of(meth)) or 'no Eternia caller'}" if m.callers else "")
                  for meth in served]
-    head += ["", "| file | part | lines | kind | verdict | why | used by | reached from upstream by |",
+    head += render_feature_deps(m, feature)
+    head += ["", "## Files", "", "| file | part | lines | kind | verdict | why | used by | reached from upstream by |",
              "|---|---|---:|---|---|---|---|---|"]
     return "\n".join(head + rows) + "\n"
 
@@ -775,6 +1160,8 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
                    f"`{f.home}`, door `{f.door}` ({door_state}) | {f.truth} | {len(mine)} / {_lines(m, mine):,} | "
                    + " | ".join(_fl(counts[c]) for c in COLUMNS)
                    + f" | {m.legacy(mine)} | {ncalls} | {', '.join(f'`{r}`' for r in f.rows)} |")
+    out += render_dependencies(m)
+    out += render_order(m)
     out += ["", "## Upstream areas", "",
             "Upstream's own code, one row per area, from the hand-written [`upstream-areas.yaml`](upstream-areas.yaml): "
             "area level only, since the fork neither owns nor sorts upstream code and each area's `AGENTS.md` is the "
@@ -787,6 +1174,14 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
             "| area | does | door | calls fork features (links) | called by fork features (links) | fork edits "
             "(files, +/-) | our copies (files) |",
             "|---|---|---|---|---|---|---|"]
+    rows = area_rows(m)
+    for area in m.areas:
+        row = rows[area.owner.id]
+        out.append(f"| <a id=\"up-{area.owner.id}\"></a>{area.owner.name} `{area.owner.id}` | {_cell(area.owner.does)} | "
+                   f"{', '.join(f'`{d.strip()}`' for d in area.door.split(','))} | {_links(row['calls'])} | "
+                   f"{_links(row['called_by'])} | "
+                   + (f"{row['edits'][0]} (+{row['edits'][1]:,} / -{row['edits'][2]:,})" if row['edits'][0] else "")
+                   + " | " + ", ".join(f"`{p}`" for p in row["copies"]) + " |")
     out += ["", "## Same job twice", "",
             "Jobs the fork does twice (fork), does again beside upstream (upstream) or that Hermes and Eternia both do "
             "(eternia), from the hand-written [`fork-same-jobs.yaml`](fork-same-jobs.yaml): *twice* is the same job "
@@ -800,14 +1195,6 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
         rec = " ".join(str(g.get("rec", "")).split()) + (f" Waits: {' '.join(str(g['waits']).split())}." if g.get("waits") else "")
         out.append(f"| `{g.get('id')}` | {g.get('side')} | {g.get('sort')} | {_cell(' '.join(str(g.get('job', '')).split()))} | "
                    f"{_cell(' '.join(str(g.get('keeps', '')).split()))} | {goes} | {_cell(rec)} |")
-    rows = area_rows(m)
-    for area in m.areas:
-        row = rows[area.owner.id]
-        out.append(f"| <a id=\"up-{area.owner.id}\"></a>{area.owner.name} `{area.owner.id}` | {_cell(area.owner.does)} | "
-                   f"{', '.join(f'`{d.strip()}`' for d in area.door.split(','))} | {_links(row['calls'])} | "
-                   f"{_links(row['called_by'])} | "
-                   + (f"{row['edits'][0]} (+{row['edits'][1]:,} / -{row['edits'][2]:,})" if row['edits'][0] else "")
-                   + " | " + ", ".join(f"`{p}`" for p in row["copies"]) + " |")
     out += _caller_sections(m)
     unclaimed = sorted(set(m.registered) - set(m.calls))
     out += ["", "## Calls no feature claims", "",

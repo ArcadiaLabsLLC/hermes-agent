@@ -16,4 +16,6 @@ from __future__ import annotations
 
 from agent_runtime.serve.list_changes import ListKind, publish_list_change
 
+__layer__ = "lanes"
+
 __all__ = ["ListKind", "publish_list_change"]
