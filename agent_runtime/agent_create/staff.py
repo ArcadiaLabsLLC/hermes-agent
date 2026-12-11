@@ -286,7 +286,7 @@ def _asker_autonomy(asker: str) -> Any:
 def coordinator_scope(asker: str) -> Any:
     """The asking instance's coordinator scope, read only from the store and the settings.
 
-    Its agent's autonomy and ``agent_runtime.coordinator_permissions`` (``scope_for_persona``), with
+    Its agent's autonomy and ``agent_runtime.chat_tools.coordinator_permissions`` (``scope_for_persona``), with
     used = every instance the asker ever spawned, re-read each time, so seats already placed are
     counted once (they carry ``spawned_by``), never again on top. ``None`` when the asker is no
     instance. The one scope the add-instance tool and every CLI coordinator door are held to (row
@@ -295,7 +295,7 @@ def coordinator_scope(asker: str) -> Any:
     """
 
     from ..config import load_agent_runtime_config
-    from ..coordinator_permissions import scope_for_persona
+    from agent_runtime.chat_tools import coordinator_scope_for_persona as scope_for_persona
     from ..persona_assignments import PersonaInstanceStore
     from .request import resolve_persona
 
@@ -321,7 +321,7 @@ def spawn_refusal(review: Any, asker: str) -> dict[str, Any]:
 def _spawn_review(asker: str) -> Any:
     """The coordinator budget for ONE more instance, for the asking instance's agent."""
 
-    from ..coordinator_permissions import review_coordinator_budget
+    from agent_runtime.chat_tools import review_coordinator_budget
 
     return review_coordinator_budget(
         "persona.instance.create", coordinator_scope(asker), actor=asker, coordinator_id=asker

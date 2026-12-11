@@ -40,8 +40,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .models import AgentPersona, AutonomyLevel, PersonaInstance
-from .runtime_config import CoordinatorPermissionConfig
+from agent_runtime.models import AgentPersona, AutonomyLevel, PersonaInstance
+from agent_runtime.runtime_config import CoordinatorPermissionConfig
 
 __layer__ = "stores"
 

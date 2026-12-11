@@ -30,9 +30,9 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
-from .models import AgentPersona
-from .permission_modes import (
+from agent_runtime import paths
+from agent_runtime.models import AgentPersona
+from agent_runtime.permission_modes import (
     FALLBACK_DEFAULT_PERMISSION_MODE,
     PERMISSION_MODE_BOUNDED,
     PERMISSION_MODE_PROFILE_DEFAULT,
@@ -50,7 +50,7 @@ from .permission_modes import (
     is_profile_subject,
     PROFILE_SUBJECT_PREFIX,
 )
-from .tool_visibility import ToolVisibilityOptions, permission_state_for_persona
+from agent_runtime.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
 __layer__ = "stores"
 
@@ -251,7 +251,7 @@ def default_permission_mode(cfg: Any | None = None) -> str:
     try:
         resolved = cfg
         if resolved is None:
-            from .config import load_root_runtime_config
+            from agent_runtime.config import load_root_runtime_config
 
             resolved = load_root_runtime_config()
         block = getattr(resolved, "tool_permissions", None)
@@ -272,7 +272,7 @@ def default_permission_mode_issues(cfg: Any | None = None) -> tuple[dict[str, st
     try:
         resolved = cfg
         if resolved is None:
-            from .config import load_root_runtime_config
+            from agent_runtime.config import load_root_runtime_config
 
             resolved = load_root_runtime_config()
         issues = getattr(getattr(resolved, "tool_permissions", None), "issues", ()) or ()
@@ -400,7 +400,7 @@ def extra_blocked_tools_for_permission_mode(mode: str) -> list[str]:
     """
 
     if effective_permission_mode(mode) == PERMISSION_MODE_READ_ONLY:
-        from .launcher_app_functions import mutating_app_function_tools
+        from agent_runtime.launcher_app_functions import mutating_app_function_tools
 
         return sorted(READ_ONLY_BLOCKS | mutating_app_function_tools())
     return []

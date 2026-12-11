@@ -151,7 +151,7 @@ pool or a process lane. Hermes places that say it of an agent today (read 2026-1
 
 - model-facing: `tools/agent_chat/query.py` (`harness_query` description: "before you dispatch a helper").
 - docstrings and log lines: `tools/agent_chat_dispatch/native.py`, `agent_runtime/session_controls.py` (log lines
-  "the helper keeps its own policy"), `agent_runtime/clarify_waiting.py`, `agent_runtime/approval_surface_policy.py`,
+  "the helper keeps its own policy"), `agent_runtime/clarify_waiting.py`, `agent_runtime/chat_tools/approval_surface_policy.py`,
   `agent_runtime/running_work/surface.py`, `agent_runtime/running_work/approval_presence.py`,
   `agent_runtime/subagents/operator.py`, `agent_runtime/subagents/history_store.py`.
 - open row titles: `FH-A-HELPERS-APPROVAL-WAIT-TEST-FAILS-WHEN-THE-BOX-IS-BUSY` (fork-hygiene-queue).

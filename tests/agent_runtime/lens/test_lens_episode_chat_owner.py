@@ -13,7 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import persona_open_chat, tool_permissions
+from agent_runtime import persona_open_chat
+from agent_runtime.chat_tools import tool_permissions
 from agent_runtime.lens import trigger
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_chat_history import messages

@@ -1,4 +1,4 @@
-from agent_runtime.coordinator_permissions import (
+from agent_runtime.chat_tools.coordinator_permissions import (
     CoordinatorPermissionScope,
     review_coordinator_budget,
     scope_for_persona,
@@ -169,7 +169,7 @@ def test_the_old_authorization_name_is_gone_so_nothing_can_call_it_by_mistake():
     """A rename that left an alias behind would leave the false claim reachable,
     and a grep for "who authorizes an agent retire" would still land here."""
 
-    from agent_runtime import coordinator_permissions
+    from agent_runtime.chat_tools import coordinator_permissions
 
     assert not hasattr(coordinator_permissions, "authorize_coordinator_action")
     assert not hasattr(coordinator_permissions, "CoordinatorAuthorization")

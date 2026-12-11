@@ -10,7 +10,7 @@ from agent_runtime.operation_result import emit_operation_result
 from datetime import datetime, timezone, UTC
 from agent_runtime.cli_format import emit_json
 from agent_runtime.config import load_agent_runtime_config
-from agent_runtime.coordinator_permissions import review_coordinator_budget
+from agent_runtime.chat_tools import review_coordinator_budget
 from agent_runtime.persona_assignments import (
     _safe_skill_overrides,
     PersonaInstanceStore,

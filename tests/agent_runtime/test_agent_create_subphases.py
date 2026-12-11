@@ -320,7 +320,8 @@ def rounds_per_projection_read(monkeypatch):
     silently passing zero.
     """
 
-    from agent_runtime import chat_lane_bundle, persona_assignments, tool_permissions
+    from agent_runtime import chat_lane_bundle, persona_assignments
+    from agent_runtime.chat_tools import tool_permissions
 
     billed: dict[str, int] = {
         "permission_options": 0,
