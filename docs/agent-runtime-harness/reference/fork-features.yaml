@@ -1164,7 +1164,6 @@ features:
     extraction: RT-PKG-THE-DOORS-ONTO-UPSTREAM-INTERNALS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
       - agent_runtime/_upstream_doors.py
-      - hermes_cli/harness_parts/_upstream_doors.py
       - agent/steering.py
       - plugins/memory/_module_publish.py
       - agent_runtime/docs/upstream_sync_workflow.md

@@ -18,10 +18,10 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Final, Optional
 
-from hermes_cli.harness_parts._upstream_doors import (
-    fetch_anthropic_account_usage,
-    fetch_codex_account_usage,
-    fetch_openrouter_account_usage,
+from agent_runtime._upstream_doors import (
+    anthropic_account_usage,
+    codex_account_usage,
+    openrouter_account_usage,
 )
 
 __layer__ = "policy"
@@ -122,15 +122,15 @@ def _fetch_nous_usage():
 def _fetch_codex_usage():
     from agent_runtime.providers import usage_snapshot
 
-    return usage_snapshot("openai-codex", fetch_codex_account_usage())
+    return usage_snapshot("openai-codex", codex_account_usage())
 
 
 def _fetch_anthropic_usage():
-    return fetch_anthropic_account_usage()
+    return anthropic_account_usage()
 
 
 def _fetch_openrouter_usage():
-    return fetch_openrouter_account_usage(None, None)
+    return openrouter_account_usage(None, None)
 
 
 #: Every usage lane, in stable emission order. Adding a provider is one row here.

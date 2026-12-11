@@ -73,9 +73,11 @@ def _agent_workdir(workdir: Path | None):
         yield
         return
     if current is None:
-        from hermes_cli.harness_parts._upstream_doors import ensure_terminal_env_bridged
+        from agent_runtime._upstream_doors import ensure_terminal_env_bridged
+        from agent_runtime.install_roots import runs_here
 
-        ensure_terminal_env_bridged()
+        if runs_here("tools.terminal_tool"):  # a profile with no terminal (the phone) has no env to bridge
+            ensure_terminal_env_bridged()
         current = {key: value for key, value in os.environ.items() if key.startswith("TERMINAL_")}
     from agent.runtime_cwd import reset_session_cwd, set_session_cwd
 

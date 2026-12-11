@@ -746,7 +746,7 @@ class _SettlePhases:
         instance_id = self.instance.id
 
         def _deferred_auto_title() -> None:
-            from hermes_cli.harness_parts._upstream_doors import session_store
+            from agent_runtime._upstream_doors import session_store
 
             sessions = session_store(session_db).sessions
             title_before = sessions.get_title(session_id)
