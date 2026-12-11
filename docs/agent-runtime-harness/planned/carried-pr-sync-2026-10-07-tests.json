@@ -236,7 +236,7 @@
     "tests/agent_runtime/test_harness_tool_inventory.py",
     "tests/agent_runtime/test_host_store_seam.py",
     "tests/agent_runtime/test_local_llama_adapter.py",
-    "tests/agent_runtime/test_loop_tool_lifecycles.py",
+    "tests/agent_runtime/chat_tools/test_loop_tool_lifecycles.py",
     "tests/agent_runtime/test_mcp_admission.py",
     "tests/agent_runtime/test_native_conversation_in_process.py",
     "tests/agent_runtime/test_native_conversation_worker.py",

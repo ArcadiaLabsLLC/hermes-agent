@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import bundled_toolsets as bt
-from agent_runtime.chat_lane_bundle import invalidate_chat_lane_bundles
+from agent_runtime.chat_tools import bundled_toolsets as bt
+from agent_runtime.chat_tools.chat_lane_bundle import invalidate_chat_lane_bundles
 from agent_runtime.profile_runner import AgentRunResult
 from tests.agent_runtime.persona_samples import sample_personas
 

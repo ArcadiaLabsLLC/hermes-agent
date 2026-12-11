@@ -4,7 +4,7 @@ Pins the invariants introduced by the description trims:
   * the wire ships a BRIEF description for every trimmed tool — either the
     registry schema itself (fork-owned registrations) or the eternia-harness
     ``llm_request`` middleware's rewrite of upstream's text
-    (``tools.downstream_schema.brief_request_tools``);
+    (``agent_runtime.chat_tools.downstream_schema.brief_request_tools``);
   * the FULL text stays retrievable via tool_describe, plus the live (untrimmed)
     parameter schema;
   * tool_describe is injected into every resolved lane, independent of
@@ -19,7 +19,7 @@ import json
 
 import pytest
 
-from tools.downstream_schema import BRIEF_DESCRIPTIONS, brief_request_tools
+from agent_runtime.chat_tools.downstream_schema import BRIEF_DESCRIPTIONS, brief_request_tools
 from tools.registry import registry, discover_builtin_tools
 from tools.tool_full_descriptions import FULL_TOOL_DESCRIPTIONS, full_tool_description
 from tools.deferral import dispatch_tool_describe, TOOL_DESCRIBE_NAME

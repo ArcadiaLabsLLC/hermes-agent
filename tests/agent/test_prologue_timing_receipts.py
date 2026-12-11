@@ -31,7 +31,7 @@ import pytest
 import agent.agent_init as agent_init_mod
 import agent.conversation_loop as loop_mod
 from tools import schemas as tool_schemas
-from tools import tool_defs_observability
+from agent_runtime.chat_tools import tool_defs_observability
 from agent.conversation_loop import (
     _emit_conversation_timing,
     _restore_or_build_system_prompt,

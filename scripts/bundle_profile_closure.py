@@ -122,6 +122,7 @@ DYNAMIC_IMPORTS: dict[str, tuple[str, ...]] = {
 #: on the phone and every tool call there failed.
 FACADE_TABLES = {
     "pm": "_HOME",
+    "agent_runtime.chat_tools": "_LAZY_EXPORTS",
     "tools.connectors": "_LAZY_EXPORTS",
     "gateway": "_EXPORTS",
     "hermes_cli.local_runtime": "_SOURCE",

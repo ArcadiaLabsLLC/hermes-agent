@@ -24,7 +24,7 @@ from tests.agent_runtime.test_persona_chat_actor_prewarm import (
 from agent_runtime import launcher_app_functions as app
 from agent_runtime import persona_chat_actor_prewarm as prewarm
 from agent_runtime import persona_chat_continuity
-from agent_runtime.chat_lane_bundle import ChatLaneBundle
+from agent_runtime.chat_tools.chat_lane_bundle import ChatLaneBundle
 from agent_runtime.launcher_invocation import launcher_invocation
 from agent_runtime.launcher_link_prewarm import launcher_link_prewarm_scope
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry

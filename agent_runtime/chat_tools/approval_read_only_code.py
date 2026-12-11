@@ -32,6 +32,8 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+__layer__ = "policy"
+
 __all__ = ["read_only_code"]
 
 #: Interpreter options that change nothing about what the code may do.

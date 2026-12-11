@@ -9,7 +9,7 @@ contracts over the same process.
 
 It is the ONE fork git chokepoint, and the bundled phone profile switches it
 off (no git binary on a phone): every fork caller imports ``run_git`` from
-here, and ``agent_runtime.loop_tool_lifecycles`` answers that import there
+here, and ``agent_runtime.chat_tools.loop_tool_lifecycles`` answers that import there
 with a loud stand-in, so a git call on the phone fails loudly instead of the
 module failing to load.
 

@@ -17,7 +17,7 @@ construction. A committed artifact is cold nowhere.
 WHAT IT IS AND IS NOT
 ---------------------
 It is the BUILTIN name/toolset map, read statically by
-``tools.toolset_scan.scan_registered_tools``. It is not a handler table — a handler is
+``agent_runtime.chat_tools.toolset_scan.scan_registered_tools``. It is not a handler table — a handler is
 a live callable and there is no static substitute for importing the module that
 defines it. It is also not the whole live registry: plugin tools register into the
 same singleton through ``hermes_cli.plugins`` and MCP tools through
@@ -29,7 +29,7 @@ THE GATE
 ``--check`` fails when the committed artifact disagrees with a fresh scan, so a
 new tool file is a visible manifest diff rather than a silent divergence. The
 OTHER half of the gate — that the static read agrees with what the imports really
-register — lives in ``tests/tools/test_toolset_manifest.py``, which pays the
+register — lives in ``tests/agent_runtime/chat_tools/test_toolset_manifest.py``, which pays the
 3.16 s once so nothing else has to.
 
 CONTRACT
@@ -50,12 +50,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools.toolset_scan import scan_registered_tools
+from agent_runtime.chat_tools import scan_registered_tools
 
 #: Bumped when the SHAPE moves, never when a tool is added or removed.
 MANIFEST_SCHEMA_VERSION = 1
 
-DEFAULT_ARTIFACT = Path("tools/toolset_manifest.json")
+DEFAULT_ARTIFACT = Path("agent_runtime/chat_tools/toolset_manifest.json")
 
 
 def build_manifest() -> dict:

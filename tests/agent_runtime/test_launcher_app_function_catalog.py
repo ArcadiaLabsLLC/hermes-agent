@@ -450,7 +450,7 @@ def test_no_launcher_on_the_turn_is_a_typed_refusal():
 
 
 def test_read_only_blocks_the_confirm_entries_through_the_one_chokepoint():
-    from agent_runtime.chat_lane_bundle import _blocked_tool_names_for_chat
+    from agent_runtime.chat_tools.chat_lane_bundle import _blocked_tool_names_for_chat
     from agent_runtime.permission_modes import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
     from agent_runtime.chat_tools.tool_permissions import (
         READ_ONLY_BLOCKS,

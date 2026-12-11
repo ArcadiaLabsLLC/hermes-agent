@@ -162,7 +162,7 @@ def _toolset_approve(params):
     refusal is ``data.reason``; the reply carries the persona's ``toolset_approvals`` after the write."""
     import logging
 
-    from agent_runtime import bundled_toolsets as bt
+    from agent_runtime.chat_tools import bundled_toolsets as bt
     for key in ("persona_id", "toolset"):
         _console_text(params, key, required=True)
     _console_text(params, "reason")
@@ -193,7 +193,7 @@ def _toolset_list(params):
 
     The Developer Edition offers none and says so with ``edition_not_bundled: true``; an unknown persona
     is the approve verb's ``persona_not_found`` refusal."""
-    from agent_runtime import bundled_toolsets as bt
+    from agent_runtime.chat_tools import bundled_toolsets as bt
     _console_text(params, "persona_id", required=True)
     persona = _toolset_persona(params)
     if persona is None:

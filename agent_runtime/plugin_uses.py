@@ -33,7 +33,7 @@ Two processes select: the snapshot worker (:func:`enable_selective_load`, from
 ``snapshot_worker.child``) and the serve (``serve=True``, from its production
 wiring; it keeps every platform plugin, since it runs the messaging lanes). The
 toolsets widen on demand — a build's readied agents, a persona prewarm, and every
-tool-definition list (``tools.tool_defs_observability``) — and a widening loads
+tool-definition list (``agent_runtime.chat_tools.tool_defs_observability``) — and a widening loads
 only the plugins it newly admits (``load_admitted``), never re-loading the rest.
 """
 

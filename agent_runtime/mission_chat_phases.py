@@ -135,7 +135,7 @@ PHASE_LABELS: dict[str, frozenset[str]] = {
 #: the field notes in :meth:`TurnPhaseMarks.count`.
 #:
 #: ``visibility_bundle_builds`` is the receipt for "one chat-lane visibility
-#: resolve per turn" (``agent_runtime.chat_lane_bundle``). Like
+#: resolve per turn" (``agent_runtime.chat_tools.chat_lane_bundle``). Like
 #: ``registry_probe_rounds`` it is a DELTA across the turn of a thread-cumulative
 #: counter, and like it, ``0`` is the interesting answer: a warm steady-state
 #: turn of an unchanged chat reuses the bundle and builds none. ``1`` is the

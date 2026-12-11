@@ -25,7 +25,7 @@ def test_the_plugin_tool_is_in_the_toolset_once_discovered():
 
 
 def _misses():
-    from tools.tool_defs_observability import _tool_defs_counters
+    from agent_runtime.chat_tools.tool_defs_observability import _tool_defs_counters
 
     return getattr(_tool_defs_counters, "misses", 0)
 

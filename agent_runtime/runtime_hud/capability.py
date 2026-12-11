@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_lane_toolsets import DROP_KIND_SKILL, DROP_KIND_TOOL, DROP_KIND_TOOLSET
+from agent_runtime.chat_tools import DROP_KIND_SKILL, DROP_KIND_TOOL, DROP_KIND_TOOLSET
 from agent_runtime.permission_modes import permission_mode_is_unbounded
 from agent_runtime.chat_tools import ENVELOPE_DECISION_LOG
 
@@ -70,7 +70,7 @@ def resolve_capability_block(
     facts produced by their own authorities, and this module renders them — it
     resolves no policy of its own.
 
-    * ``drops`` — :class:`agent_runtime.chat_lane_toolsets.ChatLaneDrop` values
+    * ``drops`` — :class:`agent_runtime.chat_tools.chat_lane_toolsets.ChatLaneDrop` values
       from ``chat_lane_bundle.chat_lane_capability_drops`` (G5). Each carries the
       exact root-config key that un-excludes it, which is the whole point of the
       row: the reader can act without reading source.
@@ -87,7 +87,7 @@ def resolve_capability_block(
       "nothing was taken away", which a reader could only interpret against an
       assumed bounded baseline. The posture is stated explicitly instead.
 
-    * ``surface`` — the cost layer's receipt (``agent_runtime.tool_surface.ToolSurface.receipt``,
+    * ``surface`` — the cost layer's receipt (``agent_runtime.chat_tools.tool_surface.ToolSurface.receipt``,
       toolvis slice 4): how many callable tools ride the ``tool_search`` listing instead of
       the schema, and how many this process cannot run. Without it the agent was told
       ``unbounded``, saw a short schema, and read a deferred tool as an absent one.

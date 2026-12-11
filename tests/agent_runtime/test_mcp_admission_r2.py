@@ -920,8 +920,8 @@ def test_the_mission_chat_line_is_empty_with_the_flag_off(qa_profile, monkeypatc
     See ``test_mcp_lane_agent_context_line.py`` for the declaring case.
     """
 
-    from agent_runtime import chat_lane_bundle
-    from agent_runtime import chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
 
     def _never(*_args, **_kwargs):
         raise AssertionError("the flag-off path must not resolve admission policy")
@@ -933,8 +933,8 @@ def test_the_mission_chat_line_is_empty_with_the_flag_off(qa_profile, monkeypatc
 
 
 def test_the_mission_chat_line_reports_a_denial_with_the_flag_on(qa_profile, monkeypatch):
-    from agent_runtime import chat_lane_bundle
-    from agent_runtime import chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
 
     monkeypatch.setattr(chat_lane_scope, "admission_enabled", lambda: True)
     monkeypatch.setattr(
@@ -949,8 +949,8 @@ def test_the_mission_chat_line_reports_a_denial_with_the_flag_on(qa_profile, mon
 
 
 def test_the_mission_chat_line_never_fails_a_turn(qa_profile, monkeypatch):
-    from agent_runtime import chat_lane_bundle
-    from agent_runtime import chat_lane_scope
+    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
 
     monkeypatch.setattr(chat_lane_scope, "admission_enabled", lambda: True)
 

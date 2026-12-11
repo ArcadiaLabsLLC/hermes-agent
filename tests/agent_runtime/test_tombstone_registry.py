@@ -3879,7 +3879,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "_registry_content_revision",
-        scope=("agent_runtime.chat_lane_bundle",),
+        scope=("agent_runtime.chat_tools.chat_lane_bundle",),
     ),
     *rows(
         "s-1015e-fh",
@@ -3933,7 +3933,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "PROMOTED_BRIEF_DESCRIPTION_CHARS",
-        scope=("tools.downstream_schema",),
+        scope=("agent_runtime.chat_tools.downstream_schema",),
     ),
     *rows(
         "s-1015e-fh",
@@ -4123,7 +4123,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "builtin_modules",
-        scope=("tools.toolset_manifest",),
+        scope=("agent_runtime.chat_tools.toolset_manifest",),
     ),
     *rows(
         "s-h5-deadcode",

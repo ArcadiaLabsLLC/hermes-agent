@@ -7,7 +7,7 @@ plugin still costs nothing until its own command is built or a hook runs. A name
 so a test that replaces the runtime function on its own module is what the hook calls. Published in
 ``hermes_cli/data/plugin_api_fork.json``. The fork-only modules that sit in upstream packages
 (``hermes_cli.harness_*``, ``hermes_cli.fork_install``'s postinstall handler and flags,
-``tools.downstream_schema``) and the upstream names the plugin reads (
+``agent_runtime.chat_tools.downstream_schema``) and the upstream names the plugin reads (
 ``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``) are reached here,
 in fork core, so no plugin file names them.
 """
@@ -56,16 +56,16 @@ DOOR: dict[str, str] = {
     "reprune_turn_agent": "agent_runtime.tool_blocks",
     "blocked_tools_for": "agent_runtime.tool_blocks",
     "blocked_call_message": "agent_runtime.tool_blocks",
-    "brief_request_tools": "tools.downstream_schema",
+    "brief_request_tools": "agent_runtime.chat_tools",
     "capture_final_request_tools": "agent_runtime.persona_turn_binding",
     "current_persona_turn_agent": "agent_runtime.persona_turn_binding",
-    "settle_turn_tool_form": "agent_runtime.chat_lane_tool_form",
+    "settle_turn_tool_form": "agent_runtime.chat_tools",
     "arm_review_prompts": "agent_runtime.review_prompts",
     "fold_review_timing": "agent_runtime.review_prompts:on_post_tool_call",
     "record_review_skill_change": "agent_runtime.review_skill_changes:on_post_tool_call",
     "fold_turn_outcome": "agent_runtime.turn_outcome:on_post_tool_call",
-    "generated_tree_write_refusal": "agent_runtime.generated_tree_teach",
-    "generated_tree_read_result": "agent_runtime.generated_tree_teach",
+    "generated_tree_write_refusal": "agent_runtime.chat_tools",
+    "generated_tree_read_result": "agent_runtime.chat_tools",
     "flutter_build_refusal": "agent_runtime.chat_tools",
     "spawn_pause_refusal": "agent_runtime.subagents.spawning",
     "gate_tool_call": "agent_runtime.lens.act",

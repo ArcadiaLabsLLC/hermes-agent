@@ -208,7 +208,7 @@ def attributed_turn(request, monkeypatch, capsys, isolate_agent_runtime_root, em
         registry_module, "probe_rounds_this_thread", lambda: next(rounds, 11)
     )
 
-    from agent_runtime import chat_lane_bundle as bundle_module
+    from agent_runtime.chat_tools import chat_lane_bundle as bundle_module
 
     # Same shape, same window: baseline at the anchor, second read at
     # ``agent_ready``. Scripted rather than measured for the same reason the
@@ -273,7 +273,7 @@ def test_the_turn_records_the_registry_probe_rounds_it_paid_for(attributed_turn)
 def test_the_turn_records_the_visibility_bundle_builds_it_paid_for(attributed_turn):
     """The Stage 1 receipt reaches the durable record: 4 - 3.
 
-    ``agent_runtime.chat_lane_bundle`` resolves the chat lane's visibility once
+    ``agent_runtime.chat_tools.chat_lane_bundle`` resolves the chat lane's visibility once
     per turn and reuses it while the lane's identity holds, so a warm
     steady-state turn should report ``0`` here and a turn that pays for a
     genuine change should report ``1``. Anything above ``1`` means something is
