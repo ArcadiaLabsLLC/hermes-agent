@@ -312,7 +312,7 @@ def _is_type_checking(test: ast.expr) -> bool:
 
 #: Calls whose first literal argument is a module they import: importlib's, the builtin
 #: ``__import__`` (the one-line ``# fork seam`` spelling in upstream files, e.g.
-#: ``__import__("hermes_read_only_invocation")``), and the ``hermes harness`` parser's handlers
+#: ``__import__("hermes_cli.fork_install", fromlist=["is_read_only_invocation"])``), and the ``hermes harness`` parser's handlers
 #: bound by name (``hermes_cli/harness_parts/parser/lazy.py``).
 _LITERAL_IMPORT_CALLS = frozenset({"__import__", "import_module", "lazy_module"})
 
@@ -339,6 +339,15 @@ _IMPORTS_CACHE: dict[tuple, tuple] = {}
 #: :class:`Walk` objects built in this process. The packager's planning child reports both as its
 #: progress, and a test counts the walks: the core plus N engine packs is ONE walk, never N + 1.
 COUNTS = {"parses": 0, "walks": 0}
+
+
+def _literal_fromlist(node: ast.Call) -> tuple[str, ...]:
+    """``__import__("pkg", fromlist=["name"])``'s literal names: each is a ``from pkg import name``, which a
+    facade's table resolves to its module (the one-line ``# fork seam`` spelling of a door import)."""
+    names = next((kw.value for kw in node.keywords if kw.arg == "fromlist"), None)
+    if not isinstance(names, (ast.List, ast.Tuple)):
+        return ()
+    return tuple(n.value for n in names.elts if isinstance(n, ast.Constant) and isinstance(n.value, str))
 
 
 def _imports(path: Path, module: str, is_pkg: bool) -> tuple:
@@ -389,6 +398,8 @@ def _parse_imports(path: Path, module: str, is_pkg: bool):
                 yield f"{base}.{alias.name}", eager, safe, line
         elif (dynamic := _literal_import_module(node)) is not None:
             yield dynamic, False, safe, line
+            for name in _literal_fromlist(node):
+                yield f"{dynamic}.{name}", False, safe, line
 
 
 def _owner(dotted: str, index: dict[str, Path]) -> str | None:

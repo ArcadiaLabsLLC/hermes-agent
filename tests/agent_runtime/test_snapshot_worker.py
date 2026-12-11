@@ -305,7 +305,7 @@ def test_the_build_is_its_own_process_by_default(monkeypatch):
         seen[keys] = default
         return default
 
-    monkeypatch.setattr("hermes_cli.config_switches.config_switch", switch)
+    monkeypatch.setattr("hermes_cli.fork_install.config_switches.config_switch", switch)
     assert worker.subprocess_worker_enabled() is True
     assert seen[("snapshot", "subprocess_worker")] is True
 
