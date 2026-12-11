@@ -121,7 +121,7 @@ def chat(lane, monkeypatch):  # the imported fixture
         {"version": mcp_tool_agent.tool_pin_version(), "tools": json.loads(json.dumps(agent.tools))}))
     plugin = _plugin()
     routed = {}
-    monkeypatch.setattr("agent_runtime.providers.cache_routing.route_persona_cache",
+    monkeypatch.setattr("agent_runtime.providers.route_persona_cache",
                         lambda request, **_kw: routed.setdefault("request", request) and None)
 
     def upstream_constructor(**kwargs):

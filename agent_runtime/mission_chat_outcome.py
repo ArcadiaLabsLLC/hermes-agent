@@ -396,8 +396,8 @@ def _unsent_remedies() -> dict[str, str]:
     model not ready (RT-LLAMA-OFF-REFUSAL-NAMES-LLAMA), the chosen credential unusable while one of the
     other kind is saved (review w1118a.69 D1) and a saved key with a hidden character
     (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-WHEN-IT-IS-SAVED)."""
-    from agent_runtime.providers.api_key_check import API_KEY_CONTROL_CHARACTER
-    from agent_runtime.providers.login_expiry import CHOSEN_CREDENTIAL_UNUSABLE, LOGIN_EXPIRED_REASON
+    from agent_runtime.providers import API_KEY_CONTROL_CHARACTER
+    from agent_runtime.providers import CHOSEN_CREDENTIAL_UNUSABLE, LOGIN_EXPIRED_REASON
 
     return {
         LOGIN_EXPIRED_REASON: ("the {provider} sign-in has expired and the request never left Hermes; sign in "
@@ -474,7 +474,7 @@ class ProviderRefusal:
                 f"repair the runtime dependencies: {self.repair_hint}; send a NEW "
                 "client_message_id; this turn is settled and needs NO turn-resolve"
             )
-        from .provider_dependency_error import MODEL_UNSET_REASON
+        from agent_runtime.providers import MODEL_UNSET_REASON
 
         if self.status_code == PROVIDER_UNAVAILABLE_STATUS_CODE and self.reason == MODEL_UNSET_REASON:
             return (
@@ -730,7 +730,7 @@ def classify_turn_failure(
     absent ``request_sent``. It settles :data:`REQUEST_UNSENT_OUTCOME`.
     """
 
-    from .provider_dependency_error import ChatModelUnsetError, ProviderDependencyError
+    from agent_runtime.providers import ChatModelUnsetError, ProviderDependencyError
 
     if getattr(exc, "error_kind", None) == ChatErrorKind.CHAT_BUSY and request_dispatched is not True:
         return TurnOutcome(ExecutionState.REJECTED, ChatErrorKind.CHAT_BUSY)

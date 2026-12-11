@@ -105,7 +105,7 @@ def _ensure_local_llama_methods():
     # The phone's profile switches the local LLM adapter off (bundled-phone.yaml; it ships pinned), so it has
     # no such methods.
     if "runtime.local_llama.status" not in _METHODS and runs_here("agent_runtime.providers.local_llama"):
-        from ..local_llama_adapter.rpc import register
+        from agent_runtime.providers import register_local_llama_rpc as register
         register(method, ok, err)
 
 

@@ -12,8 +12,8 @@ import time
 from typing import Any, Callable
 
 from agent_runtime.profile_context import persona_profile_context
-from agent_runtime.providers.login_expiry import refused_key_error
-from agent_runtime.providers.refusal_pool import record_provider_refusal
+from agent_runtime.providers import refused_key_error
+from agent_runtime.providers import record_provider_refusal
 from agent_runtime.run_budget import (
     RunBudgetLedger,
 )
@@ -60,7 +60,7 @@ def _local_engine_turn_scope(request: Any):
 
     if not runs_here("agent_runtime.providers.local_llama"):
         return contextlib.nullcontext()
-    from ..local_llama_adapter.provider import turn_scope
+    from agent_runtime.providers import local_llama_turn_scope as turn_scope
 
     return turn_scope(request)
 
@@ -123,7 +123,7 @@ class ProfileAgentRunner:
         # the prewarm thread, AFTER the run released `_WORKDIR_LOCK` -- a turn
         # arriving now never waits on the network for it.
         if agent is not None:
-            from agent_runtime.providers.preconnect import preopen_provider_connection
+            from agent_runtime.providers import preopen_provider_connection
 
             preopen_provider_connection(agent, profile_timing)
         return profile_timing

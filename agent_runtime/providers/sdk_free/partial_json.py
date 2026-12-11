@@ -18,6 +18,8 @@ rules (measured against it in ``tests/agent/transports/test_partial_json.py``):
 
 from __future__ import annotations
 
+__layer__ = "models"
+
 from typing import Any
 
 __all__ = ["parse_partial_json"]

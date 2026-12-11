@@ -154,7 +154,7 @@ def ensure_terminal_ui_stand_in() -> bool:
     """Register the stand-in when this profile ships no terminal UI; True when it is in place."""
     if is_stand_in(sys.modules.get("rich")):
         return True
-    from agent_runtime.providers.sdk_free.client import provider_sdks_enabled
+    from agent_runtime.providers import provider_sdks_enabled
 
     if provider_sdks_enabled() or _real_terminal_ui_importable():
         return False

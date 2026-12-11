@@ -4,7 +4,7 @@ delegations, in-flight mission-chat turns (live: with their foreground
 
 from __future__ import annotations
 
-from ..model_route import ACTIVE_MODEL_ROUTE, MODEL_ROUTE
+from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE
 
 import json
 import sqlite3

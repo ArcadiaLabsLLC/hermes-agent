@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from agent_runtime import speech_stt_engines as stt_engines
-from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission, admission
+from agent_runtime.providers import AdmissionRefused, ModelAdmission, admission
 from agent_runtime.speech_stt_engines import nonempty as _nonempty
 
 __layer__ = "stores"

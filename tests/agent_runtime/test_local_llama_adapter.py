@@ -639,7 +639,7 @@ def test_a_row_still_naming_the_retired_id_is_refused_and_routes_to_no_provider(
     from hermes_cli.auth_constants import AuthError
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-not-a-real-key")
-    monkeypatch.setattr(provider, "resolve", lambda model, *, root=None: pytest.fail("reached the local engine"))
+    monkeypatch.setattr("agent_runtime.providers.resolve_local_llama", lambda model, *, root=None: pytest.fail("reached the local engine"))
     stale = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-stale", profile=None,
                                            provider="local-llama-hermes", model="preset-id")
 
@@ -684,7 +684,7 @@ def test_either_provider_id_resolves_through_the_adapter(provider_id, monkeypatc
     from agent_runtime import profile_runner
     monkeypatch.setattr(operator_turn_runtime, "resolve_runtime_provider", lambda **kw: pytest.fail("reached the cloud resolver"))
     calls = []
-    monkeypatch.setattr(provider, "resolve", lambda model, *, root=None: calls.append(model) or runtime_row())
+    monkeypatch.setattr("agent_runtime.providers.resolve_local_llama", lambda model, *, root=None: calls.append(model) or runtime_row())
     request = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-662", profile=None, provider=provider_id, model="preset-id")
     assert operator_turn_runtime._resolve_request_runtime(request)["model"] == "hermes-local-example"
     assert calls == ["preset-id"]

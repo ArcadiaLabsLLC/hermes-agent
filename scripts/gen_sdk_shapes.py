@@ -24,7 +24,7 @@ import typing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = ROOT / "agent" / "transports" / "sdk_shapes.py"
+TARGET = ROOT / "agent_runtime" / "providers" / "sdk_free" / "sdk_shapes.py"
 
 
 def _roots() -> dict[str, object]:
@@ -176,6 +176,8 @@ def render() -> str:
         "model, as the SDKs' ``construct_type`` does. ``ALIASES``: model -> wire key -> attribute name.",
         "``ROOTS``: what each wire returns.",
         '"""',
+        "",
+        '__layer__ = "models"',
         "",
         "# fmt: off",
         f"ROOTS = {roots!r}",

@@ -127,6 +127,7 @@ FACADE_TABLES = {
     "hermes_cli.local_runtime": "_SOURCE",
     "agent_runtime.serve_socket": "_EXPORTS",
     "agent_runtime.plugin_doors.harness": "DOOR",
+    "agent_runtime.providers": "_LAZY_EXPORTS",
 }
 
 #: Facades the walk does not read, and why.

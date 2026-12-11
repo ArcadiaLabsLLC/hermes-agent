@@ -456,7 +456,6 @@ def test_the_key_is_in_no_reply_refusal_failure_or_log_line(key_home, monkeypatc
     ``key_invalid`` refusal adding ``key=key`` -> that refusal, red."""
     import logging
 
-    from agent_runtime.providers import auth_noninteractive
 
     caplog.set_level(logging.DEBUG)
     frames = [
@@ -471,7 +470,7 @@ def test_the_key_is_in_no_reply_refusal_failure_or_log_line(key_home, monkeypatc
     def leaky(provider, secret, **kwargs):
         raise RuntimeError(f"write failed for {secret}")
 
-    monkeypatch.setattr(auth_noninteractive, "set_key", leaky)
+    monkeypatch.setattr("agent_runtime.providers.set_key", leaky)
     frames.append(_rpc({"provider": "anthropic", "key": MARKER_KEY}))
     assert [frame.get("error", {}).get("data", {}).get("reason") for frame in frames] == [
         None, "api_key_control_character", "no_key_var", "host_store_unbound", "handler_failed"]
@@ -672,8 +671,12 @@ def test_a_succeeded_sign_in_and_a_saved_key_each_seed_the_default_model(monkeyp
     from agent_runtime.providers import default_model as runtime_default_model
 
     seeded: list[tuple[str, str]] = []
-    monkeypatch.setattr(runtime_default_model, "seed_default_model_after_signin",
-                        lambda provider, *, requested_by, event_log=None: seeded.append((provider, requested_by)))
+
+    def seed(provider, *, requested_by, event_log=None):
+        seeded.append((provider, requested_by))
+
+    monkeypatch.setattr(runtime_default_model, "seed_default_model_after_signin", seed)  # the sign-in, inside the feature
+    monkeypatch.setattr("agent_runtime.providers.seed_default_model_after_signin", seed)  # key.set, through the door
     children: list[FakeChild] = []
 
     def spawn(provider, flow, profile):

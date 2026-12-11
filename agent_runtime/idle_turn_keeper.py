@@ -117,7 +117,7 @@ def note_active_agent(agent: Any) -> None:
         _STATE["agent"] = weakref.ref(agent)
     except TypeError:
         _STATE["agent"] = None
-    from agent_runtime.providers.preconnect import remember_process_target
+    from agent_runtime.providers import remember_process_target
 
     remember_process_target(agent)
 
@@ -214,7 +214,7 @@ def tick_once(tick: int = 0) -> tuple[list[str], str]:
     ref = _STATE.get("agent")
     agent = ref() if ref is not None and _keeper_answer("resident") else None
     if not turn_window_open():
-        from agent_runtime.providers.preconnect import refresh_idle_connection, refresh_process_connection
+        from agent_runtime.providers import refresh_idle_connection, refresh_process_connection
 
         socket = refresh_idle_connection(agent) if agent is not None else refresh_process_connection()
     kinds = sorted({key.split(":", 1)[0] for key in refreshed})  # the key's tail is a home path

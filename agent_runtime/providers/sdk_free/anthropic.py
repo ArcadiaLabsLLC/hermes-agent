@@ -34,6 +34,8 @@ objects and leaves the turn to the loop.
 
 from __future__ import annotations
 
+__layer__ = "stores"
+
 import json
 import os
 from collections.abc import Callable, Iterator, Mapping

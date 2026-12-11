@@ -62,6 +62,7 @@ back to reporting a subset as if it were the whole.
 from __future__ import annotations
 
 import ast
+import importlib
 import inspect
 import pathlib
 
@@ -101,20 +102,28 @@ def _handler_modules_outside_the_lane() -> list[pathlib.Path]:
     A verb's handler may delegate to a module outside ``harness_parts/`` —
     ``harness auth``'s ``_set_key`` / ``_login`` hand ``args`` to
     ``agent_runtime.providers.auth_noninteractive``, which reads ``stdin`` and ``flow`` there.
-    Enumerated from the parser's own ``from hermes_cli.<module> import`` lines,
-    so a delegate added tomorrow is inside the census when it is written.
+    Enumerated from the parser's own ``from hermes_cli.<module> import`` and
+    ``from agent_runtime.<feature> import`` lines (a feature door's name followed through its
+    ``_LAZY_EXPORTS`` table to the module that defines it), so a delegate added tomorrow is
+    inside the census when it is written.
     """
 
     lane = {path.resolve() for path in _LANE}
+    repo = HARNESS_ROOT.parent
     found: set[pathlib.Path] = set()
     for node in ast.walk(_harness_tree()):
-        if not (isinstance(node, ast.ImportFrom) and (node.module or "").startswith("hermes_cli.")):
+        module = node.module or "" if isinstance(node, ast.ImportFrom) else ""
+        if not module.startswith(("hermes_cli.", "agent_runtime.")):
             continue
-        parts = node.module.split(".")[1:]
-        for path in (HARNESS_ROOT.joinpath(*parts).with_suffix(".py"),
-                     HARNESS_ROOT.joinpath(*parts, "__init__.py")):
-            if path.is_file() and path.resolve() not in lane:
-                found.add(path)
+        modules = [module]
+        if module.startswith("agent_runtime."):
+            table = getattr(importlib.import_module(module), "_LAZY_EXPORTS", {})
+            modules = [table[alias.name].partition(":")[0] for alias in node.names if alias.name in table] or modules
+        for dotted in modules:
+            parts = dotted.split(".")
+            for path in (repo.joinpath(*parts).with_suffix(".py"), repo.joinpath(*parts, "__init__.py")):
+                if path.is_file() and path.resolve() not in lane:
+                    found.add(path)
     return sorted(found)
 
 

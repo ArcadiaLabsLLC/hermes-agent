@@ -38,6 +38,8 @@ family (#51071 / #59761 / #62269) that the choke point exists to prevent.
 
 from __future__ import annotations
 
+__layer__ = "stores"
+
 import json
 import sys
 import uuid

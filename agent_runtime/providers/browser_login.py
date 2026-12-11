@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__layer__ = "stores"
+
 from contextlib import AbstractContextManager, contextmanager, redirect_stderr, redirect_stdout
 from contextvars import ContextVar
 import io

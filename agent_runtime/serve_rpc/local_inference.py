@@ -32,7 +32,7 @@ _REFUSAL_CODES = {"invalid_params": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOU
 
 
 def _inference_frame(rid: Any, method_name: str, run: Callable[[Any], dict], params: Any) -> dict:
-    from agent_runtime.providers.local_inference.models import LocalInferenceRefused
+    from agent_runtime.providers import LocalInferenceRefused
 
     try:
         return ok(rid, run(params))
@@ -45,7 +45,7 @@ def _inference_frame(rid: Any, method_name: str, run: Callable[[Any], dict], par
 
 
 def _service():
-    from agent_runtime.providers.local_inference.service import service
+    from agent_runtime.providers import local_inference_service as service
 
     return service()
 

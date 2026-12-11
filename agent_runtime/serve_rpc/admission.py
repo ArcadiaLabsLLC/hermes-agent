@@ -33,7 +33,7 @@ REMOTE_PREFIX = "remote:"
 
 
 def _authority():
-    from agent_runtime.providers.model_admission import admission
+    from agent_runtime.providers import admission
 
     return admission()
 
@@ -59,7 +59,7 @@ def _runtime_admission_status(rid: Any, params: dict, context: RpcContext | None
 def _runtime_admission_reserve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Reserve (or renew) before a load. Params: ``holder``, ``kind``, ``resource``, ``bytes``,
     ``lease_seconds`` (optional)."""
-    from agent_runtime.providers.model_admission import AdmissionRefused
+    from agent_runtime.providers import AdmissionRefused
 
     params = _params(params)
     holder = _holder(params)

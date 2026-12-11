@@ -62,7 +62,7 @@ def _module(name: str, **names: object) -> types.ModuleType:
 
 def stand_in_modules() -> dict[str, types.ModuleType]:
     """The ``sys.modules`` entries the shim registers (the packaging closure asks these too)."""
-    from agent_runtime.providers.sdk_free import client as sdk_free
+    from agent_runtime import providers as sdk_free
 
     tool_call, function = sdk_free.chat_tool_call_factories()
     modules = {
@@ -89,7 +89,7 @@ def ensure_provider_sdk_shim() -> bool:
     """Register the ``openai`` shim when this profile ships no SDK; True when it is in place."""
     if is_shim(sys.modules.get("openai")):
         return True
-    from agent_runtime.providers.sdk_free.client import provider_sdks_enabled
+    from agent_runtime.providers import provider_sdks_enabled
 
     if provider_sdks_enabled() or _real_openai_importable():
         return False

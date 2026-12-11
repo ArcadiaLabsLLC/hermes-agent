@@ -11,6 +11,8 @@ The catalog itself is read through the module at call time, so a patched
 
 from __future__ import annotations
 
+__layer__ = "policy"
+
 from hermes_cli import provider_catalog as _catalog
 
 

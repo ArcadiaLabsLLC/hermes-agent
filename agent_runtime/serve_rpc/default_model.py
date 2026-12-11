@@ -65,7 +65,7 @@ _REASON_CODES: dict[str, int] = {
 
 
 def _default_model_answer(rid: Any, provider: str | None, model: str | None, requested_by: str | None) -> dict:
-    from agent_runtime.providers.default_model import DefaultModelRefused, set_runtime_default_model
+    from agent_runtime.providers import DefaultModelRefused, set_runtime_default_model
 
     try:
         result = set_runtime_default_model(provider=provider, model=model, requested_by=requested_by)
@@ -104,7 +104,7 @@ def _runtime_default_model_get(rid: Any, params: dict, context: RpcContext | Non
     """The serve profile's resolved runtime default, as the snapshot frame's ``runtime_default`` block. No params."""
 
     def answer() -> dict:
-        from agent_runtime.providers.default_model import read_runtime_default_model
+        from agent_runtime.providers import read_runtime_default_model
 
         try:
             block = read_runtime_default_model()

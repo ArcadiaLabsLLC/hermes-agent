@@ -10,6 +10,8 @@ model, as the SDKs' ``construct_type`` does. ``ALIASES``: model -> wire key -> a
 ``ROOTS``: what each wire returns.
 """
 
+__layer__ = "models"
+
 # fmt: off
 ROOTS = {'chat.completion': 'openai.ChatCompletion', 'chat.completion.chunk': 'openai.ChatCompletionChunk', 'anthropic.message': 'anthropic.Message', 'anthropic.parsed_message': 'anthropic.ParsedMessage', 'anthropic.content_block': 'union:anthropic.Message.content', 'anthropic.raw_event': 'union:anthropic.raw_event', 'anthropic.stream_event': 'union:anthropic.stream_event', 'responses.response': 'openai.Response', 'responses.event': 'union:responses.event'}
 

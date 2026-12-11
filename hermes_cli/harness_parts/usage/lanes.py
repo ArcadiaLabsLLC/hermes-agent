@@ -55,7 +55,7 @@ def _fetch_sourced_usage_lane(provider_id: str):
     """[_fetch_usage_lane] under the provider's ``credential_source``: an API key effective reads
     no balance and the Account's plan windows instead (``agent_runtime/providers/usage_source.py``,
     the same answer ``runtime.provider.usage`` gives)."""
-    from agent_runtime.providers.usage_source import sourced_usage
+    from agent_runtime.providers import sourced_usage
 
     return sourced_usage(provider_id, lambda: _fetch_usage_lane(provider_id))
 

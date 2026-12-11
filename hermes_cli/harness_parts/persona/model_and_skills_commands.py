@@ -83,7 +83,7 @@ def _model_api_mode(provider: str | None, model: str | None, profile_api_mode: s
     its provider profile's single ``api_mode`` is right for one model at most; every other
     provider keeps the profile's. The rule's one home is ``agent_runtime.providers.api_mode``, which a
     chat override's turn derives its api_mode by too."""
-    from agent_runtime.providers.api_mode import model_api_mode
+    from agent_runtime.providers import model_api_mode
 
     return model_api_mode(provider, model, profile_api_mode)
 
@@ -131,10 +131,10 @@ def _validated_set_model_request(args) -> dict:
         from providers import get_provider_profile, list_providers
 
         profile = get_provider_profile(provider_raw)
-        from agent_runtime.providers.local_llama import is_local_llama_provider
+        from agent_runtime.providers import is_local_llama_provider
         if is_local_llama_provider(provider_raw):
             # Either id stores ``llamacpp`` (the profile's name); the old id is input only.
-            from agent_runtime.providers.local_llama.provider import provider_profile
+            from agent_runtime.providers import local_llama_provider_profile as provider_profile
             profile = provider_profile()
         if profile is None:
             known = sorted({str(item.name) for item in list_providers()})

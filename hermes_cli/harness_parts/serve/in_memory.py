@@ -282,7 +282,7 @@ def pin_contract_registry() -> bool:
 
 def _reconcile_default_model() -> Any:
     """Imported at call time, after ``start`` mounted the phone's stand-ins (it runs after ``ready``)."""
-    from agent_runtime.providers.default_model import reconcile_default_model_at_start
+    from agent_runtime.providers import reconcile_default_model_at_start
 
     return reconcile_default_model_at_start()
 

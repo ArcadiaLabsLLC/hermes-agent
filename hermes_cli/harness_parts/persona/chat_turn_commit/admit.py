@@ -19,7 +19,7 @@ from agent_runtime.mission_chat_outcome import (
     ExecutionState,
 )
 from agent_runtime.mission_chat_turns.journal import transition_mission_chat_turn
-from agent_runtime.providers.dependency_error import MODEL_UNSET_REASON
+from agent_runtime.providers import MODEL_UNSET_REASON
 from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record, mission_chat_turn_records
 from agent_runtime.mission_chat_turns.states import (
     REPLY_RECOVERABLE_TURN_STATES,

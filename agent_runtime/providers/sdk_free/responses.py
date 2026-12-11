@@ -13,6 +13,8 @@ and leaves the assembling to the loop that already does it.
 
 from __future__ import annotations
 
+__layer__ = "stores"
+
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.providers.sdk_free import sdk_shapes

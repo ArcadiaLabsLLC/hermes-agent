@@ -34,6 +34,8 @@ and diffed by a test.
 
 from __future__ import annotations
 
+__layer__ = "stores"
+
 import json
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping

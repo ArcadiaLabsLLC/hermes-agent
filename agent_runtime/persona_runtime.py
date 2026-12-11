@@ -5,10 +5,10 @@ from typing import Callable
 
 from . import paths
 from .chat_lane_bundle import ChatLaneBundle, chat_lane_bundle
-from .cache_routing import persona_cache_scope_id
+from agent_runtime.providers import persona_cache_scope_id
 from .chat_lane_skill_index import chat_lane_index_skills
 from .mcp_admission import LANE_MISSION_CHAT
-from .model_api_mode import turn_api_mode
+from agent_runtime.providers import turn_api_mode
 from .launcher_invocation import launcher_invocation
 from .turn_attendance import attended_turn
 from .account_name import fill_user
@@ -23,7 +23,7 @@ from .mission_chat_prompts import (
 from .mission_chat_workdir import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
 from .mission_chat_workdir_words import TURN_WORKDIR_KEY
 from .profile_context import resolve_persona_profile
-from .provider_health import assert_provider_health_for_persona
+from agent_runtime.providers import assert_provider_health_for_persona
 from .terminal_envelope import TerminalEnvelopeScope, scope_for_persona as terminal_envelope_scope_for_persona
 from .profile_runner import (
     AgentRunRequest,
@@ -84,7 +84,7 @@ class GPTPersonaRuntime:
         )
         if not runtime_model:
             # An empty model id reached anthropic and came back 404 (RT-NO-MODEL-CHAT-SENDS-AND-404S).
-            from .provider_dependency_error import ChatModelUnsetError
+            from agent_runtime.providers import ChatModelUnsetError
 
             raise ChatModelUnsetError(provider=runtime_provider)
         _assert_turn_provider_health(persona, runtime_provider, runtime_model)

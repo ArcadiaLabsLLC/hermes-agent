@@ -6,6 +6,8 @@ bounded, account-scoped live catalog; credentials never enter this projection.
 
 from __future__ import annotations
 
+__layer__ = "policy"
+
 import hashlib
 import json
 import os

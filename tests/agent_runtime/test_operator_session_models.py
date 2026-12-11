@@ -455,7 +455,7 @@ def test_a_local_llama_preset_saved_in_mission_control_is_offered_and_selected(p
     from agent_runtime.providers.local_llama import PROVIDER_ID, provider
 
     saved, missing = str(uuid.uuid4()), str(uuid.uuid4())
-    monkeypatch.setattr(provider, "catalog_visibility", lambda: {"models": [
+    monkeypatch.setattr("agent_runtime.providers.local_llama_catalog_visibility", lambda: {"models": [
         {"model_id": saved, "display_name": "Qwen", "context_length": 4096, "selectable": True,
          "unavailable_reason": None},
         {"model_id": missing, "display_name": "Gone", "context_length": 4096, "selectable": False,

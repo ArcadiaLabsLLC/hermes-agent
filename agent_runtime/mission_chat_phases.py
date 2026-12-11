@@ -61,7 +61,7 @@ from typing import Any, Callable
 
 from agent_runtime.clock import now_iso_micro
 from agent_runtime import idle_turn_keeper
-from agent_runtime.providers.preconnect import note_process_request_sent
+from agent_runtime.providers import note_process_request_sent
 from agent_runtime.send_prep_receipt import CpuAnchor, emit_send_prep_receipt
 
 __layer__ = "policy"

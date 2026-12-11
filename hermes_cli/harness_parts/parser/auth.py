@@ -1,6 +1,6 @@
 """Non-interactive setup over Hermes's credential lifecycle."""
 
-from agent_runtime.providers.auth_noninteractive import auth_login_command, auth_set_key_command
+from agent_runtime.providers import auth_login_command, auth_set_key_command
 
 __layer__ = "wiring"
 

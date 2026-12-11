@@ -4,7 +4,7 @@ from typing import Any
 
 from hermes_cli.auth import AuthError
 from hermes_cli.runtime_environment import missing_runtime_packages_for
-from agent_runtime.providers.probes import probe_runtime_provider
+from agent_runtime.providers import probe_runtime_provider
 
 from .machine_roots import contains_path_tokens, path_token_issues
 from .mcp_server_templates import mcp_server_issues
@@ -323,7 +323,7 @@ def _provider_issue_cache_clear() -> None:
 
 
 def _is_local_llama(provider) -> bool:
-    from .local_llama_adapter import is_local_llama_provider
+    from agent_runtime.providers import is_local_llama_provider
 
     return is_local_llama_provider(provider)
 
@@ -337,7 +337,7 @@ def _provider_issue(persona) -> tuple[str, str] | None:
         # Saved local identity is not an API-key credential. Live readiness is
         # checked at the model lease boundary; do not hide the configurable agent
         # merely because its local server is off or this probe is out of process.
-        from .local_llama_adapter.provider import catalog_visibility
+        from agent_runtime.providers import local_llama_catalog_visibility as catalog_visibility
         if any(row["model_id"] == model and row["selectable"] for row in catalog_visibility()["models"]):
             return None
         return (READINESS_CONFIG_ERROR, "Configure the selected local llama model on this installation")
@@ -424,9 +424,7 @@ def _codex_provider_issue() -> tuple[str, str] | None:
     """
 
     try:
-        from agent_runtime.providers.probes import (
-            codex_credentials_resolvable_read_only,
-        )
+        from agent_runtime.providers import codex_credentials_resolvable_read_only
 
         resolvable = codex_credentials_resolvable_read_only()
     except Exception as exc:
@@ -443,7 +441,7 @@ def _codex_provider_issue() -> tuple[str, str] | None:
 
 
 def _runtime_dependency_issue(persona) -> tuple[str, str] | None:
-    from agent_runtime.providers.sdk_free.client import packages_this_build_needs
+    from agent_runtime.providers import packages_this_build_needs
 
     # MUTATION: skip packages_this_build_needs and a phone persona on openai reads "Missing runtime
     # packages: openai" (tests/agent_runtime/test_provider_packages_one_answer.py).

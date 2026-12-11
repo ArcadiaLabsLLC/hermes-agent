@@ -1,5 +1,7 @@
 """Carry native error classification on its terminal result, never on the agent."""
 
+__layer__ = "policy"
+
 import re
 from typing import Any
 
