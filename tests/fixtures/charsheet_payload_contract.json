@@ -134,7 +134,7 @@
         "default"
       ],
       "object": "",
-      "producer": "agent/charsheet/draft/cells.py::RowCells.row_cells"
+      "producer": "agent_runtime/agents/characters/charsheet/draft/cells.py::RowCells.row_cells"
     },
     "list": {
       "argv": "harness characters list --json",
@@ -408,7 +408,7 @@
         "palette"
       ],
       "object": "",
-      "producer": "agent/charsheet/draft/payloads.py::draft_summary / installed_rows"
+      "producer": "agent_runtime/agents/characters/charsheet/draft/payloads.py::draft_summary / installed_rows"
     },
     "sprite": {
       "argv": "harness characters sprite <slug> --json [--no-sheet]",
@@ -721,7 +721,7 @@
         "sheet"
       ],
       "object": "character",
-      "producer": "agent/charsheet/draft/installed.py::sprite_payload"
+      "producer": "agent_runtime/agents/characters/charsheet/draft/installed.py::sprite_payload"
     },
     "status": {
       "argv": "harness characters status --draft <id> --json",
@@ -1347,7 +1347,7 @@
         "palette"
       ],
       "object": "status",
-      "producer": "agent/charsheet/draft/draft.py::CharacterDraft.status_payload"
+      "producer": "agent_runtime/agents/characters/charsheet/draft/draft.py::CharacterDraft.status_payload"
     },
     "thumb": {
       "argv": "harness characters thumb --draft <id> (--row <key> | --direction <dir>) --json",
@@ -1522,7 +1522,7 @@
         "row"
       ],
       "object": "",
-      "producer": "agent/charsheet/draft/draft.py::CharacterDraft.row_thumb / CharacterDraft.direction_thumb"
+      "producer": "agent_runtime/agents/characters/charsheet/draft/draft.py::CharacterDraft.row_thumb / CharacterDraft.direction_thumb"
     }
   },
   "schema": "charsheet_payload_contract/v1"

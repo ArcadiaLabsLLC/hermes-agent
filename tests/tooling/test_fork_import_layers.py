@@ -302,11 +302,11 @@ def test_fork_only_trees_are_discovered_not_listed():
     sharing a directory with upstream is not, and the live tree finds the two known."""
     upstream = frozenset({"tools/registry.py", "agent/pet/generate/core.py"})
     assert probe.fork_only_tree("tools/agent_chat_dispatch/outcome.py", upstream) == "tools/agent_chat_dispatch/"
-    assert probe.fork_only_tree("agent/charsheet/sub/x.py", upstream) == "agent/charsheet/"
+    assert probe.fork_only_tree("agent_runtime/agents/characters/charsheet/sub/x.py", upstream) == "agent_runtime/agents/characters/charsheet/"
     assert probe.fork_only_tree("tools/agent_chat_tool.py", upstream) is None
     assert probe.fork_only_tree("agent/pet/generate/fork_only.py", upstream) is None
     roots = probe.layered_roots()
-    assert {"agent/charsheet/", "tools/agent_chat_dispatch/"} <= set(roots) - set(probe.LAYERED_ROOTS)
+    assert {"agent_runtime/agents/characters/charsheet/", "tools/agent_chat_dispatch/"} <= set(roots) - set(probe.LAYERED_ROOTS)
 
 
 def test_packages_under_scripts_and_downstream_are_walked_and_flat_files_are_not():

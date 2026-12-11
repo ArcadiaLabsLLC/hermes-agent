@@ -11,22 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent.charsheet.spec import (
-    CHAR8,
-    DEFAULT_FRAME_H,
-    DEFAULT_FRAME_W,
-    DIRECTION_TOKENS,
-    EIGHT_WAY,
-    FOUR_WAY,
-    MAX_FRAMES_PER_ROW,
-    MIN_FRAMES_PER_ROW,
-    DirectionScheme,
-    SheetSpec,
-    StateSpec,
-    parse_directions,
-    parse_states,
-    row_key,
-)
+from agent_runtime.agents import CHAR8, DEFAULT_FRAME_H, DEFAULT_FRAME_W, DIRECTION_TOKENS, EIGHT_WAY, FOUR_WAY, MAX_FRAMES_PER_ROW, MIN_FRAMES_PER_ROW, DirectionScheme, SheetSpec, StateSpec, parse_directions, parse_states, row_key
 
 SCHEMES = [EIGHT_WAY, FOUR_WAY]
 
@@ -385,14 +370,14 @@ def test_the_declaration_floor_is_two_while_the_spec_still_represents_one():
     chokepoint: that swallow never fires for a bad spec. ``CharacterDraft.load``
     reads JSON only and ``CharacterDraft.spec`` is computed on ACCESS, so
     ``list_drafts`` returns the bad draft. The raise lands one level up in
-    ``agent.charsheet.draft.payloads.draft_summary`` (``spec = draft.spec``),
+    ``agent_runtime.agents.characters.charsheet.draft.payloads.draft_summary`` (``spec = draft.spec``),
     inside ``_cmd_characters_list``'s own ``except _CHARACTERS_EXPECTED`` —
     ``{"ok": false, …}``, exit 2, and EVERY draft vanishes, not one.
     """
     # `spec_from_dict` ships in `draft`, which pulls the image pipeline in; the
     # rest of this module is pure model and must not start needing Pillow.
     pytest.importorskip("PIL")
-    from agent.charsheet.draft import spec_from_dict, spec_to_dict
+    from agent_runtime.agents import spec_from_dict, spec_to_dict
 
     assert MIN_FRAMES_PER_ROW == 2
 

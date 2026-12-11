@@ -4029,7 +4029,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "spec.DirectionScheme.is_mirrored",
-        scope=("agent.charsheet",),
+        scope=("agent_runtime.agents.characters.charsheet",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4138,7 +4138,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "tests/_downstream/_seams.py (TEST SEAM), where the pipeline suites "
         "assert colours against it (lane h5-deadcode)",
         "palette_colors",
-        scope=("agent.charsheet.palette",),
+        scope=("agent_runtime.agents.characters.charsheet.palette",),
     ),
     *rows(
         "s-h5-deadcode",

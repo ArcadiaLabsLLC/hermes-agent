@@ -535,7 +535,7 @@ pre-push gate compares, so a file here is a file the gate reinstalls.)
 - **[READ] One mirrored authored row breaks TWO directions, and the six others
   look perfect — which is why it survives QA.** The sheet composes authored rows
   only and the consumer derives `nw` by flipping `ne` (launcher ADR 0024 ruling
-  3-B; `pipeline.compose_draft_frames` has no flip in it, and `agent/charsheet/
+  3-B; `pipeline.compose_draft_frames` has no flip in it, and `agent_runtime/agents/characters/charsheet/
   __init__.py` said "derived at compose time" until 2026-08-25, which had been
   false since that ruling). So `ne` drawn as NW makes `nw` render as NE: both
   rear diagonals wrong, `s`/`n` symmetric enough to look fine, `e`/`w`/`se`/`sw`
@@ -730,7 +730,7 @@ pre-push gate compares, so a file here is a file the gate reinstalls.)
   threshold. And it is not free — see the two entries below.
 
 - **[READ] `normalize_cells` is load-bearing for the handedness gate, and it is
-  upstream pet code this package does not own.** `agent/charsheet/pipeline.py`
+  upstream pet code this package does not own.** `agent_runtime/agents/characters/charsheet/pipeline.py`
   imports it from `agent.pet.generate.atlas`; it is what puts neighbouring rows
   in comparable positions at all, and round one's gate only survived contact with
   real characters because of it. It is weaker than it looks: it pins each row's
@@ -2042,7 +2042,7 @@ of this file. Two things, and the first is the correction to OP's own entry abov
   same install, so it runs the PRIMARY's code. Measured again 2026-08-27 after this wave
   landed — the primary is **8 commits ahead of `origin/main` and 2 behind**, and the two
   it lacks are exactly `c2ab3628b0` (H1) and `11e8894e0c` (OP): `hermes_home` is not in
-  its `agent/charsheet/draft.py` and `harness characters backfill-home` is an unknown
+  its `agent_runtime/agents/characters/charsheet/draft.py` and `harness characters backfill-home` is an unknown
   verb there. **Consequence:** "landed on `origin/main`" and "the running launcher can
   see it" are two different claims, separated by one `git merge --ff-only` in a checkout
   every session is told not to touch. Say which one you mean. Filed on the launcher's
@@ -2257,7 +2257,7 @@ Worktree `X:/wt/servediag` off `4ab953df89`; nothing pushed, primary untouched.
 ### H1 — the resolver, and the fifteen verbs that followed it for free
 
 - **[READ] Fact 1 of the plan held exactly, and it is the reason this strip was small.** Two
-  files spell the characters location in the whole of hermes — `agent/charsheet/draft.py`
+  files spell the characters location in the whole of hermes — `agent_runtime/agents/characters/charsheet/draft.py`
   and `hermes_cli/harness.py`, and the second only by importing `characters_dir` from the
   first. So head-homing the library was one function body plus the authority it delegates
   to, and every one of the fifteen `harness characters` verbs moved without being touched.
@@ -2512,12 +2512,12 @@ Worktree `X:/wt/servediag` off `4ab953df89`; nothing pushed, primary untouched.
   that the closure of the admission gate above is not read as closing both.
 
 - **[MEASURED, and it cost the OP run its cleanest receipt] A docstring is parsed, and this one
-  had an invalid escape.** Every import of `agent.charsheet.draft` printed
+  had an invalid escape.** Every import of `agent_runtime.agents.characters.charsheet.draft` printed
   `SyntaxWarning: invalid escape sequence '\ '` — the migrate-home docstring wrote
   ``:class:`~pathlib.Path`\ s``, the Sphinx idiom for gluing a suffix onto a role, inside a plain
   (non-raw) string. It was observed on the operator's own screen during the migration, which is
   the only reason anyone saw it: nothing gates warnings on import. Reproduced as a hard red with
-  `python -W error::SyntaxWarning -c "import agent.charsheet.draft"` (a `SyntaxError` naming line
+  `python -W error::SyntaxWarning -c "import agent_runtime.agents.characters.charsheet.draft"` (a `SyntaxError` naming line
   198) and fixed by rewording the sentence so the role ends the phrase and a plain word follows
   it — "Path arguments" — rather than by making the docstring raw: no other docstring in the file
   carries a backslash, so a lone raw prefix would have been a second convention on one function. **Consequence worth keeping:** the class here is not "escape

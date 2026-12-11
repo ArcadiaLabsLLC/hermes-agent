@@ -37,7 +37,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli.charsheet_payload_contract import build_flag_inventory
+from agent_runtime.agents import build_flag_inventory
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -86,14 +86,14 @@ ADMITTED: dict[str, Guarantee | Data] = {
     ),
     # ── the two crop bounds: the instances that taught the class ──
     "thumb.withinConsoleBudget": Guarantee(
-        predicate="agent.charsheet.pipeline:fits_console_budget",
+        predicate="agent_runtime.agents.characters.charsheet.pipeline:fits_console_budget",
         disagreement=(
             "tests/agent/test_charsheet_draft.py::"
             "test_a_crop_under_the_console_ceiling_can_be_many_times_its_OWN_sheet"
         ),
     ),
     "thumb.withinOwnSheet": Guarantee(
-        predicate="agent.charsheet.pipeline:fits_own_sheet",
+        predicate="agent_runtime.agents.characters.charsheet.pipeline:fits_own_sheet",
         disagreement=(
             "tests/agent/test_charsheet_draft.py::"
             "test_a_crop_over_the_console_ceiling_can_be_LIGHTER_than_its_own_sheet"

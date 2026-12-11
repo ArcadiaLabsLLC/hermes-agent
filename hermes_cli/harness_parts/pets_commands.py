@@ -28,7 +28,7 @@ __all__ = [
 
 
 def _pet_sheet_revision(path: Path) -> str:
-    """``agent.charsheet.draft.installed.sheet_revision``, imported when a pet verb runs.
+    """``agent_runtime.agents.characters.charsheet.draft.installed.sheet_revision``, imported when a pet verb runs.
 
     Function-local on purpose (HQ3, 2026-10-01): the parser binds this module for
     EVERY ``hermes harness`` verb, and a module-scope import here pulled the whole
@@ -36,7 +36,7 @@ def _pet_sheet_revision(path: Path) -> str:
     every other verb that never touches a pet. Pinned by
     ``tests/hermes_cli/test_harness_startup_deferrals.py``.
     """
-    from agent.charsheet.draft.installed import sheet_revision
+    from agent_runtime.agents import sheet_revision
 
     return sheet_revision(path)
 

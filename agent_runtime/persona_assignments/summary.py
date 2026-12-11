@@ -11,7 +11,7 @@ from typing import Any
 
 from agent_runtime.install_roots import persona_instance_address_field
 from agent_runtime.agent_create_phases import timed_create_subphase
-from agent_runtime.character_assignment import resolve_character_assignment
+from agent_runtime.agents import resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments.identity import _display_name_for_template
 from agent_runtime.persona_profiles import declared_lane_toolsets, effective_toolsets

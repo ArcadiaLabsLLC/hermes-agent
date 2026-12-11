@@ -114,7 +114,7 @@ def _probe(code: str) -> list:
     return json.loads(result.stdout.strip().splitlines()[-1])
 
 
-_DEFERRED = "m == 'PIL' or m.startswith(('PIL.', 'agent.charsheet.draft'))"
+_DEFERRED = "m == 'PIL' or m.startswith(('PIL.', 'agent_runtime.agents.characters.charsheet.draft'))"
 
 
 def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
@@ -131,7 +131,7 @@ def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
 
     assert before == []
     # Positive control: the probe sees the pipeline the moment a pet verb needs it.
-    assert "agent.charsheet.draft.installed" in after
+    assert "agent_runtime.agents.characters.charsheet.draft.installed" in after
 
 
 def test_the_memo_module_is_stdlib_only():

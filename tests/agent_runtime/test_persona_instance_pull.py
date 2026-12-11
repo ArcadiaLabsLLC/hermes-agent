@@ -23,11 +23,7 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
-from agent_runtime.character_assignment import (
-    CharacterAssignmentChange,
-    CharacterAssignmentReason,
-    CharacterAssignmentRefused,
-)
+from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore

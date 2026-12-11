@@ -27,7 +27,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from ..character_assignment import follows_persona
+from agent_runtime.agents import follows_persona
 from agent_runtime.vocabulary import AgentPersona
 from .catalog import DEFINITION_FIELDS, ORIGIN_ETERNIA, ShippedAgent, normalized_soul_sha, shipped_agent
 
@@ -188,7 +188,7 @@ def _reset_stale_soul(shipped: ShippedAgent) -> None:
 def _reset_stale_seats(shipped: ShippedAgent) -> None:
     """Clear a changed seat's skills, character and name; its model lane stays (owner answer 2)."""
 
-    from ..character_assignment import CharacterAssignmentChange, CharacterAssignmentMode
+    from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentMode
     from ..persona_assignments import PersonaInstanceStore
 
     store = PersonaInstanceStore()

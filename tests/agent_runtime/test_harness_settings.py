@@ -53,7 +53,7 @@ def test_a_legacy_only_config_is_no_longer_read(config):
 
 
 def test_the_charsheet_deadline_reads_the_plugin_settings_path(config):
-    from agent.charsheet import pipeline
+    from agent_runtime.agents import pipeline
 
     config(_settings(charsheet_provider_timeout_seconds=42))
     assert pipeline.provider_timeout_seconds() == 42.0

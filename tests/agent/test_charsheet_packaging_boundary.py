@@ -1,9 +1,9 @@
 """The charsheet packaging boundary (program ruling Q9).
 
-``agent/charsheet/`` ships in the plain hermes wheel and ``agent_runtime`` does
+``agent_runtime/agents/characters/charsheet/`` ships in the plain hermes wheel and ``agent_runtime`` does
 not, so no module of the package may import ``agent_runtime`` at import time.
 Its one reach — where the install-wide character library lives — is a CALL-time
-import in ``agent.charsheet._support.shared_characters_dir``.
+import in ``agent_runtime.agents.characters.charsheet._support.shared_characters_dir``.
 """
 
 from __future__ import annotations
@@ -26,12 +26,12 @@ _PROBE = textwrap.dedent(
             return None
 
     sys.meta_path.insert(0, _NoRuntime())
-    import agent.charsheet.draft
-    import agent.charsheet.pipeline
-    from agent.charsheet.draft import CharacterDraft, sprite_payload
+    import agent_runtime.agents.characters.charsheet.draft
+    import agent_runtime.agents.characters.charsheet.pipeline
+    from agent_runtime.agents.characters.charsheet.draft import CharacterDraft, sprite_payload
     print("IMPORTED")
     try:
-        agent.charsheet.draft.characters_dir()
+        agent_runtime.agents.characters.charsheet.draft.characters_dir()
     except ImportError as exc:
         print("CALL-REFUSED", exc)
     """

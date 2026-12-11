@@ -13,7 +13,7 @@ import os
 
 import pytest
 
-from agent.charsheet.revisions import STATE_FILENAME, ImageRevisionStore
+from agent_runtime.agents import STATE_FILENAME, ImageRevisionStore
 
 
 @pytest.fixture(autouse=True)

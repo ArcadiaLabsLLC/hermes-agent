@@ -266,11 +266,11 @@ name and meaning (the launcher decodes the sibling `chat_turns` off the `busy`
 frame by name), and `held_by_long_runs` is additive beside it because the WAIT
 differs — a chat turn ends in seconds, a `characters rows` batch may be fifteen
 minutes from done. The long-run hold is only bounded because the generation is:
-`agent/charsheet/pipeline.py::PROVIDER_TIMEOUT_SECONDS` puts a deadline on every
+`agent_runtime/agents/characters/charsheet/pipeline.py::PROVIDER_TIMEOUT_SECONDS` puts a deadline on every
 provider call, which is what stops one wedged image backend from holding a drain
 open forever. A long run being a generation is also why a sandboxed
 proof of this lane needs the draftsman seam: `HERMES_CHARSHEET_DRAFTSMAN=fake`
-(RL-26, `agent/charsheet/fake_draftsman.py`) is the declared, default-off way a
+(RL-26, `agent_runtime/agents/characters/charsheet/fake_draftsman.py`) is the declared, default-off way a
 SPAWNED serve runs `characters turnaround|rows|auto` to real, committed
 revisions with no provider call, and every `characters` `--json` result it draws
 says `"draftsman": "fake"`. Cancel semantics are unchanged — a RUNNING generation still

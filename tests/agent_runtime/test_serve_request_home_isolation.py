@@ -20,7 +20,7 @@ drafts directory under ``...\\profiles\\launcher-qa`` — another persona's home
 and reported a base-authored draft as nonexistent. Nothing was wrong with the
 draft; the request was simply asked to read the wrong disk.
 
-The victim was ``agent.charsheet.draft.drafts_dir()`` — at the time
+The victim was ``agent_runtime.agents.characters.charsheet.draft.drafts_dir()`` — at the time
 ``get_hermes_home() / "characters" / ".drafts"``, with no home argument to pass
 and no binding of its own, exactly like the handler that filed the incident.
 
@@ -170,7 +170,7 @@ def test_argv_request_answers_the_serve_home_while_a_persona_bind_holds_the_env(
             probe_done.set()
 
     def dispatch(argv: list[str]) -> int:
-        from agent.charsheet.draft import drafts_dir
+        from agent_runtime.agents import drafts_dir
 
         holder = threading.Thread(target=_hold_persona_bind, name="prewarm-stand-in")
         holder.start()

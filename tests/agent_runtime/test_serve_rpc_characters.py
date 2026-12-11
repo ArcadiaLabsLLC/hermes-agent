@@ -12,8 +12,8 @@ import pytest
 
 pytest.importorskip("PIL")
 
-from agent.charsheet import pipeline
-from agent.charsheet.fake_draftsman import FakeDraftsman, square_image
+from agent_runtime.agents import pipeline
+from agent_runtime.agents import FakeDraftsman, square_image
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve_rpc import handle_request, manifest, method_tier
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext
@@ -121,7 +121,7 @@ def test_a_frame_asked_of_a_reference_is_refused_as_argv_refuses_it(composed):
 
 def _compose_row_strip(draft_id: str, row_key: str):
     """What compose packs for *row_key*: its own sheet, cropped to that row (before any recolour)."""
-    from agent.charsheet.draft import CharacterDraft, row_item, turnaround_item
+    from agent_runtime.agents import CharacterDraft, row_item, turnaround_item
 
     draft = CharacterDraft.load(draft_id)
     spec, store = draft.spec, draft.store

@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from agent.charsheet import draft_lock
-from agent.charsheet import revisions as revisions_module
-from agent.charsheet.draft import DRAFT_FILENAME, CharacterDraft, drafts_dir
-from agent.charsheet.revisions import STATE_FILENAME, ImageRevisionStore
+from agent_runtime.agents import draft_lock
+from agent_runtime.agents import revisions as revisions_module
+from agent_runtime.agents import DRAFT_FILENAME, CharacterDraft, drafts_dir
+from agent_runtime.agents import STATE_FILENAME, ImageRevisionStore
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +32,7 @@ def _write_draft(draft_id: str, text: str) -> None:
     (directory / DRAFT_FILENAME).write_text(text, encoding="utf-8")
 
 
-# ── agent/charsheet/draft/draft.py ─────────────────────────────────────────
+# ── agent_runtime/agents/characters/charsheet/draft/draft.py ─────────────────────────────────────────
 
 
 def test_a_draft_file_that_is_not_json_is_named_corrupt():
@@ -50,7 +50,7 @@ def test_list_drafts_skips_an_unreadable_draft_and_keeps_the_rest(caplog):
     assert "skipping unreadable draft d_bad" in caplog.text
 
 
-# ── agent/charsheet/draft_lock.py ──────────────────────────────────────────
+# ── agent_runtime/agents/characters/charsheet/draft_lock.py ──────────────────────────────────────────
 
 
 def test_a_holder_whose_lock_vanished_before_stat_reads_age_zero(tmp_path, monkeypatch):
@@ -82,7 +82,7 @@ def test_a_claim_whose_holder_record_cannot_be_written_still_holds(tmp_path, mon
     assert draft_lock._claim(lock, {"pid": 2}) is False  # positive control: the claim excludes
 
 
-# ── agent/charsheet/revisions.py ───────────────────────────────────────────
+# ── agent_runtime/agents/characters/charsheet/revisions.py ───────────────────────────────────────────
 
 
 def _failing_replace(monkeypatch, *, target_name: str):
@@ -127,14 +127,14 @@ def test_an_image_copy_that_fails_leaves_no_temp_file(tmp_path, monkeypatch):
     assert _debris(tmp_path / "rev") == []
 
 
-# ── agent/charsheet/draft/ package (draft.py was split into it) ────────────
+# ── agent_runtime/agents/characters/charsheet/draft/ package (draft.py was split into it) ────────────
 
 from types import SimpleNamespace
 
-from agent.charsheet import _support
-from agent.charsheet.draft import MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, sprite_payload
-from agent.charsheet.draft.compose import Composer
-from agent.charsheet.draft.installed import sheet_revision
+from agent_runtime.agents import _support
+from agent_runtime.agents import MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, sprite_payload
+from agent_runtime.agents import Composer
+from agent_runtime.agents import sheet_revision
 
 
 def test_the_revision_of_a_missing_sheet_is_empty(tmp_path):
@@ -162,7 +162,7 @@ def test_a_corrupt_prior_manifest_does_not_block_composing_over_the_slug():
         composer._guard_slug()
 
 
-# ── agent/charsheet/_support.py ────────────────────────────────────────────
+# ── agent_runtime/agents/characters/charsheet/_support.py ────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("write", [
@@ -183,9 +183,9 @@ def test_an_atomic_write_that_fails_leaves_no_temp_file(tmp_path, monkeypatch, w
 
 from PIL import Image
 
-from agent.charsheet import fake_draftsman, pipeline, prompts
-from agent.charsheet.fake_draftsman import DraftsmanCannotRead, slots_for
-from agent.charsheet.frame_bounds import frame_x_bounds
+from agent_runtime.agents import fake_draftsman, pipeline, prompts
+from agent_runtime.agents import DraftsmanCannotRead, slots_for
+from agent_runtime.agents import frame_x_bounds
 
 
 @pytest.mark.parametrize("frame_count", [0, -1, True, 2.0, "3"])

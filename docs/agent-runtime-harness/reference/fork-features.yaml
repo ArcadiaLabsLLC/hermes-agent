@@ -287,12 +287,7 @@ features:
           - runtime.characters.*
           - runtime.pets.*
         paths:
-          - agent_runtime/character_assignment.py
-          - agent_runtime/character_assignment_service.py
-          - agent_runtime/agent_portrait.py
-          - agent/charsheet/
-          - agent/pet/generate/encoding.py
-          - hermes_cli/charsheet_payload_contract.py
+          - agent_runtime/agents/characters/
       - id: agents.subagents
         name: Agents an agent starts
         does: Tracks the child agents a running agent starts, and the skills lent to them.

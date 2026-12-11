@@ -4,7 +4,7 @@ Argv census rows 16-19 (launcher ``argv-census-full-2026-10-03.md``): the four
 ``harness characters`` read verbs rode ``dispatch_argv``, so their payloads were
 untyped and a remote aim could not read them — ``thumb`` and ``sprite --no-sheet``
 answer a PATH, which is useless off-box. Each twin builds the argv verb's
-``--json`` payload from the same builders (``agent.charsheet.draft.payloads``,
+``--json`` payload from the same builders (``agent_runtime.agents.characters.charsheet.draft.payloads``,
 ``status_payload``, ``sprite_payload``) and adds the pixels a remote reader needs
 in the ``runtime.media.get`` block shape (:func:`serve_rpc.media.media_block`).
 
@@ -25,7 +25,7 @@ draft or uninstalled slug is ``not_found`` (``ERR_NOT_FOUND``); a wrong request
 
 **Tiers.** The four twins are ``read``: views of the install's character library,
 no write beyond the crop cache a thumb renders into. ``runtime.characters.recolour``
-(the ``harness characters recolour`` verb, ``agent.charsheet.draft.recolour``) writes
+(the ``harness characters recolour`` verb, ``agent_runtime.agents.characters.charsheet.draft.recolour``) writes
 the draft's palette op log and the installed sheet, so it is ``console``; it runs
 under the draft's generation lock and a second writer is refused as ``DraftBusy``.
 """
@@ -71,7 +71,7 @@ class _Invalid(ValueError):
 
 
 def _charsheet_refusal(rid: Any, exc: BaseException, **extra: Any) -> dict:
-    from agent.charsheet.errors import CharsheetRefusal
+    from agent_runtime.agents import CharsheetRefusal
 
     if isinstance(exc, CharsheetRefusal):
         code, reason = ERR_HANDLER_FAILED, str(getattr(exc, "code", "") or "charsheet_refused")
@@ -83,14 +83,14 @@ def _charsheet_refusal(rid: Any, exc: BaseException, **extra: Any) -> dict:
 
 
 def _expected() -> tuple[type[BaseException], ...]:
-    from agent.charsheet.errors import CharsheetRefusal
+    from agent_runtime.agents import CharsheetRefusal
 
     return (ValueError, FileNotFoundError, IndexError, CharsheetRefusal)
 
 
 def _payload(data: dict) -> dict:
     """The argv ``_characters_emit`` envelope: stamped with the ``home`` it read, plus the draftsman."""
-    from agent.charsheet.draft.payloads import draftsman
+    from agent_runtime.agents import draftsman
     from agent_runtime.install_roots import attach_characters_home
 
     return {**attach_characters_home(dict(data)), **draftsman()}
@@ -115,7 +115,7 @@ def _params(params: Any) -> dict:
 
 def _draft_verb(rid: Any, draft_id: str, call) -> dict:
     """Load the draft, run one read, answer the argv ``_characters_verb`` payload."""
-    from agent.charsheet.draft import CharacterDraft
+    from agent_runtime.agents import CharacterDraft
 
     try:
         draft = CharacterDraft.load(draft_id)
@@ -131,8 +131,8 @@ def _draft_verb(rid: Any, draft_id: str, call) -> dict:
 @method("runtime.characters.list", tier=TIER_READ)
 def _runtime_characters_list(rid: Any, params: dict, context=None) -> dict:
     """``harness characters list --json``: ``{ok, drafts: [row], characters: [row]}``."""
-    from agent.charsheet.draft import CharacterDraft
-    from agent.charsheet.draft.payloads import draft_summary, installed_rows
+    from agent_runtime.agents import CharacterDraft
+    from agent_runtime.agents import draft_summary, installed_rows
 
     try:
         drafts = [draft_summary(draft) for draft in CharacterDraft.list_drafts()]
@@ -172,7 +172,7 @@ def _runtime_characters_thumb(rid: Any, params: dict, context=None) -> dict:
     Params: ``draft`` (required); ``row`` or ``direction``; ``attempt`` (int,
     default -1: the latest); ``frame``, ``scale`` (int); ``square`` (bool).
     """
-    from agent.charsheet.draft.payloads import thumb_result
+    from agent_runtime.agents import thumb_result
 
     params = _params(params)
     try:
@@ -241,7 +241,7 @@ def _runtime_characters_sprite(rid: Any, params: dict, context=None) -> dict:
     """
     from pathlib import Path
 
-    from agent.charsheet import draft as charsheet_draft
+    from agent_runtime.agents import draft as charsheet_draft
     from agent_runtime.devices import MAX_FETCH_BYTES, handle_for_bytes
     from agent_runtime.serve_rpc.media import media_block
 

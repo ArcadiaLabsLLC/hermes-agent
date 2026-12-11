@@ -23,31 +23,16 @@ from pathlib import Path
 
 import pytest
 
-from agent.charsheet import palette as palette_mod
-from agent.charsheet import pipeline
-from agent.charsheet.fake_draftsman import FakeDraftsman
-from agent.charsheet.fake_draftsman import square_image as _square_image
-from agent.charsheet.fake_draftsman import strip_image as _strip_image
-from agent.charsheet.draft_lock import LOCK_FILENAME
-from agent.charsheet.errors import DraftBusy
-from agent.charsheet.draft import (
-    DEFAULT_THUMB_SCALE,
-    MANIFEST_FILENAME,
-    PALETTE_FILENAME,
-    SHEET_FILENAME,
-    STAGES,
-    CharacterDraft,
-    characters_dir,
-    drafts_dir,
-    row_item,
-    slugify,
-    spec_from_dict,
-    spec_to_dict,
-    sprite_payload,
-    turnaround_item,
-)
-from agent.charsheet.revisions import STATE_FILENAME, ImageRevisionStore
-from agent.charsheet.spec import CHAR8, EIGHT_WAY, FOUR_WAY, SheetSpec, StateSpec
+from agent_runtime.agents import palette as palette_mod
+from agent_runtime.agents import pipeline
+from agent_runtime.agents import FakeDraftsman
+from agent_runtime.agents import square_image as _square_image
+from agent_runtime.agents import strip_image as _strip_image
+from agent_runtime.agents import LOCK_FILENAME
+from agent_runtime.agents import DraftBusy
+from agent_runtime.agents import DEFAULT_THUMB_SCALE, MANIFEST_FILENAME, PALETTE_FILENAME, SHEET_FILENAME, STAGES, CharacterDraft, characters_dir, drafts_dir, row_item, slugify, spec_from_dict, spec_to_dict, sprite_payload, turnaround_item
+from agent_runtime.agents import STATE_FILENAME, ImageRevisionStore
+from agent_runtime.agents import CHAR8, EIGHT_WAY, FOUR_WAY, SheetSpec, StateSpec
 from agent.pet.constants import LOOP_MS
 from hermes_constants import get_hermes_home
 from tests.agent.test_charsheet_pipeline import load_fixture_sheet
@@ -71,7 +56,7 @@ MAGENTA = (*pipeline.MAGENTA, 255)
 
 # ────────────────────────── the fake draftsman ──────────────────────────
 #
-# Moved to `agent/charsheet/fake_draftsman.py` (RL-26) so a SPAWNED runtime can
+# Moved to `agent_runtime/agents/characters/charsheet/fake_draftsman.py` (RL-26) so a SPAWNED runtime can
 # import it too; only the geometry this module's assertions are written against
 # stays here.
 
@@ -886,8 +871,8 @@ def test_the_declaration_floor_is_the_number_the_prompt_builder_enforces(
     fake_grown, base
 ):
     """Two modules, ONE number -- the half of the trap that was a duplicated floor."""
-    from agent.charsheet import prompts
-    from agent.charsheet.spec import MIN_FRAMES_PER_ROW
+    from agent_runtime.agents import prompts
+    from agent_runtime.agents import MIN_FRAMES_PER_ROW
 
     # ONE NUMBER, ONE SOURCE -- pinned at the SOURCE, because it cannot be
     # pinned at runtime. `prompts` binds the constant with `from ... import` at
@@ -918,7 +903,7 @@ def test_the_declaration_floor_is_the_number_the_prompt_builder_enforces(
             )
         )
     ]
-    assert read_from == {"agent.charsheet.spec"}, (
+    assert read_from == {"agent_runtime.agents.characters.charsheet.spec"}, (
         "prompts must READ the frame floor from spec; it imports it from "
         f"{read_from or 'nowhere'}"
     )
@@ -997,7 +982,7 @@ def test_the_default_crop_is_one_frame_and_not_the_whole_strip(fake, base):
     """
     # Named through `atlas` on purpose: the point of the 2026-08-28 fix is that
     # the frame boundary has ONE authority and the charsheet package is not it.
-    from agent.charsheet.frame_bounds import frame_x_bounds
+    from agent_runtime.agents import frame_x_bounds
 
     draft = run_to_rows(base)
     draft.run_rows(only=["walk-e"])

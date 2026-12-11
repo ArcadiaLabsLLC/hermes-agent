@@ -130,7 +130,7 @@ def norm_hash(node):
 
 groups = collections.defaultdict(list)
 same_name = collections.defaultdict(set)
-scan = sorted(set(FILES) | {g for g in PY_FILES if not is_test(g) and (g.startswith("agent_runtime/") or g.startswith("hermes_cli/") or g.startswith("tools/") or g.startswith("agent/charsheet/"))})
+scan = sorted(set(FILES) | {g for g in PY_FILES if not is_test(g) and (g.startswith("agent_runtime/") or g.startswith("hermes_cli/") or g.startswith("tools/") or g.startswith("agent_runtime/agents/characters/charsheet/"))})
 for f in scan:
     if not f.endswith(".py"):
         continue

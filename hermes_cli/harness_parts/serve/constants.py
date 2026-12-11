@@ -591,7 +591,7 @@ _CHAT_TURN_COMMANDS = (("mission-chat", "message"), ("mission-chat", "steer"))
 # to say a long run is in flight before the supervisor can be expected to wait.
 #
 # NOT a licence to hang. The hold is only bounded because the generation itself
-# now is: `agent/charsheet/pipeline.py::PROVIDER_TIMEOUT_SECONDS` puts a
+# now is: `agent_runtime/agents/characters/charsheet/pipeline.py::PROVIDER_TIMEOUT_SECONDS` puts a
 # deadline on every provider call, which is what stops one wedged backend from
 # holding a drain open forever. The two changes are one change.
 _LONG_RUN_COMMANDS = (
