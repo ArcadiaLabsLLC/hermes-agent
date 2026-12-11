@@ -115,7 +115,7 @@ def _dispatch_homes_scope(spec: dict[str, Any]):
     home = str(spec.get("hermes_home") or "")
     if not home:
         return nullcontext()
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
 
     return process_home_scope(home, head_home=str(spec.get("head_home") or "") or None)
 

@@ -13,7 +13,7 @@ from agent_runtime.store import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.profile_avatar import ProfileAvatarRefused
-from agent_runtime.profile_context import active_profile_name
+from agent_runtime.install_roots import active_profile_name
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import AgentStore
 from hermes_constants import get_hermes_home
