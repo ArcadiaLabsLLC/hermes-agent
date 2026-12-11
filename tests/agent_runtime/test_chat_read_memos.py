@@ -10,7 +10,7 @@ turn with no record. Measured on a copy: 0.6 s once the chat has been read.
 from __future__ import annotations
 
 from agent.redact import clear_vault_redaction_values, register_vault_redaction_value
-from agent_runtime import redaction
+from agent_runtime.vocabulary import redaction
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn, reads
 from agent_runtime.persona_chat_history import operator_envelopes
 from agent_runtime.persona_chat_history.curation import CurationState

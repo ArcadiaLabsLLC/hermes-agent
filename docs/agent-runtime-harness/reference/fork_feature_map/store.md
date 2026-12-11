@@ -14,7 +14,7 @@ Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md
 
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces.
-- Uses (links): vocabulary (59), install-roots (15), agents (12, up), install-and-update (4, up), realms (4, up), work (4, up), workspaces (3, up), chat-turn (2, up), snapshot (2, up), observability (1), places (1, up), skills (1, up).
+- Uses (links): vocabulary (60), install-roots (15), agents (12, up), install-and-update (4, up), realms (4, up), work (4, up), workspaces (3, up), chat-turn (2, up), snapshot (2, up), places (1, up), skills (1, up).
 - Used by (links): agents (84), realms (66), harness-cli (52), snapshot (34), devices (31), workspaces (26), chats (18), places (18), work (18), chat-turn (17), serve (17), providers (11), skills (11), vocabulary (11, up), chat-tools (10), console (10), observability (6), lens (5), discussions (4), messaging (4), mcp (3), prompt-observability (2), install-roots (1).
 
 ### Upward edges it owns

@@ -87,6 +87,11 @@ features:
           - agent_runtime/continuity.py
           - agent_runtime/vocabulary/__init__.py
           - agent_runtime/vocabulary/callers.py
+          # Redaction moved down from observability (RT-PKG-REDACTION-MOVES-INTO-THE-SHARED-VOCABULARY,
+          # owner "Yes, both" 2026-12-11): it imports only upstream's public agent.redact, and the
+          # upward edges into it turn around by moving the code down. redaction_mode.py stays in
+          # observability until progress.py's rewrite, since it reads the root config (store, L1).
+          - agent_runtime/vocabulary/redaction.py
       - id: vocabulary.events
         name: The event log
         does: Appends, rotates and reads back the runtime's own event log after a saved cursor.
@@ -1054,7 +1059,6 @@ features:
       - agent_runtime/transport_*.py
       - agent_runtime/correlation_acceptance.py
       - agent_runtime/incidents.py
-      - agent_runtime/redaction.py
       - agent_runtime/redaction_mode.py
     rows: []
 

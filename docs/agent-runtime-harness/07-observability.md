@@ -582,7 +582,7 @@ body is the truncate option the ruling declined.
 ## Display redaction: values, never words
 
 Every lane that decides what an operator or a channel reader sees of a free-text
-field asks one owner, `agent_runtime/redaction.py`: `scrub_secret_values` replaces
+field asks one owner, `agent_runtime/vocabulary/redaction.py`: `scrub_secret_values` replaces
 a secret VALUE in place (an assignment, a bearer/header credential, a signed URL,
 a token shape) and keeps every word around it; `has_secret_value` is the test a
 lane asks before refusing an opaque id or a label (a scrubbed id is a wrong id);

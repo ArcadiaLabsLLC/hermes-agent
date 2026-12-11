@@ -21,7 +21,7 @@ from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from ..models import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from ..persona_chat_durability import PersonaChatPersistenceError
 from ..prompt_sources import resolve_persona_system_prompt_path
-from ..redaction import is_secret_field_name
+from agent_runtime.vocabulary import is_secret_field_name
 from ..store import AgentStore, WorkspaceStore
 from ..sync_admission import content_refusal, payload_refusal
 from .errors import RetiredPersonaInstanceError

@@ -1,6 +1,6 @@
 """One scrubber decides what is hidden (RT-ONE-SECRET-SCRUBBER-DECIDES-WHAT-IS-HIDDEN).
 
-Upstream's ``agent.redact`` owns the credential shapes; ``agent_runtime.redaction``
+Upstream's ``agent.redact`` owns the credential shapes; ``agent_runtime.vocabulary.redaction``
 adds only what upstream lacks. Three pins:
 
 * every upstream secret shape -- each known key prefix and each structural family
@@ -20,7 +20,7 @@ import re
 import pytest
 
 import agent.redact as upstream
-from agent_runtime.redaction import (
+from agent_runtime.vocabulary import (
     is_secret_field_name,
     redact_transport_text,
     scrub_secret_value_tree,
@@ -95,7 +95,7 @@ def test_every_upstream_secret_is_hidden_by_the_forks_tree_walks():
         valued = scrub_secret_value_tree(tree)
         if not (_hidden(secret, walked) and _hidden(secret, valued)):
             leaked.append(text)
-    # MUTATION: return text unchanged from agent_runtime.redaction._redact_upstream
+    # MUTATION: return text unchanged from agent_runtime.vocabulary.redaction._redact_upstream
     # and every prefix sample but the fork's own JWT/assignment reach leaks here.
     assert leaked == []
 

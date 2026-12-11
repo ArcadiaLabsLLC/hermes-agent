@@ -1328,7 +1328,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "RedactionScanner",
-        scope=("agent_runtime.redaction",),
+        scope=("agent_runtime.vocabulary.redaction",),
     ),
     *rows(
         "s43",
@@ -2505,7 +2505,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "RedactionStatus",
         "SCANNER_SECRET_ASSIGNMENT_RE",
         "SECRET_PATTERNS",
-        scope=("agent_runtime.redaction",),
+        scope=("agent_runtime.vocabulary.redaction",),
     ),
     # -- S62 / Round 4 follow-up — compiled topology residue ------------
     *rows(
@@ -3998,7 +3998,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "patterns that no production code read; the pattern tests now enumerate "
         "the module's own *_ASSIGNMENT_RE bindings (lane h5-deadcode)",
         "ALL_SECRET_ASSIGNMENT_PATTERNS",
-        scope=("agent_runtime.redaction",),
+        scope=("agent_runtime.vocabulary.redaction",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4056,7 +4056,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "chain and test (lane h5-deadcode)",
         "redact_transport_tree",
         "_transport",
-        scope=("agent_runtime.redaction",),
+        scope=("agent_runtime.vocabulary.redaction",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4157,7 +4157,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "its oracle (lane r-deadcode)",
         "is_credential_key",
         "CREDENTIAL_KEYS",
-        scope=("agent_runtime.redaction",),
+        scope=("agent_runtime.vocabulary.redaction",),
     ),
     *rows(
         "s-r-deadcode",

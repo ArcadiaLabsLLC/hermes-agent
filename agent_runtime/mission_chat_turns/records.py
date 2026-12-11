@@ -33,7 +33,7 @@ from agent_runtime.vocabulary import (
 
 from agent_runtime.tool_call_outcome import carried_tool_outcome
 from agent_runtime.mission_chat_turns.states import TURN_STATE_COMPLETED, _record_state
-from agent_runtime.redaction import has_secret_value, mask_local_paths
+from agent_runtime.vocabulary import has_secret_value, mask_local_paths
 from agent_runtime.running_work.rows import bounded_operator_text
 from agent_runtime.turn_outcome import (
     FILE_OPS as _TURN_OUTCOME_FILE_OPS,

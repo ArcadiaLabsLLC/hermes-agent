@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..redaction import redact_url
+from agent_runtime.vocabulary import redact_url
 from ..store import RealmStore
 from .git import (
     _adopt_local_remote,

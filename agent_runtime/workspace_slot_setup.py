@@ -135,7 +135,7 @@ def spawning_registry() -> Any:
 def redacted_tail(text: Any) -> str:
     """The last lines of a run's output with every URL's userinfo, bearer and secret masked."""
 
-    from .redaction import mask_secret_lines, redact_transport_text
+    from agent_runtime.vocabulary import mask_secret_lines, redact_transport_text
 
     lines = [line for line in str(text or "").splitlines() if line.strip()][-EVIDENCE_LINES:]
     out = mask_secret_lines(redact_transport_text("\n".join(lines)))

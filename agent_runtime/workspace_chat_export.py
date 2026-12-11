@@ -255,7 +255,7 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
                   persona_instance_id: str | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """``(lines, next cursor)``: every active message after the cursor, as turn-log lines."""
 
-    from .redaction import scrub_secret_value_tree, scrub_secret_values
+    from agent_runtime.vocabulary import scrub_secret_value_tree, scrub_secret_values
 
     messages = session_db.get_messages(_tip(session_db, session_id), include_ancestors=True)
     last_id = int(cursor.get("last_id") or 0)

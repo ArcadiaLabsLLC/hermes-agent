@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 from agent_runtime.install_roots import paths
 from ..config import ensure_persisted_personas, load_agent_runtime_config
 from ..models import Realm
-from ..redaction import SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from ..skill_install import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
 from ..store import RealmStore, skill_tombstoned
 from .models import (

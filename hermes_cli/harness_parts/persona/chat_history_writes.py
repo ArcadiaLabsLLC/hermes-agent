@@ -7,7 +7,7 @@ Separate because every chat message persists through ``_persist_persona_chat_row
 from __future__ import annotations
 
 import os
-from agent_runtime.redaction import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.persona_assignments import (
     PERSONA_INSTANCE_ID_PREFIX,

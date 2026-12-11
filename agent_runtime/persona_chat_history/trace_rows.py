@@ -9,7 +9,7 @@ import re
 from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from ..redaction import mask_secret_lines
+from agent_runtime.vocabulary import mask_secret_lines
 from agent_runtime.vocabulary import strict_int
 from ..tool_call_outcome import carried_tool_outcome
 from ..stream_gap_receipt import REASONING_USAGE_STEP

@@ -25,7 +25,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-from .redaction import BEARER_TOKEN_RE, ENV_SECRET_ASSIGNMENT_RE, SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import BEARER_TOKEN_RE, ENV_SECRET_ASSIGNMENT_RE, SECRET_ASSIGNMENT_RE
 
 __layer__ = "policy"
 

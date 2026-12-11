@@ -33,7 +33,7 @@ import os
 from collections.abc import Callable
 from typing import Any
 
-from agent_runtime.redaction import GENERATED_TREE_ROOTS, generated_tree_path
+from agent_runtime.vocabulary import GENERATED_TREE_ROOTS, generated_tree_path
 
 __layer__ = "policy"
 

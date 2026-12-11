@@ -1,7 +1,7 @@
 """Permit complete public event lines from the native bounded live log."""
 import re
 
-from agent_runtime.redaction import scrub_secret_values
+from agent_runtime.vocabulary import scrub_secret_values
 from .model import TAIL_BYTES
 
 __layer__ = "policy"

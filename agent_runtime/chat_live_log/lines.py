@@ -13,7 +13,7 @@ import json
 from typing import Any, Mapping
 
 from agent_runtime.vocabulary import now_iso
-from agent_runtime.redaction import mask_secret_lines
+from agent_runtime.vocabulary import mask_secret_lines
 
 __layer__ = "policy"
 

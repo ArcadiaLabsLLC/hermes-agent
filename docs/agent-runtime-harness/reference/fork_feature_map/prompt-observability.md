@@ -17,11 +17,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done; wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done; wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-turn, chats, console, install-roots, observability, skills, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, chat-turn, chats, console, install-roots, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: harness-cli, serve, snapshot.
-- Uses (links): skills (22), agents (18), vocabulary (15), chat-turn (7), install-roots (3), upstream-doors (3), chats (2), console (2), store (2), observability (1), snapshot (1), workspaces (1).
+- Uses (links): skills (22), agents (18), vocabulary (16), chat-turn (7), install-roots (3), upstream-doors (3), chats (2), console (2), store (2), snapshot (1), workspaces (1).
 - Used by (links): harness-cli (9), serve (6), agents (3, up), workspaces (3, up), chat-turn (2, up), snapshot (2).
 
 ### Upward edges it owns
@@ -41,7 +41,7 @@ None.
 | `agent_runtime/prompt_observability/installed_skills.py` |  | 50 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | serve |  |
 | `agent_runtime/prompt_observability/mission_chat.py` |  | 711 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |
 | `agent_runtime/prompt_observability/revision.py` |  | 64 | not sorted yet |  |  |  |  |
-| `agent_runtime/prompt_observability/safe_views.py` |  | 483 | needs rewrite | rewrite | Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in agent_runtime/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction). |  |  |
+| `agent_runtime/prompt_observability/safe_views.py` |  | 483 | needs rewrite | rewrite | Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in agent_runtime/vocabulary/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction). |  |  |
 | `agent_runtime/prompt_observability/skills_context.py` |  | 475 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |
 | `agent_runtime/prompt_observability/skills_resolver.py` |  | 542 | needs rewrite | rewrite | Keeps _TURN_SHARED_CATALOG and _catalog_refresh as module-level mutable globals (allowlist, reason owed), so per-profile catalog state is shared in one process; 542 lines. | agents, chat-turn |  |
 | `agent_runtime/prompt_observability/snapshot_frame.py` |  | 367 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds the prompt_observability section of the whole-state snapshot frame, which per-fact reads replace. |  |  |

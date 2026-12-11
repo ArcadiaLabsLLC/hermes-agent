@@ -59,7 +59,7 @@ groups:
     side: fork
     sort: twice
     job: Mask secrets in a prompt before it is shown (one pattern list, byte for byte twice).
-    keeps: agent_runtime/redaction.py (one redact_prompt_text beside TEXT_SECRET_VALUE_ASSIGNMENT_RE)
+    keeps: agent_runtime/vocabulary/redaction.py (one redact_prompt_text beside TEXT_SECRET_VALUE_ASSIGNMENT_RE)
     goes:
       - 'agent_runtime/profile_runner/model_input_observability.py: _PROMPT_SECRET_PATTERNS, _redact_prompt_text'
       - 'agent_runtime/prompt_observability/safe_views.py: _OBSERVABILITY_PROMPT_SECRET_PATTERNS and its loop'

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable
 
 from agent_runtime.projection_accountant import ProjectionAccountant
-from agent_runtime.redaction import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 
 __layer__ = "models"
 

@@ -78,7 +78,7 @@ HARD_EXCLUDED_PATH_PARTS = {
     "worker_sessions",
 }
 # ``SECRET_ASSIGNMENT_RE`` — the publish gate's secret rule — is imported from
-# ``agent_runtime.redaction``, the ONE home for every spelling of "secret-ish
+# ``agent_runtime.vocabulary.redaction``, the ONE home for every spelling of "secret-ish
 # key + separator + value". Read the header there for the JSON blind spot that
 # consolidation retired (``{"token": "…"}`` matched none of the twelve
 # copies). It stays re-exported from this module under its historical name, so

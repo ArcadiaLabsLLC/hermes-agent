@@ -1935,7 +1935,7 @@ sorts:
       - agent_runtime/correlation_acceptance.py
       - agent_runtime/incidents.py
       - agent_runtime/init_observability.py
-      - agent_runtime/redaction.py
+      - agent_runtime/vocabulary/redaction.py
       - agent_runtime/redaction_mode.py
       - agent_runtime/send_prep_receipt.py
       - agent_runtime/send_window_receipt.py
@@ -2338,7 +2338,7 @@ sorts:
       - agent_runtime/prompt_observability/safe_views.py
     kind: needs rewrite
     why: Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in
-      agent_runtime/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction).
+      agent_runtime/vocabulary/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/turn_latency_check.py

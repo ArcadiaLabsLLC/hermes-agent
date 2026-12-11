@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload
 from agent_runtime.progress import _safe_progress_payload
-from agent_runtime.redaction import REDACTED_VALUE, is_secret_field_name, scrub_secret_value_tree
+from agent_runtime.vocabulary import REDACTED_VALUE, is_secret_field_name, scrub_secret_value_tree
 
 _TOOL = "mcp__launcher_qa__mcp_launcher_qa_open_app_tab"
 _INVOCATION = {"dismiss_onboarding": True, "reap_stale": False, "screenshot": False, "tab": "news"}

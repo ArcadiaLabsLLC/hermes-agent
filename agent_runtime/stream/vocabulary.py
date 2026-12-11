@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ..redaction import ENV_SECRET_ASSIGNMENT_RE, scrub_tree
+from agent_runtime.vocabulary import ENV_SECRET_ASSIGNMENT_RE, scrub_tree
 from agent_runtime.vocabulary import optional_text, to_jsonable
 
 __layer__ = "models"
@@ -33,7 +33,7 @@ STREAM_SCHEMA_VERSION = 1
 STREAM_PATCH_SCHEMA_VERSION = 2
 
 
-# Single-homed in ``agent_runtime.redaction`` — see the header there for the
+# Single-homed in ``agent_runtime.vocabulary.redaction`` — see the header there for the
 # JSON blind spot every local spelling shared. group(1) is still the full key,
 # so the ``f"{match.group(1)}=[redacted]"`` rebuild below is unchanged.
 _SECRET_ASSIGNMENT_RE = ENV_SECRET_ASSIGNMENT_RE

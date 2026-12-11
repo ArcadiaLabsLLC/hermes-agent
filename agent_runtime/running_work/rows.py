@@ -8,7 +8,7 @@ from datetime import datetime, timezone, UTC
 from typing import Any
 
 from ..projection_accountant import ProjectionAccountant
-from ..redaction import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 
 from .vocabulary import SOURCE_OK, SOURCE_UNAVAILABLE, TAIL_PREVIEW_LIMIT, _FALLBACK_STALE_IDLE_SECONDS, _FALLBACK_STALE_IN_TOOL_SECONDS, _MAX_ROWS_PER_SOURCE
 

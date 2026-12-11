@@ -13,7 +13,7 @@ four drifting copies.
 Two deliberate posture rules, both learned the hard way in this subsystem:
 
 1. **Secrets are scanned everywhere.** The regex is
-   ``agent_runtime.redaction``'s single-homed :data:`~agent_runtime.redaction.
+   ``agent_runtime.vocabulary.redaction``'s single-homed :data:`~agent_runtime.vocabulary.redaction.
    SECRET_ASSIGNMENT_RE`; the secret-ish path markers and the hard-excluded path
    parts are still ``realm_sync``'s (imported lazily). This module never defines
    a second copy of either. A pulled entity carrying a secret-shaped
@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .redaction import SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 
 __layer__ = "policy"
 
@@ -156,7 +156,7 @@ class Refusal:
 
 def _secret_assignment_re():
     # Eager import is safe now: the rule lives in stdlib-only
-    # ``agent_runtime.redaction``, not in heavyweight ``realm_sync``. Kept as a
+    # ``agent_runtime.vocabulary.redaction``, not in heavyweight ``realm_sync``. Kept as a
     # function so existing callers/monkeypatches keep their seam.
     return SECRET_ASSIGNMENT_RE
 

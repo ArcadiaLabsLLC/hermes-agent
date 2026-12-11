@@ -1,4 +1,4 @@
-"""The transport rules folded into ``agent_runtime.redaction`` from ``mobile_core``.
+"""The transport rules folded into ``agent_runtime.vocabulary.redaction`` from ``mobile_core``.
 
 Embedded-hermes plan D0 item 2: before the July mobile core's ``redact.py`` is
 re-homed, every rule it had that this module lacked lives here. Each case pairs
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.redaction import (
+from agent_runtime.vocabulary import (
     REDACTED_VALUE,
     TEXT_SECRET_VALUE_ASSIGNMENT_RE,
     redact_transport_text,

@@ -184,7 +184,7 @@ class BundleDiagnostic:
         cls, index: int, members: Sequence[str], rc: int, events: BundleEvents, output: str,
         stopped_in: Optional[str],
     ) -> BundleDiagnostic:
-        from agent_runtime.redaction import scrub_secret_values
+        from agent_runtime.vocabulary import scrub_secret_values
 
         safe = scrub_secret_values(output)
         omitted = max(0, len(safe) - DIAGNOSTIC_CHARS)

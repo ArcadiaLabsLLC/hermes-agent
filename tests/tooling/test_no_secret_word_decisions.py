@@ -4,13 +4,13 @@ Plan ``docs/agent-runtime-harness/archive/redaction-one-value-redactor-2026-10-1
 S5. A word is not a secret; a value is. Three rounds retired word lists that
 blanked ``token_budget.py`` and "the password field" while a ``ghp_`` token with
 no word beside it went through (L2.21 ``a325b7c08e``, then this plan's S1-S4).
-The one value test is ``agent_runtime.redaction`` (``scrub_secret_values``,
+The one value test is ``agent_runtime.vocabulary.redaction`` (``scrub_secret_values``,
 ``has_secret_value``, ``scrub_display_text``).
 
 NEGATIVE gate, so a source walk is the right instrument: it refuses
 ``any(marker in text for marker in <literal or module tuple of strings>)`` --
 ``all`` too -- when one of those strings carries a secret word. Over-approximation
-is the safe direction. ``agent_runtime/redaction.py`` itself is exempt (it owns
+is the safe direction. ``agent_runtime/vocabulary/redaction.py`` itself is exempt (it owns
 the field-name tails, which are a key rule, not a text rule).
 """
 
@@ -42,7 +42,7 @@ ALLOWED = {
     ),
 }
 
-_EXEMPT_PATHS = {"agent_runtime/redaction.py"}
+_EXEMPT_PATHS = {"agent_runtime/vocabulary/redaction.py"}
 
 
 def _string_members(node: ast.AST) -> list[str] | None:
@@ -125,7 +125,7 @@ def test_no_fork_module_decides_a_secret_by_a_word():
     new = sorted(_census() - set(ALLOWED))
     assert not new, (
         "a secret WORD decides what is shown here -- scrub the VALUE instead "
-        "(agent_runtime.redaction.scrub_secret_values / has_secret_value / scrub_display_text):\n"
+        "(agent_runtime.vocabulary.redaction.scrub_secret_values / has_secret_value / scrub_display_text):\n"
         + "\n".join(new)
     )
 

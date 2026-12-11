@@ -16,7 +16,7 @@ from typing import Any, Mapping
 
 from ..mission_chat_turns.states import TERMINAL_TURN_STATES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from ..redaction import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 from ..turn_visibility import SILENT_REASONS, VisibilityReason
 
 __layer__ = "policy"
@@ -427,7 +427,7 @@ _TRACE_FETCH_HEADROOM = 6
 _TRACE_FETCH_CEILING = 2000
 
 
-# Single-homed in ``agent_runtime.redaction`` — see the header there for the
+# Single-homed in ``agent_runtime.vocabulary.redaction`` — see the header there for the
 # JSON blind spot every local spelling shared. Detection here (a matching line
 # is dropped/blocked whole), so the shared pattern's group(2) is inert.
 # ``snapshot`` imports this name; it stays a module attribute on purpose.

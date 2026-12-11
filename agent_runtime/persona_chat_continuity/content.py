@@ -6,7 +6,7 @@ from functools import singledispatch
 import re
 from typing import Any
 
-from ..redaction import TEXT_SECRET_KEYS
+from agent_runtime.vocabulary import TEXT_SECRET_KEYS
 from .bounds import _redacted
 
 __layer__ = "policy"

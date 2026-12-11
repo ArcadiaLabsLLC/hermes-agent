@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from agent_runtime import upstream_doors as upstream
-from agent_runtime.redaction import scrub_secret_values
+from agent_runtime.vocabulary import scrub_secret_values
 from agent_runtime.skill_lends import child_target, lent_to
 from .model import (VERSION, TAIL_BYTES, LIVE_OPERATIONS, SPAWNING_OPERATIONS, WRITES, Refusal, SubagentError,
                     validate_request)

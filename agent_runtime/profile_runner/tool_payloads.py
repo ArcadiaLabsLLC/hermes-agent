@@ -10,7 +10,12 @@ from typing import Any, Callable
 import re
 
 from agent_runtime.upstream_doors import terminal_foreground_timeouts
-from agent_runtime.redaction import has_secret_value, safe_file_labels, scrub_display_text, scrub_secret_values
+from agent_runtime.vocabulary import (
+    has_secret_value,
+    safe_file_labels,
+    scrub_display_text,
+    scrub_secret_values,
+)
 from agent_runtime.vocabulary import strict_int
 from agent_runtime.mission_chat_turns.records import TODO_STATUSES
 from agent_runtime.profile_runner.dispatch_payloads import (

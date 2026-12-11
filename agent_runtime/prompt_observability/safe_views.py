@@ -11,7 +11,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import non_negative_int
-from ..redaction import TEXT_SECRET_VALUE_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_VALUE_ASSIGNMENT_RE
 
 __layer__ = "policy"
 __all__ = [
@@ -150,7 +150,7 @@ def _safe_user_message_wire(value: Any) -> dict[str, Any] | None:
     return receipt
 
 
-# The assignment rule is single-homed in ``agent_runtime.redaction`` (see the
+# The assignment rule is single-homed in ``agent_runtime.vocabulary.redaction`` (see the
 # header there for the JSON blind spot every local spelling shared). Two-group
 # contract preserved — the substitution below branches on ``lastindex >= 2``.
 _OBSERVABILITY_PROMPT_SECRET_PATTERNS = [

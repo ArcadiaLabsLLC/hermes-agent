@@ -11,7 +11,7 @@ from ..persona_chat_history.vocabulary import (
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
     PERSONA_TURN_INTERRUPTED_KIND,
 )
-from ..redaction import TEXT_SECRET_ASSIGNMENT_RE, has_text_secret_assignment
+from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE, has_text_secret_assignment
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "policy"
@@ -83,7 +83,7 @@ _TERMINAL_TURN_MARKER_PRESENTATION = {
 # a settled call never has to lie about WHY to stop spinning.
 _SETTLED_TOOL_CALL_STATUS = "interrupted"
 
-# Single-homed in ``agent_runtime.redaction`` — see the header there for the
+# Single-homed in ``agent_runtime.vocabulary.redaction`` — see the header there for the
 # JSON blind spot every local spelling shared. Detection only here (a matching
 # line is dropped whole), so the shared pattern's group(2) is inert.
 _SECRET_RE = TEXT_SECRET_ASSIGNMENT_RE

@@ -1842,8 +1842,8 @@
   "test_unset_reasoning_leaves_config_untouched": [["agent_runtime.profile_runner","AgentRunRequest"]]
  },
  "tests/agent_runtime/test_redaction.py": {
-  "test_basic_redaction_scanner_detects_secret": [["agent_runtime.redaction","BasicRedactionScanner"],["agent_runtime.redaction","RedactionStatus"]],
-  "test_basic_redaction_scanner_marks_plain_text_safe": [["agent_runtime.redaction","BasicRedactionScanner"],["agent_runtime.redaction","RedactionStatus"]]
+  "test_basic_redaction_scanner_detects_secret": [["agent_runtime.vocabulary.redaction","BasicRedactionScanner"],["agent_runtime.vocabulary.redaction","RedactionStatus"]],
+  "test_basic_redaction_scanner_marks_plain_text_safe": [["agent_runtime.vocabulary.redaction","BasicRedactionScanner"],["agent_runtime.vocabulary.redaction","RedactionStatus"]]
  },
  "tests/agent_runtime/test_redaction_observe.py": {
   "test_observe_mode_keeps_suppressed_progress_payload_with_marker": [["agent_runtime.progress","_safe_progress_payload"]],
@@ -2290,7 +2290,7 @@
   "test_the_validation_half_of_scope_control_is_untouched": [["agent_runtime","decision_contracts"],["agent_runtime","scope_control"]]
  },
  "tests/agent_runtime/test_s43_individual_dead_symbols.py": {
-  "test_the_basic_redaction_scanner_still_scans": [["agent_runtime.redaction","BasicRedactionScanner"],["agent_runtime.redaction","RedactionStatus"]],
+  "test_the_basic_redaction_scanner_still_scans": [["agent_runtime.vocabulary.redaction","BasicRedactionScanner"],["agent_runtime.vocabulary.redaction","RedactionStatus"]],
   "test_the_packet_artifacts_class_still_resolves_its_directory": [["agent_runtime","checkpoint"]]
  },
  "tests/agent_runtime/test_s44_role_envelope_family_removal.py": {
@@ -2436,14 +2436,14 @@
   "test_s9_snapshot_contract_removes_mission_rows_and_bumps_versions": [["agent_runtime.read_model","READ_MODEL_SCHEMA_VERSION"],["agent_runtime.read_model","ROW_TABLES"],["agent_runtime.read_model","ReadModel"],["agent_runtime.snapshot","build_snapshot"]]
  },
  "tests/agent_runtime/test_secret_assignment.py": {
-  "test_env_group_one_is_the_whole_key_including_its_prefix": [["agent_runtime.redaction","ENV_SECRET_ASSIGNMENT_RE"]],
-  "test_every_pattern_closes_the_json_blind_spot": [["agent_runtime.redaction","ALL_SECRET_ASSIGNMENT_PATTERNS"]],
-  "test_every_pattern_composes_the_shared_separator": [["agent_runtime.redaction","ALL_SECRET_ASSIGNMENT_PATTERNS"],["agent_runtime.redaction","SECRET_KEY_SEPARATOR"]],
-  "test_gate_catches_every_json_form": [["agent_runtime.redaction","SECRET_ASSIGNMENT_RE"]],
-  "test_gate_group_one_is_the_key_word": [["agent_runtime.redaction","SECRET_ASSIGNMENT_RE"]],
-  "test_gate_stays_silent_on_prose": [["agent_runtime.redaction","SECRET_ASSIGNMENT_RE"]],
-  "test_gate_still_catches_the_env_and_yaml_forms": [["agent_runtime.redaction","SECRET_ASSIGNMENT_RE"]],
-  "test_group_count_is_pinned": [["agent_runtime.redaction","ENV_SECRET_ASSIGNMENT_RE"],["agent_runtime.redaction","SCANNER_SECRET_ASSIGNMENT_RE"],["agent_runtime.redaction","SECRET_ASSIGNMENT_RE"],["agent_runtime.redaction","TEXT_SECRET_ASSIGNMENT_RE"],["agent_runtime.redaction","TEXT_SECRET_VALUE_ASSIGNMENT_RE"]],
+  "test_env_group_one_is_the_whole_key_including_its_prefix": [["agent_runtime.vocabulary.redaction","ENV_SECRET_ASSIGNMENT_RE"]],
+  "test_every_pattern_closes_the_json_blind_spot": [["agent_runtime.vocabulary.redaction","ALL_SECRET_ASSIGNMENT_PATTERNS"]],
+  "test_every_pattern_composes_the_shared_separator": [["agent_runtime.vocabulary.redaction","ALL_SECRET_ASSIGNMENT_PATTERNS"],["agent_runtime.vocabulary.redaction","SECRET_KEY_SEPARATOR"]],
+  "test_gate_catches_every_json_form": [["agent_runtime.vocabulary.redaction","SECRET_ASSIGNMENT_RE"]],
+  "test_gate_group_one_is_the_key_word": [["agent_runtime.vocabulary.redaction","SECRET_ASSIGNMENT_RE"]],
+  "test_gate_stays_silent_on_prose": [["agent_runtime.vocabulary.redaction","SECRET_ASSIGNMENT_RE"]],
+  "test_gate_still_catches_the_env_and_yaml_forms": [["agent_runtime.vocabulary.redaction","SECRET_ASSIGNMENT_RE"]],
+  "test_group_count_is_pinned": [["agent_runtime.vocabulary.redaction","ENV_SECRET_ASSIGNMENT_RE"],["agent_runtime.vocabulary.redaction","SCANNER_SECRET_ASSIGNMENT_RE"],["agent_runtime.vocabulary.redaction","SECRET_ASSIGNMENT_RE"],["agent_runtime.vocabulary.redaction","TEXT_SECRET_ASSIGNMENT_RE"],["agent_runtime.vocabulary.redaction","TEXT_SECRET_VALUE_ASSIGNMENT_RE"]],
   "test_office_display_name_write_gate_rejects_json_shaped_secret": [["agent_runtime.office_store","_assert_display_name_publishable"]],
   "test_publish_gate_refuses_json_artifact_carrying_a_secret": [["agent_runtime","realm_sync"]],
   "test_publish_gate_refuses_synthesized_json_content_carrying_a_secret": [["agent_runtime","realm_sync"]],
@@ -2453,7 +2453,7 @@
   "test_realm_sync_redaction_leaves_clean_text_untouched": [["agent_runtime","realm_sync"]],
   "test_realm_sync_redaction_survives_nested_and_multiple_secrets": [["agent_runtime","realm_sync"]],
   "test_realm_sync_redacts_a_json_payload_key_preserved_value_gone": [["agent_runtime","realm_sync"]],
-  "test_text_patterns_expose_key_then_value": [["agent_runtime.redaction","TEXT_SECRET_VALUE_ASSIGNMENT_RE"]]
+  "test_text_patterns_expose_key_then_value": [["agent_runtime.vocabulary.redaction","TEXT_SECRET_VALUE_ASSIGNMENT_RE"]]
  },
  "tests/agent_runtime/test_self_test_evidence.py": {
   "test_command_full_can_drive_self_test_classification": [["agent_runtime.self_test_evidence","record_self_test_from_progress"]],

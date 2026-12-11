@@ -6,7 +6,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from .config import AgentRuntimeConfig, persona_records_from_config, load_agent_runtime_config, load_root_runtime_config
-from .redaction import is_secret_field_name
+from agent_runtime.vocabulary import is_secret_field_name
 
 __layer__ = "stores"
 

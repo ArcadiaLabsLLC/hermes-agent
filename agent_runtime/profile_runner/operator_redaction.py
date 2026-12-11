@@ -8,7 +8,7 @@ import json
 from typing import Any
 import re
 
-from agent_runtime.redaction import (
+from agent_runtime.vocabulary import (
     generated_tree_path,
     safe_file_labels,
     scrub_secret_value_tree,

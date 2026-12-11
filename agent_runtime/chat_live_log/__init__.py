@@ -59,7 +59,7 @@ Contract
   either no file or a complete one — and an appended line is never overwritten
   by the creator's next buffered flush.
 * **Redaction-safe by construction.** Every text this module writes goes
-  through :data:`~agent_runtime.redaction.TEXT_SECRET_ASSIGNMENT_RE` — the ONE
+  through :data:`~agent_runtime.vocabulary.redaction.TEXT_SECRET_ASSIGNMENT_RE` — the ONE
   secret-assignment authority — with per-line masking, exactly like the read
   projection. Callers already hand over redacted text; the pass here is
   belt-and-braces, because "the caller already did it" is how a redaction

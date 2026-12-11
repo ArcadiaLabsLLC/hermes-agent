@@ -11,7 +11,7 @@ import logging
 from typing import Any
 import re
 
-from agent_runtime.redaction import TEXT_SECRET_VALUE_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_VALUE_ASSIGNMENT_RE
 
 from agent_runtime.profile_runner.models import AgentRunRequest
 
@@ -694,7 +694,7 @@ def _message_preview(role: str, content: str, *, source: str) -> dict[str, Any]:
     }
 
 
-# The assignment rule is single-homed in ``agent_runtime.redaction`` (see the
+# The assignment rule is single-homed in ``agent_runtime.vocabulary.redaction`` (see the
 # header there for the JSON blind spot every local spelling shared). This lane
 # captures the FINAL MODEL PROMPT for observability, so a JSON-encoded
 # credential inside a prompt used to be persisted verbatim. The two-group

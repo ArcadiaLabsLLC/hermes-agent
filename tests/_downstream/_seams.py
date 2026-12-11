@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Iterator, NamedTuple
 
 from agent_runtime import repo_context as _rc
-from agent_runtime.redaction import TEXT_SECRET_VALUE_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_VALUE_ASSIGNMENT_RE
 
 __all__ = [
     "BUILD_SELF_PERTURBED_CLASSES",
@@ -612,7 +612,7 @@ def _safe_path_token(value: str) -> str:
 _MAX_CONTEXT_FILE_CHARS = 2500
 _MAX_CONTEXT_TOTAL_CHARS = 7000
 _MAX_CONTEXT_LINE_CHARS = 500
-# Single-homed in ``agent_runtime.redaction`` (see the header there: every
+# Single-homed in ``agent_runtime.vocabulary.redaction`` (see the header there: every
 # local spelling of this rule was blind to JSON). The surgical value shape is
 # deliberate — a repo-context excerpt is fed back to an agent, so the text
 # around a removed value must stay readable.
@@ -778,7 +778,7 @@ def palette_colors(palette) -> list[tuple[int, int, int]]:
     return [triple for triple in triples if triple in used]
 
 
-# ── The credential-key oracle, from ``agent_runtime.redaction`` ──────────────
+# ── The credential-key oracle, from ``agent_runtime.vocabulary.redaction`` ──────────────
 # Dead-code queue row (lane r-deadcode): its last production reader was the
 # ``_transport`` arm of ``redact_transport_tree`` (deleted ``73afa773143``); the
 # workspace-clone suite asserts a spawn env carries no credential key with it.

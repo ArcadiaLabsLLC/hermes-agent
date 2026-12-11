@@ -8,7 +8,7 @@ realm-sync artifact is JSON, ``_assert_no_secret_artifacts`` was blind across
 the entire publish surface, and every redaction lane surfaced JSON-encoded
 credentials verbatim.
 
-The fix is :data:`agent_runtime.redaction.SECRET_KEY_SEPARATOR`, consumed by
+The fix is :data:`agent_runtime.vocabulary.redaction.SECRET_KEY_SEPARATOR`, consumed by
 all four live composed patterns. These tests hold three lines:
 
 1. the publish gate actually REFUSES a JSON artifact carrying a secret
@@ -26,8 +26,9 @@ import re
 
 import pytest
 
-from agent_runtime import realm_sync, redaction
-from agent_runtime.redaction import (
+from agent_runtime import realm_sync
+from agent_runtime.vocabulary import redaction
+from agent_runtime.vocabulary import (
     ENV_SECRET_ASSIGNMENT_RE,
     SECRET_ASSIGNMENT_RE,
     SECRET_KEY_SEPARATOR,

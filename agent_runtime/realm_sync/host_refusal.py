@@ -35,7 +35,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from ..models import Realm
-from ..redaction import scrub_secret_values
+from agent_runtime.vocabulary import scrub_secret_values
 from .models import RealmSyncError
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ def host_refusal_status(exc: RealmSyncError) -> int | None:
     """The HTTP status the host answered ``exc``'s git call with, when git's report names one --
     printed, or implied by git's own error type (``_GIT_ERROR_STATUS``); ``None`` otherwise.
 
-    Read from the VALUE-scrubbed report (``agent_runtime.redaction``): a status is decided by the
+    Read from the VALUE-scrubbed report (``agent_runtime.vocabulary.redaction``): a status is decided by the
     host's answer, never by a word in the text."""
 
     details = exc.safe_details or {}
@@ -90,7 +90,7 @@ def host_refused_auth(exc: RealmSyncError) -> bool:
 
 
 def _scrubbed(details: dict) -> dict:
-    """``details`` with git's report VALUE-scrubbed (``agent_runtime.redaction``) before an answer carries it."""
+    """``details`` with git's report VALUE-scrubbed (``agent_runtime.vocabulary.redaction``) before an answer carries it."""
 
     return {key: scrub_secret_values(value) if key in {"stderr", "detail"} and isinstance(value, str) else value
             for key, value in details.items()}

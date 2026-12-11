@@ -8,7 +8,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from agent_runtime.redaction import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 
 __layer__ = "policy"
 
@@ -63,7 +63,7 @@ def _keyed(rows, id_key: str) -> dict:
     return keyed
 
 
-# Single-homed in ``agent_runtime.redaction`` — see the header there for the
+# Single-homed in ``agent_runtime.vocabulary.redaction`` — see the header there for the
 # JSON blind spot every local spelling shared. This is the same rule as
 # ``persona_chat_history._SECRET_RE`` (also imported into this module); both now
 # resolve to the one shared object. group(1) is still the key, so the

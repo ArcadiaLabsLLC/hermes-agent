@@ -9,7 +9,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from ..redaction import CLARIFY_TICKET_RE, TEXT_SECRET_ASSIGNMENT_RE, TEXT_SECRET_KEYS
+from agent_runtime.vocabulary import CLARIFY_TICKET_RE, TEXT_SECRET_ASSIGNMENT_RE, TEXT_SECRET_KEYS
 
 __layer__ = "policy"
 
@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 #: back whole. Under its ``clarify_token`` name upstream's redactor cut it to ``clarif...7f38``
 #: and the field pass set it to ``[redacted]``, so the asker's answer on it could not bind
 #: (RT-DISPATCH-DELIVERY-CLARIFY-TOKEN-MASKED). The wire spares exactly this shape (spelled once
-#: in ``agent_runtime.redaction``); upstream's redactor is left as it is (its footprint is
+#: in ``agent_runtime.vocabulary.redaction``); upstream's redactor is left as it is (its footprint is
 #: ledgered) and the ticket is shielded around it.
 _CLARIFY_TICKET_RE = CLARIFY_TICKET_RE
 
@@ -54,7 +54,7 @@ def _redact_sparing_clarify_tickets(text: str, redact) -> str:
     )
 
 
-# Single-homed in ``agent_runtime.redaction`` — see the header there for the
+# Single-homed in ``agent_runtime.vocabulary.redaction`` — see the header there for the
 # JSON blind spot every local spelling shared. group(1) is still the key, so
 # the ``\1: [redacted]`` rebuild below is unchanged; the value shape widens
 # from ``[^\s,;]+`` to ``\S+``, which only removes MORE of the offending run.

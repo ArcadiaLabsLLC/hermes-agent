@@ -9,11 +9,11 @@ from typing import Any
 
 from agent_runtime import office_layout_policy, office_models
 from agent_runtime.models import OfficeItem
-# Eager, not lazy: the rule now lives in stdlib-only ``agent_runtime.redaction``,
+# Eager, not lazy: the rule now lives in stdlib-only ``agent_runtime.vocabulary.redaction``,
 # so importing it costs nothing. The old lazy ``from .realm_sync import …`` was
 # dodging ``realm_sync``'s weight — the tell that ``realm_sync`` was the wrong
 # home for a constant four other modules needed.
-from agent_runtime.redaction import SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.office_store.models import MAX_FOLDERS, ActorKind, ActorKindInvalid
 

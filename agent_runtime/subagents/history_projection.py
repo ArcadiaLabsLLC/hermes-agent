@@ -1,7 +1,7 @@
 """Bounded, redacted projections of native results; absent facts stay absent."""
 import math
 
-from agent_runtime.redaction import scrub_secret_values
+from agent_runtime.vocabulary import scrub_secret_values
 
 __layer__ = "policy"
 

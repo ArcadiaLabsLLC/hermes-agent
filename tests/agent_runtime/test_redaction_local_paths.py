@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.redaction import has_secret_value, mask_local_paths
+from agent_runtime.vocabulary import has_secret_value, mask_local_paths
 
 
 @pytest.mark.parametrize(

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.redaction import has_secret_value, scrub_secret_values
+from agent_runtime.vocabulary import has_secret_value, scrub_secret_values
 
 __layer__ = "stores"
 

@@ -9,7 +9,7 @@ from hermes_time import now
 from .events import EventLog
 from .models import Event, PersonaInstance
 from .persona_assignments import safe_assignment_text
-from .redaction import scrub_display_text
+from agent_runtime.vocabulary import scrub_display_text
 
 __layer__ = "stores"
 

@@ -478,7 +478,7 @@ class HttpCore:
         return str(key or "")
 
     def _redact(self, text: str) -> str:
-        from agent_runtime.redaction import redact_transport_text
+        from agent_runtime.vocabulary import redact_transport_text
 
         return redact_transport_text(text, secrets=(self._secret(),))
 
