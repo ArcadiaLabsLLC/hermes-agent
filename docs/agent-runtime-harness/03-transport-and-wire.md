@@ -2491,9 +2491,9 @@ The checkout probe behind `slots.report` and every bind reads `origin` through t
 
 `runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/serve_rpc/schedule.py` over
 `work_store/schedule_ops.py::OPS`) drive `work_store/serve_scheduler.py::ServeTickScheduler`, the desktop
-runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run, `Trigger.from_cron_job` is the
-one door from an upstream job record). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
-at, minutes, expr, tz, root, settle_ticks}`) or `cron_job` (+ `tz`), and `action` (`{type: persona_prompt,
+runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run, only its schedule maths are borrowed
+through `_upstream_doors.schedule_next_run`). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
+at, minutes, expr, tz, root, settle_ticks}`) and `action` (`{type: persona_prompt,
 persona_instance_id, prompt}` | `{type: run_assignment, assignment}` | `{type: run_task, workspace_id, slot,
 task_id, persona_instance_id, goal_mode: none|until_done}` | `{type: start_batch, workspace_id,
 plan_id}`), joins an existing key — or, with `replace: true`, overwrites the record under it (an edit) — and
@@ -2504,8 +2504,8 @@ client shows a control only when its word is there); `disarm` `{key, disarmed}`;
 nothing is armed under is `schedule_not_found`, 4001). `arm` also takes `ends` (`{after_fires: <int ≥ 1> |
 null, until: <aware ISO time> | null}`) and `skip_while_running` (default true for a `run_task`). A record is `store/schedules/<key>.json` (`{key, trigger, action,
 next_fire, last_fire, enabled, owner_machine, armed_at, armed_by, idle_ticks, held_since, ends, fires,
-skip_while_running}`) — the files are the whole state; every answered record also carries `last_result`
-(`{verdict: done|blocked|stopped|failed|skipped|refused, at, detail, run_id}` or `null`), kept in its own
+skip_while_running, missed}`) — the files are the whole state; every answered record also carries `last_result`
+(`{verdict: done|blocked|stopped|failed|skipped|refused, at, detail, run_id, missed}` or `null`), kept in its own
 file `store/schedules/results/<key>.json` because the scheduler (a skipped or refused fire) and the Work
 engine (the fire's run settling) both write it. `fires` counts fires that started a run; a schedule whose
 `fires` reached `ends.after_fires`, or whose next fire falls after `ends.until`, is removed with a
@@ -2517,7 +2517,10 @@ The serve ticks it every 60 s beside the Work engine (`queued_turns.start_serve_
 during a drain, and only the owning machine fires a record. A fire is a QUEUED send on the instance's
 chat root (`PersonaTurnExecutor.queue_prompt` / `start_from`), its origin naming `schedule: <key>`; at most
 `agent_runtime.scheduler.max_parallel` (root config, read each tick; default 4, `0` unlimited) scheduled turns are in flight (an over-cap fire stays due and logs `schedule.queued`, its fire carries
-`waited_s`); `when_idle` fires after `settle_ticks` consecutive idle ticks or gives up after 15 minutes.
+`waited_s`); an `every` / `cron` record due while no serve ran fires ONCE and counts its next fire from now,
+and the slots that fire stood in for (up to 1000) are its `missed`, which that fire's `last_result.missed` carries
+(`0` on a result older than the record's `last_fire`; a resumed pause counts from now, so it misses nothing);
+`when_idle` fires after `settle_ticks` consecutive idle ticks or gives up after 15 minutes.
 A `run_assignment` fire is the Work engine's (`WorkEngine.adopt`): its one row is claimed
 `persona:<instance_id>`, recorded and started, so its settle is written back like any engine run; a fire
 on a row another claimant holds is refused `already_taken`, a multi-row assignment `schedule_invalid`.

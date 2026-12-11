@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime import mission_chat_door, paths
 from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime.work_store import schedule_store
+from agent_runtime.work_store import schedule_ops, schedule_store
 from agent_runtime.work_store.executor import Assignment, Brief
 from agent_runtime.work_store.grammar import RowRef
 from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
@@ -522,3 +522,70 @@ def test_an_edit_keeps_the_count_and_a_fresh_arm_starts_clean():
     assert schedule_store.write_result("e", "done", at=T0) is False, "a removed schedule takes no result"
     scheduler.arm("e", Trigger.every(5), TASK)
     assert schedule_store.load_one("e").fires == 0 and schedule_store.last_result("e") is None
+
+
+def _last_result(scheduler, key):
+    [wire] = [s for s in schedule_ops.execute("list", {}, armed_by="operator", scheduler=scheduler)["schedules"]
+              if s["key"] == key]
+    return wire["last_result"]
+
+
+def test_a_missed_slot_fires_once_and_its_last_result_counts_the_misses():
+    """Killing mutations: ``_fire`` advances from ``record.next_fire`` instead of now → the second tick fires
+    another missed slot, red; ``_missed_slots`` answers 0 → ``missed == 19`` red; ``record_wire`` answers
+    ``record.missed`` for an older result → the pre-restart result's ``missed == 0`` red."""
+
+    scheduler, clock = _scheduler()
+    scheduler.arm("half-hourly", Trigger.every(30), PROMPT)
+    clock.now = T0 + timedelta(minutes=30)
+    scheduler.tick()
+    schedule_store.write_result("half-hourly", "done", at=clock.now)
+    assert _last_result(scheduler, "half-hourly")["missed"] == 0
+    clock.now = T0 + timedelta(hours=10, minutes=30)  # off since 12:30: twenty slots, 13:00 to 22:30, passed
+    booted, _ = _scheduler(clock=clock)
+    assert [receipt["kind"] for receipt in booted.tick()] == ["schedule.fire"]
+    assert booted.tick() == [] and len(_scheduled_entries()) == 2
+    assert _last_result(booted, "half-hourly")["missed"] == 0, "the result before the restart missed nothing"
+    schedule_store.write_result("half-hourly", "done", at=clock.now + timedelta(minutes=3))
+    assert _last_result(booted, "half-hourly")["missed"] == 19, "one fire stood in for twenty slots"
+
+
+def test_a_paused_stretch_is_never_caught_up_and_counts_no_miss():
+    """Killing mutation: ``set_enabled`` keeps the stored ``next_fire`` on resume → the paused hours fire at
+    once with ``missed`` 23, red."""
+
+    scheduler, clock = _scheduler()
+    scheduler.arm("p", Trigger.every(5), PROMPT)
+    scheduler.set_enabled("p", False)
+    clock.now = T0 + timedelta(hours=2)
+    scheduler.set_enabled("p", True)
+    assert scheduler.tick() == [], "the paused hours are not caught up"
+    clock.now += timedelta(minutes=5)
+    [fire] = scheduler.tick()
+    schedule_store.write_result("p", "done", at=clock.now)
+    assert fire["kind"] == "schedule.fire" and _last_result(scheduler, "p")["missed"] == 0
+
+
+@pytest.mark.parametrize("trigger", [Trigger.cron("* *"), Trigger.cron("0 3 * * *", tz="Mars/Olympus"),
+                                     Trigger.cron("30m")])
+def test_a_cron_trigger_upstream_cannot_read_is_refused_at_arm(trigger):
+    pytest.importorskip("croniter")
+    scheduler, _ = _scheduler()
+    with pytest.raises(WorkRefused) as refused:
+        scheduler.arm("bad", trigger, PROMPT)
+    assert refused.value.reason is Reason.SCHEDULE_INVALID and schedule_store.load_all() == []
+
+
+def test_the_serve_boot_path_loads_no_cron_module():
+    """Upstream's cron package facade loads its runner, ledger and delivery, so the schedule-maths door
+    imports it at call time. Killing mutation: import ``cron.jobs`` at the door module's top → red."""
+
+    import subprocess
+    import sys
+
+    probe = ("import sys; import hermes_cli.harness_parts.serve.boot, agent_runtime.work_store.serve_scheduler, "
+             "agent_runtime.work_store.schedule_ops; "
+             "print(sorted(m for m in sys.modules if m == 'cron' or m.startswith('cron.')))")
+    out = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=True,
+                         cwd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))))
+    assert out.stdout.strip() == "[]"

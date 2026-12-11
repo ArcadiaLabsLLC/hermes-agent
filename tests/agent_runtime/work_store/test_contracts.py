@@ -89,8 +89,6 @@ def test_manual_refuses_timed_triggers(trigger):
 @pytest.mark.parametrize("build", [
     lambda: Trigger.every(0),
     lambda: Trigger.at_utc(datetime(2026, 10, 18, 12)),  # naive
-    lambda: Trigger.cron("* *"),
-    lambda: Trigger.cron("0 3 * * *", tz="Mars/Olympus"),
     lambda: Trigger.when_idle(""),
     lambda: Trigger(TriggerKind.WHEN_IDLE, root="r", settle_ticks=0),
 ])

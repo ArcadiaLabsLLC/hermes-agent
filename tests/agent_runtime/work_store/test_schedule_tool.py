@@ -50,12 +50,6 @@ def test_arm_list_disarm_round_trip():
     assert _call("list")["result"]["schedules"] == []
 
 
-def test_arm_reads_an_upstream_cron_job():
-    job = {"schedule": {"kind": "interval", "minutes": 15}}
-    reply = _call("arm", key="from-cron", cron_job=job, action=PROMPT_ACTION)
-    assert reply["result"]["schedule"]["trigger"]["minutes"] == 15
-
-
 def test_refusals_carry_their_reason():
     bad = _call("arm", key="x", trigger={"kind": "every", "minutes": 0}, action=PROMPT_ACTION)
     assert bad["error"]["code"] == -32602 and bad["error"]["data"]["reason"] == "schedule_invalid"
