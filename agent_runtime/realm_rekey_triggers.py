@@ -264,7 +264,7 @@ _SERVE_HOME: list[Any] = [None]
 def _run_idle() -> None:
     import contextlib
 
-    from .profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
 
     home = _SERVE_HOME[0]
     with process_home_scope(home) if home is not None else contextlib.nullcontext():

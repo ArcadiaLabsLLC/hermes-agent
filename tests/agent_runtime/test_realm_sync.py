@@ -1565,7 +1565,7 @@ def test_held_profile_file_is_listed_and_resolvable_and_honors_dry_run(
 
     from agent_runtime.realm_sync.families import entity_key
     from agent_runtime.install_roots import safe_path_token
-    from agent_runtime.profile_context import active_profile_name
+    from agent_runtime.install_roots import active_profile_name
 
     realm, repo = _realm_with_repo(tmp_path)
     profile = safe_path_token(active_profile_name())

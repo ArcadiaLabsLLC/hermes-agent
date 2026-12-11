@@ -134,7 +134,7 @@ def incompatible_skills(profile_home: Path | str) -> frozenset[str]:
 
     from agent.skill_utils import ESSENTIAL_SKILLS, get_skill_search_roots, iter_skill_index_files
 
-    from .profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
     from agent_runtime.skills import skill_manifest_compatibility
 
     names: set[str] = set()
