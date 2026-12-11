@@ -7,7 +7,7 @@ turn is run to its end before the send returns, so a test reads what the target'
 """
 
 
-from agent_runtime.hello_address import install_address
+from agent_runtime.devices.hello_address import install_address
 import json
 import os
 
@@ -843,7 +843,7 @@ def _far(instance="dev", machine=FAR_MACHINE):
 def _paired(tmp_path, monkeypatch, install_id="inst_mac", name="mac"):
     """One usable peer on another machine, and every tool pointed at THIS test's store root."""
 
-    from agent_runtime.gateway_peers import record_peer
+    from agent_runtime.devices.gateway_peers import record_peer
 
     record_peer(
         tmp_path,
@@ -854,7 +854,7 @@ def _paired(tmp_path, monkeypatch, install_id="inst_mac", name="mac"):
         cert_fingerprint="ab" * 32, machine_id=FAR_MACHINE,
     )
     monkeypatch.setattr(
-        "agent_runtime.gateway_targets.peer_store_root", lambda: tmp_path
+        "agent_runtime.devices.gateway_targets.peer_store_root", lambda: tmp_path
     )
     return tmp_path
 
@@ -1042,7 +1042,7 @@ def test_agent_chat_installs_lists_paired_installs_without_dialling_any(
     offered an edge the resolver had written off is a list an agent learns to
     distrust."""
 
-    from agent_runtime.gateway_peers import record_peer, revoke_peer
+    from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
     from tools.agent_chat_tool import agent_chat_installs
 
     _paired(tmp_path, monkeypatch)
@@ -1066,7 +1066,7 @@ def test_agent_chat_installs_lists_paired_installs_without_dialling_any(
 def test_agent_chat_installs_with_an_install_fetches_and_caches_that_roster(
     tmp_path, monkeypatch
 ):
-    from agent_runtime.gateway_peers import read_peer_cache
+    from agent_runtime.devices.gateway_peers import read_peer_cache
     from tools.agent_chat_tool import agent_chat_installs
 
     _paired(tmp_path, monkeypatch)
@@ -1097,14 +1097,14 @@ def test_the_directory_and_the_resolver_agree_on_which_installs_exist(
     actually reads: every id the tool lists resolves, and every paired id it
     does not list refuses."""
 
-    from agent_runtime.gateway_peers import (
+    from agent_runtime.devices.gateway_peers import (
         apply_peer_announce,
         list_peers,
         record_peer,
         revoke_peer,
         usable_peers,
     )
-    from agent_runtime.gateway_targets import TargetRefusal, resolve_install_ref
+    from agent_runtime.devices.gateway_targets import TargetRefusal, resolve_install_ref
     from tools.agent_chat_tool import agent_chat_installs
 
     _paired(tmp_path, monkeypatch)

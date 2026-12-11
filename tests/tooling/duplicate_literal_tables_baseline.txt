@@ -8,5 +8,5 @@
 ac313ebd  agent_runtime/profile_runner/tool_payloads.py, agent_runtime/prompt_observability/skills_context.py  # 5 values (input | invocation | metadata …) — debt (RT-SKILL-NAME-READ-TWO-WAYS)
 b961ddf2  agent_runtime/profile_runner/tool_payloads.py, agent_runtime/prompt_observability/skills_context.py  # 4 values (identifier | name | skill …) — debt (RT-SKILL-NAME-READ-TWO-WAYS)
 f0727172  scripts/_fork_runner.py, scripts/run_tests_bundled.py  # 7 values (-W | -c | -k …) — exempt: pytest's own value-taking short flags, a fact of pytest's command line each runner script parses for itself
-f1ca988a  agent_runtime/media_cache.py, agent_runtime/media_handles.py  # 4 values (MEDIA_CACHE_DIRNAME | read_cached_bytes | remote_cache_path …) — exempt: media_handles' lazy re-export of media_cache's own public names (PEP 562; an import either way is a cycle)
+f1ca988a  agent_runtime/devices/media_cache.py, agent_runtime/devices/media_handles.py  # 4 values (MEDIA_CACHE_DIRNAME | read_cached_bytes | remote_cache_path …) — exempt: media_handles' lazy re-export of media_cache's own public names (PEP 562; an import either way is a cycle)
 f211cb38  agent_runtime/batch/lane_git.py, agent_runtime/work_store/writer.py  # 4 values (--push | get-url | origin …) — exempt: a git command line, not a table of facts

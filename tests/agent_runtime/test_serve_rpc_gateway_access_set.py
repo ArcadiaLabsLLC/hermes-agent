@@ -27,7 +27,7 @@ from agent_runtime.call_authorization import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.gateway_access import REASON_ACCESS_OFF, drop_remote_callers
+from agent_runtime.devices.gateway_access import REASON_ACCESS_OFF, drop_remote_callers
 from agent_runtime.serve_rpc.registry import method_tier
 
 DEVICE = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev-phone",
@@ -112,7 +112,7 @@ def test_a_device_calling_access_set_is_refused():
 
 def test_an_absent_key_answers_a_device_as_today():
     """Mutation: read an absent key as off in ``gateway_access_allowed`` -> the device is refused, red."""
-    from agent_runtime.gateway_access import ACCESS_KEY
+    from agent_runtime.devices.gateway_access import ACCESS_KEY
     from agent_runtime.harness_settings import harness_setting
 
     assert harness_setting(ACCESS_KEY, "absent") == "absent"
@@ -135,10 +135,10 @@ def test_access_set_writes_the_flag_answers_changed_and_refuses_a_non_bool():
 def test_turning_access_off_closes_an_open_device_subscription(tmp_path):
     """Mutation: skip the ``close_remote_callers`` call in ``_runtime_gateway_access_set`` -> the device's
     connection (and every subscription riding it) stays open after the off, red."""
-    from tests.agent_runtime.test_reverse_lane import WAIT, _Computer
+    from tests.agent_runtime.devices.test_reverse_lane import WAIT, _Computer
 
-    from agent_runtime.hello_address import hello_fields
-    from agent_runtime.serve_gateway_auth import device_proof
+    from agent_runtime.devices.hello_address import hello_fields
+    from agent_runtime.devices.serve_gateway_auth import device_proof
     from agent_runtime.serve_socket import ServeSocketClient
 
     computer = _Computer(tmp_path / "computer-root")
@@ -217,7 +217,7 @@ def test_the_serve_sessions_door_closes_remote_callers_on_both_listeners():
     device stays open, red."""
     import threading
 
-    from agent_runtime.gateway_access import drop_session_remote_callers
+    from agent_runtime.devices.gateway_access import drop_session_remote_callers
 
     class _Server:
         def __init__(self, *connections) -> None:

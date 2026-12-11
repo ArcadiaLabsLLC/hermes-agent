@@ -3,7 +3,7 @@
 Row RT-FU-FOUR-AGENT-RUNTIME-TESTS-RED-ON-MAIN-ON-WINDOWS: on Windows a TLS socket in timeout mode
 answered a read that found nothing with ``BlockingIOError`` (WSAEWOULDBLOCK), and the serve's read loop
 closed the reverse lane ``read_error:BlockingIOError`` mid-conversation
-(``tests/agent_runtime/test_reverse_lane.py``, about one run in three). The reader now waits for the socket
+(``tests/agent_runtime/devices/test_reverse_lane.py``, about one run in three). The reader now waits for the socket
 as its timeout says and reads again.
 
 Killing mutation: drop the ``BlockingIOError`` arm in ``agent_runtime/serve_socket/wire.py::_LineReader.read_line``

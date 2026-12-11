@@ -60,7 +60,7 @@ def test_a_schema_nullable_key_keeps_its_none_and_no_other_does():
 def test_the_peer_emitter_writes_through_the_one_rule(monkeypatch):
     """The fold: ``_emit_peer_event`` keeps the nullable ``unreachable_since`` and drops
     any other None, exactly as ``emit_store_event`` does for every store."""
-    from agent_runtime.gateway_peers import trust_store
+    from agent_runtime.devices.gateway_peers import trust_store
 
     log = _Log()
     monkeypatch.setattr("agent_runtime.events.EventLog", lambda *a, **k: log)

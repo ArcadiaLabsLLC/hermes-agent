@@ -21,8 +21,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .address import AddressError, Kind, here, parse
-from . import gateway_targets
-from .gateway_targets import REASON_MACHINE_NOT_PAIRED, REASON_UNKNOWN_INSTALL, TargetRefusal, resolve_install_ref
+from agent_runtime import devices
+from agent_runtime.devices import REASON_MACHINE_NOT_PAIRED, REASON_UNKNOWN_INSTALL, TargetRefusal, resolve_install_ref
 
 __layer__ = "stores"
 
@@ -115,7 +115,7 @@ def route(target: str) -> HereTarget | PeerTarget | RouteRefusal:
 
 
 def _peer(machine: str, instance: str, address: str) -> PeerTarget | RouteRefusal:
-    resolved = resolve_install_ref(gateway_targets.peer_store_root(), machine)
+    resolved = resolve_install_ref(devices.peer_store_root(), machine)
     if isinstance(resolved, TargetRefusal):
         # Ambiguous, revoked, expired or revoked-you keep the edge's own reason; unknown is no edge at all.
         if resolved.reason != REASON_UNKNOWN_INSTALL:
