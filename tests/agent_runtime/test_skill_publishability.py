@@ -500,7 +500,7 @@ def test_inventory_carries_publishability_on_shared_rows_and_a_full_sweep():
     _write_package(_profile_skills(), "mine")
     _seed_bundled("gaming")
 
-    payload = build_skills_inventory()
+    payload = build_skills_inventory(realms=[])
 
     shared_row = next(row for row in payload["skills"] if row["slug"] == "canonical-skill")
     assert shared_row["source_kind"] == "shared_core"

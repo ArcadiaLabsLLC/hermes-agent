@@ -130,7 +130,9 @@ def test_malformed_manifest_degrades_to_slug_title(tmp_path, monkeypatch):
 def test_build_skills_inventory_shape_is_stable():
     """Runs against the live machine — pins the assembled payload contract the
     same way test_build_provider_visibility_shape does for providers."""
-    payload = si.build_skills_inventory()
+    from agent_runtime.realm_sync import build_realm_publish_states
+
+    payload = si.build_skills_inventory(realms=build_realm_publish_states())
 
     assert payload["schema"] == "hermes.skills_inventory/v1"
     for key in ("shared_root", "shared_root_exists", "skills", "personas", "realms"):
@@ -166,13 +168,14 @@ def test_realm_publish_states_carry_selection_read_from_store():
     """build_realm_publish_states reads mode + selection STRAIGHT from the
     RealmStore realm (design §4) — fresher than the sidecar, present even when
     the realm has never been sync-checked (no sidecar on disk)."""
+    from agent_runtime.realm_sync import build_realm_publish_states
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(name="Inventory Realm")
     RealmStore().set_skill_selection(realm.id, mode="selected", selection=["beta", "alpha"])
     RealmStore().set_agent_selection(realm.id, mode="selected", selection=["qa", "dev"])
 
-    row = next(r for r in si.build_realm_publish_states() if r["realm_id"] == realm.id)
+    row = next(r for r in build_realm_publish_states() if r["realm_id"] == realm.id)
 
     # No sidecar was ever written for this realm.
     assert row["sync_state"] is None
