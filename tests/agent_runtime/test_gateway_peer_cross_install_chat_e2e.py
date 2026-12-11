@@ -198,7 +198,7 @@ import agent_runtime.dispatch_delivery as dispatch_delivery
 from agent_runtime import dispatch_store
 from agent_runtime.address import Kind, here
 from agent_runtime.delivery_capability import declare_async_delivery_channel
-from agent_runtime import chat_root_send_runner
+from agent_runtime import chat_root_send_queue, chat_root_send_runner
 from agent_runtime.chat_root_send_queue import DISPATCH_ORIGIN_KEY
 from agent_runtime.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
 from agent_runtime.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
@@ -221,6 +221,9 @@ if handle.get("dispatched"):
         if row["state"] != dispatch_store.STATE_RUNNING:
             break
         time.sleep(0.2)
+    # The settle commits before record_completion queues the delivery send; wait for the send.
+    while time.monotonic() < give_up and not chat_root_send_queue.has_entries(SENDER_ROOT):
+        time.sleep(0.05)
 delivered = []
 
 
