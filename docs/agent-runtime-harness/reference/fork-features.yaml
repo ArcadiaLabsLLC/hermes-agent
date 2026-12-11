@@ -432,6 +432,7 @@ features:
           - agent_runtime/agent_commit_attribution.py
           - agent_runtime/background_completion.py
           - agent_runtime/voice_call_rules.py
+          - agent_runtime/gateway/
       - id: chat-turn.warmup
         name: Warming a chat before it starts
         does: >-
@@ -914,7 +915,6 @@ features:
           - agent_runtime/gateway_capabilities.py
           - agent_runtime/pair_call/
           - agent_runtime/reverse_lane/
-          - agent_runtime/gateway/
       - id: devices.media
         name: Media across devices
         does: Chat media as handles, fetched and cached from a paired install.
@@ -1086,6 +1086,10 @@ features:
         does: The registry of named calls and one handler file per area.
         paths:
           - agent_runtime/serve_rpc/
+          - agent_runtime/gateway/contract_catalog.py
+          - agent_runtime/gateway/contract_catalog_data.py
+          - agent_runtime/gateway/contract_seam.py
+          - agent_runtime/gateway/rendered_contracts.py
       - id: serve.socket
         name: The socket and its stream
         does: One durable socket per runtime root, its stream hub and resume, and its pushes.
