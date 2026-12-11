@@ -106,6 +106,19 @@ def install_harness_skills_for_personas(personas) -> list[SkillInstallResult]:
     return results
 
 
+def sync_harness_skills(*, active_profile_only: bool = False) -> list[SkillInstallResult]:
+    """``harness install-harness-skills`` and its ``runtime.harness.skills.sync`` twin, one answer for both:
+    this profile's Harness skills, or every Harness skill a configured persona requires."""
+
+    # MUTATION: answer install_harness_skills() for every call and test_serve_rpc_persona_skills_typed's
+    # test_skills_sync_reports_every_package reddens.
+    if active_profile_only:
+        return install_harness_skills()
+    from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
+
+    return install_harness_skills_for_personas(ensure_persisted_personas(load_agent_runtime_config()))
+
+
 def harness_required_skills_for_persona(persona) -> list[str]:
     selected: list[str] = []
     for skill in [skill for skill in getattr(persona, "skills", []) or [] if skill in HARNESS_SKILLS]:

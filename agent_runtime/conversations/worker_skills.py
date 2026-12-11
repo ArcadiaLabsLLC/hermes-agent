@@ -194,7 +194,7 @@ def read_skills(operation: str, *, cwd: str | None, can_load: bool, skill_id: st
 
 
 def _inspect(operation: str, snapshot: dict, skill_id: str | None, child: dict | None = None) -> dict:
-    from agent_runtime.skills import activity as skill_activity
+    from agent_runtime.skills import skill_load_history
 
     cwd, can_load, key, running = _reader_scope(snapshot, child)
 
@@ -207,7 +207,7 @@ def _inspect(operation: str, snapshot: dict, skill_id: str | None, child: dict |
         with open_persistence(profile_scope()) as store:
             messages = [message.as_openai_message() for message in
                         store.messages.read_conversation(key, ConversationRequest(include_lineage=True))]
-        return {"loaded": skill_activity.skill_load_history(messages), "historyComplete": not running}
+        return {"loaded": skill_load_history(messages), "historyComplete": not running}
 
     return read_skills(operation, cwd=cwd, can_load=can_load, skill_id=skill_id, history=history, child=child)
 
