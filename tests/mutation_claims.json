@@ -4449,7 +4449,7 @@
       "path": "agent_runtime/providers/auth_extensions.py",
       "symbol": "codex_auth_store_credentials_present",
       "operator": "assume-the-credential-exists",
-      "find": "    try:\n        auth._read_codex_tokens()\n        return True",
+      "find": "    try:\n        read_codex_tokens()\n        return True",
       "replace": "    try:\n        return True",
       "test": [
         "{python}",
