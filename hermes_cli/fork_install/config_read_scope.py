@@ -25,9 +25,11 @@ def _list_refs(node: list):
 def _string_refs(node: str):
     if "${" not in node:
         return None
-    from hermes_cli.config import _ENV_REF_RE, _env_ref_var_name
+    from agent_runtime._upstream_doors import config_env_ref_pattern, config_env_ref_var_name
 
-    return "".join(match.group() for match in _ENV_REF_RE.finditer(node) if _env_ref_var_name(match.group(1)))
+    return "".join(
+        match.group() for match in config_env_ref_pattern().finditer(node) if config_env_ref_var_name(match.group(1))
+    )
 
 
 class _LastGoodConfig(dict):
@@ -41,9 +43,9 @@ class _LastGoodConfig(dict):
     def credential_source_refs(self):
         # Importing the terminal policy initializes its registries. Ordinary config reads
         # (including the standalone CLI installer) do not need the terminal or its plugins.
-        from terminal_backends.local_env_policy import _config_credential_env_refs
+        from agent_runtime._upstream_doors import config_credential_env_refs
 
-        return frozenset(_config_credential_env_refs(self._references))
+        return frozenset(config_credential_env_refs(self._references))
 
 
 def remember_last_good_refs(cache, path, raw):

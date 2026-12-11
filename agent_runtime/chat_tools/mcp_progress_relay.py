@@ -63,6 +63,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from agent_runtime.process_state import register_process_state
+
 __layer__ = "stores"
 
 __all__ = [
@@ -131,12 +133,37 @@ class _Record:
     opened_mono: float = field(default_factory=time.monotonic)
 
 
-_lock = threading.Lock()
-_by_args: dict[int, _Record] = {}
-_by_token: dict[str, _Record] = {}
-#: server name -> (base idle timeout, cap) for servers with reset-on-progress adopted.
-_adopted: dict[str, tuple[float, float]] = {}
-_tokens = itertools.count(1)
+class McpProgressStore:
+    """Every open MCP dispatch's record (by its arguments and by its call's progress token) and each
+    server's adopted idle bound. The store owns its lock and its maps; nothing else writes them."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.by_args: dict[int, _Record] = {}
+        self.by_token: dict[str, _Record] = {}
+        #: server name -> (base idle timeout, cap) for servers with reset-on-progress adopted.
+        self.adopted: dict[str, tuple[float, float]] = {}
+        self._tokens = itertools.count(1)
+
+    def next_token(self) -> str:
+        return f"hermes-progress-{next(self._tokens)}"
+
+    def adopted_limits(self, server_name: str) -> tuple[float, float] | None:
+        with self.lock:
+            return self.adopted.get(server_name)
+
+    def clear(self) -> None:
+        """Forget every record and adoption (a fresh import's state)."""
+
+        with self.lock:
+            self.by_args.clear()
+            self.by_token.clear()
+            self.adopted.clear()
+
+
+#: The process's one store: the registry's dispatch and the MCP session's calls meet here.
+MCP_PROGRESS = McpProgressStore()
+register_process_state(__name__, MCP_PROGRESS.clear, holds=("MCP_PROGRESS",))
 
 
 # ------------------------------------------------------------ dispatch side
@@ -150,8 +177,8 @@ def enter_dispatch(args: Any, toolset: Any) -> _Record | None:
     if not isinstance(args, dict) or not str(toolset or "").startswith(MCP_TOOLSET_PREFIX):
         return None
     record = _Record(args=args, toolset=str(toolset), owner_tid=threading.get_ident())
-    with _lock:
-        _by_args[id(args)] = record
+    with MCP_PROGRESS.lock:
+        MCP_PROGRESS.by_args[id(args)] = record
     return record
 
 
@@ -160,19 +187,19 @@ def exit_dispatch(record: _Record | None) -> None:
 
     if record is None:
         return
-    with _lock:
-        if _by_args.get(id(record.args)) is record:
-            del _by_args[id(record.args)]
-        if record.token is not None and _by_token.get(record.token) is record:
-            del _by_token[record.token]
+    with MCP_PROGRESS.lock:
+        if MCP_PROGRESS.by_args.get(id(record.args)) is record:
+            del MCP_PROGRESS.by_args[id(record.args)]
+        if record.token is not None and MCP_PROGRESS.by_token.get(record.token) is record:
+            del MCP_PROGRESS.by_token[record.token]
 
 
 def snapshot_by_tid() -> dict[int, McpProgress]:
     """Every open MCP dispatch's progress, keyed by the thread that dispatched it."""
 
     now = time.monotonic()
-    with _lock:
-        records = list(_by_args.values())
+    with MCP_PROGRESS.lock:
+        records = list(MCP_PROGRESS.by_args.values())
         return {record.owner_tid: _view(record, now) for record in records}
 
 
@@ -199,21 +226,21 @@ def _begin_attempt(server_name: str, tool_name: str, arguments: Any) -> str | No
 
     if arguments is None:
         return None
-    with _lock:
-        record = _by_args.get(id(arguments))
+    with MCP_PROGRESS.lock:
+        record = MCP_PROGRESS.by_args.get(id(arguments))
         if record is None or record.args is not arguments:
             return None
-        if record.token is not None and _by_token.get(record.token) is record:
-            del _by_token[record.token]
-        token = f"hermes-progress-{next(_tokens)}"
+        if record.token is not None and MCP_PROGRESS.by_token.get(record.token) is record:
+            del MCP_PROGRESS.by_token[record.token]
+        token = MCP_PROGRESS.next_token()
         record.token, record.server, record.tool = token, str(server_name or ""), str(tool_name or "")
-        _by_token[token] = record
+        MCP_PROGRESS.by_token[token] = record
     return token
 
 
 def _end_attempt(token: str) -> None:
-    with _lock:
-        record = _by_token.pop(token, None)
+    with MCP_PROGRESS.lock:
+        record = MCP_PROGRESS.by_token.pop(token, None)
         if record is not None and record.token == token:
             record.token = None
 
@@ -258,28 +285,27 @@ def adopt_progress_timeout(server: Any, server_name: str) -> tuple[float, float]
     """
 
     current = _positive_seconds(getattr(server, "tool_timeout", None))
-    with _lock:
-        adopted = _adopted.get(server_name)
+    adopted = MCP_PROGRESS.adopted_limits(server_name)
     base = adopted[0] if adopted is not None and current == adopted[1] else current
     if base is None:
         return None
     cap = _resolve_cap(server)
     if cap is None or cap <= base:
-        with _lock:
-            _adopted.pop(server_name, None)
+        with MCP_PROGRESS.lock:
+            MCP_PROGRESS.adopted.pop(server_name, None)
         server.tool_timeout = base
         return None
     server.tool_timeout = cap
-    with _lock:
-        _adopted[server_name] = (base, cap)
+    with MCP_PROGRESS.lock:
+        MCP_PROGRESS.adopted[server_name] = (base, cap)
     return base, cap
 
 
 def _last_heard(token: str | None, started: float) -> float:
     if token is None:
         return started
-    with _lock:
-        record = _by_token.get(token)
+    with MCP_PROGRESS.lock:
+        record = MCP_PROGRESS.by_token.get(token)
         last = record.last_mono if record is not None else None
     return max(started, last) if last is not None else started
 
@@ -288,8 +314,7 @@ async def _idle_bounded(coro: Any, server_name: str, op: str, token: str | None)
     """Await ``coro`` under the server's adopted idle bound; every progress report for
     ``token`` restarts it. Without an adoption, a plain await."""
 
-    with _lock:
-        limits = _adopted.get(server_name)
+    limits = MCP_PROGRESS.adopted_limits(server_name)
     if limits is None:
         return await coro
     base, cap = limits
@@ -429,8 +454,8 @@ def observe_notification(message: Any) -> bool:
     meta = getattr(params, "meta", None)
     expected = _number(_stated(meta, "expected_ms"))
     phase = _stated(meta, "phase")
-    with _lock:
-        record = _by_token.get(str(token))
+    with MCP_PROGRESS.lock:
+        record = MCP_PROGRESS.by_token.get(str(token))
         if record is None:
             return False
         record.updates += 1
