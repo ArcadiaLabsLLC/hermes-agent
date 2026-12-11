@@ -230,7 +230,7 @@ class AgentCreate:
         return int((time.monotonic() - since) * 1000)
 
     def authorize(self) -> None:
-        from agent_runtime.call_authorization import service_backstop
+        from agent_runtime.chat_tools import service_backstop
 
         # FIRST, and before ``normalize_agent_create``: a refusal here must be the
         # emptiest one on the method, and it is — nothing is read, nothing is

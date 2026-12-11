@@ -12,7 +12,7 @@ across every board it can see, answered as a view over the same owners (RT-GENER
 """
 from __future__ import annotations
 
-from agent_runtime.call_authorization import authorize_call
+from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, TIER_CONSOLE
 from agent_runtime.devices import read_install_identity
 from agent_runtime.install_roots import store_root

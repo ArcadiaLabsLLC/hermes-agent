@@ -9,7 +9,7 @@ is the one an execute writes.
 from __future__ import annotations
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import PEER_METHOD_ALLOWLIST
+from agent_runtime.chat_tools import PEER_METHOD_ALLOWLIST
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
 from agent_runtime.chat_turn import (
     PEER_CHAT_CANCEL_METHOD,

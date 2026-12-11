@@ -76,9 +76,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: board, chat-tools, chat-turn, chats, console, discussions, harness-cli, install-and-update, install-roots, mcp, observability, office, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces.
+- Waits on: board, chat-turn, chats, console, discussions, harness-cli, install-and-update, install-roots, mcp, observability, office, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: nothing.
-- Uses (links): vocabulary (225), store (60), install-roots (48), chats (42), chat-turn (37), office (16), upstream-doors (15), skills (14), providers (12), realms (9), snapshot (9, up), board (6), mcp (6), harness-cli (5, up), install-and-update (5, up), serve (4, up), observability (3), prompt-observability (3, up), work (3), workspaces (3), chat-tools (2), discussions (2), console (1).
+- Uses (links): vocabulary (227), store (60), install-roots (48), chats (42), chat-turn (37), office (16), upstream-doors (15), skills (14), providers (12), realms (9), snapshot (9, up), board (6), mcp (6), harness-cli (5, up), install-and-update (5, up), serve (4, up), observability (3), prompt-observability (3, up), work (3), workspaces (3), discussions (2), console (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.call_authorization import REASON_SCOPE_DENIED
+from agent_runtime.chat_tools import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE
 from agent_runtime.scope_activation import REALM_USE_METHOD, WORKSPACE_USE_METHOD
 from agent_runtime.store import RealmStore, WorkspaceStore

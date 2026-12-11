@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import gateway_channel, serve_rpc
-from agent_runtime.call_authorization import caller_for_connection
+from agent_runtime.chat_tools import caller_for_connection
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     DEVICE_KIND_CHANNEL,

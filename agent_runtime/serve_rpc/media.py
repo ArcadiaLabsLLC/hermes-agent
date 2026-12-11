@@ -7,7 +7,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from agent_runtime.call_authorization import authorize_call
+from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve_rpc.protocol import (
