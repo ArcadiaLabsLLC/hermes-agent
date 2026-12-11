@@ -145,10 +145,11 @@ sorts:
   - paths:
       - agent_runtime/board/models.py
       - agent_runtime/office/models.py
-    kind: needs rewrite
-    why: ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and 
-      resident_core/fold.py, so one fact is kept in three places.
-    by: full sort
+    kind: good
+    why: Each family's vocabulary and bounds; ARCHIVED_LEDGER_CAP is each family's own ledger bound by design
+      (sync_merge.merge's cap argument), and resident_core/fold.py now reads the office's instead of keeping a
+      third copy (w1127m-hmdoors-places).
+    by: w1127m-hmdoors-places
   - paths:
       - agent_runtime/board/defaults.py
       - agent_runtime/board/order.py

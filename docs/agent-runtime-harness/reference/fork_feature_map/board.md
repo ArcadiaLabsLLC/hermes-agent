@@ -9,7 +9,7 @@ The Mission Board's cards, their order and the board tool agents use, and the ag
 - **cards** (The Mission Board): The board's cards, their order and the board tool agents use.
 - **flow** (Flow charts): The agent flow charts you draw, read back whole.
 
-Kinds (files / lines): dead 1 / 183; copy 0 / 0; needs rewrite 1 / 121; good 12 / 2,852; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 183; copy 0 / 0; needs rewrite 0 / 0; good 13 / 2,973; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.board.card.add`: no Eternia caller
@@ -49,7 +49,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/board/files.py` | cards | 186 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/flow_graph.py` | flow | 600 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/flow_graph_reads.py` | flow | 84 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board/models.py` | cards | 121 | needs rewrite | rewrite | ARCHIVED_LEDGER_CAP = 5000 is declared separately in the board models, the office models and resident_core/fold.py, so one fact is kept in three places. |  |  |
+| `agent_runtime/board/models.py` | cards | 121 | good | move whole | Each family's vocabulary and bounds; ARCHIVED_LEDGER_CAP is each family's own ledger bound by design (sync_merge.merge's cap argument), and resident_core/fold.py now reads the office's instead of keeping a third copy (w1127m-hmdoors-places). |  |  |
 | `agent_runtime/board/order.py` | cards | 98 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/patches.py` | cards | 183 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |
 | `agent_runtime/board/rows.py` | cards | 131 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
