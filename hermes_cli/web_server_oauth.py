@@ -13,7 +13,7 @@ import time
 from datetime import datetime, timezone, UTC
 from typing import Any, Dict, Optional
 
-from agent_runtime.providers import source_card as _fork_card  # fork seam: the card names the effective source
+from agent_runtime import providers as _fork_card  # fork seam: the card names the effective source
 
 # Same logger the code used before extraction (record parity).
 _log = logging.getLogger("hermes_cli.web_server")
@@ -235,7 +235,7 @@ def _scoped_card(entry: dict[str, Any]) -> dict[str, Any]:
 # ``account_card`` / ``account_status`` / ``start_device_login``). Also carries two non-catalog rows:
 # the Anthropic credential-status card and the synthetic ``claude-code`` row.
 # ``flow``: ``device_code`` = show code + URL + poll; ``external`` = delegated to a terminal/CLI.
-from agent_runtime.providers.login_catalog import OAUTH_FLOW_OVERRIDES
+from agent_runtime.providers import OAUTH_FLOW_OVERRIDES
 _OAUTH_STATUS_FNS = {
     "anthropic": _anthropic_oauth_status,
     "claude-code": _claude_code_only_status,

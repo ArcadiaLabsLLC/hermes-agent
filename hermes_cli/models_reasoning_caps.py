@@ -153,7 +153,7 @@ def _seed_reasoning_caps(url: str, items: Any) -> Optional[Caps]:
     if not caps_by_id:
         return None
     _save_reasoning_caps_disk(url, caps_by_id)
-    from agent_runtime.providers.reasoning_control_catalog import save_control_capabilities
+    from agent_runtime.providers import save_control_capabilities
     save_control_capabilities("openrouter" if url == _OPENROUTER_CATALOG_URL else "nous", caps_by_id)
     return caps_by_id
 
