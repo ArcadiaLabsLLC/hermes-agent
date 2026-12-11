@@ -452,6 +452,7 @@ chunks: one unchunked pass over 120 s grows to +1.9 GiB.
 | 4090 | `too_many_streams` (+`limit`: 4) | `recognize.begin` |
 | 4090 | `seq_gap` (+`expected`) | `recognize.push` |
 | 4090 | `stream_too_long` (+`max_seconds`) | `recognize.push` |
+| 4090 | `service_unavailable` | every `runtime.speech.*` but `call_settings`, called with no serve behind it (the serve owns the one speech service) |
 | 4090 | `over_budget` (+`pool`, `requested_bytes`, `capacity_bytes`, `reserved_bytes`, `holders`) | `admission.reserve` |
 | -32000 | `handler_failed` (+`method`, `error_class`) | anything else |
 

@@ -28,6 +28,8 @@
      "fixture": "basic", "request": {"verb": "tree", "path": "src/"}, "expect": {"refusal": "invalid_path"}},
     {"name": "grammar_too_long", "about": "a path over 2048 characters is refused",
      "fixture": "basic", "request": {"verb": "read", "path": {"$repeat": "a", "count": 2049}}, "expect": {"refusal": "invalid_path"}},
+    {"name": "grammar_non_bmp_path_length", "about": "an absent path of 2048 Unicode code points passes grammar",
+     "fixture": "basic", "request": {"verb": "read", "path": {"$join": ["missing/", {"$repeat": "😀", "count": 2040}]}}, "expect": {"refusal": "not_found"}},
     {"name": "grammar_absolute_tree", "about": "tree refuses an absolute path too",
      "fixture": "basic", "request": {"verb": "tree", "path": "/"}, "expect": {"refusal": "invalid_path"}},
     {"name": "grammar_absolute_grep", "about": "grep refuses an absolute path too",
@@ -44,6 +46,6 @@
      "fixture": "basic", "request": {"verb": "grep", "pattern": "a", "path": "a.txt"}, "expect": {"refusal": "not_a_directory"}},
     {"name": "read_nested", "about": "a plain read of a nested file",
      "fixture": "basic", "request": {"verb": "read", "path": "src/b.txt"},
-     "expect": {"reply": {"path": "src/b.txt", "size": 5, "chars": 5, "offset": 0, "content": "beta\n"}}}
+     "expect": {"reply": {"path": "src/b.txt", "size": 5, "revision": "sha256:f2c82decdd7181cf98945929a62598db7e6b477e11f6e0eb0ae97020eff151ad", "chars": 5, "offset": 0, "content": "beta\n"}}}
   ]
 }
