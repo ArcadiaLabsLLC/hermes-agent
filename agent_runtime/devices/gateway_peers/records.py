@@ -48,7 +48,8 @@ def _decode_peer(row: Any) -> PeerRecord | None:
     if not isinstance(row, dict):
         return None
     peer_install_id = str(row.get("peer_install_id") or "").strip()
-    if not peer_install_id:
+    # A row without ``expires_at`` was written before S2: it is not read, and that pairing re-pairs.
+    if not peer_install_id or "expires_at" not in row:
         return None
     return PeerRecord(
         peer_install_id=peer_install_id,
@@ -56,19 +57,9 @@ def _decode_peer(row: Any) -> PeerRecord | None:
         endpoints=clean_endpoints(row.get("endpoints")),
         cert_fingerprint=_clean_fingerprint(row.get("cert_fingerprint")),
         approved_at=str(row.get("approved_at") or ""),
-        # LEGACY ONLY. S2c moved this fact to ``peers_cache.json``; ``peer_row`` no
-        # longer writes it and :func:`note_peer_seen` no longer touches this
-        # file. A row written by a pre-S2c build still carries a value and it is
-        # still shown, because deleting a fact an operator can already see is a
-        # worse migration than reading one nothing writes. New rows answer
-        # ``None`` here and the live stamp is ``cache.last_seen``.
-        last_seen=(str(row["last_seen"]) if row.get("last_seen") else None),
         revoked=bool(row.get("revoked")),
         revoked_at=(str(row["revoked_at"]) if row.get("revoked_at") else None),
-        # Absent reads as "never expires", so every row a pre-S2 build wrote
-        # keeps working untouched. There is no migration pass because the only
-        # new fact has a legal absent value.
-        expires_at=(str(row["expires_at"]) if row.get("expires_at") else None),
+        expires_at=(str(row["expires_at"]) if row["expires_at"] else None),
         machine_id=clean_machine_id(row.get("machine_id")),
     )
 

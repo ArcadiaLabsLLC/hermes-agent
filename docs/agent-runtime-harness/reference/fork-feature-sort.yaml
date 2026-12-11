@@ -656,9 +656,10 @@ sorts:
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/process_stamp.py
-    kind: needs rewrite
-    why: "Keeps a module-level cached stamp and a prefetch thread as process globals (listed in the process-globals census with the reason still owed), and mixes git probing with the stamp model in 568 lines."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/install_roots/checkout_probe.py
+    kind: good
+    why: "Rebuilt: process_stamp is the stamp model and its one owned per-process memo (no module globals), checkout_probe reads the checkout (root, HEAD, dirty status, code tree, baked sha)."
+    by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/boot_code_identity.py
       - agent_runtime/install_roots/brain_paths.py
@@ -1213,9 +1214,9 @@ sorts:
     by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - agent_runtime/chat_tools/tool_full_descriptions.py
-    kind: needs rewrite
-    why: "Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined)."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: an immutable table of the three skills tools' fork-worded full text; every other fork tool's full text is its own schema's description, led by its wire line (owner 2026-12-11)."
+    by: rebuild (w1127m-hmdoors-chat-tools-3)
   - paths:
       - agent_runtime/chat_tools/tool_blocks.py
     kind: good
@@ -1234,8 +1235,8 @@ sorts:
   - paths:
       - agent_runtime/chat_tools/tool_search_downstream.py
     kind: needs rewrite
-    why: "Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned)."
-    by: design sweep (w1127m-hmsort1)
+    why: "Its BM25 copy is gone (the tie path scores through _upstream_doors, FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER); still one file of several jobs (the never-defer set, the turn's defer, the bridge rebinds, the tool_describe schema) plus a baselined global (_unmatched_warned)."
+    by: rebuild in part (w1127m-hmdoors-chat-tools-3)
   - paths:
       - agent_runtime/chat_tools/approval_surface_policy.py
       - agent_runtime/chat_tools/bash_resolution_memo.py

@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 BOARD_CARD_ADD_SCHEMA = {
     "name": "board_card_add",
     "description": (
-        "Add a planning CARD to the workspace Mission Board. It lands in the Queued column, attributed to you, for follow-up work worth remembering. Advisory. A card is planning state only and never starts tracked work."
+        "Add a planning CARD to the workspace Mission Board. The board is a kanban board scoped to the workspace. Use this to track follow-up work worth remembering. A card is planning state only and never starts tracked work. The card lands in the board's Queued column and is attributed to you. Optional, advisory: only add a card when it is genuinely useful."
     ),
     "parameters": {
         "type": "object",
@@ -47,7 +47,7 @@ BOARD_CARD_ADD_SCHEMA = {
 BOARD_CARDS_SCHEMA = {
     "name": "board_cards",
     "description": (
-        "List active cards on the workspace Mission Board (title, column, priority). Read-only -- check what is already tracked before adding a card."
+        "List active cards on the workspace Mission Board (title, column, priority). Pass board_id to read another board. Read-only. Use it to check what is already tracked before adding a card."
     ),
     "parameters": {
         "type": "object",

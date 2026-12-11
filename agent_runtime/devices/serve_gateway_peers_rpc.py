@@ -98,11 +98,8 @@ def peer_directory_row(record: Any, cache: Any, *, usable_ref: str | None) -> di
 
     row = record.payload()
     row["cache"] = cache.payload() if cache is not None else None
-    if cache is not None and cache.last_seen:
-        # The LIVE stamp, from the file that owns it. The top-level key is kept
-        # because the launcher reads it today; what changed in S2c is which
-        # file answers.
-        row["last_seen"] = cache.last_seen
+    # The live stamp, from the file that owns it; the top-level key is the one Eternia reads.
+    row["last_seen"] = cache.last_seen if cache is not None else None
     row["usable"] = usable_ref is not None
     row["ref"] = usable_ref
     row["unusable_reason"] = None if usable_ref is not None else unusable_reason(

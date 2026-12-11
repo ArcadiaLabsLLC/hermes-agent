@@ -17,6 +17,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
 
+from agent_runtime._upstream_doors import tool_search_bm25_score, tool_search_corpus_stats
 from tools.mcp.schema import mcp_prefixed_tool_name, sanitize_mcp_name_component
 from tools.tool_search_catalog import BRIDGE_TOOL_NAMES, TOOL_CALL_NAME, TOOL_DESCRIBE_NAME
 
@@ -361,37 +362,6 @@ def _query_tokens(query: str) -> list[str]:
     return list(entries[0]._tokens) if entries else []
 
 
-def _bm25_corpus_stats(catalog) -> tuple[list[int], float, dict[str, int], int]:
-    """The BM25 statistics ``search_catalog(corpus_stats=...)`` takes: doc lengths, average
-    length, document frequency, document count. Fork-owned twin of upstream's private
-    ``_corpus_stats`` (W0-G6); parity pinned in ``tests/agent_runtime/chat_tools/test_tool_search_downstream.py``."""
-    doc_lengths = [len(entry._tokens) for entry in catalog]
-    avg_dl = sum(doc_lengths) / max(len(doc_lengths), 1)
-    doc_freq: dict[str, int] = {}
-    for entry in catalog:
-        for token in set(entry._tokens):
-            doc_freq[token] = doc_freq.get(token, 0) + 1
-    return doc_lengths, avg_dl, doc_freq, len(catalog)
-
-
-def _bm25(query_tokens, doc_tokens, doc_lengths, avg_dl, doc_freq, n_docs, k1=1.5, b=0.75) -> float:
-    """Standard BM25 of one document, the constants upstream's search ranks with. Fork-owned
-    twin of upstream's private ``_bm25_score`` (W0-G6); parity pinned in
-    ``tests/agent_runtime/chat_tools/test_tool_search_downstream.py``."""
-    import math
-    from collections import Counter
-
-    score = 0.0
-    dl = len(doc_tokens)
-    doc_tf = Counter(doc_tokens)
-    for q in query_tokens:
-        df, tf = doc_freq.get(q, 0), doc_tf.get(q, 0)
-        if df and tf:
-            idf = math.log(1 + (n_docs - df + 0.5) / (df + 0.5))
-            score += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * dl / max(avg_dl, 1.0)))
-    return score
-
-
 def keep_tied_intent_words(upstream):
     """``search_catalog`` that keeps every tool carrying ANY of the query's tied rarest words.
 
@@ -413,7 +383,7 @@ def keep_tied_intent_words(upstream):
     @functools.wraps(upstream)
     def search_catalog(catalog, query, limit=5, *, corpus_stats=None):
         query_tokens = _query_tokens(query) if catalog and limit > 0 else []
-        stats = (corpus_stats or _bm25_corpus_stats(catalog)) if query_tokens else None
+        stats = (corpus_stats or tool_search_corpus_stats(catalog)) if query_tokens else None
         doc_freq = stats[2] if stats else {}
         rarest = min((doc_freq.get(t, 0) for t in query_tokens), default=0)
         tied = sorted({t for t in query_tokens if doc_freq.get(t, 0) == rarest})
@@ -429,7 +399,7 @@ def keep_tied_intent_words(upstream):
         def _rank(entry) -> float:
             if entry.name.lower() == exact_name:
                 return float("inf")
-            return _bm25(query_tokens, entry._tokens, *stats)
+            return tool_search_bm25_score(query_tokens, entry._tokens, *stats)
 
         pool = [entry for entry in catalog if id(entry) in admitted]
         pool.sort(key=_rank, reverse=True)
