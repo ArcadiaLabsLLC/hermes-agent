@@ -11,7 +11,7 @@ autouse reset adds cross-test hygiene on top.
 """
 
 from agent_runtime import prompt_observability as po
-from agent_runtime.agents import rows as template_rows
+from agent_runtime.agents.identity.persona_templates import rows as template_rows
 from tools import skills_tool
 
 
@@ -200,4 +200,4 @@ def test_profile_template_memo_survives_fetch_failure(monkeypatch):
     monkeypatch.setattr(template_rows, "available_profile_templates", broken)
 
     assert template_rows._profile_templates_cached() == []
-    assert template_rows._available_persona_summary([]) == []
+    assert template_rows.available_persona_summary([]) == []

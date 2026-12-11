@@ -172,7 +172,7 @@ def read_persona_list() -> dict[str, Any]:
     rows._maybe_reconcile_profile_personas()
     agents = list(runtime_personas_by_id().values())
     home, readiness = persona_readiness(agents, skill_resolver=_SkillObservabilityResolver(root_registries=None))
-    templates = [_lean(row) for row in rows._available_persona_summary(agents)]
+    templates = [_lean(row) for row in rows.available_persona_summary(agents)]
     placed, unlisted = profile_placements(
         [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates])
     return {
@@ -203,7 +203,7 @@ def read_persona_template(persona_id: str) -> dict[str, Any] | None:
     agents = list(runtime_personas_by_id().values())
     agent = next((item for item in agents if _persona_id(item) == persona_id), None)
     if agent is None:
-        return next((row for row in rows._available_persona_summary(agents) if row["persona_id"] == persona_id), None)
+        return next((row for row in rows.available_persona_summary(agents) if row["persona_id"] == persona_id), None)
     # MUTATION: pass ``[agent]`` here and test_a_personas_detail_is_the_frames_row reddens (Home is decided
     # over the asked agent alone).
     home, readiness = persona_readiness(
