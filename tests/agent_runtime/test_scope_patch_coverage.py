@@ -317,8 +317,7 @@ def test_a_cleared_pointer_is_a_null_on_the_wire_not_an_absent_key(monkeypatch):
     absent-key`` SURVIVED), which is the assertion moving one layer up.
     """
 
-    from agent_runtime import state_patches as sp
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.store import emit_scope_patch, load_agent_runtime_config
     from agent_runtime.store import EventLog
 
     def _loader(*args, **kwargs):
@@ -326,10 +325,10 @@ def test_a_cleared_pointer_is_a_null_on_the_wire_not_an_absent_key(monkeypatch):
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     log = EventLog()
-    assert sp.emit_scope_patch(log, active_workspace_id=None, active_realm_id=None)
+    assert emit_scope_patch(log, active_workspace_id=None, active_realm_id=None)
     payload = _read_events(log)[-1]["payload"]
     assert set(payload["changed"]) == set(SCOPE_PATCH_FIELDS)
     assert payload["changed"] == {"active_workspace_id": None, "active_realm_id": None}
@@ -350,7 +349,7 @@ def test_a_cleared_pointer_is_a_null_on_the_wire_not_an_absent_key(monkeypatch):
 
     # And a HALF-clear keeps the surviving pointer beside the null — the pair is
     # one fact, so neither half may go missing.
-    assert sp.emit_scope_patch(
+    assert emit_scope_patch(
         log, active_workspace_id=None, active_realm_id="realm_a"
     )
     half = _read_events(log)[-1]["payload"]
@@ -445,7 +444,6 @@ def test_set_active_emits_the_scope_row_beside_its_domain_event(monkeypatch):
     """``WorkspaceStore.set_active`` is the chokepoint, so the row leaves from
     inside the write — same drain, one batch, and the event free-rides."""
 
-    from agent_runtime import state_patches as sp
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.store import RealmStore, WorkspaceStore
@@ -455,7 +453,7 @@ def test_set_active_emits_the_scope_row_beside_its_domain_event(monkeypatch):
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     log = EventLog()
     realms = RealmStore(event_log=log)
@@ -518,7 +516,6 @@ def test_a_refused_activation_emits_nothing(monkeypatch):
     """The superseded/duplicate arms return before the write. A patch there
     would tell every client the pointer moved when it did not."""
 
-    from agent_runtime import state_patches as sp
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.store import WorkspaceStore
@@ -528,7 +525,7 @@ def test_a_refused_activation_emits_nothing(monkeypatch):
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     log = EventLog()
     workspaces = WorkspaceStore(event_log=log)

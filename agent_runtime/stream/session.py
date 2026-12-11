@@ -15,7 +15,7 @@ from agent_runtime.vocabulary import Event
 from ..parity import events_watermark
 from ..patch_coverage import normalize_fold_entities
 from ..request_control import request_cancelled
-from ..state_patches.emit import delta_patches_enabled
+from agent_runtime.store import delta_patches_enabled
 
 from .build import _SnapshotBuildJob, _batch_frames_with_liveness, _bounded_sleep, _build_with_liveness, _is_one_shot
 from .build_policy import _log_snapshot_build

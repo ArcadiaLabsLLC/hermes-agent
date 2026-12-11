@@ -4,7 +4,7 @@
 (``agent_runtime/store/config/schema.py:109``) — that is read ONLY through
 ``config.harness_root_config_path()``, i.e. through ``HERMES_HOME`` as resolved
 by ``hermes_constants.get_default_hermes_root()``. Four live readers hang off
-it: ``state_patches.delta_patches_enabled``, ``mcp_admission.admission_config``,
+it: ``store.delta_patches_enabled``, ``mcp_admission.admission_config``,
 ``config.chat_lane_restore_toolsets``, ``config.mission_chat_workdir``.
 
 If that resolution ever escapes the sandbox, every one of those readers starts
@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.store import harness_root_config_path, load_root_runtime_config
-from agent_runtime.state_patches import delta_patches_enabled
+from agent_runtime.store import delta_patches_enabled
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_hermes_head_home
 

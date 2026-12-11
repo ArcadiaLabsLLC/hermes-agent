@@ -39,7 +39,6 @@ WORKSPACE_B = "ws_resident_b"
 
 @pytest.fixture
 def patches_on(monkeypatch):
-    from agent_runtime import state_patches as sp
     from agent_runtime import stream as st
     from agent_runtime.store import load_agent_runtime_config
 
@@ -48,7 +47,7 @@ def patches_on(monkeypatch):
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
     patch_where_bound(monkeypatch, st, "delta_patches_enabled", lambda config=None: True)
 
 

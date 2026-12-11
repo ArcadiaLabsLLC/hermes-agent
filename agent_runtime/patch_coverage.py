@@ -437,7 +437,7 @@ LIVE_COVERED_DOMAIN_EVENT_TYPES: frozenset[str] = frozenset(
         # measured p50 of 8.76 s.
         #
         # Both pair with the ``scope`` ``upsert`` that ``set_active`` now emits
-        # from inside the same write (:func:`state_patches.emit_scope_patch`),
+        # from inside the same write (:func:`store.emit_scope_patch`),
         # carrying BOTH pointers every time — a realm activate can re-park the
         # workspace, and two half-patches would be two chances to disagree.
         #

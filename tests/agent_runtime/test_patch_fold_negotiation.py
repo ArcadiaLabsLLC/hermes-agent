@@ -62,7 +62,6 @@ def set_delta_patches(monkeypatch):
     (root-pinned via ``load_root_runtime_config``) and the stream lane —
     the same fixture ``test_stream_patch.py`` uses."""
 
-    from agent_runtime import state_patches as sp
     from agent_runtime import stream as st
     from agent_runtime.store import load_agent_runtime_config
 
@@ -72,7 +71,7 @@ def set_delta_patches(monkeypatch):
             cfg.read_model.delta_patches = enabled
             return cfg
 
-        monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+        monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
         patch_where_bound(monkeypatch, st, "delta_patches_enabled", lambda config=None: enabled)
 
     return _apply

@@ -11,7 +11,7 @@ from agent_runtime.store import AgentRuntimeConfig, ensure_persisted_personas
 from ..character_assignment import resolve_character_assignment
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
-from .emit import delta_patches_enabled, emit_state_patch
+from agent_runtime.store import delta_patches_enabled, emit_state_patch
 from .models import _PERSONA_INSTANCE_STORE_TO_WIRE, PERSONA_INSTANCE_ENTITY
 from agent_runtime.store import (
     PATCH_OP_REFRESH,

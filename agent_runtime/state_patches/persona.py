@@ -43,7 +43,7 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
 from agent_runtime.store import emit_store_event
-from .emit import delta_patches_enabled, emit_state_patch
+from agent_runtime.store import delta_patches_enabled, emit_state_patch
 from .models import PERSONA_ENTITY
 from agent_runtime.store import (
     PATCH_OP_REFRESH,

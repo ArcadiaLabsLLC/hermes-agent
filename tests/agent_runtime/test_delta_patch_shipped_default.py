@@ -41,7 +41,7 @@ from agent_runtime.store import (
     load_root_runtime_config,
 )
 from agent_runtime.store import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES, ReadModelConfig
-from agent_runtime.state_patches import delta_patches_enabled
+from agent_runtime.store import delta_patches_enabled
 
 ROOT_NO_READ_MODEL = "agent_runtime:\n  redaction_mode: observe\n"
 ROOT_EXPLICIT_OFF = "agent_runtime:\n  read_model:\n    delta_patches: false\n"
@@ -254,7 +254,7 @@ def test_a_raising_loader_is_off_and_warns(hermes_root, monkeypatch, caplog):
     def _boom():
         raise OSError("config.yaml is unreadable")
 
-    monkeypatch.setattr("agent_runtime.state_patches.emit.load_root_runtime_config", _boom)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _boom)
 
     with caplog.at_level(logging.WARNING, logger="agent_runtime.state_patches"):
         assert delta_patches_enabled() is False

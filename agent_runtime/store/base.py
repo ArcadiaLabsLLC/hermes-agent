@@ -25,6 +25,7 @@ from agent_runtime.vocabulary import AgentPersona, AgentRun, Incident
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
 from agent_runtime.vocabulary import RunState
 from agent_runtime.store.store_events import emit_store_event
+from agent_runtime.store.state_patch_rows import emit_scope_patch
 
 __layer__ = "stores"
 
@@ -116,14 +117,11 @@ def _emit_active_scope_patch(event_log: EventLog) -> None:
     ``state.patched`` at all; this function does not have to hold that invariant
     by itself.
 
-    The function-local import mirrors every other ``state_patches`` reach in the
-    store layer: this module is imported very early and ``state_patches`` pulls
-    the config graph.
+    The row writer is the store's own (:mod:`state_patch_rows`), so no other
+    feature is reached here.
     """
 
     try:
-        from ..state_patches.emit import emit_scope_patch
-
         emit_scope_patch(
             event_log,
             active_workspace_id=read_pointer(paths.active_workspace_path(), "workspace_id"),

@@ -57,7 +57,6 @@ def set_delta_patches(monkeypatch):
     """Flip ``read_model.delta_patches`` for BOTH the producer chokepoints
     (root-pinned via ``load_root_runtime_config``) and the stream lane."""
 
-    from agent_runtime import state_patches as sp
     from agent_runtime import stream as st
     from agent_runtime.store import load_agent_runtime_config
 
@@ -70,7 +69,7 @@ def set_delta_patches(monkeypatch):
         # The producer flag reader (_delta_patches_enabled) is pinned to the
         # ROOT config via load_root_runtime_config(); patch that symbol so the
         # fixture still injects the flag through the reader's actual loader.
-        monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+        monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
         patch_where_bound(monkeypatch, st, "delta_patches_enabled", lambda config=None: enabled)
 
     return _apply

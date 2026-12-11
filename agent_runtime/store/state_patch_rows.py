@@ -2,6 +2,13 @@
 ROOT-config fault probe), :func:`emit_state_patch` — the ONE ``EventLog.append``
 of a ``state.patched`` entry — and :func:`emit_scope_patch`, the one entity with
 no projection.
+
+The ``state.patched`` row every store writes beside its own events. Moved down
+from snapshot's ``state_patches`` by w1127m-hmdoors-store, so the store writes
+the active-scope row inside its own activation without reaching the snapshot
+feature; the feature emitters (``state_patches.office`` / ``persona_instance`` /
+``persona`` / ``board``) append through :func:`emit_state_patch` via the store
+door.
 """
 
 from __future__ import annotations
@@ -11,17 +18,18 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.store import AgentRuntimeConfig, load_root_runtime_config
-from agent_runtime.store import EventLog
+from agent_runtime.store.config.loader import load_root_runtime_config
+from agent_runtime.store.config.schema import AgentRuntimeConfig
+from agent_runtime.store.events import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.store import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES
+from agent_runtime.store.runtime_config import FALLBACK_DELTA_PATCHES, SHIPPED_DELTA_PATCHES
 from agent_runtime.vocabulary import safe_id
-from agent_runtime.store import (
+from agent_runtime.store.state_patch_words import (
+    _UNRESOLVED,
     PATCH_OP_UPSERT,
     SCOPE_ENTITY,
     SCOPE_PATCH_ID,
     STATE_PATCHED_EVENT_TYPE,
-    _UNRESOLVED,
     build_state_patch,
     normalize_correlation_id,
 )
@@ -59,8 +67,8 @@ def _root_config_fault() -> tuple[str, str] | None:
     cache entry ``load_agent_runtime_config`` is about to use.
     """
 
-    from agent_runtime.store import harness_root_config_path
-    from agent_runtime.store import cached_yaml_file
+    from agent_runtime.store.config.loader import harness_root_config_path
+    from agent_runtime.store.parse_cache import cached_yaml_file
 
     try:
         path = harness_root_config_path()

@@ -442,7 +442,6 @@ def test_the_method_lane_inherits_WS1s_scope_patch_for_free(scope, monkeypatch):
     settled pair.
     """
 
-    from agent_runtime import state_patches as sp
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.store import SCOPE_ENTITY, SCOPE_PATCH_ID, STATE_PATCHED_EVENT_TYPE
@@ -452,7 +451,7 @@ def test_the_method_lane_inherits_WS1s_scope_patch_for_free(scope, monkeypatch):
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     log = EventLog()
     before = len(log.tail(200))
@@ -537,7 +536,6 @@ def test_a_realm_switch_emits_a_scope_patch_whose_LAST_row_carries_both_new_poin
     every fielded client holding a straddled scope with no receipt anywhere.
     """
 
-    from agent_runtime import state_patches as sp
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
     from agent_runtime.store import SCOPE_ENTITY, STATE_PATCHED_EVENT_TYPE
@@ -547,7 +545,7 @@ def test_a_realm_switch_emits_a_scope_patch_whose_LAST_row_carries_both_new_poin
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     WorkspaceStore().set_active(scope["ws_a"].id)
     log = EventLog()

@@ -15,7 +15,6 @@ import threading
 
 import pytest
 
-from agent_runtime import state_patches as sp
 from agent_runtime.board_store import BoardStore
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
@@ -43,7 +42,7 @@ def set_delta_patches(monkeypatch):
             cfg.read_model.delta_patches = enabled
             return cfg
 
-        monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+        monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     return _apply
 

@@ -41,13 +41,14 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.persona_assignments import PersonaInstanceStore, persona_instance_summary
-from agent_runtime.state_patches import delta_patches_enabled, emit_state_patch
 from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,
     STATE_PATCHED_EVENT_TYPE,
     build_state_patch,
+    delta_patches_enabled,
+    emit_state_patch,
 )
 from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import AgentStore
@@ -70,7 +71,7 @@ def set_delta_patches(monkeypatch):
         # The producer flag reader (_delta_patches_enabled) is pinned to the
         # ROOT config via load_root_runtime_config(); patch that symbol so the
         # fixture still injects the flag through the reader's actual loader.
-        monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+        monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     return _apply
 

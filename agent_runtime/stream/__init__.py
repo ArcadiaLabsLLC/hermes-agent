@@ -60,7 +60,7 @@ from __future__ import annotations
 from ..parity import core_event_offset
 from ..request_control import request_cancelled
 from ..snapshot.build import build_snapshot
-from ..state_patches.emit import delta_patches_enabled
+from agent_runtime.store import delta_patches_enabled
 
 from . import build, build_policy, fingerprint, frames, session, vocabulary
 from .build import (

@@ -46,12 +46,11 @@ def _set_patch_lane(monkeypatch, enabled: bool) -> None:
     """Move ``read_model.delta_patches`` through the reader's OWN loader.
 
     Patching ``delta_patches_enabled`` itself would not reach this module: it is
-    bound at import (``from .state_patches import delta_patches_enabled``), so a
-    test that rebound the name on ``state_patches`` would be flipping a flag the
+    bound at import (``from agent_runtime.store import delta_patches_enabled``), so a
+    test that rebound the name on ``store`` would be flipping a flag the
     resolver never reads and calling the result a pass.
     """
 
-    from agent_runtime import state_patches as sp
     from agent_runtime.store import load_agent_runtime_config
 
     def _loader(*args, **kwargs):
@@ -59,7 +58,7 @@ def _set_patch_lane(monkeypatch, enabled: bool) -> None:
         cfg.read_model.delta_patches = enabled
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
 
 @pytest.fixture

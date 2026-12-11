@@ -62,7 +62,7 @@ DEFAULT_DISPATCH_SESSION_POLICY = NEW_PER_DISPATCH
 #:
 #: This is a SHIPPED DEFAULT and not a scaffolded file, deliberately. The flag is
 #: ROOT-ONLY (``config.ROOT_ONLY_CONFIG_KEYS``): the only reader,
-#: ``state_patches.delta_patches_enabled``, resolves
+#: ``store.delta_patches_enabled``, resolves
 #: ``config.harness_root_config_path`` and never consults the active profile. A
 #: value that must live in exactly one file is a value a WRITER can put in the
 #: wrong file, and one already did — the Launcher installer's seed template

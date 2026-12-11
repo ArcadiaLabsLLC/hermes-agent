@@ -148,7 +148,6 @@ def test_a_placements_batch_stays_patch_coverable(monkeypatch):
     ships as a patch frame for a client that folds creates. Kill-mutation: drop ``persona_instance.created``
     from ``patch_coverage.LIVE_COVERED_DOMAIN_EVENT_TYPES`` → red."""
 
-    import agent_runtime.state_patches as sp
     from agent_runtime.agent_create.staff import reuse_or_place
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.patch_coverage import PERSONA_INSTANCE_CREATE_CAPABILITY, batch_is_patch_coverable
@@ -158,7 +157,7 @@ def test_a_placements_batch_stays_patch_coverable(monkeypatch):
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
     ensure_default_scope(seed_active_pointers=False)
     floor = len(_all_events())
     _placed, refusal = reuse_or_place("dev")

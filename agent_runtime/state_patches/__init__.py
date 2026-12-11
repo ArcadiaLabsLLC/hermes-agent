@@ -3,11 +3,9 @@
 Entry points (what calls in) and the modules to open, at most three:
 
 * ``emit_office_*`` / ``emit_persona_instance_*`` — every store chokepoint →
-  ``office`` or ``persona_instance`` → ``emit`` → ``payload`` (``models`` is the
-  table they read).
-* ``emit_scope_patch`` (``store.set_active``) → ``emit``.
+  ``office`` or ``persona_instance`` → the store's row writer
+  (``store.emit_state_patch``; ``models`` is the table they read).
 * ``office_patch_scope`` (``serve_office_subscriptions``) → ``payload``.
-* ``delta_patches_enabled`` (``stream``, ``patch_coverage``) → ``emit``.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
@@ -18,23 +16,19 @@ models            models  the entity words and the store→wire field table
                           (vocabulary)
 payload           policy  the office and board id schemes and their inverse
                           ``office_patch_scope``
-emit              stores  the flag (``delta_patches_enabled`` + the ROOT-config
-                          fault probe), ``emit_state_patch`` — the ONE
-                          ``EventLog.append`` — and ``emit_scope_patch``
 persona_instance  stores  the persona-instance projections + patch / create /
                           remove emitters
 office            stores  the office projections + the six actor / conflict /
                           surface emitters
 ================  ======  ======================================================
 
-The row's words — the ops, the scope row's entity and id, the size budget, the
-correlation-id fence and ``build_state_patch`` — are the store's
-(``agent_runtime.store.state_patch_words``); every module here imports them
-from the store door.
-
-``store`` lazily imports ``emit.emit_scope_patch`` while ``persona_instance`` and
-``office`` lazily import ``store`` back; both stay lazy, and this map imports
-nothing above ``config``, so no module in the package can close the loop.
+The row itself is the store's: its words — the ops, the scope row's entity and
+id, the size budget, the correlation-id fence and ``build_state_patch`` —
+(``agent_runtime.store.state_patch_words``) and its writer — the lane's switch
+``delta_patches_enabled``, the ONE append ``emit_state_patch`` and the
+active-scope row ``emit_scope_patch`` the store writes inside its own activation
+(``agent_runtime.store.state_patch_rows``). Every module here reaches them
+through the store door, and the store reaches nothing here.
 
 The lane
 ========
@@ -204,12 +198,6 @@ from agent_runtime.state_patches.payload import (  # the package's export floor
     board_card_patch_id,
     office_actor_patch_id,
     office_patch_scope,
-)
-from agent_runtime.state_patches.emit import (  # the package's export floor
-    _root_config_fault,
-    delta_patches_enabled,
-    emit_scope_patch,
-    emit_state_patch,
 )
 from agent_runtime.state_patches.persona_instance import (  # the package's export floor
     _persona_instance_wire_row,

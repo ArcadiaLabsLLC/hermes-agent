@@ -4,7 +4,8 @@ run / incident readers (the package map, rule 16).
 Entry points and the modules to open, at most three:
 
 * ``WorkspaceStore.set_active`` (``scope_activation``, the CLI) → ``workspaces``
-  → ``base`` (the compare-and-set, the pointer write, the scope patch).
+  → ``base`` (the compare-and-set, the pointer write) → ``state_patch_rows``
+  (the scope patch).
 * A workspace delete is ``workspace_manage.remove_workspace`` (the workspaces
   feature): it writes through ``WorkspaceStore``, ``RealmStore`` and ``ledgers``.
 * ``RealmStore.tombstone_skill`` (``skills delete``) → ``realms`` → ``ledgers``
@@ -51,6 +52,10 @@ file_io_windows stores  the Windows half of ``file_io.narrow_windows_acl``: the
                     DACL, in-process
 conflicts   stores  sync-conflict sidecars and the revision check, for every store
                     that has them
+state_patch_rows stores  the ``state.patched`` row writer every store appends with:
+                    ``delta_patches_enabled`` (the lane's switch + the ROOT-config
+                    fault probe), ``emit_state_patch`` (the ONE append) and
+                    ``emit_scope_patch`` (the active-scope row ``base`` writes)
 state_patch_words policy  the words of a ``state.patched`` row: the ops, the scope row's
                     entity and id, the size budget, the correlation-id fence and
                     ``build_state_patch`` (the 4 KB shrink ladder)
@@ -107,6 +112,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_profile_config_paths": "agent_runtime.store.config.loader",
     "_read_model_config": "agent_runtime.store.config.sections",
     "_resolve_activation_write": "agent_runtime.store.base",
+    "_root_config_fault": "agent_runtime.store.state_patch_rows",
     "_safe_display_name": "agent_runtime.store.base",
     "_slugify": "agent_runtime.store.base",
     "_top_level_model_authority": "agent_runtime.store.config.loader",
@@ -153,11 +159,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CoordinatorPermissionConfig": "agent_runtime.store.runtime_config",
     "DEFAULT_DISPATCH_SESSION_POLICY": "agent_runtime.store.runtime_config",
     "DELETED_WORKSPACE_LEDGER_CAP": "agent_runtime.store.ledgers",
+    "delta_patches_enabled": "agent_runtime.store.state_patch_rows",
     "describe_runtime_default_authority": "agent_runtime.store.config",
     "desktop": "agent_runtime.store.host_store.desktop",
     "DiskTier": "agent_runtime.store.parse_cache",
     "DISPATCH_SESSION_POLICIES": "agent_runtime.store.runtime_config",
     "effective_config_summary": "agent_runtime.store.config.report",
+    "emit_scope_patch": "agent_runtime.store.state_patch_rows",
+    "emit_state_patch": "agent_runtime.store.state_patch_rows",
     "emit_store_event": "agent_runtime.store.store_events",
     "ensure_persisted_personas": "agent_runtime.store.config.roster",
     "event_cursor": "agent_runtime.store.event_cursor",

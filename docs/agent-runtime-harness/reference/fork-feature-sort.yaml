@@ -63,7 +63,6 @@ sorts:
       - agent_runtime/stream/
       - agent_runtime/patch_coverage.py
       - agent_runtime/state_patches/board.py
-      - agent_runtime/state_patches/emit.py
       - agent_runtime/state_patches/office.py
       - agent_runtime/state_patches/persona.py
       - agent_runtime/state_patches/persona_instance.py
@@ -741,6 +740,11 @@ sorts:
     why: "The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour."
     by: lane w1127m-hmdoors-install-roots
   # store
+  - paths:
+      - agent_runtime/store/state_patch_rows.py
+    kind: good
+    why: "moved down from snapshot's state_patches by w1127m-hmdoors-store: the patch row writer every store appends with (the delta-patch switch, emit_state_patch, and the active-scope row the store writes inside its own activation)."
+    by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/store/state_patch_words.py
     kind: good

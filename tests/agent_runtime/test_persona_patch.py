@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import state_patches as sp
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona
@@ -39,7 +38,7 @@ def delta_patches_on(monkeypatch):
         cfg.read_model.delta_patches = True
         return cfg
 
-    monkeypatch.setattr(sp.emit, "load_root_runtime_config", _loader)
+    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
 
 def _copy_persona() -> AgentPersona:

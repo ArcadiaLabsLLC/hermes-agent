@@ -14,7 +14,7 @@ from typing import Any
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import payload_bytes
-from .emit import delta_patches_enabled, emit_state_patch
+from agent_runtime.store import delta_patches_enabled, emit_state_patch
 from .models import BOARD_CARD_ENTITY
 from agent_runtime.store import (
     PATCH_OP_REFRESH,
