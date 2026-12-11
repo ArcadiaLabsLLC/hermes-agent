@@ -94,15 +94,6 @@ def _seed_canonical(slug: str, *, body: str = "# Body\n") -> Path:
     return pkg
 
 
-def _seed_inbox(realm_id: str, slug: str) -> Path:
-    from agent_runtime.skills import realm_inbox_dir
-
-    pkg = realm_inbox_dir(realm_id).joinpath(*slug.split("/"))
-    pkg.mkdir(parents=True, exist_ok=True)
-    (pkg / "SKILL.md").write_bytes(b"---\nname: mirrored\n---\n# Mirror\n")
-    return pkg
-
-
 def _realm(name: str):
     return RealmStore().create(name=name)
 
@@ -174,7 +165,6 @@ def test_delete_one_named_realm_archives_the_package_and_writes_the_ledger(capsy
             "realm_id": realm.id,
             "tombstoned": True,
             "refreshed": False,
-            "inbox_pruned": [],
         }
     ]
     assert envelope["next"] == (
@@ -236,22 +226,6 @@ def test_delete_with_no_realm_flag_hits_every_publishing_realm(capsys):
     # Many targets: the placeholder is the honest ``next``, since the publish
     # has to be run once per realm the receipt lists.
     assert envelope["next"] == "hermes harness realm sync publish <realm> to propagate"
-
-
-def test_delete_prunes_the_inbox_mirror(capsys):
-    realm = _realm("Pruned")
-    _seed_canonical("doomed")
-    _seed_canonical("kept")
-    mirrored = _seed_inbox(realm.id, "doomed")
-    innocent = _seed_inbox(realm.id, "kept")
-
-    _code, envelope = _run(capsys, ["harness", "skills", "delete", "doomed", "--json"])
-
-    row = envelope["realms"][0]
-    # The mirror stops offering the package as promotable; its neighbour stays.
-    assert row["inbox_pruned"] == ["doomed"]
-    assert not mirrored.exists()
-    assert (innocent / "SKILL.md").is_file()
 
 
 def test_a_bare_name_delete_covers_the_categorized_package_it_names(capsys):
@@ -373,7 +347,6 @@ def test_delete_of_an_unknown_realm_is_a_typed_not_found(capsys):
 def test_delete_dry_run_writes_nothing(capsys):
     realm = _realm("Dry Run")
     pkg = _seed_canonical("doomed")
-    mirrored = _seed_inbox(realm.id, "doomed")
 
     code, envelope = _run(
         capsys, ["harness", "skills", "delete", "doomed", "--json", "--dry-run"]
@@ -384,7 +357,6 @@ def test_delete_dry_run_writes_nothing(capsys):
     assert envelope["realms"][0]["realm_id"] == realm.id
     # Everything the real run would touch is still exactly as it was.
     assert (pkg / "SKILL.md").is_file()
-    assert (mirrored / "SKILL.md").is_file()
     assert _ledger(realm.id) == []
     # The preview still reports the hash and the package it WOULD archive; the
     # path is null because no move happened.

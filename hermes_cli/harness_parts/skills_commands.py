@@ -15,7 +15,6 @@ from hermes_cli.harness_support import _list_envelope, _print_stage42
 __layer__ = "lanes"
 __all__ = [
     "_cmd_skills_catalog",
-    "_cmd_skills_inbox",
     "_cmd_skills_inventory",
     "_cmd_skills_link_external",
     "_cmd_skills_publishable",
@@ -86,36 +85,6 @@ def _cmd_skills_publishable(args) -> int:
     return 0
 
 
-def _cmd_skills_inbox(args) -> int:
-    """C4: read-only listing of quarantined per-realm inbox skill packages and
-    how each would reconcile against the canonical shared root."""
-
-    from agent_runtime.skills import list_inbox_packages
-
-    realm_token = str(getattr(args, "realm", "") or "").strip() or None
-    rows = list_inbox_packages(realm_token)
-    items = [
-        {
-            "skill": row["skill"],
-            "realm": row["realm"],
-            "action": row["action"],
-            "source_hash": row["source_hash"],
-            "canonical_hash": row["canonical_hash"],
-            "promotion_block_reason": row["promotion_block_reason"],
-            "promotion_block_detail": row["promotion_block_detail"],
-            # The THREE-WAY verdict (2026-09-12): ``action`` alone cannot tell a
-            # realm-side update (``updated``) from a conflict (``held``) — it has
-            # no baseline. Read ``decision``; ``action`` stays because the guarded
-            # write door dispatches on it.
-            "decision": row["decision"],
-            "baseline_hash": row["baseline_hash"],
-        }
-        for row in rows
-    ]
-    _print_stage42(_list_envelope("inbox_package", items), args=args, default_output="json")
-    return 0
-
-
 def _cmd_skills_link_external(args) -> int:
     from agent_runtime.skills import format_report, link_shared_skills_into_external_harnesses
 
@@ -156,6 +125,5 @@ def _cmd_skills_inventory(args) -> int:
     for realm in payload["realms"]:
         bound = "server" if realm["server_bound"] else "local"
         state = realm["sync_state"] or "not checked"
-        drift = f"  drift: {', '.join(realm['skills_drift'])}" if realm["skills_drift"] else ""
-        print(f"  {realm['realm_id']:<20} [{bound}] {state}{drift}")
+        print(f"  {realm['realm_id']:<20} [{bound}] {state}")
     return 0

@@ -63,6 +63,7 @@ __all__ = [
     "_sync_state",
     "push_step",
     "realm_skills_dir",
+    "restore_folder_from_commit",
     "run_sync_git",
     "sync_git",
     "sync_git_backend",
@@ -600,6 +601,26 @@ def realm_skills_dir(realm: Realm) -> Path:
     A read: it finds the clone through :func:`_sync_repo_location` and moves nothing."""
 
     return _realm_subtree(_sync_repo_location(realm), realm.id) / "skills"
+
+
+def restore_folder_from_commit(repo: Path, sha: str, rel: str) -> None:
+    """Make the clone's folder ``rel`` exactly what commit ``sha`` holds there: its files written back, files
+    the commit lacks removed, and the folder gone when the commit has none. How a realm skill reverts to the
+    clone's ``HEAD`` or to a published version (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES);
+    read through the port's ``read_tree_at``, so both backends answer alike. Writes no index and no ref."""
+
+    import tempfile
+
+    target = repo.joinpath(*rel.split("/"))
+    with tempfile.TemporaryDirectory(prefix="realm-folder-") as tmp:
+        source = sync_git(repo).read_tree_at(sha, rel, Path(tmp))
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        elif target.exists() or target.is_symlink():
+            target.unlink()
+        if source is not None and source.is_dir():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(source, target)
 
 
 def _git_state(repo: Path) -> dict[str, Any]:

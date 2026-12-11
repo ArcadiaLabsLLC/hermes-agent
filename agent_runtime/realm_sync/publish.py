@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Realm
-from ..store import RealmStore, skill_tombstoned
+from ..store import RealmStore
 from .models import (
     RealmMembershipProvider,
     RealmSyncArtifact,
@@ -47,7 +47,7 @@ from .artifacts import (
     _resolve_artifacts_with_projection,
     _workspaces_for_realm,
     artifact_kind_counts,
-    published_skill_packages,
+    skill_folder_artifacts,
 )
 from .drift import store_drift_items
 from .sidecar import (
@@ -57,7 +57,6 @@ from .sidecar import (
     _write_sync_sidecar,
     _write_timestamp,
 )
-from .skill_inbox import _held_skill_packages_for_realm, _mirror_realm_skill_inbox
 from .pull import _assert_no_secret_artifacts, _pulled_artifact_bytes
 from .record_merge import STAMP_FIELDS
 from .workspace_changes import realm_published_in_clone
@@ -81,7 +80,6 @@ __all__ = [
     "_record_persona_instance_baseline",
     "_record_profile_files_baseline",
     "_record_publish_baselines",
-    "_record_skill_publish_baseline",
     "_stage_commit_and_push",
     "publish_realm_sync",
     "publish_set_changes",
@@ -140,12 +138,17 @@ def _publish_realm_sync(
     _assert_no_secret_artifacts(artifacts)
     _assert_no_raw_profile_config(artifacts)
     _assert_portable_artifacts(artifacts)
+    subtree = _realm_subtree(repo, realm.id)
+    # The realm's skills are not artifacts: they live in its skills folder and are committed in place
+    # (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES). The scan every artifact passes still covers
+    # them, so a skill file holding a secret refuses the publish before anything is committed.
+    # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
+    _assert_no_secret_artifacts(skill_folder_artifacts(subtree))
     if dry_run:
         result = _sync_result(realm, "publish", "dry_run", artifacts, repo=repo, git=git, changed=False)
         result.update(_publish_accounting(resolved))
         return result
 
-    subtree = _realm_subtree(repo, realm.id)
     # A board or office document the member did not change, or one a pull HELD for them to choose, is written
     # as the team copy has it (``publish_keep``; RT-REALM-PUBLISH-RESTAMPS-UNCHANGED-FILES and
     # TASK-REALM-DELETE-MEETS-AN-EDIT). The baselines below still read the store.
@@ -162,18 +165,6 @@ def _publish_realm_sync(
     _write_timestamp(repo, "last_publish.txt")
     receipts = _record_publish_baselines(realm, resolved)
     record_baselines_after_publish(realm.id, written)
-    # The SKILL family: the same baseline discipline as every family in
-    # ``BASELINE_FAMILIES``, plus one step none of them needs. The skill lane
-    # decides against a MIRROR of the realm (the per-realm inbox), not against
-    # the subtree directly, so recording the baseline alone is not enough — the
-    # inbox still holds the PRE-publish realm copy, and ``skills_drift`` computed
-    # from it reports my own just-shipped edit as a conflict. That is precisely
-    # what the operator measured on 2026-09-12: "Published realm 'test realm' ·
-    # just now" with the SKILLS HELD card still naming the package they had just
-    # published. After a successful push the subtree IS the realm, so the inbox
-    # is re-mirrored from it — and only then is ``skills_drift`` recomputed, by
-    # the sidecar write at the end of this function.
-    _record_skill_publish_baseline(realm, subtree=subtree)
     warnings = _notify_publish(realm, repo=repo, artifacts=artifacts, credential=credential) if changed else []
     git_after = _git_state(repo)
     result = _sync_result(realm, "publish", "published", artifacts, repo=repo, git=git_after, changed=changed)
@@ -191,7 +182,7 @@ def _publish_realm_sync(
     result["residual_drift"] = _residual_drift(realm, resolved, receipts)
     if warnings:
         result["warnings"] = warnings
-    _write_sync_sidecar(realm, repo=repo, git=git_after, skills_drift=_held_skill_packages_for_realm(realm), artifacts=artifacts)
+    _write_sync_sidecar(realm, repo=repo, git=git_after, artifacts=artifacts)
     _append_realm_sync_event(
         "realm.sync.published",
         realm,
@@ -211,7 +202,11 @@ def _stage_commit_and_push(
 ) -> tuple[bool, list[str]]:
     """Rewrite the realm subtree when its canonical bytes changed, then commit and
     push. Returns whether a commit was made, and the subtree-relative paths whose
-    published bytes changed (added, changed or removed; ``manifest.json`` never)."""
+    published bytes changed (added, changed or removed; ``manifest.json`` never).
+
+    The skills folder (``<subtree>/skills``) is never rewritten: it is where the realm's skills live, edited
+    in place, so what changed there is git's own answer (:func:`_skill_folder_changes`) and the commit
+    carries it, a deleted skill folder included (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES)."""
 
     subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"
     desired = _desired_bytes(artifacts)
@@ -219,8 +214,11 @@ def _stage_commit_and_push(
     # canonical artifact bytes actually differ from what is already published.
     # manifest.json is excluded from this comparison because it carries a
     # volatile generated_at — a timestamp-only rewrite is never a real change.
-    changed_paths = _published_artifact_changes(subtree, desired)
-    content_changed = bool(changed_paths)
+    artifact_changes = _published_artifact_changes(subtree, desired)
+    content_changed = bool(artifact_changes)
+    # MUTATION: answer [] here and test_a_skill_edited_in_the_realm_folder_is_committed_by_the_next_publish reddens.
+    skill_changes = _skill_folder_changes(repo, realm)
+    changed_paths = sorted({*artifact_changes, *skill_changes})
     # The repo-root .gitattributes is materialized at the ensure chokepoint; make
     # sure a newly-introduced one still rides this publish even when no artifact
     # changed. It is never an artifact, so it skips the manifest + secret scan.
@@ -232,14 +230,13 @@ def _stage_commit_and_push(
     git = sync_git(repo)
     gitattributes_pending = ".gitattributes" in add_paths and bool(git.changed([".gitattributes"]))
     if content_changed:
-        if subtree.exists():
-            shutil.rmtree(subtree)
+        _clear_subtree_but_skills(subtree)
         for artifact in artifacts:
             target = subtree / artifact.relative_path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(desired[artifact.relative_path.replace("\\", "/")])
         _write_sync_metadata(subtree, realm=realm, artifacts=artifacts)
-    if not (content_changed or gitattributes_pending):
+    if not (content_changed or skill_changes or gitattributes_pending):
         # Nothing new to commit is not "nothing to push": the loser of a publish race keeps its
         # own commit, and its pull merges it (RT-REALM-PUBLISH-RACE-SAYS-UNREACHABLE) — the store
         # then matches the subtree, so the next publish has no new bytes, and before this push it
@@ -272,6 +269,29 @@ def _stage_commit_and_push(
             return changed, changed_paths
         _push_upstream(repo, credential=credential)
     return changed, changed_paths if changed else []
+
+
+def _skill_folder_changes(repo: Path, realm: Realm) -> list[str]:
+    """The subtree-relative paths git reports changed in the realm's skills folder: edited, added
+    (untracked, listed file by file) or deleted since the clone's ``HEAD``."""
+
+    subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"
+    changes = sync_git(repo).changed([f"{subtree_rel}/skills"], untracked_all=True)
+    return sorted({change.path.removeprefix(f"{subtree_rel}/") for change in changes})
+
+
+def _clear_subtree_but_skills(subtree: Path) -> None:
+    """Remove everything a publish rewrites from the realm subtree, leaving its skills folder in place."""
+
+    if not subtree.exists():
+        return
+    for child in subtree.iterdir():
+        if child.name == "skills":
+            continue
+        if child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
 
 
 def _push_upstream(repo: Path, *, credential: RealmSyncCredential | None = None) -> None:
@@ -453,8 +473,8 @@ def _record_lens_recipe_baseline(realm: Realm, resolved: _ResolvedPublish) -> No
 
 
 #: Every family whose baseline a publish records, in the order they are
-#: recorded. ``_record_publish_baselines`` iterates this and nothing else; the
-#: skill family is the one exception, and ``publish_realm_sync`` says why.
+#: recorded. ``_record_publish_baselines`` iterates this and nothing else. The
+#: skill family keeps no baseline: git's ``HEAD`` of the skills folder is its baseline.
 BASELINE_FAMILIES: Final[tuple[tuple[SyncFamily, Callable[[Realm, _ResolvedPublish], Any]], ...]] = (
     (SyncFamily.BOARD, _record_board_baseline),
     (SyncFamily.OFFICE, _record_office_baseline),
@@ -507,52 +527,6 @@ def _notify_publish(realm: Realm, *, repo: Path, artifacts: list[RealmSyncArtifa
             }
         ]
     return []
-
-
-def _record_skill_publish_baseline(realm: Realm, *, subtree: Path) -> None:
-    """After a successful publish: record what shipped, then refresh the mirror.
-
-    TWO steps, in this order, and the order is the argument:
-
-    1. ``update_skill_baseline_after_publish`` over every package this realm
-       publishes (``published_skill_packages`` — the publish's own iteration),
-       hashed from the package it shipped (the canonical one, or the team's copy
-       of an unchanged built-in skill, review w1118a.63 D5). Entries for
-       packages no longer published are dropped by that function, so a de-selected
-       or deleted slug stops being accounted.
-    2. re-mirror the inbox from the subtree. The subtree is the realm's state now
-       that the push has succeeded, and the inbox is what every skill decision
-       reads. Without this step the inbox keeps the pre-publish copy and the hold
-       the operator just published away survives until their next pull.
-
-    Both are best-effort, like every sibling family's baseline write: a receipt
-    never fails a publish, and the mirror is a cache the next pull rebuilds.
-    Tombstoned packages are dropped from the mirror by
-    ``_mirror_realm_skill_inbox`` itself, through the same ledger predicate the
-    pull passes it, so this can never resurrect a deleted slug into the inbox.
-    """
-
-    from agent_runtime.skills import realm_inbox_dir, skill_package_sync_hash
-    from agent_runtime.skills import update_skill_baseline_after_publish
-
-    try:
-        update_skill_baseline_after_publish(
-            realm.id,
-            {
-                slug: skill_package_sync_hash(package_dir)
-                for slug, package_dir in published_skill_packages(realm).items()
-            },
-        )
-    except Exception:  # baseline is best-effort; never fail publish
-        logger.exception("skill baseline write failed after publish for realm %s", realm.id)
-    try:
-        _mirror_realm_skill_inbox(
-            subtree / "skills",
-            realm_inbox_dir(realm.id),
-            tombstoned=lambda slug: skill_tombstoned(realm, slug) is not None,
-        )
-    except Exception:  # the mirror is a cache the next pull rebuilds
-        logger.exception("skill inbox re-mirror failed after publish for realm %s", realm.id)
 
 
 def _desired_bytes(artifacts: list[RealmSyncArtifact]) -> dict[str, bytes]:
@@ -619,6 +593,8 @@ def publish_set_changes(
     desired = _desired_bytes(artifacts)
     kinds = {artifact.relative_path.replace("\\", "/"): str(artifact.kind) for artifact in artifacts}
     kind_of_root = {_path_root(rel): kind for rel, kind in kinds.items()}
+    # The skills folder is no artifact: its paths are git's answer, and their family is the skill family.
+    kind_of_root["skills"] = SyncFamily.SKILL
     realm_rel = f"store/realms/{paths.safe_path_token(realm.id)}.json"
 
     def _counts(rel: str) -> bool:
@@ -644,7 +620,8 @@ def publish_set_changes(
         return without_machine_reports(desired.get(rel)) != without_machine_reports(
             published.read_bytes() if published.is_file() else None)
 
-    return [rel for rel in _published_artifact_changes(subtree, desired) if _counts(rel)]
+    changes = {*_published_artifact_changes(subtree, desired), *_skill_folder_changes(repo, realm)}
+    return [rel for rel in sorted(changes) if _counts(rel)]
 
 
 def _path_root(rel: str) -> str:
@@ -699,7 +676,8 @@ def _published_artifact_changes(subtree: Path, desired: dict[str, bytes]) -> lis
     if subtree.exists():
         for path in subtree.rglob("*"):
             rel = path.relative_to(subtree).as_posix()
-            if path.is_file() and not is_realm_bookkeeping_path(rel):
+            # The skills folder is never an artifact (``_skill_folder_changes`` reads it from git).
+            if path.is_file() and not is_realm_bookkeeping_path(rel) and not rel.startswith("skills/"):
                 existing[rel] = path.read_bytes()
     return sorted(rel for rel in existing.keys() | desired.keys() if existing.get(rel) != desired.get(rel))
 

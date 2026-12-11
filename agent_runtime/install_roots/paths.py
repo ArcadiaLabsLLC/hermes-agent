@@ -665,17 +665,6 @@ def profile_artifact_baseline_path(realm_id: str) -> Path:
     return realm_sync_root() / safe_path_token(realm_id) / "profile_artifact_baseline.json"
 
 
-def skill_baseline_path(realm_id: str) -> Path:
-    # realm-sync baseline sidecar for the SKILL PACKAGE family; NEVER synced,
-    # NEVER published. Added 2026-09-12, when the skill family joined the
-    # three-way pull model. Until then it was the only synced family with no
-    # baseline, so "I edited it" and "they edited it" were the same verdict
-    # (``hold_divergent``) and the sheet could only offer "adopt theirs" — see
-    # ``EterniaLauncher/docs/archive/mission_control/held-skill-publish-direction.md``
-    # section 4.2.
-    return realm_sync_root() / safe_path_token(realm_id) / "skill_baseline.json"
-
-
 def agents_dir() -> Path:
     return store_root() / "agents"
 
@@ -1004,9 +993,8 @@ def safe_path_token(value: object, *, fallback: str | None = "item") -> str | No
 # resolves to one of these names is illegal as a directory/file on Windows —
 # ``con``, ``con.md``, ``NUL`` etc. all address the device, not a path — so a
 # realm publishing a package named after one would crash the inbox mirror on
-# Windows (a pull DoS). Rejected here in :func:`_validate_slug` (so it can never
-# be promoted) and skipped by the pull mirror (``_mirror_realm_skill_inbox``)
-# before any write is attempted, on every platform for deterministic behaviour.
+# Windows. Rejected here in :func:`_validate_slug` (so it can never be promoted),
+# on every platform for deterministic behaviour.
 _WINDOWS_RESERVED_NAMES = frozenset(
     {
         "con",

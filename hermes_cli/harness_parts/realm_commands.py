@@ -300,54 +300,31 @@ _realm_sync_subtree = realm_verbs.realm_sync_subtree
 
 
 def _cmd_realm_sync_held(args) -> int:
-    """Everything this realm is holding because BOTH sides changed.
-
-    TWO kinds in one list since 2026-09-12, distinguished by the row's own
-    ``kind``: ``profile_artifact_hold`` (a profile FILE) and ``skill_hold`` (a
-    skill PACKAGE). They belong in one verb because they are one question — "what
-    is waiting on me to choose a direction" — and both are resolved by the same
-    ``realm sync resolve --key … --take local|remote``. The list envelope's
-    ``item_kind`` stays ``profile_artifact_hold`` so an existing reader keys off
-    the same string it always did; read the per-row ``kind``.
+    """Every profile FILE this realm is holding because BOTH sides changed, resolved by
+    ``realm sync resolve --key … --take local|remote``. A realm skill is never held: it lives in
+    the realm's skills folder and git merges it (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
     """
 
     from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
-    from agent_runtime.realm_sync import _held_skill_packages_for_realm
-    from agent_runtime.skills import skill_baseline_key
 
     summary = apply_profile_artifact_pull(args.realm_id, _realm_sync_subtree(args.realm_id), dry_run=True)
     rows = [
         {"id": key, "kind": "profile_artifact_hold", "realm_id": args.realm_id, "take_hint": "--take local|remote"}
         for key in sorted(set(summary.held))
     ]
-    realm = RealmStore().get(args.realm_id)
-    rows.extend(
-        {
-            "id": skill_baseline_key(slug),
-            "kind": "skill_hold",
-            "realm_id": args.realm_id,
-            "skill": slug,
-            "take_hint": "--take local|remote",
-        }
-        for slug in _held_skill_packages_for_realm(realm)
-    )
     _print_stage42(_list_envelope("profile_artifact_hold", rows), args=args, default_output="json")
     return 0
 
 
 def _cmd_realm_sync_resolve(args) -> int:
-    """Resolve ONE hold — a profile file, or (since 2026-09-12) a skill package.
+    """Resolve ONE hold — a profile file or a workspace/realm record.
 
-    Dispatched on the KEY (``skill::<slug>`` vs ``<profile>:<path>``) inside
-    ``agent_runtime.realm_verbs.realm_sync_resolve``. ``--yes``-gated, and
-    ``--dry-run`` writes nothing; either take records the realm's hash as the
-    new baseline (``skill_sync.resolve_held_skill`` says why ``--take local``
-    writing nothing is the whole point).
+    Dispatched on the KEY inside ``agent_runtime.realm_verbs.realm_sync_resolve``.
+    ``--yes``-gated, and ``--dry-run`` writes nothing.
     """
 
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
     from agent_runtime.realm_sync.record_merge import RecordHoldResolveError
-    from agent_runtime.skills import SkillResolveError
 
     if not _require_yes(args):
         return 8
@@ -355,7 +332,7 @@ def _cmd_realm_sync_resolve(args) -> int:
         envelope = realm_verbs.realm_sync_resolve(
             args.realm_id, key=args.key, take=args.take, dry_run=bool(getattr(args, "dry_run", False))
         )
-    except (SkillResolveError, ProfileArtifactResolveError, RecordHoldResolveError) as exc:
+    except (ProfileArtifactResolveError, RecordHoldResolveError) as exc:
         return emit_harness_error(exc, args=args, code=exc.code)
     _print_stage42(envelope, args=args, default_output="json")
     return 0

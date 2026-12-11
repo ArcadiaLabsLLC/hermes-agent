@@ -154,7 +154,6 @@ def test_build_skills_inventory_shape_is_stable():
     for realm in payload["realms"]:
         assert realm["realm_id"]
         assert isinstance(realm["server_bound"], bool)
-        assert isinstance(realm["skills_drift"], list)
         # None (never checked) or a state string, never a bare bool.
         assert realm["sync_state"] is None or isinstance(realm["sync_state"], str)
         # Additive per-realm publish-selection fields (design §4).

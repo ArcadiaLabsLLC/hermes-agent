@@ -363,33 +363,6 @@ class _Prefabs(_Maps):
         return f"default/pf_{name}"
 
 
-class _Skills(_Maps):
-    key = "skill_sync"
-
-    def _path(self, name):
-        from agent_runtime.install_roots import get_shared_skills_dir
-        return get_shared_skills_dir() / f"sk-{name}" / "SKILL.md"
-
-    def write(self, name, text):
-        path = self._path(name)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"---\nname: sk-{name}\ndescription: kept rule\n---\n# {text}\n", encoding="utf-8")
-
-    def read(self, name):
-        return self._path(name).read_text(encoding="utf-8").rsplit("# ", 1)[1].strip()
-
-    def team_write(self, subtree, name, text):
-        [doc] = [path for path in subtree.rglob("SKILL.md") if path.parent.name == f"sk-{name}"]
-        doc.write_text(f"---\nname: sk-{name}\ndescription: kept rule\n---\n# {text}\n", encoding="utf-8")
-
-    def entity(self, name):
-        return f"sk-{name}"
-
-    def summary(self, result):
-        rows = result[self.key]
-        return {**rows, "adopted": [*rows["adopted"], *rows["updated"]]}  # a skill the member holds is "updated"
-
-
 class _Personas(_Maps):
     key = "profile_sync"
 
@@ -452,8 +425,8 @@ class _ProfileFiles(_Maps):
         return f"default:{self.DESTINATIONS[name]}"
 
 
-@pytest.mark.parametrize("family", [_Maps(), _Prefabs(), _Skills(), _Personas(), _ProfileFiles()],
-                         ids=["maps", "prefabs", "skills", "persona-definitions", "profile-files"])
+@pytest.mark.parametrize("family", [_Maps(), _Prefabs(), _Personas(), _ProfileFiles()],
+                         ids=["maps", "prefabs", "persona-definitions", "profile-files"])
 def test_after_a_rejoin_each_shared_catalogue_takes_the_teams_change_keeps_yours_and_holds_both(
         tmp_path, monkeypatch, family):
     """RT-REJOIN-CATALOGUE-RULE-PINNED-FOR-MAPS-ONLY: the rule the owner kept (a team-only change is adopted, a

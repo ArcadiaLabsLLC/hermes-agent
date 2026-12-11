@@ -304,16 +304,6 @@ def test_categorized_slug_is_refused_when_its_leaf_is_installer_managed(tmp_path
     assert refusal.code == sp.BLOCK_INSTALLER_SLUG_RESERVED
 
 
-def test_realm_inbox_source_is_never_installer_owned():
-    """The inbox lives under the SHARED root, which is never installer-managed —
-    a realm mirror must not be mistaken for a bundled package."""
-    from agent_runtime.skills import realm_inbox_dir
-
-    inbox_pkg = _write_package(realm_inbox_dir("realm_x"), "from-realm")
-    assert sp.owning_profile_skills_root(inbox_pkg) is None
-    assert sp.classify_installer_ownership(inbox_pkg) is None
-
-
 def test_shared_root_is_excluded_even_if_it_carries_a_manifest():
     """Defense in depth: a stray ``.bundled_manifest`` in the shared root must
     not turn canonical packages into 'installer-owned'."""
@@ -529,18 +519,3 @@ def test_prompt_observability_publishability_agrees_with_the_inventory_vocabular
     assert _skill_publishability("external") == (False, sp.REASON_EXTERNAL_DIR_ONLY)
     # An unresolved skill is explicitly unresolved, never silently defaulted.
     assert _skill_publishability(None) == (False, "unresolved")
-
-
-# ── 7. inbox rows carry the door's verdict ────────────────────────────────
-
-
-def test_inbox_rows_do_not_advertise_a_promotion_the_door_would_refuse():
-    from agent_runtime.skills import list_inbox_packages, realm_inbox_dir
-
-    _seed_bundled("gaming")
-    _write_package(realm_inbox_dir("realm_x"), "gaming", body="# From a realm\n")
-
-    row = next(r for r in list_inbox_packages() if r["skill"] == "gaming")
-    assert row["action"] == "promote_new"
-    assert row["promotion_block_reason"] == sp.BLOCK_INSTALLER_SLUG_RESERVED
-    assert row["promotion_block_detail"]

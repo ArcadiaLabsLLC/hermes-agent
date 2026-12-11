@@ -13,14 +13,12 @@ from pathlib import Path
 from typing import Any
 
 from agent.skill_utils import EXCLUDED_SKILL_DIRS, SKILL_SUPPORT_DIRS
-from agent_runtime.install_roots import get_shared_skills_dir
-
 from agent_runtime.install_roots import paths
 from ..bundled_agents.realm import reference_body, withheld_row as shipped_withheld_row
 from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config
 from agent_runtime.vocabulary import Realm, Workspace
-from ..store import RealmStore, WorkspaceStore, skill_tombstoned
-from .models import RealmSyncArtifact, RealmSyncError
+from ..store import RealmStore, WorkspaceStore
+from .models import RealmSyncArtifact
 from .families import SyncFamily, _is_hard_excluded_path
 from .ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
 from .publish_scans import (
@@ -45,7 +43,6 @@ from .persona_artifacts import (
 __layer__ = "stores"
 __all__ = [
     "_ResolvedPublish",
-    "_append_skill_package_artifacts",
     "_dedupe_artifacts",
     "_distinct_skill_package_count",
     "_flow_graph_projection",
@@ -53,15 +50,13 @@ __all__ = [
     "_persona_instance_projection",
     "_required_realm_persona_ids",
     "_resolve_artifacts_with_projection",
-    "_skill_artifacts",
     "_workspace_realm_artifacts",
     "_workspaces_for_realm",
     "artifact_kind_counts",
-    "publishable_skill_packages",
-    "published_skill_packages",
     "realm_agent_selection_state",
     "realm_workspace_ids",
     "resolve_realm_sync_artifacts",
+    "skill_folder_artifacts",
     "sync_artifacts_for_workspace_agent",
     "tombstoned_workspace_ids",
 ]
@@ -161,7 +156,6 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     cfg = load_agent_runtime_config()
     personas = {persona.id: persona for persona in ensure_persisted_personas(cfg)}
     artifacts: list[RealmSyncArtifact] = []
-    artifacts.extend(_skill_artifacts(realm))
     artifacts.extend(_workspace_realm_artifacts(realm, workspaces))
     board_scan = _board_publish_scan(workspaces)
     artifacts.extend(board_scan.artifacts)
@@ -474,110 +468,6 @@ def sync_artifacts_for_workspace_agent(workspace_id: str, persona_id: str) -> li
     ]
 
 
-def _skill_artifacts(realm: Realm) -> list[RealmSyncArtifact]:
-    # Publish the shared canonical skills root (see get_shared_skills_dir) —
-    # the one physical dir every persona references. Walk each skill package
-    # WHOLE (not just SKILL.md) so multi-file skills — references/, scripts/,
-    # assets/, templates/ — travel intact to every realm member. Sub-path
-    # filenames are kept verbatim (rglob cannot emit ``..``) so files like
-    # ``__init__.py`` are not mangled. Junk/VCS/cache/dot components are pruned;
-    # the shared secret/state validation still runs over the result
-    # (_assert_no_secret_artifacts).
-    #
-    # Package shapes (C5): a top-level dir WITH a SKILL.md publishes as a bare
-    # slug; a top-level dir WITHOUT one is a category whose immediate child dirs
-    # with a SKILL.md publish as ``<parent>/<child>`` (one level only). A
-    # categorized skill such as ``software-development/hermes-agent`` — selected
-    # BY PATH by personas — otherwise never reaches a realm.
-    #
-    # Every catalog package publishes (no per-realm selection).
-    #
-    # Deleted skills never publish (the
-    # ``workspace_ids -= deleted_workspace_ids`` idiom in
-    # ``_workspaces_for_realm``). Normally the pull already archived the local
-    # canonical copy, so this filter has nothing to do — it is the
-    # defense-in-depth half for a copy re-materialized out of band (a stray
-    # ``promote --from-path``, a manual copy) and for a publish racing ahead of
-    # its pull. Together with the existing chain — a stale member's publish is
-    # refused ``sync_behind`` → they pull → the pull hands them the ledger in the
-    # realm JSON → ``_apply_skill_tombstones`` archives their copy → their
-    # retried publish neither contains the skill nor could include it — this is
-    # why no server-side hook is needed: every writer is a hermes running this
-    # code, and the git host can only gate WHO writes, never WHAT is written.
-    #
-    # A built-in harness skill equal to this install's shipped copy never ships
-    # this member's copy (``published_skill_packages``): the team copy travels
-    # unchanged, or nothing when the team has none.
-    root = get_shared_skills_dir()
-    artifacts: list[RealmSyncArtifact] = []
-    for slug, package_dir in publishable_skill_packages(realm):
-        shipped = _published_skill_package(realm, slug, package_dir)
-        if shipped == package_dir:
-            _append_skill_package_artifacts(artifacts, root, slug, package_dir)
-        elif shipped is not None:
-            _append_skill_files(artifacts, root, slug, shipped)
-    return artifacts
-
-
-def published_skill_packages(realm: Realm) -> dict[str, Path]:
-    """slug → the package dir a publish of ``realm`` ships for it, which is what its baseline records.
-
-    ``publishable_skill_packages`` with ONE substitution (review w1118a.63 D5 (a), the build owns a built-in
-    skill's text): a built-in harness skill whose local copy equals this install's shipped copy ships the team's
-    copy (the realm inbox mirror) unchanged, or is left out when the team carries none. Shipping it would push
-    this hermes's version of the text to every member, whose next boot reinstalls their own and reads it as
-    theirs to publish back — a flip-flop between installs of different versions with no end
-    (RT-FU-A-HERMES-UPDATE-MAKES-EVERY-REALM-ASK-TO-PUBLISH-ITS-BUILT-IN-SKILL). A member's own edit ships.
-    """
-
-    shipped: dict[str, Path] = {}
-    for slug, package_dir in publishable_skill_packages(realm):
-        chosen = _published_skill_package(realm, slug, package_dir)
-        if chosen is not None:
-            shipped[slug] = chosen
-    return shipped
-
-
-def _published_skill_package(realm: Realm, slug: str, package_dir: Path) -> Path | None:
-    from agent_runtime.skills import is_shipped_harness_skill_copy
-    from agent_runtime.skills import realm_inbox_dir, skill_package_sync_hash
-
-    # MUTATION: return ``package_dir`` always and
-    # test_a_publish_never_ships_this_installs_built_in_skill_text reddens.
-    if not is_shipped_harness_skill_copy(slug, skill_package_sync_hash(package_dir)):
-        return package_dir
-    team = realm_inbox_dir(realm.id).joinpath(*slug.split("/"))
-    return team if (team / "SKILL.md").is_file() else None
-
-
-def publishable_skill_packages(realm: Realm) -> list[tuple[str, Path]]:
-    """``(slug, canonical package dir)`` for every package THIS realm publishes.
-
-    The canonical-root walk plus the two filters — publish mode / selection, and
-    the realm's skill-delete ledger — as ONE function, because three lanes need
-    the identical answer and three copies of a filter chain are free to disagree:
-
-    * ``_skill_artifacts`` (the publish itself),
-    * ``_record_skill_publish_baseline`` (what the baseline records after a push),
-    * ``_skill_store_drift_items`` (what counts as unpublished local drift).
-
-    It was inline in the publish walk until 2026-09-12, when the other two
-    arrived. A drift row for a package the publish would not ship offers the
-    operator a Publish that changes nothing, and a baseline entry for one offers a
-    Revert that reinstalls it — so "the same iteration as the publish" is a
-    correctness requirement here, not a style preference.
-    """
-
-    root = get_shared_skills_dir()
-    if not root.is_dir():
-        return []
-    return [
-        (slug, package_dir)
-        for slug, package_dir in _iter_publishable_skill_packages(root)
-        if skill_tombstoned(realm, slug) is None
-    ]
-
-
 def _iter_publishable_skill_packages(root: Path):
     """Yield ``(slug, package_dir)`` for every publishable canonical skill package.
 
@@ -609,51 +499,20 @@ def _iter_publishable_skill_packages(root: Path):
                 yield f"{name}/{cname}", child
 
 
-def _append_skill_package_artifacts(
-    artifacts: list[RealmSyncArtifact], root: Path, slug: str, package_dir: Path
-) -> None:
-    from agent_runtime.skills import resolve_skill
+def skill_folder_artifacts(subtree: Path) -> list[RealmSyncArtifact]:
+    """Every file in the realm's skills folder (``<subtree>/skills``, :func:`.git.realm_skills_dir`), as
+    artifacts for the secret scan both verbs run (``pull._assert_no_secret_artifacts``) and the package
+    count. Never written by a publish: the folder is where the realm's skills live, committed in place
+    (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES), so its ``destination`` is the file itself."""
 
-    resolution = resolve_skill(slug)
-    selected = resolution.candidate
-    if (
-        resolution.status != "resolved"
-        or selected is None
-        or selected.source_kind != "shared_core"
-    ):
-        raise RealmSyncError(
-            "skill_authority_conflict",
-            f"Skill cannot publish until shared authority resolves uniquely: {slug}",
-            safe_details={
-                "skill": slug,
-                "resolution_status": resolution.status,
-                "candidate_count": len(resolution.candidates),
-            },
-        )
-    _append_skill_files(artifacts, root, slug, selected.skill_dir or selected.skill_md.parent)
-
-
-def _append_skill_files(artifacts: list[RealmSyncArtifact], root: Path, slug: str, skill_dir: Path) -> None:
-    safe_parts = [paths.safe_path_token(part) for part in slug.split("/")]
-    prefix = "/".join(safe_parts)
-    dest_root = root.joinpath(*safe_parts)
-    for source in sorted(skill_dir.rglob("*")):
-        if not source.is_file():
-            continue
-        rel_parts = source.relative_to(skill_dir).parts
-        if any(
-            part.startswith(".") or part in EXCLUDED_SKILL_DIRS for part in rel_parts
-        ):
-            continue
-        rel_within = "/".join(rel_parts)
-        artifacts.append(
-            RealmSyncArtifact(
-                kind=SyncFamily.SKILL,
-                source=source,
-                relative_path=f"skills/{prefix}/{rel_within}",
-                destination=dest_root / Path(*rel_parts),
-            )
-        )
+    root = subtree / "skills"
+    if not root.is_dir():
+        return []
+    return [
+        RealmSyncArtifact(kind=SyncFamily.SKILL, source=source, relative_path=source.relative_to(subtree).as_posix(),
+                          destination=source)
+        for source in sorted(path for path in root.rglob("*") if path.is_file())
+    ]
 
 
 def team_held_workspace_ids(team_record: Path) -> set[str] | None:

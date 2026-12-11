@@ -8,22 +8,17 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Final
-
-from agent_runtime.install_roots import get_shared_skills_dir
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Workspace
-from ..store import RealmStore, skill_tombstoned
+from ..store import RealmStore
 from .families import SyncFamily
 from .level_drift import level_drift_key, level_store_drift_items
 from .lens_recipe_drift import lens_recipe_drift_key, lens_recipe_store_drift_items
 from .publish_scans import _office_publish_scan
-from .artifacts import (
-    _flow_graph_projection,
-    _iter_publishable_skill_packages,
-    publishable_skill_packages,
-)
+from .artifacts import _flow_graph_projection
 
 __layer__ = "stores"
 __all__ = [
@@ -68,6 +63,7 @@ __all__ = [
     "_persona_instance_store_drift_items",
     "_skill_drift_key",
     "_skill_drift_walk",
+    "_skill_slug_of",
     "_skill_store_drift_items",
     "store_drift_items",
 ]
@@ -208,12 +204,9 @@ def _persona_instance_drift_key(item: StoreDriftItem) -> str:
 
 
 def _skill_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.skills import skill_baseline_key
-
-    # The slug alone, for the flow-graph family's reason one step further: a
-    # skill slug is unique in the ONE shared skills root, so there is no
-    # container to qualify it with.
-    return skill_baseline_key(item.item_key)
+    # The slug alone: a realm skill's slug is unique in its realm's skills folder, and the family keeps no
+    # baseline sidecar (git's ``HEAD`` of the folder is its baseline), so the key names the row only.
+    return item.item_key
 
 
 def _persona_definition_drift_key(item: StoreDriftItem) -> str:
@@ -328,94 +321,59 @@ def store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreD
 
 
 def _skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
-    """The SKILL half of the drift walk (held-skill-publish-direction §4.5).
+    """The SKILL half of the drift walk, read from git: a realm's skills live in its skills folder in the
+    sync clone (``git.realm_skills_dir``), so a skill has drifted when git reports uncommitted changes under
+    ``realms/<realm>/skills/<slug>/`` (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
 
-    Scoped exactly as the publish is — ``publishable_skill_packages(realm)``, the
-    same iteration and the same two filters — so a row can never name a package
-    this realm would not ship. It takes no ``workspaces``: a skill package belongs
-    to the machine's ONE shared skills root, not to a workspace, which is also why
-    every row's container is blank.
-
-    Three facts per slug: the canonical package's sync hash (``local``), the
-    baseline sidecar's entry, and the realm's copy in the inbox mirror
-    (``inbox``). The rows, and what each one deliberately is NOT:
-
-    * ``changed`` — baselined, local moved, and the realm's copy did NOT
-      (``inbox`` absent or equal to the baseline). My unpublished edit: Publish
-      ships it, Revert adopts the realm's copy back over it. NOT a built-in
-      harness skill equal to this hermes's shipped copy: a hermes update moved
-      it, not the member, and the publish never ships it (review w1118a.63 D5).
-    * ``added`` — no baseline and no inbox copy: a package this realm has never
-      carried. Revert archives it (never deletes). NOT a built-in harness skill
-      byte-equal to this hermes's shipped copy: every boot and pull installs those
-      (``skill_install``), so a realm whose publisher's hermes lacked one is not
-      this member's change (RT-FIRST-PULL-INSTALLS-SKILLS-THAT-READ-AS-YOURS-TO-PUSH);
-      an edited one still is.
-    * ``removed`` — baselined, and no local package at all. Revert reinstalls from
-      the inbox, or drops the stale entry when the inbox has nothing.
-    * **both moved → NO ROW.** That is the held card's, and a drift row beside it
-      would offer Publish as an exit from a conflict — overwriting the realm's
-      copy with mine, which is the one thing the hold exists to prevent. The
-      operator's exit there is ``realm sync resolve``, and after it the package
-      appears here as ``changed`` (``--take local``) or not at all
-      (``--take remote``).
-    * no baseline but an inbox copy that EQUALS local → no row: converged, and a
-      pull will record the baseline.
-
-    A tombstoned slug produces nothing, by ``publishable_skill_packages`` for the
-    live rows and by an explicit ledger check for the ``removed`` arm: the delete
-    lane archived that package on purpose, and reporting it as locally removed
-    would offer a revert that reinstalls what a member deleted realm-wide.
+    One row per slug: ``added`` when ``HEAD`` holds no file of it (a new skill folder), ``removed`` when
+    its folder is gone from disk (a deleted skill), ``changed`` otherwise. The slug is the folder under
+    ``skills/`` holding the changed path's ``SKILL.md`` (a category folder's child for a categorized
+    skill). Container blank: a skill belongs to the realm's one folder, not to a workspace. A realm with no
+    clone on this machine has no rows.
     """
 
-    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir, skill_package_sync_hash
-    from agent_runtime.skills import is_shipped_harness_skill_copy as is_shipped
-    from agent_runtime.skills import read_skill_baseline, skill_baseline_key, split_skill_baseline_key
+    from .git import _realm_subtree, _sync_repo_location, sync_git
 
     realm = RealmStore().get(realm_id)
-    baseline = read_skill_baseline(realm_id)
-    inbox_hashes = {
-        slug: skill_package_sync_hash(package_dir)
-        for slug, package_dir in iter_skill_packages(realm_inbox_dir(realm_id))
-    }
-    # "No local package" is asked of the WHOLE canonical root, not of the
-    # publishable subset: a package that exists locally but is de-selected has not
-    # been removed, and calling it ``removed`` would offer a revert that reinstalls
-    # a package already on disk.
-    root = get_shared_skills_dir()
-    local_slugs = (
-        {slug for slug, _dir in _iter_publishable_skill_packages(root)} if root.is_dir() else set()
-    )
-
-    def _row(slug: str, kind: str) -> StoreDriftItem:
-        return StoreDriftItem(
-            family=SyncFamily.SKILL, container="", item_key=slug, kind=kind
-        )
-
+    repo = _sync_repo_location(realm)
+    if not (repo / ".git").exists():
+        return []
+    subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"
+    skills_rel = f"{subtree_rel}/skills"
+    git = sync_git(repo)
+    changed = git.changed([skills_rel], untracked_all=True)
+    if not changed:
+        return []
+    head = git.resolve("HEAD")
+    tracked = git.tree_paths(head) if head else frozenset()
+    skills_dir = _realm_subtree(repo, realm.id) / "skills"
+    slugs = sorted({slug for change in changed
+                    if (slug := _skill_slug_of(change.path.removeprefix(f"{skills_rel}/"), skills_dir, tracked,
+                                               skills_rel))})
     items: list[StoreDriftItem] = []
-    for slug, package_dir in publishable_skill_packages(realm):
-        local_hash = skill_package_sync_hash(package_dir)
-        base_hash = baseline.get(skill_baseline_key(slug))
-        inbox_hash = inbox_hashes.get(slug)
-        if base_hash is None:
-            if inbox_hash is None and not is_shipped(slug, local_hash):
-                items.append(_row(slug, DRIFT_KIND_ADDED))
-            continue
-        # A built-in skill equal to this install's shipped copy is the build's text, whichever side is newer
-        # (review w1118a.63 D5 (a)). MUTATION: drop the shipped test and
-        # test_a_hermes_update_s_built_in_skill_reads_as_nothing_to_push reddens.
-        if local_hash == base_hash or is_shipped(slug, local_hash):
-            continue
-        if inbox_hash is None or inbox_hash == base_hash:
-            items.append(_row(slug, DRIFT_KIND_CHANGED))
-    for key in sorted(baseline):
-        slug = split_skill_baseline_key(key)
-        if slug is None or slug in local_slugs:
-            continue
-        if skill_tombstoned(realm, slug) is not None:
-            continue
-        items.append(_row(slug, DRIFT_KIND_REMOVED))
+    for slug in slugs:
+        # MUTATION: answer DRIFT_KIND_CHANGED for every slug and test_skill_drift_reads_git reddens.
+        if not any(path.startswith(f"{skills_rel}/{slug}/") for path in tracked):
+            kind = DRIFT_KIND_ADDED
+        elif not (skills_dir.joinpath(*slug.split("/")) / "SKILL.md").is_file():
+            kind = DRIFT_KIND_REMOVED
+        else:
+            kind = DRIFT_KIND_CHANGED
+        items.append(StoreDriftItem(family=SyncFamily.SKILL, container="", item_key=slug, kind=kind))
     return items
+
+
+def _skill_slug_of(rel: str, skills_dir: Path, tracked: frozenset[str], skills_rel: str) -> str | None:
+    """The skill a path under the skills folder belongs to: its first folder, or ``<category>/<child>``
+    when the first folder is a category (no ``SKILL.md`` of its own, on disk or at ``HEAD``)."""
+
+    parts = rel.split("/")
+    if len(parts) < 2:
+        return None
+    top = parts[0]
+    if (skills_dir / top / "SKILL.md").is_file() or f"{skills_rel}/{top}/SKILL.md" in tracked or len(parts) < 3:
+        return top
+    return f"{top}/{parts[1]}"
 
 
 def _persona_definition_store_drift_items(

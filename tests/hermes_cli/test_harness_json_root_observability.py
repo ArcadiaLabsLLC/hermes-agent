@@ -108,7 +108,7 @@ LEDGER: dict[str, str] = {
         # harness_parts/ verb families (lane H2 split harness.py)
         "_cmd_roots_list", "_cmd_roots_set", "_cmd_roots_unset",
         "_cmd_persona_instance_detail",
-        "_cmd_skills_catalog", "_cmd_skills_publishable", "_cmd_skills_inbox",
+        "_cmd_skills_catalog", "_cmd_skills_publishable",
         "_cmd_skills_promote", "_cmd_skills_inventory",
         "_cmd_prompt_context_show",
         "_cmd_workspace_list", "_cmd_workspace_show", "_cmd_workspace_create",
@@ -389,7 +389,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     monkeypatch.setattr("agent_runtime.realm_sync.realm_sync_status", lambda realm_id, **kw: {"id": realm_id})
     monkeypatch.setattr("agent_runtime.realm_sync.pull_realm_sync", lambda realm_id, **kw: {"id": realm_id})
     monkeypatch.setattr("agent_runtime.realm_sync.publish_realm_sync", lambda realm_id, **kw: {"id": realm_id})
-    monkeypatch.setattr("agent_runtime.skills.sync.resolve_held_skill", lambda realm_id, key, **kw: {"id": key})
+    monkeypatch.setattr("agent_runtime.realm_sync.record_merge.resolve_record_hold", lambda realm_id, key, **kw: {"key": key})
     patch_where_bound(monkeypatch, realm_sync, "realm_agent_selection_state",
                       lambda realm_id: {"required": [], "catalog": []})
     monkeypatch.setattr("agent_runtime.realm_membership.adopt_realms", lambda credential, **kw: [])
@@ -412,7 +412,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
         "realm_sync_status": realm_verbs.realm_sync_status("realm_x"),
         "realm_sync_pull": realm_verbs.realm_sync_pull("realm_x"),
         "realm_sync_publish": realm_verbs.realm_sync_publish("realm_x"),
-        "realm_sync_resolve": realm_verbs.realm_sync_resolve("realm_x", key="skill::a", take="realm"),
+        "realm_sync_resolve": realm_verbs.realm_sync_resolve("realm_x", key="record::realm:a", take="realm"),
         "realm_agents_show": realm_verbs.realm_agents_show("realm_x"),
         "realm_agents_set": realm_verbs.realm_agents_set("realm_x", publish_workspace=True),
         "realm_adopt": realm_verbs.realm_adopt(object()),

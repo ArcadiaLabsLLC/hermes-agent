@@ -64,11 +64,9 @@ def shipped_harness_skill_sync_hash(slug: str) -> str | None:
 def is_shipped_harness_skill_copy(slug: str, sync_hash: str | None) -> bool:
     """Is ``sync_hash`` this install's shipped copy of the built-in harness skill ``slug``?
 
-    THE shipped-copy predicate (review w1118a.64 D10 (a)), read alike by the drift walk
-    (``realm_sync.drift``), the publish (``realm_sync.artifacts``) and the pull classifier
-    (``skill_sync.classify_inbox_package``): the build owns a built-in skill's text, so a local copy
-    equal to the shipped one is never drift, never published, and never held or adopted by a pull,
-    whichever side is newer. False for any other slug and for an absent copy.
+    THE shipped-copy predicate (review w1118a.64 D10 (a)): the build owns a built-in skill's text, so a
+    local copy equal to the shipped one is the build's, whichever side is newer. False for any other slug
+    and for an absent copy.
     """
 
     if not sync_hash:

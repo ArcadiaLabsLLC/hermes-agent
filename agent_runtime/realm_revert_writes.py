@@ -2,7 +2,8 @@
 
 ``realm_revert`` decides (``classify_revert``) and accounts (``RevertRow``); this
 module performs the write each decision names — restore, adopt, archive-local —
-through each family's own store door, and reads back the content hash the
+through each family's own store door (the skill family's door is its realm skills
+folder, written back from a commit), and reads back the content hash the
 baseline is realigned to. Every function raises; ``realm_revert._revert_one``
 turns a raise into a ``refused_store_error`` row, so nothing here reports.
 """
@@ -21,7 +22,6 @@ from .realm_sync import (
     DRIFT_FAMILY_OFFICE_SURFACE,
     DRIFT_FAMILY_PERSONA_DEFINITION,
     DRIFT_FAMILY_PERSONA_INSTANCE,
-    DRIFT_FAMILY_SKILL,
     StoreDriftItem,
 )
 
@@ -31,72 +31,6 @@ __layer__ = "lanes"
 #: ``realm_sync``; this one says which sync lane moved the row, so an operator
 #: reading an actor's provenance can tell a peer's pull from their own revert.
 REVERT_ACTOR_REF = "realm_sync_revert"
-
-
-class _SkillWriteRefused(RuntimeError):
-    """The promotion door refused a skill revert's write, with its typed code.
-
-    Raised out of the write arms and caught in :func:`_revert_one` BEFORE the
-    generic handler, so the row carries the door's own ``BLOCK_*`` code instead of
-    the exception class name — an installer-owned package is a policy answer the
-    operator can act on, not an unexpected failure.
-    """
-
-    def __init__(self, code: str, message: str = ""):
-        super().__init__(message or code)
-        self.code = code
-
-
-def _install_skill_from_inbox(item: StoreDriftItem, source_dir, *, realm_id: str | None) -> None:
-    """Install the realm's copy of a skill package over the local canonical one.
-
-    Goes through the ONE guarded promotion door
-    (``skill_promotion.execute_promotion``), with ``adopt_divergent=True`` so a
-    present canonical package is ARCHIVED before the install rather than
-    overwritten — archive-never-delete, and the same arm the pull's ``updated``
-    bucket and the operator's ``--take remote`` use. Nothing here is a second
-    write path.
-
-    ``move_source=False``: the inbox is the realm's mirror, not a duplicate to
-    retire. A refusal (installer-owned package, or a canonical slot that moved
-    under us) raises :class:`_SkillWriteRefused` so the row carries the door's own
-    typed code.
-    """
-
-    from agent_runtime.skills import classify_promotion, execute_promotion
-
-    plan = classify_promotion(item.item_key, source_dir)
-    if plan.action == "refuse_invalid":
-        raise _SkillWriteRefused("skill_plan_refused", plan.reason)
-    result = execute_promotion(
-        plan,
-        source={"kind": "realm", "realm_id": realm_id or ""},
-        adopt_divergent=True,
-        move_source=False,
-    )
-    if result.action not in ("promoted", "noop"):
-        raise _SkillWriteRefused(result.reason_code or "skill_promotion_refused", result.reason)
-
-
-def _archive_local_skill(item: StoreDriftItem) -> None:
-    """Archive a local-only skill package — the ``added`` arm.
-
-    ``skill_promotion.archive_package`` MOVES the tree into
-    ``shared/skills/.archive/<UTC ts>/``, which is the never-delete lane the
-    promotion door and ``skills delete`` both use; ``hermes harness skills
-    promote`` can bring it back from there. This lane mints NO realm-visible
-    tombstone, exactly as the office/board ``added`` arms do not
-    (``record_tombstone=False``): the operator is saying "my local copy is noise",
-    not "delete this skill for the realm".
-    """
-
-    from agent_runtime.install_roots import get_shared_skills_dir
-
-    from agent_runtime.skills import archive_package
-
-    package = get_shared_skills_dir().joinpath(*item.item_key.split("/"))
-    if package.is_dir():
-        archive_package(package, item.item_key)
 
 
 def _refuse_flow_graph(body):
@@ -316,14 +250,21 @@ def _apply_persona_def(item: StoreDriftItem, entity, action, **_stores: Any) -> 
 def _apply_skill(
     item: StoreDriftItem, entity, action, *, realm_id: str | None, **_stores: Any
 ) -> None:
-    # ONE arm for this family: RESTORE and ADOPT are the same install
-    # (the canonical slot is empty for a ``removed`` row and occupied for
-    # a ``changed`` one, and the guarded door decides which), so splitting
-    # them across the store-row helpers would be two spellings of one write.
-    if action is _actions().ARCHIVE_LOCAL:
-        _archive_local_skill(item)
-    else:
-        _install_skill_from_inbox(item, entity, realm_id=realm_id)
+    # ONE write for every action: the skill's folder in the realm's skills folder becomes what the upstream
+    # commit holds (``realm_revert.SkillAtCommit``) — RESTORE and ADOPT alike. ARCHIVE_LOCAL is a skill
+    # folder that commit never held (``entity`` None): its untracked files are removed, as git's clean would.
+    from .realm_sync.git import realm_skills_dir, restore_folder_from_commit
+
+    if entity is not None:
+        restore_folder_from_commit(entity.repo, entity.sha, entity.rel)
+        return
+    import shutil
+
+    from .store import RealmStore
+
+    folder = realm_skills_dir(RealmStore().get(str(realm_id))).joinpath(*item.item_key.split("/"))
+    if folder.is_dir():
+        shutil.rmtree(folder)
 
 
 def _apply_store_row(
@@ -361,18 +302,6 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
         # What a publish would now ship for this persona — the same body the
         # drift walk hashes, so a reverted row reads ``local == baseline``.
         return persona_def_hash(local_persona_bodies([item.item_key])[item.item_key])
-    if item.family == DRIFT_FAMILY_SKILL:
-        from agent_runtime.install_roots import get_shared_skills_dir
-
-        from agent_runtime.skills import skill_package_sync_hash
-
-        # The canonical package as it stands after the install, hashed with the
-        # SYNC hash — the same hash the pull, the publish baseline and the resolve
-        # verb record, so a reverted row reads ``local == baseline`` on the very
-        # next status instead of ``changed`` over an EOL difference.
-        return skill_package_sync_hash(
-            get_shared_skills_dir().joinpath(*item.item_key.split("/"))
-        )
     if item.family == DRIFT_FAMILY_FLOW_GRAPH:
         from agent_runtime.board import FlowGraphStore
         from .flow_graph_sync import flow_graph_def_hash, project_flow_graph

@@ -30,6 +30,7 @@ from .publish_scans import _level_publish_scan, _map_publish_scan, _office_publi
 from .artifacts import (
     _distinct_skill_package_count,
     _flow_graph_projection,
+    skill_folder_artifacts,
     _workspaces_for_realm,
     artifact_kind_counts,
     realm_agent_selection_state,
@@ -54,7 +55,6 @@ from .sidecar import (
     _workspace_sync_statuses,
     _write_sync_sidecar,
 )
-from .skill_inbox import _held_skill_packages_for_realm
 from .record_merge import held_record_keys
 from .adoption import store_adopted
 from .workspace_changes import workspace_publish_changes
@@ -121,15 +121,6 @@ def realm_sync_status(
     artifacts = resolve_realm_sync_artifacts(realm_id)
     workspaces = _workspaces_for_realm(realm)
     workspace_statuses = _workspace_sync_statuses(realm, repo)
-    # Installs that predate the skill baseline sidecar (2026-09-12): record the
-    # agreement between canonical and inbox as the baseline BEFORE the held read
-    # and the drift walk below decide against it, so the operator's first local
-    # edit after the lane landed reads ``changed`` rather than ``held``.
-    from agent_runtime.skills import realm_inbox_dir as _realm_inbox_dir
-    from agent_runtime.skills import record_converged_skill_baselines
-
-    record_converged_skill_baselines(realm.id, _realm_inbox_dir(realm.id))
-    skills_drift = _held_skill_packages_for_realm(realm)
     state = _sync_state(git)
     # The clone may hold a team commit the store has not adopted yet (``adoption``): then the
     # store-vs-clone compares below would name the teammate's change as this machine's, so the
@@ -153,7 +144,6 @@ def realm_sync_status(
         realm,
         repo=repo,
         git=git,
-        skills_drift=skills_drift,
         artifacts=artifacts,
         profile_artifacts_held=profile_artifacts_held,
     )
@@ -177,7 +167,7 @@ def realm_sync_status(
         # ``_status_repo`` for why a denial answers here rather than raising.
         "remote_checked": remote_check["checked"],
         "remote_check_error": remote_check["error"],
-        **_skill_and_agent_rows(realm, artifacts, skills_drift),
+        **_skill_and_agent_rows(realm, repo),
         "conflicts": git["conflicts"],
         "last_pull": _timestamp_file(repo, "last_pull.txt"),
         "last_publish": _timestamp_file(repo, "last_publish.txt"),
@@ -251,18 +241,18 @@ def realm_sync_status(
     }
 
 
-def _skill_and_agent_rows(realm: Any, artifacts: list, skills_drift: Any) -> dict[str, Any]:
-    """The status envelope's skill and agent selection rows (``realm_sync_status``)."""
+def _skill_and_agent_rows(realm: Any, repo: Path) -> dict[str, Any]:
+    """The status envelope's skill and agent selection rows (``realm_sync_status``). ``skills_published``
+    counts the packages in the realm's skills folder, where its skills live."""
 
     agent_state = realm_agent_selection_state(realm.id)
     return {
-        "skills_drift": skills_drift,
         # Additive: the realm's skill-delete ledger as receipt rows. The
         # launcher's realm-sync sheet reads this envelope absent-tolerantly, so
         # a "deleted from realm" row with a restore affordance needs nothing
         # else from the backend.
         "skill_tombstones": _skill_tombstone_rows(realm),
-        "skills_published": _distinct_skill_package_count(artifacts),
+        "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
         "agent_publish_mode": agent_state["mode"],
         "agent_selection": agent_state["selection"],
         "agents_published": len(agent_state["published"]),

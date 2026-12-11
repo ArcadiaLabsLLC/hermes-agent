@@ -1390,10 +1390,9 @@ sorts:
       - agent_runtime/skills/inspection.py
       - agent_runtime/skills/install.py
       - agent_runtime/skills/search.py
-      - agent_runtime/skills/sync.py
       - agent_runtime/skills/view_result.py
     kind: good
-    why: "Used skill install, sync, search, review-gate, activity and inspection modules with one job each and no design fault found."
+    why: "Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found."
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/skills/
@@ -1549,11 +1548,6 @@ sorts:
       - agent_runtime/realm_rekey_agents.py
     kind: needs rewrite
     why: A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/realm_sync/skill_inbox.py
-    kind: needs rewrite
-    why: "_admit_inbox_package routes by an if-ladder on the bucket instead of a table, and ladder_routing_grandfathered.json lists it."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/realm_sync/git.py

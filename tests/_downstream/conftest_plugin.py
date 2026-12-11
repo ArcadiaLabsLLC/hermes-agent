@@ -324,9 +324,8 @@ _DOWNSTREAM_BEHAVIORAL_VARS = frozenset({
     # currently set on this machine" is a fact about one operator's shell on one
     # day, not a property of the code: HERMES_HEAD_HOME was also unset until the
     # Launcher's serve started exporting it, and it took a live incident to
-    # notice. Four test files already hand-roll a private defence against exactly
-    # these names leaking in — ``tests/agent_runtime/test_realm_sync_skill_inbox.py:56``
-    # and ``test_skill_promotion.py:35`` pop HERMES_SHARED_SKILLS with the comment
+    # notice. Test files already hand-roll a private defence against exactly
+    # these names leaking in — ``test_skill_promotion.py:35`` pops HERMES_SHARED_SKILLS with the comment
     # "a stray ... from the ambient env would break isolation",
     # ``tests/agent/test_external_skills.py:88`` pops the same one, and
     # ``tests/agent/test_copilot_acp_client.py:200`` names an "ambient

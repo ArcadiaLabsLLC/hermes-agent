@@ -130,20 +130,12 @@ def add_skills(subs) -> None:
     _add_stage42_global_args(skills_publishable_cmd)
     skills_publishable_cmd.set_defaults(func=skills_commands._cmd_skills_publishable)
 
-    skills_inbox_cmd = skills_subs.add_parser(
-        "inbox",
-        help="List quarantined per-realm inbox skill packages and how each would reconcile (read-only)",
-    )
-    skills_inbox_cmd.add_argument("--realm", default=None, help="Restrict to one realm id (default: all realms)")
-    _add_stage42_global_args(skills_inbox_cmd)
-    skills_inbox_cmd.set_defaults(func=skills_commands._cmd_skills_inbox)
-
     skills_promote_cmd = skills_subs.add_parser(
         "promote",
         help="Promote a held / authored / profile-local skill package into the canonical shared root (hash-guarded, never-delete)",
     )
     skills_promote_cmd.add_argument("skill", help="Canonical skill slug (bare name or <category>/<name>)")
-    skills_promote_cmd.add_argument("--from-realm", dest="from_realm", default=None, help="Promote from this realm's inbox mirror")
+    skills_promote_cmd.add_argument("--from-realm", dest="from_realm", default=None, help="Promote from this realm's skills folder")
     skills_promote_cmd.add_argument("--from-profile", dest="from_profile", default=None, help="Promote from a profile's skills/ (implies --move-source)")
     skills_promote_cmd.add_argument("--from-path", dest="from_path", default=None, help="Promote from an explicit package directory")
     skills_promote_cmd.add_argument("--adopt-divergent", dest="adopt_divergent", action="store_true", help="Adopt over a divergent canonical (archives the previous copy)")

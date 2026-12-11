@@ -16,7 +16,6 @@ from agent_runtime.mcp_admission.vocabulary import MCP_OPERATING_SKILL_STALE
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.mcp_admission.outcomes import render_stale_manual_clause
 from agent_runtime.skills import skill_version, stale_skill
-from agent_runtime.skills import realm_inbox_dir
 
 SKILL = "launcher-mcp-operations"
 
@@ -71,20 +70,9 @@ def test_a_relative_provenance_path_is_ignored_but_the_same_path_absolute_is_rea
     assert stale_skill(SKILL) is not None
 
 
-def test_a_realm_inbox_copy_ahead_of_the_live_one_is_reported_newest_first(tmp_path):
-    _package(get_shared_skills_dir(), "1.0.0")
-    _package(realm_inbox_dir("realm-a"), "1.5.0")
-    _package(realm_inbox_dir("realm-b"), "3.0.0")
-    _promoted_from(str(_package(tmp_path / "src", "2.0.0")))
-
-    stale = stale_skill(SKILL)
-
-    assert stale is not None and stale.shipped_version == "3.0.0" and stale.source == "realm:realm-b"
-
-
 def test_an_unversioned_live_copy_is_behind_any_versioned_source_and_absence_is_not_staleness(tmp_path):
     assert stale_skill(SKILL) is None  # no live copy: the resolver's fact, not this one
-    _package(realm_inbox_dir("realm-a"), "1.0.0")
+    _promoted_from(str(_package(tmp_path / "src", "1.0.0")))
     assert stale_skill(SKILL) is None
     _package(get_shared_skills_dir(), None)
     assert skill_version(get_shared_skills_dir() / SKILL) is None

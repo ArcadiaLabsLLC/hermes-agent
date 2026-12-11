@@ -18,7 +18,6 @@ def _realm(realm_id: str, **fields) -> dict:
 def test_each_realm_reports_where_the_skill_stands_in_it():
     realms = [
         _realm("r-synced", sync_state="in_sync"),
-        _realm("r-drift", sync_state="in_sync", skills_drift=["alpha"]),
         _realm("r-never-synced"),
         _realm("r-behind", sync_state="behind"),
     ]
@@ -27,7 +26,6 @@ def test_each_realm_reports_where_the_skill_stands_in_it():
 
     assert [(row["realm_id"], row["status"]) for row in rows] == [
         ("r-synced", "in_sync"),
-        ("r-drift", "drifted"),
         ("r-never-synced", "unknown"),
         ("r-behind", "unknown"),
     ]

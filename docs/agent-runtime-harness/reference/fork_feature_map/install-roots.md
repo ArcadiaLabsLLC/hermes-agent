@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 3 / 2,242; good 44 / 7,615; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 3 / 2,230; good 44 / 7,615; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, peer-calls, phone, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): install-and-update (44, up), vocabulary (27), work (22, up), workspaces (10, up), serve (6, up), agents (4, up), office (4, up), chats (2, up), store (2), upstream-doors (2), realms (1, up).
-- Used by (links): harness-cli (115), realms (70), agents (48), work (40), chats (38), snapshot (38), chat-turn (37), serve (26), skills (22), workspaces (21), store (17), chat-tools (12), devices (12), providers (9), mcp (8), office (7), board (6), discussions (6), console (5), install-and-update (5), messaging (5), prompt-observability (3), peer-calls (2), phone (2), lens (1).
+- Used by (links): harness-cli (115), realms (65), agents (48), work (40), chats (38), snapshot (38), chat-turn (37), serve (26), workspaces (21), skills (18), store (17), chat-tools (12), devices (12), providers (9), mcp (8), office (7), board (6), discussions (6), console (5), install-and-update (5), messaging (5), prompt-observability (3), peer-calls (2), phone (2), lens (1).
 
 ### Upward edges it owns
 
@@ -75,7 +75,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/namespace_seed/seed.py` | namespaces | 332 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/namespace_seed/shipped.py` | namespaces | 68 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/namespace_seed/superseded.py` | namespaces | 78 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
-| `agent_runtime/install_roots/paths.py` | roots | 1132 | needs rewrite | rewrite | A 1,125-line file holding the path catalogue of every store (chats, boards, offices, courses, realms, reservations) plus the store root, so it is several jobs in one file and 217 files import it. | agents, board, chat-tools, chat-turn, chats, console, devices, harness-cli, lens, messaging, office, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces |  |
+| `agent_runtime/install_roots/paths.py` | roots | 1120 | needs rewrite | rewrite | A 1,125-line file holding the path catalogue of every store (chats, boards, offices, courses, realms, reservations) plus the store root, so it is several jobs in one file and 217 files import it. | agents, board, chat-tools, chat-turn, chats, console, devices, harness-cli, lens, messaging, office, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces |  |
 | `agent_runtime/install_roots/process_stamp.py` | edition | 339 | good | move whole | Rebuilt: process_stamp is the stamp model and its one owned per-process memo (no module globals), checkout_probe reads the checkout (root, HEAD, dirty status, code tree, baked sha). |  |  |
 | `agent_runtime/install_roots/profile_home.py` | roots | 444 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/profile_identity.py` | roots | 93 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |

@@ -2,15 +2,15 @@
 
 A launcher-authored skill (``launcher-mcp-operations``) is authored in the launcher
 repository and reaches an agent only after a hash-guarded promotion into the shared
-skills root, or a realm pull. Both doors refuse to overwrite a diverged live copy
+skills root. That door refuses to overwrite a diverged live copy
 (``hold_divergent``), which is right — and until now silent: an agent ran a stale manual
 and nobody told it. This module answers the one question, from the package's own
 ``version:`` frontmatter (flutter_scene's ``skills --check`` rule):
 
 * the live copy is the canonical package under the shared skills root;
-* a SHIPPED copy is the directory the live one was last promoted ``--from-path``
-  (``skill_promotion.promotion_source_path`` — the launcher checkout) and every realm
-  inbox copy of the same slug (what a realm publishes, held or not yet promoted).
+* the SHIPPED copy is the directory the live one was last promoted ``--from-path``
+  (``skill_promotion.promotion_source_path`` — the launcher checkout). A realm's skills
+  are not shipped copies: they live in the realm's own folder and a pull updates them.
 
 A shipped copy whose version is HIGHER than the live one makes the live copy stale. An
 unparseable or missing version on a shipped copy says nothing (no claim from no
@@ -36,7 +36,7 @@ _VERSION_RE = re.compile(r"^v?(\d+(?:\.\d+)*)$")
 @dataclass(frozen=True, slots=True)
 class StaleSkill:
     """``skill``'s live copy at ``live_version`` (None: it declares none) is behind
-    ``shipped_version`` at ``source`` (``path:<dir>`` or ``realm:<token>``)."""
+    ``shipped_version`` at ``source`` (``path:<dir>``)."""
 
     skill: str
     live_version: str | None
@@ -69,26 +69,12 @@ def _version_key(version: str | None) -> tuple[int, ...] | None:
     return tuple(parts)
 
 
-def _packages_named(root: Path, skill: str) -> Iterable[Path]:
-    from agent_runtime.skills.promotion import iter_skill_packages
-
-    for slug, package_dir in iter_skill_packages(root):
-        if slug == skill or slug.rsplit("/", 1)[-1] == skill:
-            yield package_dir
-
-
 def _shipped_copies(skill: str, live_slug: str) -> Iterable[tuple[str, Path]]:
-    from agent_runtime.skills.promotion import promotion_source_path, realm_inbox_root
+    from agent_runtime.skills.promotion import promotion_source_path
 
     source = promotion_source_path(live_slug)
     if source is not None and (source / "SKILL.md").is_file():
         yield f"path:{source}", source
-    inbox = realm_inbox_root()
-    if inbox.is_dir():
-        for realm_dir in sorted(inbox.iterdir(), key=lambda p: p.name):
-            if realm_dir.is_dir() and not realm_dir.name.startswith("."):
-                for package_dir in _packages_named(realm_dir, skill):
-                    yield f"realm:{realm_dir.name}", package_dir
 
 
 def stale_skill(skill: str) -> StaleSkill | None:

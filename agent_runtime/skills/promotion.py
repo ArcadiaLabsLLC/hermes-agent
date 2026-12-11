@@ -1,4 +1,4 @@
-"""Realm skill inbox + hash-guarded promotion core.
+"""Hash-guarded promotion core.
 
 This module is the ONE guarded door through which downloaded / authored /
 profile-local skill packages become canonical in the shared skills root
@@ -11,9 +11,8 @@ Design authority: ``docs/agent-runtime-harness/archive/2026-08-22-pre-consolidat
 Invariants enforced here:
 
 - **One live namespace.** Canonical content lives only under the shared skills
-  root. Downloads land in a per-realm inbox
-  (``shared/skills/.realm_inbox/<realm-token>/…``) which the resolver never
-  sees (``EXCLUDED_SKILL_DIRS`` — C1).
+  root. (A realm's skills are not promoted: they live in the realm's own skills
+  folder, RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES.)
 - **Never delete — archive.** A displaced canonical package or a retired source
   duplicate is *moved* into ``shared/skills/.archive/<UTC ts>/<slug-flattened>/``,
   never removed. The archive dir is excluded from resolver scans.
@@ -24,8 +23,8 @@ Invariants enforced here:
 - **Provenance lives OUTSIDE skill dirs.** ``shared/skills/.provenance/<slug>.json``
   (``/`` → ``__``). A sidecar inside the package would change its content hash.
 
-This module must NOT import :mod:`agent_runtime.realm_sync` — the pull pipeline
-(C3) imports *this* module, so the dependency is one-directional.
+This module must NOT import :mod:`agent_runtime.realm_sync`; the dependency
+stays one-directional.
 """
 
 from __future__ import annotations
@@ -48,14 +47,12 @@ from agent_runtime.install_roots import get_shared_skills_dir
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import safe_path_token
 from agent_runtime.store import validate_skill_slug
 
 __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
 
-_REALM_INBOX_DIRNAME = ".realm_inbox"
 _PROVENANCE_DIRNAME = ".provenance"
 _ARCHIVE_DIRNAME = ".archive"
 
@@ -109,20 +106,6 @@ class PromotionResult:
 
 
 # ── Path helpers ───────────────────────────────────────────────────────────
-
-
-def realm_inbox_root() -> Path:
-    """``shared/skills/.realm_inbox`` — resolver-invisible quarantine root."""
-
-    return get_shared_skills_dir() / _REALM_INBOX_DIRNAME
-
-
-def realm_inbox_dir(realm_token: str) -> Path:
-    """``…/.realm_inbox/<token>`` for one realm. ``realm_token`` may be a raw
-    realm id or an already-sanitized token; it is normalized via
-    :func:`safe_path_token`."""
-
-    return realm_inbox_root() / safe_path_token(realm_token)
 
 
 def provenance_root() -> Path:
@@ -577,90 +560,6 @@ def iter_skill_packages(root: Path):
                 continue
             if _has_skill_md(child):
                 yield f"{name}/{cname}", child
-
-
-# Historical private name — ``agent_runtime.realm_sync`` imports it. Kept as an
-# alias so the public rename does not require an edit to that file (another
-# agent works there concurrently).
-
-
-def list_inbox_packages(realm_token: str | None = None) -> list[dict]:
-    """List quarantined inbox packages and how each would reconcile.
-
-    Returns one row per ``(realm, skill)`` with the classification against the
-    current canonical root::
-
-        {"skill", "realm", "action", "source_hash", "canonical_hash", "source_dir",
-         "promotion_block_reason", "promotion_block_detail", "decision",
-         "baseline_hash"}
-
-    ``action`` is the :func:`classify_promotion` classification
-    (``promote_new`` / ``noop_identical`` / ``hold_divergent`` / ``refuse_invalid``).
-    ``promotion_block_reason`` is the installer-ownership policy verdict the
-    guarded door would apply on top of it (``None`` when the promotion may
-    proceed) — without it a row could advertise ``promote_new`` for a package
-    the very next write would refuse.
-
-    ``decision`` and ``baseline_hash`` (additive, 2026-09-12) are the THREE-WAY
-    verdict — ``converged`` / ``adopted`` / ``updated`` / ``kept_local`` / ``held``
-    / ``refused`` — from :func:`agent_runtime.skills.sync.classify_inbox_package`,
-    which is the same function the pull loop decides through. ``action`` alone
-    cannot answer the operator's question: it has no baseline, so it reads a
-    realm-side update and a local edit as one ``hold_divergent``. Read
-    ``decision``; ``action`` is retained because it is what the guarded WRITE door
-    dispatches on.
-    When ``realm_token`` is given only that realm's inbox is scanned.
-    """
-
-    from agent_runtime.skills.publishability import promotion_refusal
-    from agent_runtime.skills.sync import classify_inbox_package, read_skill_baseline
-
-    root = realm_inbox_root()
-    rows: list[dict] = []
-    if not root.is_dir():
-        return rows
-
-    if realm_token is not None:
-        wanted = safe_path_token(realm_token)
-        realm_dirs = [root / wanted] if (root / wanted).is_dir() else []
-    else:
-        realm_dirs = [
-            child
-            for child in sorted(root.iterdir(), key=lambda p: p.name)
-            if child.is_dir() and not child.name.startswith(".")
-        ]
-
-    for realm_dir in realm_dirs:
-        token = realm_dir.name
-        # ONE baseline read per realm, handed to every package's classification:
-        # the sidecar is one small file and re-reading it per package is how a
-        # loop over a 29-package inbox becomes 29 file reads of the same bytes.
-        baseline = read_skill_baseline(token)
-        for slug, package_dir in iter_skill_packages(realm_dir):
-            plan = classify_promotion(slug, package_dir)
-            refusal = (
-                promotion_refusal(slug, package_dir)
-                if plan.action in ("promote_new", "hold_divergent")
-                else None
-            )
-            verdict = classify_inbox_package(
-                token, slug, package_dir, plan=plan, baseline=baseline
-            )
-            rows.append(
-                {
-                    "skill": slug,
-                    "realm": token,
-                    "action": plan.action,
-                    "source_hash": plan.source_hash,
-                    "canonical_hash": plan.canonical_hash,
-                    "source_dir": package_dir,
-                    "promotion_block_reason": refusal.code if refusal else None,
-                    "promotion_block_detail": refusal.message if refusal else None,
-                    "decision": verdict.bucket,
-                    "baseline_hash": verdict.baseline_hash,
-                }
-            )
-    return rows
 
 
 # S54 removed ``promotion_provenance``: a provenance read-back accessor whose

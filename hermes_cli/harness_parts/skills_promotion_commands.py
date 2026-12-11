@@ -1,6 +1,6 @@
 """Skill promotion, delete and restore: the verbs that move or archive a package.
 
-Separate because these three write the shared skills root and the inbox, and
+Separate because these three write the shared skills root, and
 share the source-resolution and archive helpers nothing else reads.
 """
 
@@ -36,7 +36,6 @@ __all__ = [
     "_cmd_skills_delete",
     "_cmd_skills_promote",
     "_cmd_skills_restore",
-    "_prune_inbox_packages",
     "_realm_publishes_skill",
     "_resolve_promotion_source",
     "_skill_delete_archive",
@@ -50,12 +49,16 @@ __all__ = [
 
 
 def _source_from_realm(realm_id: str, skill: str, args):
-    from agent_runtime.skills import realm_inbox_dir
+    from agent_runtime.realm_sync import realm_skills_dir
 
-    source_dir = realm_inbox_dir(realm_id).joinpath(*skill.split("/"))
+    try:
+        realm = RealmStore().get(realm_id)
+    except NotFound:
+        raise _PromotionSourceError("not_found", "Realm not found.", {"skill": skill, "realm": realm_id}) from None
+    source_dir = realm_skills_dir(realm).joinpath(*skill.split("/"))
     if not (source_dir / "SKILL.md").is_file():
-        raise _PromotionSourceError("not_found", "Skill not present in that realm's inbox.", {"skill": skill, "realm": realm_id})
-    # An inbox is a byte-faithful realm mirror — promotion never moves it.
+        raise _PromotionSourceError("not_found", "Skill not present in that realm's skills folder.", {"skill": skill, "realm": realm_id})
+    # The realm's folder is where its skills live — promotion copies from it and never moves it.
     return source_dir, {"kind": "realm", "realm_id": realm_id}, False
 
 
@@ -105,8 +108,7 @@ def _source_from_path(path: str, skill: str, args):
 
 
 #: The explicit promotion sources, in the order a refusal names them:
-#: ``(flag, reader, resolver)``. At most one may be given; none means the
-#: implied source — exactly one realm inbox holding the skill. Each reader is
+#: ``(flag, reader, resolver)``. Exactly one must be given. Each reader is
 #: spelled as ``args.<dest>`` so the flag-reachability gate sees the read; a
 #: ``getattr(args, attr)`` over the table's attribute name is invisible to it.
 _PROMOTION_SOURCES = (
@@ -124,8 +126,6 @@ def _resolve_promotion_source(args, skill: str):
     :class:`_PromotionSourceError` on failure.
     """
 
-    from agent_runtime.skills import list_inbox_packages
-
     given = [
         (flag, value, resolve)
         for flag, read, resolve in _PROMOTION_SOURCES
@@ -135,18 +135,10 @@ def _resolve_promotion_source(args, skill: str):
     if len(given) > 1:
         raise _PromotionSourceError("invalid_request", "Provide exactly one of --from-realm / --from-profile / --from-path.", {"skill": skill, "provided": [flag for flag, _, _ in given]})
 
-    if given:
-        _, value, resolve = given[0]
-        return resolve(value, skill, args)
-
-    # Implied source: exactly one realm inbox must hold the skill.
-    matches = [row for row in list_inbox_packages() if row["skill"] == skill]
-    if not matches:
-        raise _PromotionSourceError("not_found", "Skill not held in any realm inbox — specify --from-realm / --from-profile / --from-path.", {"skill": skill})
-    if len(matches) > 1:
-        raise _PromotionSourceError("invalid_request", "Skill present in multiple realm inboxes — specify --from-realm <id>.", {"skill": skill, "candidates": sorted(row["realm"] for row in matches)})
-    row = matches[0]
-    return Path(row["source_dir"]), {"kind": "realm", "realm_id": row["realm"]}, False
+    if not given:
+        raise _PromotionSourceError("invalid_request", "Provide one of --from-realm / --from-profile / --from-path.", {"skill": skill})
+    _, value, resolve = given[0]
+    return resolve(value, skill, args)
 
 
 #: The ``PromotionResult.action`` the guarded door answers when it wrote
@@ -288,10 +280,7 @@ def _canonical_packages_covered(slug: str) -> list[tuple[str, Path]]:
 def _realm_publishes_skill(realm, slug: str, covered_slugs: list[str]) -> bool:
     """Does this realm CURRENTLY publish ``slug``? (R-E's default target set.)
 
-    Answered the way ``_skill_artifacts`` answers it, because that is what
-    "currently publishes" means on this machine: a realm publishes whatever the
-    canonical root holds, so it publishes the slug exactly when a local package
-    is covered by it.
+    A realm publishes the slug exactly when a local package is covered by it.
 
     A realm whose ledger already carries the slug is a target too: a repeat
     delete refreshes ``deleted_at`` rather than quietly skipping a realm the
@@ -303,44 +292,6 @@ def _realm_publishes_skill(realm, slug: str, covered_slugs: list[str]) -> bool:
     if skill_tombstoned(realm, slug) is not None:
         return True
     return bool(covered_slugs)
-
-
-def _prune_inbox_packages(realm_id: str, slug: str) -> list[str]:
-    """Drop this realm's inbox-mirror copies that a tombstone on ``slug`` covers.
-
-    UNLINKED, not archived — deliberately, and it is not a breach of the skills
-    lane's never-delete invariant. That invariant protects authored content; the
-    inbox is a byte-faithful CACHE of what the realm publishes, rebuilt from the
-    subtree on every pull, and ``_mirror_realm_skill_inbox`` already unlinks a
-    package the realm stopped publishing. The canonical copy — the authored one
-    — is what the delete archives.
-
-    Without this step the operator would delete a skill and still see it in
-    ``skills inbox`` as a promotable package until the next pull.
-    """
-
-    import shutil
-
-    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir
-    from agent_runtime.store import skill_tombstone_matches
-
-    inbox = realm_inbox_dir(realm_id)
-    pruned: list[str] = []
-    for pkg_slug, pkg_dir in list(iter_skill_packages(inbox)):
-        if not skill_tombstone_matches(slug, pkg_slug):
-            continue
-        shutil.rmtree(pkg_dir, ignore_errors=True)
-        parent = pkg_dir.parent
-        # A category dir left empty by the prune is removed too, so the mirror
-        # does not accumulate hollow shells the next `iter_skill_packages` walk
-        # has to step over.
-        if parent != inbox and parent.is_dir() and not any(parent.iterdir()):
-            try:
-                parent.rmdir()
-            except OSError:
-                pass
-        pruned.append(pkg_slug)
-    return sorted(pruned)
 
 
 _ARCHIVE_STAMP_SUFFIX_RE = re.compile(r"-\d+$")
@@ -412,8 +363,7 @@ def _cmd_skills_delete(args) -> int:
     next publish straight back into the realm. The ledger is that instruction.
 
     Five steps, in order: refuse (before anything is written), select the
-    realms, tombstone them, archive the local packages (and prune each realm's
-    inbox), report.
+    realms, tombstone them, archive the local packages, report.
     """
 
     slug = str(getattr(args, "skill", "") or "").strip()
@@ -437,9 +387,6 @@ def _cmd_skills_delete(args) -> int:
 
     warnings: list[dict] = []
     archived_rows = _skill_delete_archive(covered, hashes, dry_run, warnings)
-    if not dry_run:
-        for row, realm in zip(realm_rows, realms):
-            row["inbox_pruned"] = _prune_inbox_packages(realm.id, slug)
     warnings.extend(_skill_delete_coverage_warnings(slug, covered, realm_rows))
     # This lane is the root-observability gate's own defect class, exactly: a
     # delete resolved against the WRONG shared root finds no package, resolves
@@ -570,7 +517,6 @@ def _skill_delete_tombstones(store, realms, slug: str, deleted_hash, dry_run: bo
                 "realm_id": realm.id,
                 "tombstoned": True,
                 "refreshed": refreshed,
-                "inbox_pruned": [],
             }
         )
     return realm_rows, None

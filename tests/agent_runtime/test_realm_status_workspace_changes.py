@@ -131,39 +131,3 @@ def test_a_rename_waits_as_changed_and_a_realm_never_published_has_nothing_waiti
     status = _status(shared.id)
     assert (status["unpublished_changes"], status["workspace_changes"]) == (False, [])
     assert status["workspace_statuses"] == [{"workspace_id": workspace.id, "state": "published"}]
-
-
-def test_a_skill_deleted_for_the_realm_waits_until_it_is_published(team):
-    """The team's copy still carries a skill this member deleted for the whole realm: status lists it as
-    waiting and says there is something to publish; a pull in between changes nothing; the publish clears it.
-
-    Mutations: make ``_skill_deletes_waiting`` answer ``[]`` -> the waiting delete is not listed, red; drop
-    ``or skill_deletes_waiting`` from ``unpublished_changes`` -> the flag reads False over it, red."""
-    from pathlib import Path
-
-    from agent_runtime.skills import iter_skill_packages
-    from tests.agent_runtime.test_realm_leave import _git
-
-    home = _own_realm(team, "desk", "Home")
-    publish_realm_sync(home.id)
-    clone, slug = Path(home.sync_manifest_ref), "doomed"
-    published = clone / "realms" / home.id / "skills"
-    (published / slug).mkdir(parents=True)
-    (published / slug / "SKILL.md").write_bytes(b"---\nname: doomed\n---\n# v1\n")
-    _git(clone, "add", "-A")
-    _git(clone, "-c", "user.email=t@localhost", "-c", "user.name=T", "commit", "-q", "-m", "a teammate's skill")
-    _git(clone, "push", "-q", "origin", "HEAD:main")
-    pull_realm_sync(home.id)  # adopts the skill here and records its baseline
-    publish_realm_sync(home.id)  # and this home's own skills ship, so nothing else is left to publish
-    before = _status(home.id)
-    assert (before["unpublished_changes"], before["skill_deletes_waiting"]) == (False, [])
-
-    RealmStore().tombstone_skill(home.id, slug)
-    pull_realm_sync(home.id)
-    waiting = _status(home.id)
-    assert (waiting["unpublished_changes"], waiting["skill_deletes_waiting"]) == (True, [slug])
-
-    publish_realm_sync(home.id)
-    after = _status(home.id)
-    assert (after["unpublished_changes"], after["skill_deletes_waiting"]) == (False, [])
-    assert slug not in {name for name, _dir in iter_skill_packages(published)}

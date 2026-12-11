@@ -26,6 +26,7 @@ from .artifacts import (
     _distinct_skill_package_count,
     realm_agent_selection_state,
     realm_workspace_ids,
+    skill_folder_artifacts,
     tombstoned_workspace_ids,
 )
 from .workspace_changes import workspace_file_published
@@ -102,7 +103,6 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
         "state": raw.get("state"),
         "ahead": raw.get("ahead"),
         "behind": raw.get("behind"),
-        "skills_drift": raw.get("skills_drift") or [],
         # Additive + absent-tolerant, like ``profile_artifacts_held`` below: a
         # sidecar written before the skill-delete ledger existed reports none.
         "skill_tombstones": raw.get("skill_tombstones") or [],
@@ -125,7 +125,7 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
 
 
 def build_realm_publish_states() -> list[dict[str, Any]]:
-    """Per-realm skill publish / drift state from the sync sidecar (pure read).
+    """Per-realm publish state from the sync sidecar (pure read).
 
     ``sync_state`` is ``None`` when the realm has never been checked (the
     Launcher renders that as "not checked", never as in-sync).
@@ -141,7 +141,6 @@ def build_realm_publish_states() -> list[dict[str, Any]]:
                 "name": getattr(realm, "name", realm.id) or realm.id,
                 "server_bound": bool(getattr(realm, "server_id", None)),
                 "sync_state": sidecar.get("state"),
-                "skills_drift": list(sidecar.get("skills_drift") or []),
                 # Read STRAIGHT from the store realm (fresher than the sidecar,
                 # and already loaded) — the agent picker mode + current selection.
                 "agent_publish_mode": getattr(realm, "agent_publish_mode", "workspace") or "workspace",
@@ -177,7 +176,6 @@ def _write_sync_sidecar(
     *,
     repo: Path,
     git: dict[str, Any],
-    skills_drift: list[str],
     artifacts: list[RealmSyncArtifact],
     profile_artifacts_held: list[str] | None = None,
 ) -> str:
@@ -194,9 +192,8 @@ def _write_sync_sidecar(
         "state": _sync_state(git),
         "ahead": git["ahead"],
         "behind": git["behind"],
-        "skills_drift": skills_drift,
         "skill_tombstones": _skill_tombstone_rows(realm),
-        "skills_published": _distinct_skill_package_count(artifacts),
+        "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
         "agent_publish_mode": agent_state["mode"],
         "agent_selection": agent_state["selection"],
         "agents_published": len(agent_state["published"]),

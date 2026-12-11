@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.skills import resolve_skills, skill_package_content_hash
 from agent_runtime.skills.content_hash import clear_content_hash_cache
-from agent_runtime.skills import PromotionPlan, PromotionResult, classify_promotion, execute_promotion, list_inbox_packages, realm_inbox_dir, realm_inbox_root, skill_package_sync_hash
+from agent_runtime.skills import PromotionPlan, PromotionResult, classify_promotion, execute_promotion, skill_package_sync_hash
 from agent_runtime.install_roots import get_shared_skills_dir
 
 
@@ -462,48 +462,6 @@ def test_is_windows_reserved_component_matrix():
         assert not is_windows_reserved_component(ok), ok
 
 
-def test_mirror_skips_reserved_name_package(tmp_path, monkeypatch):
-    # The pull MIRROR must skip a package whose path components include a Windows
-    # reserved device name BEFORE any write (creating a ``con`` dir crashes the
-    # mirror on Windows → pull DoS) and report it so the caller records it
-    # refused. A real reserved dir/file can't be materialized on Windows at all
-    # (the OS forbids it or silently redirects to the device), so this decouples
-    # the mirror's skip-and-report machinery from OS quirks by treating a benign
-    # marker as "reserved" — ``is_windows_reserved_component`` itself is proven
-    # over the real device names by ``test_is_windows_reserved_component_matrix``.
-    from agent_runtime.install_roots import paths
-    from agent_runtime.realm_sync import _mirror_realm_skill_inbox
-
-    monkeypatch.setattr(
-        paths,
-        "is_windows_reserved_component",
-        lambda c: str(c or "").split(".", 1)[0].strip().lower() == "blocked",
-    )
-
-    src = tmp_path / "skills"
-    (src / "ok").mkdir(parents=True)
-    (src / "ok" / "SKILL.md").write_text("---\nname: ok\n---\n# ok\n", encoding="utf-8")
-    # A package literally named after the (marker) reserved device...
-    (src / "blocked").mkdir()
-    (src / "blocked" / "SKILL.md").write_text("---\nname: blocked\n---\n# b\n", encoding="utf-8")
-    # ...and a healthy package that merely CONTAINS a reserved-named file — its
-    # whole family must be quarantined (never half-written).
-    (src / "carrier").mkdir()
-    (src / "carrier" / "SKILL.md").write_text("---\nname: carrier\n---\n# c\n", encoding="utf-8")
-    (src / "carrier" / "blocked.md").write_text("device\n", encoding="utf-8")
-
-    inbox = tmp_path / "inbox"
-    removed, reserved, tombstoned = _mirror_realm_skill_inbox(src, inbox)
-
-    assert removed == []
-    assert reserved == ["blocked", "carrier"]
-    assert tombstoned == []
-    # The healthy package IS mirrored; both reserved families are written NOWHERE.
-    assert (inbox / "ok" / "SKILL.md").is_file()
-    assert not (inbox / "blocked").exists()
-    assert not (inbox / "carrier").exists()
-
-
 def test_categorized_slug_round_trip(tmp_path):
     shared = _shared()
     src = _write_package(tmp_path / "src", "software-development/hermes-agent", body="# H\n")
@@ -525,28 +483,6 @@ def test_categorized_slug_round_trip(tmp_path):
 # ── C1 resolver invisibility ───────────────────────────────────────────────
 
 
-def test_inbox_is_resolver_invisible(tmp_path):
-    shared = _shared()
-    # Canonical foo + a byte-different inbox mirror of the same id.
-    _write_package(shared, "foo", body="# Canonical foo\n")
-    inbox = realm_inbox_dir("realm_1")
-    _write_package(inbox, "foo", body="# Realm foo (different)\n")
-
-    resolution = resolve_skills(["foo"], roots=[shared])["foo"]
-    # Exactly one candidate — the inbox copy neither resolves nor collides.
-    assert resolution.status == "resolved"
-    assert len(resolution.candidates) == 1
-    assert resolution.candidate.skill_dir == shared / "foo"
-
-
-def test_inbox_only_skill_is_missing_not_resolvable(tmp_path):
-    shared = _shared()
-    inbox = realm_inbox_dir("realm_1")
-    _write_package(inbox, "solo", body="# Only in inbox\n")
-    resolution = resolve_skills(["solo"], roots=[shared])["solo"]
-    assert resolution.status == "missing"
-
-
 def test_provenance_dir_does_not_break_resolution(tmp_path):
     shared = _shared()
     src = _write_package(tmp_path / "src", "bar", body="# Bar\n")
@@ -555,55 +491,6 @@ def test_provenance_dir_does_not_break_resolution(tmp_path):
     resolution = resolve_skills(["bar"], roots=[shared])["bar"]
     assert resolution.status == "resolved"
     assert len(resolution.candidates) == 1
-
-
-# ── inbox enumeration + provenance read ─────────────────────────────────────
-
-
-def test_realm_inbox_dir_tokenizes_realm_id():
-    root = realm_inbox_root()
-    assert root == get_shared_skills_dir() / ".realm_inbox"
-    # Unsafe characters collapse to a single safe path component (no separators,
-    # not a traversal component); idempotent for already-safe tokens.
-    d1 = realm_inbox_dir("realm/../weird id")
-    assert d1.parent == root
-    assert len(d1.relative_to(root).parts) == 1
-    assert d1.name not in (".", "..")
-    assert realm_inbox_dir(d1.name) == d1
-
-
-def test_list_inbox_packages_classifies_and_filters(tmp_path):
-    shared = _shared()
-    _write_package(shared, "shared-skill", body="# Canonical\n")
-
-    # realm_a: a brand-new package + a categorized package.
-    _write_package(realm_inbox_dir("realm_a"), "newbie", body="# New\n")
-    _write_package(realm_inbox_dir("realm_a"), "software-development/tooling", body="# Cat\n")
-    # realm_b: a package identical to canonical (converges).
-    _write_package(realm_inbox_dir("realm_b"), "shared-skill", body="# Canonical\n")
-
-    all_rows = list_inbox_packages()
-    keys = {(row["realm"], row["skill"]): row for row in all_rows}
-    assert set(keys) == {
-        ("realm_a", "newbie"),
-        ("realm_a", "software-development/tooling"),
-        ("realm_b", "shared-skill"),
-    }
-    for row in all_rows:
-        assert set(row) >= {"skill", "realm", "action", "source_hash", "canonical_hash"}
-    assert keys[("realm_a", "newbie")]["action"] == "promote_new"
-    assert keys[("realm_a", "newbie")]["canonical_hash"] is None
-    assert keys[("realm_b", "shared-skill")]["action"] == "noop_identical"
-
-    only_a = list_inbox_packages("realm_a")
-    assert {row["realm"] for row in only_a} == {"realm_a"}
-    assert len(only_a) == 2
-
-
-def test_list_inbox_packages_empty_when_no_inbox():
-    _shared()
-    assert list_inbox_packages() == []
-    assert list_inbox_packages("nope") == []
 
 
 def test_plan_and_result_are_frozen_dataclasses(tmp_path):
@@ -688,30 +575,3 @@ def test_classify_promotion_converges_a_crlf_canonical_against_an_lf_source(tmp_
 
     assert plan.action == "noop_identical"
     assert plan.source_hash == plan.canonical_hash
-
-
-def test_list_inbox_packages_carries_the_three_way_decision(tmp_path):
-    """The additive ``decision`` / ``baseline_hash`` columns — the ONE classifier's
-    verdict, which is what ``_held_skill_packages_for_realm`` filters on so the
-    sheet's held card and the pull result cannot disagree."""
-
-    from agent_runtime.skills import skill_baseline_key, write_skill_baseline
-
-    _write_package(_shared(), "foo", body="# Mine v2\n")
-    inbox_pkg = _write_package(realm_inbox_dir("realm_x"), "foo", body="# Realm v1\n")
-
-    # No baseline yet: two copies that differ is ``new_both`` → held.
-    (row,) = [r for r in list_inbox_packages("realm_x") if r["skill"] == "foo"]
-    assert row["action"] == "hold_divergent"
-    assert row["decision"] == "held"
-    assert row["baseline_hash"] is None
-
-    # Record "I last saw the realm's copy" — now the same two copies read as MY
-    # unpublished edit, and the held card must stop naming it.
-    write_skill_baseline(
-        "realm_x", {skill_baseline_key("foo"): skill_package_sync_hash(inbox_pkg)}
-    )
-    (row,) = [r for r in list_inbox_packages("realm_x") if r["skill"] == "foo"]
-    assert row["action"] == "hold_divergent", "the WRITE door's verdict is unchanged"
-    assert row["decision"] == "kept_local"
-    assert row["baseline_hash"] == skill_package_sync_hash(inbox_pkg)

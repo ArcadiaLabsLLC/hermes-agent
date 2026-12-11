@@ -29,8 +29,7 @@ Resolution and freshness
 Realms and workspaces
 - ``workspace``: a workspace's own skills.
 - ``refusals``: the refusal a workspace-skill write raises and its reasons.
-- ``sync``: the SKILL family's half of the three-way realm-sync model.
-- ``promotion``: the realm skill inbox and hash-guarded promotion.
+- ``promotion``: hash-guarded promotion into the shared skills folder.
 - ``publishability``: whether a resolvable skill can reach a realm and may be promoted.
 
 Background review
@@ -41,7 +40,7 @@ Background review
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
 ``tools.skills_tool`` import this door while the modules here import upstream code, so eager submodule
-imports would close an import cycle, and most importers need one module of the twenty-six.
+imports would close an import cycle, and most importers need one module of the twenty-five.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -56,17 +55,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "approve_staged": "agent_runtime.skills.review_pending",
     "archive_package": "agent_runtime.skills.promotion",
     "arm_review_prompts": "agent_runtime.skills.review_prompts",
-    "BASELINE_ADVANCING_BUCKETS": "agent_runtime.skills.sync",
-    "BUCKET_ADOPTED": "agent_runtime.skills.sync",
-    "BUCKET_CONVERGED": "agent_runtime.skills.sync",
-    "BUCKET_HELD": "agent_runtime.skills.sync",
-    "BUCKET_KEPT_LOCAL": "agent_runtime.skills.sync",
-    "BUCKET_UPDATED": "agent_runtime.skills.sync",
     "build_publishability_rows": "agent_runtime.skills.publishability",
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
     "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",
-    "classify_inbox_package": "agent_runtime.skills.sync",
     "classify_promotion": "agent_runtime.skills.promotion",
     "consume_skills_for_next_turn": "agent_runtime.skills.queued",
     "current_skill_runtime_context": "agent_runtime.skills.policy",
@@ -98,7 +90,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "link_shared_skills_into_external_harnesses": "agent_runtime.skills.external_links",
     "LinkReport": "agent_runtime.skills.external_links",
     "list_changes": "agent_runtime.skills.review_changes",
-    "list_inbox_packages": "agent_runtime.skills.promotion",
     "list_staged": "agent_runtime.skills.review_pending",
     "MAX_DOCUMENT_BYTES": "agent_runtime.skills.inspection",
     "pending_skills_for_next_turn": "agent_runtime.skills.queued",
@@ -109,21 +100,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "publishability": "agent_runtime.skills.publishability",
     "queue_after_request_sent": "agent_runtime.skills.root_freshness",
     "queue_skills_for_next_turn": "agent_runtime.skills.queued",
-    "read_skill_baseline": "agent_runtime.skills.sync",
-    "realm_inbox_dir": "agent_runtime.skills.promotion",
-    "realm_inbox_root": "agent_runtime.skills.promotion",
     "REASON_EXTERNAL_DIR_ONLY": "agent_runtime.skills.publishability",
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",
     "REASON_SHARED_ROOT": "agent_runtime.skills.publishability",
     "REASON_UNKNOWN_ROOT": "agent_runtime.skills.publishability",
-    "record_converged_skill_baselines": "agent_runtime.skills.sync",
     "record_review_skill_change": "agent_runtime.skills.review_changes:on_post_tool_call",
     "reject_staged": "agent_runtime.skills.review_pending",
     "remove_workspace_skill": "agent_runtime.skills.workspace",
     "REPLACED_ARCHIVE_DIR_NAME": "agent_runtime.skills.install",
     "required_preload_skill_ids": "agent_runtime.skills.resolution",
     "resolution": "agent_runtime.skills.resolution",
-    "resolve_held_skill": "agent_runtime.skills.sync",
     "resolve_skill": "agent_runtime.skills.resolution",
     "resolve_skill_pointer": "agent_runtime.skills.pointers",
     "resolve_skill_runtime_defaults": "agent_runtime.skills.policy",
@@ -135,14 +121,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "review_shared_skill_write": "agent_runtime.skills.review_gate",
     "root_freshness": "agent_runtime.skills.root_freshness",
     "shared_skill_names": "agent_runtime.skills.external_links",
-    "skill_baseline_key": "agent_runtime.skills.sync",
     "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.policy",
     "SKILL_HASH_MATCHES": "agent_runtime.skills.install",
     "SKILL_HASH_MISMATCH": "agent_runtime.skills.install",
     "SKILL_HASH_NO_SOURCE": "agent_runtime.skills.install",
     "SKILL_HASH_NOT_INSTALLED": "agent_runtime.skills.install",
     "skill_inspection_reader": "agent_runtime.skills.inspection",
-    "SKILL_KEY_PREFIX": "agent_runtime.skills.sync",
     "skill_load_evidence": "agent_runtime.skills.activity",
     "skill_load_history": "agent_runtime.skills.activity",
     "skill_manifest_compatibility": "agent_runtime.skills.policy",
@@ -167,17 +151,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SkillPendingRefusal": "agent_runtime.skills.review_pending",
     "SkillPreparationEpoch": "agent_runtime.skills.frontmatter",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
-    "SkillResolveError": "agent_runtime.skills.sync",
-    "split_skill_baseline_key": "agent_runtime.skills.sync",
     "stale_skill": "agent_runtime.skills.freshness",
     "stale_skills": "agent_runtime.skills.freshness",
     "sync_harness_skills": "agent_runtime.skills.install",
     "transform_skill_view_result": "agent_runtime.skills.view_result",
     "TurnRootRegistries": "agent_runtime.skills.root_freshness",
-    "update_skill_baseline_after_publish": "agent_runtime.skills.sync",
     "workspace_skills": "agent_runtime.skills.workspace",
     "WorkspaceSkills": "agent_runtime.skills.workspace",
-    "write_skill_baseline": "agent_runtime.skills.sync",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

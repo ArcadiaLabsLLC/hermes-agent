@@ -11,8 +11,8 @@ already typed by :func:`agent_runtime.skills.policy.skill_source_kind`:
 ``external``            ``skills.external_dirs`` from config.yaml   **no**
 ======================  ==========================================  ============
 
-``agent_runtime.realm_sync._skill_artifacts`` reads ONLY the shared root, so a
-skill can be fully resolvable to a running agent and still be *structurally
+A realm's skills live in its own skills folder (``realm_sync.realm_skills_dir``), never in a
+profile or an external root, so a skill can be fully resolvable to a running agent and still be *structurally
 incapable* of reaching a realm. Before this module nothing in the product said
 so: a profile-local skill simply reported an empty ``realm_sync`` list, which
 reads as "no realms" rather than "cannot travel". This module is the ONE place
@@ -381,8 +381,7 @@ def owning_profile_skills_root(path: Path) -> Path | None:
     A root qualifies only when it is named ``skills`` AND carries a
     ``.bundled_manifest`` — the marker ``tools.skills_sync`` writes when it
     materializes the bundled catalog there. The canonical shared root is
-    explicitly excluded (it is never installer-managed), which is also why a
-    realm-inbox source (``shared/skills/.realm_inbox/…``) never matches.
+    explicitly excluded (it is never installer-managed).
     Returns ``None`` when nothing above ``path`` is installer-managed.
     """
 
@@ -507,10 +506,6 @@ def promotion_refusal(skill: str, source_dir: Path | None) -> PromotionRefusal |
        profile. Refused whatever the source: the shared-root copy would collide
        with every profile's installer copy.
 
-    Rule 2 also covers realm pulls: a realm publishing a package named after a
-    bundled skill would otherwise auto-promote into the shared root and break
-    resolution for every persona. The pull isolates refusals per package
-    (``SkillSyncSummary.refused``), so one such package can never abort a pull.
     """
 
     if source_dir is not None:

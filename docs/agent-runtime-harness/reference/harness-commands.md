@@ -92,7 +92,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness skills link-external](#hermes-harness-skills-link-external)
 - [hermes harness skills catalog](#hermes-harness-skills-catalog)
 - [hermes harness skills publishable](#hermes-harness-skills-publishable)
-- [hermes harness skills inbox](#hermes-harness-skills-inbox)
 - [hermes harness skills promote](#hermes-harness-skills-promote)
 - [hermes harness skills delete](#hermes-harness-skills-delete)
 - [hermes harness skills restore](#hermes-harness-skills-restore)
@@ -1772,10 +1771,10 @@ options:
 
 ```text
 usage: hermes harness skills [-h]
-                             {inventory,link-external,catalog,publishable,inbox,promote,delete,restore,pending} ...
+                             {inventory,link-external,catalog,publishable,promote,delete,restore,pending} ...
 
 positional arguments:
-  {inventory,link-external,catalog,publishable,inbox,promote,delete,restore,pending}
+  {inventory,link-external,catalog,publishable,promote,delete,restore,pending}
     inventory           Typed snapshot of the shared skill catalog, per-persona grants, and per-
                         realm publish/drift state
     link-external       Link the shared skills root into external harnesses (~/.claude, ~/.codex)
@@ -1783,8 +1782,6 @@ positional arguments:
                         ships only *_ref hashes; bodies are fetched once and cached forever)
     publishable         List every resolvable skill with whether it can reach a realm, and if not,
                         the typed reason (read-only)
-    inbox               List quarantined per-realm inbox skill packages and how each would reconcile
-                        (read-only)
     promote             Promote a held / authored / profile-local skill package into the canonical
                         shared root (hash-guarded, never-delete)
     delete              Delete a shared skill realm-wide: archive the local canonical package and
@@ -1849,22 +1846,6 @@ options:
   --fields FIELDS
 ```
 
-## hermes harness skills inbox
-
-```text
-usage: hermes harness skills inbox [-h] [--realm REALM] [-o {json,table,yaml,wide}] [--json] [-q]
-                                   [--no-color] [--fields FIELDS]
-
-options:
-  -h, --help            show this help message and exit
-  --realm REALM         Restrict to one realm id (default: all realms)
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
 ## hermes harness skills promote
 
 ```text
@@ -1880,7 +1861,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --from-realm FROM_REALM
-                        Promote from this realm's inbox mirror
+                        Promote from this realm's skills folder
   --from-profile FROM_PROFILE
                         Promote from a profile's skills/ (implies --move-source)
   --from-path FROM_PATH
