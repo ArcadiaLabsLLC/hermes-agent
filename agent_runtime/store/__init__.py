@@ -65,10 +65,12 @@ counts      stores  the store's record counts for the status reads
 
 Inner folders:
 
-* ``config/`` — the ``agent_runtime.*`` config.yaml sections and their loaders
-  (its own sub-door, ``agent_runtime.store.config``).
+* ``config/`` — the ``agent_runtime.*`` config.yaml sections, their loaders and
+  the effective-config report (its own sub-door, ``agent_runtime.store.config``;
+  the report's two names are served by this door only).
 * ``host_store/`` — the host secure-store seam (credentials and chat history on a
-  phone).
+  phone, the desktop OS keystore) and ``secret_files``, the credential-file seam the
+  upstream fork lines import through this door.
 
 Stores written: the model files under ``paths.store_root()`` (agents,
 workspaces, realms, the two active pointers) — ``base._write_model`` only; the
