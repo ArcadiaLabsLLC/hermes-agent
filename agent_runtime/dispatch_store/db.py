@@ -221,7 +221,7 @@ def _emit(event_type: str, **payload: Any) -> None:
     """
 
     from ..events import EventLog
-    from ..store_events import emit_store_event
+    from agent_runtime.vocabulary import emit_store_event
 
     emit_store_event(EventLog(), event_type, payload, domain="dispatch store")
 

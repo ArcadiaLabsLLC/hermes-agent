@@ -12,7 +12,8 @@ import pytest
 
 from hermes_time import now
 
-from agent_runtime import event_rotation, events
+from agent_runtime import events
+from agent_runtime.vocabulary import event_rotation
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event
 from agent_runtime.serde import from_jsonable, to_jsonable

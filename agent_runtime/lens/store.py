@@ -295,7 +295,7 @@ class LensStore:
         """Append one Lens transition event; never raises (``store_events.emit_store_event``)."""
 
         from ..events import EventLog
-        from ..store_events import emit_store_event
+        from agent_runtime.vocabulary import emit_store_event
 
         from .changes import lens_changed
 

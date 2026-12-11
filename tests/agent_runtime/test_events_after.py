@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime import event_cursor, event_rotation
+from agent_runtime.vocabulary import event_cursor, event_rotation
 from agent_runtime.events import EventLog
 from agent_runtime.models import Event
 from agent_runtime.serve_rpc import handle_request

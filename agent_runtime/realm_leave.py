@@ -54,7 +54,7 @@ from .realm_sync.revocation import (
 )
 from .realm_sync.sidecar import realm_sync_sidecar_path
 from .store import RealmStore
-from .store_events import emit_store_event
+from agent_runtime.vocabulary import emit_store_event
 
 __layer__ = "lanes"
 __all__ = ["make_marked_realms_local", "make_realm_local"]

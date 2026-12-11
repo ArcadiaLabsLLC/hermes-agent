@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 
 from agent_runtime.office_store import OfficeStore
-from agent_runtime.store_events import emit_store_event
+from agent_runtime.vocabulary import emit_store_event
 
 
 class _Log:
@@ -34,7 +34,7 @@ def test_a_none_field_is_dropped_and_a_real_one_is_kept():
 
 
 def test_a_failed_append_is_logged_not_raised(caplog):
-    with caplog.at_level(logging.WARNING, logger="agent_runtime.store_events"):
+    with caplog.at_level(logging.WARNING, logger="agent_runtime.vocabulary.store_events"):
         emit_store_event(_Log(fail=True), "office.actor.upserted", {"actor_key": "qa"}, domain="office")
     assert "office event append failed: office.actor.upserted" in caplog.text
 

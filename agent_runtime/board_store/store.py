@@ -21,7 +21,7 @@ from ..locks import board_lock
 from ..models import Board, BoardCard, BoardColumn
 from ..serde import from_jsonable, read_json, safe_id
 from ..store_conflicts import check_revision
-from ..store_events import emit_store_event
+from agent_runtime.vocabulary import emit_store_event
 from . import adopt
 from .card_mechanics import CardOrdering, IdempotencyReceipts
 from .patches import (

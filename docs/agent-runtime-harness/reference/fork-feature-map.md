@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1523 | 354,159 |
-| ... owned by a feature | 1515 | 352,506 |
-| ... unowned | 8 | 1,653 |
+| Mapped fork files | 1523 | 354,181 |
+| ... owned by a feature | 1512 | 351,853 |
+| ... unowned | 11 | 2,328 |
 | dead | 134 | 24,070 |
 | copy | 2 | 879 |
 | needs rewrite | 177 | 84,247 |
-| good | 1200 | 243,153 |
+| good | 1197 | 242,500 |
 | not sorted yet | 2 | 157 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 455, 368 claimed by a feature.
@@ -25,7 +25,7 @@ Counts are files / lines.
 
 | feature | layer | does | home and door | truth | files / lines | dead | copy | needs rewrite | good | not sorted yet | legacy | calls | rows |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|
-| <a id="vocabulary"></a>[Shared words and plumbing](fork_feature_map/vocabulary.md) `vocabulary` | L0 | The words and small helpers every other part uses: typed addresses and ids, errors, serialization, the event log, clocks, locks and running git or a child process. | `agent_runtime/vocabulary/`, door `agent_runtime/vocabulary/__init__.py` (exists) | none | 34 / 7,231 | 0 / 0 | 0 / 0 | 9 / 3,769 | 25 / 3,462 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="vocabulary"></a>[Shared words and plumbing](fork_feature_map/vocabulary.md) `vocabulary` | L0 | The words and small helpers every other part uses: typed addresses and ids, errors, serialization, the event log, clocks, locks and running git or a child process. | `agent_runtime/vocabulary/`, door `agent_runtime/vocabulary/__init__.py` (exists) | none | 31 / 6,578 | 0 / 0 | 0 / 0 | 9 / 3,769 | 22 / 2,809 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="install-roots"></a>[Where this install lives](fork_feature_map/install-roots.md) `install-roots` | L1 | Knows where this Hermes install keeps its files on this machine: the runtime root, each profile's home, the machine id, namespaces and the path tokens configs carry. | `agent_runtime/install_roots/`, door `agent_runtime/install_roots/__init__.py` (exists) | machine | 47 / 9,959 | 1 / 487 | 0 / 0 | 3 / 2,242 | 43 / 7,230 | 0 / 0 | part | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="store"></a>[The runtime's stores](fork_feature_map/store.md) `store` | L1 | Reads and writes the runtime's own files on disk: personas, workspaces, realms and runs, with conflict sidecars, typed outcomes and a read-only open for a store it cannot write. | `agent_runtime/store/`, door `agent_runtime/store/__init__.py` (exists) | hermes | 30 / 6,138 | 0 / 0 | 0 / 0 | 6 / 1,477 | 24 / 4,661 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile, its look and the agents it starts. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (to make) | hermes | 127 / 30,641 | 1 / 559 | 0 / 0 | 19 / 9,480 | 107 / 20,602 | 0 / 0 | part | 56 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME` |
@@ -57,7 +57,7 @@ Counts are files / lines.
 
 ## Feature dependencies
 
-A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 335 feature edges carry 6,277 links; 69 edges (483 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
+A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 335 feature edges carry 6,275 links; 69 edges (481 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
 
 The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows are the upward edges of 5 links or more, labelled with their links (every upward edge is in the table below and on its feature's page).
 
@@ -164,7 +164,7 @@ flowchart BT
   store -->|12| agents
   vocabulary -->|10| agents
   vocabulary -->|9| chats
-  vocabulary -->|9| install_roots
+  vocabulary -->|7| install_roots
   vocabulary -->|13| observability
   vocabulary -->|7| snapshot
   vocabulary -->|13| store
@@ -477,7 +477,7 @@ flowchart BT
 | vocabulary | L0 | chat-turn | L2 | 4 | **up** |
 | vocabulary | L0 | chats | L2 | 9 | **up** |
 | vocabulary | L0 | install-and-update | L5 | 2 | **up** |
-| vocabulary | L0 | install-roots | L1 | 9 | **up** |
+| vocabulary | L0 | install-roots | L1 | 7 | **up** |
 | vocabulary | L0 | observability | L1 | 13 | **up** |
 | vocabulary | L0 | providers | L2 | 3 | **up** |
 | vocabulary | L0 | serve | L4 | 1 | **up** |
@@ -525,7 +525,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 |---:|---|---|---|---|---|---:|---:|---:|---:|---|---|
 | 1 | [test-quality](fork_feature_map/test-quality.md) | L5 | done | nothing | nothing | 2 / 136 | 0 | 0 | 0 | 0 (0) |  |
 | 1 | [upstream-doors](fork_feature_map/upstream-doors.md) | L0 | done | nothing | agents, chat-tools, chat-turn, chats, console, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, phone, prompt-observability, providers, serve, skills, snapshot, speech, vocabulary, work | 16 / 1,705 | 0 | 22 | 0 | 0 (0) |  |
-| 2 | [vocabulary](fork_feature_map/vocabulary.md) | L0 | in progress | upstream-doors | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces | 34 / 7,231 | 3 | 24 | 12 | 11 (72) | 1 |
+| 2 | [vocabulary](fork_feature_map/vocabulary.md) | L0 | in progress | upstream-doors | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces | 31 / 6,578 | 3 | 24 | 12 | 11 (70) | 1 |
 | 3 | [install-roots](fork_feature_map/install-roots.md) | L1 | in progress | upstream-doors, vocabulary | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, phone, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces | 47 / 9,959 | 3 | 24 | 12 | 8 (95) | 1 |
 | 4 | [store](fork_feature_map/store.md) | L1 | not started | install-roots, vocabulary | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces | 30 / 6,138 | 0 | 23 | 12 | 9 (33) | 1 |
 | 5 | [observability](fork_feature_map/observability.md) | L1 | not started | store, upstream-doors, vocabulary | agents, chat-tools, chat-turn, chats, harness-cli, places, prompt-observability, providers, realms, serve, snapshot, work, workspaces | 18 / 4,084 | 0 | 16 | 7 | 4 (17) | 1 |
@@ -701,3 +701,6 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `agent_runtime/providers/visibility.py` (516 lines)
 - `agent_runtime/serve/__init__.py` (21 lines)
 - `agent_runtime/serve/list_changes.py` (90 lines)
+- `agent_runtime/vocabulary/event_cursor.py` (212 lines)
+- `agent_runtime/vocabulary/event_record.py` (70 lines)
+- `agent_runtime/vocabulary/event_rotation.py` (393 lines)

@@ -1275,7 +1275,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "rotate_if_needed",
-        scope=("agent_runtime.event_rotation",),
+        scope=("agent_runtime.vocabulary.event_rotation",),
     ),
     *rows(
         "s43",
@@ -1818,7 +1818,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "live_base_offset",
-        scope=("agent_runtime.event_rotation",),
+        scope=("agent_runtime.vocabulary.event_rotation",),
     ),
     *rows(
         "s54",

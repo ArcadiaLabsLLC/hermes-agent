@@ -16,7 +16,7 @@ than adding a second store:
   `lens.episode.changed` (`agent_runtime/lens/store.py`) and `persona_chat.turn_ended`
   (`agent_runtime/decision_contract_registry.py`) the runtime produces, whether or not a launcher
   is attached.
-- **Its positions are durable and monotonic.** `agent_runtime/event_rotation.py` gives every line a
+- **Its positions are durable and monotonic.** `agent_runtime/vocabulary/event_rotation.py` gives every line a
   LOGICAL offset that spans rotated slices; rotation seals a slice in place under
   `events_archive/` and never rewrites or deletes one, so a stored offset resolves to the same line
   forever (`EventLog.iter_from_offset`).

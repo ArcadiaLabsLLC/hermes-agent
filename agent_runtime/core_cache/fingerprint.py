@@ -370,7 +370,7 @@ def _collect_event_rotation(entries: list[FingerprintEntry]) -> bool:
     """
 
     try:
-        from .. import event_rotation as _event_rotation
+        from agent_runtime.vocabulary import event_rotation as _event_rotation
 
         entries.append(_stat_entry(_event_rotation.manifest_path()))
         entries.append(_stat_entry(_event_rotation.live_path()))

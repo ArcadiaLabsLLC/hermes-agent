@@ -42,7 +42,7 @@ from typing import Any
 from ..config import AgentRuntimeConfig
 from ..events import EventLog
 from ..models import EVENT_PAYLOAD_LIMIT_BYTES
-from ..store_events import emit_store_event
+from agent_runtime.vocabulary import emit_store_event
 from .emit import delta_patches_enabled, emit_state_patch
 from .models import PATCH_OP_REFRESH, PATCH_OP_UPSERT, PERSONA_ENTITY
 from .payload import _is_oversize_marker, build_state_patch

@@ -32,7 +32,7 @@ archive         stores  orphaned surfaces, a retired instance's actors
 store           stores  ``OfficeStore``: reads, events, lane bindings
 ==============  ======  ========================================================
 
-Shared owners this package spends: ``agent_runtime.store_events`` (the event
+Shared owners this package spends: ``agent_runtime.vocabulary.store_events`` (the event
 append), ``agent_runtime.store_conflicts`` (sidecars, the revision check),
 ``agent_runtime.serde.read_json``.
 

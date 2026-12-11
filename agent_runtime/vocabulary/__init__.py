@@ -16,6 +16,12 @@ Words
 - ``cli_format``: The JSON a CLI command prints: one-object and list envelopes, sorted rows, one-line JSON.
 - ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
 
+The event log
+- ``event_record``: One event-log line's record shape.
+- ``event_cursor``: Reading the event log after a durable cursor (row ``RT-LAUNCHER-EVENT-CURSOR``).
+- ``event_rotation``: Size-gated, offset-safe rotation of the append-only event log (Stage C6a).
+- ``store_events``: The one way a store appends its DOMAIN event (program rule 15).
+
 The surface is served lazily (PEP 562): modules here reach the install roots and the store, which import this
 door back, so eager submodule imports would close an import cycle; a name is imported on first read.
 """
@@ -31,6 +37,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ACTIVE_LANE_STATES": "agent_runtime.vocabulary.states",
     "ActorArchived": "agent_runtime.vocabulary.errors",
     "ActorsUnreadable": "agent_runtime.vocabulary.errors",
+    "add_store_event_listener": "agent_runtime.vocabulary.store_events",
     "Address": "agent_runtime.vocabulary.address",
     "address": "agent_runtime.vocabulary.address",
     "AddressError": "agent_runtime.vocabulary.address",
@@ -61,13 +68,20 @@ _LAZY_EXPORTS: dict[str, str] = {
     "emit_json": "agent_runtime.vocabulary.cli_format",
     "emit_json_line": "agent_runtime.vocabulary.cli_format",
     "emit_operation_result": "agent_runtime.vocabulary.operation_result",
+    "emit_store_event": "agent_runtime.vocabulary.store_events",
     "errors": "agent_runtime.vocabulary.errors",
+    "event_cursor": "agent_runtime.vocabulary.event_cursor",
+    "event_record": "agent_runtime.vocabulary.event_record",
+    "event_rotation": "agent_runtime.vocabulary.event_rotation",
     "EventPayloadTooLarge": "agent_runtime.vocabulary.errors",
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "format_cursor": "agent_runtime.vocabulary.event_cursor",
     "here": "agent_runtime.vocabulary.address",
     "IdempotencyKeyVerbMismatch": "agent_runtime.vocabulary.errors",
     "IdempotentReplayUnresolved": "agent_runtime.vocabulary.errors",
     "is_profile_subject": "agent_runtime.vocabulary.permission_modes",
+    "journal_id": "agent_runtime.vocabulary.event_cursor",
+    "JournalRefusal": "agent_runtime.vocabulary.event_cursor",
     "Kind": "agent_runtime.vocabulary.address",
     "list_envelope": "agent_runtime.vocabulary.cli_format",
     "load": "agent_runtime.vocabulary.yaml_io",
@@ -76,8 +90,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "NotFound": "agent_runtime.vocabulary.errors",
     "object_envelope": "agent_runtime.vocabulary.cli_format",
     "operation_result": "agent_runtime.vocabulary.operation_result",
+    "Page": "agent_runtime.vocabulary.event_cursor",
     "param_readers": "agent_runtime.vocabulary.param_readers",
     "parse": "agent_runtime.vocabulary.address",
+    "parse_cursor": "agent_runtime.vocabulary.event_cursor",
     "PERMISSION_MODE_BOUNDED": "agent_runtime.vocabulary.permission_modes",
     "permission_mode_is_restriction": "agent_runtime.vocabulary.permission_modes",
     "permission_mode_is_unbounded": "agent_runtime.vocabulary.permission_modes",
@@ -96,6 +112,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "profile_permission_subject": "agent_runtime.vocabulary.permission_modes",
     "profile_subject_name": "agent_runtime.vocabulary.permission_modes",
     "PROFILE_SUBJECT_PREFIX": "agent_runtime.vocabulary.permission_modes",
+    "read_after": "agent_runtime.vocabulary.event_cursor",
     "read_flag": "agent_runtime.vocabulary.param_readers",
     "read_strings": "agent_runtime.vocabulary.param_readers",
     "read_text": "agent_runtime.vocabulary.param_readers",
@@ -116,13 +133,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RunState": "agent_runtime.vocabulary.states",
     "runtime_resolution_scope": "agent_runtime.vocabulary.resolution",
     "RuntimeResolution": "agent_runtime.vocabulary.resolution",
+    "SCAN_BUDGET_BYTES": "agent_runtime.vocabulary.event_cursor",
     "SHIPPED_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
     "SkillTombstoneRefused": "agent_runtime.vocabulary.errors",
+    "SkippedSpan": "agent_runtime.vocabulary.event_cursor",
     "sort_rows": "agent_runtime.vocabulary.cli_format",
     "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.cli_format",
     "StaleRevision": "agent_runtime.vocabulary.errors",
     "states": "agent_runtime.vocabulary.states",
     "STDIO_OWNER": "agent_runtime.vocabulary.callers",
+    "store_events": "agent_runtime.vocabulary.store_events",
     "STORE_MARKER_DIRS": "agent_runtime.vocabulary.resolution",
     "StoreCorrupt": "agent_runtime.vocabulary.errors",
     "SUPPORTED_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
@@ -136,6 +156,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TRANSPORT_GATEWAY": "agent_runtime.vocabulary.callers",
     "turn_address": "agent_runtime.vocabulary.address",
     "UNKNOWN_CALLER": "agent_runtime.vocabulary.callers",
+    "UNREADABLE_LINE": "agent_runtime.vocabulary.event_cursor",
+    "UnreadableEvent": "agent_runtime.vocabulary.event_record",
     "WorkerSessionState": "agent_runtime.vocabulary.states",
     "WorkspaceDeleteBlocked": "agent_runtime.vocabulary.errors",
     "WorkspaceUnresolved": "agent_runtime.vocabulary.errors",

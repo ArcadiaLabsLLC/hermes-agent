@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 from ..core_cache import lane as cache_lane
-from ..event_record import UnreadableEvent
+from agent_runtime.vocabulary import UnreadableEvent
 from ..events import EventLog
 from ..lens.revision import lens_revision
 from ..models import Event

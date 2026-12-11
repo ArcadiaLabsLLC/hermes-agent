@@ -12,10 +12,10 @@ from collections.abc import Collection, Iterator
 from datetime import datetime
 from typing import Any
 
-from . import event_rotation
+import agent_runtime.vocabulary.event_rotation as event_rotation
 from agent_runtime.install_roots import paths
 from .decision_contract_registry import allowed_event_types, validate_event_payload
-from .event_record import decode_event_record, history_event, recent_history
+from agent_runtime.vocabulary.event_record import decode_event_record, history_event, recent_history
 from agent_runtime.vocabulary.errors import EventPayloadTooLarge
 from .locks import events_lock
 from .models import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes

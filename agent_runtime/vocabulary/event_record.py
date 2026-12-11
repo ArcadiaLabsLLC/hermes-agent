@@ -8,8 +8,8 @@ import re
 from collections.abc import Iterable
 from functools import lru_cache
 
-from .models import Event
-from .serde import from_jsonable
+from agent_runtime.models import Event
+from agent_runtime.serde import from_jsonable
 
 __layer__ = "stores"
 

@@ -89,7 +89,7 @@ def _seed_store(root):
     RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT.)
     """
 
-    from agent_runtime import event_rotation
+    from agent_runtime.vocabulary import event_rotation
 
     (root / "workspaces").mkdir(parents=True, exist_ok=True)
     atomic_json_write(root / "workspaces" / "ws_alpha.json", {"id": "ws_alpha"})
@@ -298,7 +298,7 @@ def test_the_self_perturbation_set_resolves_through_the_builds_own_authorities(
     stops tracking its owner and this reds on the first rename.
     """
 
-    from agent_runtime import event_rotation
+    from agent_runtime.vocabulary import event_rotation
     from agent_runtime.chat_session_scope import chat_session_db_path
 
     perturbed = core_cache._self_perturbed_inputs()

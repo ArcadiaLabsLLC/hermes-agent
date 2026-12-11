@@ -16,7 +16,7 @@ from ..events import EventLog
 from ..locks import _file_lock
 from ..models import Realm, Workspace
 from ..serde import safe_id
-from ..store_events import emit_store_event
+from agent_runtime.vocabulary import emit_store_event
 from .base import (
     _dedupe_ids,
     _list_models,

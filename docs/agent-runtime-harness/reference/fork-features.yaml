@@ -93,7 +93,7 @@ features:
         paths:
           - agent_runtime/events.py
           - agent_runtime/event_*.py
-          - agent_runtime/store_events.py
+          - agent_runtime/vocabulary/store_events.py
       - id: vocabulary.process
         name: Process helpers
         does: Clocks, file locks, git and child-process pipes, each with one owner.

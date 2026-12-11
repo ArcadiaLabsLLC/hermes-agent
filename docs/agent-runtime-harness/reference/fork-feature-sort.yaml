@@ -624,9 +624,9 @@ sorts:
       - agent_runtime/vocabulary/cli_format.py
       - agent_runtime/clock.py
       - agent_runtime/vocabulary/errors.py
-      - agent_runtime/event_cursor.py
-      - agent_runtime/event_record.py
-      - agent_runtime/event_rotation.py
+      - agent_runtime/vocabulary/event_cursor.py
+      - agent_runtime/vocabulary/event_record.py
+      - agent_runtime/vocabulary/event_rotation.py
       - agent_runtime/file_locks.py
       - agent_runtime/git_cmd.py
       - agent_runtime/host_tools.py
@@ -639,7 +639,7 @@ sorts:
       - agent_runtime/process_state.py
       - agent_runtime/vocabulary/resolution.py
       - agent_runtime/vocabulary/states.py
-      - agent_runtime/store_events.py
+      - agent_runtime/vocabulary/store_events.py
       - agent_runtime/windows_system_path.py
       - agent_runtime/vocabulary/yaml_io.py
     kind: good

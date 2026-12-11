@@ -123,7 +123,7 @@ REMOVED = {
     ),
     "agent_runtime.dirty_state": ("no_product_edit_dirty_check",),
     "agent_runtime.vocabulary.errors": ("LegacyOrchestratorRemoved",),
-    "agent_runtime.event_rotation": ("live_base_offset",),
+    "agent_runtime.vocabulary.event_rotation": ("live_base_offset",),
     "agent_runtime.events": (
         "archive_task_events",
         "compact_archived_task_events",
