@@ -756,7 +756,6 @@ sorts:
       - agent_runtime/store/config/roster.py
       - agent_runtime/store/config/schema.py
       - agent_runtime/store/config/sections.py
-      - agent_runtime/dirty_state.py
       - agent_runtime/store/harness_settings.py
       - agent_runtime/store/host_store/__init__.py
       - agent_runtime/store/host_store/desktop.py
@@ -777,6 +776,11 @@ sorts:
     kind: good
     why: "Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py)."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/dirty_state.py
+    kind: good
+    why: "Rebuilt on git_cmd by w1127m-hmdoors-store: status's runtime and repo dirtiness, its git status probe run through vocabulary's run_git door."
+    by: lane w1127m-hmdoors-store
   # agents
   - paths:
       - agent_runtime/agent_create/perform.py
@@ -2392,7 +2396,6 @@ sorts:
       - agent_runtime/work_store/tasks.py
       - agent_runtime/turn_outcome.py
       - agent_runtime/workspace_slot_recipe_store.py
-      - agent_runtime/dirty_state.py
     kind: needs rewrite
     why: Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git).
     by: same-job sweep (w1127m-hmdedupe1)
