@@ -1698,7 +1698,7 @@
   "test_skills_catalog_by_hash_materializes_a_live_projection_miss": [["agent_runtime","prompt_observability"]]
  },
  "tests/agent_runtime/test_provider_health.py": {
-  "test_corrupt_jiter_from_json_is_reported_before_token_spend": [["hermes_cli.runtime_environment","importlib"],["hermes_cli.runtime_environment","missing_runtime_packages_for"],["hermes_cli.runtime_environment","runtime_environment_status"]],
+  "test_corrupt_jiter_from_json_is_reported_before_token_spend": [["hermes_cli.fork_install.runtime_environment","importlib"],["hermes_cli.fork_install.runtime_environment","missing_runtime_packages_for"],["hermes_cli.fork_install.runtime_environment","runtime_environment_status"]],
   "test_provider_health_reports_runtime_profile_and_interpreter": [["agent_runtime.provider_health","provider_health_for_personas"]],
   "test_status_includes_provider_runtime_health": [["agent_runtime.status","build_status"],["agent_runtime.store","TaskStore"]]
  },
@@ -4266,7 +4266,7 @@
   "test_discover_all_plugins_includes_entrypoint_plugins": [["hermes_cli","plugins_cmd"]],
   "test_filter_plugin_entries_enabled_only": [["hermes_cli","plugins_cmd"]]
  },
- "tests/hermes_cli/test_postinstall_noninteractive.py": {
+ "tests/hermes_cli/fork_install/test_postinstall_noninteractive.py": {
   "test_postinstall_json_emits_summary_as_final_line": [["hermes_cli.main","cmd_postinstall"]],
   "test_postinstall_yes_bootstraps_without_provider_setup": [["hermes_cli.main","cmd_postinstall"]]
  },
@@ -4603,7 +4603,7 @@
  "tests/hermes_cli/test_subcommands_batch.py": {
   "test_config_get_unset_subcommands_parse": [["hermes_cli.subcommands.config","build_config_parser"]],
   "test_login_subparser_help_is_suppressed": [["hermes_cli.subcommands.login","build_login_parser"]],
-  "test_postinstall_parser_accepts_non_interactive_aliases": [["hermes_cli.subcommands.postinstall","build_postinstall_parser"]]
+  "test_postinstall_parser_accepts_non_interactive_aliases": [["hermes_cli.fork_install.postinstall_flags","build_postinstall_parser"]]
  },
  "tests/hermes_cli/test_subcommands_followup.py": {
   "test_mcp_and_acp_accept_hooks_flag": [["hermes_cli.subcommands.acp","build_acp_parser"],["hermes_cli.subcommands.mcp","build_mcp_parser"]]
@@ -4834,7 +4834,7 @@
   "test_aborted_setup_does_not_enable_whatsapp": [["hermes_cli.main","cmd_whatsapp"]],
   "test_existing_pairing_skip_branch_enables_whatsapp": [["hermes_cli.main","cmd_whatsapp"]]
  },
- "tests/hermes_cli/test_windows_env.py": {
+ "tests/hermes_cli/fork_install/test_windows_env.py": {
   "test_add_user_path_creates_when_missing": [["hermes_cli","windows_env"]],
   "test_add_user_path_is_idempotent_case_and_slash_insensitive": [["hermes_cli","windows_env"]],
   "test_add_user_path_prepends_when_absent": [["hermes_cli","windows_env"]],

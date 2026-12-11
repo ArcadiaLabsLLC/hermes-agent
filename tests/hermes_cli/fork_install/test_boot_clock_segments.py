@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_cli import _boot_clock
+from hermes_cli.fork_install import boot_clock as _boot_clock
 
 
 @pytest.fixture(autouse=True)

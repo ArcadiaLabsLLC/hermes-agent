@@ -16,7 +16,7 @@ has no command, or its first positional is a built-in (a declared sub-verb of a 
 (``HERMES_SAFE_MODE`` declares none); or the plugin fails to attach. What the full path does for a declared
 command is unchanged here: the same manifest scan and the same attach, and no plugin discovery.
 
-Pinned by ``tests/hermes_cli/test_main_declared_parser.py``.
+Pinned by ``tests/hermes_cli/fork_install/test_main_declared_parser.py``.
 """
 
 from __future__ import annotations

@@ -743,10 +743,10 @@ sandbox exports it already).
 
 **Decision and why.** Three writers put `<home>\bin` on `HKCU\Environment\Path`:
 `hermes_cli/_launchers.py::_register_windows_user_path` (upstream, `winreg.SetValueEx`),
-`hermes_cli/windows_env.py::set_user_env` (fork, `winreg.SetValueEx`), and
+`hermes_cli/fork_install/windows_env.py::set_user_env` (fork, `winreg.SetValueEx`), and
 `scripts/install.ps1::Set-LauncherUserPath` (upstream, PowerShell
 `[Environment]::SetEnvironmentVariable("Path", …, "User")`). The Python audit-hook fence
-(`hermes_cli/_registry_write_fence.py`, `HERMES_REGISTRY_WRITE_FENCE=1`) covers the first
+(`hermes_cli/fork_install/registry_write_fence.py`, `HERMES_REGISTRY_WRITE_FENCE=1`) covers the first
 two in any process that imports `hermes_bootstrap`; it cannot see PowerShell. The leaked
 `…test_desktop_stage_uses_pm_syn-25\hermes-home\bin` is install.ps1 driven by
 `tests/scripts/test_install_ps1_desktop_stage.py::test_desktop_stage_uses_pm_sync_and_product_cli`

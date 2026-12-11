@@ -75,8 +75,8 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli import flag_binding
-from hermes_cli.flag_binding import (
+from hermes_cli.fork_install import flag_binding
+from hermes_cli.fork_install.flag_binding import (
     flag_given,
     list_flag_or_absent,
     list_flag_or_empty,
@@ -95,7 +95,7 @@ import itertools
 pytestmark = pytest.mark.gate
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 PACKAGE_ROOT = REPO_ROOT / "hermes_cli"
 BINDING_MODULE = PACKAGE_ROOT / "flag_binding.py"
 
@@ -296,7 +296,7 @@ def test_no_handler_collapses_an_absent_flag_into_an_empty_collection():
     assert offenders == [], (
         "`<args flag> or []` collapses ABSENT into EMPTY where nobody can see "
         "the decision being made. Read the flag through "
-        "hermes_cli.flag_binding: list_flag_or_empty() if the consumer truly "
+        "hermes_cli.fork_install.flag_binding: list_flag_or_empty() if the consumer truly "
         "cannot tell the two apart (it iterates, refuses on empty, or appends), "
         "list_flag_or_absent() if the value reaches a store that reads "
         "`is not None` as an instruction. "

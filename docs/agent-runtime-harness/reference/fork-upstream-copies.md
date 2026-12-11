@@ -8,4 +8,4 @@ Git copy detection ran on 209 of the 584 commits that added a fork file with no 
 
 | fork file | matched lines / share | upstream origin path@rev | today's upstream piece | proposed verdict |
 |---|---|---|---|---|
-| `hermes_cli/install_method.py` | 28 of 31 / 85% | `hermes_cli/config.py`@fork-base 110baa095b … merge 2aa09594c5 | deleted upstream; -S `installs, ``/opt/hermes`` inside the published image. It is ` last touched hermes_cli/config.py | deleted upstream: good or dead |
+| `hermes_cli/fork_install/install_method.py` | 28 of 31 / 85% | `hermes_cli/config.py`@fork-base 110baa095b … merge 2aa09594c5 | deleted upstream; -S `installs, ``/opt/hermes`` inside the published image. It is ` last touched hermes_cli/config.py | deleted upstream: good or dead |

@@ -90,7 +90,7 @@ def update_profile(
     or a ``skills=None`` sentinel, and that is the ruling rather than a
     taste call. ``skills=None`` already means "the caller expressed no
     opinion" throughout this method and every one of its callers
-    (``hermes_cli.flag_binding.list_flag_or_absent`` exists to keep it that
+    (``hermes_cli.fork_install.flag_binding.list_flag_or_absent`` exists to keep it that
     way, after an empty-list collapse silently erased skill sets), so
     overloading it would put the tri-state's third value on the one spelling
     that must keep meaning "untouched". The three are therefore mutually

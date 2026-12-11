@@ -47,7 +47,7 @@ _OSC7577_MAX_ARGV = 64
 def write_tty(seq: str) -> None:
     """Write raw escapes to /dev/tty, falling back to sys.stdout. Never raises."""
     if os.name == "nt":  # fork (L4.04): no /dev/tty on Windows
-        from hermes_cli.windows_console import write_tty_windows
+        from hermes_cli.fork_install.windows_console import write_tty_windows
         return write_tty_windows(seq)
     try:
         with open("/dev/tty", "w", encoding="utf-8") as tty:

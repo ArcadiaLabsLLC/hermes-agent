@@ -263,7 +263,7 @@
       "grandfathered": true,
       "files": "186 -> 186: hermes_bootstrap.py was already a footprint file (+17 -> +23)",
       "deleted_lines": "981 -> 981",
-      "reason": "The fork's ABI re-entry imported hermes_cli.interpreter_abi unguarded, so upstream's source-launcher fixture (which copies only upstream's boot files) died at import (10 ids). A tree without the fork's probe now boots as upstream does; any other import failure still raises. No new file, no deleted upstream line."
+      "reason": "The fork's ABI re-entry imported hermes_cli.fork_install.interpreter_abi unguarded, so upstream's source-launcher fixture (which copies only upstream's boot files) died at import (10 ids). A tree without the fork's probe now boots as upstream does; any other import failure still raises. No new file, no deleted upstream line."
     },
     {
       "change": "2026-09-29 owner-approved shared provider authority and confirmed native model selection",
@@ -375,7 +375,7 @@
       "grandfathered": true,
       "files": "355 -> 351",
       "deleted_lines": "2309 -> 2305",
-      "reason": "scripts/desktop-update/{posix.sh,retry-policy.ps1,windows.ps1} and tests/scripts/desktop_update/test_desktop_update_windows_retry_policy.py back to merge-base bytes: the fork history guard (hermes_cli/update_history.py, fork-owned) exits 2, which upstream's updaters already treat as a non-retryable refusal; the test's timeout(45) rides tests/_downstream/id_markers.py"
+      "reason": "scripts/desktop-update/{posix.sh,retry-policy.ps1,windows.ps1} and tests/scripts/desktop_update/test_desktop_update_windows_retry_policy.py back to merge-base bytes: the fork history guard (hermes_cli/fork_install/update_history.py, fork-owned) exits 2, which upstream's updaters already treat as a non-retryable refusal; the test's timeout(45) rides tests/_downstream/id_markers.py"
     },
     {
       "change": "lane ADOPT group 5 (seam/carry-adopt-2026-09-24)",
@@ -716,7 +716,7 @@
       "reason": "footprint moves to fork-owned modules, id marks and siblings; no behaviour change (bucket b found no load-time-safe wrap)"
     },
     {
-      "change": "lane hq-b (HQ3, 2026-10-01): two added lines in hermes_cli/main.py main() install hermes_cli.gettext_find_memo (fork-owned, stdlib-only) before the parser tree is built",
+      "change": "lane hq-b (HQ3, 2026-10-01): two added lines in hermes_cli/main.py main() install hermes_cli.fork_install.gettext_find_memo (fork-owned, stdlib-only) before the parser tree is built",
       "grandfathered": true,
       "files": "172 -> 172: hermes_cli/main.py was already in the footprint",
       "deleted_lines": "883 -> 883: additive only; heavy unchanged at 4",
@@ -812,7 +812,7 @@
         "deleted_lines": 1079,
         "heavy": 5
       },
-      "reason": "pm/environments.py: additive UTF-8 stdout reconfigure so a cp1252 console can print the activation exports (0 deletions). hermes_cli/auth_codex.py: the pool fallback loop reads its rows once and asks a fork helper whether the pool selection would refuse the row (+1 deletion). hermes_cli/local_runtime/devices.py and hermes_cli/sqlite_runtime.py: their -I child argv is built by the fork door hermes_cli/child_interpreter.py so the bundled runtime's pycache prefix reaches the child (1 deletion each). Each is a one-line seam into fork code; all three defects are upstream-shaped and stay upstream candidates."
+      "reason": "pm/environments.py: additive UTF-8 stdout reconfigure so a cp1252 console can print the activation exports (0 deletions). hermes_cli/auth_codex.py: the pool fallback loop reads its rows once and asks a fork helper whether the pool selection would refuse the row (+1 deletion). hermes_cli/local_runtime/devices.py and hermes_cli/sqlite_runtime.py: their -I child argv is built by the fork door hermes_cli/fork_install/child_interpreter.py so the bundled runtime's pycache prefix reaches the child (1 deletion each). Each is a one-line seam into fork code; all three defects are upstream-shaped and stay upstream candidates."
     },
     {
       "change": "Wave w1015-prov-h runtime R749: retry a uv sync that failed only on a Windows sharing violation (os error 32)",
@@ -879,7 +879,7 @@
         "deleted_lines": 1047,
         "heavy": 4
       },
-      "reason": "Owner ruling 2026-10-15: one fork-owned list (pm/_fork_default_extras.py: all + anthropic, bedrock, vertex, azure-identity) read by setup / pm install and the test environment default; upstream's `all` is not edited. pm/install.py gains three tail lines rebinding _target_selection through the fork wrapper (every caller is upstream pm code resolving the module global, as pm/plugins_state.py's memo); pm/testenv.py gains three tail lines rebinding DEFAULT_TEST_EXTRAS. No fork caller exists to wrap instead. PR candidate: a configurable default extra set."
+      "reason": "Owner ruling 2026-10-15: one fork-owned list (hermes_cli/fork_install/default_extras.py: all + anthropic, bedrock, vertex, azure-identity) read by setup / pm install and the test environment default; upstream's `all` is not edited. pm/install.py gains three tail lines rebinding _target_selection through the fork wrapper (every caller is upstream pm code resolving the module global, as pm/plugins_state.py's memo); pm/testenv.py gains three tail lines rebinding DEFAULT_TEST_EXTRAS. No fork caller exists to wrap instead. PR candidate: a configurable default extra set."
     },
     {
       "change": "fork-hygiene row 'Include the interpreter ABI dependency in upstream update-CI routing' (w1015e-fh-h)",
@@ -894,7 +894,7 @@
         "deleted_lines": 1047,
         "heavy": 4
       },
-      "reason": "One additive route line: hermes_cli/interpreter_abi.py (fork; imported by the fork's venv_sync.py hunk, 8441eb6bff2) joins _UPDATE_DEPENDENCIES so the e2e_upgrade lane runs when it changes; tests/ci/test_update_ci_routing.py named it. Retire when upstream owns the ABI re-entry or the fork hunk leaves venv_sync.py."
+      "reason": "One additive route line: hermes_cli/fork_install/interpreter_abi.py (fork; imported by the fork's venv_sync.py hunk, 8441eb6bff2) joins _UPDATE_DEPENDENCIES so the e2e_upgrade lane runs when it changes; tests/ci/test_update_ci_routing.py named it. Retire when upstream owns the ABI re-entry or the fork hunk leaves venv_sync.py."
     },
     {
       "change": "fork-hygiene row test_powershell_stage_publishes_without_a_checkout_venv (lane w1015h-fh-h)",
@@ -909,7 +909,7 @@
         "deleted_lines": 1047,
         "heavy": 4
       },
-      "reason": "One additive BOOT_FILES entry: pm/environments.py's fork tail (w1015c-dev 5d93d4f0064) imports pm/_fork_dependency_borrow.py, so the boot tree this upstream fixture mints (shared by tests/pm/test_source_launcher_stages.py and test_source_update_launch.py) copies it. Retire when the borrow leaves environments.py's tail."
+      "reason": "One additive BOOT_FILES entry: pm/environments.py's fork tail (w1015c-dev 5d93d4f0064) imports hermes_cli/fork_install/dependency_borrow.py, so the boot tree this upstream fixture mints (shared by tests/pm/test_source_launcher_stages.py and test_source_update_launch.py) copies it. Retire when the borrow leaves environments.py's tail."
     },
     {
       "change": "Owner-approved Console subagents Step 4 (2026-10-15)",
@@ -953,7 +953,7 @@
         "deleted_lines": 1031,
         "heavy": 1
       },
-      "reason": "hermes_cli/version_info.py: an additive seam wraps _run_git/_git_version_info with fork-owned hermes_cli/version_info_cache.py (git answers cached per HEAD commit + tag refs state; HEAD read from .git files). Six plugins/model-providers/*/__init__.py User-Agents read the no-git release_version(). Held as one upstream PR candidate.",
+      "reason": "hermes_cli/version_info.py: an additive seam wraps _run_git/_git_version_info with fork-owned hermes_cli/fork_install/version_info_cache.py (git answers cached per HEAD commit + tag refs state; HEAD read from .git files). Six plugins/model-providers/*/__init__.py User-Agents read the no-git release_version(). Held as one upstream PR candidate.",
       "owner_ruling": "2026-10-17, owner in session (route 1, version-info cache)"
     },
     {
@@ -1362,7 +1362,7 @@
       "owner_ruling": "2026-11-09 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED RULED (owner: synchronous=NORMAL for the room and run stores, FULL kept for attempt receipts)"
     },
     {
-      "change": "RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS (lane w1112b-hm-queue): in hermes_cli/main.py main(), `parser, subparsers = _build_cli_parser()` becomes `declared_command_parser(_BUILTIN_SUBCOMMANDS) or _build_cli_parser()` under a one-line import of the fork-owned hermes_cli/main_declared_parser.py (+2 / -1)",
+      "change": "RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS (lane w1112b-hm-queue): in hermes_cli/main.py main(), `parser, subparsers = _build_cli_parser()` becomes `declared_command_parser(_BUILTIN_SUBCOMMANDS) or _build_cli_parser()` under a one-line import of the fork-owned hermes_cli/fork_install/main_declared_parser.py (+2 / -1)",
       "before": {
         "files": 223,
         "deleted_lines": 871,
@@ -1448,7 +1448,7 @@
         "deleted_lines": 874,
         "heavy": 1
       },
-      "reason": "HELD (fork policy: `resolve_managed_python` is the recorded parallel of pm `selected_venv`; the pinned-wrapper refusal is fork policy, lane h12-upfix 2026-09-30). PR candidate: launcher interpreter via `resolve_managed_python`, refuse a single-pinned named-profile wrapper (G11) Lane FOOTPRINT-DROP 2026-09-27: the G11 block is `hermes_cli/gateway_windows_launcher.py`, re-exported by one line; left: two `resolve_managed_python` lines and one call. The console-less task status warning DELETED (lane h13-del 2026-09-29): upstream's Scheduled Task drift reconcile (`2097cc6b88`, #113670, the `launcher arguments` leaf) is the one authority. RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6, owner 2026-11-16): ONE added line in `_current_profile_cli_args` (the elevated install/uninstall handoff) names the default profile through fork `gateway_downstream.explicit_profile_arg`, so the child no longer follows the sticky `active_profile`; additive, no deleted line. Retires with an upstream PR making `_profile_arg` name the default.",
+      "reason": "HELD (fork policy: `resolve_managed_python` is the recorded parallel of pm `selected_venv`; the pinned-wrapper refusal is fork policy, lane h12-upfix 2026-09-30). PR candidate: launcher interpreter via `resolve_managed_python`, refuse a single-pinned named-profile wrapper (G11) Lane FOOTPRINT-DROP 2026-09-27: the G11 block is `hermes_cli/fork_install/gateway_windows_launcher.py`, re-exported by one line; left: two `resolve_managed_python` lines and one call. The console-less task status warning DELETED (lane h13-del 2026-09-29): upstream's Scheduled Task drift reconcile (`2097cc6b88`, #113670, the `launcher arguments` leaf) is the one authority. RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6, owner 2026-11-16): ONE added line in `_current_profile_cli_args` (the elevated install/uninstall handoff) names the default profile through fork `gateway_downstream.explicit_profile_arg`, so the child no longer follows the sticky `active_profile`; additive, no deleted line. Retires with an upstream PR making `_profile_arg` name the default.",
       "owner_ruling": "2026-11-16 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner \u2014 \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
     },
     {
@@ -1478,7 +1478,7 @@
         "deleted_lines": 874,
         "heavy": 1
       },
-      "reason": "HELD (G11 `ManagedPythonUnavailable`: fork managed-python parallel, see `hermes_cli/gateway_windows.py`). PR candidate: launcher refresh tolerates `ManagedPythonUnavailable` (G11). The venv-holder clearing family left at the 2026-09-25 merge (`067fa1a257`) (upstream `5e4a2a3d24`) Lane FOOTPRINT-DROP 2026-09-27: the ManagedPythonUnavailable guard is `hermes_cli/gateway_windows_launcher.py` (`write_task_script_or_warn`); `warn_legacy_console_task` DELETED (lane h13-del 2026-09-29, upstream's drift reconcile #113670 covers it). RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6, owner 2026-11-16): ONE added line in `_serve_relaunch_commands` (the post-update relaunch of a stopped serve) names the default profile through fork `gateway_downstream.explicit_profile_arg`, so the child no longer follows the sticky `active_profile`; additive, no deleted line. Retires with an upstream PR making `_profile_arg` name the default.",
+      "reason": "HELD (G11 `ManagedPythonUnavailable`: fork managed-python parallel, see `hermes_cli/gateway_windows.py`). PR candidate: launcher refresh tolerates `ManagedPythonUnavailable` (G11). The venv-holder clearing family left at the 2026-09-25 merge (`067fa1a257`) (upstream `5e4a2a3d24`) Lane FOOTPRINT-DROP 2026-09-27: the ManagedPythonUnavailable guard is `hermes_cli/fork_install/gateway_windows_launcher.py` (`write_task_script_or_warn`); `warn_legacy_console_task` DELETED (lane h13-del 2026-09-29, upstream's drift reconcile #113670 covers it). RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6, owner 2026-11-16): ONE added line in `_serve_relaunch_commands` (the post-update relaunch of a stopped serve) names the default profile through fork `gateway_downstream.explicit_profile_arg`, so the child no longer follows the sticky `active_profile`; additive, no deleted line. Retires with an upstream PR making `_profile_arg` name the default.",
       "owner_ruling": "2026-11-16 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner \u2014 \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
     },
     {
@@ -1493,7 +1493,7 @@
         "deleted_lines": 874,
         "heavy": 1
       },
-      "reason": "pm/packages.py: two additive tail lines hand the Python package to pm/_fork_python_flavor.py, which makes fetch_url name the per-target build flavor (install_only_stripped on linux-x64/linux-arm64); 0 deletions. fetch_url is the one place PM builds the interpreter URL, so pm update's re-pin keeps the flavor. No fork door exists inside pm/packages.py; upstream candidate: a per-target flavor on Python.",
+      "reason": "pm/packages.py: two additive tail lines hand the Python package to hermes_cli/fork_install/python_flavor.py, which makes fetch_url name the per-target build flavor (install_only_stripped on linux-x64/linux-arm64); 0 deletions. fetch_url is the one place PM builds the interpreter URL, so pm update's re-pin keeps the flavor. No fork door exists inside pm/packages.py; upstream candidate: a per-target flavor on Python.",
       "owner_ruling": "2026-11-19 \u00b7 owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
     },
     {
@@ -1523,7 +1523,7 @@
         "deleted_lines": 879,
         "heavy": 1
       },
-      "reason": "tests/pm/test_python_release_identity.py: the linux-x64 case's download-name assertion compares against the flavor pm/_fork_python_flavor.py pins for the target (one import line added, one assertion line changed: 1 deletion). Goes with the pm/packages.py seam; upstream candidate with it.",
+      "reason": "tests/pm/test_python_release_identity.py: the linux-x64 case's download-name assertion compares against the flavor hermes_cli/fork_install/python_flavor.py pins for the target (one import line added, one assertion line changed: 1 deletion). Goes with the pm/packages.py seam; upstream candidate with it.",
       "owner_ruling": "2026-11-19 \u00b7 owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
     },
     {

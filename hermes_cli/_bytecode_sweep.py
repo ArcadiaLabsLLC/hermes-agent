@@ -3,7 +3,7 @@ import logging
 import os
 import time as _time
 from pathlib import Path
-from hermes_cli import _boot_clock
+from hermes_cli.fork_install import boot_clock as _boot_clock
 logger = logging.getLogger(__name__)
 
 _BYTECODE_FINGERPRINT_FILE = ".bytecode-fingerprint"

@@ -6,7 +6,7 @@ import logging
 import os
 import re
 import time
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install.flag_binding import list_flag_or_empty
 from typing import Any, Dict, List, Optional, Tuple
 
 from hermes_cli.config import (

@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 
 from hermes_time import now
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install.flag_binding import list_flag_or_empty
 from agent_runtime.default_scope import (
     preview_default_scope_migration,
     reconcile_default_scope_to_legacy,

@@ -8,7 +8,7 @@ import json
 
 from agent_runtime.gateway_endpoints import SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
 from agent_runtime.root_observability import attach_root_observability
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install.flag_binding import list_flag_or_empty
 from hermes_cli.harness_support import (
     _list_envelope,
     _object_envelope,

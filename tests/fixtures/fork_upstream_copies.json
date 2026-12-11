@@ -172,7 +172,7 @@
    "real": false
   },
   {
-   "path": "hermes_cli/install_method.py",
+   "path": "hermes_cli/fork_install/install_method.py",
    "lines": 31,
    "windows": 20,
    "matched": 17,

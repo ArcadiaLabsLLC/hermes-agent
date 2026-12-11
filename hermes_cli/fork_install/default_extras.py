@@ -12,7 +12,7 @@ install. Upstream's ``all`` extra is never edited; this module is the ONE list, 
 An existing environment whose selection lacks one gets it at its next sync (``hermes update``,
 ``hermes pm install``): the widened selection changes the stamp, and pm's own sync installs the
 extra and records it in the feature ledger, so later generations keep it. The one-extra in-place
-install (``pm._fork_extend_environment``) stays the Connections row's answer between syncs.
+install (``hermes_cli.fork_install.extra_install``) stays the Connections row's answer between syncs.
 
 Not widened: a bundled payload (``enabled-features.json`` ships its SDKs — ``shipped`` is set), a
 selection without ``all`` (someone chose a minimal install), a repair (restores, never adds), and a
@@ -29,7 +29,7 @@ from typing import Any, Callable
 __all__ = ["DEFAULT_EXTRAS", "PROVIDER_SDK_EXTRAS", "provider_extras_for", "widen_target_selection"]
 
 #: The pm extras behind the providers the Launcher's Connections offers. One entry per value of
-#: ``hermes_cli.runtime_environment._PM_EXTRA_FOR_DISTRIBUTION`` (pinned by a test), anthropic first.
+#: ``hermes_cli.fork_install.runtime_environment._PM_EXTRA_FOR_DISTRIBUTION`` (pinned by a test), anthropic first.
 PROVIDER_SDK_EXTRAS: tuple[str, ...] = ("anthropic", "bedrock", "vertex", "azure-identity")
 
 #: The Developer Edition's first-setup selection.

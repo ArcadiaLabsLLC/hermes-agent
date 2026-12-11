@@ -687,7 +687,7 @@ packaging:
     # only recovers without it: an app-store wheel is never re-launched). PDF attach (pdftoppm)
     # stays in upstream's tui_gateway.methods_prompt; the phone unregisters `pdf.attach` after
     # registration (agent_runtime.spawn_stand_ins.PHONE_DROPPED_METHODS).
-    - hermes_cli.launch_relaunch
+    - hermes_cli.fork_install.launch_relaunch
     - hermes_cli.venv_sync
     # Owner decisions D3/D4/D5 (2026-09-30, phone-gate plan §5). D3: the secrets vault — the local
     # Fernet store and the external password managers; the host's secure store binding is the phone's

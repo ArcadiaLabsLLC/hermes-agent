@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from hermes_cli import sqlite_runtime
-from hermes_cli.child_interpreter import child_python_argv
+from hermes_cli.fork_install.child_interpreter import child_python_argv
 from hermes_cli.local_runtime import devices
 
 _PRINT_PREFIX = ["-c", "import sys; print(sys.pycache_prefix)"]

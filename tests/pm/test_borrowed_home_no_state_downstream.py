@@ -2,7 +2,7 @@
 
 Row RT-WORKTREE-LAUNCHER-UNDER-A-BORROWED-HOME-RUNS-WITHOUT-ITS-PACKAGES (seen 2026-11-15): a worktree's
 ``.hermes/bin/hermes`` under an Eternia QA copy's ``HERMES_HOME`` ran its owner's store Python with no
-dependency ``site-packages``. Fork hook ``pm/_fork_borrowed_home.py`` (ledger row ``pm/environments.py``).
+dependency ``site-packages``. Fork hook ``hermes_cli/fork_install/borrowed_home.py`` (ledger row ``pm/environments.py``).
 
 Each case boots the runner's base interpreter in ``-I`` mode, as the launcher does, and calls
 ``activate_dependencies`` for a temporary checkout.

@@ -574,7 +574,7 @@ def _annotate_import_tax(timeline: Any) -> None:
     first instruction, and on the 2026-08-17 cold boot it was 20,421 ms against a
     warm baseline of ~2,000 ms — 18.4 s of unattributed cold-boot cost, next to
     1,437 ms of post-``booting`` work attributed phase by phase. The anchors that
-    split it can only be read where they were taken (``hermes_cli._boot_clock``,
+    split it can only be read where they were taken (``hermes_cli.fork_install.boot_clock``,
     written by ``main.py``), so the derivation happens here and rides the frame
     the launcher already parses.
 
@@ -586,7 +586,7 @@ def _annotate_import_tax(timeline: Any) -> None:
     """
 
     try:
-        from hermes_cli import _boot_clock
+        from hermes_cli.fork_install import boot_clock as _boot_clock
 
         timeline.annotate(
             _boot_clock.import_tax_segments(

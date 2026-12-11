@@ -19,7 +19,7 @@ import tempfile
 import time
 from typing import TextIO
 
-from pm._fork_uv_retry import retry_sync_on_sharing_violation  # fork: ledger row pm/environment.py
+from hermes_cli.fork_install.uv_retry import retry_sync_on_sharing_violation  # fork: ledger row pm/environment.py
 from pm.filesystem import long_root, native
 from pm.index_config import TIMEOUT_HINT, bridged_index_settings, is_forwarded, is_index_redirect
 from pm.package import InstallError

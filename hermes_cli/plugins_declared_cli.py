@@ -136,7 +136,7 @@ def discover_declared_cli_commands() -> list[dict[str, Any]]:
     keep the discovery path.
 
     ``RT-HARNESS-ARGV-MANIFEST-SCAN``: the winners come from the fingerprint cache
-    (:mod:`hermes_cli.plugins_declared_cli_cache`) when no manifest file the walk could read has
+    (:mod:`hermes_cli.fork_install.plugins_declared_cli_cache`) when no manifest file the walk could read has
     changed — a hit re-parses only the declaring manifest(s); a miss runs the full walk and rewrites
     the cache. The enable gate is never cached: it runs live on every call. A hit never changes which
     plugin wins or whether it is enabled. Pinned by ``tests/hermes_cli/test_plugin_declared_cli_commands.py``.
@@ -144,7 +144,7 @@ def discover_declared_cli_commands() -> list[dict[str, Any]]:
     import time
 
     from hermes_cli import plugins as _plugins
-    from hermes_cli import plugins_declared_cli_cache as _cache
+    from hermes_cli.fork_install import plugins_declared_cli_cache as _cache
     from hermes_constants import get_hermes_home
     from utils import env_var_enabled
 

@@ -1,7 +1,7 @@
 """install.ps1's user-PATH writer honours the registry-write fence marker (D3.15).
 
 Three writers put ``<home>\\bin`` on ``HKCU\\Environment\\Path``; the Python audit-hook fence
-(``hermes_cli/_registry_write_fence.py``) covers the two Python ones, and cannot see
+(``hermes_cli/fork_install/registry_write_fence.py``) covers the two Python ones, and cannot see
 PowerShell. ``scripts/install.ps1::Set-LauncherUserPath`` is the third: driven by
 ``tests/scripts/test_install_ps1_desktop_stage.py`` (``-Stage desktop`` -> ``Stage-Products``
 -> ``Publish-UserCommand``) it leaked ``...test_desktop_stage_uses_pm_syn-25\\hermes-home\\bin``

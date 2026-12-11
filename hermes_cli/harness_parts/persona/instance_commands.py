@@ -19,7 +19,7 @@ from agent_runtime.persona_assignments import (
     safe_assignment_token,
     safe_optional_token,
 )
-from hermes_cli.flag_binding import list_flag_or_absent, list_flag_or_empty
+from hermes_cli.fork_install.flag_binding import list_flag_or_absent, list_flag_or_empty
 from .chat_coordinator import (
     _coordinator_actor_id,
     _coordinator_confirm_payload,

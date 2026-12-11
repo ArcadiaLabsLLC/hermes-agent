@@ -7,7 +7,8 @@ vouch for the same profiles, and an object naming a home this host does not own 
 
 import pytest
 
-from hermes_cli import update_cmd_fleet, update_fleet_roster, update_receipt
+from hermes_cli import update_cmd_fleet, update_receipt
+from hermes_cli.fork_install import update_fleet_roster
 
 
 @pytest.fixture

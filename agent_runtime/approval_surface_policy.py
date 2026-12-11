@@ -32,7 +32,7 @@ def scoped_approval_policy(mode: str, *, gateway_session: bool = False, wait_wit
     ``wait_without_expiry``: a person-wait in this task never times out (``approvals.timeout`` reads as
     the platform-safe maximum, so upstream's gateway wait, its human-wait ceiling and every reader of the
     window agree). ``also_deny``: ``approvals.deny`` globs added to this task's own, never removing one —
-    a floor only tightens. Both ride the fork's read projection (``hermes_cli.config_read_scope``), so no
+    a floor only tightens. Both ride the fork's read projection (``hermes_cli.fork_install.config_read_scope``), so no
     upstream reader changes. An agent request's turn binds both from its lead (row
     ``RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS``; caller
     ``session_controls.session_approval_scope``).
@@ -44,7 +44,7 @@ def scoped_approval_policy(mode: str, *, gateway_session: bool = False, wait_wit
     extra_deny = tuple(str(glob) for glob in also_deny if isinstance(glob, str) and glob.strip())
     fold_scope = nullcontext()
     if wait_without_expiry or extra_deny:
-        from hermes_cli.config_read_scope import readonly_section_scope
+        from hermes_cli.fork_install.config_read_scope import readonly_section_scope
 
         fold_scope = readonly_section_scope("approvals", lambda approvals: _dispatched_approvals(
             approvals, wait_without_expiry=wait_without_expiry, also_deny=extra_deny))

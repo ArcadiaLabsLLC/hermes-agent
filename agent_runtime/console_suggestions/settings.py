@@ -29,7 +29,7 @@ class SuggestionRefused(ValueError):
 def suggestion_home(home: Path):
     """Never inherit a persona's model or projected config into background work."""
     from agent_runtime.profile_context import process_home_scope
-    from hermes_cli.config_read_scope import readonly_config_scope
+    from hermes_cli.fork_install.config_read_scope import readonly_config_scope
     from agent.auxiliary_client import scoped_runtime_main
 
     with process_home_scope(home, head_home=home), readonly_config_scope(None), scoped_runtime_main({}):

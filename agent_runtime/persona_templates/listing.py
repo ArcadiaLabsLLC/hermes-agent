@@ -76,7 +76,7 @@ def persona_readiness(
     from agent_runtime.plugin_uses import admit_for_toolsets
     from agent_runtime.profile_readiness import profile_readiness_for_persona
     from agent_runtime.snapshot_turn_yield import snapshot_yield_point
-    from hermes_cli.runtime_environment import runtime_environment_status_scope
+    from hermes_cli.fork_install.runtime_environment import runtime_environment_status_scope
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}

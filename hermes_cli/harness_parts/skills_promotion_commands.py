@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install.flag_binding import list_flag_or_empty
 from agent_runtime.errors import NotFound
 from agent_runtime.root_observability import attach_root_observability
 from agent_runtime.realm_sync import skill_tombstone_rows

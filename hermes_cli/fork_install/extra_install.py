@@ -22,7 +22,7 @@ def extend_environment(requirements: Sequence[str], *, environment: Path, timeou
     has nothing to refuse. Built on pm's public names only (runtime-queue row, lane q-pm)."""
     from packaging.requirements import Requirement
 
-    from pm._fork_uv_retry import retry_sync_on_sharing_violation
+    from hermes_cli.fork_install.uv_retry import retry_sync_on_sharing_violation
     from pm.environment import ResolutionConflict, classify_uv_failure, managed_environment
     from pm.environments import venv_python
 

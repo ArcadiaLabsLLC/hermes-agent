@@ -350,8 +350,8 @@ def collect_runtime_inventory() -> UpdatePlan:
     seen: set[int] = set()
     _collect_gateway_runtimes(plan, profile_homes, seen)
     _collect_ledger_runtimes(plan, seen)
-    if plan.install_method == "git":  # fork: hermes_cli/update_inventory_history.py (PR #125265)
-        from hermes_cli.update_inventory_history import inventory_history
+    if plan.install_method == "git":  # fork: hermes_cli/fork_install/update_inventory_history.py (PR #125265)
+        from hermes_cli.fork_install.update_inventory_history import inventory_history
         plan.history = inventory_history()
     return plan
 
@@ -363,7 +363,7 @@ def print_update_plan(plan: UpdatePlan) -> None:
     if plan.expected_version:
         install += f" (v{plan.expected_version}" + (f" @ {plan.expected_sha[:8]}" if plan.expected_sha else "") + ")"
     print(install)
-    from hermes_cli.update_inventory_history import print_inventory_history  # fork (PR #125265)
+    from hermes_cli.fork_install.update_inventory_history import print_inventory_history  # fork (PR #125265)
     print_inventory_history(plan.history)
     if not plan.updatable_in_place:
         print("  ⚠ This install is NOT updatable in place.")

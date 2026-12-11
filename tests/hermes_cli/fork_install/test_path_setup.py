@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli import path_setup
+from hermes_cli.fork_install import path_setup
 
 # The REAL seam, captured at import time. ``tests/conftest.py``'s autouse
 # ``_isolate_hermes_shim_dir`` replaces the module attribute for every test in
@@ -256,7 +256,7 @@ class TestRegisterWindows:
             lambda: str(tmp_path / "venv" / "Scripts" / "hermes.exe"),
         )
         # Stub the registry helpers so no real PATH mutation happens.
-        from hermes_cli import windows_env
+        from hermes_cli.fork_install import windows_env
         monkeypatch.setattr(windows_env, "add_user_path_entry", lambda entry: True)
         monkeypatch.setattr(windows_env, "broadcast_environment_change", lambda: None)
 

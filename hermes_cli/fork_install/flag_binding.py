@@ -45,7 +45,7 @@ action="append", default=[])`` makes ``args.X`` an empty list when the flag is
 absent, so no command layer downstream can tell absence from emptiness. Any
 flag read through :func:`list_flag_or_absent` therefore has to be declared
 ``default=None``, and that is checked against the real parser tree at runtime
-by ``tests/hermes_cli/test_flag_binding_boundary.py`` rather than asserted here
+by ``tests/hermes_cli/fork_install/test_flag_binding_boundary.py`` rather than asserted here
 in a comment.
 
 (It is ONLY an expressiveness problem, not an aliasing one: ``_AppendAction``

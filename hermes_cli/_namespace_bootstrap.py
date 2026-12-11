@@ -662,7 +662,7 @@ def apply_cli_namespace(argv: list[str] | None = None, environ: MutableMapping[s
     args[:] = res.argv
     target.update(updates)
     if res.layout is not None and environ is None:
-        from hermes_cli import _registry_write_fence
+        from hermes_cli.fork_install import registry_write_fence as _registry_write_fence
 
         _registry_write_fence.install_if_requested()
     return res

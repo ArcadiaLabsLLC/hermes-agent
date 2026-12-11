@@ -15,7 +15,7 @@ extend = "ruff.toml"
 [lint.extend-per-file-ignores]
 # The fork's PM extension module reaches the PM engine from inside the package. Per file: upstream's own
 # pm/ modules mark their reaches with `noqa: TID251`, which a pm/** glob would turn into RUF100 reds.
-"pm/_fork_extend_environment.py" = ["TID251"]
+"hermes_cli/fork_install/extra_install.py" = ["TID251"]
 # Lazy facades: names in `__all__` resolve through the module's own `__getattr__` (PEP 562), which
 # ruff's F822 does not follow. Per file, never a glob.
 "agent_runtime/serve_socket/__init__.py" = ["F822"]

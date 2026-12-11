@@ -15,8 +15,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli import venv_integrity
-from hermes_cli.venv_integrity import (
+from hermes_cli.fork_install import venv_integrity
+from hermes_cli.fork_install.venv_integrity import (
     canonical_distribution,
     import_name_for,
     metadata_issues,
@@ -356,7 +356,7 @@ def test_a_status_scope_lists_each_site_packages_tree_once_across_package_lists(
     snapshot-build scope, two different package lists (two providers) list the tree once.
     Killing mutation: ``runtime_environment_status_scope`` stops entering
     ``metadata_listing_scope`` -> two listings."""
-    from hermes_cli.runtime_environment import runtime_environment_status_scope
+    from hermes_cli.fork_install.runtime_environment import runtime_environment_status_scope
 
     _dist_info(tmp_path, "jiter", "0.12.0")
     _dist_info(tmp_path, "jiter", "0.15.0")

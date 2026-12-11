@@ -1,6 +1,6 @@
 """Only the installer-owned Hermes root may put its ``bin`` on the user PATH (owner decision 2026-10-03).
 
-``hermes_cli/_registry_write_fence.py``'s PATH fence is always on: ``hermes_bootstrap``
+``hermes_cli/fork_install/registry_write_fence.py``'s PATH fence is always on: ``hermes_bootstrap``
 installs it in every process that is not already fully fenced. It refuses a user-``Path``
 write that ADDS an entry under the process's Hermes root unless that root is the native
 one or the persisted ``HERMES_HOME``'s.
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli import _registry_write_fence as fence
+from hermes_cli.fork_install import registry_write_fence as fence
 from tests._downstream.registry_write_fence import CHILD_FENCE_ENV
 
 pytestmark = pytest.mark.gate

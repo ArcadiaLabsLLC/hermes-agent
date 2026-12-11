@@ -1209,7 +1209,7 @@ def _fleet_row(
     # discharge per-profile restart obligations, so corrupt status must not
     # widen coverage.
     # RT-UPDATE-FLEET-ROSTER-DROPPED: both published roster shapes reduce to names first.
-    from hermes_cli.update_fleet_roster import roster_names
+    from hermes_cli.fork_install.update_fleet_roster import roster_names
 
     served_profiles = roster_names(served_profiles, profile_homes=_profile_homes)
     if isinstance(served_profiles, list) and served_profiles and all(

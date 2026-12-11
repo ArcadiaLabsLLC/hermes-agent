@@ -32,7 +32,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Iterator
 
-from hermes_cli.venv_integrity import (
+from hermes_cli.fork_install.venv_integrity import (
     canonical_distribution,
     import_name_for,
     metadata_listing_scope,

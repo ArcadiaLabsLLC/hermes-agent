@@ -47,7 +47,7 @@ _log = logging.getLogger(__name__)
 
 def _refuse_registry_write(event: str, args: tuple) -> None:
     if event in WRITE_EVENTS:
-        raise PermissionError(f"registry fence: {event} refused — {ENV_VAR}=1 (hermes_cli/_registry_write_fence.py)")
+        raise PermissionError(f"registry fence: {event} refused — {ENV_VAR}=1 (hermes_cli/fork_install/registry_write_fence.py)")
 
 
 def requested(environ=None) -> bool:
@@ -118,7 +118,7 @@ def path_write_refusal(new_value, current_value, *, process_root=None, owned_roo
         return None
     return (f"PATH fence: refused adding {added[0]} to the user Path — Hermes root {root} is not "
             "installer-owned (neither the native root nor the persisted HERMES_HOME's); "
-            "hermes_cli/_registry_write_fence.py")
+            "hermes_cli/fork_install/registry_write_fence.py")
 
 
 def _current_path(handle) -> str:

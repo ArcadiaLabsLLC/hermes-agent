@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone, UTC
 
-from hermes_cli.flag_binding import list_flag_or_empty
+from hermes_cli.fork_install.flag_binding import list_flag_or_empty
 from hermes_cli.harness_parts.verb_runner import run_refusing_verb
 
 __layer__ = "lanes"

@@ -53,5 +53,5 @@ def parse_extras(value: str) -> list[str] | None:
 
 
 # Fork (ledger row `pm/testenv.py`): the default test environment carries the provider SDKs too.
-from pm._fork_default_extras import DEFAULT_EXTRAS
+from hermes_cli.fork_install.default_extras import DEFAULT_EXTRAS
 DEFAULT_TEST_EXTRAS = DEFAULT_EXTRAS

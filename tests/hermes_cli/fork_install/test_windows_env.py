@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from hermes_cli import windows_env
+from hermes_cli.fork_install import windows_env
 
 
 # --- Fake winreg -----------------------------------------------------------

@@ -1153,35 +1153,35 @@ features:
     door: hermes_cli/fork_install/__init__.py
     truth: machine
     paths:
-      - hermes_cli/_boot_clock.py
+      - hermes_cli/fork_install/boot_clock.py
       - hermes_cli/_bytecode_sweep.py
-      - hermes_cli/_downstream_cli.py
+      - hermes_cli/fork_install/downstream_cli.py
       - hermes_cli/_namespace_bootstrap.py
-      - hermes_cli/_profile_bootstrap.py
-      - hermes_cli/_registry_write_fence.py
-      - hermes_cli/child_interpreter.py
-      - hermes_cli/config_read_scope.py
+      - hermes_cli/fork_install/profile_bootstrap.py
+      - hermes_cli/fork_install/registry_write_fence.py
+      - hermes_cli/fork_install/child_interpreter.py
+      - hermes_cli/fork_install/config_read_scope.py
       - hermes_cli/config_switches.py
-      - hermes_cli/flag_binding.py
-      - hermes_cli/gateway_windows_launcher.py
-      - hermes_cli/gettext_find_memo.py
-      - hermes_cli/install_method.py
-      - hermes_cli/interpreter_abi.py
-      - hermes_cli/kept_launcher_refresh.py
-      - hermes_cli/launch_relaunch.py
-      - hermes_cli/main_declared_parser.py
+      - hermes_cli/fork_install/flag_binding.py
+      - hermes_cli/fork_install/gateway_windows_launcher.py
+      - hermes_cli/fork_install/gettext_find_memo.py
+      - hermes_cli/fork_install/install_method.py
+      - hermes_cli/fork_install/interpreter_abi.py
+      - hermes_cli/fork_install/kept_launcher_refresh.py
+      - hermes_cli/fork_install/launch_relaunch.py
+      - hermes_cli/fork_install/main_declared_parser.py
       - hermes_cli/main_plugin_cli.py
-      - hermes_cli/path_setup.py
+      - hermes_cli/fork_install/path_setup.py
       - hermes_cli/plugins_declared_cli.py
-      - hermes_cli/plugins_declared_cli_cache.py
+      - hermes_cli/fork_install/plugins_declared_cli_cache.py
       - hermes_cli/plugins_manifest_cli_commands.py
-      - hermes_cli/runtime_environment.py
-      - hermes_cli/subcommands/postinstall.py
+      - hermes_cli/fork_install/runtime_environment.py
+      - hermes_cli/fork_install/postinstall_flags.py
       - hermes_cli/update_*.py
-      - hermes_cli/venv_integrity.py
-      - hermes_cli/version_info_cache.py
-      - hermes_cli/windows_console.py
-      - hermes_cli/windows_env.py
+      - hermes_cli/fork_install/venv_integrity.py
+      - hermes_cli/fork_install/version_info_cache.py
+      - hermes_cli/fork_install/windows_console.py
+      - hermes_cli/fork_install/windows_env.py
       - hermes_read_only_invocation.py
       - pm/_fork_*.py
     rows: []

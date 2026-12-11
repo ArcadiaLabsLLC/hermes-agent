@@ -6,7 +6,7 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 
 
 def test_stamp_install_method_writes_code_scoped(tmp_path, monkeypatch):
-    from hermes_cli.install_method import stamp_install_method
+    from hermes_cli.fork_install.install_method import stamp_install_method
     home = tmp_path / "profile"
     code = tmp_path / "code"
     home.mkdir()
