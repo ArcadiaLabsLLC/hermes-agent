@@ -119,8 +119,7 @@ def turn_permission(session: dict) -> TurnPermission:
 def bind(sid, session):
     """Bind this turn's block for its session ids; a token for :func:`reset`, or ``None``."""
 
-    from agent_runtime.chat_tools import bind_tool_block
-    from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode
+    from agent_runtime.chat_tools import RUN_TOOL_BLOCKS, extra_blocked_tools_for_permission_mode
 
     from .worker_app_functions import enabled
 
@@ -130,11 +129,11 @@ def bind(sid, session):
     block = extra_blocked_tools_for_permission_mode(permission.mode)
     if block and not _doors_installed():
         raise RuntimeError("tool-block doors are not installed")
-    return bind_tool_block(block, session_ids=(sid, (session or {}).get("session_key")))
+    return RUN_TOOL_BLOCKS.bind(block, session_ids=(sid, (session or {}).get("session_key")))
 
 
 def reset(token) -> None:
-    from agent_runtime.chat_tools import reset_tool_block
+    from agent_runtime.chat_tools import RUN_TOOL_BLOCKS
 
     if token is not None:
-        reset_tool_block(token)
+        RUN_TOOL_BLOCKS.reset(token)

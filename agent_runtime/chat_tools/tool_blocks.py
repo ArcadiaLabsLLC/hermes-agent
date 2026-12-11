@@ -29,11 +29,9 @@ from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Iterable, Iterator
 
-__layer__ = "policy"
+from agent_runtime.process_state import register_process_state
 
-_lock = threading.Lock()
-_by_session: dict[str, frozenset[str]] = {}
-_RUN_BLOCK: ContextVar[frozenset[str]] = ContextVar("eternia_run_tool_block", default=frozenset())
+__layer__ = "policy"
 
 
 def _names(names: Iterable[Any] | None) -> frozenset[str]:
@@ -42,40 +40,68 @@ def _names(names: Iterable[Any] | None) -> frozenset[str]:
 
 @dataclass(frozen=True)
 class BlockToken:
-    """What :func:`reset_tool_block` needs to undo one :func:`bind_tool_block`."""
+    """What :meth:`ToolBlockStore.reset` needs to undo one :meth:`ToolBlockStore.bind`."""
 
     block: frozenset[str]
     previous: dict[str, frozenset[str] | None]
     context: Token
 
 
-def bind_tool_block(names: Iterable[Any] | None, *, session_ids: Iterable[Any] = ()) -> BlockToken:
-    """Bind ``names`` as the block for ``session_ids`` and for this context, until reset.
+class ToolBlockStore:
+    """Every live run's block: one per session id it bound, and the binding run's own context as the fallback.
 
-    The one write path: :func:`bound_tool_block` and the native worker's per-turn bind
-    (``conversations.worker_permissions``) both go through it.
+    The store owns its lock, its session map and its context variable; nothing else writes them.
     """
 
-    block = _names(names)
-    ids = tuple(dict.fromkeys(str(sid) for sid in session_ids if sid))
-    context = _RUN_BLOCK.set(block)
-    with _lock:
-        previous = {sid: _by_session.get(sid) for sid in ids}
-        for sid in ids:
-            _by_session[sid] = block
-    return BlockToken(block, previous, context)
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._by_session: dict[str, frozenset[str]] = {}
+        self._run_block: ContextVar[frozenset[str]] = ContextVar("eternia_run_tool_block", default=frozenset())
+
+    def bind(self, names: Iterable[Any] | None, *, session_ids: Iterable[Any] = ()) -> BlockToken:
+        """Bind ``names`` as the block for ``session_ids`` and for this context, until :meth:`reset`.
+
+        The one write path: :func:`bound_tool_block` and the native worker's per-turn bind
+        (``conversations.worker_permissions``) both go through it.
+        """
+
+        block = _names(names)
+        ids = tuple(dict.fromkeys(str(sid) for sid in session_ids if sid))
+        context = self._run_block.set(block)
+        with self._lock:
+            previous = {sid: self._by_session.get(sid) for sid in ids}
+            self._by_session.update(dict.fromkeys(ids, block))
+        return BlockToken(block, previous, context)
+
+    def reset(self, token: BlockToken) -> None:
+        """Restore each session's previous binding, so an overlapping run's block survives."""
+
+        with self._lock:
+            for sid, before in token.previous.items():
+                if before is None:
+                    self._by_session.pop(sid, None)
+                else:
+                    self._by_session[sid] = before
+        self._run_block.reset(token.context)
+
+    def blocked_for(self, session_id: Any = None) -> frozenset[str]:
+        if session_id:
+            with self._lock:
+                found = self._by_session.get(str(session_id))
+            if found is not None:
+                return found
+        return self._run_block.get()
+
+    def clear(self) -> None:
+        """Forget every session's binding (a fresh import's state; a context's own binding ends with it)."""
+
+        with self._lock:
+            self._by_session.clear()
 
 
-def reset_tool_block(token: BlockToken) -> None:
-    """Restore each session's previous binding, so an overlapping run's block survives."""
-
-    with _lock:
-        for sid, before in token.previous.items():
-            if before is None:
-                _by_session.pop(sid, None)
-            else:
-                _by_session[sid] = before
-    _RUN_BLOCK.reset(token.context)
+#: The process's one store: the hooks see only a session id, so every run binds here.
+RUN_TOOL_BLOCKS = ToolBlockStore()
+register_process_state(__name__, RUN_TOOL_BLOCKS.clear, holds=("RUN_TOOL_BLOCKS",))
 
 
 @contextmanager
@@ -86,22 +112,17 @@ def bound_tool_block(names: Iterable[Any] | None, *, session_ids: Iterable[Any] 
     the same session never leaves the other's block behind.
     """
 
-    token = bind_tool_block(names, session_ids=session_ids)
+    token = RUN_TOOL_BLOCKS.bind(names, session_ids=session_ids)
     try:
         yield token.block
     finally:
-        reset_tool_block(token)
+        RUN_TOOL_BLOCKS.reset(token)
 
 
 def blocked_tools_for(session_id: Any = None) -> frozenset[str]:
     """The block bound for ``session_id``, else the current run's, else nothing."""
 
-    if session_id:
-        with _lock:
-            found = _by_session.get(str(session_id))
-        if found is not None:
-            return found
-    return _RUN_BLOCK.get()
+    return RUN_TOOL_BLOCKS.blocked_for(session_id)
 
 
 def tool_definition_name(entry: Any) -> str:
@@ -174,13 +195,13 @@ def reprune_turn_agent(session_id: Any = None) -> None:
 
 __all__ = [
     "BlockToken",
-    "bind_tool_block",
+    "RUN_TOOL_BLOCKS",
+    "ToolBlockStore",
     "blocked_call_message",
     "blocked_tools_for",
     "bound_tool_block",
     "drop_blocked_request_tools",
     "prune_agent_tools",
     "reprune_turn_agent",
-    "reset_tool_block",
     "tool_definition_name",
 ]

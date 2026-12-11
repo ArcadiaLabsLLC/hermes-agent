@@ -1217,9 +1217,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_tools/tool_blocks.py
-    kind: needs rewrite
-    why: "Holds every session's blocked-tool set in a module-level dict (_by_session, baselined) that must be patched in and out per run."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset."
+    by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - tools/mcp_job_wake.py
     kind: needs rewrite
