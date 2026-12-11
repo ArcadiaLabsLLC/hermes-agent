@@ -31,9 +31,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agent_runtime import yaml_io  # noqa: E402
-from scripts.god_file_domain_layers import run_imports  # noqa: E402
-from scripts.god_file_scope import module_name, resolve_from  # noqa: E402
+from agent_runtime import yaml_io
+from scripts.god_file_domain_layers import run_imports
+from scripts.god_file_scope import module_name, resolve_from
 
 REFERENCE = "docs/agent-runtime-harness/reference"
 SOURCE = f"{REFERENCE}/fork-features.yaml"
