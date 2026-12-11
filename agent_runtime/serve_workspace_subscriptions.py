@@ -20,6 +20,10 @@ Two feeds ride it:
 * :data:`LENS_SUBSCRIPTIONS` — ``runtime.lens.changed`` (row
   RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME), published by ``lens_push``. The Lens is
   one store, so every subscription watches the one key :data:`LENS_WATCH_KEY`.
+* :data:`DISPATCH_DELIVERY_SUBSCRIPTIONS` — ``runtime.operator.channel.deliveries.changed`` (row
+  RT-PKG-ETERNIA-HEARS-WHEN-AN-OPERATOR-CHANNELS-DELIVERIES-CHANGE-WITHOUT-THE-FRAME), published by
+  ``dispatch_delivery.forge.forge_delivery_turn``. Every agent's channel is watched at once, under
+  :data:`DISPATCH_DELIVERY_WATCH_KEY`.
 """
 
 from __future__ import annotations
@@ -33,6 +37,9 @@ __all__ = [
     "CHAT_APPROVAL_SUBSCRIPTIONS",
     "DISCUSSION_CHANGED_METHOD",
     "DISCUSSION_SUBSCRIPTIONS",
+    "DISPATCH_DELIVERIES_CHANGED_METHOD",
+    "DISPATCH_DELIVERY_SUBSCRIPTIONS",
+    "DISPATCH_DELIVERY_WATCH_KEY",
     "LENS_CHANGED_METHOD",
     "LENS_SUBSCRIPTIONS",
     "LENS_WATCH_KEY",
@@ -46,6 +53,8 @@ DISCUSSION_CHANGED_METHOD = "runtime.discussion.changed"
 PERSONA_INSTANCE_CHANGED_METHOD = "runtime.persona.instance.changed"
 LENS_CHANGED_METHOD = "runtime.lens.changed"
 LENS_WATCH_KEY = "lens"
+DISPATCH_DELIVERIES_CHANGED_METHOD = "runtime.operator.channel.deliveries.changed"
+DISPATCH_DELIVERY_WATCH_KEY = "operator_channels"
 
 #: A subscription's own test of one change's facts (e.g. a run's account scope); ``None`` takes all.
 Accepts = Callable[[Mapping[str, Any]], bool]
@@ -130,7 +139,9 @@ DISCUSSION_SUBSCRIPTIONS = WorkspaceSubscriptions(DISCUSSION_CHANGED_METHOD)
 PERSONA_INSTANCE_SUBSCRIPTIONS = WorkspaceSubscriptions(PERSONA_INSTANCE_CHANGED_METHOD)
 CHAT_APPROVAL_SUBSCRIPTIONS = WorkspaceSubscriptions("runtime.operator.conversation.approvals.changed")
 LENS_SUBSCRIPTIONS = WorkspaceSubscriptions(LENS_CHANGED_METHOD)
-_ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS)
+DISPATCH_DELIVERY_SUBSCRIPTIONS = WorkspaceSubscriptions(DISPATCH_DELIVERIES_CHANGED_METHOD)
+_ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS,
+        DISPATCH_DELIVERY_SUBSCRIPTIONS)
 
 
 def release_all(key: Any) -> None:

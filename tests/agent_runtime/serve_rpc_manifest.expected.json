@@ -269,6 +269,7 @@
     "runtime.office.surface.update",
     "runtime.office.unsubscribe",
     "runtime.office.upsert",
+    "runtime.operator.channel.deliveries.subscribe",
     "runtime.operator.channel.get",
     "runtime.operator.channel.list",
     "runtime.operator.conversation.approval.respond",
@@ -766,6 +767,9 @@
     "runtime.home.next_chat.get": [
       "client_scope",
       "install_id"
+    ],
+    "runtime.operator.channel.deliveries.subscribe": [
+      "watch"
     ],
     "runtime.operator.channel.get": [
       "channel_id"
@@ -1442,6 +1446,7 @@
     "runtime.office.surface.update": "console",
     "runtime.office.unsubscribe": "read",
     "runtime.office.upsert": "console",
+    "runtime.operator.channel.deliveries.subscribe": "read",
     "runtime.operator.channel.get": "read",
     "runtime.operator.channel.list": "read",
     "runtime.operator.conversation.approval.respond": "console",

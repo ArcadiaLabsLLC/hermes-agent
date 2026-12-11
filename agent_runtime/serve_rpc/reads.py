@@ -94,6 +94,10 @@ runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an 
 ``steered_by`` in fan-in order (the ``spawned_by`` fallback is Hermes'), the saved flow chart that set each
 edge (null: none) and the agents it steers in that workspace.
 
+``runtime.operator.channel.deliveries.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes
+``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` each time a
+delivery turn is forged into a chat (``dispatch_delivery.forge``): re-read ``runtime.operator.channel.get``.
+
 An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
@@ -129,6 +133,7 @@ __all__ = [
     "READ_METHOD_PARAMS",
     "_runtime_board_get",
     "_runtime_board_list",
+    "_runtime_operator_channel_deliveries_subscribe",
     "_runtime_operator_channel_get",
     "_runtime_operator_channel_list",
     "_runtime_persona_chat_list",
@@ -329,6 +334,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.chat.list": ("persona_instance_id",),
     "runtime.persona.chat.trace": ("persona_instance_id",),
     "runtime.operator.channel.get": ("channel_id",),
+    "runtime.operator.channel.deliveries.subscribe": ("watch",),
     "runtime.persona.instance.resolve": ("persona_instance_ids",),
     "runtime.skills.installed.get": ("skill",),
 }
@@ -475,6 +481,35 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
         return read_operator_channel(channel_id)
 
     return _detail_read(rid, context, method_name, "channel", "channel_id", channel_id, read)
+
+
+@method("runtime.operator.channel.deliveries.subscribe", tier=TIER_READ)
+def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Watch every operator channel's dispatch deliveries: ``{subscribed}``, then
+    ``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` each time a
+    delivery turn is forged into a chat (``dispatch_delivery.forge``); re-read ``runtime.operator.channel.get``.
+    ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``)."""
+
+    from agent_runtime.serve_workspace_subscriptions import (
+        DISPATCH_DELIVERY_SUBSCRIPTIONS,
+        DISPATCH_DELIVERY_WATCH_KEY,
+    )
+
+    method_name = "runtime.operator.channel.deliveries.subscribe"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    watching = params.get("watch", True)
+    if type(watching) is not bool:
+        return _bad_param(rid, "watch")
+    key = context.connection_key if context is not None else None
+    if not watching:
+        DISPATCH_DELIVERY_SUBSCRIPTIONS.unwatch(key, DISPATCH_DELIVERY_WATCH_KEY)
+        return ok(rid, {"subscribed": False})
+    if context is None or not DISPATCH_DELIVERY_SUBSCRIPTIONS.register(key, context.emit, DISPATCH_DELIVERY_WATCH_KEY):
+        return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
+                   "runtime.operator.channel.get instead.", {"reason": "no_push_channel"})
+    return ok(rid, {"subscribed": True})
 
 
 @method("runtime.persona.instance.resolve", tier=TIER_READ)
