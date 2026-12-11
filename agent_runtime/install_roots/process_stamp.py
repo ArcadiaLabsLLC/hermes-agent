@@ -60,44 +60,28 @@ look like it booted in the future or ran for negative time.
 from __future__ import annotations
 
 import os
-import subprocess
 import threading
 import time
-from dataclasses import dataclass
-from datetime import datetime, timezone, UTC
+from dataclasses import dataclass, field
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any
 
-from .build_identity import (
-    CodeTree,
-    UvLockDigest,
-    CODE_TREE_TIMEOUT_SECONDS,
-    code_tree_for,
-    code_tree_from_index,
-    code_tree_rule,
-    uv_lock_digest_for,
-)
-from agent_runtime.git_cmd import run_git
+from . import checkout_probe
+from .build_identity import CodeTree, code_tree_rule, uv_lock_digest_for
 
 __layer__ = "stores"
 
 __all__ = [
-    "GIT_TIMEOUT_SECONDS",
     "SOURCE_BUILD_SHA_FILE",
     "SOURCE_GIT",
     "SOURCE_UNKNOWN",
     "BuildStamp",
     "baked_build_stamp",
     "build_stamp",
-    "checkout_bound_enabled",
     "prefetch_build_stamp",
     "reset_build_stamp_cache",
 ]
-
-#: Hard bound on either git probe. A stamp is boot-path work; a git that hangs
-#: on a network-mounted or locked repo must cost the boot two seconds, not the
-#: boot itself.
-GIT_TIMEOUT_SECONDS = 2.0
 
 #: The commit came from a live ``git`` in the checkout this module lives in.
 SOURCE_GIT = "git"
@@ -108,8 +92,6 @@ SOURCE_BUILD_SHA_FILE = "build_sha_file"
 #: Nothing could be measured. ``reason`` says what was tried.
 SOURCE_UNKNOWN = "unknown"
 
-_BUILD_SHA_FILENAME = ".hermes_build_sha"
-
 #: ``reason`` when config ``updates.checkout_bound`` is off: git was deliberately not consulted.
 REASON_CHECKOUT_BOUND_OFF = "checkout_bound_off"
 
@@ -118,11 +100,6 @@ REASON_CHECKOUT_BOUND_OFF = "checkout_bound_off"
 # value is what uptime is computed FROM, so uptime survives clock steps.
 _BOOT_EPOCH = time.time()
 _BOOT_MONOTONIC = time.monotonic()
-
-_cache_lock = threading.Lock()
-_cached_stamp: BuildStamp | None = None
-#: The one prefetch thread this process started, so a second ask starts nothing.
-_prefetch_thread: threading.Thread | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,6 +187,18 @@ class BuildStamp:
         }
 
 
+@dataclass(slots=True)
+class _StampMemo:
+    """The process's one stamp and the one prefetch thread that may be resolving it."""
+
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    stamp: BuildStamp | None = None
+    prefetch: threading.Thread | None = None
+
+
+_MEMO = _StampMemo()
+
+
 def build_stamp(*, refresh: bool = False) -> BuildStamp:
     """This process's build stamp, resolved once and cached.
 
@@ -219,31 +208,24 @@ def build_stamp(*, refresh: bool = False) -> BuildStamp:
     the process lives.
     """
 
-    global _cached_stamp
-    with _cache_lock:
-        if _cached_stamp is not None and not refresh:
-            return _cached_stamp
-        stamp = _resolve()
-        _cached_stamp = stamp
-        return stamp
+    with _MEMO.lock:
+        if _MEMO.stamp is None or refresh:
+            _MEMO.stamp = _resolve()
+        return _MEMO.stamp
 
 
 def prefetch_build_stamp() -> threading.Thread | None:
     """Start resolving :func:`build_stamp` on a daemon thread; return the thread (None when cached).
 
-    RT-HARNESS-SERVE-COLD-BOOT: the serve's ``ready`` frame needs the stamp, and resolving it is
-    up to three git processes (``rev-parse``, ``status``, ``ls-tree``) that the boot used to wait
-    for serially inside ``_boot_store_and_identity`` — 0.8-1.5 s on a loaded Windows box. Started
-    at the serve verb's entry, the git work runs beside the serve's own imports instead. The
-    stamp is the same value either way: ``build_stamp`` resolves under ``_cache_lock``, so the
-    boot's reader waits for this thread's answer (or, if the thread failed, resolves it itself)
-    and never sees a second resolution. A second call while one is in flight starts nothing (the
-    harness entry starts it, and the serve trampoline asks again for a caller that skipped the
-    entry). Never raises.
+    RT-HARNESS-SERVE-COLD-BOOT: the serve's ``ready`` frame needs the stamp, and resolving it is up to
+    three git processes that the boot used to wait for serially — 0.8-1.5 s on a loaded Windows box.
+    Started at the serve verb's entry, the git work runs beside the serve's own imports. The boot's
+    reader waits on the memo's lock for this thread's answer (or resolves it itself if the thread
+    failed) and never sees a second resolution. A second call while one is in flight starts nothing.
+    Never raises.
     """
 
-    global _prefetch_thread
-    if _cached_stamp is not None or _prefetch_thread is not None:
+    if _MEMO.stamp is not None or _MEMO.prefetch is not None:
         return None
     try:
         import contextvars
@@ -255,7 +237,7 @@ def prefetch_build_stamp() -> threading.Thread | None:
         thread.start()
     except Exception:  # pragma: no cover - a thread that cannot start leaves the lazy path as it was
         return None
-    _prefetch_thread = thread
+    _MEMO.prefetch = thread
     return thread
 
 
@@ -269,44 +251,9 @@ def _prefetch_quietly() -> None:
 def reset_build_stamp_cache() -> None:
     """Drop the memo. Tests only — a live process's stamp does not change."""
 
-    global _cached_stamp, _prefetch_thread
-    with _cache_lock:
-        _cached_stamp = None
-        _prefetch_thread = None
-
-
-def repo_root_for(start: Path | None = None) -> Path | None:
-    """Walk up from *start* (default: this module) to the checkout root.
-
-    ``.git`` is matched with ``exists()``, not ``is_dir()``: in a linked
-    worktree — which is how every agent in this stack is supposed to work —
-    ``.git`` is a FILE pointing at the common dir, and an ``is_dir()`` probe
-    would report "no repo" for exactly the checkouts most likely to be running
-    unlanded code.
-    """
-
-    try:
-        current = Path(start if start is not None else __file__).resolve()
-    except OSError:  # pragma: no cover - defensive
-        return None
-    if current.is_file():
-        current = current.parent
-    for candidate in (current, *current.parents):
-        if (candidate / ".git").exists():
-            return candidate
-    return None
-
-
-def checkout_bound_enabled() -> bool:
-    """Config ``updates.checkout_bound`` (default on): may this Hermes consult a git checkout about
-    ITSELF or the repos it works in (git build stamp, repo dirty state)? A distribution that ships
-    as a wheel (the bundled desktop profile) turns it off and is identified by its baked stamp.
-    An unreadable config keeps today's behaviour (on); never raises."""
-    try:
-        from hermes_cli.config_switches import config_switch
-    except Exception:  # pragma: no cover - a stamp must never raise
-        return True
-    return config_switch("updates", "checkout_bound")
+    with _MEMO.lock:
+        _MEMO.stamp = None
+        _MEMO.prefetch = None
 
 
 def baked_build_stamp() -> BuildStamp:
@@ -318,152 +265,41 @@ def baked_build_stamp() -> BuildStamp:
     directly. Never raises.
     """
 
-    baked_root = _fallback_repo_root()
-    commit = _baked_sha(baked_root)
-    source = SOURCE_BUILD_SHA_FILE if commit else SOURCE_UNKNOWN
-    lock = uv_lock_digest_for(baked_root)
-    return BuildStamp(
-        commit=commit,
-        dirty=None,
-        source=source,
-        reason=REASON_CHECKOUT_BOUND_OFF,
-        repo_root=str(baked_root or "") if commit else None,
-        resolved_at=_iso(time.time()),
-        code_tree=None,
-        code_tree_reason=f"not_git:{source}",
-        uv_lock_sha256=lock.sha256,
-        uv_lock_reason=lock.reason,
+    root = checkout_probe.fallback_repo_root()
+    commit = checkout_probe.baked_sha(root)
+    return _unmeasured_tree(
+        commit, REASON_CHECKOUT_BOUND_OFF, str(root or "") if commit else None, uv_lock_digest_for(root), _now()
     )
 
 
 def _resolve() -> BuildStamp:
-    resolved_at = _iso(time.time())
-    if not checkout_bound_enabled():
+    resolved_at = _now()
+    if not checkout_probe.checkout_bound_enabled():
         return baked_build_stamp()
     try:
-        root = repo_root_for()
+        root = checkout_probe.repo_root_for()
     except Exception:  # pragma: no cover - defensive; must never raise
         root = None
-    # The triple's lock term: a file read, so every arm below carries it.
-    lock: UvLockDigest = uv_lock_digest_for(root if root is not None else _fallback_repo_root())
-
+    # The triple's lock term: a file read, so every arm carries it.
+    lock = uv_lock_digest_for(root if root is not None else checkout_probe.fallback_repo_root())
     if root is None:
-        # No checkout above this module. A Docker image is the expected case
-        # (``.dockerignore`` drops ``.git``), so try the baked sha before
-        # declaring the build unmeasurable.
-        commit = _baked_sha(_fallback_repo_root())
-        if commit:
-            return BuildStamp(
-                commit=commit,
-                dirty=None,
-                source=SOURCE_BUILD_SHA_FILE,
-                reason="no_repo_root",
-                repo_root=str(_fallback_repo_root() or ""),
-                resolved_at=resolved_at,
-                code_tree=None,
-                code_tree_reason=f"not_git:{SOURCE_BUILD_SHA_FILE}",
-                uv_lock_sha256=lock.sha256,
-                uv_lock_reason=lock.reason,
-            )
-        return BuildStamp(
-            commit=None,
-            dirty=None,
-            source=SOURCE_UNKNOWN,
-            reason="no_repo_root",
-            repo_root=None,
-            resolved_at=resolved_at,
-            code_tree=None,
-            code_tree_reason=f"not_git:{SOURCE_UNKNOWN}",
-            uv_lock_sha256=lock.sha256,
-            uv_lock_reason=lock.reason,
-        )
+        # No checkout above this module: a Docker image is the expected case, so try the baked sha.
+        fallback = checkout_probe.fallback_repo_root()
+        commit = checkout_probe.baked_sha(fallback)
+        return _unmeasured_tree(commit, "no_repo_root", str(fallback or "") if commit else None, lock, resolved_at)
 
-    commit, commit_reason = _git(root, ["rev-parse", "HEAD"])
-    if commit is None:
-        baked = _baked_sha(root)
-        if baked:
-            return BuildStamp(
-                commit=baked,
-                dirty=None,
-                source=SOURCE_BUILD_SHA_FILE,
-                reason=commit_reason,
-                repo_root=str(root),
-                resolved_at=resolved_at,
-                code_tree=None,
-                code_tree_reason=f"not_git:{SOURCE_BUILD_SHA_FILE}",
-                uv_lock_sha256=lock.sha256,
-                uv_lock_reason=lock.reason,
-            )
-        return BuildStamp(
-            commit=None,
-            dirty=None,
-            source=SOURCE_UNKNOWN,
-            reason=commit_reason,
-            repo_root=str(root),
-            resolved_at=resolved_at,
-            code_tree=None,
-            code_tree_reason=f"not_git:{SOURCE_UNKNOWN}",
-            uv_lock_sha256=lock.sha256,
-            uv_lock_reason=lock.reason,
-        )
-
-    # **RS-6.** WHICH CODE, as opposed to which commit, on the same cached
-    # resolution: resolved here rather than lazily because the ``ready`` frame
-    # and the register row are both written before any client can ask, and a
-    # digest resolved later would put two different answers on one boot.
-    #
-    # ONE object-reading git, not two (RT-FU-A-COLD-HARNESS-SERVE-REGISTERS-SECONDS-SOONER).
-    # ``status`` and ``ls-tree`` both read HEAD's tree, and on a clone with
-    # thousands of packs each object-reading git pays ~2 s just to open them
-    # (8,624 packs, 2026-11-23: ``status`` 2.0 s, ``ls-tree`` 2.1-2.5 s,
-    # ``ls-files`` 0.2 s). So the code tree is read from the INDEX beside the
-    # status probe, and used only when the status proves the index IS HEAD (no
-    # path with an index-side change, no intent-to-add entry); otherwise HEAD
-    # is read as before. The status probe takes the code tree's bound: it is
-    # now the boot's one HEAD read, and the 2 s bound fired on that clone and
-    # published ``dirty: None`` on every boot.
-    #
-    # ``--no-optional-locks`` + ``-uno``: a status probe on the boot path must
-    # not take the index lock (it would race a human's git in the same
-    # checkout), and untracked files are not "this runtime is running edited
-    # code" — tracked modifications are.
-    index_box: list[CodeTree | None] = []
-    index_thread = threading.Thread(
-        target=lambda: index_box.append(code_tree_from_index(root)), name="build-stamp-code-tree", daemon=True
-    )
-    index_thread.start()
-    status, status_reason = _git(
-        root,
-        ["--no-optional-locks", "status", "--porcelain", "-uno"],
-        allow_empty=True,
-        timeout=CODE_TREE_TIMEOUT_SECONDS,
-        strip=False,
-    )
-    index_thread.join()
-    from_index = index_box[0] if index_box else None
-    tree: CodeTree = (
-        from_index
-        if from_index is not None and status is not None and _index_is_head(status)
-        else code_tree_for(root)
-    )
-    if status is None:
-        return BuildStamp(
-            commit=commit,
-            dirty=None,
-            source=SOURCE_GIT,
-            reason=f"dirty_unknown:{status_reason}",
-            repo_root=str(root),
-            resolved_at=resolved_at,
-            code_tree=tree.code_tree,
-            code_tree_reason=tree.reason,
-            uv_lock_sha256=lock.sha256,
-            uv_lock_reason=lock.reason,
-        )
+    # **RS-6.** WHICH CODE, as opposed to which commit, on the same cached resolution: the ``ready``
+    # frame and the register row are both written before any client can ask, so the digest is read
+    # now rather than lazily (two answers on one boot otherwise).
+    reading = checkout_probe.read_checkout(root)
+    if reading.commit is None:
+        return _unmeasured_tree(checkout_probe.baked_sha(root), reading.commit_reason, str(root), lock, resolved_at)
+    tree: CodeTree = reading.tree  # type: ignore[assignment]  # set whenever HEAD resolved
     return BuildStamp(
-        commit=commit,
-        dirty=bool(status.strip()),
+        commit=reading.commit,
+        dirty=None if reading.status is None else bool(reading.status.strip()),
         source=SOURCE_GIT,
-        reason="",
+        reason="" if reading.status is not None else f"dirty_unknown:{reading.status_reason}",
         repo_root=str(root),
         resolved_at=resolved_at,
         code_tree=tree.code_tree,
@@ -473,96 +309,31 @@ def _resolve() -> BuildStamp:
     )
 
 
-def _index_is_head(porcelain: str) -> bool:
-    """True when a ``status --porcelain -uno`` proves the index lists exactly HEAD's entries.
+def _unmeasured_tree(commit: str | None, reason: str, repo_root: str | None, lock: Any, resolved_at: str) -> BuildStamp:
+    """A stamp with no git tree behind it: the baked sha when there is one, else unmeasured.
 
-    Column X is the index against HEAD: any letter there (staged, renamed, unmerged) means
-    they differ. An intent-to-add entry (`` A``) is in the index but not in HEAD.
+    ``repo_root`` is None when nothing was found; a baked sha is a commit with no tree, so no digest
+    is invented for it.
     """
 
-    for line in porcelain.splitlines():
-        if not line:
-            continue
-        if line[0] != " " or line[1:2] == "A":
-            return False
-    return True
+    source = SOURCE_BUILD_SHA_FILE if commit else SOURCE_UNKNOWN
+    return BuildStamp(
+        commit=commit,
+        dirty=None,
+        source=source,
+        reason=reason,
+        repo_root=repo_root,
+        resolved_at=resolved_at,
+        code_tree=None,
+        code_tree_reason=f"not_git:{source}",
+        uv_lock_sha256=lock.sha256,
+        uv_lock_reason=lock.reason,
+    )
 
 
-def _git(
-    root: Path,
-    args: list[str],
-    *,
-    allow_empty: bool = False,
-    timeout: float = GIT_TIMEOUT_SECONDS,
-    strip: bool = True,
-) -> tuple[str | None, str]:
-    """Run one git command in *root*. Returns ``(stdout, reason)``.
-
-    ``stdout`` is None on every failure; ``reason`` is a typed token, never a
-    raw error string (which would put machine-local paths on a boot frame).
-    ``allow_empty`` distinguishes "git answered nothing" (a clean ``status``)
-    from "git did not answer" — without it a clean checkout is indistinguishable
-    from a failed probe, and would be reported as ``dirty: None``. ``strip=False``
-    keeps the output's columns (a porcelain status's first line starts with a
-    space when only the worktree differs).
-    """
-
-    try:
-        completed = run_git(
-            args,
-            cwd=str(root),
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            # stdin pinned to the null device: serve's handlers already learned
-            # this the hard way — a child inheriting serve's stdin pipe blocks
-            # forever against the Launcher's open pipe (see
-            # ``_claim_protocol_pipes`` in harness_parts/serve/commands.py).
-            stdin=subprocess.DEVNULL,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"},
-        )
-    except FileNotFoundError:
-        return None, "git_missing"
-    except subprocess.TimeoutExpired:
-        return None, "git_timeout"
-    except Exception:
-        return None, "git_error"
-    if completed.returncode != 0:
-        return None, "git_failed"
-    out = completed.stdout or ""
-    if not out.strip() and not allow_empty:
-        return None, "git_empty"
-    return (out.strip() if strip else out), ""
-
-
-def _fallback_repo_root() -> Path | None:
-    """``<project root>`` derived structurally, for the no-``.git`` image case."""
-
-    try:
-        return Path(__file__).resolve().parents[2]
-    except Exception:  # pragma: no cover - defensive
-        return None
-
-
-def _baked_sha(root: Path | None) -> str | None:
-    """``<repo>/.hermes_build_sha``, the Docker build's recorded commit."""
-
-    if root is None:
-        return None
-    try:
-        path = root / _BUILD_SHA_FILENAME
-        if not path.is_file():
-            return None
-        # read_bytes + decode, never read_text: the repo's standing EOL rule.
-        sha = path.read_bytes().decode("utf-8", errors="replace").strip()
-    except OSError:
-        return None
-    return sha or None
+def _now() -> str:
+    return _iso(time.time())
 
 
 def _iso(epoch: float) -> str:
-    return (
-        datetime.fromtimestamp(epoch, tz=UTC)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
+    return datetime.fromtimestamp(epoch, tz=UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")

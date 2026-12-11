@@ -29,6 +29,7 @@ Namespaces
 Which build and edition this is
 - ``build_identity``: which code, not which commit, a checkout is.
 - ``process_stamp``: which code this process runs (``build_stamp``), as the runtime reports it.
+- ``checkout_probe``: reads the checkout behind the stamp: its root, HEAD, dirty state, code tree and baked sha.
 - ``boot_code_identity``: home maintenance keyed on the code, not the commit.
 - ``run_provenance``: which edition, commit and code tree ran a turn.
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
@@ -130,7 +131,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "changed": "agent_runtime.install_roots.brain_paths",
     "chat_folder": "agent_runtime.install_roots.paths",
     "check_brain": "agent_runtime.install_roots.brain_remote",
-    "checkout_bound_enabled": "agent_runtime.install_roots.process_stamp",
+    "checkout_bound_enabled": "agent_runtime.install_roots.checkout_probe",
     "checkout_remote_state": "agent_runtime.install_roots.brain_remote",
     "claude_code_release": "agent_runtime.install_roots.claude_code_release",
     "code_tree_digest": "agent_runtime.install_roots.build_identity",

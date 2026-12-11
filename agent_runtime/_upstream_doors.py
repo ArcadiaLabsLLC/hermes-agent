@@ -111,6 +111,8 @@ __all__ = [
     "subagent_visible_records",
     "terminal_foreground_timeouts",
     "terminate_host_pid",
+    "tool_search_bm25_score",
+    "tool_search_corpus_stats",
     "whisper_confident_text",
 ]
 
@@ -296,6 +298,25 @@ def cron_pools_present(scheduler: object) -> bool:
 # _wait_for_server_session_ready``, …) still reaches it and a missing seam raises at the call
 # the caller already guards (fail CLOSED). One held widening row per name
 # (ruling Q7, ``upstream-footprint-ledger.md``).
+
+
+def tool_search_corpus_stats(catalog: list) -> tuple[list[int], float, dict[str, int], int]:
+    """``tools.tool_search_catalog._corpus_stats`` — the BM25 statistics tool search ranks a
+    catalog with (doc lengths, average length, document frequency, count). Hook-PR row
+    ``FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER``: publish ``corpus_stats``."""
+    from tools.tool_search_catalog import _corpus_stats
+
+    return _corpus_stats(catalog)
+
+
+def tool_search_bm25_score(query_tokens: list[str], doc_tokens: list[str], doc_lengths: list[int],
+                           avg_dl: float, doc_freq: dict[str, int], n_docs: int) -> float:
+    """``tools.tool_search_catalog._bm25_score`` — one document's BM25 score, upstream's
+    constants. Hook-PR row ``FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER``: publish
+    ``bm25_score``."""
+    from tools.tool_search_catalog import _bm25_score
+
+    return _bm25_score(query_tokens, doc_tokens, doc_lengths, avg_dl, doc_freq, n_docs)
 
 
 def mcp_sdk_available_flag() -> bool:
