@@ -29,7 +29,7 @@ from typing import Any, Dict, Optional
 from hermes_constants import get_hermes_home
 from utils import atomic_json_write, base_url_host_matches, base_url_hostname
 from agent.secret_scope import get_secret as _get_secret
-from agent_runtime.providers import credential_source as _fork_source  # fork seam: providers.anthropic.credential_source
+from agent_runtime import providers as _fork_source  # fork seam: providers.anthropic.credential_source
 
 logger = logging.getLogger(__name__)
 

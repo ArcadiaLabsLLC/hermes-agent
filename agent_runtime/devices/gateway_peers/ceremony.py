@@ -37,7 +37,9 @@ from .models import (
     _clean_fingerprint,
     clean_endpoints,
 )
-from .trust_store import _emit_peer_event, _note_write, _read_peers, _write_peers, peer_row
+from .events import _emit_peer_event, _note_write
+from .records import _read_peers
+from .trust_store import _write_peers, peer_row
 
 __layer__ = "lanes"
 

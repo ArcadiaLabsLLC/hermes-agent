@@ -35,7 +35,7 @@ from agent_runtime import dispatch_store
 from agent_runtime.devices import media_cache, media_proxy
 from agent_runtime.devices.media_handles import artifacts, digests, grammar, mint, remote
 from agent_runtime.devices.media_handles.scope import build_media_scope, resolve_handle
-from agent_runtime.serve_rpc.protocol import PEER_REQUESTED_BY_PREFIX
+from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
 from agent_runtime.dispatch_store import (
     STATE_COMPLETED,
     get_dispatch,
