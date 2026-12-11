@@ -12,7 +12,7 @@ Chat is the only lane; the goal/task mission lane was removed 2026-07-30.
 
 ## The store root
 
-`paths.store_root()` (`agent_runtime/install_roots/paths.py:8`) resolves the runtime root —
+`paths.store_root()` (`agent_runtime/install_roots/paths.py:12`) resolves the runtime root —
 live, `X:\Eternia\hermes-namespaces\acct-26858805fff7de3b\agent-runtime` — a namespace's store since the
 account namespace was seeded from the base root on 2026-10-20 (the base root's own `agent-runtime` is a stale
 copy); machine → install → namespace → store is drawn in
