@@ -8,7 +8,7 @@ sign-out and on an account change (``runtime.gateway.call.unlisten``). Eternia d
 the door.
 
 **Who gets in.** ONE hello: a computer holding a grant this phone minted for it
-(``agent_runtime.devices.reverse_lane.grants``), naming ``pair_call``. Checked in address order — the grant's machine id
+(``agent_runtime.peer_calls.reverse_lane.grants``), naming ``pair_call``. Checked in address order — the grant's machine id
 first, then this namespace (``hello_address``) — and only then the grant's proof, bound to this listener's port
 (``serve_gateway_auth.proof.grant_dial_proof``). No pairing code, peer code, peer credential, device credential,
 reverse lane, attach or unauthenticated op is served here: every other hello is the one ``bad_proof`` refusal,
@@ -27,7 +27,7 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from ..hello_address import hello_address_refusal
+from agent_runtime.devices import hello_address_refusal
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
 from agent_runtime.serve_socket.vocabulary import REJECT_BAD_PROOF, REJECT_REVERSE_LANE_REFUSED
 
@@ -99,7 +99,7 @@ class GrantListener:
                     and (port == 0 or self._block.get("port") == port):
                 return dict(self._block)
         self.close("relisten")
-        from ..gateway_tls import ensure_certificate, server_ssl_context
+        from agent_runtime.devices import ensure_certificate, server_ssl_context
         from agent_runtime.serve_socket.server import ServeSocketServer
 
         certificate = ensure_certificate(self._store_root)

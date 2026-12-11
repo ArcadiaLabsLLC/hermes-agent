@@ -45,19 +45,19 @@ import pytest
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
-from agent_runtime.devices.pair_call import dialer as dialer_module
-from agent_runtime.devices.pair_call.call import PairCall
-from agent_runtime.devices.pair_call.calls import CallWay, call_lane_authenticator, lane_device_hello
-from agent_runtime.devices.pair_call.envelope import MISMATCH_INSTALL, MISMATCH_MACHINE, MISMATCH_NAMESPACE, wrap
-from agent_runtime.devices.reverse_lane.lanes import ReverseLanes, handoff
+from agent_runtime.peer_calls.pair_call import dialer as dialer_module
+from agent_runtime.peer_calls.pair_call.call import PairCall
+from agent_runtime.peer_calls.pair_call.calls import CallWay, call_lane_authenticator, lane_device_hello
+from agent_runtime.peer_calls.pair_call.envelope import MISMATCH_INSTALL, MISMATCH_MACHINE, MISMATCH_NAMESPACE, wrap
+from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, handoff
 from agent_runtime.devices.serve_gateway_auth import DeviceCredential, PairingCode, mint_pairing_code, redeem_pairing_code
-from agent_runtime.devices.reverse_lane import grants
+from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.admit import ConnectionAdmitter
 from agent_runtime.serve_socket.server import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
 
-from tests.agent_runtime.devices.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
+from tests.agent_runtime.peer_calls.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
 
 WAIT = 20.0
 ROOT_TOKEN = "computer-root-token-" + "b" * 40
