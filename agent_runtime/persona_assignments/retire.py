@@ -446,6 +446,7 @@ def _archive_instance_row(store: PersonaInstanceStore, instance: PersonaInstance
     if store.preparation_epoch is not None:
         store.preparation_epoch.invalidate()
     shutil.move(str(source), str(target))
+    # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
     instance_listing_changed(instance.id, (instance.workspace_id,))
     return target
 

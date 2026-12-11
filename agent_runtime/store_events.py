@@ -70,6 +70,7 @@ def emit_store_event(
         return
     for listener in tuple(_LISTENERS):
         try:
+            # MUTATION: skip this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list reddens.
             listener(event_type, body)
         except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
             logging.getLogger(__name__).warning("store event listener failed for %s", event_type, exc_info=True)
