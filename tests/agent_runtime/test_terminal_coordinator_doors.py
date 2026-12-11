@@ -199,7 +199,7 @@ def test_steer_and_update_profile_review_the_terminals_agent_against_the_stores_
 
     def review(action, scope, target_instance=None, *, actor, coordinator_id):
         seen.append((actor, scope))
-        from agent_runtime.coordinator_permissions import CoordinatorBudgetReview
+        from agent_runtime.chat_tools.coordinator_permissions import CoordinatorBudgetReview
 
         return CoordinatorBudgetReview(ok=False, needs_operator_confirm=True, reason="spy", scope=scope)
 

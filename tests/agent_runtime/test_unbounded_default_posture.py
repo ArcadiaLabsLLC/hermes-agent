@@ -59,7 +59,7 @@ from agent_runtime.chat_tools.terminal_envelope import (
     record_envelope_decision,
     terminal_envelope_scope,
 )
-from agent_runtime.tool_permissions import (
+from agent_runtime.chat_tools.tool_permissions import (
     READ_ONLY_BLOCKS,
     ChatToolPermissionStore,
     default_permission_mode,

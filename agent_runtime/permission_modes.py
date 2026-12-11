@@ -4,7 +4,7 @@ Why this module exists
 ----------------------
 The mode names are read by three layers that cannot import each other:
 
-* :mod:`agent_runtime.tool_permissions` — the resolution chokepoint (it imports
+* :mod:`agent_runtime.chat_tools.tool_permissions` — the resolution chokepoint (it imports
   ``tool_visibility``, which pulls the whole registry/toolset stack),
 * :mod:`agent_runtime.runtime_config` / :mod:`agent_runtime.config` — the config
   dataclass + parser for ``agent_runtime.tool_permissions.default_mode``, which

@@ -1242,7 +1242,7 @@ sorts:
     why: "Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/approval_surface_policy.py
+      - agent_runtime/chat_tools/approval_surface_policy.py
       - agent_runtime/chat_tools/bash_resolution_memo.py
       - agent_runtime/bundled_toolsets.py
       - agent_runtime/chat_lane_bundle.py
@@ -1251,7 +1251,7 @@ sorts:
       - agent_runtime/chat_lane_skill_index.py
       - agent_runtime/chat_lane_tool_form.py
       - agent_runtime/chat_lane_toolsets.py
-      - agent_runtime/coordinator_permissions.py
+      - agent_runtime/chat_tools/coordinator_permissions.py
       - agent_runtime/chat_tools/flutter_build_guard.py
       - agent_runtime/generated_tree_teach.py
       - agent_runtime/harness_toolset.py
@@ -1266,19 +1266,19 @@ sorts:
       - agent_runtime/chat_tools/terminal_envelope_explain.py
       - agent_runtime/chat_tools/terminal_pinned_hermes.py
       - agent_runtime/chat_tools/terminal_timeout.py
-      - agent_runtime/tool_permissions.py
+      - agent_runtime/chat_tools/tool_permissions.py
       - agent_runtime/tool_surface.py
       - agent_runtime/toolset_census.py
       - agent_runtime/toolset_names.py
       - agent_runtime/chat_tools/foreground_watch.py
-      - tools/approval_read_only_code.py
+      - agent_runtime/chat_tools/approval_read_only_code.py
       - tools/downstream_schema.py
       - agent_runtime/chat_tools/file_version_clocks.py
       - agent_runtime/chat_tools/fork_completion_events.py
       - agent_runtime/chat_tools/long_tool_calls.py
       - agent_runtime/chat_tools/path_identity.py
       - tools/registry_probe_accounting.py
-      - tools/self_repo_guard_vars.py
+      - agent_runtime/chat_tools/self_repo_guard_vars.py
       - tools/tool_defs_observability.py
       - tools/toolset_manifest.json
       - tools/toolset_manifest.py
@@ -2201,10 +2201,10 @@ sorts:
     why: "A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/_bytecode_sweep.py
-    kind: needs rewrite
-    why: "Imports upward into hermes_cli.main and main_web_build (three baselined import-layer offenders) and restates a lock-release body that paths.unlink_quietly already has (duplicate-body baseline)."
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/fork_install/bytecode_sweep.py
+    kind: good
+    why: "Rebuilt 2026-12-11 as a wrapper around upstream's own sweep (restored to v0.23.6 bytes): the lock, the code-tree skip and the boot clock only; releases through paths.unlink_quietly; one upstream private left (the fingerprint reader)."
+    by: lane w1127m-hmdoors-install-and-update2
   - paths:
       - hermes_cli/fork_install/update_restart_truth.py
     kind: good

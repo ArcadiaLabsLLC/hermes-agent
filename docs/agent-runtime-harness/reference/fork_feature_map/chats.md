@@ -93,15 +93,15 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, chat-turn, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, chat-turn, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: discussions, harness-cli, messaging, prompt-observability, serve, snapshot.
-- Uses (links): chat-turn (114), agents (108), vocabulary (95), upstream-doors (58), install-roots (35), work (33), chat-tools (21), workspaces (20), observability (17), providers (14), store (14), devices (12), console (9), serve (9, up), skills (8), snapshot (2, up), harness-cli (1, up).
-- Used by (links): harness-cli (105), serve (87), chat-turn (70), agents (41), snapshot (23), work (15), discussions (13), devices (11), vocabulary (9, up), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
+- Uses (links): chat-turn (117), agents (108), vocabulary (107), upstream-doors (58), install-roots (35), work (33), workspaces (20), observability (17), providers (14), serve (14, up), store (14), chat-tools (9), console (9), skills (8), devices (4), snapshot (2, up), harness-cli (1, up).
+- Used by (links): harness-cli (105), serve (87), chat-turn (73), agents (41), snapshot (23), work (15), discussions (13), vocabulary (9, up), devices (8), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 9): `agent_runtime/conversations/worker_app_functions.py` 11; `agent_runtime/operator_history.py` 47; `agent_runtime/persona_open_chat.py` 135, 291, 305, 329
+- to **serve** (L4, 14): `agent_runtime/conversations/in_process_peer.py` 125; `agent_runtime/conversations/worker_app_functions.py` 11, 36; `agent_runtime/conversations/worker_permissions.py` 75; `agent_runtime/conversations/worker_skills.py` 126; `agent_runtime/conversations/worker_subagents.py` 112; `agent_runtime/operator_history.py` 47; `agent_runtime/persona_open_chat.py` 135, 291, 305, 329
 - to **snapshot** (L3, 2): `agent_runtime/persona_chat_history/summary.py` 16; `agent_runtime/persona_chat_history/trace.py` 11
 - to **harness-cli** (L5, 1): `agent_runtime/operator_session_models.py` 352
 
@@ -147,7 +147,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/conversations/worker_skills.py` | sessions | 332 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, serve |  |
 | `agent_runtime/conversations/worker_subagents.py` | sessions | 117 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | messaging |  |
 | `agent_runtime/history_cancellation.py` | history | 14 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/history_controls.py` | history | 356 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | devices |  |
+| `agent_runtime/history_controls.py` | history | 356 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn |  |
 | `agent_runtime/history_recovery.py` | history | 34 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn |  |
 | `agent_runtime/home_next_chat.py` | sessions | 293 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, harness-cli, serve |  |
 | `agent_runtime/instance_history.py` | sessions | 285 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |

@@ -30,7 +30,7 @@ from agent_runtime.chat_lane_toolsets import (
 from agent_runtime.config import chat_lane_restore_toolsets, load_agent_runtime_config
 from agent_runtime.models import AgentPersona
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.tool_permissions import PERMISSION_MODE_UNBOUNDED
+from agent_runtime.chat_tools.tool_permissions import PERMISSION_MODE_UNBOUNDED
 from agent_runtime.tool_visibility import ToolVisibilityOptions
 
 

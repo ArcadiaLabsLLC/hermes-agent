@@ -9,7 +9,7 @@ import contextvars
 import logging
 import os
 from agent.i18n import t
-from agent_runtime.approval_surface_policy import surface_gateway_session, surface_mode  # fork
+from agent_runtime.chat_tools import surface_gateway_session, surface_mode  # fork
 from hermes_cli.config import cfg_get
 from utils import env_var_enabled, is_truthy_value
 
@@ -251,7 +251,7 @@ def _is_gateway_approval_context() -> bool:
     """
     if _is_cron_approval_context() or _is_unattended_platform_approval_context():
         return False
-    if surface_gateway_session(): return True  # fork: agent_runtime/approval_surface_policy.py
+    if surface_gateway_session(): return True  # fork: agent_runtime/chat_tools/approval_surface_policy.py
     return env_var_enabled("HERMES_GATEWAY_SESSION") or bool(_get_session_platform())
 
 
@@ -322,7 +322,7 @@ def _get_approval_mode() -> str:
             mode = room_policy.approval_mode
     except Exception:
         pass
-    own = surface_mode()  # fork: agent_runtime/approval_surface_policy.py (a bound surface stands in for config)
+    own = surface_mode()  # fork: agent_runtime/chat_tools/approval_surface_policy.py (a bound surface stands in for config)
     if own is None:
         own = _normalize_approval_mode(_get_approval_config().get("mode", "manual"))
     return own if mode is None else min(mode, own, key=_VALID_MODES.index)

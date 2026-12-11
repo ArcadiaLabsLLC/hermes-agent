@@ -100,7 +100,7 @@ def speed_options(provider, model, base_url=None, api_mode=None) -> list[dict]:
 def resolved_session_controls(session_id: str, *, provider, model, base_url=None, api_mode=None) -> dict:
     from agent.fast_mode import parse_service_tier
     from hermes_cli.config import is_managed, load_config_readonly
-    from .approval_surface_policy import approval_policy_mode, approval_policy_modes
+    from agent_runtime.chat_tools import approval_policy_mode, approval_policy_modes
     from approval.gate import is_approval_bypass_active_for_session
 
     config = load_config_readonly()
@@ -113,7 +113,7 @@ def resolved_session_controls(session_id: str, *, provider, model, base_url=None
                       "description": "Use this native approval policy."}) for value in approval_policy_modes()]
     if mode not in {row["id"] for row in native_options}:
         raise ValueError("invalid stored approval policy")
-    from .approval_surface_policy import scoped_approval_policy
+    from agent_runtime.chat_tools import scoped_approval_policy
     with scoped_approval_policy(mode):
         effective_mode = approval_policy_mode()
     approval_options = []
@@ -218,7 +218,7 @@ def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     owner = chat_session_owner_persona(lead_root)
     if owner is None:
         return None
-    from .approval_surface_policy import approval_policy_mode
+    from agent_runtime.chat_tools import approval_policy_mode
     from .profile_context import process_home_scope, resolve_persona_profile
     from .profile_home import get_hermes_head_home
     from .store import AgentStore
@@ -250,7 +250,7 @@ def turn_approval_policy(session_id: str, *, requested_by_session: str | None = 
     saved mode, else its profile's. Never raises for a missing lead: the target keeps its own policy."""
     from hermes_cli.config import is_managed
 
-    from .approval_surface_policy import approval_policy_mode
+    from agent_runtime.chat_tools import approval_policy_mode
 
     if is_managed():
         return TurnApprovalPolicy(mode=approval_policy_mode())
@@ -289,7 +289,7 @@ def dispatched_person_wait_seconds(turn_key: str | None) -> float:
         return 0.0
     from approval.human_wait import human_wait_seconds
 
-    from .approval_surface_policy import approval_policy_mode, scoped_approval_policy
+    from agent_runtime.chat_tools import approval_policy_mode, scoped_approval_policy
 
     with scoped_approval_policy(approval_policy_mode(), wait_without_expiry=True):
         return max(0.0, human_wait_seconds(entry[0]) - entry[1])
@@ -310,7 +310,7 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     from approval.context import reset_current_session_key, set_current_session_key
     from approval.human_wait import human_wait_seconds
 
-    from .approval_surface_policy import scoped_approval_policy
+    from agent_runtime.chat_tools import scoped_approval_policy
 
     policy = turn_approval_policy(session_id, requested_by_session=requested_by_session)
     _record_turn_origin(session_id, policy)

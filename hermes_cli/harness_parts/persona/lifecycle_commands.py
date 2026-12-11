@@ -126,7 +126,7 @@ def _agent_retire_outcome(args):
     **The authorization identity is minted here** (chokepoint plan A4-ii/iii):
     ``CLI_CONSOLE``, evaluated by the same predicate the RPC front door uses.
     The coordinator gate answers a different question (see
-    ``agent_runtime.coordinator_permissions``) and only recognises
+    ``agent_runtime.chat_tools.coordinator_permissions``) and only recognises
     ``--requested-by coordinator``. Today the console check always allows — the
     operator at the machine's own shell IS the console — and that is the
     grandfather clause, made greppable instead of implicit in an absent check.

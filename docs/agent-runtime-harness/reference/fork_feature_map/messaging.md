@@ -12,15 +12,15 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 164; needs rewrite 1 / 264; good 16 
 
 Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, chats, devices, install-roots, store, upstream-doors, vocabulary, work.
+- Waits on: agents, chat-tools, chat-turn, chats, install-roots, store, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli, serve.
-- Uses (links): work (13), devices (6), serve (6, up), chat-tools (5), chats (5), install-roots (5), vocabulary (5), agents (4), store (4), install-and-update (3, up), chat-turn (2), phone (1), upstream-doors (1), workspaces (1).
+- Uses (links): work (13), serve (7, up), chat-turn (6), chat-tools (5), chats (5), install-roots (5), vocabulary (5), agents (4), store (4), install-and-update (3, up), devices (1), phone (1), upstream-doors (1), workspaces (1).
 - Used by (links): serve (4), devices (3), harness-cli (3).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 6): `agent_runtime/messaging/rpc.py` 24
+- to **serve** (L4, 7): `agent_runtime/gateway_extensions.py` 9; `agent_runtime/messaging/rpc.py` 24
 - to **install-and-update** (L5, 3): `agent_runtime/gateway_channel.py` 78
 
 ## Files

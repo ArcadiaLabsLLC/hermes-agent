@@ -72,7 +72,7 @@ def _resolved_permission_mode(persona: Any, *, session_id: str | None = None) ->
     """
 
     try:
-        from agent_runtime.tool_permissions import permission_options_for_chat
+        from agent_runtime.chat_tools.tool_permissions import permission_options_for_chat
 
         return str(
             permission_options_for_chat(persona, session_id=session_id).permission_mode or ""

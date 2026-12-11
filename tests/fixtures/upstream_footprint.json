@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-10",
+  "measured_at": "2026-12-11",
   "base": "a6d60eda2a",
   "files": 236,
-  "deleted_lines": 986,
+  "deleted_lines": 941,
   "heavy": 2,
   "reasons": [
     {

@@ -650,7 +650,7 @@ the compressor's own `ratio × window` derivation.
 
 ## 4. Tool access posture — unbounded by default, restriction by exception
 
-The 2026-08-09 ruling inverted this lane. `agent_runtime/tool_permissions.py` answers two questions
+The 2026-08-09 ruling inverted this lane. `agent_runtime/chat_tools/tool_permissions.py` answers two questions
 that used to be one (`:1-21`). **Standing posture**: `default_permission_mode()` (`:221-251`) reads
 `agent_runtime.tool_permissions.default_mode` from the ROOT config, shipping as `unbounded`
 (`permission_modes.py:69`). It loads through `load_root_runtime_config` so a sticky-active profile

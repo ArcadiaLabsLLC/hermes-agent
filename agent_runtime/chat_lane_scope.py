@@ -36,7 +36,7 @@ from .models import AgentPersona
 from .persona_profiles import effective_toolsets
 from .persona_seed_defaults import PERSONA_ROOT_NODE_MODE, PERSONA_SKILL_SURFACE
 from .personas import _blocked_tool_names_with_registry_hygiene, blocked_tool_names
-from .tool_permissions import (
+from agent_runtime.chat_tools.tool_permissions import (
     extra_blocked_tools_for_permission_mode,
     permission_mode_is_unbounded,
     permission_options_for_chat,

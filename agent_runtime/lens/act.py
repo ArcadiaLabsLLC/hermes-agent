@@ -48,7 +48,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Callable
 
-from ..tool_permissions import FILE_WRITE_TOOLS
+from agent_runtime.chat_tools import FILE_WRITE_TOOLS
 from .rules_check import DECIDED_BY_RULES, RulesVerdict, check_action
 from .store import LensStore, to_ms
 from .store_actions import (ActionResult, arguments_digest, finish_action, own_text_digest, record_action,
@@ -236,7 +236,7 @@ def _current() -> ActTurn | None:
 
 def _mutating() -> frozenset[str]:
     from ..permission_modes import PERMISSION_MODE_READ_ONLY
-    from ..tool_permissions import extra_blocked_tools_for_permission_mode
+    from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode
 
     return frozenset(extra_blocked_tools_for_permission_mode(PERMISSION_MODE_READ_ONLY))
 

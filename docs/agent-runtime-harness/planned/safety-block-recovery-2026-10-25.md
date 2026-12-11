@@ -4,7 +4,7 @@
 **Status:** RULED 2026-10-25 (lane w1025b-h-misc, by the wave brief's "go with recommendations"); build rows in §4.
 **Read (code, no live turn):** hermes `origin/main` `eed79e6933` — `tools/terminal_tool_guards.py::_blocked_json`
 and `self_repo_block` (upstream), `tools/self_repo_guard.py::_block_message` (upstream),
-`tools/self_repo_guard_vars.py::unresolved_message` (fork), `tools/approval.py::submit_pending` /
+`agent_runtime/chat_tools/self_repo_guard_vars.py::unresolved_message` (fork), `tools/approval.py::submit_pending` /
 `resolve_gateway_approval` (upstream), the plugin's `transform_tool_result` hook (`hermes_cli/plugins.py`).
 
 ## 0. The owner's words (2026-10-22)

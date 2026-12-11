@@ -23,7 +23,7 @@ from agent_runtime.chat_lane_toolsets import (
     chat_lane_skill_drops,
 )
 from agent_runtime.runtime_hud.capability import render_capability_block, resolve_capability_block
-from agent_runtime.tool_permissions import PERMISSION_MODE_UNBOUNDED
+from agent_runtime.chat_tools.tool_permissions import PERMISSION_MODE_UNBOUNDED
 from tests.agent_runtime.persona_samples import sample_personas
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")

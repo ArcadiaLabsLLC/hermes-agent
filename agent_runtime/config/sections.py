@@ -233,7 +233,7 @@ def _mcp_admission_config(raw: dict[str, Any]) -> McpAdmissionConfig:
 
 
 def _tool_permission_config(raw: dict[str, Any]) -> ToolPermissionConfig:
-    """Parse ``agent_runtime.tool_permissions`` — a fault can only NARROW.
+    """Parse ``agent_runtime.chat_tools.tool_permissions`` — a fault can only NARROW.
 
     Absent / blank ⇒ the shipped default (``unbounded``, operator ruling
     2026-08-09). A value the runtime does not recognize is NOT silently ignored
