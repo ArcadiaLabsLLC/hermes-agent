@@ -1071,7 +1071,7 @@ class BootPhases:
 
         def _reconcile() -> None:
             try:
-                from agent_runtime.profile_context import process_home_scope
+                from agent_runtime.install_roots import process_home_scope
 
                 with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):
                     reconcile()

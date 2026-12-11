@@ -8,7 +8,7 @@ from hermes_cli.fork_install import required_packages_for, runtime_environment_s
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.profile_context import active_profile_name
+from agent_runtime.install_roots import active_profile_name
 from agent_runtime.providers.dependency_error import ProviderDependencyError
 
 __layer__ = "stores"

@@ -11,7 +11,8 @@ Params (every verb takes ``persona_instance_id``):
 
 * ``tree`` — ``path`` (absent: the agent's roots as top-level folders), ``depth`` (1-6, default 2),
   ``glob`` (a file-name glob: every matching file beneath ``path``, files only), ``offset``;
-* ``read`` — ``path`` (``<root>/<relative>``), ``offset`` (code points);
+* ``read`` — ``path`` (``<root>/<relative>``), ``offset`` (code points), and optional
+  ``expected_revision`` (the SHA-256 revision from an earlier page); a changed file refuses ``file_changed``;
 * ``grep`` — ``pattern`` (1-256 characters: literal, or with ``wildcard: true`` a ``*`` spans any run
   within a line), ``path`` (absent: every root), ``glob`` (only files whose name matches), ``offset``.
 
@@ -32,7 +33,7 @@ holds at most 16 ``*``, and a ``tree`` with a glob or a ``grep`` that has not fi
 Replies are the rule spec's shapes (``packages/eternia_file_tree_spec/`` in Eternia), each ``path``
 prefixed by its root's name. A refusal carries the spec's code as ``data.reason``
 (``invalid_path``, ``outside_root``, ``not_found``, ``ignored``, ``not_a_file``, ``too_large``,
-``binary``, ``not_text``, ``bad_argument``, ``search_timeout``) or ``instance_not_found``.
+``binary``, ``not_text``, ``bad_argument``, ``file_changed``, ``search_timeout``) or ``instance_not_found``.
 
 **Security.** All three are ``console`` tier (row ``RT-FU-A-VIEW-ONLY-DEVICE-CANNOT-READ-AN-AGENTS-PROJECT-FILES``,
 review w1118a.84, correcting w1118a.78's ``read``): the project is read at the tier the agent's
@@ -79,7 +80,7 @@ VIRTUAL_WRITE_VERBS = ("patch", "write", "move")
 #: The honoured keys of each verb (the manifest's ``params``).
 AGENT_FILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     TREE_METHOD: ("persona_instance_id", "path", "depth", "glob", "offset"),
-    READ_METHOD: ("persona_instance_id", "path", "offset"),
+    READ_METHOD: ("persona_instance_id", "path", "offset", "expected_revision"),
     GREP_METHOD: ("persona_instance_id", "pattern", "path", "glob", "wildcard", "offset"),
     VIRTUAL_METHOD: ("verb", "args"),
     VIRTUAL_WRITE_METHOD: ("verb", "args"),
@@ -163,7 +164,8 @@ def _runtime_agent_files_read(rid: Any, params: dict, context: RpcContext | None
     from agent_runtime.project_files import agent_tree
 
     return _file_rpc_answer(rid, params, lambda p: agent_tree.read(
-        _instance_id_param(p), _path(p, required=True), offset=_whole_number_param(p, "offset", 0)))
+        _instance_id_param(p), _path(p, required=True), offset=_whole_number_param(p, "offset", 0),
+        expected_revision=p.get("expected_revision")))
 
 
 @method(GREP_METHOD, tier=TIER_CONSOLE)

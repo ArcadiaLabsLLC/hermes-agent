@@ -65,10 +65,10 @@
      ], "total": 7, "offset": 0}}},
     {"name": "read_an_ignored_file_by_its_path", "about": ".gitignore and the skip list shape a walk; a read by explicit path is not refused for them",
      "fixture": "ignored", "request": {"verb": "read", "path": "a.log"},
-     "expect": {"reply": {"path": "a.log", "size": 4, "chars": 4, "offset": 0, "content": "hit\n"}}},
+     "expect": {"reply": {"path": "a.log", "size": 4, "revision": "sha256:74a02f560cc1d8e023280b5f08a1ee7266e4bec6cea61ca457dc1a758d080fc8", "chars": 4, "offset": 0, "content": "hit\n"}}},
     {"name": "read_inside_a_skipped_folder", "about": "a read inside a skip-list folder by explicit path",
      "fixture": "ignored", "request": {"verb": "read", "path": "node_modules/p/i.js"},
-     "expect": {"reply": {"path": "node_modules/p/i.js", "size": 4, "chars": 4, "offset": 0, "content": "hit\n"}}},
+     "expect": {"reply": {"path": "node_modules/p/i.js", "size": 4, "revision": "sha256:74a02f560cc1d8e023280b5f08a1ee7266e4bec6cea61ca457dc1a758d080fc8", "chars": 4, "offset": 0, "content": "hit\n"}}},
     {"name": "tree_of_a_skipped_folder_by_its_path", "about": "tree of a skip-list folder asked by name lists it",
      "fixture": "ignored", "request": {"verb": "tree", "path": "node_modules"},
      "expect": {"reply": {"path": "node_modules", "entries": [

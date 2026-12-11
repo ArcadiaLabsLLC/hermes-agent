@@ -13,7 +13,7 @@ from pathlib import Path
 
 from hermes_cli.profiles import list_profiles
 from agent_runtime.store import ensure_persisted_personas, load_agent_runtime_config, persona_skill_sources
-from agent_runtime.profile_context import active_profile_name
+from agent_runtime.install_roots import active_profile_name
 from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import _list_envelope, _object_envelope, _print_stage42, _sort_rows
 

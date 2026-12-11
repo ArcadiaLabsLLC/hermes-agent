@@ -17,10 +17,11 @@ Stdlib + ``hermes_constants`` only, so it stays importable from anywhere
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Iterator, List, Optional
 
 import hermes_constants as _hc
 
@@ -370,3 +371,74 @@ class PersonaProfileBinding:
     summary: str = "ready"
     metadata: dict[str, Any] = field(default_factory=dict)
 
+
+@contextmanager
+def process_home_scope(home: Path | str | None, *, head_home: Path | str | None = None) -> Iterator[None]:
+    """Bind *home* as THIS task's Hermes home, context-locally. The other half.
+
+    Everything above is written from the producing side — a lane that needs a
+    persona's home and takes it. This is the CONSUMING side: a lane that has a
+    home of its own and must not lose it to somebody else's mirror.
+
+    **The defect it retires** (measured 2026-08-27, operator's screen). The
+    launcher's serve child was booted onto ``profiles\\alice`` and ran its boot
+    actor prewarm (``persona_chat_actor_prewarm``) over every placed persona at
+    20:56:06-20:56:14: four instances bound to the profile ``launcher-qa``, the
+    first bind held for 11.25 s. Each of those binds then ran
+    :func:`persona_profile_context` with its ``os.environ`` mirror on (the
+    mirror is gone since run-serialization S5; this scope still guards any
+    ambient ``HERMES_HOME`` a lane did not bind). A concurrent ``harness characters status --draft
+    ...`` on the serve's argv lane, on a pool worker with no binding of its own,
+    fell through ``get_hermes_home()``'s ladder to the mirrored
+    ``os.environ["HERMES_HOME"]`` and resolved
+    ``...\\profiles\\launcher-qa\\characters\\.drafts``. It then reported a
+    base-authored draft as nonexistent. Nothing was wrong with the draft; the
+    request was asked to read the wrong disk.
+
+    **Why a ContextVar is the right instrument and env is not.** The override
+    installed here is per-task and per-thread, so it out-ranks the env var for
+    this lane and is invisible to every other one. That asymmetry is the fix:
+    the lane that reads in-process stops being a passenger on a global channel. Writing a second env
+    var would only add another global to lose the same race.
+
+    **The home must be CAPTURED, not re-read.** The caller hands over a home it
+    resolved at a boot instant that provably precedes any persona scope in the
+    process — for ``harness serve`` that is the same instant
+    ``core_cache.capture_fingerprint_home`` is taken at, and for the same reason
+    (that module's HC-1 note argues it at length: resolving lazily pins whatever
+    scope happened to be live at first use). Re-reading ``os.environ`` at
+    request entry would simply inherit a flip that was already live, which is
+    half the field cases.
+
+    **What it does NOT cover, named rather than discovered later.** Only
+    ``HERMES_HOME``. ``HOME`` has no context-scoped hook at all (POSIX
+    ``expanduser``; unobservable on native Windows, where ``ntpath`` consults
+    ``USERPROFILE``), and ``HERMES_AUTH_HOME``'s mirror is written with the HEAD
+    auth home rather than the persona's, so it is not a cross-persona bleed to
+    begin with. A subprocess spawned from inside this scope still inherits the
+    ambient ``os.environ`` — a ContextVar never crosses a spawn — so a lane that
+    spawns and must not be redirected needs more than this.
+
+    ``None`` binds nothing and yields. A plain CLI process never captured a boot
+    home and must behave exactly as it does today; pinning an empty override
+    would out-rank a legitimate persona binding, which is a worse fault than the
+    one being fixed.
+
+    ``head_home`` is the serve's head FALLBACK (``ServeSession.serve_head_home``): recorded as
+    this task's head, set-once, when the serve booted with nothing naming one -- no
+    ``HERMES_HEAD_HOME``, no shared pointer, no config declaration. Without it every persona
+    turn of such a serve failed ``chat_session_db_unavailable``: this override is active and
+    the head had degenerated to it (``default_persona_session_db`` fails closed on exactly
+    that). It is a context-local record, never a machine-wide declaration.
+    """
+
+    if home is None or not str(home):
+        yield
+        return
+    head_token = record_hermes_head_home_if_unset(head_home) if head_home else None
+    token = _hc.set_hermes_home_override(str(home))
+    try:
+        yield
+    finally:
+        _hc.reset_hermes_home_override(token)
+        reset_hermes_head_home(head_token)

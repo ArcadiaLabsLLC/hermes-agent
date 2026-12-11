@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.skills import review_changes as changes
 from agent_runtime.vocabulary import bind_persona_turn_agent, current_turn_origin
-from agent_runtime.profile_context import process_home_scope
+from agent_runtime.install_roots import process_home_scope
 from agent_runtime.skills import list_staged, reject_staged
 from agent_runtime.serve_rpc import skills_pending as rpc
 from tools.skill_provenance import BACKGROUND_REVIEW, reset_current_write_origin, set_current_write_origin

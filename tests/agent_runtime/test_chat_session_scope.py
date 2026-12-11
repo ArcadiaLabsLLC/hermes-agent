@@ -742,7 +742,7 @@ def test_a_serve_request_with_no_head_authority_takes_the_serves_home_as_head(ru
         PersonaChatPersistenceError,
         default_persona_session_db,
     )
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
 
     home = runtime_root["head_home"]
     assert resolve_process_chat_scope().authoritative is False
