@@ -431,7 +431,7 @@ def _config_from_loader(loader_name: str) -> ToolSearchConfig:
 
 load_config = functools.partial(_config_from_loader, "load_config")
 load_config_readonly = functools.partial(_config_from_loader, "load_config_readonly")  # no copy
-_profile_config_readonly = load_config_readonly  # fork: the bridge honours the turn's defer (tool_search_downstream)
+_profile_config_readonly = load_config_readonly  # fork: the bridge honours the turn's defer (turn_defer)
 load_config_readonly = lambda: with_turn_defer(_profile_config_readonly())  # fork, additive
 
 

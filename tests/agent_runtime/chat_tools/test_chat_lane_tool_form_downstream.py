@@ -128,7 +128,8 @@ def test_an_admitted_servers_tools_reach_a_reused_actor_once(chat):
     import tools.deferral as ts
     from agent_runtime.mcp_admission.registration import teardown_mcp_admission
     from tools.mcp.registration import _register_server_tools
-    from agent_runtime.chat_tools.tool_search_downstream import PROMOTED_MCP_TOOLS, scoped_turn_defer
+    from agent_runtime.chat_tools.never_defer import PROMOTED_MCP_TOOLS
+    from agent_runtime.chat_tools.turn_defer import scoped_turn_defer
 
     new_actor, turn, _raw, ledger = chat
     teardown_mcp_admission(["launcher_qa"])

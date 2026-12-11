@@ -116,7 +116,7 @@ def test_a_deferred_tool_is_found_and_callable_through_the_bridge(lane):
     """The bridge reads its config through ``load_config_readonly``; the turn's scope adds the
     persona's names there, and ONLY there — the assembly loader never sees them."""
     import tools.deferral as ts
-    from agent_runtime.chat_tools.tool_search_downstream import scoped_turn_defer
+    from agent_runtime.chat_tools.turn_defer import scoped_turn_defer
 
     raw, _build_agent = lane
     call = {"calls": [{"name": "memory", "arguments": {}}]}

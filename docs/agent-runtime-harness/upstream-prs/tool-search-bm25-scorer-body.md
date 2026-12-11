@@ -28,5 +28,5 @@ rarity tie in `_gate_token`, which keeps only the first) has to rank its union e
 
 `agent_runtime/_upstream_doors.py::tool_search_corpus_stats` and `::tool_search_bm25_score` call the public
 names; two W0-G6 rows leave `tests/fixtures/import_layers_grandfathered.json`. With the `_gate_token` change,
-`agent_runtime/chat_tools/tool_search_downstream.py::keep_tied_intent_words` and its rebind line in
+`agent_runtime/chat_tools/bridge_rebinds.py::keep_tied_intent_words` and its rebind line in
 `tools/deferral.py` go too.

@@ -499,7 +499,10 @@ features:
           - agent_runtime/chat_tools/toolset_manifest.py
           - agent_runtime/chat_tools/toolset_manifest.json
           - agent_runtime/chat_tools/toolset_scan.py
-          - agent_runtime/chat_tools/tool_search_downstream.py
+          - agent_runtime/chat_tools/never_defer.py
+          - agent_runtime/chat_tools/turn_defer.py
+          - agent_runtime/chat_tools/tool_describe.py
+          - agent_runtime/chat_tools/bridge_rebinds.py
           - agent_runtime/chat_tools/tool_full_descriptions.py
           - agent_runtime/chat_tools/downstream_schema.py
           - agent_runtime/chat_tools/tool_defs_observability.py
