@@ -490,12 +490,16 @@ sorts:
       a typed enum.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/install_roots/machine_roots.py
       - agent_runtime/serde.py
       - agent_runtime/mcp_server_templates.py
     kind: needs rewrite
     why: Walk values with three-arm isinstance ladders instead of one typed dispatch.
     by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/install_roots/machine_roots.py
+    kind: needs rewrite
+    why: "Its config walk is one typed dispatch now (lane w1127m-hmdoors-install-roots-2), but it still reads three registry schemas and writes a roots mirror for older builds (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS)."
+    by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
@@ -652,9 +656,10 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/install_roots/root_anchor.py
-    kind: needs rewrite
-    why: "An 806-line file holding four jobs: the anchor publish plan, a text-level YAML key merge, a config file lock with stale detection, and an atomic text write."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/install_roots/anchor_config.py
+    kind: good
+    why: "Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic."
+    by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/process_stamp.py
     kind: needs rewrite
@@ -2329,7 +2334,6 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/install_roots/root_anchor.py
       - agent_runtime/mission_chat_steer.py
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py

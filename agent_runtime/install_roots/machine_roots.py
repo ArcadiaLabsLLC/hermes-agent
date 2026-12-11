@@ -513,13 +513,31 @@ def write_machine_roots(
 def contains_path_tokens(value: Any) -> bool:
     """True when ``value`` (str/dict/list) carries any token this module owns."""
 
-    if isinstance(value, str):
-        return EXE_SUFFIX_TOKEN in value or bool(ROOT_TOKEN_RE.search(value))
-    if isinstance(value, Mapping):
-        return any(contains_path_tokens(item) for item in value.values())
-    if isinstance(value, (list, tuple)):
-        return any(contains_path_tokens(item) for item in value)
-    return False
+    found: list[str] = []
+    _map_strings(value, lambda text, _field: found.append(text) if _has_token(text) else None)
+    return bool(found)
+
+
+def _has_token(text: str) -> bool:
+    return EXE_SUFFIX_TOKEN in text or bool(ROOT_TOKEN_RE.search(text))
+
+
+def _map_strings(value: Any, leaf: Callable[[str, str], Any], field: str = "") -> Any:
+    """The one walk over a config value: ``leaf(text, field)`` replaces every string, containers are rebuilt.
+
+    A mapping's child field is ``field.key``, a list or tuple's is ``field[index]`` (a tuple comes back a
+    list); any other value is returned as it is.
+    """
+
+    match value:
+        case str():
+            return leaf(value, field)
+        case Mapping():
+            return {key: _map_strings(item, leaf, f"{field}.{key}" if field else str(key)) for key, item in value.items()}
+        case list() | tuple():
+            return [_map_strings(item, leaf, f"{field}[{index}]") for index, item in enumerate(value)]
+        case _:
+            return value
 
 
 def expand_config_paths(
@@ -584,36 +602,14 @@ def _walk(
     check_target_exists: bool,
     workspace_id: str = "",
 ) -> Any:
-    if isinstance(value, str):
-        return _expand_text(
-            value, field=field, roots=roots, issues=issues, check_target_exists=check_target_exists,
+    return _map_strings(
+        value,
+        lambda text, at: _expand_text(
+            text, field=at, roots=roots, issues=issues, check_target_exists=check_target_exists,
             workspace_id=workspace_id,
-        )
-    if isinstance(value, Mapping):
-        return {
-            key: _walk(
-                item,
-                field=f"{field}.{key}" if field else str(key),
-                roots=roots,
-                issues=issues,
-                check_target_exists=check_target_exists,
-                workspace_id=workspace_id,
-            )
-            for key, item in value.items()
-        }
-    if isinstance(value, (list, tuple)):
-        return [
-            _walk(
-                item,
-                field=f"{field}[{index}]" if field else f"[{index}]",
-                roots=roots,
-                issues=issues,
-                check_target_exists=check_target_exists,
-                workspace_id=workspace_id,
-            )
-            for index, item in enumerate(value)
-        ]
-    return value
+        ),
+        field,
+    )
 
 
 def _expand_text(
