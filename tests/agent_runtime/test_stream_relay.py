@@ -276,13 +276,15 @@ def test_a_new_process_pays_the_boot_sections_inside_their_cold_budget(seeded_st
     from pathlib import Path
 
     from agent_runtime.skills import resolution as skill_resolution
+
+    from agent_runtime.skills import frontmatter
     from agent_runtime.snapshot import build_snapshot
 
     build_snapshot()
     # The agent-list frame reads no SKILL.md since prompt details are built per agent, on open
     # (RT-FU-AN-AGENTS-PROMPT-DETAILS-ARE-BUILT-WHEN-ITS-PANEL-OPENS-NOT-ON-EVERY-AGENT-LIST): nothing to prime.
     # MUTATION: build prompt_observability in the frame again and this reddens (the build parses manifests).
-    assert skill_resolution.flush_skill_frontmatter_disk_cache() is False, "the agent-list frame parsed skill manifests"
+    assert frontmatter.flush_skill_frontmatter_disk_cache() is False, "the agent-list frame parsed skill manifests"
     repo = Path(__file__).resolve().parents[2]
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(repo), env.get("PYTHONPATH")]))

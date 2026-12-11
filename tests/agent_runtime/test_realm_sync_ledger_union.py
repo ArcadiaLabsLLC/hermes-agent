@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import store as store_module
 from agent_runtime.realm_sync import (
@@ -297,9 +297,9 @@ def test_the_lift_register_drops_rows_nothing_can_key_on():
 @pytest.fixture(autouse=True)
 def _clean_hash_cache(monkeypatch):
     monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     yield
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
 
 
 def _local_realm(tmp_path: Path, name: str = "Union Realm"):

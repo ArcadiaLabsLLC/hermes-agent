@@ -95,7 +95,7 @@ def _inspection_entries():
 
 def _inspection_location(identifier):
     from agent_runtime.upstream_doors import skills_tool_inspection_doors
-    from agent_runtime.skills.resolution import skill_source_kind
+    from agent_runtime.skills.policy import skill_source_kind
     from hermes_cli.plugins import get_plugin_manager
     _skill_lookup_path_error, _skill_search_dirs, _locate_skill = skills_tool_inspection_doors()[2:]
     if _skill_lookup_path_error(identifier):

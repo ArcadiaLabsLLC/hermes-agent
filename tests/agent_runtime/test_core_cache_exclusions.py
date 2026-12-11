@@ -158,14 +158,14 @@ def _derived_cache() -> Iterator[None]:
     """D1.05 CF-2's skill frontmatter cache, flushed by its real writer on the idle path."""
 
     from agent_runtime.store import parse_cache
-    from agent_runtime.skills import resolution as skill_resolution
+    from agent_runtime.skills import frontmatter
 
     manifest = paths.store_root().parent / "derived-cache-skills" / "alpha" / "SKILL.md"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text("---\nname: alpha\n---\nbody\n", encoding="utf-8")
     parse_cache.clear_parse_cache()
-    skill_resolution.cached_skill_frontmatter(manifest)
-    assert skill_resolution.flush_skill_frontmatter_disk_cache() is True
+    frontmatter.cached_skill_frontmatter(manifest)
+    assert frontmatter.flush_skill_frontmatter_disk_cache() is True
     assert (paths.derived_cache_dir() / "skill_frontmatter.json").exists()
     try:
         yield

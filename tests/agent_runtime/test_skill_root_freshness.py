@@ -18,6 +18,8 @@ import pytest
 
 from agent_runtime import mission_chat_phases
 from agent_runtime.skills import resolution as sr
+from agent_runtime.skills import root_registry
+from agent_runtime.skills import scan
 from agent_runtime.skills import root_freshness as fresh
 
 
@@ -32,10 +34,10 @@ def _skill(root: Path, name: str) -> Path:
 def root(tmp_path):
     root = tmp_path / "skills"
     _skill(root, "alpha")
-    sr._skill_root_registry_cache_clear()
+    root_registry.clear_root_registry_cache()
     fresh.reset_for_tests()
     sr.resolve_skills(["alpha"], roots=[root])  # the process has walked it once (prewarm, snapshot)
-    sr.reset_skill_root_walks_for_tests()
+    root_registry.reset_skill_root_walks_for_tests()
     yield root
     fresh.reset_for_tests()
 
@@ -44,8 +46,8 @@ def test_a_turn_reads_the_cached_root_and_rewalks_it_after_request_sent(root):
     result = sr.resolve_skills(["alpha"], roots=[root], _root_registries=fresh.TurnRootRegistries())
 
     assert result["alpha"].status == "resolved"
-    assert sr.skill_root_walks_this_thread() == 0
-    assert fresh.pending_refreshes_for_tests() == [f"root:{sr._resolved_path(root)}"]
+    assert root_registry.skill_root_walks_this_thread() == 0
+    assert fresh.pending_refreshes_for_tests() == [f"root:{scan.resolved_path(root)}"]
 
     assert fresh.revalidate_served_roots in mission_chat_phases._REQUEST_SENT_LISTENERS
     thread = fresh.revalidate_served_roots()  # what every turn's request_sent mark runs
@@ -58,7 +60,7 @@ def test_a_skill_added_since_the_last_walk_still_resolves_on_the_turn(root):
     result = sr.resolve_skills(["alpha", "beta"], roots=[root], _root_registries=fresh.TurnRootRegistries())
 
     assert result["beta"].status == "resolved"
-    assert sr.skill_root_walks_this_thread() == 1
+    assert root_registry.skill_root_walks_this_thread() == 1
 
 
 def test_a_skill_deleted_since_the_last_walk_reads_missing_on_the_turn(root):
@@ -72,5 +74,5 @@ def test_a_skill_deleted_since_the_last_walk_reads_missing_on_the_turn(root):
 def test_a_plain_map_still_walks(root):
     sr.resolve_skills(["alpha"], roots=[root], _root_registries={})
 
-    assert sr.skill_root_walks_this_thread() == 1
+    assert root_registry.skill_root_walks_this_thread() == 1
     assert fresh.pending_refreshes_for_tests() == []

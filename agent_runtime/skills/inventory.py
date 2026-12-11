@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.skills.publishability import REASON_SHARED_ROOT
-from agent_runtime.skills.resolution import package_files, skill_package_content_hash
+from agent_runtime.skills.content_hash import package_files, skill_package_content_hash
 
 __layer__ = "stores"
 

@@ -103,6 +103,7 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
 
     from agent import skill_utils
     from agent_runtime.skills import resolution as skill_resolution
+    from agent_runtime.skills import content_hash
 
     root = tmp_path / "shared"
     names = [f"skill-{index}" for index in range(60)]
@@ -117,7 +118,7 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
 
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [root])
     real_resolve_skills = skill_resolution.resolve_skills
-    real_content_hash = skill_resolution.skill_package_content_hash
+    real_content_hash = content_hash.skill_package_content_hash
     resolve_calls = 0
     hash_calls = 0
 
@@ -132,7 +133,7 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
         return real_content_hash(skill_dir, skill_md)
 
     monkeypatch.setattr(skill_resolution, "resolve_skills", counting_resolve)
-    monkeypatch.setattr(skill_resolution, "skill_package_content_hash", counting_hash)
+    monkeypatch.setattr(content_hash, "skill_package_content_hash", counting_hash)
 
     resolver = po._SkillObservabilityResolver()
     for index in range(8):

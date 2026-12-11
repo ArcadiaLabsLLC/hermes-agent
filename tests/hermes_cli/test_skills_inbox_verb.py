@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.install_roots import paths
 from agent_runtime.skills import realm_inbox_dir
 from agent_runtime.install_roots import get_shared_skills_dir
@@ -35,9 +35,9 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
     assert tmp_path.resolve() in shared.parents, (
         f"get_shared_skills_dir() resolved to {shared}, OUTSIDE {tmp_path}"
     )
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     yield root
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
 
 
 def _write_package(base: Path, slug: str, body: str) -> Path:

@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.install_roots import paths
 from agent_runtime.store import RealmStore, active_skill_tombstones
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
@@ -55,9 +55,9 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
         f"get_shared_skills_dir() resolved to {shared}, OUTSIDE {tmp_path}: this "
         "test archives packages and must never reach a real shared root."
     )
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     yield root
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
 
 
 # ── driving the real tree ────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 """h-warm-phases: a warm chat turn reads its skill roots from the process registry and re-walks them after ``request_sent`` (2026-10-06).
 
 **What it cost.** Every chat turn walked every skill root it resolved against
-(``skill_resolution._skill_root_signature``: one ``os.scandir`` per directory
+(``root_registry._skill_root_signature``: one ``os.scandir`` per directory
 under the root) before its request could leave -- once for the preload policy
 in ``context_built`` and once for the profile-scoped roots of the observability
 row in ``observability_built``. The walk scales with the skill tree, not the
@@ -13,7 +13,7 @@ guard's empty home -- which is why the guard never saw it.
 **What a turn does now.** The handler hands its pre-admit resolves a
 :class:`TurnRootRegistries` map (``chat_turn_commit/run.py``). A root that map
 has not seen yet is answered from the process registry cache
-(``skill_resolution._SKILL_ROOT_REGISTRY_CACHE``) when that holds the root, and
+(``root_registry._REGISTRIES``) when that holds the root, and
 is walked inline only when it does not (a cold process). The root is queued,
 and the turn's ``request_sent`` (:func:`agent_runtime.mission_chat_phases.on_request_sent`)
 starts ONE background re-walk of the queued roots, which refreshes the cache for
@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.mission_chat_phases import on_request_sent
+from agent_runtime.skills.root_registry import cached_root_registry, skill_root_registry
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
@@ -49,7 +50,7 @@ logger = logging.getLogger(__name__)
 class _RootRewalks:
     """The re-walks turns deferred to their ``request_sent``, and the one background run doing them.
 
-    One per process on purpose: what it refreshes is :mod:`resolution`'s process-wide registry cache, keyed by
+    One per process on purpose: what it refreshes is :mod:`root_registry`'s process-wide registry cache, keyed by
     root, so two profiles in one process that read the same root share its entry and its one re-walk. Keyed
     by ``root:<root_key>`` (a root served from the cache) or the shared catalog's memo key.
     """
@@ -84,14 +85,11 @@ class TurnRootRegistries(dict):
 def registry_for_turn(root: Path, root_key: str, turn_map: TurnRootRegistries) -> Any:
     """The cached registry for ``root`` (queued for a re-walk after ``request_sent``), else a walk."""
 
-    import agent_runtime.skills.resolution as resolution
-
-    with resolution._SKILL_ROOT_REGISTRY_LOCK:
-        cached = resolution._SKILL_ROOT_REGISTRY_CACHE.get(root_key)
+    cached = cached_root_registry(root_key)
     if cached is None:
-        return resolution._skill_root_registry(root)
+        return skill_root_registry(root)
     turn_map.served_from_cache[root_key] = root
-    queue_after_request_sent(f"root:{root_key}", functools.partial(resolution._skill_root_registry, root))
+    queue_after_request_sent(f"root:{root_key}", functools.partial(skill_root_registry, root))
     return cached
 
 
@@ -122,11 +120,9 @@ def needs_fresh_walk(turn_map: Any, resolutions: dict[str, Any]) -> bool:
 def walk_served_roots(turn_map: TurnRootRegistries) -> None:
     """Replace every cache-served registry in ``turn_map`` with a fresh walk (the miss path)."""
 
-    import agent_runtime.skills.resolution as resolution
-
     served, turn_map.served_from_cache = dict(turn_map.served_from_cache), {}
     for root_key, root in served.items():
-        turn_map[root_key] = resolution._skill_root_registry(root)
+        turn_map[root_key] = skill_root_registry(root)
 
 
 def _revalidate(refreshes: dict[str, Callable[[], Any]]) -> None:

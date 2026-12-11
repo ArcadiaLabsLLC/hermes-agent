@@ -33,7 +33,7 @@ from agent.skill_utils import (
     _external_dirs_cache_clear,
     get_skills_dir,
 )
-from agent_runtime.skills.resolution import _content_hash_cache_clear
+from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.skills import publishability as sp
 from agent_runtime.skills import classify_promotion, execute_promotion
 from agent_runtime.install_roots import get_shared_skills_dir
@@ -42,11 +42,11 @@ from agent_runtime.install_roots import get_shared_skills_dir
 @pytest.fixture(autouse=True)
 def _clean_caches(monkeypatch):
     monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     _external_dirs_cache_clear()
     sp.cache_clear()
     yield
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
     _external_dirs_cache_clear()
     sp.cache_clear()
 
@@ -191,7 +191,7 @@ def test_edited_bundled_package_is_a_distinct_typed_class_with_an_escape_hatch()
         encoding="utf-8",
     )
     sp.cache_clear()
-    _content_hash_cache_clear()
+    clear_content_hash_cache()
 
     row = sp.classify_publishability("gaming", pkg, get_skills_dir())
     assert row.installer_owned is True
