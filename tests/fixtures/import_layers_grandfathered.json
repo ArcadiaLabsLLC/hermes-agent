@@ -1,8 +1,8 @@
 {
  "domain_upward": {
   "agents|harness-cli": 5,
-  "agents|prompt-observability": 3,
-  "agents|snapshot": 9,
+  "agents|prompt-observability": 1,
+  "agents|snapshot": 8,
   "board|snapshot": 10,
   "chat-tools|install-and-update": 1,
   "chat-turn|harness-cli": 1,

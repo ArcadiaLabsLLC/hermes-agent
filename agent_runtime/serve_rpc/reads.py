@@ -283,8 +283,9 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
 
     def read() -> dict:
         from agent_runtime.agents import read_persona_list
+        from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        return read_persona_list()
+        return read_persona_list(skill_resolver=_SkillObservabilityResolver(root_registries=None))
 
     return _list_read(rid, params, context, "runtime.persona.list", read)
 
@@ -295,8 +296,9 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
 
     def read(persona_id: str) -> dict | None:
         from agent_runtime.agents import read_persona_template
+        from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        return read_persona_template(persona_id)
+        return read_persona_template(persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None))
 
     return _one_item(rid, params, context, "runtime.persona.get", "persona", "persona_id", read)
 
