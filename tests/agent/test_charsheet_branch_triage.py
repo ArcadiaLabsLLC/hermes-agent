@@ -40,7 +40,7 @@ import pytest
 from agent_runtime.agents import palette as palette_mod
 from tests._downstream._seams import palette_colors
 from agent_runtime.agents import pipeline
-from agent_runtime.agents import prompts as prompts_mod
+from agent_runtime.agents.characters.charsheet import prompts as prompts_mod
 from agent_runtime.agents import DRAFT_FILENAME, CharacterDraft, _handedness_accepted, stamp_recorded_home
 from agent_runtime.agents import ImageRevisionStore
 from agent_runtime.agents import FOUR_WAY, SheetSpec, StateSpec, parse_directions

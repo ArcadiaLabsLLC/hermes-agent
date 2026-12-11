@@ -7,7 +7,7 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import reconcile_profile_personas
-from agent_runtime.agents import rows as template_rows
+from agent_runtime.agents.identity.persona_templates import rows as template_rows
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.agents import AgentStore
 from agent_runtime.install_roots import profile_home

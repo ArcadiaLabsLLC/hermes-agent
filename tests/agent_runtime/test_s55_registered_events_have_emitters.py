@@ -631,7 +631,7 @@ def test_each_allowlisted_type_is_witnessed_on_the_dynamic_dispatch_path():
     """
 
     from agent_runtime import profile_runner
-    from agent_runtime.agents import progress
+    from agent_runtime.agents.identity import progress
     from tests._downstream.split_package_source import package_tree
 
     # --- 1. The sink dispatches on payload DATA, not on a literal. -----------
