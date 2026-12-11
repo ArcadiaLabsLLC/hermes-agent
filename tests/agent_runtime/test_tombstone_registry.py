@@ -1807,7 +1807,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "no_product_edit_dirty_check",
-        scope=("agent_runtime.store.dirty_state",),
+        scope=("agent_runtime.dirty_state",),
     ),
     *rows(
         "s54",
@@ -2199,7 +2199,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "receiver-aware production scan found no caller",
         "_worker_is_active",
-        scope=("agent_runtime.store.dirty_state",),
+        scope=("agent_runtime.dirty_state",),
     ),
     *rows(
         "s58",

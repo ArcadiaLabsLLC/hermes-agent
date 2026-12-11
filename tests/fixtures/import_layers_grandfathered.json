@@ -44,7 +44,6 @@
   "snapshot|install-and-update": 3,
   "snapshot|serve": 4,
   "store|agents": 12,
-  "store|chat-turn": 2,
   "store|install-and-update": 4,
   "store|places": 1,
   "store|realms": 4,

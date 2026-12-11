@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 3 / 2,242; good 44 / 7,492; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 487; copy 0 / 0; needs rewrite 3 / 2,242; good 44 / 7,495; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, phone, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): install-and-update (44, up), vocabulary (27), work (22, up), workspaces (10, up), agents (6, up), serve (6, up), places (4, up), chats (2, up), store (2), upstream-doors (2), realms (1, up).
-- Used by (links): harness-cli (106), realms (67), agents (43), snapshot (38), work (38), chats (37), chat-turn (32), serve (26), workspaces (19), store (18), skills (16), devices (14), places (13), chat-tools (12), mcp (8), providers (6), discussions (5), messaging (5), console (4), install-and-update (4), prompt-observability (3), phone (2), lens (1).
+- Used by (links): harness-cli (107), realms (67), agents (43), snapshot (38), work (38), chats (37), chat-turn (32), serve (26), workspaces (19), store (17), skills (16), devices (14), places (13), chat-tools (12), mcp (8), providers (6), discussions (5), messaging (5), console (4), install-and-update (4), prompt-observability (3), phone (2), lens (1).
 
 ### Upward edges it owns
 
@@ -82,6 +82,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/root_anchor.py` | roots | 452 | good | move whole | Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic. |  |  |
 | `agent_runtime/install_roots/root_observability.py` | roots | 134 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/run_provenance.py` | edition | 60 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
-| `agent_runtime/install_roots/runtime_resolution.py` | roots | 213 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
+| `agent_runtime/install_roots/runtime_resolution.py` | roots | 216 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/install_roots/worktree_age.py` | roots | 13 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/store_epoch.py` | namespaces | 487 | dead | delete-dead: legacy → nothing: an older edition just does not open a newer namespace | Keeps an older-edition guard and a migration registry so two editions can open one namespace, which the no-legacy rule replaces with the old edition just not opening. | harness-cli, install-and-update, store |  |

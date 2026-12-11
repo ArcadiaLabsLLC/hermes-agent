@@ -5,7 +5,7 @@ import importlib.util
 
 from hermes_time import now
 
-from agent_runtime.store import build_dirty_state
+from agent_runtime.dirty_state import build_dirty_state
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import TaskState
 
 
 def test_dirty_state_reports_runtime_temp_state(monkeypatch):
-    monkeypatch.setattr("agent_runtime.store.dirty_state.repo_dirty_states", lambda repos: [])
+    monkeypatch.setattr("agent_runtime.dirty_state.repo_dirty_states", lambda repos: [])
     state = build_dirty_state(runs=[], repos=[])
 
     assert state["dirty"] is False
@@ -49,7 +49,7 @@ def test_git_dirty_state_never_writes_the_index_it_reads(tmp_path, monkeypatch):
     """
     import os
 
-    from agent_runtime.store import _git_dirty_state
+    from agent_runtime.dirty_state import _git_dirty_state
 
     monkeypatch.delenv("GIT_OPTIONAL_LOCKS", raising=False)
 

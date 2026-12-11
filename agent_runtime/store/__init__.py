@@ -52,8 +52,6 @@ conflicts   stores  sync-conflict sidecars and the revision check, for every sto
                     that has them
 migrations  stores  the effective-config summary, config validation and the
                     store's migration status
-dirty_state stores  the runtime's and the repos' dirty state (runs, incidents,
-                    git status)
 ==========  ======  ===========================================================
 
 Inner folders:
@@ -88,7 +86,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_event_log_config": "agent_runtime.store.config.sections",
     "_event_view_cache_clear": "agent_runtime.store.events",
     "_file_lock": "agent_runtime.store.locks",
-    "_git_dirty_state": "agent_runtime.store.dirty_state",
     "_list_models": "agent_runtime.store.base",
     "_mcp_admission_config": "agent_runtime.store.config.sections",
     "_mission_chat_config": "agent_runtime.store.config.sections",
@@ -124,7 +121,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bind_desktop_host_store_or_exit": "agent_runtime.store.host_store.desktop_binding",
     "binding": "agent_runtime.store.host_store.binding",
     "board_lock": "agent_runtime.store.locks",
-    "build_dirty_state": "agent_runtime.store.dirty_state",
     "cached_by_mtime": "agent_runtime.store.parse_cache",
     "cached_file_sha256": "agent_runtime.store.parse_cache",
     "cached_yaml_file": "agent_runtime.store.parse_cache",
@@ -146,7 +142,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "describe_runtime_default_authority": "agent_runtime.store.config",
     "desktop": "agent_runtime.store.host_store.desktop",
     "desktop_binding": "agent_runtime.store.host_store.desktop_binding",
-    "dirty_state": "agent_runtime.store.dirty_state",
     "DiskTier": "agent_runtime.store.parse_cache",
     "DISPATCH_SESSION_POLICIES": "agent_runtime.store.runtime_config",
     "effective_config_summary": "agent_runtime.store.migrations",

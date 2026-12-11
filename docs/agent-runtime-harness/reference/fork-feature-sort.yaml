@@ -756,7 +756,7 @@ sorts:
       - agent_runtime/store/config/roster.py
       - agent_runtime/store/config/schema.py
       - agent_runtime/store/config/sections.py
-      - agent_runtime/store/dirty_state.py
+      - agent_runtime/dirty_state.py
       - agent_runtime/store/harness_settings.py
       - agent_runtime/store/host_store/__init__.py
       - agent_runtime/store/host_store/desktop.py
@@ -2392,7 +2392,7 @@ sorts:
       - agent_runtime/work_store/tasks.py
       - agent_runtime/turn_outcome.py
       - agent_runtime/workspace_slot_recipe_store.py
-      - agent_runtime/store/dirty_state.py
+      - agent_runtime/dirty_state.py
     kind: needs rewrite
     why: Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git).
     by: same-job sweep (w1127m-hmdedupe1)

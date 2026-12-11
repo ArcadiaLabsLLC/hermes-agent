@@ -343,7 +343,7 @@
   "test_reap_patch_capture_names_are_exclusive_across_sources_and_collisions": [["agent_runtime","delivery_directive"]]
  },
  "tests/agent_runtime/test_dirty_state.py": {
-  "test_dirty_state_reports_runtime_temp_state": [["agent_runtime.store.dirty_state","build_dirty_state"]],
+  "test_dirty_state_reports_runtime_temp_state": [["agent_runtime.dirty_state","build_dirty_state"]],
   "test_new_goal_hygiene_cancels_stage47_temp_state_and_orphan_runs": [["agent_runtime.store","TaskStore"]]
  },
  "tests/agent_runtime/test_dispatch_session_policy.py": {

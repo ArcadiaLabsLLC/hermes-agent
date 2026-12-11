@@ -127,7 +127,7 @@ groups:
       - 'agent_runtime/work_store/tasks.py: _git and its raw cat-file call'
       - 'agent_runtime/turn_outcome.py: its raw subprocess git call'
       - 'agent_runtime/workspace_slot_recipe_store.py: its raw subprocess git call'
-      - 'agent_runtime/store/dirty_state.py: its raw subprocess git call'
+      - 'agent_runtime/dirty_state.py: its raw subprocess git call'
     rec: The four raw calls go through run_git; run_git itself is built on upstream's utils/git.py (group git-on-upstream).
   - id: queue-until-idle
     side: fork

@@ -1203,8 +1203,10 @@ features:
       - hermes_cli/harness_parts/
       # status.py (build_status: runtime_commands, verify_commands) and continuity.py (persona
       # instance_commands) moved up from vocabulary into their one consumer (coordinator's slice plan
-      # "the module moves up into its consumer", 2026-12-11).
+      # "the module moves up into its consumer", 2026-12-11). dirty_state.py (status's repo and runtime
+      # dirtiness) moved up from store into its one consumer (w1127m-hmdoors-store).
       - agent_runtime/status.py
+      - agent_runtime/dirty_state.py
       - agent_runtime/continuity.py
       - hermes_cli/harness.py
       - hermes_cli/harness_cli_setup.py
