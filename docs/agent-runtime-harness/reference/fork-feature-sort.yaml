@@ -1331,9 +1331,12 @@ sorts:
     by: w1127m-hmdoors-providers-2
   - paths:
       - agent_runtime/providers/preconnect.py
-    kind: needs rewrite
-    why: "A 469-line file doing preconnect, keep-warm and idle-keeper jobs over a process-global table keyed by id(agent) (_IDLE_TARGETS, baselined), with repeated one-defect patches named in its comments."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/providers/connection_target.py
+      - agent_runtime/providers/keep_warm.py
+      - agent_runtime/providers/idle_connection.py
+    kind: good
+    why: "Rebuilt 2026-12-11: one typed ConnectionTarget (connection_target) feeds three one-job modules: the pre-connect, its keep-warm chain, and the idle keeper, whose table is weakly keyed by the actor object (never id(agent)) and reset through process_state."
+    by: w1127m-hmdoors-providers-2
   - paths:
       - agent_runtime/providers/browser_login.py
     kind: needs rewrite

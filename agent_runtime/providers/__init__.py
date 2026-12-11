@@ -23,8 +23,10 @@ selection, snapshots and refusals), ``probes`` (provider readiness), ``retry_wai
 dashboard's effective-source card), ``usage_source`` (the usage lane per credential source).
 
 Connections: ``anthropic_keepalive`` and ``pool_verify`` (the shared keep-alive pool),
-``cache_routing`` (persona cache routing), ``preconnect`` (opening the connection before the
-first turn), ``stream_reuse`` (a settled stream's connection back to the pool), ``sdk_free/``
+``cache_routing`` (persona cache routing), ``connection_target`` (the connection a warm-up
+opens, typed), ``preconnect`` (opening the connection before the first turn), ``keep_warm`` (its
+connections warm until the first request), ``idle_connection`` (the next turn's connection open
+between turns), ``stream_reuse`` (a settled stream's connection back to the pool), ``sdk_free/``
 (the raw-httpx provider clients of a build without the provider SDKs).
 
 Models: ``api_mode`` (the api mode a provider/model pair runs on), ``cache_policy`` (a session's
@@ -125,7 +127,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "missing_sdk": "agent_runtime.providers.sdk_free.client",
     "model_api_mode": "agent_runtime.providers.api_mode",
     "named_missing_provider_error": "agent_runtime.providers.login_expiry",
-    "note_process_request_sent": "agent_runtime.providers.preconnect",
+    "note_process_request_sent": "agent_runtime.providers.keep_warm",
     "nous_usage_snapshot": "agent_runtime.providers.account_metadata",
     "packages_this_build_needs": "agent_runtime.providers.sdk_free.client",
     "persona_cache_scope_id": "agent_runtime.providers.cache_routing",
@@ -154,13 +156,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reconcile_default_model_at_start": "agent_runtime.providers.default_model",
     "record_control_catalog": "agent_runtime.providers.reasoning_control_catalog",
     "record_provider_refusal": "agent_runtime.providers.refusal_pool",
-    "refresh_idle_connection": "agent_runtime.providers.preconnect",
-    "refresh_process_connection": "agent_runtime.providers.preconnect",
+    "refresh_idle_connection": "agent_runtime.providers.idle_connection",
+    "refresh_process_connection": "agent_runtime.providers.idle_connection",
     "refuse_an_unusable_chosen_credential": "agent_runtime.providers.credential_source",
     "refuse_borrowed_login": "agent_runtime.providers.credential_source",
     "refused_key_error": "agent_runtime.providers.login_expiry",
     "register_local_llama_rpc": "agent_runtime.providers.local_llama.rpc:register",
-    "remember_process_target": "agent_runtime.providers.preconnect",
+    "remember_process_target": "agent_runtime.providers.idle_connection",
     "request_effort": "agent_runtime.providers.effort",
     "reset_outlasts_retries": "agent_runtime.providers.retry_wait",
     "resolve_cache_policy": "agent_runtime.providers.cache_policy",

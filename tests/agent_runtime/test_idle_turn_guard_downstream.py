@@ -113,7 +113,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     # process-shared pool warm through a client of its own. Its warm turns pay an actor build
     # each, so only the connection and the HEAD statuses are judged, not the warm budgets.
     from agent_runtime import idle_turn_keeper
-    from agent_runtime.providers import preconnect as provider_preconnect
+    from agent_runtime.providers import idle_connection
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )
@@ -136,15 +136,15 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     monkeypatch.setattr(idle_turn_keeper, "KEEPER_INTERVAL_SECONDS", KEEPER_TICK_S)
     monkeypatch.setattr(idle_turn_keeper, "KEEPER_MAX_TICKS", 100)
     monkeypatch.setattr(openai_responses, "_handler_for", guard._keepalive_handler_for)
-    monkeypatch.setattr(provider_preconnect, "_is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
     real_walk = skills_tool.find_all_skills
-    real_head = provider_preconnect.refresh_idle_connection
+    real_head = idle_connection.refresh_idle_connection
 
     def head(agent):
         windows.note("idle keep-warm HEAD")
         return real_head(agent)
 
-    monkeypatch.setattr(provider_preconnect, "refresh_idle_connection", head)
+    monkeypatch.setattr(idle_connection, "refresh_idle_connection", head)
     fake = FakeResponsesServer(default_text="hi there")
     fake.requests = guard._ConnTaggedRequests()
     with fake as provider:
@@ -178,7 +178,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
                 assert guard._await_prewarm(log, root) == "warmed"
             # h-idle-socket: the chat that turns was never pre-connected (live 2026-10-07 12:07 its
             # prewarm read skipped_turn_active); the keeper must keep the client its turns rode.
-            provider_preconnect._IDLE_TARGETS.clear()
+            idle_connection._IDLE_TARGETS.clear()
             for index in (*WARM_TURNS, IDLE_TURN):
                 if index == IDLE_TURN:
                     idle_from = time.monotonic()

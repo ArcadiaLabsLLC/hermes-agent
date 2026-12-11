@@ -150,7 +150,6 @@ class MessageHandling:
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
         sink.emit(self._busy_frame())
-        return None
 
     def _op_hello(
         self, message: dict[str, Any], sink: Any, connection: Any
