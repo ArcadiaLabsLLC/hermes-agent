@@ -69,9 +69,10 @@ groups:
     sort: twice
     job: Parse the turn-accept receipt and Eternia's chat-timing log lines, with the same local-to-UTC stamp.
     keeps: agent_runtime/observability/turn_timing_census.py (parse_accept_line, parse_launcher_line)
-    goes:
-      - 'agent_runtime/observability/turn_latency_check.py: parse_receipt, parse_launcher, _log_stamp, _PAIR'
-    rec: turn_latency_check imports the census's parsers.
+    rec: >-
+      Done as ruled (lane w1127m-hmdoors-observability): the census parsers were widened by adding (the accept
+      line's chat and its total_ms as a number, the launcher line's send and stamp) and turn_latency_check imports
+      them; its send_prep, send_window and stream_gap receipt parsing stays (the census has no copy of those).
   - id: live-serve-check
     side: fork
     sort: twice

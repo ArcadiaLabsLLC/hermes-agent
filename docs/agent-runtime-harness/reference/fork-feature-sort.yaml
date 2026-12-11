@@ -439,7 +439,6 @@ sorts:
     why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the memos are keyed by each file's own identity, each disk tier keeps every store root's file apart, and the exit flush is the process's one atexit hook"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/observability/codex_stream.py
       - agent_runtime/snapshot_build_ledger.py
       - agent_runtime/mission_chat_door.py
     kind: needs rewrite
@@ -539,7 +538,6 @@ sorts:
       - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/conversations/process_index.py
       - agent_runtime/realm_rekey_triggers.py
-      - agent_runtime/observability/turn_timing_census.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
       - agent_runtime/harness_query/serve_route.py
@@ -1960,10 +1958,13 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # observability
   - paths:
+      - agent_runtime/observability/codex_stream.py
       - agent_runtime/observability/health.py
-    kind: needs rewrite
-    why: "Routes event display through if-ladders (_event_display_kind, _event_display_title, listed in the ladder baseline) and repeats _safe_display_text from persona_chat_history/text.py (duplicate-bodies baseline)."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/observability/turn_latency_check.py
+      - agent_runtime/observability/turn_timing_census.py
+    kind: good
+    why: "rebuilt lean by lane w1127m-hmdoors-observability: health's event display is tables and its clip is vocabulary's clip_display_text; codex_stream's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve."
+    by: lane w1127m-hmdoors-observability
   - paths:
       - agent_runtime/observability/__init__.py
       - agent_runtime/observability/context_build_receipt.py
@@ -1979,7 +1980,6 @@ sorts:
       - agent_runtime/observability/transport_phase_trace.py
       - agent_runtime/observability/turn_context_timing.py
       - agent_runtime/observability/turn_latency_budgets.json
-      - agent_runtime/observability/turn_latency_check.py
     kind: good
     why: "Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached."
     by: sort sweep (w1127m-hmsort1)
@@ -2377,15 +2377,8 @@ sorts:
       agent_runtime/vocabulary/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/observability/turn_latency_check.py
-    kind: needs rewrite
-    why: Its receipt and Eternia timing-line parsers repeat turn_timing_census.py's parse_accept_line and
-      parse_launcher_line (fork-same-jobs.yaml turn-log-parsers).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/install_roots/namespace_admin.py
-      - agent_runtime/observability/turn_timing_census.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
       - agent_runtime/serve_socket/target.py
     kind: needs rewrite
