@@ -14,13 +14,13 @@ For any change on the path from a message arriving at `hermes harness persona in
 ## Read order
 
 1. [`docs/agent-runtime-harness/05-chat-turn-lane.md`](../../docs/agent-runtime-harness/05-chat-turn-lane.md) — admission and guards, the turn-phases contract, model cascade, tool posture, MCP admission, envelope grants, budgets.
-2. `planned/chat-turn-prep-cost.md` §0 — the measured pre-admit span (906 ms uncontended, 2.8–3.2 s under led builds) and the three skill walkers (`skill_utils._skill_root_registry` ×4 per turn, `_installed_skill_catalog` 15 s TTL, `skills_inventory.build_shared_catalog` content-hashing every shared skill every turn) — plus the fourth walker Stage 8 found (`used_skills_context` resolving one name at a time).
+2. `planned/chat-turn-prep-cost.md` §0 — the measured pre-admit span (906 ms uncontended, 2.8–3.2 s under led builds) and the three skill walkers (`skill_resolution._skill_root_registry` ×4 per turn, `_installed_skill_catalog` 15 s TTL, `skills_inventory.build_shared_catalog` content-hashing every shared skill every turn) — plus the fourth walker Stage 8 found (`used_skills_context` resolving one name at a time).
 3. [`07-observability.md`](../../docs/agent-runtime-harness/07-observability.md) — which receipt proves which phase.
 
 ## Hard rules
 
 - Observability lands as log receipts, never as new envelope keys.
-- The prewarm's yield and Stage 5's demote deferral read `profile_runner._ACTIVE_RUNS`, incremented at `ProfileAgentRunner.run()` — AFTER `write_ahead`. The pre-admit span is invisible to both by construction; do not "fix" a slow pre-admit by touching them.
+- The prewarm's yield and Stage 5's demote deferral read `_ACTIVE_RUNS` (`agent_runtime/profile_runner/workdir.py`), incremented by `_counted_agent_run` inside `ProfileAgentRunner.run()` — AFTER `write_ahead`. The pre-admit span is invisible to both by construction; do not "fix" a slow pre-admit by touching them.
 - MCP admission = the profile declaration ([[0009 — Profile declaration is the sole MCP admission authority]]).
 - `resident_actor_reused=1` is the prewarm's receipt; `builds_overlapped` and `visibility_bundle_builds` are the contention receipts. Quote them in any perf claim.
 - A test that waits > 30 s declares its own `pytest.mark.timeout`.
@@ -28,6 +28,6 @@ For any change on the path from a message arriving at `hermes harness persona in
 ## Where things are
 
 - Handler: `hermes_cli/harness_parts/persona/chat_turn_message.py::_cmd_mission_chat_message` → `persona/chat_turn_commit::_mission_chat_commit_turn` (lane H3 split `persona_commands.py`; the package `__init__.py` is the map).
-- Runner: `agent_runtime/profile_runner/runner.py::ProfileAgentRunner._execute_agent_run`.
-- Ledger: `agent_runtime/mission_chat_turns/`; live log `agent_runtime/chat_live_log/`; history/curation `persona_chat_history.py`; continuity (clarify tickets, mint receipts) `persona_chat_continuity.py`.
+- Runner: `agent_runtime/profile_runner/runner.py::ProfileAgentRunner.run`.
+- Ledger: `agent_runtime/mission_chat_turns/`; live log `agent_runtime/chat_live_log/`; history/curation `agent_runtime/persona_chat_history/`; continuity (clarify tickets, mint receipts) `agent_runtime/persona_chat_continuity/`.
 - Tests: `tests/agent_runtime/test_mission_chat_*.py`, `test_profile_runner.py`, `test_persona_chat_history_curation.py`.
