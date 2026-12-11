@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from agent_runtime.store import binding, desktop_binding
+from agent_runtime.store import binding
+from hermes_cli.fork_install import desktop_secure_store
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from hermes_cli import _namespace_bootstrap as ns
 
@@ -59,14 +60,14 @@ def test_the_developer_edition_reads_the_store_the_bundled_edition_moved_its_log
     factory = lambda _blob_dir: store
     (home / "auth.json").write_text(json.dumps(SECRET), encoding="utf-8")
     _edition(home, bundled=False)
-    assert desktop_binding.bind_desktop_host_store(store_factory=factory) is None  # nothing set it yet
+    assert desktop_secure_store.bind_desktop_host_store(store_factory=factory) is None  # nothing set it yet
     _edition(home, bundled=True)
-    bundled = desktop_binding.bind_desktop_host_store(store_factory=factory)
+    bundled = desktop_secure_store.bind_desktop_host_store(store_factory=factory)
     assert bundled is not None and not (home / "auth.json").exists()  # moved, plaintext gone
-    assert _manifest(home)[desktop_binding.NAMESPACE_FACT] is True
+    assert _manifest(home)[desktop_secure_store.NAMESPACE_FACT] is True
     binding.unbind_host_store()
     _edition(home, bundled=False)  # the Developer Edition: its own switch is off
-    developer = desktop_binding.bind_desktop_host_store(store_factory=factory)
+    developer = desktop_secure_store.bind_desktop_host_store(store_factory=factory)
     assert developer is not None, "the Developer Edition is signed out of a shared namespace"
     assert json.loads(developer.callbacks.read(developer.slot(home / "auth.json"))) == SECRET
 
@@ -74,5 +75,5 @@ def test_the_developer_edition_reads_the_store_the_bundled_edition_moved_its_log
 def test_the_base_root_has_no_namespace_fact(home: Path, monkeypatch):
     monkeypatch.delenv("HERMES_NAMESPACE")
     _edition(home, bundled=False)
-    assert desktop_binding.namespace_secure_store() is False
-    assert desktop_binding.record_namespace_secure_store() is False
+    assert desktop_secure_store.namespace_secure_store() is False
+    assert desktop_secure_store.record_namespace_secure_store() is False

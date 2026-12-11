@@ -759,7 +759,6 @@ sorts:
       - agent_runtime/store/harness_settings.py
       - agent_runtime/store/host_store/__init__.py
       - agent_runtime/store/host_store/desktop.py
-      - agent_runtime/store/host_store/desktop_binding.py
       - agent_runtime/store/host_store/secret_files.py
       - agent_runtime/store/json_document.py
       - agent_runtime/store/read_only_snapshot.py
@@ -2283,6 +2282,7 @@ sorts:
   - paths:
       - hermes_cli/fork_install/boot_clock.py
       - hermes_cli/fork_install/downstream_cli.py
+      - hermes_cli/fork_install/desktop_secure_store.py
       - hermes_cli/fork_install/profile_bootstrap.py
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py

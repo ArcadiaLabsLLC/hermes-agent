@@ -33,6 +33,8 @@ Modules:
   ``version_info_cache``: the updater's fork-history guard and plan block, the receipt's roster
   reading, and the per-commit version-info cache.
 - ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
+- ``desktop_secure_store``: the bundled desktop's process-start bind of the OS secure store and the
+  move of old plaintext sign-ins into it.
 - ``NamespaceRefused`` is served from ``hermes_cli._namespace_bootstrap``, which stays at its flat
   path until the next bundled-Hermes pin bump (Eternia's phone entry and bundle smoke import it at
   the pinned commits); the door names it now so Eternia can import the door at that bump.
@@ -57,6 +59,7 @@ _EXPORTS: dict[str, str] = {
     "PROVIDER_PACKAGE_REQUIREMENTS": "runtime_environment",
     "add_postinstall_arguments": "postinstall_flags",
     "assert_named_profile_wrapper_is_pinned": "gateway_windows_launcher",
+    "bind_desktop_host_store_or_exit": "desktop_secure_store",
     "borrowed_checkout": "dependency_borrow",
     "borrowed_dependency_root": "dependency_borrow",
     "borrowed_home_environment": "borrowed_home",

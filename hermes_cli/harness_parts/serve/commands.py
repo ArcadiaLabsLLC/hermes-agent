@@ -135,7 +135,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
         return 2
     # Bundled desktop: sign-ins in the OS secure store, bound before the loop reads one.
     # Idempotent behind the ``hermes_cli.main`` entry's own bind; a refusal exits 2.
-    from agent_runtime.store import bind_desktop_host_store_or_exit
+    from hermes_cli.fork_install import bind_desktop_host_store_or_exit
 
     bind_desktop_host_store_or_exit()
     # This process loads only the plugins its readied agents use, each once

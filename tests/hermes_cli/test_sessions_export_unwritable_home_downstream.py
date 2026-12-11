@@ -17,7 +17,7 @@ from argparse import Namespace
 
 import pytest
 
-from agent_runtime.store import bind_desktop_host_store_or_exit
+from hermes_cli.fork_install import bind_desktop_host_store_or_exit
 from hermes_cli import sessions_cmd
 
 pytestmark = pytest.mark.skipif(

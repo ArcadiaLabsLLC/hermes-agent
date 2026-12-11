@@ -36,10 +36,9 @@ import sys
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional
 
-import agent_runtime.store.read_only_snapshot as read_only_snapshot
-from agent_runtime.store.host_store import binding as _binding
-from agent_runtime.store.host_store import desktop as _desktop
-from agent_runtime.store.host_store.binding import HostStoreError, OutsideStoreRoot
+from agent_runtime.store import HostStoreError, OutsideStoreRoot, read_only_snapshot
+from agent_runtime.store import binding as _binding
+from agent_runtime.store import desktop as _desktop
 
 __layer__ = "lanes"
 

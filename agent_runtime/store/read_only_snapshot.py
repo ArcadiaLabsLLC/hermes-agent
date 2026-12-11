@@ -18,7 +18,7 @@ The seam: :func:`install` rebinds ``read_only_db_uri`` through
 name ``persistence.sqlite._holder`` imported from ``persistence.sqlite._state.holders``
 (``StoreHolder._connect_read_only``, the open of every ``open_persistence_reader``
 handle). No upstream file changes: the entry points' process-start call
-(``host_store.desktop_binding.bind_desktop_host_store_or_exit``, ``hermes_cli.main``'s fork seam)
+(``hermes_cli.fork_install.desktop_secure_store.bind_desktop_host_store_or_exit``, ``hermes_cli.main``'s fork seam)
 installs it, and a reader module not loaded yet is rebound the moment it loads. Upstream PR candidate:
 the same branch inside ``persistence.sqlite._state.holders.read_only_db_uri``.
 """

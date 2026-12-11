@@ -19,7 +19,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from agent_runtime.store import binding, desktop, desktop_binding, secret_files
+from agent_runtime.store import binding, desktop, secret_files
+from hermes_cli.fork_install import desktop_secure_store
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 windows_only = pytest.mark.skipif(sys.platform != "win32", reason="DPAPI is Windows-only")
@@ -99,17 +100,17 @@ def _reads_back_through_the_seams() -> None:
 @windows_only
 def test_sign_ins_under_dpapi_leave_no_secret_in_the_data_root(app):
     _install_profile(app)
-    bound = desktop_binding.bind_desktop_host_store()
+    bound = desktop_secure_store.bind_desktop_host_store()
     assert bound is not None and bound.callbacks.protect_history_dir is None  # credentials only
     _sign_in(app)
 
     assert _leaks(app) == set()
-    assert list((app / desktop_binding.BLOB_DIR_NAME).glob(f"*{desktop.BLOB_SUFFIX}"))
+    assert list((app / desktop_secure_store.BLOB_DIR_NAME).glob(f"*{desktop.BLOB_SUFFIX}"))
     _reads_back_through_the_seams()
 
 
 def test_positive_control_the_same_sign_ins_unbound_leak_every_needle(app):
-    assert desktop_binding.bind_desktop_host_store() is None  # no config: the switch is off
+    assert desktop_secure_store.bind_desktop_host_store() is None  # no config: the switch is off
     _sign_in(app)
     assert _leaks(app) == set(NEEDLES)
 
@@ -142,9 +143,9 @@ class _CrashingStore(desktop.DpapiHostSecureStore):
 
 def _recoverable(root: Path) -> set[str]:
     """Needles still held somewhere a later start can reach: a plaintext file, or its slot."""
-    probe = desktop.DpapiHostSecureStore(root / desktop_binding.BLOB_DIR_NAME)
+    probe = desktop.DpapiHostSecureStore(root / desktop_secure_store.BLOB_DIR_NAME)
     found = _leaks(root)
-    for path in desktop_binding.plaintext_secret_paths(root, root, root / "shared"):
+    for path in desktop_secure_store.plaintext_secret_paths(root, root, root / "shared"):
         rel = path.relative_to(root).as_posix().lower()
         value = probe.read(f"{binding.SLOT_PREFIX}/default/{rel}")
         if value is not None:
@@ -168,22 +169,22 @@ def test_an_interrupted_migration_loses_nothing_and_the_next_start_finishes_it(a
 
     monkeypatch.setattr(os, "replace", crash_on_blob_rename)
     with pytest.raises(_Crash):
-        desktop_binding.bind_desktop_host_store()
+        desktop_secure_store.bind_desktop_host_store()
     monkeypatch.setattr(os, "replace", real_replace)
     assert not binding.bound()
     assert _recoverable(app) == set(NEEDLES)
 
     # Crash 2: the third file's slot is written, its plaintext not yet removed.
     with pytest.raises(_Crash):
-        desktop_binding.bind_desktop_host_store(store_factory=lambda d: _CrashingStore(d, crash_on_read=3))
+        desktop_secure_store.bind_desktop_host_store(store_factory=lambda d: _CrashingStore(d, crash_on_read=3))
     assert not binding.bound()
     assert _recoverable(app) == set(NEEDLES)
     assert _leaks(app) and _leaks(app) != set(NEEDLES)  # part-moved: the crash landed mid-way
 
     # The next start finishes the move.
-    desktop_binding.bind_desktop_host_store()
+    desktop_secure_store.bind_desktop_host_store()
     assert _leaks(app) == set()
-    assert not list((app / desktop_binding.BLOB_DIR_NAME).glob("*.dpapi-tmp"))
+    assert not list((app / desktop_secure_store.BLOB_DIR_NAME).glob("*.dpapi-tmp"))
     assert os.environ.get("OPENROUTER_API_KEY") == API_KEY  # the store-held .env was published again
     _reads_back_through_the_seams()
 
@@ -196,20 +197,20 @@ def test_the_migration_list_covers_every_seamed_resolver(app, monkeypatch):
     from tools.mcp import oauth as mcp_oauth
 
     home = root = app
-    files = set(desktop_binding.plaintext_secret_paths(home, root, desktop_binding.shared_auth_dir(root)))
+    files = set(desktop_secure_store.plaintext_secret_paths(home, root, desktop_secure_store.shared_auth_dir(root)))
     for resolved in (auth._auth_file_path(), config.get_env_path(), _get_hermes_oauth_file(),
                      webhook._subscriptions_path(), auth_nous._nous_shared_store_path()):
         assert Path(resolved) in files, resolved
-    dirs = {home / name for name in desktop_binding.HOME_SECRET_DIRS}
+    dirs = {home / name for name in desktop_secure_store.HOME_SECRET_DIRS}
     assert Path(mcp_oauth._get_token_dir()) in dirs
     assert Path(pairing._default_pairing_dir()) in dirs
 
 
 def test_the_switch_is_off_by_default_and_on_in_bundled_desktop(app):
-    assert desktop_binding.bind_desktop_host_store(store_factory=_fake_store) is None
+    assert desktop_secure_store.bind_desktop_host_store(store_factory=_fake_store) is None
     assert not binding.bound()
     _install_profile(app)
-    bound = desktop_binding.bind_desktop_host_store(store_factory=_fake_store)
+    bound = desktop_secure_store.bind_desktop_host_store(store_factory=_fake_store)
     assert bound is binding.current() and bound.store_root == app
     assert secret_files.bound()  # sign-ins only: history stays upstream's file
 
@@ -227,12 +228,12 @@ def _unavailable(_blob_dir):
 def test_an_unavailable_store_is_a_typed_refusal_never_plaintext(app, monkeypatch, capsys):
     _install_profile(app)
     with pytest.raises(desktop.SecureStoreUnavailable):
-        desktop_binding.bind_desktop_host_store(store_factory=_unavailable)
+        desktop_secure_store.bind_desktop_host_store(store_factory=_unavailable)
     assert not binding.bound()
 
     monkeypatch.setattr(desktop, "os_secure_store", _unavailable)
     with pytest.raises(SystemExit) as exited:
-        desktop_binding.bind_desktop_host_store_or_exit()
+        desktop_secure_store.bind_desktop_host_store_or_exit()
     assert exited.value.code == 2
     assert json.loads(capsys.readouterr().out)["error"] == "secure_store_unavailable"
 
@@ -284,6 +285,6 @@ def test_the_cli_entry_binds_and_migrates_in_a_real_process(app):
 
     assert not (app / "auth.json").exists()
     assert _leaks(app) == set()
-    held = desktop.DpapiHostSecureStore(app / desktop_binding.BLOB_DIR_NAME).read(
+    held = desktop.DpapiHostSecureStore(app / desktop_secure_store.BLOB_DIR_NAME).read(
         f"{binding.SLOT_PREFIX}/default/auth.json")
     assert ACCESS.encode() in held  # this process, the same Windows user, reads what the child stored

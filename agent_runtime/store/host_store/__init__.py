@@ -11,7 +11,8 @@ is byte-for-byte upstream's.
 
 * :mod:`.binding` — the callback contract and the one process-wide binding.
 * :mod:`.secret_files` — path-keyed secret files (the upstream seams call it).
-* :mod:`.desktop` / :mod:`.desktop_binding` — the bundled desktop's OS secure store.
+* :mod:`.desktop` — the bundled desktop's OS secure store (its process-start bind is
+  ``hermes_cli.fork_install.desktop_secure_store``, install-and-update's).
 * :mod:`.fake` — an in-memory host store for CI.
 """
 
