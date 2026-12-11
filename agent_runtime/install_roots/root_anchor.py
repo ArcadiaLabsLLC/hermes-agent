@@ -73,11 +73,8 @@ Publish contract (mirrors the pointer's, and holds for BOTH keys):
 from __future__ import annotations
 
 import os
-import tempfile
-import time
 from collections.abc import Mapping
-from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -89,6 +86,7 @@ from agent_runtime.resolution import (
     probe_isolation_required,
     resolve_runtime,
 )
+from .anchor_config import merge_keys, same_path
 from .namespace import namespace_named
 from agent_runtime import host_tools  # the root is read through the module, so the test seal can point it at the sandbox
 
@@ -256,7 +254,7 @@ def publish_store_root_anchor(
 
     The two lanes DECIDE independently (:func:`_store_plan`, :func:`_head_plan`
     — each refuses for its own reasons) and then WRITE together: whatever both
-    still want recorded goes into one :func:`_merge_keys` read-modify-write, so
+    still want recorded goes into one :func:`.anchor_config.merge_keys` read-modify-write, so
     a concurrent publisher cannot interleave between them.
     """
 
@@ -277,31 +275,29 @@ def publish_store_root_anchor(
         pending[STORE_ROOT_KEY] = store_plan.value
     if head_plan.value is not None:
         pending[HEAD_HOME_KEY] = head_plan.value
-    merges: dict[str, _KeyMerge] = {}
+    merges: dict[str, tuple[RootAnchorOutcome, str, str | None]] = {}
     if pending:
         try:
-            merges = _merge_keys(config_path, pending)
-        except Exception as exc:  # accounted, never raised — best effort
             merges = {
-                key: _KeyMerge(RootAnchorOutcome.UNWRITABLE, type(exc).__name__)
-                for key in pending
+                key: (RootAnchorOutcome(merge.outcome.value), merge.detail, merge.recorded)
+                for key, merge in merge_keys(config_path, pending).items()
             }
+        except Exception as exc:  # accounted, never raised — best effort
+            merges = {key: (RootAnchorOutcome.UNWRITABLE, type(exc).__name__, None) for key in pending}
 
-    store_merge = merges.get(STORE_ROOT_KEY)
-    head_merge = merges.get(HEAD_HOME_KEY)
+    store_outcome, store_detail, _ = merges.get(STORE_ROOT_KEY, (store_plan.outcome, store_plan.detail, None))
+    head_outcome, head_detail, head_recorded = merges.get(HEAD_HOME_KEY, (head_plan.outcome, head_plan.detail, None))
     return RootAnchorReport(
-        outcome=store_plan.outcome
-        if store_merge is None
-        else store_merge.outcome,
+        outcome=store_outcome,
         store_root=str(root),
         config_path=str(config_path),
-        detail=store_plan.detail if store_merge is None else store_merge.detail,
+        detail=store_detail,
         head=HeadAnchorReport(
-            outcome=head_plan.outcome if head_merge is None else head_merge.outcome,
+            outcome=head_outcome,
             head_home=head_plan.head,
             config_path=str(config_path),
-            detail=head_plan.detail if head_merge is None else head_merge.detail,
-            recorded_head_home=None if head_merge is None else head_merge.recorded,
+            detail=head_detail,
+            recorded_head_home=head_recorded,
         ),
     )
 
@@ -320,7 +316,7 @@ class _LanePlan:
 
     Split out of the publish functions so both lanes can decide BEFORE either
     one writes — that is what lets the two keys share a single read-modify-write
-    pass (see :func:`_merge_keys`).
+    pass (see :func:`.anchor_config.merge_keys`).
     """
 
     #: The typed refusal, when this lane will not write. Meaningless (and
@@ -357,7 +353,7 @@ def _store_plan(
         return _LanePlan(RootAnchorOutcome.NAMESPACED)
 
     ambient_default = config_path.parent / "agent-runtime"
-    if _same_path(root, ambient_default):
+    if same_path(root, ambient_default):
         # An ambient process already resolves this root by default; recording
         # the default as config would add a rung that says nothing.
         return _LanePlan(RootAnchorOutcome.AMBIENT_ROOT)
@@ -424,7 +420,7 @@ def _head_plan(
         )
 
     head = Path(scope.head_home)
-    if _same_path(head, config_path.parent):
+    if same_path(head, config_path.parent):
         return _LanePlan(RootAnchorOutcome.AMBIENT_HEAD, head=str(head))
     try:
         head_exists = head.is_dir()
@@ -452,355 +448,3 @@ def _resolved_chat_scope() -> Any:
         return resolve_process_chat_scope()
     except Exception:  # pragma: no cover - defensive
         return None
-
-
-@dataclass(frozen=True, slots=True)
-class _KeyMerge:
-    """What one key's merge did, and what the config CARRIES afterwards."""
-
-    outcome: RootAnchorOutcome
-    detail: str = ""
-    #: The value the config holds for this key once the pass finished — ours on
-    #: a publish, the operator's on ``operator_value_kept``, the winner's on
-    #: ``lost_race``. ``None`` when nothing was written and nothing was read
-    #: back (an unsafe merge, an IO failure). This is what makes the Launcher's
-    #: consistency check non-vacuous; see :attr:`HeadAnchorReport.recorded_head_home`.
-    recorded: str | None = None
-
-
-def _merge_keys(
-    config_path: Path, values: Mapping[str, str]
-) -> dict[str, _KeyMerge]:
-    """Write every absent ``agent_runtime.<key>: <value>`` in ONE pass.
-
-    The one text-level editor behind both declarations: same read discipline,
-    same never-overwrite rule, same re-parse verification, and — because it
-    takes ALL the keys at once — one read and one rename for the whole boot.
-    Two publishers doing this by hand would be two chances to get the
-    operator's file wrong; two SEQUENTIAL passes were two chances to lose
-    another runtime's concurrent update (finding 4, 2026-08-13).
-
-    Returns one :class:`_KeyMerge` per requested key, always.
-    """
-
-    from agent_runtime import yaml_io
-
-    def every(outcome: RootAnchorOutcome, detail: str = "") -> dict[str, _KeyMerge]:
-        return {key: _KeyMerge(outcome, detail) for key in values}
-
-    with _config_write_lock(config_path):
-        original_text = ""
-        parsed: Any = None
-        if config_path.exists():
-            try:
-                # read_bytes + decode, NEVER read_text: text mode translates the
-                # operator's CRLF endings to LF on read, so a later write would
-                # silently flip the whole file's line endings (the repo's standing
-                # EOL trap, read-side variant — caught by the CRLF test).
-                original_text = config_path.read_bytes().decode("utf-8")
-            except OSError:
-                return every(RootAnchorOutcome.UNWRITABLE, "config_unreadable")
-            except UnicodeDecodeError:
-                return every(RootAnchorOutcome.UNWRITABLE, "config_not_utf8")
-            try:
-                parsed = yaml_io.load(original_text)
-            except yaml_io.YAMLError:
-                # A file we cannot understand is a file we must not touch.
-                return every(RootAnchorOutcome.UNWRITABLE, "config_unparseable")
-            if parsed is not None and not isinstance(parsed, dict):
-                return every(RootAnchorOutcome.UNWRITABLE, "config_not_a_mapping")
-
-        base: dict = parsed if isinstance(parsed, dict) else {}
-        block = base.get("agent_runtime")
-        if block is not None and not isinstance(block, dict):
-            # `agent_runtime: <scalar/list>` — extending it is not a merge, it
-            # is a rewrite of an operator value. Refuse, for every key.
-            return every(
-                RootAnchorOutcome.DECLINED_UNSAFE_MERGE, "agent_runtime_not_a_mapping"
-            )
-        existing_block: dict = block if isinstance(block, dict) else {}
-
-        results: dict[str, _KeyMerge] = {}
-        pending: dict[str, str] = {}
-        for key, value in values.items():
-            existing = str(existing_block.get(key) or "").strip()
-            if not existing:
-                pending[key] = value
-            elif _same_path(Path(existing).expanduser(), Path(value)):
-                results[key] = _KeyMerge(RootAnchorOutcome.ALREADY_RECORDED, "", existing)
-            else:
-                # ``detail`` keeps carrying the operator's value: that is the
-                # shipped frame contract, and the field older consumers read.
-                results[key] = _KeyMerge(
-                    RootAnchorOutcome.OPERATOR_VALUE_KEPT, existing, existing
-                )
-        if not pending:
-            return results
-
-        # One key at a time into the SAME text, so the second insertion sees
-        # the block the first one created.
-        text = original_text
-        working_base: dict = base
-        composed: dict[str, str] = {}
-        for key, value in pending.items():
-            candidate = _composed_text(text, working_base, key, value)
-            if candidate is None:
-                results[key] = _KeyMerge(
-                    RootAnchorOutcome.DECLINED_UNSAFE_MERGE,
-                    "no_unambiguous_insertion_point",
-                )
-                continue
-            text = candidate
-            composed[key] = value
-            working_base = {
-                **base,
-                "agent_runtime": {**existing_block, **composed},
-            }
-        if not composed:
-            return results
-
-        # The whole safety of the text-level edit lives in this verification:
-        # the new document must parse to the old one plus exactly the anchor
-        # keys.
-        expected = {**base, "agent_runtime": {**existing_block, **composed}}
-        try:
-            reparsed = yaml_io.load(text)
-        except yaml_io.YAMLError:
-            reparsed = None
-            detail = "merged_text_unparseable"
-        else:
-            detail = "merged_text_diverged"
-        if reparsed != expected:
-            results.update(
-                {
-                    key: _KeyMerge(RootAnchorOutcome.DECLINED_UNSAFE_MERGE, detail)
-                    for key in composed
-                }
-            )
-            return results
-
-        if not _atomic_write_text(config_path, text):
-            results.update(
-                {
-                    key: _KeyMerge(RootAnchorOutcome.UNWRITABLE, "config_write_failed")
-                    for key in composed
-                }
-            )
-            return results
-
-        # Post-write verification. The rename was atomic, but a concurrent
-        # publisher's rename can land after ours — and then the machine-wide
-        # fact is THEIRS while we would have reported ``published``. Read the
-        # file back and say what is actually there.
-        landed = _recorded_values(config_path, composed)
-        published_detail = "created" if not original_text else "extended"
-        for key, value in composed.items():
-            on_disk = landed.get(key)
-            if on_disk is None:
-                results[key] = _KeyMerge(
-                    RootAnchorOutcome.LOST_RACE, "post_write_unverifiable"
-                )
-            elif _same_path(Path(on_disk).expanduser(), Path(value)):
-                results[key] = _KeyMerge(
-                    RootAnchorOutcome.PUBLISHED, published_detail, on_disk
-                )
-            else:
-                results[key] = _KeyMerge(
-                    RootAnchorOutcome.LOST_RACE, on_disk, on_disk
-                )
-        return results
-
-
-def _recorded_values(config_path: Path, keys: Mapping[str, str]) -> dict[str, str]:
-    """Re-read the config from DISK and return the ``agent_runtime`` values.
-
-    Deliberately not memoized and not shared with the read above: the whole
-    point is to observe the file AFTER our rename, including another process's
-    rename that landed on top of it.
-    """
-
-    from agent_runtime import yaml_io
-
-    try:
-        parsed = yaml_io.load(config_path.read_bytes().decode("utf-8"))
-    except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
-        return {}
-    block = parsed.get("agent_runtime") if isinstance(parsed, dict) else None
-    if not isinstance(block, dict):
-        return {}
-    found: dict[str, str] = {}
-    for key in keys:
-        value = str(block.get(key) or "").strip()
-        if value:
-            found[key] = value
-    return found
-
-
-#: Beside the config, never inside it: a lock file is runtime state, and the
-#: operator's document must not grow a key it did not ask for.
-_CONFIG_LOCK_SUFFIX = ".anchor.lock"
-#: A lock older than this is a crashed holder's, not a live one's. Generous
-#: relative to the work it guards (one read, one compose, one rename).
-_CONFIG_LOCK_STALE_SECONDS = 30.0
-#: How long a publisher waits for the lock before proceeding WITHOUT it. Boot
-#: must not block on a diagnostic, and the post-write verification is what
-#: actually keeps the report honest — the lock only narrows the window.
-_CONFIG_LOCK_WAIT_SECONDS = 2.0
-_CONFIG_LOCK_POLL_SECONDS = 0.02
-
-
-@contextmanager
-def _config_write_lock(config_path: Path):
-    """Best-effort inter-process exclusion around the read-modify-write.
-
-    NOT the correctness mechanism — :func:`_merge_keys`' post-write re-read is.
-    This only makes the lost-update window small enough that two serves booting
-    together normally serialize instead of racing. It never raises, never
-    blocks past :data:`_CONFIG_LOCK_WAIT_SECONDS`, and breaks a stale lock so a
-    crashed publisher cannot wedge every later boot.
-    """
-
-    lock_path = config_path.with_name(config_path.name + _CONFIG_LOCK_SUFFIX)
-    held = _acquire_config_lock(lock_path)
-    try:
-        yield
-    finally:
-        if held:
-            try:
-                lock_path.unlink()
-            except OSError:  # pragma: no cover - defensive
-                pass
-
-
-def _acquire_config_lock(lock_path: Path) -> bool:
-    deadline = time.monotonic() + _CONFIG_LOCK_WAIT_SECONDS
-    while True:
-        try:
-            lock_path.parent.mkdir(parents=True, exist_ok=True)
-            handle = os.open(
-                lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600
-            )
-        except FileExistsError:
-            if _lock_is_stale(lock_path):
-                try:
-                    lock_path.unlink()
-                except OSError:  # pragma: no cover - another breaker won
-                    pass
-                continue
-        except OSError:
-            return False
-        else:
-            try:
-                os.write(handle, str(os.getpid()).encode("ascii"))
-            except OSError:  # pragma: no cover - the lock is the file, not its body
-                pass
-            finally:
-                os.close(handle)
-            return True
-        if time.monotonic() >= deadline:
-            return False
-        time.sleep(_CONFIG_LOCK_POLL_SECONDS)
-
-
-def _lock_is_stale(lock_path: Path) -> bool:
-    try:
-        age = time.time() - lock_path.stat().st_mtime
-    except OSError:  # pragma: no cover - it vanished; the next attempt wins
-        return False
-    return age > _CONFIG_LOCK_STALE_SECONDS
-
-
-_ANCHOR_COMMENT = (
-    "# Machine root anchor - published by `harness serve` (agent_runtime/install_roots/root_anchor.py)\n"
-    "# so ambient processes resolve the operator's real runtime root and chat head home\n"
-    "# instead of the platform-default shadow. Written only while absent; your edits win.\n"
-)
-
-
-def _composed_text(
-    original_text: str, base: dict, key: str, value: str
-) -> str | None:
-    """The new config text, or ``None`` when no unambiguous edit exists."""
-
-    value_line = f"{key}: {_yaml_single_quoted(value)}"
-    newline = "\r\n" if "\r\n" in original_text else "\n"
-    if "agent_runtime" not in base:
-        # Fresh file, comment-only file, or a mapping without the block:
-        # append a whole block. The operator's bytes are untouched above it,
-        # and the block uses the file's own line endings.
-        prefix = original_text
-        if prefix and not prefix.endswith("\n"):
-            prefix += newline
-        if prefix:
-            prefix += newline
-        block_text = (_ANCHOR_COMMENT + f"agent_runtime:\n  {value_line}\n").replace(
-            "\n", newline
-        )
-        return prefix + block_text
-
-    # An `agent_runtime:` block mapping exists without this key: insert one
-    # child line directly under its header, at the block's own child indent.
-    lines = original_text.splitlines(keepends=True)
-    header_indexes = [
-        index
-        for index, line in enumerate(lines)
-        if line.rstrip("\r\n").split("#", 1)[0].rstrip() == "agent_runtime:"
-        and not line[:1].isspace()
-    ]
-    if len(header_indexes) != 1:
-        return None
-    header = header_indexes[0]
-    indent = "  "
-    for line in lines[header + 1 :]:
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        leading = line[: len(line) - len(line.lstrip())]
-        if leading:
-            indent = leading.rstrip("\r\n")
-        break
-    newline = "\r\n" if lines[header].endswith("\r\n") else "\n"
-    insertion = f"{indent}{value_line}{newline}"
-    return "".join(lines[: header + 1]) + insertion + "".join(lines[header + 1 :])
-
-
-def _yaml_single_quoted(text: str) -> str:
-    # Single-quoted YAML scalars treat backslashes literally (Windows paths
-    # survive un-escaped); only embedded single quotes need doubling.
-    return "'" + text.replace("'", "''") + "'"
-
-
-def _same_path(left: Path, right: Path) -> bool:
-    try:
-        return str(left.resolve(strict=False)).casefold() == str(
-            right.resolve(strict=False)
-        ).casefold()
-    except OSError:  # pragma: no cover - defensive
-        return str(left.absolute()).casefold() == str(right.absolute()).casefold()
-
-
-def _atomic_write_text(path: Path, text: str) -> bool:
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        handle = tempfile.NamedTemporaryFile(
-            "w",
-            encoding="utf-8",
-            newline="",
-            dir=str(path.parent),
-            prefix=f".{path.name}.",
-            suffix=".tmp",
-            delete=False,
-        )
-        try:
-            with handle:
-                handle.write(text)
-            os.replace(handle.name, path)
-        except BaseException:
-            try:
-                os.unlink(handle.name)
-            except OSError:
-                pass
-            raise
-    except Exception:
-        return False
-    return True

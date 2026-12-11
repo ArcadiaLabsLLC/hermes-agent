@@ -35,7 +35,7 @@ from typing import Any, Iterable, Mapping
 
 from agent_runtime.chat_tools.tool_blocks import tool_definition_name as _def_name
 
-__layer__ = "policy"
+__layer__ = "stores"  # its never-defer read reaches the launcher app functions store (tool_search_downstream)
 
 #: The agent attribute that carries the surface receipt from construction to the turn's readers.
 AGENT_SURFACE_ATTR = "_hermes_tool_surface_receipt"
@@ -418,7 +418,7 @@ def assemble_surface(
     """
 
     from tools.deferral import BRIDGE_TOOL_NAMES, assemble_tool_defs, load_config
-    from tools.tool_search_downstream import ensure_tool_describe_present, never_defer_tool_names
+    from agent_runtime.chat_tools.tool_search_downstream import ensure_tool_describe_present, never_defer_tool_names
 
     raw = list(raw or ())
     enabled = None if enabled_toolsets is None else [str(name) for name in enabled_toolsets]

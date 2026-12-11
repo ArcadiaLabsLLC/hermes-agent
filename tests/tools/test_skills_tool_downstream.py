@@ -180,7 +180,7 @@ class TestSkillSearch:
 
         assert "skill_search" in names, (
             "skill_search must be exposed on the default cli session path "
-            "(its toolset is `skills`; it stays eager through tools/tool_search_downstream.py)"
+            "(its toolset is `skills`; it stays eager through agent_runtime/chat_tools/tool_search_downstream.py)"
         )
         # The exposed schema must be the real one the model can call.
         schema = next(

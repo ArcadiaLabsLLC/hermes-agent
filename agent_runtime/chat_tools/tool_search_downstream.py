@@ -20,6 +20,8 @@ from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
 from tools.mcp.schema import mcp_prefixed_tool_name, sanitize_mcp_name_component
 from tools.tool_search_catalog import BRIDGE_TOOL_NAMES, TOOL_CALL_NAME, TOOL_DESCRIBE_NAME
 
+__layer__ = "stores"  # it keeps the turn's defer set and reads the launcher app functions store
+
 #: Top search hits that carry their full ``parameters`` schema, and its size bound.
 _SEARCH_HIT_SCHEMA_TOP_N = 3
 _SEARCH_HIT_SCHEMA_MAX_CHARS = 6000
@@ -207,7 +209,7 @@ def unmatched_never_defer(registry=None, config=None) -> tuple[UnmatchedNeverDef
     A hardcoded MCP promotion is checked only once its server registered SOMETHING in this
     process (a run that never admitted ``launcher_qa`` owes none of its names); a config name
     is always checked. The hardcoded built-in names are held by
-    ``tests/tools/test_tool_search_downstream.py`` against the registration fixture instead:
+    ``tests/agent_runtime/chat_tools/test_tool_search_downstream.py`` against the registration fixture instead:
     whether a plugin tool exists at runtime is the plugin's business, not a defect here.
     """
     if registry is None:
@@ -362,7 +364,7 @@ def _query_tokens(query: str) -> list[str]:
 def _bm25_corpus_stats(catalog) -> tuple[list[int], float, dict[str, int], int]:
     """The BM25 statistics ``search_catalog(corpus_stats=...)`` takes: doc lengths, average
     length, document frequency, document count. Fork-owned twin of upstream's private
-    ``_corpus_stats`` (W0-G6); parity pinned in ``tests/tools/test_tool_search_downstream.py``."""
+    ``_corpus_stats`` (W0-G6); parity pinned in ``tests/agent_runtime/chat_tools/test_tool_search_downstream.py``."""
     doc_lengths = [len(entry._tokens) for entry in catalog]
     avg_dl = sum(doc_lengths) / max(len(doc_lengths), 1)
     doc_freq: dict[str, int] = {}
@@ -375,7 +377,7 @@ def _bm25_corpus_stats(catalog) -> tuple[list[int], float, dict[str, int], int]:
 def _bm25(query_tokens, doc_tokens, doc_lengths, avg_dl, doc_freq, n_docs, k1=1.5, b=0.75) -> float:
     """Standard BM25 of one document, the constants upstream's search ranks with. Fork-owned
     twin of upstream's private ``_bm25_score`` (W0-G6); parity pinned in
-    ``tests/tools/test_tool_search_downstream.py``."""
+    ``tests/agent_runtime/chat_tools/test_tool_search_downstream.py``."""
     import math
     from collections import Counter
 

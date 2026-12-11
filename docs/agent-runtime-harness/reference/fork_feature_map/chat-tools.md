@@ -11,7 +11,7 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 - **file-tools** (Fork file-tool helpers): File identity, version clocks and long-call bookkeeping for the file and MCP tools.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 6 / 3,482; good 43 / 9,329; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 6 / 3,433; good 43 / 9,329; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
@@ -26,7 +26,7 @@ Extraction: in progress (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER
 - Waits on: agents, chat-turn, console, install-roots, mcp, observability, skills, store, upstream-doors, vocabulary.
 - Waited on by: chats, devices, discussions, harness-cli, install-and-update, messaging, serve, snapshot, work.
 - Uses (links): vocabulary (35), agents (21), mcp (18), install-roots (12), chat-turn (10), store (10), console (9), skills (6), work (5), chats (2), observability (2), upstream-doors (2), install-and-update (1, up).
-- Used by (links): serve (89), devices (19), agents (16), harness-cli (12), work (7), messaging (5), chat-turn (3), chats (2), console (2), discussions (2), providers (2), install-and-update (1), snapshot (1).
+- Used by (links): serve (89), devices (19), agents (16), harness-cli (12), work (7), messaging (5), chats (2), console (2), discussions (2), providers (2), chat-turn (1), install-and-update (1), snapshot (1).
 
 ### Upward edges it owns
 
@@ -74,7 +74,9 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_tools/terminal_timeout.py` | terminal | 29 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/tool_blocks.py` | permissions | 207 | good | move whole | Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset. | other |  |
 | `agent_runtime/chat_tools/tool_defs_observability.py` | scope | 94 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
+| `agent_runtime/chat_tools/tool_full_descriptions.py` | scope | 53 | needs rewrite | rewrite | Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined). | other |  |
 | `agent_runtime/chat_tools/tool_permissions.py` | permissions | 472 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
+| `agent_runtime/chat_tools/tool_search_downstream.py` | scope | 581 | needs rewrite | rewrite | Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned). | other |  |
 | `agent_runtime/chat_tools/tool_surface.py` | scope | 533 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/toolset_census.py` | scope | 110 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/toolset_manifest.json` | scope | 235 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
@@ -84,5 +86,3 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/tool_visibility.py` | scope | 794 | needs rewrite | rewrite | A 794-line file mixing registry population, visibility resolve, token estimates and a process-global readiness memo (_profile_readiness_memo, baselined). | agents, chat-turn, chats, harness-cli, snapshot |  |
 | `tools/mcp_job_wake.py` | file-tools | 434 | needs rewrite | rewrite | Keeps routes, rows and the writer identity in three process-wide mutable globals (baselined) in a 434-line file. | upstream | tools/ (3) |
 | `tools/mcp_progress_relay.py` | file-tools | 445 | needs rewrite | rewrite | Keeps adopted calls, args and tokens in three process-wide mutable globals (baselined) in a 445-line file. | chat-turn, upstream | tools/ (2) |
-| `tools/tool_full_descriptions.py` | scope | 104 | needs rewrite | rewrite | Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined). | upstream | tools/ (1) |
-| `tools/tool_search_downstream.py` | scope | 579 | needs rewrite | rewrite | Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned). | chat-turn, upstream | agent/ (1), tools/ (1) |

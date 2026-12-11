@@ -652,9 +652,10 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/install_roots/root_anchor.py
-    kind: needs rewrite
-    why: "An 806-line file holding four jobs: the anchor publish plan, a text-level YAML key merge, a config file lock with stale detection, and an atomic text write."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/install_roots/anchor_config.py
+    kind: good
+    why: "Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic."
+    by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/process_stamp.py
     kind: needs rewrite
@@ -1213,7 +1214,7 @@ sorts:
     why: "Rebuilt: the terminal tool's gate reads its refusals from terminal_envelope/classes.py's one pattern table (ungoverned_block_reason) and logs under its own name."
     by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
-      - tools/tool_full_descriptions.py
+      - agent_runtime/chat_tools/tool_full_descriptions.py
     kind: needs rewrite
     why: "Keeps each tool description twice (a brief on the wire and a full mirror here, its own docstring says update BOTH) in a mutable module-level dict (baselined)."
     by: design sweep (w1127m-hmsort1)
@@ -1233,7 +1234,7 @@ sorts:
     why: "Keeps adopted calls, args and tokens in three process-wide mutable globals (baselined) in a 445-line file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - tools/tool_search_downstream.py
+      - agent_runtime/chat_tools/tool_search_downstream.py
     kind: needs rewrite
     why: "Carries its own BM25 scorer beside tools/tool_search_catalog.py's, so one scoring job lives twice, in a 579-line file of several jobs plus a baselined global (_unmatched_warned)."
     by: design sweep (w1127m-hmsort1)
@@ -2329,7 +2330,6 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/install_roots/root_anchor.py
       - agent_runtime/mission_chat_steer.py
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py

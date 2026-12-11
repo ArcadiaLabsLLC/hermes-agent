@@ -71,7 +71,7 @@ def test_an_agent_not_opted_in_is_not_sent_it(sent_tools):
 def test_the_never_defer_schedule_set_is_every_tool_the_schedule_toolset_registers():
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
-    from tools.tool_search_downstream import SCHEDULE_TOOLS, never_defer_tool_names
+    from agent_runtime.chat_tools.tool_search_downstream import SCHEDULE_TOOLS, never_defer_tool_names
 
     discover_plugins()
     registered = set(registry.get_tool_names_for_toolset("schedule"))

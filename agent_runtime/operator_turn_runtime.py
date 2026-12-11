@@ -335,7 +335,7 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
     from agent_runtime.stream_gap_receipt import bind_turn_reasoning
     from agent_runtime.turn_outcome import bind_turn_outcome
     from agent_runtime.usage_ledger import bind_usage_ledger
-    from tools.tool_search_downstream import scoped_turn_defer
+    from agent_runtime.chat_tools import scoped_turn_defer
 
     # The persona's defer reaches the bridge's reads (search catalog, tool_call resolve) here.
     with bind_usage_ledger() as usage_ledger, bind_persona_turn_agent(agent), stream_observers_armed(),             scoped_turn_defer(turn_defer_tools(agent)), bind_turn_reasoning(agent) as reasoning,             bind_turn_outcome() as outcome:

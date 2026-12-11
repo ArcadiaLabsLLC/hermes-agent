@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log): Appends, rotates and reads back the runtime's own event log after a saved cursor.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,537; good 23 / 2,894; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 1 / 359; needs rewrite 8 / 3,547; good 23 / 2,894; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Extraction: not started; wave 2 of the [extraction order](../fork-feature-map.md
 - Waits on: upstream-doors.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): observability (13, up), store (13, up), agents (10, up), chats (9, up), install-roots (9, up), snapshot (7, up), chat-turn (4, up), providers (3, up), install-and-update (2, up), serve (1, up), upstream-doors (1), work (1, up).
-- Used by (links): harness-cli (220), agents (171), serve (170), chats (119), places (103), chat-turn (98), realms (90), work (83), store (63), snapshot (48), chat-tools (35), install-roots (31), workspaces (25), console (22), devices (19), lens (15), prompt-observability (15), providers (12), skills (7), mcp (6), messaging (6), discussions (4), observability (4), install-and-update (2).
+- Used by (links): harness-cli (220), agents (171), serve (170), chats (119), places (103), chat-turn (100), realms (90), work (83), store (63), snapshot (48), chat-tools (35), install-roots (29), workspaces (25), console (22), devices (19), lens (15), prompt-observability (15), providers (12), skills (7), mcp (6), messaging (6), discussions (4), observability (4), install-and-update (2).
 
 ### Upward edges it owns
 
@@ -66,9 +66,9 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/process_state.py` | process | 86 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-tools, chat-turn, chats, console, devices, harness-cli, prompt-observability, providers, work |  |
 | `agent_runtime/progress.py` | words | 810 | needs rewrite | rewrite | Decides what survives in a progress payload with a long if-ladder on the key name, and drops or scrubs fields with only an observe-mode flag to account for it. | agents |  |
 | `agent_runtime/resolution.py` | words | 214 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, devices, discussions, harness-cli, install-roots, serve, snapshot |  |
-| `agent_runtime/serde.py` | words | 480 | needs rewrite | rewrite | Walk values with three-arm isinstance ladders instead of one typed dispatch. | agents, chat-tools, chat-turn, chats, console, devices, harness-cli, install-roots, mcp, messaging, places, prompt-observability, providers, realms, serve, snapshot, store, work, workspaces |  |
+| `agent_runtime/serde.py` | words | 490 | needs rewrite | rewrite | Walk values with three-arm isinstance ladders instead of one typed dispatch. | agents, chat-tools, chat-turn, chats, console, devices, harness-cli, install-roots, mcp, messaging, other, places, prompt-observability, providers, realms, serve, snapshot, store, work, workspaces |  |
 | `agent_runtime/states.py` | words | 89 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, messaging, observability, store |  |
 | `agent_runtime/status.py` | words | 227 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. | harness-cli |  |
 | `agent_runtime/store_events.py` | events | 76 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | devices, lens, other, places, realms, snapshot, store, work |  |
 | `agent_runtime/windows_system_path.py` | process | 71 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | upstream | terminal_backends/ (1) |
-| `agent_runtime/yaml_io.py` | words | 60 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, providers, realms, store |  |
+| `agent_runtime/yaml_io.py` | words | 60 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, other, providers, realms, store |  |
