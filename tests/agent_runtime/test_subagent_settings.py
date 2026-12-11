@@ -1,8 +1,8 @@
 """Step 6 profile delegation defaults: the next child's values, written to the profile's file."""
 import pytest
 
-from agent_runtime.subagents.model import Refusal, SubagentError
-from agent_runtime.subagents.settings import DELEGATION_FIELDS, read_settings, write_settings
+from agent_runtime.agents import Refusal, SubagentError
+from agent_runtime.agents import DELEGATION_FIELDS, read_settings, write_settings
 from tests.agent_runtime.test_native_conversation import runtime, opened
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent

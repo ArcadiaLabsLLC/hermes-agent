@@ -11,7 +11,7 @@ def test_a_paused_profile_leaves_every_other_agent_in_the_serve_spawning(tmp_pat
 
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
     from agent.subagents.registry import is_spawn_paused
-    from agent_runtime.subagents.spawning import host_ref, inspect_spawning, spawn_pause_refusal
+    from agent_runtime.agents import host_ref, inspect_spawning, spawn_pause_refusal
 
     def as_profile(name, call):
         token = set_hermes_home_override(str(tmp_path / name))

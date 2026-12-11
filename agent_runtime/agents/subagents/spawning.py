@@ -19,8 +19,8 @@ import os
 import threading
 import time
 
-from .model import VERSION, Refusal, SubagentError
-from .references import references
+from agent_runtime.agents.subagents.model import VERSION, Refusal, SubagentError
+from agent_runtime.agents.subagents.references import references
 
 __layer__ = "lanes"
 

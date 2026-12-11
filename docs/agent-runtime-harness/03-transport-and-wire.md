@@ -2647,7 +2647,7 @@ request_id}` is the worker half of lending (a write verb, RULED 2026-10-18; a ta
 `runtime.work.lend_skills`, and `lend` without a child says so): every lent skill is resolved first
 (`skills_not_loadable` + `rejected_skills`, nothing written), then the record
 `<store_root>/skill_lends/child_<subagent_id>.json` `{target, owner_session, skills, lent_at, lent_by, pid}`
-(`agent_runtime/skill_lends.py`), then the child's `_chat_lane_compact_skill_categories` = the parent's
+(`agent_runtime/agents/subagents/skill_lends.py`), then the child's `_chat_lane_compact_skill_categories` = the parent's
 compact set ∩ compact(lent) (an unscoped parent stays unscoped; nothing lent restores the unscoped child),
 then a steer (`Skills lent: …` / `Skills no longer lent: …`). Reply `{target, skills_lent, effective:
 "next_turn", steered}` — a body already loaded is not unloaded mid-turn. The `eternia.subagents.list` roster

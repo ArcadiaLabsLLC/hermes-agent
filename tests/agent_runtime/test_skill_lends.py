@@ -1,11 +1,11 @@
-"""``agent_runtime.skill_lends`` — a worker's lend record (p10-work S2, RT-ETERNIA-SKILLS-LENDS-SKILLS)."""
+"""``agent_runtime.agents.subagents.skill_lends`` — a worker's lend record (p10-work S2, RT-ETERNIA-SKILLS-LENDS-SKILLS)."""
 from __future__ import annotations
 
 import os
 import subprocess
 import sys
 
-from agent_runtime import skill_lends
+from agent_runtime.agents import skill_lends
 from agent_runtime.install_roots import paths
 
 

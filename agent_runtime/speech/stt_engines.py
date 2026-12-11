@@ -1,6 +1,6 @@
 """Speech-to-text engines of the speech service, chosen by the model folder's ARTIFACT SET.
 
-:mod:`agent_runtime.speech_service` loads one STT model from a local directory. Which engine
+:mod:`agent_runtime.speech.service` loads one STT model from a local directory. Which engine
 runs it is a fact about the files in that directory, never a config string: a NeMo TDT export
 (``config.json`` naming ``nemo-conformer-tdt``, or its ``encoder-model*.onnx``) is Parakeet,
 anything else is read as a Whisper ONNX export. :func:`engine_for` is the one place that

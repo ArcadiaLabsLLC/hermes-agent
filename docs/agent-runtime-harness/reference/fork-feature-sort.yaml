@@ -120,19 +120,19 @@ sorts:
       fault.
     by: full sort
   - paths:
-      - agent_runtime/speech_service.py
+      - agent_runtime/speech/service.py
     kind: needs rewrite
-    why: speech_service keeps a module-level mutable singleton (_service behind a global and a lock plus a 
+    why: speech/service.py keeps a module-level mutable singleton (_service behind a global and a lock plus a 
       set_service test hook) and is a 724-line file holding slots, streams, inspection and model loading 
       together.
     by: full sort
   - paths:
-      - agent_runtime/speech_onnx_voice.py
-      - agent_runtime/speech_phonemize.py
-      - agent_runtime/speech_stt_engines.py
-      - agent_runtime/speech_text.py
+      - agent_runtime/speech/onnx_voice.py
+      - agent_runtime/speech/phonemize.py
+      - agent_runtime/speech/stt_engines.py
+      - agent_runtime/speech/text.py
     kind: good
-    why: On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the 
+    why: On-device speech text, phoneme and ONNX engine code; used through speech/service.py, no copy of the 
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:
@@ -828,7 +828,7 @@ sorts:
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/subagents/spawning.py
+      - agent_runtime/agents/subagents/spawning.py
     kind: needs rewrite
     why: "A module-level _paused_homes set holds per-profile pause state in the serve process, so the fact lives in a process global rather than in the profile."
     by: design sweep (w1127m-hmsort1)
@@ -900,7 +900,7 @@ sorts:
       - agent_runtime/bundled_agents/sort_existing.py
       - agent_runtime/character_assignment.py
       - agent_runtime/character_assignment_service.py
-      - agent_runtime/child_events.py
+      - agent_runtime/agents/subagents/child_events.py
       - agent_runtime/fresh_install_seed.py
       - agent_runtime/harness_query/__init__.py
       - agent_runtime/harness_query/core.py
@@ -934,21 +934,21 @@ sorts:
       - agent_runtime/roster_reach.py
       - agent_runtime/seat_follow.py
       - agent_runtime/seed_souls/neko.md
-      - agent_runtime/skill_lends.py
-      - agent_runtime/subagents/__init__.py
-      - agent_runtime/subagents/commands.py
-      - agent_runtime/subagents/completion.py
-      - agent_runtime/subagents/compute.py
-      - agent_runtime/subagents/history.py
-      - agent_runtime/subagents/history_projection.py
-      - agent_runtime/subagents/history_store.py
-      - agent_runtime/subagents/model.py
-      - agent_runtime/subagents/native.py
-      - agent_runtime/subagents/operator.py
-      - agent_runtime/subagents/output.py
-      - agent_runtime/subagents/params.py
-      - agent_runtime/subagents/references.py
-      - agent_runtime/subagents/settings.py
+      - agent_runtime/agents/subagents/skill_lends.py
+      - agent_runtime/agents/subagents/__init__.py
+      - agent_runtime/agents/subagents/commands.py
+      - agent_runtime/agents/subagents/completion.py
+      - agent_runtime/agents/subagents/compute.py
+      - agent_runtime/agents/subagents/history.py
+      - agent_runtime/agents/subagents/history_projection.py
+      - agent_runtime/agents/subagents/history_store.py
+      - agent_runtime/agents/subagents/model.py
+      - agent_runtime/agents/subagents/native.py
+      - agent_runtime/agents/subagents/operator.py
+      - agent_runtime/agents/subagents/output.py
+      - agent_runtime/agents/subagents/params.py
+      - agent_runtime/agents/subagents/references.py
+      - agent_runtime/agents/subagents/settings.py
     kind: good
     why: "Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog."
     by: sort sweep (w1127m-hmsort1)

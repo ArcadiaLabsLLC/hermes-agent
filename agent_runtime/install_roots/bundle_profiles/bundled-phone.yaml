@@ -385,7 +385,7 @@ packaging:
     - agent_runtime.batch
     - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
     - agent_runtime.providers.local_llama
-    - agent_runtime.speech_service
+    - agent_runtime.speech.service
     - speech.synthesis.local
     - speech.transcription.local
     - speech.transcription.transcriber     # the STT tool: phones transcribe with the OS

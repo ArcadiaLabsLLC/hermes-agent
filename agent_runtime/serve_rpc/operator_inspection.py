@@ -13,7 +13,7 @@ from agent_runtime.operator_session_controls import (
 )
 from agent_runtime.conversations.worker_skills import LendRejected
 from agent_runtime.skills import SkillInspectionError
-from agent_runtime.subagents.model import SubagentError
+from agent_runtime.agents import SubagentError
 from .protocol import RpcContext, defer_or_inline, defer_read, err, ok
 from .registry import method
 

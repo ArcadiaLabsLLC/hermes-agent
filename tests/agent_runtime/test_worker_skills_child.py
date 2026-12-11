@@ -12,11 +12,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import skill_lends
+from agent_runtime.agents import skill_lends
 from agent_runtime.chat_tools.chat_lane_skill_index import COMPACT_ATTR
 from agent_runtime.conversations import worker_skills
-from agent_runtime.subagents import native
-from agent_runtime.subagents.references import references
+from agent_runtime.agents import native
+from agent_runtime.agents.subagents.references import references
 from tests.tui_gateway.test_subagent_snapshot import runtime  # the fixture
 
 ADDRESS = {"owner_scope": "owned-route", "worker_generation": "worker-1"}

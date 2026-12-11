@@ -143,13 +143,13 @@ def test_a_non_finite_setting_reads_as_malformed_so_the_answer_is_always_json(vo
 
 
 def test_a_phone_without_the_speech_service_still_answers(monkeypatch):
-    """``bundled-phone.yaml`` switches ``agent_runtime.speech_service`` off; the call settings never need it."""
+    """``bundled-phone.yaml`` switches ``agent_runtime.speech.service`` off; the call settings never need it."""
     import sys
 
     import hermes_cli.config
 
     monkeypatch.setattr(hermes_cli.config, "load_config_readonly", dict)
-    monkeypatch.setitem(sys.modules, "agent_runtime.speech_service", None)  # import -> ImportError
+    monkeypatch.setitem(sys.modules, "agent_runtime.speech.service", None)  # import -> ImportError
     frame = handle_request({"jsonrpc": "2.0", "id": 9, "method": "runtime.speech.call_settings", "params": {}},
                            RpcContext(connection_key="conn-a", transport="socket"))
     assert frame.get("result", {}).get("barge_in") is True, frame
