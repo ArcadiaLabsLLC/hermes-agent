@@ -8,6 +8,23 @@ Builds the one big snapshot of everything and its patches, the read model Eterni
 
 Kinds (files / lines): dead 52 / 14,837; copy 0 / 0; needs rewrite 4 / 866; good 2 / 664; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: not started; wave 16 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: agents, chat-tools, chat-turn, chats, install-roots, lens, observability, places, prompt-observability, providers, realms, skills, store, upstream-doors, vocabulary, work.
+- Waited on by: harness-cli.
+- Uses (links): vocabulary (48), store (34), agents (32), install-roots (28), chats (23), places (15), chat-turn (11), work (8), lens (5), realms (4), serve (4, up), install-and-update (3, up), upstream-doors (3), prompt-observability (2), providers (2), skills (2), chat-tools (1), observability (1).
+- Used by (links): serve (54, up), harness-cli (37), places (18, up), agents (13, up), work (10, up), vocabulary (7, up), chat-turn (6, up), observability (3, up), chats (2, up), realms (2, up), store (2, up), console (1, up), prompt-observability (1), providers (1, up).
+
+### Upward edges it owns
+
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 4): `agent_runtime/core_cache/fingerprint.py` 471; `agent_runtime/core_cache_census.py` 91; `agent_runtime/snapshot/build.py` 209
+- to **install-and-update** (L5, 3): `agent_runtime/resident_core/holder.py` 61; `agent_runtime/snapshot_worker/worker.py` 55; `agent_runtime/state_patches/persona.py` 66
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/checkpoint.py` |  | 311 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace. | harness-cli |  |

@@ -16,13 +16,17 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
 * No harness part imports ``hermes_cli.harness`` (grandfathered sites shrink).
 * No fork module imports a ``_private`` name from an upstream module (the
   second-door rule made mechanical; grandfathered sites shrink).
-* The runtime's packages only import DOWNWARD through the plan's §5.1 domain
-  layers, function-body imports counted and ``TYPE_CHECKING`` left out
-  (``scripts/god_file_domain_layers.py``; row
-  ``RT-PKG-THE-RUNTIMES-PACKAGES-ONLY-IMPORT-DOWNWARD-COUNTING-LATE-IMPORTS``):
-  today's upward sites are counted per ``importer|target package`` under
-  ``domain_upward`` and the count is exact, so a removed site leaves the
-  baseline in the same commit.
+* The fork's features only import DOWNWARD through their layers on the fork
+  feature map (``docs/agent-runtime-harness/reference/fork-features.yaml``; a
+  part has its feature's), function-body imports counted and ``TYPE_CHECKING``
+  left out (``scripts/god_file_domain_layers.py``; rows
+  ``RT-PKG-THE-RUNTIMES-PACKAGES-ONLY-IMPORT-DOWNWARD-COUNTING-LATE-IMPORTS`` and
+  ``RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM``):
+  today's upward sites are counted per ``importer feature|target feature``
+  under ``domain_upward`` and the count is exact, so a removed site leaves the
+  baseline in the same commit. Re-baselined once on 2026-12-11 when the arm
+  moved from the plan's §5.1 table to the map's layers (owner: "Yes, switch
+  it"; the arm's docstring says why); from there it only falls.
 
 Baseline: ``tests/fixtures/import_layers_grandfathered.json``.
 """
@@ -64,23 +68,23 @@ def test_a_fixed_site_loses_its_row(census, key):
 
 
 @pytest.fixture(scope="module")
-def domain_sites() -> dict[str, list[int]]:
+def domain_sites() -> dict[str, list[tuple[str, int]]]:
     return probe.domain_census()
 
 
-def _fork_written(sites: dict[str, list[int]], rows: list[str]) -> list[str]:
-    """The rows whose importer lines the fork wrote (``tests/_fork_scope``): the walk reads fork
-    production files only, so this keeps every row today and drops a demonstrably upstream line."""
+def _fork_written(sites: dict[str, list[tuple[str, int]]], rows: list[str]) -> list[str]:
+    """The rows with an importer line the fork wrote (``tests/_fork_scope``): the walk reads the map's
+    fork files only, so this keeps every row today and drops a demonstrably upstream line."""
     def key(row: str) -> str:
         return row.split(": ", 1)[0]
-    return [row for row in rows if any(is_fork_authored(key(row).split("|", 1)[0], n) for n in sites.get(key(row), []))]
+    return [row for row in rows if any(is_fork_authored(path, n) for path, n in sites.get(key(row), []))]
 
 
 def test_no_new_upward_domain_import(domain_sites):
     drift = probe.domain_drift(domain.counts(domain_sites), probe.domain_fixture())
     reached = _fork_written(domain_sites, drift.new + drift.grew)
     assert not reached, (
-        "new upward imports between the runtime's layers (plan §5.1) — move the code down, publish an "
+        "new upward imports between the fork's feature layers — move the code down, publish an "
         "event or return a result; never add a row:\n" + drift.render()
     )
 
@@ -93,36 +97,42 @@ def test_a_removed_upward_domain_import_leaves_the_baseline(domain_sites):
     )
 
 
-def test_the_domain_arm_reads_function_body_imports_and_skips_type_checking():
-    """Positive control: a store's late import of the transport and of the read model is upward, a
-    ``TYPE_CHECKING`` import is not, the §4 rule reds transport -> ``snapshot`` but not -> ``stream``,
-    an unnamed runtime module is a domain, and L5 imports anything."""
+def test_the_domain_arm_flags_an_upward_feature_edge_and_a_new_one_fails():
+    """Positive control: a state feature's module-level and function-body imports of a domain are
+    upward, its ``TYPE_CHECKING`` import is not walked, a same-layer import and a downward one are not
+    upward, the §4 rule reds transport -> ``snapshot`` but not -> another read model, and a new pair
+    is NEW against the baseline."""
     import ast
 
+    homes = {
+        "rt/store_rows.py": domain.Home("store", "L1"),
+        "rt/config.py": domain.Home("config", "L1"),
+        "rt/vocab.py": domain.Home("vocabulary", "L0"),
+        "rt/chat.py": domain.Home("chats", "L2"),
+        "rt/rpc.py": domain.Home("serve", "L4"),
+        "rt/frame.py": domain.Home("snapshot", "L3"),
+        "rt/stream.py": domain.Home("stream", "L3"),
+    }
     sources = {
-        "agent_runtime/board_store/rows.py": (
+        "rt/store_rows.py": (
             "from typing import TYPE_CHECKING\n"
-            "from agent_runtime import paths\n"
-            "if TYPE_CHECKING:\n    from agent_runtime.serve_rpc import registry\n"
-            "def row():\n    from agent_runtime.snapshot.boards import summary\n"
-            "    import agent_runtime.serve_rpc.events\n"
+            "from rt import chat, config, vocab\n"
+            "if TYPE_CHECKING:\n    from rt import rpc\n"
+            "def row():\n    import rt.chat\n"
         ),
-        "agent_runtime/serve_rpc/reads.py": (
-            "def read():\n    from ..snapshot import details\n    from ..stream import hub\n"
-            "    from agent_runtime import store\n"
-        ),
-        "agent_runtime/chat_turn.py": "def turn():\n    from hermes_cli.harness_parts.persona import chat_request\n",
-        "agent_runtime/snapshot/build.py": "from agent_runtime.snapshot import sections\n",
-        "hermes_cli/harness_parts/serve/boot.py": "from agent_runtime.serve_rpc import registry\n",
+        "rt/rpc.py": "def read():\n    from . import frame\n    from .stream import hub\n",
     }
-    trees = {path: ast.parse(text) for path, text in sources.items()}
-    sites = domain.census(sorted(trees), trees.get, probe.module_name, probe._resolve_from)
+    trees = {path: ast.parse(sources.get(path, "")) for path in homes}
+    edges = domain.feature_edges(homes, trees.get, probe.module_name, probe._resolve_from)
+    layers = {home.feature: home.layer for home in homes.values()}
+    sites = domain.census(edges, layers)
     assert sites == {
-        "agent_runtime/board_store/rows.py|agent_runtime.serve_rpc": [7],
-        "agent_runtime/board_store/rows.py|agent_runtime.snapshot": [6],
-        "agent_runtime/chat_turn.py|hermes_cli.harness_parts": [2],
-        "agent_runtime/serve_rpc/reads.py|agent_runtime.snapshot": [2],
+        "serve|snapshot": [("rt/rpc.py", 2)],
+        "store|chats": [("rt/store_rows.py", 2), ("rt/store_rows.py", 6)],
     }
+    assert set(edges) == {("store", "chats"), ("store", "config"), ("store", "vocabulary"),
+                          ("serve", "snapshot"), ("serve", "stream")}
+    assert domain.compare(domain.counts(sites), {"store|chats": 2}) == (["serve|snapshot"], [], [])
     assert domain.compare({"a|b": 2}, {"a|b": 3}) == ([], [], ["a|b: 3 -> 2"])
     assert domain.compare({"a|b": 3, "c|d": 1}, {"a|b": 2}) == (["c|d"], ["a|b: 2 -> 3"], [])
 

@@ -8,6 +8,21 @@ The fork's additions to how Hermes installs, boots, updates and restarts itself:
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 697; good 41 / 4,844; not sorted yet 0 / 0.
 
+## Dependencies
+
+Extraction: held: row closed, 6 files outside its home (`RT-PKG-THE-FORKS-INSTALL-AND-UPDATE-CODE-LIVES-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+
+- Waits on: chat-tools, install-roots, vocabulary.
+- Waited on by: devices, harness-cli.
+- Uses (links): install-roots (3), vocabulary (2), chat-tools (1).
+- Used by (links): install-roots (45, up), harness-cli (30), providers (13, up), agents (5, up), store (4, up), messaging (3, up), snapshot (3, up), devices (2, up), vocabulary (2, up), workspaces (2, up), chat-tools (1, up), console (1, up), serve (1, up).
+
+### Upward edges it owns
+
+None.
+
+## Files
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `hermes_cli/_namespace_bootstrap.py` |  | 697 | needs rewrite | rewrite | A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache. | agents, devices, harness-cli, install-roots, messaging, providers, store, upstream, vocabulary, workspaces | hermes_cli/ (1) |

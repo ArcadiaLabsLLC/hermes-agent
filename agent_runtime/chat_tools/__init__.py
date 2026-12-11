@@ -201,6 +201,8 @@ _LAZY_EXPORTS: dict[str, str] = {
 
 __all__ = sorted(_LAZY_EXPORTS)
 
+__layer__ = "models"
+
 
 __getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
 
