@@ -1,6 +1,7 @@
 """Discussion consumer contracts over the real run, hosted-task and receipt stores."""
 from __future__ import annotations
 
+from contextlib import ExitStack, closing
 from queue import Queue
 import sqlite3
 import time
@@ -76,9 +77,16 @@ def test_an_active_discussion_read_does_not_write_sqlite(controlled_room, monkey
         connection.set_authorizer(observe_sql)
         return connection
 
-    with monkeypatch.context() as patch:
-        patch.setattr(sqlite3, "connect", traced_connect)
-        payload = _read(service, operation, run_id)
+    # An independent connection to each database also detects writes committed
+    # through a connection the store already had open before tracing began.
+    with ExitStack() as stack:
+        readers = [stack.enter_context(closing(connect(path))) for path in
+                   (service.db_path, service.attempts.db_path)]
+        before = [reader.execute("PRAGMA data_version").fetchone() for reader in readers]
+        with monkeypatch.context() as patch:
+            patch.setattr(sqlite3, "connect", traced_connect)
+            payload = _read(service, operation, run_id)
+        after = [reader.execute("PRAGMA data_version").fetchone() for reader in readers]
 
     assert payload["run"]["phase"] == "open"
     assert payload["tasks"][0]["attempt_stage"] == "terminal"
@@ -88,6 +96,7 @@ def test_an_active_discussion_read_does_not_write_sqlite(controlled_room, monkey
     else:
         assert "log" not in payload and "recovery_actions" not in payload["tasks"][0]
     assert any("mc_discussion_attempt" in sql.lower() for sql in statements)
+    assert before == after
     assert writes == []
     assert not [sql for sql in statements if sql.lstrip().upper().startswith(("BEGIN IMMEDIATE", "BEGIN EXCLUSIVE"))]
     assert service.attempts.get(run_id, row["task_id"], row["generation"])["stage"] == "running"
