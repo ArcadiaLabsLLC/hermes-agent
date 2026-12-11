@@ -89,7 +89,8 @@ def _run(root: Path, request: dict):
             return reader.tree(str(root), path, depth=request.get("depth", DEFAULT_DEPTH),
                                glob=request.get("glob"), offset=offset)
         if request["verb"] == "read":
-            return reader.read(str(root), path, offset=offset)
+            return reader.read(str(root), path, offset=offset,
+                               expected_revision=request.get("expected_revision"))
         if request["verb"] == "grep":
             return reader.grep(str(root), request["pattern"], path, glob=request.get("glob"),
                                wildcard=request.get("wildcard", False), offset=offset)
