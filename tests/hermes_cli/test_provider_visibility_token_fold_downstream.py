@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import hermes_constants
 from agent import credential_pool
 from agent_runtime.providers import account as provider_account
-from hermes_cli.harness_parts import provider_visibility
+from agent_runtime.providers import visibility as provider_visibility
 
 SECRET = "SENTINEL-ENV-TOKEN-0000000000"
 

@@ -102,7 +102,7 @@ def test_an_unknown_agent_is_refused_not_found_and_a_missing_profile_conflicts(a
 def test_list_for_an_agent_runs_on_the_worker_lane_under_its_profile(agents, monkeypatch):
     """The binding is entered on the worker thread, not the reader's. Killing mutation: enter
     the scope in the handler around ``_off_reader`` -> the deferred build reads base, red."""
-    from hermes_cli.harness_parts import provider_visibility
+    from agent_runtime.providers import visibility as provider_visibility
     from hermes_constants import get_hermes_home
 
     monkeypatch.setattr(provider_visibility, "build_provider_visibility",

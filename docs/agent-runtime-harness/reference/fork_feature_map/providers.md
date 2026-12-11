@@ -11,7 +11,7 @@ Connects agents to model providers: sign-in, keys and credentials, usage, health
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **local** (Models on this device): Runs and admits local models (llama, embeddings, image tags) within this device's budget.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,102; good 64 / 10,668; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,101; good 64 / 10,669; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.embed.texts`: hermes-connection
@@ -41,21 +41,20 @@ Extraction: in progress (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-D
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, serve, snapshot, speech, work.
-- Uses (links): install-and-update (13, up), vocabulary (12), store (11), upstream-doors (11), agents (8), chat-turn (7), install-roots (7), observability (3), chat-tools (2), harness-cli (1, up).
-- Used by (links): chat-turn (29), harness-cli (28), serve (27), chats (14), agents (10), phone (6), observability (3, up), snapshot (3), speech (3), vocabulary (3, up), work (2).
+- Uses (links): upstream-doors (16), install-and-update (13, up), vocabulary (12), store (11), agents (8), chat-turn (7), install-roots (7), observability (3), chat-tools (2).
+- Used by (links): chat-turn (29), serve (27), harness-cli (20), chats (14), agents (10), phone (6), observability (3, up), snapshot (3), speech (3), vocabulary (3, up), work (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **install-and-update** (L5, 13): `agent/provider_access.py` 85; `agent_runtime/providers/credential_source.py` 108; `agent_runtime/providers/dependencies.py` 53, 54, 73, 81, 112, 153; `agent_runtime/providers/health.py` 7; `agent_runtime/providers/local_llama/provider.py` 69; `agent_runtime/providers/sdk_free/client.py` 215
-- to **harness-cli** (L5, 1): `agent_runtime/providers/account.py` 51
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent/provider_access.py` | accounts | 112 | needs rewrite | rewrite | The low agent/ port imports upward into agent_runtime to register its own implementation, and reaches upstream private auth names (import-layers baseline). | agents, chat-turn, upstream | agent/ (3), hermes_cli/ (6), tui_gateway/ (1) |
-| `agent_runtime/providers/__init__.py` | accounts | 208 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agents, chat-turn, chats, harness-cli, mcp, observability, phone, serve, snapshot, speech, upstream, vocabulary, work | agent/ (13), hermes_cli/ (7), tui_gateway/ (1) |
+| `agent_runtime/providers/__init__.py` | accounts | 209 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agents, chat-turn, chats, harness-cli, mcp, observability, other, phone, serve, snapshot, speech, upstream, vocabulary, work | agent/ (13), hermes_cli/ (7), tui_gateway/ (1) |
 | `agent_runtime/providers/access.py` | accounts | 41 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/account.py` | accounts | 389 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. |  |  |
 | `agent_runtime/providers/account_metadata.py` | accounts | 45 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
@@ -66,7 +65,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/providers/api_mode.py` | models | 79 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/auth_extensions.py` | accounts | 213 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. |  |  |
 | `agent_runtime/providers/auth_noninteractive.py` | accounts | 343 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
-| `agent_runtime/providers/browser_login.py` | accounts | 388 | needs rewrite | rewrite | Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline) and reaches nine upstream private names (import-layers baseline). |  |  |
+| `agent_runtime/providers/browser_login.py` | accounts | 387 | needs rewrite | rewrite | Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline) and reaches nine upstream private names (import-layers baseline). |  |  |
 | `agent_runtime/providers/cache_policy.py` | models | 137 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/cache_routing.py` | connections | 229 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/challenge.py` | accounts | 88 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |

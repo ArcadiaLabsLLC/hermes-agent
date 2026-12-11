@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Optional
 
 __layer__ = "models"
 __all__ = [
@@ -35,23 +36,34 @@ __all__ = [
     "anthropic_resolve_claude_code_token",
     "anthropic_token_unless_benched",
     "approval_verdict_reasoning",
+    "auth_persist_provider_state",
+    "classify_exhausted_status",
     "codex_account_claims",
     "codex_bounded_prompt_cache_key",
+    "codex_browser_login",
     "codex_cache_scope_from_session_id",
     "codex_content_cache_key",
+    "codex_device_code_login",
     "codex_profile_declared_efforts",
+    "codex_save_tokens",
     "compression_threshold_for_model",
     "config_credential_env_refs",
     "config_env_ref_pattern",
     "config_env_ref_var_name",
     "config_last_expanded",
+    "configured_model_label",
     "cron_pools_present",
     "default_hermes_home",
     "delegation_knobs",
     "delegation_managed_keys",
     "dispatch_streams",
+    "display_source",
     "doctor_section",
+    "effective_provider_label",
+    "exhausted_until",
     "file_tool_path_for_task",
+    "first_env_value",
+    "format_exhausted_status",
     "gateway_agent_pending_sentinel",
     "gguf_file_header",
     "is_session_store",
@@ -64,7 +76,10 @@ __all__ = [
     "mcp_sdk_available_flag",
     "mcp_server_map",
     "mcp_wait_for_session",
+    "minimax_oauth_login",
     "non_continuation_child_filter",
+    "nous_device_code_login",
+    "nous_sync_pool_from_auth_store",
     "pid_exists",
     "piper_engine_importable",
     "piper_voice_for_config",
@@ -102,6 +117,7 @@ __all__ = [
     "skills_sync_primitives",
     "skills_tool_inspection_doors",
     "skills_walker",
+    "status_api_keys",
     "strip_quotes",
     "subagent_compute_supervisor",
     "subagent_registry",
@@ -114,6 +130,7 @@ __all__ = [
     "tool_search_bm25_score",
     "tool_search_corpus_stats",
     "whisper_confident_text",
+    "xai_device_code_login",
 ]
 
 
@@ -951,3 +968,129 @@ def pool_source_is_manual(source: str) -> bool:
 
     return _is_manual_source(source)
 
+
+# ── provider sign-in flows (FH-UP-PROVIDER-SIGN-IN-FLOWS-ARE-PUBLIC) ──────────
+# Each upstream OAuth flow below already takes ``open_browser`` / ``on_verification`` /
+# ``on_expiry``; only its name is private. ``agent_runtime.providers.browser_login`` drives them.
+
+
+def auth_persist_provider_state(provider_id: str, state: dict, *, set_active: bool) -> None:
+    """Save a fresh login to the selected auth store (``_persist_provider_state_to_store`` at
+    ``_auth_file_path()``), choosing the inference provider only when *set_active*."""
+    from hermes_cli.auth import _auth_file_path, _persist_provider_state_to_store
+
+    _persist_provider_state_to_store(provider_id, state, _auth_file_path(), set_active=set_active)
+
+
+def codex_device_code_login(**kwargs) -> dict:
+    """``hermes_cli.auth_codex._codex_device_code_login``."""
+    from hermes_cli.auth_codex import _codex_device_code_login
+
+    return _codex_device_code_login(**kwargs)
+
+
+def codex_browser_login(**kwargs) -> dict:
+    """``hermes_cli.auth_codex_browser._codex_browser_login``."""
+    from hermes_cli.auth_codex_browser import _codex_browser_login
+
+    return _codex_browser_login(**kwargs)
+
+
+def codex_save_tokens(tokens, **kwargs) -> None:
+    """``hermes_cli.auth_codex._save_codex_tokens``."""
+    from hermes_cli.auth_codex import _save_codex_tokens
+
+    _save_codex_tokens(tokens, **kwargs)
+
+
+def xai_device_code_login(**kwargs) -> dict:
+    """``hermes_cli.auth_xai._xai_oauth_device_code_login``."""
+    from hermes_cli.auth_xai import _xai_oauth_device_code_login
+
+    return _xai_oauth_device_code_login(**kwargs)
+
+
+def minimax_oauth_login(**kwargs) -> dict:
+    """``hermes_cli.auth_minimax._minimax_oauth_login``."""
+    from hermes_cli.auth_minimax import _minimax_oauth_login
+
+    return _minimax_oauth_login(**kwargs)
+
+
+def nous_device_code_login(**kwargs) -> dict:
+    """``hermes_cli.auth_nous._nous_device_code_login``."""
+    from hermes_cli.auth_nous import _nous_device_code_login
+
+    return _nous_device_code_login(**kwargs)
+
+
+def nous_sync_pool_from_auth_store() -> None:
+    """``hermes_cli.auth_nous._sync_nous_pool_from_auth_store``: the Nous pool row follows a new grant."""
+    from hermes_cli.auth_nous import _sync_nous_pool_from_auth_store
+
+    _sync_nous_pool_from_auth_store()
+
+
+# ── credential health and the status box (FH-UP-PROVIDER-STATUS-READS-ARE-PUBLIC) ──
+# ``agent_runtime.providers.visibility`` reads `hermes auth list`'s own classification and
+# `hermes status`'s labels; ``auth_extensions`` reads the pool's retry window.
+
+
+def exhausted_until(entry: Any, *, sole_credential: bool = False) -> Optional[float]:
+    """``agent.credential_pool._exhausted_until``: when an exhausted credential retries.
+
+    ``sole_credential`` is the pool's own sole-row TTL switch; ``agent_runtime.providers.auth_extensions``
+    passes it so its Codex pool-row refusal reads the selection rule through this door too.
+    """
+    from agent.credential_pool import _exhausted_until
+
+    return _exhausted_until(entry, sole_credential=sole_credential)
+
+
+def classify_exhausted_status(entry: Any) -> tuple[str, bool]:
+    """``hermes_cli.auth_commands._classify_exhausted_status``: ``(label, retryable)``."""
+    from hermes_cli.auth_commands import _classify_exhausted_status
+
+    return _classify_exhausted_status(entry)
+
+
+def format_exhausted_status(entry: Any) -> str:
+    """``hermes_cli.auth_commands._format_exhausted_status``: the human status suffix."""
+    from hermes_cli.auth_commands import _format_exhausted_status
+
+    return _format_exhausted_status(entry)
+
+
+def display_source(source: str) -> str:
+    """``hermes_cli.auth_commands._display_source``: a credential source as `auth list` shows it."""
+    from hermes_cli.auth_commands import _display_source
+
+    return _display_source(source)
+
+
+def configured_model_label(config: dict) -> str:
+    """``hermes_cli.status._configured_model_label``."""
+    from hermes_cli.status import _configured_model_label
+
+    return _configured_model_label(config)
+
+
+def effective_provider_label() -> str:
+    """``hermes_cli.status._effective_provider_label``."""
+    from hermes_cli.status import _effective_provider_label
+
+    return _effective_provider_label()
+
+
+def first_env_value(names: Any) -> str:
+    """``hermes_cli.status._first_env_value``: the first set env var of ``names``."""
+    from hermes_cli.status import _first_env_value
+
+    return _first_env_value(names)
+
+
+def status_api_keys() -> dict:
+    """``hermes_cli.status_auth._API_KEYS``: the status box's API-key registry, in its order."""
+    from hermes_cli.status_auth import _API_KEYS
+
+    return _API_KEYS

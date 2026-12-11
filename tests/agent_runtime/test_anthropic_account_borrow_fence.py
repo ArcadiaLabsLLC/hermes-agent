@@ -58,7 +58,7 @@ def _sign_in(root) -> None:
 
 
 def _anthropic_rows() -> list[str]:
-    from hermes_cli.harness_parts.provider_visibility import build_provider_visibility
+    from agent_runtime.providers.visibility import build_provider_visibility
 
     rows = [p for p in build_provider_visibility()["providers"] if p["id"] == "anthropic"]
     return [c["source"] for c in rows[0]["credentials"]] if rows else []

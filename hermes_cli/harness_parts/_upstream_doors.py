@@ -25,89 +25,15 @@ from typing import Any, Optional
 
 __layer__ = "models"
 __all__ = [
-    "classify_exhausted_status",
-    "configured_model_label",
-    "display_source",
-    "effective_provider_label",
     "ensure_terminal_env_bridged",
-    "exhausted_until",
     "fetch_anthropic_account_usage",
     "fetch_codex_account_usage",
     "fetch_openrouter_account_usage",
-    "first_env_value",
-    "format_exhausted_status",
     "is_session_store",
     "load_auth_store",
     "load_openai_cls",
     "session_store",
-    "status_api_keys",
 ]
-
-
-# ── credential health (`hermes auth list`'s own classification) ────────────
-
-
-def exhausted_until(entry: Any, *, sole_credential: bool = False) -> Optional[float]:
-    """``agent.credential_pool._exhausted_until``: when an exhausted credential retries.
-
-    ``sole_credential`` is the pool's own sole-row TTL switch; ``agent_runtime.providers.auth_extensions``
-    passes it so its Codex pool-row refusal reads the selection rule through this door too.
-    """
-    from agent.credential_pool import _exhausted_until
-
-    return _exhausted_until(entry, sole_credential=sole_credential)
-
-
-def classify_exhausted_status(entry: Any) -> tuple[str, bool]:
-    """``hermes_cli.auth_commands._classify_exhausted_status``: ``(label, retryable)``."""
-    from hermes_cli.auth_commands import _classify_exhausted_status
-
-    return _classify_exhausted_status(entry)
-
-
-def format_exhausted_status(entry: Any) -> str:
-    """``hermes_cli.auth_commands._format_exhausted_status``: the human status suffix."""
-    from hermes_cli.auth_commands import _format_exhausted_status
-
-    return _format_exhausted_status(entry)
-
-
-def display_source(source: str) -> str:
-    """``hermes_cli.auth_commands._display_source``: a credential source as `auth list` shows it."""
-    from hermes_cli.auth_commands import _display_source
-
-    return _display_source(source)
-
-
-# ── the status box (`hermes status`) ─────────────────────────────────────
-
-
-def configured_model_label(config: dict) -> str:
-    """``hermes_cli.status._configured_model_label``."""
-    from hermes_cli.status import _configured_model_label
-
-    return _configured_model_label(config)
-
-
-def effective_provider_label() -> str:
-    """``hermes_cli.status._effective_provider_label``."""
-    from hermes_cli.status import _effective_provider_label
-
-    return _effective_provider_label()
-
-
-def first_env_value(names: Any) -> str:
-    """``hermes_cli.status._first_env_value``: the first set env var of ``names``."""
-    from hermes_cli.status import _first_env_value
-
-    return _first_env_value(names)
-
-
-def status_api_keys() -> dict:
-    """``hermes_cli.status_auth._API_KEYS``: the status box's API-key registry, in its order."""
-    from hermes_cli.status_auth import _API_KEYS
-
-    return _API_KEYS
 
 
 # ── account usage: the per-provider fetchers, around upstream's blanket swallow ──

@@ -4,7 +4,7 @@ import json
 
 from hermes_cli import auth_codex
 from agent_runtime.providers import picker_policy as model_picker_policy
-from hermes_cli.harness_parts.provider_visibility import build_provider_visibility
+from agent_runtime.providers.visibility import build_provider_visibility
 
 
 def _fixture_access_token(account_id: str) -> str:

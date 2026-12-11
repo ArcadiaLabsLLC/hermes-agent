@@ -10,7 +10,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from agent import credential_pool
-from hermes_cli.harness_parts import provider_visibility
+from agent_runtime.providers import visibility as provider_visibility
 
 
 class _Pool:

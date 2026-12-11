@@ -211,7 +211,7 @@ def test_an_unknown_login_id_is_not_found(signins):
 
 def test_list_is_the_provider_visibility_envelope(monkeypatch):
     """Killing mutation: ``provider_list`` returning ``{}`` -> the catalog row is gone, red."""
-    from hermes_cli.harness_parts import provider_visibility
+    from agent_runtime.providers import visibility as provider_visibility
 
     envelope = {"schema": "hermes.provider_visibility/v2", "providers": [],
                 "catalog": [{"id": "anthropic", "browser_login": True, "browser_login_methods": ["paste_code"]}]}

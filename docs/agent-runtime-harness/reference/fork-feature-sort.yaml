@@ -1383,6 +1383,7 @@ sorts:
       - agent_runtime/providers/local_llama/config.py
       - agent_runtime/providers/local_llama/provider.py
       - agent_runtime/providers/local_llama/setup.py
+      - agent_runtime/providers/visibility.py
       - agent_runtime/providers/managed_local_floor.py
       - agent_runtime/providers/model_admission.py
       - agent_runtime/providers/api_mode.py
@@ -2160,7 +2161,7 @@ sorts:
       - hermes_cli/harness_parts/persona/tool_heartbeat.py
       - hermes_cli/harness_parts/pets_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
-      - hermes_cli/harness_parts/provider_visibility.py
+      - hermes_cli/harness_parts/providers_commands.py
       - hermes_cli/harness_parts/query_commands.py
       - hermes_cli/harness_parts/realm_commands.py
       - hermes_cli/harness_parts/roots_commands.py
