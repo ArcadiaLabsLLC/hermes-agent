@@ -122,7 +122,7 @@ groups:
     side: fork
     sort: overlap
     job: Run one git command.
-    keeps: agent_runtime/git_cmd.py (run_git)
+    keeps: agent_runtime/vocabulary/git_cmd.py (run_git)
     goes:
       - 'agent_runtime/work_store/tasks.py: _git and its raw cat-file call'
       - 'agent_runtime/turn_outcome.py: its raw subprocess git call'
@@ -149,9 +149,9 @@ groups:
     sort: overlap
     job: Run one git command with config pairs and a working folder.
     keeps: utils/git.py (upstream)
-    goes:
-      - 'agent_runtime/git_cmd.py: the argv building utils/git.py already does'
-    rec: run_git keeps its typed failures and calls utils/git.py underneath.
+    goes: []
+    rec: Done (w1127m-hmdoors-vocabulary-2) — git_cmd.run_git builds the -c / -C argv and runs it through
+      utils/git.py; its byte path (text=False, input=) stays fork-side because upstream's runner captures text only.
   - id: speech-engines
     side: upstream
     sort: read-alike

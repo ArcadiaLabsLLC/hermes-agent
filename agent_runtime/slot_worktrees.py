@@ -46,7 +46,7 @@ def _now() -> str:
 
 
 def _git_worktrees(repo: Path) -> str | None:
-    from .git_cmd import run_git
+    from agent_runtime.vocabulary import run_git
 
     try:
         done = run_git(["worktree", "list", "--porcelain"], repo=repo, timeout=GIT_TIMEOUT_SECONDS)

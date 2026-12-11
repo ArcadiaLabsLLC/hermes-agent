@@ -13,7 +13,7 @@ dozen modules, a ``shutil.which("git")`` beside them, and the git door's own pre
   package exists only on Windows ("POSIX uses system git by choice", ``pm/packages.py::Git``), so a
   POSIX host never reads PM's lockfile for it. :func:`git_resolution` reports the choice.
 * :func:`git_runs` answers whether git can run here, and NEVER raises: on a profile whose wheel
-  leaves the git door out (the phone: ``agent_runtime.git_cmd`` is a loud stand-in,
+  leaves the git door out (the phone: ``agent_runtime.vocabulary.git_cmd`` is a loud stand-in,
   ``loop_tool_lifecycles``) the answer is False — there is no git on a phone, so nothing cut a
   worktree or a brain there and a step that needs git has nothing to do.
 * **node / npm / npx** — :func:`node_executable` is upstream's reviewed ``find_node_executable``
@@ -52,7 +52,7 @@ __all__ = [
 ]
 
 #: The fork's git chokepoint; a wheel that omits it has no git (``loop_tool_lifecycles.GIT_COMMAND``).
-GIT_DOOR = "agent_runtime.git_cmd"
+GIT_DOOR = "agent_runtime.vocabulary.git_cmd"
 _GIT = "git"
 _PM = "pm"
 _PATH = "PATH"

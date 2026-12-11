@@ -26,6 +26,7 @@ The event log
 Process helpers
 - ``clock``: Monotonic-clock helpers the fork shares: one owner each (program rule 15).
 - ``file_locks``: Exclusive, non-blocking byte-0 file locks on an open handle (program rule 15).
+- ``git_cmd``: One door for running ``git`` as a subprocess (program rule 15's ``git_cmd``).
 - ``lazy_door``: A package door that serves its names lazily (PEP 562), shared by every door that must not import
   eagerly.
 - ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
@@ -101,6 +102,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "file_locks": "agent_runtime.vocabulary.file_locks",
     "format_cursor": "agent_runtime.vocabulary.event_cursor",
     "from_jsonable": "agent_runtime.vocabulary.serde",
+    "git_cmd": "agent_runtime.vocabulary.git_cmd",
     "git_command": "agent_runtime.vocabulary.host_tools",
     "GIT_DOOR": "agent_runtime.vocabulary.host_tools",
     "git_resolution": "agent_runtime.vocabulary.host_tools",
@@ -196,6 +198,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ROUTE_NAMESPACE_UNPROVEN": "agent_runtime.vocabulary.callers",
     "ROUTE_OWNER_STDIO": "agent_runtime.vocabulary.callers",
     "RpcCaller": "agent_runtime.vocabulary.callers",
+    "run_git": "agent_runtime.vocabulary.git_cmd",
     "RunState": "agent_runtime.vocabulary.states",
     "runtime_resolution_scope": "agent_runtime.vocabulary.resolution",
     "RuntimeResolution": "agent_runtime.vocabulary.resolution",
@@ -246,6 +249,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "unlock_fd": "agent_runtime.vocabulary.file_locks",
     "UNREADABLE_LINE": "agent_runtime.vocabulary.event_cursor",
     "UnreadableEvent": "agent_runtime.vocabulary.event_record",
+    "UNTRACKED_PATHS_Z": "agent_runtime.vocabulary.git_cmd",
     "wait_ceiling_seconds": "agent_runtime.vocabulary.process_notifications",
     "WINDOWS_PATH_SEP": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path": "agent_runtime.vocabulary.windows_system_path",

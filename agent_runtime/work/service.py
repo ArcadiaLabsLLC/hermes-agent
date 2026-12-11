@@ -60,11 +60,11 @@ def execute(operation, params, caller):
 
 
 def git_shipped():
-    """Whether the git program's runner runs here: the phone ships ``agent_runtime.git_cmd`` pinned but its
+    """Whether the git program's runner runs here: the phone ships ``agent_runtime.vocabulary.git_cmd`` pinned but its
     profile switches it off (``module_presence.runs_here``)."""
     from agent_runtime.install_roots import runs_here
 
-    return runs_here("agent_runtime.git_cmd")
+    return runs_here("agent_runtime.vocabulary.git_cmd")
 
 
 def _require_git():

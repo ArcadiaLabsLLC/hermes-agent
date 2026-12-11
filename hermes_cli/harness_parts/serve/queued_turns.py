@@ -160,7 +160,7 @@ def start_serve_work_engine(session: Any) -> Any:
     start_work_engine(stop_event=session.liveness_stop, engine=session.work_engine, home=home,
                       on_tick=session.work_executor.wake_parked)
     start_serve_scheduler(session)
-    if runs_here("agent_runtime.git_cmd"):
+    if runs_here("agent_runtime.vocabulary.git_cmd"):
         # The brains' remote check (RT-BRAIN-PATHS-PLAIN-LIST): fetch, fast-forward hermes's own, count the rest.
         start_brain_remote_ticker(stop_event=session.liveness_stop, home=home)
     if shipped("agent_runtime.workspace_chat_fold"):

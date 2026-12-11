@@ -96,7 +96,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_runtime.git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 
 __layer__ = "stores"
 

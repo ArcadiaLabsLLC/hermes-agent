@@ -154,7 +154,7 @@ def skeleton(root: Path) -> list[Path]:
 
 
 def _brain_git(args: list[str], *, root: Path, machine: str, reason: Reason) -> str:
-    from ..git_cmd import run_git
+    from agent_runtime.vocabulary import run_git
 
     done = run_git(args, repo=root, config=IDENTITY_PAIRS(machine), timeout=60)
     if done.returncode != 0:
@@ -373,7 +373,7 @@ def _settle_pending(workspace_id: str, record: dict[str, Any], issued_at: str) -
 def _adopt_declared_brain(workspace_id: str, root: Path, issued_at: str) -> Board | None:
     """A second machine: clone the declared ``brain`` slot's remote instead of creating a brain (None: not here)."""
 
-    from ..git_cmd import run_git
+    from agent_runtime.vocabulary import run_git
     from ..git_remote_adopt import AdoptRefused, adopt_remote
 
     declared = _declared_brain(workspace_id)
@@ -470,7 +470,7 @@ def _adopt_personal_remote(record: dict[str, Any], account: Any, issued_at: str)
 
     import shutil
 
-    from ..git_cmd import run_git
+    from agent_runtime.vocabulary import run_git
     from ..git_host_account import private_repo_url
     from ..git_remote_adopt import AdoptRefused, adopt_remote
 
@@ -569,7 +569,7 @@ def detach_left_remote(workspace_id: str, *, at: str) -> str | None:
     promotes it by hand (``promote_default_brain``, which clears ``left_remote``). A re-join brings the team's brain back with the fresh realm, adopted as a second
     machine adopts it."""
 
-    from ..git_cmd import run_git
+    from agent_runtime.vocabulary import run_git
     from ..workspace_slots import live_slots, load_document, write_document
 
     record = read_binding(workspace_id)

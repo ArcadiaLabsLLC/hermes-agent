@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from ..realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
-from ..git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 from ..models import Realm
 from ..redaction import SECRET_ASSIGNMENT_RE
 from .git_port import SyncGit

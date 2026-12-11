@@ -11,7 +11,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from agent_runtime.git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 from agent_runtime.work_store.board import DEFAULT_BRAIN_QUEUE_DIR, DEFAULT_BRAIN_SLOT, Board
 from agent_runtime.work_store.default_brain import QUEUE_NOTE, skeleton
 from agent_runtime.work_store.grammar import Op, RowRef

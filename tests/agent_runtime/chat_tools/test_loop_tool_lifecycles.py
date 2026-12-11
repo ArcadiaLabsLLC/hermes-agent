@@ -240,7 +240,7 @@ def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedit
 
 _FORK_SEAMS_CHILD = r'''
 import json, sys
-OFF = ("agent_runtime.git_cmd",)
+OFF = ("agent_runtime.vocabulary.git_cmd",)
 
 class Absent:
     def find_spec(self, name, path=None, target=None):
@@ -274,18 +274,18 @@ print(json.dumps(out))
 
 
 def test_the_fork_git_chokepoint_loads_on_its_stand_in(tmp_path):
-    """Phone-gate lane G2: ``agent_runtime.git_cmd`` (the one fork git door) is switched off on the
+    """Phone-gate lane G2: ``agent_runtime.vocabulary.git_cmd`` (the one fork git door) is switched off on the
     phone; its module-level importers load on the stand-in, a git call refuses loudly, and the build
     identity still never raises (it reads the refusal as ``git_error``).
 
     Positive control: without the stand-in the same child cannot import the build stamp or repo context.
     Killing mutation (recorded in the commit): drop ``GIT_COMMAND`` from ``_LOOP_NAMES`` -> red."""
     control = _run_seams_child("control", tmp_path)
-    assert control == {"agent_runtime.install_roots.checkout_probe": "agent_runtime.git_cmd",
-                       "agent_runtime.repo_context": "agent_runtime.git_cmd"}
+    assert control == {"agent_runtime.install_roots.checkout_probe": "agent_runtime.vocabulary.git_cmd",
+                       "agent_runtime.repo_context": "agent_runtime.vocabulary.git_cmd"}
 
     out = _run_seams_child("seam", tmp_path)
-    assert out["placed"] == ["agent_runtime.git_cmd"]
+    assert out["placed"] == ["agent_runtime.vocabulary.git_cmd"]
     assert out["code_tree"] == "git_error"
     assert out["run_git"] == out["repo_context"] == "refused"
 

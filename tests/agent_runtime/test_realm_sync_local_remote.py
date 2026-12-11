@@ -169,7 +169,7 @@ def test_a_server_credential_never_adopts_into_the_local_repo(isolate_agent_runt
 
 
 def test_a_course_credential_is_refused_before_any_git_call(isolate_agent_runtime_root, personal, monkeypatch):
-    from agent_runtime import git_cmd
+    from agent_runtime.vocabulary import git_cmd
 
     realm = RealmStore().create(name="Course-subject")
     calls: list[list[str]] = []
@@ -188,7 +188,7 @@ def test_the_authorization_header_never_lands_in_git_config(
 ):
     """The credential rides each network step and never the repo's config. Each arm is read at its own
     network door: the git program's argv (``git_cmd``), dulwich's client choice (``DulwichSyncGit._client``)."""
-    from agent_runtime import git_cmd
+    from agent_runtime.vocabulary import git_cmd
     from agent_runtime.realm_sync.git_dulwich import DulwichSyncGit
 
     realm, credential = _local_realm()

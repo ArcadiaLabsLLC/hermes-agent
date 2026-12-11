@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .build_identity import CODE_TREE_TIMEOUT_SECONDS, CodeTree, code_tree_for, code_tree_from_index
-from agent_runtime.git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 
 __layer__ = "stores"
 

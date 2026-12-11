@@ -679,7 +679,7 @@ packaging:
     # above), and the switched-off siblings that now hold each fork module's own spawn: the store
     # files' Windows ACL narrowing and the gateway's routing-table command. (The local dispatch
     # child and the sign-in child retired 2026-11-21: both run inside the serve on every profile.)
-    - agent_runtime.git_cmd
+    - agent_runtime.vocabulary.git_cmd
     - agent_runtime.store_file_io_windows
     - agent_runtime.devices.gateway_endpoints.route_command
     # Doors with fork carry (phone-gate plan 2026-09-30, bucket D4): the launch relaunch lives in

@@ -18,7 +18,7 @@ import pytest
 from agent_runtime import course_authoring
 from agent_runtime.install_roots import paths
 from agent_runtime.course_authoring import CourseRefusal, CourseRefused
-from agent_runtime.git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 from agent_runtime.realm_membership import RealmSyncCredential
 
 SECRET = "Basic x-access-token:ghs_COURSE_SECRET_7731"

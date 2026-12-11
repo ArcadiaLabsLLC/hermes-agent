@@ -1,7 +1,7 @@
 """FH-ONE-HOST-TOOL-RESOLVER: ``agent_runtime.vocabulary.host_tools`` — which git this host runs, and whether it runs.
 
 The phone case is the one h12 left as a guess (w1115e-h12, RT-REKEY-BRAIN-AND-WORKTREES-FOLLOW): on the
-phone wheel ``agent_runtime.git_cmd`` is a loud stand-in (``loop_tool_lifecycles``), and the re-key's old
+phone wheel ``agent_runtime.vocabulary.git_cmd`` is a loud stand-in (``loop_tool_lifecycles``), and the re-key's old
 ``realm_rekey_git.git_runs`` asked that stand-in, so it raised ``LifecycleNotShipped`` instead of
 answering — reproduced 2026-11-15 (w1115e-dz11) in a child with the door switched off, as below. The
 resolver answers False there, and the re-key's git step has nothing to do.
@@ -84,7 +84,7 @@ def test_git_runs_answers_false_for_a_git_that_cannot_start(monkeypatch, tmp_pat
 _PHONE_CHILD = r'''
 import json, sys
 from pathlib import Path
-OFF = ("agent_runtime.git_cmd",)
+OFF = ("agent_runtime.vocabulary.git_cmd",)
 
 class Absent:
     def find_spec(self, name, path=None, target=None):
@@ -124,7 +124,7 @@ def test_on_the_phone_wheel_git_does_not_run_and_the_rekey_git_step_skips(tmp_pa
         env={**os.environ, "HERMES_HOME": str(tmp_path / "home"), "PYTHONPATH": str(REPO_ROOT)})
     assert proc.returncode == 0, proc.stderr[-4000:]
     out = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert out == {"placed": ["agent_runtime.git_cmd"], "git_runs": False, "source": "not_shipped",
+    assert out == {"placed": ["agent_runtime.vocabulary.git_cmd"], "git_runs": False, "source": "not_shipped",
                    "step_git": "skipped"}
 
 

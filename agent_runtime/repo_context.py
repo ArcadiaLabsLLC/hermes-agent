@@ -11,7 +11,7 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
-from .git_cmd import UNTRACKED_PATHS_Z, run_git
+from agent_runtime.vocabulary import UNTRACKED_PATHS_Z, run_git
 from agent_runtime.install_roots import load_machine_roots
 
 __layer__ = "stores"

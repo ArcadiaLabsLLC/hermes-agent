@@ -143,12 +143,12 @@ def test_the_measured_count_reaches_the_written_list(tmp_path):
 
 def test_a_phone_never_asks_the_git_program_for_a_project_brain(tmp_path, monkeypatch):
     """RT-FU-A-PHONE-NEVER-ASKS-THE-GIT-PROGRAM-TO-CHECK-A-PROJECT-BRAINS-REMOTE: under the phone's installed
-    profile (``agent_runtime.git_cmd`` switched off, though shipped pinned), a bound project holding a brain
+    profile (``agent_runtime.vocabulary.git_cmd`` switched off, though shipped pinned), a bound project holding a brain
     is checked by no git process and the tick fails nothing. Killing mutation: drop the
     ``installed_switched_off`` check from ``RemoteCheck.due`` -> a ``run_git`` call per brain, red."""
     import sys
 
-    from agent_runtime import git_cmd
+    from agent_runtime.vocabulary import git_cmd
     from agent_runtime.install_roots import installed_profile
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspace_slots import bind, declare

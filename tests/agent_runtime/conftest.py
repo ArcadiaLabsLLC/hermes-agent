@@ -568,7 +568,7 @@ def _place_git_stand_in(monkeypatch) -> None:
 
     import sys
 
-    from agent_runtime import git_cmd
+    from agent_runtime.vocabulary import git_cmd
     from agent_runtime.chat_tools.loop_tool_lifecycles import GIT_COMMAND, not_shipped
 
     real, stand_in = git_cmd.run_git, not_shipped(GIT_COMMAND, "run_git")

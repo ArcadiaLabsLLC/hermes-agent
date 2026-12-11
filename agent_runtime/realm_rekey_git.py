@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from .git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 from agent_runtime.vocabulary import git_runs
 
 __layer__ = "lanes"

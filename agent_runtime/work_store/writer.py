@@ -141,7 +141,7 @@ def checkout_token(clone: Path, *, run: GitRun | None = None) -> str:
     """The first 12 hex of sha256 of the checkout's common dir: the key of Hermes's worktree of it."""
 
     if run is None:
-        from ..git_cmd import run_git as run
+        from agent_runtime.vocabulary import run_git as run
     return _token(_common_dir(clone, run))
 
 
@@ -152,7 +152,7 @@ def _token(common_dir: str) -> str:
 def remove_worktree(worktree: Path, *, repo: Path | None) -> None:
     """Remove Hermes's worktree directory, then ``worktree prune`` on ``repo`` so git forgets it too."""
 
-    from ..git_cmd import run_git
+    from agent_runtime.vocabulary import run_git
 
     if worktree.exists():
         shutil.rmtree(worktree, ignore_errors=True)
@@ -251,7 +251,7 @@ class Writer:
         replay_budget: int = REPLAY_BUDGET,
     ) -> None:
         if run is None:
-            from ..git_cmd import run_git as run
+            from agent_runtime.vocabulary import run_git as run
         self.board = board
         self.machine_id = machine_id
         self._worktree: Path | None = None

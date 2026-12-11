@@ -51,7 +51,7 @@ _ENV = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_ASKPASS": "
 
 
 def _remote_git(args: list[str], repo: Path, *, timeout: float = FETCH_TIMEOUT_S) -> subprocess.CompletedProcess[str] | None:
-    from agent_runtime.git_cmd import run_git
+    from agent_runtime.vocabulary import run_git
 
     try:
         return run_git(args, repo=repo, config=_CONFIG, timeout=timeout, env={**os.environ, **_ENV})
@@ -257,7 +257,7 @@ def _commit_identity(repo: Path) -> tuple[str, ...]:
 
 
 def _unignored_secrets(repo: Path) -> bool:
-    from agent_runtime.git_cmd import UNTRACKED_PATHS_Z
+    from agent_runtime.vocabulary import UNTRACKED_PATHS_Z
 
     listed = _remote_git(list(UNTRACKED_PATHS_Z), repo, timeout=PUSH_TIMEOUT_S)
     names = str(listed.stdout).split("\0") if listed is not None and listed.returncode == 0 else []
@@ -455,7 +455,7 @@ class RemoteCheck:
         """``(path, kind)`` of every checkout holding a brain, once each (the most-owned kind wins); none where
         the installed profile switches the git program's runner off.
 
-        The phone ships ``agent_runtime.git_cmd`` (pinned: kept code imports it) but switches it off and has
+        The phone ships ``agent_runtime.vocabulary.git_cmd`` (pinned: kept code imports it) but switches it off and has
         no git program: its projects clone through dulwich (``realm_sync.git_backend``), so every check would
         fail (RT-FU-A-PHONE-NEVER-ASKS-THE-GIT-PROGRAM-TO-CHECK-A-PROJECT-BRAINS-REMOTE). The Work tick asks
         the same profile (``work_store/engine.py::_default_workspaces``)."""
@@ -463,7 +463,7 @@ class RemoteCheck:
         from .module_presence import runs_here
 
         # MUTATION: drop this check and test_brain_remote's phone case reddens (a git process per brain).
-        if not runs_here("agent_runtime.git_cmd"):
+        if not runs_here("agent_runtime.vocabulary.git_cmd"):
             return []
         seen: dict[str, str] = {}
         for kind, entry in brains(read_brain_paths()):

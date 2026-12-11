@@ -634,7 +634,7 @@ sorts:
       - agent_runtime/vocabulary/event_record.py
       - agent_runtime/vocabulary/event_rotation.py
       - agent_runtime/vocabulary/file_locks.py
-      - agent_runtime/git_cmd.py
+      - agent_runtime/vocabulary/git_cmd.py
       - agent_runtime/vocabulary/host_tools.py
       - agent_runtime/vocabulary/operation_result.py
       - agent_runtime/vocabulary/param_readers.py
@@ -2383,11 +2383,12 @@ sorts:
     why: Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/git_cmd.py
-    kind: needs rewrite
-    why: Builds git's -c pairs and -C folder itself where upstream's utils/git.py already runs one git command; it
-      keeps its typed failures on top of utils/git.py (fork-same-jobs.yaml git-on-upstream).
-    by: same-job sweep (w1127m-hmdedupe1)
+      - agent_runtime/vocabulary/git_cmd.py
+    kind: good
+    why: Builds git's -c pairs and -C folder and runs the command through upstream's utils/git.py (fork-same-jobs.yaml
+      git-on-upstream, done by w1127m-hmdoors-vocabulary-2); only the byte-faithful capture and stdin input, which
+      upstream's text-only runner lacks, run the same argv in place.
+    by: same-job sweep (w1127m-hmdedupe1); rebuilt by w1127m-hmdoors-vocabulary-2
   - paths:
       - agent_runtime/mcp_server_templates.py
     kind: needs rewrite

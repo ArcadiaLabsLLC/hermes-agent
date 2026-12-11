@@ -33,7 +33,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from agent_runtime.install_roots import paths
-from .git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:  # the realm lane loads on the first verb, not with the method table
     from .realm_membership import RealmSyncCredential

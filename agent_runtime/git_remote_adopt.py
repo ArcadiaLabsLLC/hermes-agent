@@ -33,7 +33,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:
     from .realm_membership import RealmSyncCredential

@@ -33,7 +33,7 @@ upstream's bytes (lane h11-fp, 2026-09-29): ``agent.copilot_acp_client`` and
 ``tools.tts_tool_lifecycle`` bind the local TTS engines (no engine, no model cache to warm or
 release); ``agent.image_routing`` asks ``hermes_cli.local_runtime.capabilities`` whether the
 provider is the managed local runtime (no local runtime: never). One more is a fork seam of the
-phone gate (lane s2-g2): the fork's git chokepoint ``agent_runtime.git_cmd`` (``build_stamp``,
+phone gate (lane s2-g2): the fork's git chokepoint ``agent_runtime.vocabulary.git_cmd`` (``build_stamp``,
 ``build_identity``, ``repo_context`` and realm sync bind ``run_git`` at module level; no git on a
 phone, so each call refuses loudly). And the secrets vault (lane s2-g5, owner decision D3): the turn
 path wires and releases the password managers' prompt callbacks in ``agent.vault_backends.unlock``
@@ -68,7 +68,7 @@ LOCAL_ENVIRONMENT = "terminal_backends.local"
 HOSTED_SCOPE = "terminal_backends.hosted_scope"
 LOCAL_TTS = "speech.synthesis.local"
 LOCAL_RUNTIME_CAPABILITIES = "hermes_cli.local_runtime.capabilities"
-GIT_COMMAND = "agent_runtime.git_cmd"
+GIT_COMMAND = "agent_runtime.vocabulary.git_cmd"
 VAULT_BACKENDS = "agent.vault_backends"
 VAULT_BACKENDS_BASE = "agent.vault_backends.base"
 VAULT_UNLOCK = "agent.vault_backends.unlock"

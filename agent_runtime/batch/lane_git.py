@@ -132,7 +132,7 @@ class LaneGit:
 
     def __init__(self, run: Callable[..., subprocess.CompletedProcess[str]] | None = None) -> None:
         if run is None:
-            from ..git_cmd import run_git as run
+            from agent_runtime.vocabulary import run_git as run
         self._run = run
 
     def _git(self, args: Sequence[str], repo: Path) -> subprocess.CompletedProcess[str]:

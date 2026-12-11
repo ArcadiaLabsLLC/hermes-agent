@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.git_cmd import run_git
+from agent_runtime.vocabulary import run_git
 from agent_runtime.work_store.board import boards
 from agent_runtime.work_store.default_brain import ensure_default_brain
 from agent_runtime.work_store.grammar import Op, RowRef, parse_note

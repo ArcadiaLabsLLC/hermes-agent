@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import git_cmd
+from agent_runtime.vocabulary import git_cmd
 from agent_runtime.work import store as work_store
 from agent_runtime.workspace_slots import bind, declare
 

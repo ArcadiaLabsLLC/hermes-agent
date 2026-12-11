@@ -28,7 +28,7 @@ git_port           models  ``SyncGit`` — the named git steps realm sync asks
                            for, and their typed answers (the ONE verb contract)
 git                stores  authorization, the sync repo, ``sync_git`` /
                            ``sync_git_backend`` (which git answers, per call),
-                           ``_git`` (over ``agent_runtime.git_cmd.run_git``),
+                           ``_git`` (over ``agent_runtime.vocabulary.git_cmd.run_git``),
                            redaction
 git_binary         stores  ``SyncGit`` over the host's git program: today's
                            argv, and the parse of git's text, behind the verbs
