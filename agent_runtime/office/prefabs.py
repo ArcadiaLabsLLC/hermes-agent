@@ -204,6 +204,22 @@ def prefab_document_row(profile: str, prefab_id: str, raw: bytes | None, *, full
     return row
 
 
+class PrefabLabelTaken(Exception):
+    """Another prefab on the shelf already holds this document's label (``held_by`` names it)."""
+
+    def __init__(self, held_by: str) -> None:
+        super().__init__(f"another prefab on this shelf already holds this label: {held_by}")
+        self.held_by = held_by
+
+
+class PrefabShaMismatch(Exception):
+    """The stored prefab is not the one a compare-and-set write was based on."""
+
+    def __init__(self, current_sha256: str | None) -> None:
+        super().__init__("the stored prefab is not the one this write was based on")
+        self.current_sha256 = current_sha256
+
+
 class PrefabStore:
     """Read, write, clear and list one profile's shelf. THE door for ``runtime.prefab.*``."""
 
@@ -241,6 +257,34 @@ class PrefabStore:
                 raise
             existed = False
         return {"path": path, "changed": existed}
+
+    def _require_expected(self, prefab_id: str, expect_sha256: str | None, *, expect_provided: bool) -> None:
+        stored = self.read(prefab_id)
+        if not prefab_expectation_matches(stored, expect_sha256, provided=expect_provided):
+            raise PrefabShaMismatch(stored_prefab_sha256(stored) if stored is not None else None)
+
+    def save(
+        self, prefab_id: str, raw: bytes, *, expect_sha256: str | None = None, expect_provided: bool = False
+    ) -> dict[str, Any]:
+        """``runtime.prefab.set``'s write: validate, refuse a label another prefab holds, compare-and-set
+        against the stored bytes when ``expect_provided``, then store ``raw`` verbatim.
+
+        Raises :class:`PrefabDocumentError`, :class:`PrefabLabelTaken` or :class:`PrefabShaMismatch`;
+        an ``OSError`` from the write passes through.
+        """
+
+        validate_prefab_document(raw)
+        holder = self.label_holder(prefab_id, raw)
+        if holder is not None:
+            raise PrefabLabelTaken(holder)
+        self._require_expected(prefab_id, expect_sha256, expect_provided=expect_provided)
+        return self.write(prefab_id, raw)
+
+    def remove(self, prefab_id: str, *, expect_sha256: str | None = None, expect_provided: bool = False) -> dict[str, Any]:
+        """``runtime.prefab.clear``'s write: compare-and-set when ``expect_provided``, then :meth:`clear`."""
+
+        self._require_expected(prefab_id, expect_sha256, expect_provided=expect_provided)
+        return self.clear(prefab_id)
 
     def list_prefab_tokens(self) -> list[str]:
         root = paths.prefabs_root(self.profile)
