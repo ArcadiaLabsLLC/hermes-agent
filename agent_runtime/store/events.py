@@ -14,7 +14,7 @@ from typing import Any
 
 import agent_runtime.store.event_rotation as event_rotation
 from agent_runtime.install_roots import paths
-from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes
+from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes, register_process_state
 from agent_runtime.vocabulary import (
     allowed_event_types,
     decode_event_record,
@@ -159,6 +159,20 @@ def _strict_event_contracts() -> bool:
 # High-frequency emitters (run.heartbeat every few seconds) must not turn a
 # contract drift into log spam; one line per shape is enough to find the bug.
 _WARNED_CONTRACT_SHAPES: set[tuple[str, tuple[str, ...]]] = set()
+
+
+def _reset_process_state() -> None:
+    _event_view_cache_clear()
+    _ROTATION_CAP_CACHE.clear()
+    _WARNED_CONTRACT_SHAPES.clear()
+
+
+#: Process-wide, no profile shares an entry: ``_EVENT_VIEWS`` is keyed by the oldest slice's path
+#: under the store root and ``_ROTATION_CAP_CACHE`` by the store root itself, so two store roots in
+#: one process never read each other's view or cap; ``_WARNED_CONTRACT_SHAPES`` only throttles a
+#: log line to once per shape per process.
+register_process_state(
+    __name__, _reset_process_state, holds=("_EVENT_VIEWS", "_ROTATION_CAP_CACHE", "_WARNED_CONTRACT_SHAPES"))
 
 
 class EventLog:
