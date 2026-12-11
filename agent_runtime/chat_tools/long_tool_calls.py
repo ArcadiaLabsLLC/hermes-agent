@@ -497,7 +497,7 @@ def _write_checkpoint_locked(path: str) -> None:
 
 
 def _writer() -> tuple[int, Any]:
-    from tools.mcp_job_wake import writer_identity
+    from agent_runtime.chat_tools.mcp_job_wake import writer_identity
     return writer_identity()
 
 
@@ -507,7 +507,7 @@ def _writer() -> tuple[int, Any]:
 def _routing(call_kwargs: Mapping[str, Any]) -> dict:
     """The caller's routing (read on the CALLER's thread) plus this process's checkpoint path."""
     try:
-        from tools.mcp_job_wake import routing_for_call
+        from agent_runtime.chat_tools.mcp_job_wake import routing_for_call
         routing = routing_for_call(call_kwargs)
     except Exception:
         routing = {"session_key": "", "task_id": str(call_kwargs.get("task_id") or "")}

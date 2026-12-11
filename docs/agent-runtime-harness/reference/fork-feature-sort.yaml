@@ -1223,12 +1223,12 @@ sorts:
     why: "Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset."
     by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
-      - tools/mcp_job_wake.py
+      - agent_runtime/chat_tools/mcp_job_wake.py
     kind: needs rewrite
     why: "Keeps routes, rows and the writer identity in three process-wide mutable globals (baselined) in a 434-line file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - tools/mcp_progress_relay.py
+      - agent_runtime/chat_tools/mcp_progress_relay.py
     kind: needs rewrite
     why: "Keeps adopted calls, args and tokens in three process-wide mutable globals (baselined) in a 445-line file."
     by: design sweep (w1127m-hmsort1)

@@ -3,7 +3,7 @@
 Owner ruling 2026-10-03: a QA build is a background task, like a ``terminal`` with
 ``notify_on_complete``. The launcher QA server's wire (``tool/stagec_qa_mcp_server/lib/
 qa_build_notify.dart``): ``notifications/message``, logger ``stagec_qa_mcp_server.qa_build``,
-``data.event == "qa_build_finished"``. Fork module: ``tools/mcp_job_wake.py``.
+``data.event == "qa_build_finished"``. Fork module: ``agent_runtime/chat_tools/mcp_job_wake.py``.
 """
 
 import asyncio
@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from tools import mcp_job_wake
+from agent_runtime.chat_tools import mcp_job_wake
 from tools.mcp import client as mcp_tool
 from tools.mcp import handlers as _mcp_handlers
 from terminal_backends import process_registry as _pr_mod

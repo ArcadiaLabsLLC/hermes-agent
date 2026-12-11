@@ -527,8 +527,8 @@ features:
           - agent_runtime/chat_tools/file_version_clocks.py
           - agent_runtime/chat_tools/long_tool_calls.py
           - agent_runtime/chat_tools/fork_completion_events.py
-          - tools/mcp_job_wake.py
-          - tools/mcp_progress_relay.py
+          - agent_runtime/chat_tools/mcp_job_wake.py
+          - agent_runtime/chat_tools/mcp_progress_relay.py
 
   - id: skills
     name: Skills

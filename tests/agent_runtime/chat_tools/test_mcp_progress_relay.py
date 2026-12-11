@@ -21,7 +21,7 @@ from mcp import ClientSession, types
 from mcp.shared.memory import create_client_server_memory_streams
 from mcp.shared.message import SessionMessage
 
-from tools import mcp_progress_relay as relay
+from agent_runtime.chat_tools import mcp_progress_relay as relay
 
 QA_META = {"stagec_qa_build": {"phase": "compiling", "commit": "87c550098", "expected_ms": 330000}}
 

@@ -313,7 +313,7 @@ def _read_checkpoint(path: Path) -> tuple[list[Any], dict[str, Any] | None]:
     return entries, None
 
 
-#: An ``mcp_jobs.json`` entry's ``status`` (``tools/mcp_job_wake.py``'s ``ROW_*``) on this wire.
+#: An ``mcp_jobs.json`` entry's ``status`` (``agent_runtime/chat_tools/mcp_job_wake.py``'s ``ROW_*``) on this wire.
 MCP_JOB_STATUS_BY_ROW = {"running": STATUS_RUNNING, "ready": STATUS_COMPLETED, "failed": STATUS_ERROR}
 
 

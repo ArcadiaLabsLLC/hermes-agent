@@ -50,6 +50,8 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
+__layer__ = "stores"
+
 logger = logging.getLogger("tools.mcp.client")
 
 EVENT_TYPE = "mcp_job_finished"

@@ -1,7 +1,7 @@
 """Fork-owned ``completion_queue`` event types: one table row per type, read by every upstream drain.
 
 ``process_registry.completion_queue`` is upstream's; the fork puts its own event types on it (an MCP
-server's job wake, ``tools/mcp_job_wake.py``; a promoted long tool call's finish,
+server's job wake, ``agent_runtime/chat_tools/mcp_job_wake.py``; a promoted long tool call's finish,
 ``agent_runtime/chat_tools/long_tool_calls.py``). Each upstream consumer that must treat a fork type
 differently from a process completion reads THIS table through one additive seam, so a new fork
 type is a new row here and never another upstream hunk:
@@ -21,7 +21,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Optional
 
-from tools import mcp_job_wake
+import agent_runtime.chat_tools.mcp_job_wake as mcp_job_wake
 from . import long_tool_calls
 
 __layer__ = "stores"

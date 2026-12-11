@@ -197,7 +197,7 @@ def _dispatch_mcp_on_a_loop_thread(session, beat_frames):
 
 
 def _mcp_beat(emitter, frames, during):
-    from tools import mcp_progress_relay as relay
+    from agent_runtime.chat_tools import mcp_progress_relay as relay
 
     session = _StubSession(during)
     assert relay.instrument_session(session, "launcher_qa") is True
@@ -211,7 +211,7 @@ def _mcp_beat(emitter, frames, during):
 def test_an_mcp_progress_report_rides_the_beat(emitter, frames):
     from mcp import types
 
-    from tools import mcp_progress_relay as relay
+    from agent_runtime.chat_tools import mcp_progress_relay as relay
 
     def during(meta):
         token = (meta or {}).get("progressToken", "no-token-was-sent")
@@ -276,7 +276,7 @@ def test_a_worker_that_runs_before_its_starter_resumes_still_joins_the_beat(emit
 
 
 def test_the_mcp_record_closes_with_the_dispatch(emitter, frames):
-    from tools import mcp_progress_relay as relay
+    from agent_runtime.chat_tools import mcp_progress_relay as relay
 
     _mcp_beat(emitter, frames, lambda _meta: None)
     assert relay.snapshot_by_tid() == {}
