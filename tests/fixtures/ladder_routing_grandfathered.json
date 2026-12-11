@@ -78,10 +78,6 @@
    "site": "agent_runtime/realm_revert.py|classify_revert|ladder|kind"
   },
   {
-   "arms": 3,
-   "site": "agent_runtime/realm_sync/skill_inbox.py|_admit_inbox_package|ladder|bucket"
-  },
-  {
    "arms": 6,
    "site": "agent_runtime/skills/promotion.py|execute_promotion|ladder|action"
   },

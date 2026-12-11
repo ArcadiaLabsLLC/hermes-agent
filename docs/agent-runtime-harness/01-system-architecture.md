@@ -787,11 +787,11 @@ advisory `board` digest row of `HUD_FIELDS`.
 
 `docs/agent-runtime-harness/harness-skills/` is **installed source and stays
 live in place**. It is the repo-side origin
-(`skill_install.harness_skill_source_root`, `agent_runtime/skills/install.py:34`);
+(`agent_runtime/skills/install.py::harness_skill_source_root`);
 `harness install-harness-skills` (`hermes_cli/harness_parts/init_commands.py::_cmd_install_harness_skills`) copies each
 package to the single shared canonical root, `get_shared_skills_dir()` —
 root-relative, not per-profile, so every persona references one copy and realm
-sync publishes it (`skill_install.py:38-43`). Never edit the installed copy.
+sync publishes it (`agent_runtime/skills/install.py::harness_skill_destination`). Never edit the installed copy.
 
 The directories present match `agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS`
 (`agent_runtime/install_roots/profile_home.py::CANONICAL_SHARED_SKILL_IDS`) exactly — four since 2026-08-28:
@@ -836,10 +836,10 @@ verbatim). Its LENGTH is therefore a standing per-turn cost, and hashes are
 indifferent to length: the `harness-charsheet-authoring` rewrite took the
 package from 26,042 B to 44,478 B — 70% growth, on every turn, forever — with
 this gate green throughout, and the growth was filed as a missing measurement
-rather than caught. `skill_install.py::SKILL_SIZE_CEILINGS` is that
+rather than caught. `skills/install.py::SKILL_SIZE_CEILINGS` is that
 measurement: one declared byte budget per canonical id, today's size rounded up
 with its headroom and a one-line reason, read by
-`skill_install.py::harness_skill_size_overages` and failed by
+`skills/install.py::harness_skill_size_overages` and failed by
 `verify_harness_skill_install.py::main` in the same verdict as the hash lane.
 **A canonical id with no entry fails** — unmeasured is not the same as within
 budget. Only `SKILL.md` counts: a package's `references/` are named by PATH in
@@ -1107,7 +1107,7 @@ and the final acceptance are in
   the request, but `assigned` mirrors `PersonaInstance.skill_overrides` (which
   `update_profile` mutates) and `installed[].installed_hash` names bytes the
   next install of the same id displaces. Both observations are now re-read on a
-  replay (`_observed_skills`, `skill_install.installed_harness_skill_hash`)
+  replay (`_observed_skills`, `skills/install.py::installed_harness_skill_hash`)
   under a `skills_fresh` valve shaped exactly like `actor_fresh`; `inherited`
   and `installed[].changed` stay verbatim, because re-deriving them would make
   the ack a second authority for what the key decided. The lesson generalizes:
