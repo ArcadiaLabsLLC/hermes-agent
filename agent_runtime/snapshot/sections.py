@@ -49,10 +49,8 @@ from agent_runtime.snapshot.receipts import (
 from agent_runtime.snapshot.build_log import _log_agents_readiness_split, _log_persona_chat_split, _timed_section
 from agent_runtime.snapshot.envelope import parity_envelope
 from agent_runtime.snapshot.offices import _offices_summary
-from agent_runtime.snapshot.summaries import (
-    _repo_scopes_summary,
-    runtime_default_summary,
-)
+from agent_runtime.providers import runtime_default_summary
+from agent_runtime.snapshot.summaries import _repo_scopes_summary
 
 __layer__ = "lanes"
 

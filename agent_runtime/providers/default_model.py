@@ -32,7 +32,7 @@ identical pick answers ``changed: false`` and appends nothing.
 
 The read, :func:`read_runtime_default_model`, answers what the snapshot frame's
 ``runtime_default`` block carries (one builder,
-``snapshot.summaries.runtime_default_summary``) for the same serve profile the
+``runtime_default_summary``, which the snapshot frame imports from this door) for the same serve profile the
 write targets, so a client learns the default without the whole snapshot.
 """
 
@@ -53,6 +53,7 @@ __all__ = [
     "DefaultModelRefused",
     "read_runtime_default_model",
     "reconcile_default_model_at_start",
+    "runtime_default_summary",
     "seed_default_model_after_signin",
     "set_runtime_default_model",
 ]
@@ -115,6 +116,24 @@ def _serve_profile() -> str:
         return "default"
 
 
+def runtime_default_summary(cfg) -> dict:
+    """The runtime default an agent with no persona default or instance override follows, resolved and
+    provenance-stamped: the snapshot frame's ``runtime_default`` block and the body of
+    ``runtime.default_model.get`` (:func:`read_runtime_default_model`), built here once so the two never
+    differ. Pinned by ``tests/agent_runtime/test_runtime_default_model.py`` and the stream goldens
+    (``tests/agent_runtime/test_stream_contract_fixture.py``)."""
+
+    from agent_runtime.persona_templates.rows import _safe_model_label
+
+    return {
+        "model": _safe_model_label(cfg.default_model),
+        "provider": _safe_model_label(cfg.default_provider),
+        "api_mode": cfg.default_api_mode,
+        "model_source": getattr(cfg, "default_model_source", "unset"),
+        "provider_source": getattr(cfg, "default_provider_source", "unset"),
+    }
+
+
 def read_runtime_default_model() -> dict:
     """The serve profile's resolved runtime default: ``{ok, profile, model, provider, api_mode,
     model_source, provider_source}``, the block the snapshot frame carries under ``runtime_default``
@@ -122,7 +141,6 @@ def read_runtime_default_model() -> dict:
     no write, no event, no catalog fetch."""
 
     from agent_runtime.config import load_agent_runtime_config
-    from agent_runtime.snapshot.summaries import runtime_default_summary
 
     return {"ok": True, "profile": _serve_profile(), **runtime_default_summary(load_agent_runtime_config())}
 

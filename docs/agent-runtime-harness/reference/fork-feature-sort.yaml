@@ -558,7 +558,6 @@ sorts:
       - agent_runtime/resident_core/read.py
       - agent_runtime/resident_core/sections.py
       - agent_runtime/status.py
-      - agent_runtime/providers/default_model.py
       - agent_runtime/turn_section_read.py
       - agent_runtime/harness_doctor/run.py
       - agent_runtime/snapshot_worker/child.py
@@ -1329,6 +1328,11 @@ sorts:
       - agent_runtime/providers/signin.py
     kind: good
     why: "Rebuilt 2026-12-11: the serve session owns its sign-in sessions and hands them to the RPC methods through RpcContext.provider_signins (no process registry). The stop stays an async exception in the driver's thread because upstream's drivers take no cancel callback (fork route first)."
+    by: w1127m-hmdoors-providers-2
+  - paths:
+      - agent_runtime/providers/default_model.py
+    kind: good
+    why: "Rebuilt 2026-12-11: the runtime-default block is built here (runtime_default_summary, on the providers door) and the snapshot frame imports it downward; no snapshot import is left."
     by: w1127m-hmdoors-providers-2
   - paths:
       - agent_runtime/providers/pool_rotation.py

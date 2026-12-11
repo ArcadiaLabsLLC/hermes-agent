@@ -45,7 +45,6 @@
   "agent_runtime/resident_core/read.py|agent_runtime.snapshot": 2,
   "agent_runtime/resident_core/sections.py|agent_runtime.snapshot": 2,
   "agent_runtime/resident_core/threads.py|agent_runtime.state_patches": 1,
-  "agent_runtime/providers/default_model.py|agent_runtime.snapshot": 1,
   "agent_runtime/scope_activation.py|agent_runtime.serve_rpc": 2,
   "agent_runtime/devices/serve_gateway_credentials.py|agent_runtime.devices.gateway_peers": 8,
   "agent_runtime/devices/serve_gateway_credentials.py|agent_runtime.serve_socket": 8,
