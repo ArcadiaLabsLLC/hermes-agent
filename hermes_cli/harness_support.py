@@ -145,7 +145,6 @@ ERROR_EXIT_CODES = {
     # refusing a caller for a credential it holds; this is the HOST OS refusing
     # this process, and the cure is outside hermes entirely.
     "local_policy": 2,
-    "duplicate_conflict": 4,
     # ``duplicate_desk`` sat here, family 4, produced by the office desk fence
     # (D6). The fence was deleted 2026-09-18 with the invariant it enforced —
     # one generic desk type, unlimited per workspace (owner ruling) — and the
@@ -240,8 +239,8 @@ ERROR_EXIT_CODES = {
     # A file this write DEPENDS ON would not decode, so the runtime declined to
     # answer from a guess (EG-1.5 `archive_unreadable` — the archived copy holds
     # the revision token an ``upsert_actor`` must bump; EG-6.6
-    # `actors_unreadable` — the class-key fence cannot see the whole actor
-    # directory it must consult). 7 and not 1, deliberately:
+    # `actors_unreadable` — a read that must see the whole actor directory
+    # cannot). 7 and not 1, deliberately:
     #
     # * the 1-family is a TERMINAL verdict on the data and it shares its number
     #   with ``internal_error``. Spending it here would name the fault correctly

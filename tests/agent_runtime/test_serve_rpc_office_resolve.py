@@ -4,9 +4,7 @@ The eighth method and the last office WRITE verb to reach the wire — the
 unfinished main path, not a fallback deletion (Plan EG §4.5 / RD Correction 4).
 Sibling of ``test_serve_rpc_office_remove.py`` and built on
 ``test_serve_rpc_office.py``'s helpers rather than a second copy of them; the
-class-key fixtures come from ``test_office_class_key_guard.py`` for the same
-reason, because a hand-built imitation of post-migration state is exactly what
-that suite exists not to trust.
+
 
 What a RESOLVE has to prove that neither actor verb does:
 
@@ -17,13 +15,9 @@ What a RESOLVE has to prove that neither actor verb does:
    conflict pill lit on a row that no longer exists. Asserted as WHOLE frames,
    including the ABSENCE of the ``revision`` key.
 
-2. **The class-key fence is reached, not re-implemented.** ``take="remote"``
-   writes a peer's actor past ``upsert_actor``, so its fence lives inside
-   ``OfficeStore._guard_class_keyed_adoption`` — and this lane is the second
-   caller through that door. Pinned three ways: the refusal itself, the
-   inertness of an ``allow_class_key`` key on the wire (the contract rule — a
-   wire parameter is not consent), and a chokepoint test that poisons every
-   sibling store writer and asserts no actor file is written outside
+2. **The store's chokepoint is reached, not re-implemented.** ``take="remote"``
+   writes a peer's actor past ``upsert_actor``, so a chokepoint test poisons
+   every sibling store writer and asserts no actor file is written outside
    ``resolve_conflict``'s own dynamic extent.
 
 3. **A repeat resolve is a typed 4001, not a second adoption.** The remove verb
@@ -36,14 +30,7 @@ What a RESOLVE has to prove that neither actor verb does:
    the actor, the sidecar, or both unchanged. A typed refusal in front of a
    store that adopted the peer anyway is the worst outcome available.
 
-5. **The two lanes refuse the same fault on the same fixture.** ``harness office
-   resolve-conflict`` and this method run against ONE seeded conflict and both
-   refuse it, naming the same collision evidence from the same authority. The
-   two code vocabularies are different by design (the CLI's stage-42 exit
-   taxonomy vs. JSON-RPC's ``data.reason``) and that test pins the MAPPING
-   rather than pretending they are one string, so a rename on either side reds.
-
-6. **The gesture token, on this verb.** EG-2.3's ``correlation_id`` is pinned per
+5. **The gesture token, on this verb.** EG-2.3's ``correlation_id`` is pinned per
    verb in ``test_correlation_id.py``, but that suite's "every write verb" group
    predates this one and names three — upsert, remove, surface.update. Resolve
    was the fourth write verb to reach the wire and arrived after it, so its
@@ -269,7 +256,7 @@ def test_take_local_keeps_the_local_actor_and_acks_its_own_revision():
 
 
 def test_take_remote_adopts_the_peers_copy_and_acks_the_bumped_revision():
-    """The other side, and the one the fence guards.
+    """The other side of ``take="local"``.
 
     ``revision`` is 8 — the peer's 7 bumped by the adoption — and the adopted
     position is the peer's, which is what proves the write happened rather than
@@ -344,8 +331,8 @@ def test_the_ack_names_the_key_the_store_wrote_not_the_one_the_caller_sent():
     to carry the key the store actually wrote, or the client settles a row that
     does not exist and never hears about the one that does.
 
-    Both keys here are INSTANCE-keyed, so the class-key fence correctly stands
-    aside and the adoption really runs — the disagreement is the only variable.
+    Both keys here are INSTANCE-keyed, so the disagreement between the two
+    keys is the only variable.
     """
 
     _seed()
@@ -380,175 +367,17 @@ def test_the_take_is_echoed_normalized_so_the_ack_names_the_side_that_won():
     assert reply["result"]["revision"] == 2
 
 
-# ── the class-key fence, reached rather than re-implemented ──────────────────
+# ── the store's chokepoint ───────────────────────────────────────────────────
 
 
-def _migrated_conflict(name: str):
-    """A migrated office plus a peer republishing the archived CLASS key.
-
-    THE scenario the re-key migration named as the one operator action it makes
-    dangerous, built by the guard suite's own fixtures (which run the REAL
-    migration script) rather than by an imitation of the state it leaves.
-    """
-
-    from tests.agent_runtime.test_office_class_key_guard import (
-        _migrated_workspace,
-        _seed_remote_conflict,
-    )
-
-    workspace, item_ids = _migrated_workspace(name)
-    _seed_remote_conflict(
-        workspace, "backend_dev", persona_id="backend_dev", item_ids=item_ids
-    )
-    return workspace
-
-
-def test_a_class_keyed_adoption_is_refused_4090_and_the_sidecar_survives():
-    """The fence, through the wire.
-
-    Four things are asserted together because each one alone is satisfiable by a
-    wrong handler: the CODE (a 4090, the family a client already branches on),
-    the REASON (``class_key_collision`` — the same string
-    ``runtime.office.upsert`` spends, so one client branch covers both verbs),
-    the EVIDENCE (the collision's own reasons and conflicting keys, which only
-    ``class_key_collision()`` produces), and the STORE (one placement, ledger
-    intact, sidecar still there so ``take: "local"`` remains available — a
-    refusal that consumed the conflict it refused would strand the operator).
-
-    The message is BUILT for this lane, not passed through: the store's sentence
-    offers ``--allow-class-key``, which is advice this caller cannot follow, and
-    the upsert's arm already ruled that advice a caller cannot follow is worse
-    than none. So the wire message must name ``take: "local"`` and must NOT name
-    the flag.
-    """
-
-    from tests.agent_runtime.test_office_class_key_guard import INSTANCE, _keys
-
-    workspace = _migrated_conflict("RPC Refused Office")
-
-    reply = _resolve(
-        "r-fence",
-        {"workspace_id": workspace, "actor_key": "backend_dev", "take": "remote"},
-    )
-
-    assert reply["error"]["code"] == 4090
-    data = reply["error"]["data"]
-    assert data["reason"] == "class_key_collision"
-    assert sorted(data["reasons"]) == [
-        "duplicate_item_placement",
-        "resurrects_archived_class_key",
-    ]
-    assert data["conflicting_actor_keys"] == [INSTANCE]
-    assert data["persona_id"] == "backend_dev"
-    assert data["class_actor_key"] == "backend_dev"
-    assert data["take"] == "remote"
-    assert 'take: "local"' in reply["error"]["message"]
-    assert "--allow-class-key" not in reply["error"]["message"]
-    # Nothing written, nothing consumed.
-    assert _keys(workspace) == {INSTANCE}
-    assert "backend_dev" in _store().get_surface(workspace).archived_actor_keys
-    assert _sidecar_exists(workspace, "backend_dev")
-
-
-def test_an_allow_class_key_key_on_the_wire_is_inert():
-    """THE contract rule of this stage: a wire PARAMETER is not consent.
-
-    The CLI's ``--allow-class-key`` is an operator who read the refusal and typed
-    the override. The same value in a JSON frame is a constant in a client build,
-    set once by whoever was debugging the day resolves started failing and
-    thereafter sent by every install on every resolution with no human in any
-    loop. So the param does not exist, is not forwarded, and — asserted here —
-    sending it anyway changes nothing.
-
-    A handler that threaded it would answer ``ok`` at revision 8 with the class
-    key back on the canvas beside its instance-keyed sibling: the exact double
-    placement the re-key migration exists to remove, reached through the one
-    door the fence did not cover.
-    """
-
-    from tests.agent_runtime.test_office_class_key_guard import INSTANCE, _keys
-
-    workspace = _migrated_conflict("RPC Override Attempt Office")
-
-    reply = _resolve(
-        "r-force",
-        {
-            "workspace_id": workspace,
-            "actor_key": "backend_dev",
-            "take": "remote",
-            "allow_class_key": True,
-        },
-    )
-
-    assert reply["error"]["code"] == 4090
-    assert reply["error"]["data"]["reason"] == "class_key_collision"
-    assert _keys(workspace) == {INSTANCE}
-    assert _sidecar_exists(workspace, "backend_dev")
-
-
-def test_both_lanes_refuse_the_same_class_keyed_adoption_naming_the_same_fault():
-    """Refusal PARITY across the two lanes, on ONE fixture.
-
-    Both lanes run against the same seeded conflict in the same workspace — the
-    RPC first, then the CLI — which is only possible because neither refusal
-    writes or consumes anything. That is half the assertion.
-
-    The other half is the mapping. The two lanes do NOT spend the same string,
-    and pretending otherwise would be the drift this test is supposed to catch:
-    the CLI answers in the stage-42 exit taxonomy (``duplicate_conflict``, exit
-    4 — ``emit_harness_error`` reads an unnamed ``AgentRuntimeError`` as
-    ``internal_error``, so the CLI catches this one explicitly) while the wire
-    answers in JSON-RPC's ``data.reason`` (``class_key_collision``, 4090). What
-    must be identical is the FAULT: the same collision reasons, from the one
-    authority (``office_class_key_guard.class_key_collision``), naming the same
-    conflicting key. The code pair is pinned as a pair so a rename on either
-    side reds here rather than silently splitting the two lanes' stories.
-    """
-
-    from tests.agent_runtime.test_office_class_key_guard import (
-        INSTANCE,
-        _keys,
-        _run_harness,
-    )
-
-    workspace = _migrated_conflict("Two Lane Office")
-
-    rpc = _resolve(
-        "r-parity",
-        {"workspace_id": workspace, "actor_key": "backend_dev", "take": "remote"},
-    )
-    cli = _run_harness(
-        "office", "resolve-conflict", "--workspace", workspace,
-        "--actor", "backend_dev", "--take", "remote", "--json",
-    )
-
-    assert rpc["error"]["code"] == 4090
-    assert rpc["error"]["data"]["reason"] == "class_key_collision"
-    assert cli.returncode == 4, cli.stdout + cli.stderr
-    cli_error = json.loads(cli.stdout)["error"]
-    assert cli_error["code"] == "duplicate_conflict"
-
-    # The fault itself, identical on both lanes.
-    for reason in ("resurrects_archived_class_key", "duplicate_item_placement"):
-        assert reason in rpc["error"]["data"]["reasons"]
-        assert reason in cli_error["message"]
-    assert rpc["error"]["data"]["conflicting_actor_keys"] == [INSTANCE]
-    assert INSTANCE in cli_error["message"]
-
-    # Two refusals, nothing written, and the conflict still available to the
-    # exit both lanes point at.
-    assert _keys(workspace) == {INSTANCE}
-    assert _sidecar_exists(workspace, "backend_dev")
-
-
-def test_the_rpc_resolve_writes_only_through_the_stores_fenced_chokepoint(monkeypatch):
-    """THE anti-drift pin behind "no new unfenced writer".
+def test_the_rpc_resolve_writes_only_through_the_stores_chokepoint(monkeypatch):
+    """THE anti-drift pin behind "no new writer outside the store".
 
     ``take="remote"`` is the one office write that reaches ``_write_actor``
-    without passing ``upsert_actor``, which is why its class-key fence lives
-    INSIDE ``OfficeStore.resolve_conflict`` — and why a handler that reached for
-    any other writer, or wrote the peer's actor itself, would be unfenced by
-    construction while every reply-shape test stayed green.
+    without passing ``upsert_actor``, which is why it lives INSIDE
+    ``OfficeStore.resolve_conflict`` — and why a handler that reached for any
+    other writer, or wrote the peer's actor itself, would bypass the store
+    while every reply-shape test stayed green.
 
     So this test does not check a shape. It poisons every sibling ``OfficeStore``
     write verb, wraps ``resolve_conflict`` to know when control is inside it, and
@@ -594,7 +423,7 @@ def test_the_rpc_resolve_writes_only_through_the_stores_fenced_chokepoint(monkey
     def _guarded_write(actor):
         assert state["depth"] > 0, (
             "an actor file was written outside OfficeStore.resolve_conflict — "
-            "this lane grew a writer that the class-key fence does not cover"
+            "this lane grew a writer outside the store's chokepoint"
         )
         state["writes"] += 1
         return real_write(actor)

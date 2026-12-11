@@ -314,13 +314,10 @@ def add_office(subs) -> None:
     office_actor_upsert.add_argument("--workspace", "--workspace-id", default=None)
     office_actor_upsert.add_argument("--actor-json", dest="actor_json", required=True, help="Actor object (path or inline JSON): {persona_id, persona_instance_id?, backing_profile?, items:[...]}")
     # Optional, never required: class-keyed placements are a legal shape (see
-    # OfficeStore.archive_actors_for_instance). The re-key migration's fence is
-    # the CONDITIONAL refusal in _cmd_office_actor_upsert, not a mandatory flag.
+    # OfficeStore.archive_actors_for_instance).
     office_actor_upsert.add_argument("--persona-instance-id", dest="persona_instance_id", default=None, help="Bind the placement to this persona instance (overrides --actor-json's persona_instance_id); the store still mints the key")
-    office_actor_upsert.add_argument("--allow-class-key", dest="allow_class_key", action="store_true", help="Escape hatch: force a class-keyed write that would otherwise be refused for re-creating an archived or duplicated placement")
-    # Orthogonal to --allow-class-key and deliberately not implied by it: that
-    # flag consents to the KEY SHAPE, this one to raising a deleted key. The
-    # sanctioned un-archive verb remains `harness office actor-restore`.
+    # Consent to raising a deleted key. The sanctioned un-archive verb remains
+    # `harness office actor-restore`.
     office_actor_upsert.add_argument("--resurrect", dest="resurrect", action="store_true", help="Escape hatch: re-add an actor key that was deleted, clearing its tombstone (default: such a write is refused)")
     office_actor_upsert.add_argument("--expect-revision", dest="expect_revision", type=int, default=None)
     office_actor_upsert.add_argument("--updated-by", dest="updated_by", default=None)
@@ -363,7 +360,6 @@ def add_office(subs) -> None:
     office_resolve.add_argument("--workspace", "--workspace-id", default=None)
     office_resolve.add_argument("--actor", required=True, help="Actor key")
     office_resolve.add_argument("--take", required=True, choices=["local", "remote"])
-    office_resolve.add_argument("--allow-class-key", dest="allow_class_key", action="store_true", help="Escape hatch: adopt a remote actor on a persona CLASS key the re-key migration archived (re-creates the class-keyed placement beside its instance-keyed sibling)")
     _add_stage42_global_args(
         office_resolve, controls=frozenset({"dry_run"})
     )

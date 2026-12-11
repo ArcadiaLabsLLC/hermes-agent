@@ -193,51 +193,10 @@ def _office_actor_upsert_request(args) -> tuple[str, dict] | int:
     return workspace, payload
 
 
-def _office_actor_upsert_class_key_consent(args, exc, write, resurrect: bool, warnings: list[dict]):
-    """The ``ClassKeyedPlacementRefused`` arm of ``actor-upsert``: the replayed actor, or an exit code.
-
-    Without ``--allow-class-key`` the store's refusal is the answer. With it, the
-    consent is recorded in ``warnings`` and ``write`` is replayed with the store's
-    own override parameter.
-    """
-
-    from agent_runtime.vocabulary import ActorArchived
-    from agent_runtime.office_class_key_guard import CLASS_KEY_REFUSAL_CODE
-
-    collision = exc.safe_details
-    if not bool(getattr(args, "allow_class_key", False)):
-        return emit_harness_error(exc, args=args, code=CLASS_KEY_REFUSAL_CODE, message=str(exc))
-    # Consent, on the record and derived from the refusal itself: the warning
-    # names the collision the STORE found rather than one this verb went and
-    # computed, so the two can never describe different faults.
-    warnings.append(
-        {
-            "code": "office_actor_class_key_forced",
-            "actor_key": collision["class_actor_key"],
-            "message": str(exc),
-            "reasons": collision["reasons"],
-            "conflicting_actor_keys": collision["conflicting_actor_keys"],
-        }
-    )
-    # The replay runs the REST of the store's fences, and the class-key
-    # fence is the first of them — so the tombstone fence is reached here
-    # and nowhere else on this path. Its arm has to be repeated inside this
-    # handler because an exception raised while handling another one is not
-    # caught by that other one's siblings, and the class→instance migration
-    # makes "class-keyed AND archived" the ordinary case rather than a
-    # corner: without this, the commonest --allow-class-key run in the
-    # program reported ``internal_error``.
-    try:
-        return write(allow_class_key=True, resurrect=resurrect)
-    except ActorArchived as archived_exc:
-        return emit_harness_error(archived_exc, args=args, code=archived_exc.code, message=str(archived_exc))
-
-
 def _office_actor_resurrect_warning(actor_key: str) -> dict:
     """The ``--resurrect`` consent receipt of ``actor-upsert``.
 
-    Consent, on the record, the same way the class-key override is — and
-    emitted whether or not the key was in fact archived. A warning that only
+    Consent, on the record — emitted whether or not the key was in fact archived. A warning that only
     appeared on the raising write would make the flag's presence invisible in
     the receipt of every run that turned out not to need it, which is exactly
     when an operator most wants to see that they left it on.
@@ -260,40 +219,17 @@ def _cmd_office_actor_upsert(args) -> int:
     verb with ``--actor-json`` (mission_control_bridge.dart, `actor-upsert`),
     so whatever this verb permits is what the live canvas can persist.
 
-    Class-key policy — why ``--persona-instance-id`` is OPTIONAL, not required:
+    ``--persona-instance-id`` is OPTIONAL, not required: an unbound placement
+    is a supported shape (the launcher codec emits a payload with no binding
+    whenever a canvas group has none), so the flag is a convenience that
+    fills/overrides the payload's binding without hand-editing JSON.
 
-    Class-keyed placements are a supported shape, not a defect. The store says
-    so itself (``archive_actors_for_instance``: "Persona-id-keyed placements
-    survive instance churn by design"), and the launcher codec emits a payload
-    with no binding whenever a canvas group has none. A hard
-    ``required=True`` would outlaw a legal placement and break the launcher's
-    save for every unbound group — a migration fence is not worth that.
-
-    Warn-and-proceed is the other wrong answer: this verb's default output is
-    JSON consumed by the bridge, and the harm it would warn about is silent
-    data corruption discovered days later. A warning nobody reads is the same
-    as no guard.
-
-    So: the flag is a convenience (fill/override the payload's binding without
-    hand-editing JSON), and the GUARD is conditional. A class-keyed write is
-    refused only when it would actually undo the re-key migration — archived
-    class key, or duplicate item ids against an instance-keyed sibling. Every
-    other class-keyed write proceeds untouched, and ``--allow-class-key`` is
-    the documented escape hatch for the operator who means it (it forces the
-    write and rides an ``office_actor_class_key_forced`` warning, so the
-    override is on the record rather than invisible).
-
-    The fence itself is the STORE's (``OfficeStore._guard_class_keyed_write``,
-    EG-6.6). This verb holds no copy of it: it CALLS the write, translates the
-    typed refusal into the stage-42 exit taxonomy, and — on ``--allow-class-key``
-    — replays the same write with the store's own override parameter, minting the
-    warning out of the refusal the store already produced. Refuse-then-consent is
-    deliberate: it means the recorded override names the exact collision the
-    store found, and it means the flag cannot suppress a refusal nobody saw.
+    The tombstone fence is the STORE's. This verb holds no copy of it: it
+    CALLS the write and translates the typed refusal into the stage-42 exit
+    taxonomy.
     """
 
-    from agent_runtime.vocabulary import ActorArchived, ActorsUnreadable
-    from agent_runtime.office_class_key_guard import ClassKeyedPlacementRefused
+    from agent_runtime.vocabulary import ActorArchived
     from agent_runtime.office_store.models import ActorKindInvalid, ActorKindMismatch
     store = _office_store()
     request = _office_actor_upsert_request(args)
@@ -304,49 +240,24 @@ def _cmd_office_actor_upsert(args) -> int:
     warnings: list[dict] = []
     dry_run = bool(getattr(args, "dry_run", False))
 
-    def _write(*, allow_class_key: bool, resurrect: bool = False):
+    def _write(*, resurrect: bool = False):
         return store.upsert_actor(
             workspace,
             payload,
             updated_by=getattr(args, "updated_by", None) or "operator",
             expect_revision=getattr(args, "expect_revision", None),
-            allow_class_key=allow_class_key,
             resurrect=resurrect,
             dry_run=dry_run,
         )
 
-    # The operator's consent is read ONCE here and passed on the first attempt,
-    # not replayed out of the refusal arm the way ``--allow-class-key`` is. The
-    # two flags differ because the refusals differ: a class-key collision names
-    # a conflict the operator has to SEE before consenting, so its consent is a
-    # second attempt. A tombstone names no conflict — the operator either meant
-    # to raise this key or did not, and asking them to run the verb twice to
-    # find out would print a refusal that their own flag had already answered.
+    # The operator's consent is read ONCE here and passed on the first
+    # attempt. A tombstone names no conflict — the operator either meant to
+    # raise this key or did not, and asking them to run the verb twice to find
+    # out would print a refusal that their own flag had already answered.
     resurrect = bool(getattr(args, "resurrect", False))
 
     try:
-        actor = _write(allow_class_key=False, resurrect=resurrect)
-    except ActorsUnreadable as exc:
-        # The fence could not READ the actor directory it must consult, so it
-        # refused instead of answering "no conflict" from half of it. Its own
-        # code rather than ``duplicate_conflict``: nothing collided — the store
-        # declined to guess — and the cure is repairing a file, not re-shaping a
-        # payload.
-        #
-        # This arm is no longer what saves the condition from ``internal_error``:
-        # the taxonomy carries it now (``_error_code_for_exception`` maps every
-        # ``ArchiveUnreadable`` to ``exc.code``, exit family 7), which is what
-        # covers the office write verbs that have no arm of their own.
-        #
-        # Kept anyway, and NOT because it changes the answer — it does not. It is
-        # the verb-local statement at the seam that raises: the ONE write that
-        # runs the class-key fence says out loud, where the fence is called, that
-        # an unprovable answer is a hold and not a collision. Passing
-        # ``message=str(exc)`` hands over the fence's own sentence (both cures,
-        # under the 300-char safe-message bound) instead of a reconstruction, and
-        # passing ``code=exc.code`` rather than letting the mapping infer it means
-        # a divergence between the two would have to be written deliberately.
-        return emit_harness_error(exc, args=args, code=exc.code, message=str(exc))
+        actor = _write(resurrect=resurrect)
     except ActorArchived as exc:
         # The tombstone fence (D1), translated. Terminal on this lane, but it
         # DOES have a consent flag, because there is a legitimate reason to want
@@ -367,10 +278,6 @@ def _cmd_office_actor_upsert(args) -> int:
     # one generic desk type, addressed by its own synthetic id, unlimited per
     # workspace) — so this verb now writes a second desk exactly the way it
     # writes a second chair would be, and no consent flag was needed to say so.
-    except ClassKeyedPlacementRefused as exc:
-        actor = _office_actor_upsert_class_key_consent(args, exc, _write, resurrect, warnings)
-        if isinstance(actor, int):
-            return actor
     if resurrect:
         warnings.append(_office_actor_resurrect_warning(actor.actor_key))
     envelope = _object_envelope("office_actor", _office_actor_row(actor, full=True), warnings=warnings or None)
@@ -539,33 +446,19 @@ def _cmd_office_archive_surface(args) -> int:
 
 
 def _cmd_office_resolve_conflict(args) -> int:
-    """`harness office resolve-conflict` — adopt one side of a realm-sync conflict.
-
-    ``--take remote`` is fenced against the class→instance re-key migration in
-    the STORE (``OfficeStore._guard_class_keyed_adoption``), because that branch
-    writes peer data past ``upsert_actor``. Caught and re-emitted here so the
-    refusal lands as ``duplicate_conflict`` (exit 4) like the other writers':
-    ``emit_harness_error`` reads ``AgentRuntimeError`` subclasses it does not
-    name as ``internal_error``, and an operator refusal is not an internal error.
-    """
-
-    from agent_runtime.office_class_key_guard import CLASS_KEY_REFUSAL_CODE, ClassKeyedPlacementRefused
+    """`harness office resolve-conflict` — adopt one side of a realm-sync conflict."""
 
     store = _office_store()
     workspace = _office_workspace_for(args)
     if not workspace:
         return emit_harness_error(ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request")
     dry_run = bool(getattr(args, "dry_run", False))
-    try:
-        actor = store.resolve_conflict(
-            workspace,
-            args.actor,
-            take=args.take,
-            allow_class_key=bool(getattr(args, "allow_class_key", False)),
-            dry_run=dry_run,
-        )
-    except ClassKeyedPlacementRefused as exc:
-        return emit_harness_error(exc, args=args, code=CLASS_KEY_REFUSAL_CODE, message=str(exc))
+    actor = store.resolve_conflict(
+        workspace,
+        args.actor,
+        take=args.take,
+        dry_run=dry_run,
+    )
     row = (
         _office_actor_row(actor, full=True)
         if actor is not None

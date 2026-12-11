@@ -142,9 +142,9 @@ class OfficeStore:
         ``list_actors`` view over it that returned ``.actors`` and dropped
         ``.unreadable``, so a caller who only wanted rows kept a short
         signature — and the arms that most needed the count were the ones that
-        never had to ask for it. The discipline then lived in PROSE: five
-        separate comments across ``realm_sync``, ``office_sync``,
-        ``office_class_key_guard``, ``snapshot`` and this file, each explaining
+        never had to ask for it. The discipline then lived in PROSE: separate
+        comments across ``realm_sync``, ``office_sync``, ``snapshot`` and
+        this file, each explaining
         to the next reader why THIS site spends ``scan_actors`` and not the
         cheap one. A rule that has to be re-argued at every call site is a rule
         the API is not carrying.
@@ -214,8 +214,6 @@ class OfficeStore:
 
     # guards
     _guard_archived_actor = guards_lane._guard_archived_actor
-    _guard_class_keyed_write = guards_lane._guard_class_keyed_write
-    _guard_class_keyed_adoption = guards_lane._guard_class_keyed_adoption
 
 
     # --- actor writes -----------------------------------------------------

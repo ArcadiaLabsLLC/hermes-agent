@@ -14,7 +14,6 @@
 sorts:
   - paths:
       - agent_runtime/persona_instance_adoption.py
-      - agent_runtime/office_class_key_guard.py
     kind: dead
     dead: legacy
     into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
@@ -150,15 +149,6 @@ sorts:
       resident_core/fold.py, so one fact is kept in three places.
     by: full sort
   - paths:
-      - agent_runtime/office_class_key_guard.py
-      - agent_runtime/office_store/guards.py
-    kind: dead
-    dead: legacy
-    into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
-    why: 'The class-to-instance re-key migration fence: it exists only to stop writes keyed by the old persona class
-      key from undoing a one-time data migration.'
-    by: full sort
-  - paths:
       - agent_runtime/board_models.py
       - agent_runtime/board_order.py
       - agent_runtime/board_store/__init__.py
@@ -178,6 +168,7 @@ sorts:
       - agent_runtime/office_store/archive.py
       - agent_runtime/office_store/conflicts.py
       - agent_runtime/office_store/files.py
+      - agent_runtime/office_store/guards.py
       - agent_runtime/office_store/noop.py
       - agent_runtime/office_store/normalize.py
       - agent_runtime/office_store/surface_writes.py

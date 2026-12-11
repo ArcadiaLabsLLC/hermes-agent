@@ -270,7 +270,6 @@ def test_the_rpc_handler_holds_no_second_copy_of_the_sequence():
             "reserve_agent_create",
             "mark_instance_minted",
             "mark_done",
-            "class_key_collision",
             "placement_actor_payload",
         ):
             assert forbidden not in source + envelope, (

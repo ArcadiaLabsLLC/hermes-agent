@@ -23,7 +23,7 @@ normalize       policy  write-time payload normalization, display-name checks
 noop            policy  the content-equal no-op rule, ``WriteOutcome``
 files           stores  THE file writes (surface, live actor, archived actor)
 patches         stores  the ``state.patched`` producers
-guards          stores  the tombstone and class-key fences
+guards          stores  the tombstone fence
 surface_writes  stores  ensure / update a surface
 conflicts       stores  scan and resolve sync conflicts; the conflict guard
 actor_writes    stores  ``ActorUpsert``; upsert / remove / restore an actor

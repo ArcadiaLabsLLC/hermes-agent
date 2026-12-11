@@ -1,6 +1,6 @@
 """Realm-sync adoption: take a peer's surface (the archived ledger is a union,
-never the peer's wholesale) and a peer's actor, both through the class-key and
-tombstone fences.
+never the peer's wholesale) and a peer's actor, the tombstone fence
+excepted (see ``adopt_remote_actor``).
 
 Functions over an ``OfficeStore`` (composition — the class binds each one as a
 method, so ``store.<name>(...)`` reads exactly as before).
@@ -156,26 +156,14 @@ def adopt_remote_actor(
 
     NOT fenced — a RULING (operator, 2026-08-30, plan
     ``realm-actor-lifecycle-refactor`` D3), no longer an open carve-out.
-    The class-key fence and the tombstone fence that ``upsert_actor``
-    spends both refuse LOCAL authoring intent, and a pull
-    has no operator behind it to offer consent, so fencing it would mean
-    refusing to hold a fact a peer already published with nobody present to
-    take the override. A peer's un-migrated class key is a conflict-lane
-    fact about what that peer published, not a placement this store may
-    refuse. (The DESK fence was the third of these until 2026-09-18; it is
-    gone with its invariant, so the pull has one fewer thing to be outside
-    of and nothing about this ruling's two remaining arms moved.) The two
-    REAL holes task #33 had bundled with this one were closed instead: the
-    surface arm's tombstone-ledger overwrite (C1,
-    :func:`merge_archived_ledgers`) and the pull archive arm's discarded
-    outcome (C2, ``office_sync.OfficeArchiveOutcome``).
-    ``tests/agent_runtime/test_office_class_key_one_fence.py`` carries the
-    ruling and pins it at runtime.
-
-    The neighbour one method down differs on purpose:
-    :meth:`resolve_conflict` with ``take="remote"`` writes a peer's row too
-    and IS class-key fenced, because an operator asked for it — see its
-    docstring for the discriminator.
+    The tombstone fence that ``upsert_actor`` spends refuses LOCAL authoring
+    intent, and a pull has no operator behind it to offer consent, so
+    fencing it would mean refusing to hold a fact a peer already published
+    with nobody present to take the override. The two REAL holes task #33
+    had bundled with this one were closed instead: the surface arm's
+    tombstone-ledger overwrite (C1, :func:`merge_archived_ledgers`) and the
+    pull archive arm's discarded outcome (C2,
+    ``office_sync.OfficeArchiveOutcome``).
 
     The resurrection question is answered UPSTREAM and not here:
     ``classify_three_way_pull(..., locally_archived=True)`` never returns

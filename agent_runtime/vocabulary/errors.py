@@ -68,17 +68,10 @@ class ArchiveUnreadable(AgentRuntimeError):
 
 
 class ActorsUnreadable(ArchiveUnreadable):
-    """Raised when the class-key fence cannot see the WHOLE actor directory.
+    """Raised when a read that must see the WHOLE actor directory cannot.
 
-    The fence's ``duplicate_item_placement`` half answers "does a live sibling
-    already hold one of these item ids?", and it answered that from the actor
-    ROWS alone, which drop undecodable files on the floor
-    (``office_store.read_actor_dir`` counts them and moves on). So ONE
-    unreadable instance-keyed actor file made the honest answer "unknown" while
-    the fence read it as "no" — for every writer at once — and the class-keyed
-    write it was built to refuse landed beside the sibling nobody could decode.
-    Exactly the identical-sibling-nobody-can-find defect, reached through the
-    fence itself.
+    ``office_store.archived_actor_keys_for_instance`` raises it rather than
+    answering from the actor ROWS alone, which drop undecodable files.
 
     A guard that cannot see its evidence REFUSES. Subclasses
     :class:`ArchiveUnreadable` so every translation arm that already learned the

@@ -104,7 +104,6 @@ def resolve_conflict(
     *,
     take: str,
     updated_by: str = "operator",
-    allow_class_key: bool = False,
     correlation_id: str | None = None,
     dry_run: bool = False,
 ) -> OfficeActor | None:
@@ -135,22 +134,11 @@ def resolve_conflict(
     declaring ``office_conflict``. See ``patch_coverage`` for the ruling in
     full.
 
-    ``allow_class_key`` is the operator's on-the-record override for the
-    class-key fence below (``harness office resolve-conflict
-    --allow-class-key``); see ``_guard_class_keyed_adoption``.
-
-    Why this arm IS fenced when :meth:`adopt_remote_actor` is not, given
-    that both write a peer's row into the live directory of the same
-    workspace: the discriminator every fence in this store keys on is LOCAL
-    AUTHORING INTENT, not the row's provenance. A pull is automatic — no
-    operator, no consent to offer, and nobody to take an override — so
-    fencing it would only mean refusing to hold what a peer published (the
-    D3 ruling at :meth:`adopt_remote_actor`). ``resolve-conflict --take
-    remote`` is the opposite case in every respect: it is an operator
-    gesture whose whole content is the decision to adopt the peer's copy as
-    local truth, it has an override to hand them (``allow_class_key``), and
-    the refusal it can raise points at a real next move. Same input class,
-    opposite dispositions, one rule."""
+    This arm writes a peer's row into the live directory like
+    :meth:`adopt_remote_actor`, but it is an operator gesture whose whole
+    content is the decision to adopt the peer's copy as local truth, where a
+    pull is automatic (the D3 ruling at :meth:`adopt_remote_actor`).
+    Neither arm runs a write-path fence."""
 
     try:
         take = SyncTake(str(take or "").strip().lower())
@@ -177,7 +165,6 @@ def resolve_conflict(
                 actor = from_jsonable(OfficeActor, remote)
                 actor.workspace_id = wsid
                 actor.state = "active"
-                store._guard_class_keyed_adoption(wsid, actor, allow_class_key=allow_class_key)
                 actor.revision = max(int(actor.revision or 1), 1) + 1
                 actor.updated_at = now()
                 actor.updated_by = _safe_actor_ref(updated_by)

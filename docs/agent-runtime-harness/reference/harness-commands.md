@@ -2394,8 +2394,7 @@ options:
 
 ```text
 usage: hermes harness office actor-upsert [-h] [--workspace WORKSPACE] --actor-json ACTOR_JSON
-                                          [--persona-instance-id PERSONA_INSTANCE_ID]
-                                          [--allow-class-key] [--resurrect]
+                                          [--persona-instance-id PERSONA_INSTANCE_ID] [--resurrect]
                                           [--expect-revision EXPECT_REVISION]
                                           [--updated-by UPDATED_BY] [-o {json,table,yaml,wide}]
                                           [--json] [-q] [--no-color] [--fields FIELDS] [--dry-run]
@@ -2409,8 +2408,6 @@ options:
   --persona-instance-id PERSONA_INSTANCE_ID
                         Bind the placement to this persona instance (overrides --actor-json's
                         persona_instance_id); the store still mints the key
-  --allow-class-key     Escape hatch: force a class-keyed write that would otherwise be refused for
-                        re-creating an archived or duplicated placement
   --resurrect           Escape hatch: re-add an actor key that was deleted, clearing its tombstone
                         (default: such a write is refused)
   --expect-revision EXPECT_REVISION
@@ -2494,18 +2491,15 @@ options:
 
 ```text
 usage: hermes harness office resolve-conflict [-h] [--workspace WORKSPACE] --actor ACTOR
-                                              --take {local,remote} [--allow-class-key]
-                                              [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                              [--fields FIELDS] [--dry-run]
+                                              --take {local,remote} [-o {json,table,yaml,wide}]
+                                              [--json] [-q] [--no-color] [--fields FIELDS]
+                                              [--dry-run]
 
 options:
   -h, --help            show this help message and exit
   --workspace, --workspace-id WORKSPACE
   --actor ACTOR         Actor key
   --take {local,remote}
-  --allow-class-key     Escape hatch: adopt a remote actor on a persona CLASS key the re-key
-                        migration archived (re-creates the class-keyed placement beside its
-                        instance-keyed sibling)
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet
@@ -3640,7 +3634,8 @@ options:
   --from FROM_TIME      --check: only turns anchored at/after this local time (YYYY-MM-DD
                         HH:MM[:SS])
   --to TO_TIME          --check: only turns anchored at/before this local time
-  --budgets BUDGETS     --check: budget JSON (default agent_runtime/observability/turn_latency_budgets.json)
+  --budgets BUDGETS     --check: budget JSON (default
+                        agent_runtime/observability/turn_latency_budgets.json)
 ```
 
 ## hermes harness contracts

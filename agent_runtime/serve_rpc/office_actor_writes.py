@@ -17,7 +17,6 @@ from agent_runtime.vocabulary import (
     StaleRevision,
     SyncConflict,
 )
-from agent_runtime.office_class_key_guard import ClassKeyedPlacementRefused
 from agent_runtime.office_store.models import ActorKindInvalid, ActorKindMismatch
 
 from agent_runtime.serve_rpc.protocol import (
@@ -68,7 +67,7 @@ def _runtime_office_upsert(
     (optional int) and ``updated_by`` (optional string, defaults to the argv
     lane's own ``operator``). ``actor.actor_kind`` (optional, additive,
     ``RT-GENERIC-DESK-WRITE-PAYS``): ``"persona"`` (default) or ``"furniture"`` —
-    a furniture actor (a generic desk) pays no class-key scan and may carry desk
+    a furniture actor (a generic desk) may carry desk
     items only (4090 ``actor_kind_mismatch``; an unknown word is -32602
     ``actor_kind_invalid``).
 
@@ -276,58 +275,11 @@ def _runtime_office_remove(
 # ── store exceptions → frames, per verb (office_errors.translate walks these) ──
 
 
-def _upsert_class_keyed_refusal(
-    exc: ClassKeyedPlacementRefused, scope: OfficeWriteScope
-) -> dict:
-    # The store's fence, translated. Its own reason: the remedy is neither
-    # "refetch and rebase" nor "fix the payload shape" — the payload is
-    # well-formed and the client is not behind. It is "name WHICH instance
-    # you are placing". The guard's two narrow reasons ride beside it as a
-    # list rather than as the branch point, because they share that one
-    # remedy and because a client decoder switches on a single stable string.
-    #
-    # ``str(exc)`` — the shared ``refusal_message`` — is deliberately NOT
-    # reused: it ends by offering ``--allow-class-key``, which is a CLI flag
-    # that does not exist on this lane. Advice a caller cannot follow is
-    # worse than none. So the SENTENCE is this lane's and the FACTS are the
-    # store's, read off ``safe_details`` (the collision dict verbatim) rather
-    # than recomputed — recomputing them here is the second copy EG-6.6
-    # removed.
-    collision = exc.safe_details
-    return err(
-        scope.rid,
-        ERR_CONFLICT,
-        (
-            f"class-keyed write for persona {collision['persona_id']!r} refused: "
-            f"{', '.join(collision['reasons'])}"
-            # Named when there is one. The two reasons fire on different
-            # evidence — a ledger entry vs. a live sibling — and only the
-            # second has another actor to point at.
-            + (
-                f" (conflicts with {', '.join(collision['conflicting_actor_keys'])})"
-                if collision["conflicting_actor_keys"]
-                else ""
-            )
-            + ". The class→instance re-key archived this class key; writing it "
-            "back undoes that migration. Send persona_instance_id to place a "
-            "specific instance."
-        ),
-        {
-            "reason": "class_key_collision",
-            "workspace_id": scope.workspace_id,
-            "persona_id": collision["persona_id"],
-            "class_actor_key": collision["class_actor_key"],
-            "reasons": collision["reasons"],
-            "conflicting_actor_keys": collision["conflicting_actor_keys"],
-        },
-    )
-
-
 def _upsert_actor_archived(exc: ActorArchived, scope: OfficeWriteScope) -> dict:
     # The tombstone fence (D1), translated. A 4090 because a guard refused
-    # this write, and a FOURTH reason on that code because the cure is a
-    # fourth thing again: not "refetch and rebase", not "name the instance",
-    # not "an operator must resolve a sidecar" — it is DROP THE LOCAL ROW.
+    # this write, and its own reason on that code because the cure is its own
+    # thing: not "refetch and rebase", not "an operator must resolve a
+    # sidecar" — it is DROP THE LOCAL ROW.
     # This is the live-incident lane. The launcher that re-pushed archived
     # actors nineteen seconds after boot was not sending a malformed or
     # stale payload; it was sending a well-formed write for a row that no
@@ -335,8 +287,8 @@ def _upsert_actor_archived(exc: ActorArchived, scope: OfficeWriteScope) -> dict:
     # spun it. A client must not re-place this key: re-placing is a NEW
     # create with a freshly minted id.
     #
-    # No ``resurrect`` parameter on this lane, for the reason spelled out
-    # above about ``allow_class_key``: a wire parameter is not consent. The
+    # No ``resurrect`` parameter on this lane: a wire parameter is not
+    # consent. The
     # deliberate re-add doors stay where they are — ``harness office
     # actor-restore`` and the CLI's own ``--resurrect``.
     details = exc.safe_details
@@ -359,11 +311,9 @@ def _upsert_actor_archived(exc: ActorArchived, scope: OfficeWriteScope) -> dict:
 
 #: ``runtime.office.upsert``'s translation table (rule 12: rows, not a cascade).
 UPSERT_ERRORS: Mapping[type[BaseException], Translation] = {
-    ClassKeyedPlacementRefused: _upsert_class_keyed_refusal,
     ActorArchived: _upsert_actor_archived,
-    # ``actor_kind: "furniture"`` with a non-desk item. A 4090 beside the
-    # class-key refusal because it is that fence's door being refused: the
-    # word that skips the fence may not carry an agent placement.
+    # ``actor_kind: "furniture"`` with a non-desk item. A 4090 because the
+    # word may not carry an agent placement.
     ActorKindMismatch: refusal(ERR_CONFLICT, "actor_kind_mismatch"),
     # An unknown ``actor_kind`` word: a payload bug, its own reason so a client
     # can tell it from the generic shape refusal below.
@@ -389,9 +339,8 @@ UPSERT_ERRORS: Mapping[type[BaseException], Translation] = {
     # writing UNGUARDED, which is what a revision of 1 would have invited.
     #
     # ``exc.code``, not the class constant: ``ActorsUnreadable`` subclasses
-    # this so it inherits the band and the cure SHAPE (EG-6.6 — the class-key
-    # fence refusing rather than answering "no conflict" from a directory it
-    # could only partly read), and its own code names the different FILE the
+    # this so it inherits the band and the cure SHAPE (EG-6.6 — refusing rather
+    # than answering "no conflict" from a directory it could only partly read), and its own code names the different FILE the
     # operator has to repair. A hard-coded constant here would have told them
     # to go fix the archive copy.
     ArchiveUnreadable: refusal(ERR_INVALID_REQUEST, own_code),

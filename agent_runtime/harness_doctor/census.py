@@ -228,12 +228,10 @@ DUPLICATE_PLACEMENT_SAME_INSTANCE = "same_instance"
 DUPLICATE_PLACEMENT_CROSS_INSTANCE = "cross_instance"
 
 #: At least one holder is CLASS-KEYED (no instance binding). Reported, never a
-#: defect: this is the class→instance re-key migration's own transient —
-#: ``scripts/office_actor_rekey_to_instance.py::_apply`` mints the instance-keyed
-#: actor with the class-keyed actor's items copied verbatim and only then
-#: archives the old key, so both rows briefly claim every id. A census that
-#: called it a defect would report the one operator script whose whole job is to
-#: move a placement.
+#: defect: a class-keyed placement is a supported shape, and one beside an
+#: instance-keyed holder of the same item ids is a transient of moving a
+#: placement from the class key to an instance key, so a census that called it
+#: a defect would report that move itself.
 DUPLICATE_PLACEMENT_UNBOUND_HOLDER = "unbound_holder"
 
 def _duplicate_placement_reason(bindings: tuple[str, ...]) -> str:

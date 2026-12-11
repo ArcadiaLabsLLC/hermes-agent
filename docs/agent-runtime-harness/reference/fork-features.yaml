@@ -805,7 +805,6 @@ features:
           - agent_runtime/office_store/
           - agent_runtime/office_models.py
           - agent_runtime/office_layout_policy.py
-          - agent_runtime/office_class_key_guard.py
           - agent_runtime/prefab_store.py
       - id: places.flow
         name: Flow charts

@@ -41,8 +41,7 @@ def placement_actor_payload(
     ``--actor-json`` and the launcher's ``officeActorPayloadsFromLayout``
     produces — one schema across three writers, so a lane switch can never read
     as an edit. It is instance-keyed by construction (``persona_instance_id``
-    is the id the mint just returned), which is what makes the class-key
-    collision the office fence exists to refuse unreachable from this method.
+    is the id the mint just returned).
     """
 
     item: dict[str, Any] = {

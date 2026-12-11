@@ -107,8 +107,8 @@ The readback calls this collection `item_defs`; the write payload calls it
 `items`. Replace example revision `3` with the target **actor's** current
 revision, not the surface revision. Inspect the dry-run before removing
 `--dry-run` to apply; re-read the same office afterward. On a revision conflict,
-read and reconcile rather than forcing. Do not add `--resurrect` or
-`--allow-class-key` as an error workaround.
+read and reconcile rather than forcing. Do not add `--resurrect` as an
+error workaround.
 
 **Launcher counterpart:** scene move. **RPC:** `runtime.office.upsert`.
 The actor payload and concurrency contract live in [Office and board](06-office-and-board.md).
