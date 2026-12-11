@@ -58,7 +58,7 @@ _last_seen = 0.0
 def resident_core_enabled() -> bool:
     """``snapshot.resident_core`` in the serve's config; off unless set."""
 
-    from hermes_cli.config_switches import config_switch
+    from hermes_cli.fork_install import config_switch
 
     return config_switch("snapshot", "resident_core", default=False)
 

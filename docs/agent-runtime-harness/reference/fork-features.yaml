@@ -48,7 +48,6 @@ scope:
   - terminal_backends/
   - crates/
   - tool/
-  - hermes_read_only_invocation.py
 
 carried:
   - optional-mcps/
@@ -1230,15 +1229,10 @@ features:
     home: hermes_cli/fork_install/
     door: hermes_cli/fork_install/__init__.py
     truth: machine
-    extraction: RT-PKG-THE-FORKS-INSTALL-AND-UPDATE-CODE-LIVES-BEHIND-ONE-DOOR
+    extraction: RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR
     paths:
       - hermes_cli/fork_install/
       - hermes_cli/_namespace_bootstrap.py
-      - hermes_cli/config_switches.py
-      - hermes_cli/main_plugin_cli.py
-      - hermes_cli/plugins_declared_cli.py
-      - hermes_cli/plugins_manifest_cli_commands.py
-      - hermes_read_only_invocation.py
     rows:
       - RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG
       - RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN

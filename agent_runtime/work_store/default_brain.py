@@ -514,7 +514,7 @@ def _skeleton_notes(root: Path) -> list[Path]:
     return [root / BRAIN_FOLDER / "TODO.md", root / QUEUE_DIR / QUEUE_NOTE]
 
 
-def remote_state(workspace_id: str) -> dict[str, Any] | None:
+def remote_state(workspace_id: str, *, include_offer: bool = True) -> dict[str, Any] | None:
     """The live default brain's remote state for ``capabilities`` (None: nothing to add to the caller's word).
 
     ``remote`` (declared), ``remote_pending_declare`` (+ ``clone_url``, ``slot``), ``remote_refused``
@@ -523,7 +523,7 @@ def remote_state(workspace_id: str) -> dict[str, Any] | None:
     ``git_account`` (the login a press would create the repository under) + ``repo_name`` (the free name it would
     create, :func:`free_brain_repo_name`) on a connected one — an offer, never an action (RT-BRAIN-REMOTE-ONLY-WHEN-ASKED). A brain let go of a left server's repository
     (``left_remote``) is not offered: its Work belongs to the team's work (owner 2026-11-12); the press still
-    promotes it.
+    promotes it. Passive Work inventory reads set include_offer=False and only read the recorded state.
     """
 
     from ..git_host_account import connected_github
@@ -543,7 +543,7 @@ def remote_state(workspace_id: str) -> dict[str, Any] | None:
         retry = datetime.fromtimestamp(at, UTC) + timedelta(seconds=PROMOTE_RETRY_S)
         return {"state": "remote_refused", "reason": refused["reason"],
                 "retry_after": retry.isoformat(timespec="seconds")}
-    if url:
+    if url or not include_offer:
         return None
     account = connected_github()
     if account is None:

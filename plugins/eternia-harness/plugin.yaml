@@ -10,7 +10,7 @@ author: Arcadia Labs
 kind: backend
 api_version: 1
 tags: [harness, mission-control]
-# Attached before plugin discovery (hermes_cli/plugins_declared_cli.py::discover_declared_cli_commands).
+# Attached before plugin discovery (hermes_cli/fork_install/plugins_declared_cli.py::discover_declared_cli_commands).
 # `harness` names its parser setup, so its command line is built with NO plugin load; the verb's entry
 # (hermes_cli/harness.py::_harness_entry) runs the start-time setup register(ctx) also runs.
 # `postinstall` has no `setup:` and materialises only this plugin to attach.

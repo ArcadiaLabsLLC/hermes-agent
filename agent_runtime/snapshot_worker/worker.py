@@ -52,6 +52,6 @@ def subprocess_worker_enabled() -> bool:
     it up if its on another thread"). A profile that may start no subprocess (the phone) says off.
     """
 
-    from hermes_cli.config_switches import config_switch
+    from hermes_cli.fork_install import config_switch
 
     return config_switch("snapshot", "subprocess_worker", default=True)

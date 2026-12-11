@@ -52,7 +52,7 @@ def declared_command_parser(builtins: Collection[str]):
     declared = next((c for c in commands if c["name"] == args[0] and not c.get("parent")), None)
     if declared is None:
         return None
-    from hermes_cli.main_plugin_cli import attach_plugin_cli_command
+    from hermes_cli.fork_install.main_plugin_cli import attach_plugin_cli_command
 
     parser, subparsers, _chat_parser = build_top_level_parser()
     try:
