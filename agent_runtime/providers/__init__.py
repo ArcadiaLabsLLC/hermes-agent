@@ -13,7 +13,8 @@ check a key passes), ``auth_extensions`` (credential selection state, Codex read
 ``auth_noninteractive`` (the machine-drivable ``hermes auth`` verbs), ``browser_login``
 (machine sign-in over upstream's account flows), ``challenge`` (a Cloudflare 403, typed),
 ``configuration`` and ``credentials`` (bound provider definitions and credential reads),
-``credential_source`` (which stored credential a provider spends), ``dependencies``,
+``credential_source`` (which stored credential a provider spends) and ``anthropic_source`` (Anthropic's
+two credential families), ``dependencies``,
 ``dependency_error`` and ``packs`` (missing provider SDKs: the report, the refusal, the
 download), ``failure`` (native error classification on a terminal result), ``health``
 (``runtime.health``), ``login_catalog`` (login-flow metadata), ``login_expiry`` (a refusal
@@ -166,9 +167,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "request_effort": "agent_runtime.providers.effort",
     "reset_outlasts_retries": "agent_runtime.providers.retry_wait",
     "resolve_cache_policy": "agent_runtime.providers.cache_policy",
-    "resolve_chosen_anthropic_token": "agent_runtime.providers.credential_source",
+    "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
     "resolve_local_llama": "agent_runtime.providers.local_llama.provider:resolve",
     "route_persona_cache": "agent_runtime.providers.cache_routing",
+    "runtime_default_summary": "agent_runtime.providers.default_model",
     "runtime_health": "agent_runtime.providers.health",
     "safe_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "save_control_capabilities": "agent_runtime.providers.reasoning_control_catalog",

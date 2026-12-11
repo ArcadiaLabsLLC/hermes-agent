@@ -331,7 +331,7 @@ Tier `read`, no params, answered on the read lane; read-only (no write, no
 event, no catalog fetch). It reads the same SERVE profile `set` writes.
 Result: `{contract: 1, ok: true, profile, model, provider, api_mode,
 model_source, provider_source}` — the snapshot frame's `runtime_default` block,
-key for key (one builder, `snapshot.summaries.runtime_default_summary`), plus
+key for key (one builder, `agent_runtime.providers.runtime_default_summary`), plus
 `set`'s `contract` / `ok` / `profile` stamps. `model` / `provider` are null
 when none is set or the stored id is not a safe label; `*_source` is
 `model.default` / `model.provider`, `agent_runtime.default_*` when a pin wins,

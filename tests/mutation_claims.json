@@ -4540,7 +4540,7 @@
       "path": "agent_runtime/providers/local_llama/manager.py",
       "symbol": "LocalLlamaManager.submit",
       "operator": "remove-guard",
-      "find": "if self.leases and kind in (\"start\", \"stop\", \"load\", \"unload\"):",
+      "find": "if self.leases and kind in _ROUTER_OPERATIONS:",
       "replace": "if False:",
       "test": [
         "{python}",
@@ -4795,8 +4795,8 @@
       "path": "agent_runtime/providers/local_llama/rpc.py",
       "symbol": "register",
       "operator": "weaken-every",
-      "find": "_setup) for suffix in SETUP_FIELDS]",
-      "replace": "_setup) for suffix in ()]",
+      "find": "_setup) for suffix, (tier, _fields, _handler) in SETUP.items()]",
+      "replace": "_setup) for suffix, (tier, _fields, _handler) in {}.items()]",
       "test": [
         "{python}",
         "-m",
@@ -4810,8 +4810,8 @@
       "path": "agent_runtime/providers/local_llama/rpc.py",
       "symbol": "register",
       "operator": "weaken-console",
-      "find": "TIER_READ if suffix == \"setup.capabilities\" else TIER_CONSOLE",
-      "replace": "TIER_READ",
+      "find": "method(\"runtime.local_llama.\" + suffix, tier=tier)",
+      "replace": "method(\"runtime.local_llama.\" + suffix, tier=TIER_READ)",
       "test": [
         "{python}",
         "-m",
