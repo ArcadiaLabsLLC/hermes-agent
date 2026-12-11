@@ -41,8 +41,10 @@ from agent_runtime.devices.gateway_peers import (
 from agent_runtime.devices.serve_gateway_peers_rpc import (
     PEER_DIRECTORY_CHANGED_METHOD,
     PEER_DIRECTORY_CONTRACT,
-    PEER_DIRECTORY_SUBSCRIPTIONS,
     peer_directory_rows,
+)
+from agent_runtime.serve_peer_directory_subscriptions import (
+    PEER_DIRECTORY_SUBSCRIPTIONS,
     subscribe_peer_directory,
 )
 
@@ -328,14 +330,15 @@ def test_a_runtime_with_no_subscriber_pays_nothing(store, monkeypatch):
     """Checked before any store read, so a serve with no launcher attached does
     not open two files on every peer write."""
 
-    from agent_runtime.devices import gateway_peers, serve_gateway_peers_rpc
+    from agent_runtime import serve_peer_directory_subscriptions
+    from agent_runtime.devices import gateway_peers
 
     reads: list = []
     patch_where_bound(
         monkeypatch, gateway_peers, "list_peers", lambda root: reads.append(root) or []
     )
 
-    serve_gateway_peers_rpc.publish_peer_event(
+    serve_peer_directory_subscriptions.publish_peer_event(
         "gateway.peer.updated", {"peer_install_id": PEER_A}
     )
     assert reads == []
@@ -343,7 +346,7 @@ def test_a_runtime_with_no_subscriber_pays_nothing(store, monkeypatch):
     # POSITIVE CONTROL: the same stub with one subscriber attached — the store
     # read MUST happen, so the stub is the one ``publish_peer_event`` looks up.
     _call("runtime.gateway.peers.subscribe", sink=_Sink())
-    serve_gateway_peers_rpc.publish_peer_event(
+    serve_peer_directory_subscriptions.publish_peer_event(
         "gateway.peer.updated", {"peer_install_id": PEER_A}
     )
     assert reads, "the stub reached nothing"
