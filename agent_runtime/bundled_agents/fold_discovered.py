@@ -81,7 +81,7 @@ def _archive_record(persona_id: str) -> str:
     from hermes_time import now
 
     from agent_runtime.install_roots import paths
-    from ..locks import agent_record_write_lock
+    from agent_runtime.store import agent_record_write_lock
 
     source = paths.agent_path(persona_id)
     archive = paths.store_root() / "agents_archive" / f"{now().strftime('%Y%m%dT%H%M%SZ')}_shipped_fold"

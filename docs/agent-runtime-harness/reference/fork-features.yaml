@@ -100,7 +100,6 @@ features:
         paths:
           - agent_runtime/vocabulary/clock.py
           - agent_runtime/vocabulary/file_locks.py
-          - agent_runtime/locks.py
           - agent_runtime/git_cmd.py
           - agent_runtime/vocabulary/host_tools.py
           - agent_runtime/vocabulary/process_state.py

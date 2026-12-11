@@ -12,7 +12,7 @@ writers.
 
 **Mechanism: an ``O_EXCL`` lock file carrying its holder, plus an age ceiling.**
 The alternative — an OS advisory lock (``msvcrt.locking`` / ``fcntl.flock``, the
-shape :mod:`agent_runtime.locks` uses) — was considered and rejected here for
+shape :mod:`agent_runtime.store.locks` uses) — was considered and rejected here for
 two reasons that are specific to this lane:
 
 * **The refusal has to name the holder.** A byte-range lock answers "taken" and
@@ -25,7 +25,7 @@ two reasons that are specific to this lane:
   ``os.kill(pid, 0)`` KILLS the process on Windows — this repo records that
   finding in ``tool/test_quality/README.md``, where the mutation gate refuses a
   liveness probe for exactly that reason. The tempting fix (probe on POSIX, age
-  out on Windows) is the defect :func:`agent_runtime.locks._file_lock`'s own
+  out on Windows) is the defect :func:`agent_runtime.store.locks._file_lock`'s own
   docstring was written to remove: "the same call had two contracts — bounded
   on one host, unbounded on the other". So there is ONE policy on both hosts,
   and it is the ceiling below.
@@ -135,7 +135,7 @@ def _claim(path: Path, payload: dict) -> bool:
     catching only ``FileExistsError`` gave the identical draft two contracts —
     a typed :class:`~agent.charsheet.errors.DraftBusy` on one host, an unhandled
     ``OSError`` out of the middle of the verb on the other. That is precisely
-    the split :func:`agent_runtime.locks._file_lock`'s docstring exists to
+    the split :func:`agent_runtime.store.locks._file_lock`'s docstring exists to
     forbid, and it is the module docstring's own rule above: one policy on both
     hosts.
 

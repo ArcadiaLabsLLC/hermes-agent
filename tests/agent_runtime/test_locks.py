@@ -5,7 +5,7 @@ import time
 import pytest
 
 from agent_runtime.vocabulary import HarnessLockUnavailable
-from agent_runtime.locks import _file_lock, task_lock
+from agent_runtime.store.locks import _file_lock, task_lock
 
 
 def test_task_lock_uses_task_specific_lock_file(isolate_agent_runtime_root):
@@ -230,7 +230,7 @@ def test_a_second_take_by_the_holding_thread_refuses_at_once(tmp_path):
 def test_the_realm_assign_lock_taken_inside_itself_refuses_at_once(isolate_agent_runtime_root):
     """The lock the row was seen on, through its own door."""
     from agent_runtime.vocabulary import HarnessLockReentered
-    from agent_runtime.locks import workspace_realm_assign_lock
+    from agent_runtime.store.locks import workspace_realm_assign_lock
 
     started = time.monotonic()
     with workspace_realm_assign_lock():

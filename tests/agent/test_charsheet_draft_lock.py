@@ -321,7 +321,7 @@ def test_an_occupied_lock_path_answers_taken_on_both_hosts(lock_path, monkeypatc
     and ``PermissionError``. ``_claim`` caught only the first, so the identical
     draft refused the identical generation with a typed ``DraftBusy`` on one host
     and an unhandled ``OSError`` out of the middle of the verb on the other. That
-    is the defect ``agent_runtime.locks._file_lock``'s own docstring was written
+    is the defect ``agent_runtime.store.locks._file_lock``'s own docstring was written
     to remove — "the same call had two contracts" — reappearing one package over.
 
     The errno is PARAMETRIZED rather than left to the host so that both arms are

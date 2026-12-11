@@ -1483,7 +1483,7 @@ def test_the_policy_sees_the_actor_set_the_write_lands_beside(monkeypatch):
     contending write then succeeds inside the hook and ``blocked`` is False.
     """
 
-    from agent_runtime import locks
+    from agent_runtime.store import locks
     from agent_runtime.vocabulary import HarnessLockUnavailable
 
     monkeypatch.setattr(locks, "_lock_timeout_seconds", lambda value: 0.2)

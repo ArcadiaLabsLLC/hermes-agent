@@ -13,7 +13,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from agent_runtime.vocabulary import HarnessLockUnavailable
-from agent_runtime.locks import _file_lock
+from agent_runtime.store import _file_lock
 from agent_runtime.devices import handle_for_bytes
 from agent_runtime.profile_context import _profile_home_for_token
 

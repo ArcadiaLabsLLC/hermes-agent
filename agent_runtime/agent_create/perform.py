@@ -791,7 +791,7 @@ def mint_new_agent(store: Any, **identity: Any) -> Any:
     """
 
     from ..agent_duplicate import AGENT_NAME_LOCK
-    from ..locks import agent_create_lock
+    from agent_runtime.store import agent_create_lock
     from ..persona_assignments.independent import create_agent_template, create_independent_agent
 
     with agent_create_lock(AGENT_NAME_LOCK):

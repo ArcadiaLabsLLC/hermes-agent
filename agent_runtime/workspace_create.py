@@ -24,7 +24,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound
-from .locks import workspace_create_lock, workspace_realm_assign_lock
+from agent_runtime.store import workspace_create_lock, workspace_realm_assign_lock
 from .models import Realm
 from .office_store import OfficeStore
 from .scope_activation import workspace_row

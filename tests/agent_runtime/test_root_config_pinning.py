@@ -112,7 +112,7 @@ def test_event_log_rotation_cap_reads_root_not_profile(tmp_path, monkeypatch):
 
 
 def test_lock_acquire_timeout_reads_root_not_profile(tmp_path, monkeypatch):
-    from agent_runtime.locks import _lock_timeout_seconds
+    from agent_runtime.store.locks import _lock_timeout_seconds
 
     _write_root_and_profile(
         tmp_path,
@@ -188,7 +188,7 @@ def test_neko_extension_cap_config_loads_and_is_ignored(tmp_path, monkeypatch):
     cfg = load_root_runtime_config()
     assert not hasattr(cfg, "neko_extension_cap")
     # The root-over-profile pin is unchanged, proven on a LIVE field:
-    # `locks.py` reads `lock_acquire_timeout_seconds`.
+    # `store/locks.py` reads `lock_acquire_timeout_seconds`.
     assert cfg.lock_acquire_timeout_seconds == 42
 
 

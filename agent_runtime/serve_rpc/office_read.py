@@ -209,7 +209,7 @@ def _runtime_office_subscribe(
     ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.subscribe` (rule 7).
     """
 
-    from agent_runtime.locks import office_lock
+    from agent_runtime.store import office_lock
     from agent_runtime.parity import events_watermark
     from agent_runtime.serve_office_subscriptions import (
         OFFICE_SUBSCRIPTIONS,

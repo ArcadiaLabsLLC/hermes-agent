@@ -35,7 +35,7 @@ atomicity per FILE and says nothing about two WRITERS, so every verb that
 generates holds a per-draft advisory lock for its whole run
 (:meth:`CharacterDraft.generation_lock`, :mod:`agent.charsheet.draft_lock`) and
 a second writer is refused :class:`~agent.charsheet.errors.DraftBusy`. It is
-built inside this package rather than on ``agent_runtime.locks`` because
+built inside this package rather than on ``agent_runtime.store.locks`` because
 ``agent_runtime`` is not in the shipped wheel — the packaging boundary
 :mod:`agent.charsheet` opens with — and the lock module records the rest of that
 argument.

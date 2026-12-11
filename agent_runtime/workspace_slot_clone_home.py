@@ -92,7 +92,7 @@ def _load_folders() -> dict[str, str]:
 def realm_folder(realm_id: str | None, display_name: str) -> str:
     """The realm's folder under ``repos/``: the persisted one, else fixed now from ``display_name``."""
 
-    from .locks import realm_repo_folders_lock
+    from agent_runtime.store import realm_repo_folders_lock
 
     key = realm_id or NO_REALM_KEY
     with realm_repo_folders_lock():

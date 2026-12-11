@@ -12,7 +12,7 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired, NotFound, StoreCorrupt
-from .locks import archive_lock
+from agent_runtime.store import archive_lock
 from .models import Realm, Workspace
 from .store import RealmStore, WorkspaceStore, lift_deleted_workspace
 

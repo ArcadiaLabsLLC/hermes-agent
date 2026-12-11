@@ -447,7 +447,7 @@ class TerminalEnvelopeConfig:
 #     ``root_node_mode`` (every skill-gate call site passes the flag literally;
 #     the CONFIG field was never the source).
 #
-# ``lock_acquire_timeout_seconds`` STAYS: ``locks.py`` reads it. It is the only
+# ``lock_acquire_timeout_seconds`` STAYS: ``store/locks.py`` reads it. It is the only
 # scalar in this neighbourhood that survived the gate, which is exactly why the
 # gate is AST-based rather than prefix-based.
 #

@@ -235,7 +235,7 @@ def _leave_realms_a_pull_rehomed_from(rehomed: list[tuple[str, str]]) -> bool:
     if not rehomed:
         return False
     from agent_runtime.vocabulary import NotFound
-    from ..locks import workspace_realm_assign_lock
+    from agent_runtime.store import workspace_realm_assign_lock
     from ..store import record_deleted_workspace
 
     store = RealmStore()

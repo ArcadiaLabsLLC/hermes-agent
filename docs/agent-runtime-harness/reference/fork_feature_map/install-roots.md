@@ -19,7 +19,7 @@ Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, phone, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): install-and-update (44, up), vocabulary (28), work (22, up), workspaces (10, up), agents (6, up), serve (6, up), places (4, up), chats (2, up), upstream-doors (2), observability (1), realms (1, up), store (1).
-- Used by (links): harness-cli (103), realms (65), agents (42), chats (35), work (34), chat-turn (28), snapshot (28), serve (23), workspaces (18), skills (16), store (14), places (13), chat-tools (12), devices (12), vocabulary (9, up), mcp (8), providers (6), messaging (5), console (4), discussions (3), install-and-update (3), prompt-observability (3), phone (2), lens (1).
+- Used by (links): harness-cli (103), realms (65), agents (42), chats (35), work (34), chat-turn (28), snapshot (28), serve (23), workspaces (18), skills (16), store (15), places (13), chat-tools (12), devices (12), mcp (8), vocabulary (8, up), providers (6), messaging (5), console (4), discussions (3), install-and-update (3), prompt-observability (3), phone (2), lens (1).
 
 ### Upward edges it owns
 

@@ -47,7 +47,7 @@ def validate_runtime_config(cfg: AgentRuntimeConfig | None = None) -> dict[str, 
     # ``heartbeat_ttl_seconds`` ordering, and the low <= high <= critical
     # ``artifact_storage_*`` ordering. Each related two dead knobs to each other,
     # which is the same "looks governed" illusion one level up. What is left is
-    # the ONE scalar with a real reader (``locks.py`` reads
+    # the ONE scalar with a real reader (``store/locks.py`` reads
     # ``lock_acquire_timeout_seconds``) plus the schema-version check.
 
     version = int(getattr(cfg, "schema_version", CURRENT_RUNTIME_SCHEMA_VERSION) or CURRENT_RUNTIME_SCHEMA_VERSION)

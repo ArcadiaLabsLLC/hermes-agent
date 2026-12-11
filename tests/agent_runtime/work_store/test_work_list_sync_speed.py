@@ -143,7 +143,7 @@ def test_boards_of_one_repository_sync_one_after_another(tmp_path, workspace, mo
 
 def test_a_board_this_thread_holds_syncs_here_not_in_a_waiting_thread(tmp_path, workspace, monkeypatch):
     """Mutation: drop the ``held_here`` arm -> a pool thread waits on this thread's admission, refused, red."""
-    from agent_runtime import locks
+    from agent_runtime.store import locks
 
     scope = _bound(workspace, alpha=_repo(tmp_path, "alpha"), beta=_repo(tmp_path, "beta"))
     work_store.list_work(scope, {})

@@ -36,7 +36,7 @@ from agent_runtime.vocabulary import yaml_io
 from .bundled_agents import shipped_agent
 from .config import ensure_persisted_personas
 from .config.schema import AgentRuntimeConfig
-from .locks import agent_create_lock
+from agent_runtime.store import agent_create_lock
 from .models import AgentPersona
 from .persona_seed_defaults import persona_profile_homes, seed_persona_profile
 from .store import AgentStore

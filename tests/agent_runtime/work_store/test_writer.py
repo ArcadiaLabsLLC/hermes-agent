@@ -411,7 +411,7 @@ def test_two_writers_of_one_worktree_are_admitted_one_at_a_time(repo, monkeypatc
     — the busy sync lands while the first writer holds the worktree."""
     import threading
 
-    from agent_runtime import locks
+    from agent_runtime.store import locks
 
     monkeypatch.setattr(locks, "_lock_timeout_seconds", lambda _value: 0.2)
     first, second = Writer(repo.board, machine_id="m1"), Writer(repo.board, machine_id="m1")

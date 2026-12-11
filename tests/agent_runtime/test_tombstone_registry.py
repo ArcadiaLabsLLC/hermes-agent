@@ -470,7 +470,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'PersonaAssignmentStore',
         'PersonaInstanceStore',
         'archive_task_events',
-        'archive_lock',
+        # archive_lock left this row 2026-12-11: the lock catalogue moved into the store
+        # (agent_runtime/store/locks.py), so the store's door owns it now.
         'task_lock',
         'emit_task_refresh',
         scope=('agent_runtime.store',),
@@ -1283,7 +1284,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "repo_land_lock",
-        scope=("agent_runtime.locks",),
+        scope=("agent_runtime.store.locks",),
     ),
     *rows(
         "s43",
@@ -1859,7 +1860,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "tick_lock",
-        scope=("agent_runtime.locks",),
+        scope=("agent_runtime.store.locks",),
     ),
     *rows(
         "s54",
@@ -1985,7 +1986,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the lock for a store that no longer exists",
         "worker_session_lock",
-        scope=("agent_runtime.locks",),
+        scope=("agent_runtime.store.locks",),
     ),
     *rows(
         "s56",
@@ -2827,7 +2828,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "emit_incident_remove's only chokepoint",
         "run_lock",
         "incident_lock",
-        scope=("agent_runtime.locks",),
+        scope=("agent_runtime.store.locks",),
     ),
     *rows(
         "s66",

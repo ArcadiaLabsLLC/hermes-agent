@@ -79,7 +79,7 @@ from utils import atomic_json_write
 from agent_runtime.install_roots import paths
 from .serde import read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
-from .locks import chat_turn_reservation_lock
+from agent_runtime.store import chat_turn_reservation_lock
 
 __layer__ = "stores"
 
@@ -343,7 +343,7 @@ def reserve_chat_turn(
         )
     digest = turn_request_digest(key)
     with ExitStack() as locks:
-        from .locks import chat_history_admission_lock, chat_history_mutation_lock
+        from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
         if accepting:
             try:
                 locks.enter_context(chat_history_admission_lock(admission_scope or session_scope))

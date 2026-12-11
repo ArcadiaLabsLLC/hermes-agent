@@ -27,7 +27,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from .locks import chat_root_send_queue_lock
+from agent_runtime.store import chat_root_send_queue_lock
 from .serde import read_versioned_receipt
 
 __layer__ = "stores"

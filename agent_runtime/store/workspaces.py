@@ -13,7 +13,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AlreadyExists, NotFound, WorkspaceDeleteBlocked
 from ..events import EventLog
-from ..locks import _file_lock
+from agent_runtime.store.locks import _file_lock
 from ..models import Realm, Workspace
 from ..serde import safe_id
 from agent_runtime.vocabulary import emit_store_event
@@ -262,7 +262,7 @@ class WorkspaceStore:
         # Cascade content stores under their own write locks so a concurrent
         # office/board write cannot interleave with the removal.
         from ..board_store import BoardStore
-        from ..locks import board_lock, office_lock
+        from agent_runtime.store.locks import board_lock, office_lock
 
         # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
         # rather than run short. ``list_all`` drops a board whose ``board.json``

@@ -15,7 +15,7 @@ from typing import Any
 
 from .default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.vocabulary import NotFound
-from .locks import workspace_realm_assign_lock
+from agent_runtime.store import workspace_realm_assign_lock
 from .scope_activation import reconcile_active_workspace_to_realm, workspace_row
 from .store import RealmStore, WorkspaceStore, lift_deleted_workspace, record_deleted_workspace
 

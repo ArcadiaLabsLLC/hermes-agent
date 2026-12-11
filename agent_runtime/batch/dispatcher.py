@@ -151,7 +151,7 @@ def _one_landing(batch_id: str) -> Iterator[None]:
     """``locks.batch_landing_lock`` as a typed refusal: another landing holds this machine."""
 
     from agent_runtime.vocabulary import HarnessLockUnavailable
-    from ..locks import batch_landing_lock
+    from agent_runtime.store import batch_landing_lock
 
     try:
         with batch_landing_lock():

@@ -74,13 +74,13 @@ sorts:
       that per-call reads replace.
     by: legacy sweep
   - paths:
-      - agent_runtime/locks.py
-    kind: needs rewrite
-    why: Its copy of the platform-split byte-0 lock and its deadline loop folded into agent_runtime/vocabulary/file_locks.py 
-      (hold_file_lock); what is left is a catalogue of named lock paths that reaches up into install-roots for 
-      the lock folder and into the store's config for the deadline, so each named lock moves to the feature that 
-      takes it.
-    by: copy sweep; re-sorted by w1127m-hmdoors-vocabulary
+      - agent_runtime/store/locks.py
+    kind: good
+    why: The store's catalogue of named cross-process lock files under the install's lock folder, each held through
+      vocabulary's hold_file_lock with the store config's deadline. Moved out of vocabulary into the store (L1) by
+      w1127m-hmdoors-vocabulary-2, its two upward reaches now same-layer; the event log's lock went to events.py.
+      Kept as one catalogue, not split per feature, because the store's own writers take these locks.
+    by: copy sweep; re-sorted by w1127m-hmdoors-vocabulary; moved by w1127m-hmdoors-vocabulary-2
   - paths:
       - agent_runtime/providers/local_llama/engine.py
     kind: good

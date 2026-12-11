@@ -484,7 +484,7 @@
   "test_the_template_cannot_be_mutated_by_a_consumer": [["agent_runtime.machine_roots","CANONICAL_LAUNCHER_QA_MCP_SERVER"]]
  },
  "tests/agent_runtime/test_locks.py": {
-  "test_task_lock_uses_task_specific_lock_file": [["agent_runtime.locks","task_lock"]]
+  "test_task_lock_uses_task_specific_lock_file": [["agent_runtime.store.locks","task_lock"]]
  },
  "tests/agent_runtime/test_machine_roots.py": {
   "test_a_templated_block_is_validated_even_when_nothing_requires_it": [["agent_runtime.machine_roots","ISSUE_MCP_TEMPLATE_DRIFT"],["agent_runtime.machine_roots","ISSUE_UNBOUND_ROOT"],["agent_runtime.machine_roots","mcp_server_issues"]],
@@ -1955,7 +1955,7 @@
  },
  "tests/agent_runtime/test_root_config_pinning.py": {
   "test_event_log_rotation_cap_reads_root_not_profile": [["agent_runtime","events"]],
-  "test_lock_acquire_timeout_reads_root_not_profile": [["agent_runtime.locks","_lock_timeout_seconds"]],
+  "test_lock_acquire_timeout_reads_root_not_profile": [["agent_runtime.store.locks","_lock_timeout_seconds"]],
   "test_neko_extension_cap_config_loads_and_is_ignored": [["agent_runtime.config","load_root_runtime_config"]],
   "test_read_model_db_filename_reads_root_not_profile": [["agent_runtime.read_model","ReadModel"]],
   "test_redaction_mode_reads_root_not_profile": [["agent_runtime.redaction_mode","redaction_mode"]],

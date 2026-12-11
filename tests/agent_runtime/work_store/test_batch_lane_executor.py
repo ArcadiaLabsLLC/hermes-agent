@@ -44,7 +44,7 @@ from agent_runtime.batch.lane_git import Clone, LaneGit, Site
 from agent_runtime.batch.lander import GitLander
 from agent_runtime.batch.machine import BatchState, LaneState
 from agent_runtime.batch.planner import LANDING_GATE, Member
-from agent_runtime.locks import batch_landing_lock
+from agent_runtime.store.locks import batch_landing_lock
 from agent_runtime.mission_chat_workdir import (
     RUN_WORKDIR_ARG, WORKDIR_SOURCE_RUN_OVERRIDE, MissionChatWorkdir, RunWorkdirRefused, with_run_override,
 )

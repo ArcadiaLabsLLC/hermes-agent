@@ -137,7 +137,7 @@ REMOVED = {
         "_safe_budget_summary",
         "_safe_exception_summary",
     ),
-    "agent_runtime.locks": ("tick_lock",),
+    "agent_runtime.store.locks": ("tick_lock",),
     "agent_runtime.install_roots.paths": ("stagec_artifacts_dir",),
     "agent_runtime.profile_context": (
         "current_profile_context_rows",
@@ -168,7 +168,7 @@ KEPT = {
     "agent_runtime.dirty_state": ("build_dirty_state",),
     "agent_runtime.events": ("EventLog", "events_lock", "operator_event_summary", "event_with_operator_summary"),
     "agent_runtime.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
-    "agent_runtime.locks": ("task_lock",),
+    "agent_runtime.store.locks": ("task_lock",),
     "agent_runtime.install_roots.paths": ("store_root",),
     "agent_runtime.profile_readiness": ("_missing_skill_ids", "_resolve_skill_names"),
     "agent_runtime.prompt_observability": ("load_persisted_context_row", "snapshot_prompt_observability"),

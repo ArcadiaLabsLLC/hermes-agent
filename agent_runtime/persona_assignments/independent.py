@@ -17,7 +17,7 @@ from agent_runtime.install_roots import paths
 from ..agent_profile_create import OWNER_FILE, create_agent_profile
 from ..config.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
-from ..locks import agent_create_lock, agent_record_write_lock
+from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from ..models import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from ..persona_chat_durability import PersonaChatPersistenceError
 from ..prompt_sources import resolve_persona_system_prompt_path

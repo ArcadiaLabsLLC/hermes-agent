@@ -70,7 +70,7 @@ from typing import Any
 # so the path-taking form is the one door it can use. :func:`store_lock` below
 # is that public name for this package.
 from agent_runtime.vocabulary import HarnessLockUnavailable
-from .locks import _file_lock
+from agent_runtime.store.locks import _file_lock
 
 __layer__ = "stores"
 
@@ -87,7 +87,7 @@ def read_raw_text(path: Path) -> str | None:
 def os_error_reason(exc: OSError | HarnessLockUnavailable) -> str:
     """The store-failure vocabulary, one word per condition.
 
-    :class:`~agent_runtime.locks.HarnessLockUnavailable` is in the signature
+    :class:`~agent_runtime.vocabulary.HarnessLockUnavailable` is in the signature
     since R-D27 and answers ``unwritable``, which is the same answer it fell
     into by accident when :func:`store_lock` still swallowed it. Deliberate now
     and named here rather than at seven call sites: the caller could not perform
@@ -271,7 +271,7 @@ def store_lock(
     So the contract is now the one that module already documents, on every
     platform: one deadline loop, contention polled, a real fault re-raised
     unwrapped, and running out of time raising
-    :class:`~agent_runtime.locks.HarnessLockUnavailable`. **The block runs only
+    :class:`~agent_runtime.vocabulary.HarnessLockUnavailable`. **The block runs only
     with the lock held** — the yield-unlocked door is gone, and with it the
     argument that "the loss is a lost update and not a corrupt store": a lost
     update the process cannot report is not a cost anyone chose, it is one

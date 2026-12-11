@@ -30,7 +30,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from .locks import slot_worktrees_lock
+from agent_runtime.store import slot_worktrees_lock
 
 __layer__ = "stores"
 

@@ -514,7 +514,7 @@ class Writer:
         """
 
         from agent_runtime.vocabulary import HarnessLockUnavailable
-        from ..locks import board_lock
+        from agent_runtime.store import board_lock
 
         self._clone()
         key = str(self.worktree)

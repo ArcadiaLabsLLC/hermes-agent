@@ -485,7 +485,7 @@ def adopt_persona_def(
     except Exception:  # no store row: the config lane owns this persona
         record = None
     if record is None:
-        from .locks import agent_record_write_lock
+        from agent_runtime.store import agent_record_write_lock
         with agent_record_write_lock("persona", persona_id):
             local_raw = raw_persona_overrides(load_raw_config(path)).get(persona_id)
             atomic_roundtrip_yaml_update(

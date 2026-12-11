@@ -18,6 +18,8 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 ==========  ======  ===========================================================
 module      layer   owns
 ==========  ======  ===========================================================
+locks       stores  the runtime's named cross-process lock files under the install's
+                    lock folder, each held with the configured deadline
 ledgers     policy  skill tombstones, workspace lifts, ``prune_settled_ledger``,
                     ``ledger_time``, the two caps, the two selection normalizers
 base        stores  the model files (``_write_model`` — the ONE writer), the
@@ -34,6 +36,26 @@ workspaces, realms, the two active pointers) — ``base._write_model`` only.
 
 from __future__ import annotations
 
+from agent_runtime.store.locks import (  # the package's export floor
+    _file_lock,
+    agent_create_lock,
+    agent_record_write_lock,
+    archive_lock,
+    batch_landing_lock,
+    board_lock,
+    chat_history_admission_lock,
+    chat_history_mutation_lock,
+    chat_root_send_queue_lock,
+    chat_turn_reservation_lock,
+    chat_turn_settle_lock,
+    office_lock,
+    persona_chat_instance_lock,
+    persona_chat_mint_lock,
+    realm_repo_folders_lock,
+    slot_worktrees_lock,
+    workspace_create_lock,
+    workspace_realm_assign_lock,
+)
 from agent_runtime.store.ledgers import (  # the package's export floor
     active_skill_tombstones,
     DELETED_WORKSPACE_LEDGER_CAP,

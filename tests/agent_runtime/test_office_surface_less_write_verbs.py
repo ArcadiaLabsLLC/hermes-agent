@@ -36,7 +36,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import locks
+from agent_runtime.store import locks
 from agent_runtime.install_roots import paths
 from agent_runtime.config import harness_root_config_path
 from agent_runtime.office_store import OfficeStore
@@ -204,7 +204,7 @@ def _ensure_surface_calls_inside_office_lock(path: Path) -> list[str]:
 
 def test_no_caller_takes_the_public_ensure_surface_door_inside_the_office_lock():
     modules = _modules_taking_the_office_lock()
-    # locks.py DEFINES office_lock; the others use it. If this ever walks to
+    # store/locks.py DEFINES office_lock; the others use it. If this ever walks to
     # nothing the pattern was renamed, and a green empty set would be a lie.
     assert len(modules) >= 2, modules
 
