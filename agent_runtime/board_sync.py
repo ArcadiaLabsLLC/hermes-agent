@@ -36,7 +36,7 @@ from agent_runtime.vocabulary import (
 # Mission Office family became its second consumer. These aliases keep every
 # existing import path (and the exhaustive decision-table tests) working
 # unmodified — which is the proof the lift changed nothing.
-from .sync_merge import (
+from agent_runtime.vocabulary import (
     PullAction as BoardPullAction,
     PullDecision as BoardPullDecision,
     classify_three_way_pull as classify_board_pull,

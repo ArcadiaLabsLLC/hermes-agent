@@ -177,7 +177,7 @@ def skill_package_sync_hash(package_dir: Path) -> str:
     Same walk, same exclusions, same digest shape as
     :func:`agent_runtime.skills.content_hash.skill_package_content_hash` (relative posix path,
     NUL, bytes, NUL, in sorted order) with ONE difference: each file's bytes go
-    through :func:`agent_runtime.sync_text.canonicalize_text_bytes` first, so a
+    through :func:`agent_runtime.vocabulary.sync_text.canonicalize_text_bytes` first, so a
     CRLF working copy and an LF published copy of the same content hash equal.
 
     Why two hashes for one package, deliberately (design note §7): the resolver
@@ -196,7 +196,7 @@ def skill_package_sync_hash(package_dir: Path) -> str:
     hash is a wrong merge decision rather than a slow one.
     """
 
-    from agent_runtime.sync_text import canonicalize_text_bytes
+    from agent_runtime.vocabulary import canonicalize_text_bytes
 
     package_dir = Path(package_dir)
     files = [

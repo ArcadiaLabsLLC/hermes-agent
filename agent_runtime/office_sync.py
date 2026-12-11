@@ -30,7 +30,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from .office_store import ActorScan, OfficeStore
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
-from .sync_merge import PullAction, classify_three_way_pull
+from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
 __layer__ = "stores"
 

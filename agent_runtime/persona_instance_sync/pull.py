@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
 from ..sync_admission import Refusal
-from ..sync_merge import (
+from agent_runtime.vocabulary import (
     REASON_ARCHIVE_VS_EDIT,
     REASON_ARCHIVED_LOCAL,
     REASON_CONVERGED,

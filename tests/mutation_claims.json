@@ -834,7 +834,7 @@
     },
     {
       "id": "c1-ledger-union-leads-with-the-local-list",
-      "path": "agent_runtime/sync_merge.py",
+      "path": "agent_runtime/vocabulary/sync_merge.py",
       "symbol": "merge_archived_ledgers",
       "operator": "reverse-union-order",
       "find": "    for key in (*(peer_keys or ()), *(local_keys or ())):",

@@ -17,7 +17,7 @@ from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
 from agent_runtime.vocabulary import Realm
-from ..sync_text import canonicalize_text_bytes
+from agent_runtime.vocabulary import canonicalize_text_bytes
 
 __layer__ = "models"
 __all__ = [
@@ -189,7 +189,7 @@ class RealmMembershipProvider:
 
 
 #: The canonicalization chokepoint, whose BODY moved to
-#: :mod:`agent_runtime.sync_text` on 2026-09-12
+#: :mod:`agent_runtime.vocabulary.sync_text` on 2026-09-12
 #: (``EterniaLauncher/docs/archive/mission_control/held-skill-publish-direction.md``
 #: §4.1). This name stays as the alias every call site in this module — and
 #: ``realm_sync.families.content_hash`` — already spells, so the lift changed

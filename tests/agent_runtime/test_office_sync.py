@@ -86,7 +86,7 @@ def _write_remote_office(subtree, ws: str, actors: list[OfficeActor]) -> None:
 
 def test_board_classifier_is_the_shared_classifier():
     from agent_runtime.board_sync import classify_board_pull
-    from agent_runtime.sync_merge import classify_three_way_pull
+    from agent_runtime.vocabulary import classify_three_way_pull
 
     assert classify_board_pull is classify_three_way_pull
 

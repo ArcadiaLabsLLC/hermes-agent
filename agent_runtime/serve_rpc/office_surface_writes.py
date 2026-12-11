@@ -26,7 +26,7 @@ from agent_runtime.serve_rpc.protocol import (
     ok,
 )
 from agent_runtime.serve_rpc.registry import method
-from agent_runtime.sync_take import SyncTake
+from agent_runtime.vocabulary import SyncTake
 from agent_runtime.serve_rpc.params import (
     workspace_id_required,
     unknown_workspace,

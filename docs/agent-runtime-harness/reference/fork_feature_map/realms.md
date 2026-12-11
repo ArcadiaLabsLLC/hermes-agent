@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 13 / 7,329; good 53 / 16,090; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 12 / 7,099; good 51 / 16,028; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms
@@ -41,8 +41,8 @@ Extraction: not started; wave 13 of the [extraction order](../fork-feature-map.m
 
 - Waits on: agents, chat-turn, chats, install-roots, lens, places, skills, store, vocabulary, work, workspaces.
 - Waited on by: harness-cli, serve, snapshot.
-- Uses (links): vocabulary (81), store (75), install-roots (67), skills (53), agents (44), places (41), workspaces (40), lens (19), chat-turn (7), work (7), serve (3, up), snapshot (2, up), chats (1).
-- Used by (links): serve (56), harness-cli (33), places (23), workspaces (21), lens (16), agents (9), skills (4), snapshot (4), work (4), install-roots (1, up).
+- Uses (links): vocabulary (104), store (75), install-roots (67), skills (53), agents (44), places (41), workspaces (40), lens (19), chat-turn (7), work (7), serve (3, up), snapshot (2, up), chats (1).
+- Used by (links): serve (53), harness-cli (33), workspaces (21), places (19), lens (16), agents (9), snapshot (4), work (4), install-roots (1, up), skills (1).
 
 ### Upward edges it owns
 
@@ -116,7 +116,4 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/realm_sync/workspace_changes.py` | sync | 145 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_verbs.py` | membership | 388 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve |  |
 | `agent_runtime/sync_admission.py` | sync | 341 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents |  |
-| `agent_runtime/sync_merge.py` | sync | 230 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. | places, skills |  |
-| `agent_runtime/sync_take.py` | sync | 17 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | places, serve, skills |  |
-| `agent_runtime/sync_text.py` | sync | 45 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | skills |  |
 | `agent_runtime/workspace_slots_sync.py` | sync | 565 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

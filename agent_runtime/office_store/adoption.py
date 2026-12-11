@@ -16,7 +16,7 @@ from agent_runtime import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.office_store.files import _write_actor, _write_surface
 from agent_runtime.office_store.models import ARCHIVED_LEDGER_CAP
-from agent_runtime.sync_merge import merge_archived_ledgers_by_origin
+from agent_runtime.vocabulary import merge_archived_ledgers_by_origin
 from agent_runtime.office_store.normalize import _safe_actor_ref
 from agent_runtime.vocabulary import safe_id
 

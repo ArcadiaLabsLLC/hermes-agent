@@ -24,6 +24,10 @@ Words
 - ``board_records``: A board's record: its columns and cards.
 - ``office_records``: An office surface's record: its items and actors.
 - ``run_records``: A run's record and an incident's.
+- ``sync_take``: Which side a sync conflict resolution takes.
+- ``sync_text``: Text bytes canonicalized for a sync hash (line endings), so CRLF and LF copies agree.
+- ``sync_merge``: The one three-way pull classifier (local, remote, baseline) and the archived-ledger merges every
+  synced family shares.
 
 The event log's words
 - ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
@@ -89,11 +93,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CALLER_STDIO_OWNER": "agent_runtime.vocabulary.callers",
     "CALLER_UNKNOWN": "agent_runtime.vocabulary.callers",
     "callers": "agent_runtime.vocabulary.callers",
+    "canonicalize_text_bytes": "agent_runtime.vocabulary.sync_text",
     "CardAmbiguous": "agent_runtime.vocabulary.errors",
     "CardsUnreadable": "agent_runtime.vocabulary.errors",
     "CHAT_HEAD_KIND_PER_PROFILE": "agent_runtime.vocabulary.persona_records",
     "CHAT_HEAD_KIND_PROCESS": "agent_runtime.vocabulary.persona_records",
     "CLARIFY_TICKET_RE": "agent_runtime.vocabulary.redaction",
+    "classify_three_way_pull": "agent_runtime.vocabulary.sync_merge",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
     "cli_format": "agent_runtime.vocabulary.cli_format",
     "clip_display_text": "agent_runtime.vocabulary.redaction",
@@ -167,6 +173,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mask_known_key_shapes": "agent_runtime.vocabulary.redaction",
     "mask_local_paths": "agent_runtime.vocabulary.redaction",
     "mask_secret_lines": "agent_runtime.vocabulary.redaction",
+    "merge_archived_ledgers": "agent_runtime.vocabulary.sync_merge",
+    "merge_archived_ledgers_by_origin": "agent_runtime.vocabulary.sync_merge",
     "MISSION_CHAT_WAIT_MAX_SECONDS": "agent_runtime.vocabulary.process_notifications",
     "node_executable": "agent_runtime.vocabulary.host_tools",
     "non_negative_int": "agent_runtime.vocabulary.serde",
@@ -197,8 +205,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERMISSION_MODE_UNBOUNDED": "agent_runtime.vocabulary.permission_modes",
     "PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
     "permission_modes": "agent_runtime.vocabulary.permission_modes",
-    "PERSONA_INSTANCE_ID_PREFIX": "agent_runtime.vocabulary.persona_records",
     "persona_id_aliases": "agent_runtime.vocabulary.persona_records",
+    "PERSONA_INSTANCE_ID_PREFIX": "agent_runtime.vocabulary.persona_records",
     "persona_records": "agent_runtime.vocabulary.persona_records",
     "PersonaInstance": "agent_runtime.vocabulary.persona_records",
     "PersonaInstancesUnreadable": "agent_runtime.vocabulary.errors",
@@ -221,6 +229,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PROFILE_ROLE_SENTINEL": "agent_runtime.vocabulary.persona_records",
     "profile_subject_name": "agent_runtime.vocabulary.permission_modes",
     "PROFILE_SUBJECT_PREFIX": "agent_runtime.vocabulary.permission_modes",
+    "PullAction": "agent_runtime.vocabulary.sync_merge",
+    "PullDecision": "agent_runtime.vocabulary.sync_merge",
     "read_flag": "agent_runtime.vocabulary.param_readers",
     "read_json": "agent_runtime.vocabulary.serde",
     "read_json_dict": "agent_runtime.vocabulary.serde",
@@ -228,6 +238,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_text": "agent_runtime.vocabulary.param_readers",
     "read_versioned_receipt": "agent_runtime.vocabulary.serde",
     "Realm": "agent_runtime.vocabulary.place_records",
+    "REASON_ARCHIVE_VS_EDIT": "agent_runtime.vocabulary.sync_merge",
+    "REASON_ARCHIVED_LOCAL": "agent_runtime.vocabulary.sync_merge",
+    "REASON_CONVERGED": "agent_runtime.vocabulary.sync_merge",
     "recent_history": "agent_runtime.vocabulary.event_record",
     "redact_transport_text": "agent_runtime.vocabulary.redaction",
     "redact_url": "agent_runtime.vocabulary.redaction",
@@ -281,7 +294,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SUPPORTED_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
     "sync_content_hash": "agent_runtime.vocabulary.serde",
     "SYNC_HASH_EXCLUDE": "agent_runtime.vocabulary.serde",
+    "sync_merge": "agent_runtime.vocabulary.sync_merge",
     "SyncConflict": "agent_runtime.vocabulary.errors",
+    "SyncTake": "agent_runtime.vocabulary.sync_take",
     "TaskState": "agent_runtime.vocabulary.states",
     "TERMINAL_ASSIGNMENT_STATES": "agent_runtime.vocabulary.states",
     "TEXT_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",

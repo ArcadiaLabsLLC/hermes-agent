@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.sync_take import SyncTake
+from agent_runtime.vocabulary import SyncTake
 
 __layer__ = "stores"
 
@@ -281,7 +281,7 @@ def classify_inbox_package(
     """
 
     from agent_runtime.skills.promotion import classify_promotion
-    from agent_runtime.sync_merge import classify_three_way_pull
+    from agent_runtime.vocabulary import classify_three_way_pull
 
     if plan is None:
         plan = classify_promotion(slug, source_dir)
