@@ -21,13 +21,14 @@ import zipfile
 
 import pytest
 
-from agent_runtime import speech_phonemize, speech_service
+import agent_runtime.speech.phonemize as speech_phonemize
+import agent_runtime.speech.service as speech_service
 from agent_runtime.providers import model_admission
 from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission
 from agent_runtime.serve_rpc import RpcContext, handle_request
 
 MiB = 1 << 20
-#: The Whisper engine's measured estimate (``speech_stt_engines.STT_ENGINES``), restated here so
+#: The Whisper engine's measured estimate (``speech.stt_engines.STT_ENGINES``), restated here so
 #: a change to it is a visible edit.
 WHISPER_DISK_FACTOR, WHISPER_OVERHEAD_MIB = 3.5, 240
 
@@ -687,7 +688,7 @@ def test_an_english_only_whisper_is_prompted_without_language_or_task_tokens():
     English-only model was never trained on (measured: empty text). Mutation: always use the
     multilingual prompt -> red; the positive control is a multilingual model, which gets it."""
     pytest.importorskip("numpy")  # the speech pack's; the CI test venv has none
-    from agent_runtime.speech_stt_engines import WhisperDecoder
+    from agent_runtime.speech.stt_engines import WhisperDecoder
 
     english = FakeWhisperAsr(["the", "king"])
     assert WhisperDecoder(english)(_speech(500)) == "the king"
@@ -702,7 +703,7 @@ def test_silence_is_never_decoded_and_a_caption_or_a_gated_segment_is_no_text():
     Whisper writes "you"); drop the caption match -> ``[BLANK_AUDIO]`` is the text; ignore
     ``keep`` -> the gated segment is text. Positive control: speech at the same length decodes."""
     pytest.importorskip("numpy")
-    from agent_runtime.speech_stt_engines import WhisperDecoder
+    from agent_runtime.speech.stt_engines import WhisperDecoder
 
     asr = FakeWhisperAsr(["hello"])
     decoder = WhisperDecoder(asr)
@@ -721,7 +722,7 @@ def test_the_service_gates_whisper_with_upstreams_confidence_thresholds(tmp_path
     ``avg_logprob < -1.0``). Mutation: pass ``keep=None`` from ``_load_whisper`` -> the low-confidence
     silence segment is text."""
     pytest.importorskip("numpy")
-    from agent_runtime.speech_stt_engines import WhisperSegment
+    from agent_runtime.speech.stt_engines import WhisperSegment
 
     _fake_onnx_asr(monkeypatch, FakeWhisperAsr(["hello"]))
     model = speech_service.SpeechEngines().load_stt(_whisper_dir(tmp_path), device="cpu", compute_type="int8")
@@ -833,7 +834,7 @@ def test_a_growing_take_is_decoded_chunk_by_chunk_and_each_chunk_once():
     cache lookup in ``_chunk_text`` -> the second pass re-decodes the finished chunks (the second
     pass decodes four chunks, not two)."""
     pytest.importorskip("numpy")  # the speech pack's; the CI test venv has none
-    from agent_runtime.speech_stt_engines import CHUNK_SECONDS, ChunkedRunner, chunk_cuts
+    from agent_runtime.speech.stt_engines import CHUNK_SECONDS, ChunkedRunner, chunk_cuts
 
     lengths = []
 
@@ -921,7 +922,7 @@ def test_a_malformed_tts_preset_is_invalid_params(fakes, bad):
 
 
 def test_load_voice_hands_the_preset_to_kokoro(tmp_path, monkeypatch):
-    from agent_runtime import speech_onnx_voice
+    import agent_runtime.speech.onnx_voice as speech_onnx_voice
 
     model = _kokoro_folder(tmp_path)
     monkeypatch.setattr(speech_onnx_voice, "KokoroVoice", lambda voice, preset: ("kokoro", preset))

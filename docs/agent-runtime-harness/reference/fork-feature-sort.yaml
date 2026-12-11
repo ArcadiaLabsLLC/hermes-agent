@@ -120,19 +120,19 @@ sorts:
       fault.
     by: full sort
   - paths:
-      - agent_runtime/speech_service.py
+      - agent_runtime/speech/service.py
     kind: needs rewrite
-    why: speech_service keeps a module-level mutable singleton (_service behind a global and a lock plus a 
+    why: speech/service.py keeps a module-level mutable singleton (_service behind a global and a lock plus a 
       set_service test hook) and is a 724-line file holding slots, streams, inspection and model loading 
       together.
     by: full sort
   - paths:
-      - agent_runtime/speech_onnx_voice.py
-      - agent_runtime/speech_phonemize.py
-      - agent_runtime/speech_stt_engines.py
-      - agent_runtime/speech_text.py
+      - agent_runtime/speech/onnx_voice.py
+      - agent_runtime/speech/phonemize.py
+      - agent_runtime/speech/stt_engines.py
+      - agent_runtime/speech/text.py
     kind: good
-    why: On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the 
+    why: On-device speech text, phoneme and ONNX engine code; used through speech/service.py, no copy of the 
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:

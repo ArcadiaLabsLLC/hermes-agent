@@ -1010,10 +1010,11 @@ features:
     home: agent_runtime/speech/
     door: agent_runtime/speech/__init__.py
     truth: machine
+    extraction: RT-PKG-SPEECH-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     calls:
       - runtime.speech.*
     paths:
-      - agent_runtime/speech_*.py
+      - agent_runtime/speech/
     rows: []
 
   - id: mcp

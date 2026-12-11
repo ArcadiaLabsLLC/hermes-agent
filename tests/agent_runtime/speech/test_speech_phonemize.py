@@ -1,6 +1,6 @@
 """The speech pack's GPL-free text -> phonemes -> model-input path (no espeak-ng, no torch).
 
-``agent_runtime.speech_text`` / ``speech_phonemize`` / ``speech_onnx_voice``. The ONNX models are
+``agent_runtime.speech.text`` / ``speech.phonemize`` / ``speech.onnx_voice``. The ONNX models are
 stood in by fakes that answer nested lists (the CI venv has neither onnxruntime nor numpy); the
 artifacts' JSON sidecars are written small, in the real shape. Each check names its killing
 mutation; the reds are recorded in the commit that added this file.
@@ -12,8 +12,10 @@ import json
 
 import pytest
 
-from agent_runtime import speech_onnx_voice, speech_phonemize, speech_text
-from agent_runtime.speech_phonemize import MisakiG2P, OpenPhonemizer, rp_from_us
+import agent_runtime.speech.onnx_voice as speech_onnx_voice
+import agent_runtime.speech.phonemize as speech_phonemize
+import agent_runtime.speech.text as speech_text
+from agent_runtime.speech.phonemize import MisakiG2P, OpenPhonemizer, rp_from_us
 
 
 class FakeModel:

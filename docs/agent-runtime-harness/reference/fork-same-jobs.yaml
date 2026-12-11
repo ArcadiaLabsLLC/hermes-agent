@@ -155,7 +155,7 @@ groups:
     side: upstream
     sort: read-alike
     job: Speech to text and text to speech on this device, beside upstream's speech/ providers.
-    keeps: both (agent_runtime/speech_service.py and upstream's speech/)
+    keeps: both (agent_runtime/speech/service.py and upstream's speech/)
     goes: []
     rec: Different engines, kept on purpose (owner 2026-09-28) — Eternia-owned models, one admission authority, CPU-first and a GPL-free pack; registering them as upstream providers is not planned.
   - id: mcp-templates

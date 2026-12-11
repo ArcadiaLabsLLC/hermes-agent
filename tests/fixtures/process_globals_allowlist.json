@@ -85,7 +85,7 @@
   "agent_runtime/snapshot_worker/child.py|_BUILD_CONTEXT": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_worker/executor.py|_binding": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/spawn_stand_ins.py|_FINDER": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/speech_service.py|_service": "seeded 2026-10-16 from the census; reason owed",
+  "agent_runtime/speech/service.py|_service": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/subagents/model.py|REQUIRED_PARAMS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/turn_activity.py|_ADMITTED": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/turn_activity.py|_ENTRIES": "seeded 2026-10-16 from the census; reason owed",

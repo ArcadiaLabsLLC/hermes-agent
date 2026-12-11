@@ -15,7 +15,7 @@ Launcher downloads next to Kokoro's model:
                             Kokoro v1.0's phoneme->token vocabulary (hexgrad/Kokoro-82M
                             ``config.json``, Apache-2.0) — the model these phonemes feed
 
-``agent_runtime/speech_phonemize.py`` (``MisakiG2P``) runs them on onnxruntime.
+``agent_runtime/speech/phonemize.py`` (``MisakiG2P``) runs them on onnxruntime.
 ``--check N`` greedy-decodes N lexicon words with torch (``generate``) and with
 the ONNX model and counts identical outputs.
 
