@@ -49,6 +49,7 @@ DOOR: dict[str, str] = {
     "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work_store.schedule_tool",
     "SCHEDULE_TOOLSET": "agent_runtime.work_store.schedule_tool",
     "handle_schedule_manage": "agent_runtime.work_store.schedule_tool",
+    "register_phone_file_tools": "agent_runtime.phone_file_tools",
     # request / turn hooks
     "route_persona_cache": "agent_runtime.cache_routing",
     "drop_blocked_request_tools": "agent_runtime.tool_blocks",
