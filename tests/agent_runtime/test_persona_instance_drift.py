@@ -22,7 +22,7 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.persona_assignments import PersonaInstanceStore
 from agent_runtime.persona_instance_sync import (
     PROJECTION_KIND,

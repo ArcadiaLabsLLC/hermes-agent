@@ -23,7 +23,7 @@ pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 
 @pytest.fixture
 def qa_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from tests.agent_runtime.office_seed import seed_workspace_record
     from tests.agent_runtime.test_persona_chat_move import WORKSPACE
 

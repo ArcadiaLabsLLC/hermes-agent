@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.store import emit_store_event
 
 

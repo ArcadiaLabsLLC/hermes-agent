@@ -11,10 +11,10 @@ import json as _json
 
 from utils import atomic_json_write
 
-from agent_runtime import office_models
+from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import OfficeActor, OfficeItem
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.office_sync import (
     apply_office_pull,
     read_office_baseline,

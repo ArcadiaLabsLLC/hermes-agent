@@ -208,7 +208,7 @@ def _sweep_live_placements(
     """
 
     try:
-        from .office_store import OfficeStore
+        from agent_runtime.office import OfficeStore
 
         return OfficeStore().archive_actors_for_instance(
             instance_id,
@@ -277,7 +277,7 @@ def _already_retired_ack(
     """
 
     from agent_runtime.vocabulary import PersonaInstance
-    from .office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from .persona_assignments import PersonaInstanceStore
     from agent_runtime.vocabulary import from_jsonable
 

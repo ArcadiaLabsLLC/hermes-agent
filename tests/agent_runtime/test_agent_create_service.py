@@ -28,7 +28,7 @@ WORKSPACE = "ws_agent_create_service"
 
 
 def _seed_workspace(workspace_id: str = WORKSPACE):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = OfficeStore()
     seed_workspace_record(workspace_id)
@@ -51,7 +51,7 @@ def _params(**overrides) -> dict:
 
 
 def _actors(workspace_id: str = WORKSPACE) -> dict:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return {actor.actor_key: actor for actor in OfficeStore().scan_actors(workspace_id).actors}
 
@@ -593,7 +593,7 @@ def _no_position(**overrides) -> dict:
 
 
 def _policy_slot(row: int, column: int):
-    from agent_runtime.office_layout_policy import slot_at
+    from agent_runtime.office import slot_at
 
     return list(slot_at(row, column))
 
@@ -747,7 +747,7 @@ def test_the_policy_excludes_the_actor_it_is_about_to_write(
         normalize_agent_create,
         placement_slot_for,
     )
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = _seed_workspace()
     request = normalize_agent_create(
@@ -813,8 +813,8 @@ def test_the_acks_actor_is_the_row_the_store_returned(
     number came from the store.
     """
 
-    from agent_runtime.office_models import office_actor_wire_row
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import office_actor_wire_row
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
     first = perform_agent_create(_params(placement_id="qa_row_agent_2"), persona=qa_persona)
@@ -877,7 +877,7 @@ def test_an_idempotent_replay_re_reads_the_actor_instead_of_echoing_the_receipt(
     freezing, so leaning on it would be asserting the bug.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
     first = perform_agent_create(
@@ -1081,7 +1081,7 @@ def test_a_replay_whose_actor_is_gone_says_so_instead_of_inventing_one(
     KILLING MUTATION: stamp ``actor_fresh: True`` unconditionally and this reds.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
     first = perform_agent_create(
@@ -1310,7 +1310,7 @@ def test_a_resumed_placed_create_reports_the_actor_as_it_is(
     that got a fresh actor by re-placing the agent fails too.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
     key = "resume-actor-moved"
@@ -1416,7 +1416,7 @@ def test_a_resumed_create_whose_actor_is_gone_says_so_instead_of_inventing_one(
     actor fails, and one that kept the actor by reporting ``true`` fails.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
     key = "resume-actor-gone"
@@ -1480,8 +1480,8 @@ def test_every_ok_exit_answers_one_observation_of_the_live_row(
     every exit rather than for the arm its own test was written against.
     """
 
-    from agent_runtime.office_models import office_actor_wire_row
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import office_actor_wire_row
+    from agent_runtime.office import OfficeStore
 
     def _agent_position(actor):
         for item in actor.items:
@@ -1836,7 +1836,7 @@ def test_a_rolled_back_key_replays_its_recorded_refusal_and_writes_nothing(
     from agent_runtime.agent_create import ERR_CONFLICT
     from agent_runtime.agent_create_reservations import STATE_ROLLED_BACK
     from agent_runtime.vocabulary import StaleRevision
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _seed_workspace()
     params = _params(placement_id="qa_svc_rolled_agent_2", idempotency_key="service-rolled")

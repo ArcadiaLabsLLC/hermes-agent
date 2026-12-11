@@ -63,7 +63,7 @@ def _office_actor_unpublished(actor: Any) -> bool | None:
     """
 
     try:
-        from ..office_models import office_content_hash
+        from agent_runtime.office import office_content_hash
         from ..office_sync import read_office_baseline
         from ..store import WorkspaceStore
 

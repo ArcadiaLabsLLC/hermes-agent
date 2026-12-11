@@ -33,14 +33,14 @@ WORKSPACE = "ws_seat_test"
 
 
 def _seed() -> None:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")
 
 
 def _standing(instance_id: str) -> list:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return [a for a in OfficeStore().scan_actors(WORKSPACE).actors if a.persona_instance_id == instance_id]
 
@@ -71,7 +71,7 @@ def test_instance_create_add_instance_seats_it_on_its_workspace_level(qa_persona
 
 def test_a_reseat_of_a_standing_instance_writes_nothing(qa_persona, capsys):
     from agent_runtime.agent_create.seat import seat_added_instance
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     _seed()

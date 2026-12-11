@@ -738,7 +738,7 @@ def batch_carries_patch_rows(batch: list[tuple[int, Event]]) -> bool:
 
     Five producer-side paths re-open the missing pair, which is why the guard is
     HERE and not in a producer: the three best-effort patch-emit swallows in
-    :class:`~agent_runtime.office_store.OfficeStore`, ``update_surface``'s
+    :class:`~agent_runtime.office.OfficeStore`, ``update_surface``'s
     no-exception skip when the surface did not previously exist, and the
     cross-process split of ``delta_patches_enabled`` (the writer and the stream
     producer evaluate it independently, so a transient root-config fault in the

@@ -236,7 +236,7 @@ def test_no_coordinator_door_takes_a_scope_flag(verb, flag, value):
 
 
 def _desk_is_active(actor_key: str) -> bool:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore().actor_exists(WORKSPACE, actor_key)
 
@@ -315,7 +315,7 @@ def _realm_over_workspace(tmp_path) -> str:
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.store import RealmStore, WorkspaceStore
     from utils import atomic_json_write

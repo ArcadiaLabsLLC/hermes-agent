@@ -3629,7 +3629,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "only bound the office cap; its one caller (adopt_remote_surface) "
         "passes cap=ARCHIVED_LEDGER_CAP to the rule directly",
         "merge_archived_ledgers",
-        scope=("agent_runtime.office_store", "agent_runtime.office_store.models"),
+        scope=("agent_runtime.office", "agent_runtime.office.models"),
     ),
     *rows(
         # Lane Q-DEAD-B (2026-09-25): dead-code queue row
@@ -4049,7 +4049,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "(agent_create.phases) composes next_free_slot itself; deleted with its "
         "tests (lane h5-deadcode)",
         "next_free_slot_for_kind",
-        scope=("agent_runtime.office_layout_policy",),
+        scope=("agent_runtime.office.layout_policy",),
     ),
     *rows(
         "s-h5-deadcode",

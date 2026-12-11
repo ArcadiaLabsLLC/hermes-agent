@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime import office_models
+from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from .realm_sync import (

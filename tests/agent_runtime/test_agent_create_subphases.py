@@ -67,7 +67,7 @@ WORKSPACE = "ws_create_subphase_test"
 
 @pytest.fixture
 def seeded_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     store = OfficeStore()
     seed_workspace_record(WORKSPACE)

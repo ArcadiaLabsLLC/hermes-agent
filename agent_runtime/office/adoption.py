@@ -14,14 +14,14 @@ from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime import realm_held
 from agent_runtime.install_roots import paths
-from agent_runtime.office_store.files import _write_actor, _write_surface
-from agent_runtime.office_store.models import ARCHIVED_LEDGER_CAP
+from agent_runtime.office.files import _write_actor, _write_surface
+from agent_runtime.office.models import ARCHIVED_LEDGER_CAP
 from agent_runtime.vocabulary import merge_archived_ledgers_by_origin
-from agent_runtime.office_store.normalize import _safe_actor_ref
+from agent_runtime.office.normalize import _safe_actor_ref
 from agent_runtime.vocabulary import safe_id
 
 if TYPE_CHECKING:
-    from agent_runtime.office_store.store import OfficeStore
+    from agent_runtime.office.store import OfficeStore
 
 __layer__ = "stores"
 

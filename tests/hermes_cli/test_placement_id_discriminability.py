@@ -69,7 +69,7 @@ def qa_persona():
 
 @pytest.fixture
 def seeded_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")
@@ -210,7 +210,7 @@ def test_agent_create_refuses_before_writing_anything(
     behind it would be worse than no fence, because the wedge would exist AND
     the operator would have been told it did not."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.persona_assignments import PersonaInstanceStore
 
     _agent_create(

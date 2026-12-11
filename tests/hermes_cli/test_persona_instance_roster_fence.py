@@ -137,7 +137,7 @@ WORKSPACE = "ws_roster_fence"
 
 
 def _create(capsys, persona: str, placement: str = "ph_one_agent_2", **flags):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from tests.agent_runtime.office_seed import seed_workspace_record
 
     seed_workspace_record(WORKSPACE)

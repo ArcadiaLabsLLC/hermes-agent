@@ -5,7 +5,7 @@
 
 | Repo | Path | Policy under test | Gate |
 | --- | --- | --- | --- |
-| hermes | `tests/fixtures/office_layout/cases.json` | `agent_runtime/office_layout_policy.py` | `tests/agent_runtime/test_office_layout_policy.py` |
+| hermes | `tests/fixtures/office_layout/cases.json` | `agent_runtime/office/layout_policy.py` | `tests/agent_runtime/test_office_layout_policy.py` |
 | launcher | `test/fixtures/harness_office_layout/cases.json` | `MissionOfficePlacementPolicy` (`lib/features/mission_control/office/mission_office_placement_policy.dart`) | `test/features/mission_control/mission_office_placement_policy_test.dart` |
 
 `MANIFEST.sha256` sits beside each copy and pins the bytes; the two manifests

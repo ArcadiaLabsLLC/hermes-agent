@@ -456,7 +456,7 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
   instead of minting baseline 0 (`agent_runtime/serve_rpc/office_read.py::_baseline_unavailable`,
   `serve_office_subscriptions.BASELINE_UNAVAILABLE`); RD-H4 — the projection carries
   `actors_unreadable` and a remove over an unreadable archive refuses
-  `archive_unreadable` (`office_read.py`, `agent_runtime/office_store/actor_writes.py`);
+  `archive_unreadable` (`office_read.py`, `agent_runtime/office/actor_writes.py`);
   RD-H5 — `build_provider_visibility` records `block_errors`, the human renderer prints
   "no signed-in providers" only when detection ran
   (`hermes_cli/harness_parts/usage/commands.py`), and `_fetch_usage_lane`'s fall-through

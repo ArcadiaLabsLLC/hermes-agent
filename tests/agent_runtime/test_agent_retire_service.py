@@ -52,7 +52,7 @@ def qa_persona():
 
 @pytest.fixture
 def seeded_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     store = OfficeStore()
@@ -79,7 +79,7 @@ def _place(placement_id: str = "qa_retire_1_agent_2", persona_id: str = "qa") ->
 
 
 def _live_actor_keys(workspace_id: str = WORKSPACE) -> set:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return {actor.actor_key for actor in OfficeStore().scan_actors(workspace_id).actors}
 
@@ -140,7 +140,7 @@ def test_a_persona_keyed_actor_is_not_this_instances_and_is_left_standing(
     from "archived everything it could reach".
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_retire_2_agent_2")
     OfficeStore().upsert_actor(
@@ -189,7 +189,7 @@ def test_an_office_archive_fault_lands_on_the_ack_instead_of_being_swallowed(
     names it. Either alone is the pre-S5 behaviour.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_retire_3_agent_2")
     actor_key = placed["actor_key"]
@@ -226,7 +226,7 @@ def test_a_fault_in_the_office_projection_itself_is_not_blamed_on_an_actor(
     value of this list is that it names what it knows and nothing else.
     """
 
-    import agent_runtime.office_store as office_store_module
+    import agent_runtime.office as office_store_module
 
     placed = _place(placement_id="qa_retire_4_agent_2")
 
@@ -525,7 +525,7 @@ def _resurrect(actor_key: str, placed: dict) -> None:
     already wedged by it is still wedged, which is the state this fixture builds.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     OfficeStore().upsert_actor(
         WORKSPACE,
@@ -567,7 +567,7 @@ def test_a_replay_re_archives_an_actor_that_came_back(qa_persona, seeded_workspa
     without archiving it would satisfy the list and fail the level.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_replay_heal_agent_2")
     first = perform_agent_retire(
@@ -627,7 +627,7 @@ def test_a_replay_sweep_that_fails_reports_the_actor_instead_of_lying(
     exactly the receipt that made the original wedge invisible.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_replay_fault_agent_2")
     perform_agent_retire({"persona_instance_id": placed["persona_instance_id"]})
@@ -659,7 +659,7 @@ def test_a_projection_fault_on_the_replay_is_not_blamed_on_an_actor(
     stops guessing.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_replay_proj_agent_2")
     perform_agent_retire({"persona_instance_id": placed["persona_instance_id"]})
@@ -694,7 +694,7 @@ def test_an_unreadable_evidence_read_on_the_replay_reaches_the_ack(
     """
 
     from agent_runtime.vocabulary import ActorsUnreadable
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_replay_evidence_agent_2")
     perform_agent_retire({"persona_instance_id": placed["persona_instance_id"]})
@@ -778,7 +778,7 @@ def test_a_replay_reports_the_failures_the_lost_ack_carried(
     comes back ``None``.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_receipt_failed_agent_2")
     actor_key = placed["actor_key"]

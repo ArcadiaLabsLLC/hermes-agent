@@ -23,7 +23,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.agent_create import perform_agent_create
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import AgentStore, WorkspaceStore
 from agent_runtime.persona_config_sync import load_raw_config, raw_persona_overrides

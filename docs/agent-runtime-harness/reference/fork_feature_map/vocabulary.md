@@ -19,7 +19,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS
 - Waits on: nothing.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): nothing.
-- Used by (links): serve (251), harness-cli (212), agents (180), chats (126), realms (104), chat-turn (101), work (76), store (74), chat-tools (61), office (51), board (45), devices (37), workspaces (29), install-roots (27), snapshot (23), console (20), prompt-observability (16), providers (15), skills (15), lens (11), messaging (10), observability (10), mcp (6), discussions (3), install-and-update (1).
+- Used by (links): serve (251), harness-cli (212), agents (180), chats (126), realms (104), chat-turn (101), work (76), store (74), chat-tools (61), office (52), board (45), devices (37), workspaces (29), install-roots (27), snapshot (23), console (20), prompt-observability (16), providers (15), skills (15), lens (11), messaging (10), observability (10), mcp (6), discussions (3), install-and-update (1).
 
 ### Upward edges it owns
 
@@ -44,7 +44,7 @@ None.
 | `agent_runtime/vocabulary/git_cmd.py` | process | 68 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, harness-cli, install-roots, work |  |
 | `agent_runtime/vocabulary/host_tools.py` | process | 156 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | install-roots |  |
 | `agent_runtime/vocabulary/journal_cursor.py` | events | 23 | good | move whole | An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only. |  |  |
-| `agent_runtime/vocabulary/lazy_door.py` | process | 39 | good | move whole | The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring). | board, mcp, observability, other, skills, store |  |
+| `agent_runtime/vocabulary/lazy_door.py` | process | 39 | good | move whole | The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring). | board, mcp, observability, office, other, skills, store |  |
 | `agent_runtime/vocabulary/office_records.py` | words | 75 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/operation_result.py` | words | 11 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/param_readers.py` | words | 75 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |

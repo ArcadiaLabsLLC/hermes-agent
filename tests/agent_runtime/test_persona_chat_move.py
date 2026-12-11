@@ -89,7 +89,7 @@ def _db(session_id: str):
 
 @pytest.fixture
 def two_qa_instances(isolate_agent_runtime_root):
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     _save_persona("qa", "QA Agent")
     seed_workspace_record(WORKSPACE)

@@ -426,7 +426,7 @@ def _census_world() -> _CensusWorld | dict[str, Any]:
     # readers were the desk sweeps (2026-09-18), and the joins that remain are
     # keyed on ``persona_instance_id`` through :func:`_census_instance_key`,
     # which is that same borrow-the-authority rule applied to the other id.
-    from ..office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from ..persona_assignments import PersonaInstanceStore, retired_persona_instance_ids
 
     unreadable: list[str] = []

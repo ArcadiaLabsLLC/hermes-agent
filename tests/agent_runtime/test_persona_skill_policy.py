@@ -819,7 +819,7 @@ def skills_create_fixture(tmp_path, monkeypatch):
     a silent write into the OPERATOR's live packages.
     """
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.install_roots import get_shared_skills_dir
     from tests.agent_runtime.office_seed import seed_workspace_record
 

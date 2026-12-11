@@ -73,7 +73,7 @@ REMOTE_REVISION = 7
 
 
 def _store():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore()
 
@@ -392,7 +392,7 @@ def test_the_rpc_resolve_writes_only_through_the_stores_chokepoint(monkeypatch):
     cost of the pin and cheaper than the hole.
     """
 
-    from agent_runtime import office_store as office_store_module
+    import agent_runtime.office as office_store_module
 
     #: Every other write entry point on the store. None of them is on
     #: ``resolve_conflict``'s own call path (it archives through
@@ -411,7 +411,7 @@ def test_the_rpc_resolve_writes_only_through_the_stores_chokepoint(monkeypatch):
 
     state = {"depth": 0, "writes": 0}
     real_resolve = office_store_module.OfficeStore.resolve_conflict
-    real_write = office_store_module._write_actor
+    from agent_runtime.office.files import _write_actor as real_write
 
     def _tracked_resolve(self, *args, **kwargs):
         state["depth"] += 1
@@ -449,7 +449,7 @@ def test_the_rpc_resolve_writes_only_through_the_stores_chokepoint(monkeypatch):
         if getattr(module, "_write_actor", None) is real_write:
             monkeypatch.setattr(module, "_write_actor", _guarded_write)
             writers += 1
-    assert writers, "no module of agent_runtime.office_store binds _write_actor"
+    assert writers, "no module of agent_runtime.office binds _write_actor"
     for name in SIBLING_WRITERS:
         assert hasattr(office_store_module.OfficeStore, name), name
         monkeypatch.setattr(office_store_module.OfficeStore, name, _poison(name))
@@ -484,7 +484,7 @@ def test_a_nonsense_take_is_refused_before_the_store_is_touched(monkeypatch):
     the same cure.
     """
 
-    from agent_runtime import office_store as office_store_module
+    import agent_runtime.office as office_store_module
 
     def _refuse(*_args, **_kwargs):
         raise AssertionError("the store was touched before take was validated")
@@ -624,7 +624,7 @@ def test_an_unreadable_archive_surfaces_the_shared_typed_reason_not_a_crash():
     across the write verbs, not one name per verb.
     """
 
-    from agent_runtime import office_store as office_store_module
+    import agent_runtime.office as office_store_module
     from agent_runtime.vocabulary import ArchiveUnreadable
 
     _seed()
@@ -872,7 +872,7 @@ def test_an_unreadable_actor_directory_names_the_actor_file_not_the_archive(monk
     the ``ArchiveUnreadable`` row and must carry its OWN code, so the operator is
     sent to the actor file that failed, not to the archive copy."""
 
-    from agent_runtime import office_store as office_store_module
+    import agent_runtime.office as office_store_module
     from agent_runtime.vocabulary import ActorsUnreadable
 
     _seed()
@@ -913,7 +913,7 @@ def test_a_malformed_correlation_id_is_refused_before_the_store_is_touched(monke
     payload.
     """
 
-    from agent_runtime import office_store as office_store_module
+    import agent_runtime.office as office_store_module
     from agent_runtime.store import CORRELATION_ID_MAX_LEN
 
     _seed()

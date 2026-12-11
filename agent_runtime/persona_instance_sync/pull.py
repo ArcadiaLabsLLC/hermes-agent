@@ -74,7 +74,7 @@ def _locally_archived_actor_keys() -> set[str]:
     """
 
     try:
-        from ..office_store import OfficeStore
+        from agent_runtime.office import OfficeStore
 
         store = OfficeStore()
         keys: set[str] = set()

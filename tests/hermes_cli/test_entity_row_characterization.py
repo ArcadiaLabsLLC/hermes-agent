@@ -60,7 +60,7 @@ import pytest
 from tests._downstream.split_package_source import patch_where_bound
 
 from agent_runtime.board import BoardStore
-from agent_runtime.office_store import OfficeStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.store import RealmStore, WorkspaceStore
 from hermes_cli.harness_parts import board as board_commands
 from hermes_cli.harness_parts import office as office_commands

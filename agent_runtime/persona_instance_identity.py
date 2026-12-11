@@ -727,7 +727,7 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     # row both lanes would take is taken once, by the lane with the older claim.
     # Same contract as phase 2 in every other respect: archive (never delete),
     # typed event, held/pruned accounting, and ``apply=False`` writes nothing.
-    from .office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     unplaced_live_ids, unplaced_archived_by_ws = office_placement_evidence(OfficeStore())
     unplaced_classified = classify_unplaced_persona_instances(

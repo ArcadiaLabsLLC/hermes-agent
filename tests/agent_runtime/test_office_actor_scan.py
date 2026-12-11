@@ -8,7 +8,7 @@ of ``self.actors``) -> "a replace keeps the count" reds at count + 1.
 from __future__ import annotations
 
 from agent_runtime.vocabulary import OfficeActor
-from agent_runtime.office_store.models import ActorScan, UnreadableActorFiles
+from agent_runtime.office import ActorScan, UnreadableActorFiles
 
 
 def _actor(key: str, *, revision: int = 1) -> OfficeActor:

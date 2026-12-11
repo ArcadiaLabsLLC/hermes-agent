@@ -188,7 +188,7 @@ def _archive_office_placements(
     """
 
     try:
-        from ..office_store import OfficeStore
+        from agent_runtime.office import OfficeStore
 
         return OfficeStore(event_log=store.event_log).archive_actors_for_instance(
             instance.id,

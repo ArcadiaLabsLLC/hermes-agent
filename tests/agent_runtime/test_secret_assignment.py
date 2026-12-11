@@ -163,7 +163,7 @@ def test_office_display_name_write_gate_rejects_json_shaped_secret():
     chokepoint using the same shared rule, so one member's name can never
     hard-fail another member's publish."""
 
-    from agent_runtime.office_store import _assert_display_name_publishable
+    from agent_runtime.office.normalize import _assert_display_name_publishable
 
     _assert_display_name_publishable("Alice")  # must not raise
     with pytest.raises(ValueError):

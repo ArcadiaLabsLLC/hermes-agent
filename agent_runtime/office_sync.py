@@ -24,11 +24,11 @@ from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
-from . import office_models
+from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
-from .office_store import ActorScan, OfficeStore
+from agent_runtime.office import ActorScan, OfficeStore
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
@@ -353,7 +353,7 @@ def _read_remote_office(office_dir: Path) -> RemoteOffice:
     inferring removals from.
     """
 
-    from .office_store import read_actor_dir
+    from agent_runtime.office import read_actor_dir
 
     surface_path = office_dir / "office.json"
     surface: OfficeSurface | None = None

@@ -52,7 +52,7 @@ QA_INSTANCE = "personainst_qa_agent_9c8a382f"
 
 
 def _store():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return OfficeStore()
 
@@ -805,7 +805,7 @@ def test_a_raising_store_becomes_a_typed_error_and_the_loop_keeps_serving():
     service — down mid-drag, with the actor's file in whatever state the raise
     left it. Same boundary the read leg has, asserted for the write."""
 
-    import agent_runtime.office_store as office_store_module
+    import agent_runtime.office as office_store_module
 
     _seed()
 

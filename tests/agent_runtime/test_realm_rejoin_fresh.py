@@ -348,11 +348,11 @@ class _Prefabs(_Maps):
     key = "prefab_sync"
 
     def write(self, name, text):
-        from agent_runtime.prefab_store import PrefabStore
+        from agent_runtime.office import PrefabStore
         PrefabStore("default").write(f"pf_{name}", _prefab_doc(text))
 
     def read(self, name):
-        from agent_runtime.prefab_store import PrefabStore
+        from agent_runtime.office import PrefabStore
         return json.loads(PrefabStore("default").read(f"pf_{name}"))["label"]
 
     def team_write(self, subtree, name, text):

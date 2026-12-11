@@ -67,7 +67,7 @@ def qa_persona():
 
 @pytest.fixture
 def seeded_workspace():
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     store = OfficeStore()
@@ -111,7 +111,7 @@ def _retire(capsys, instance_id: str, *extra: str) -> tuple[int, dict]:
 
 
 def _live_actor_keys() -> set:
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     return {actor.actor_key for actor in OfficeStore().scan_actors(WORKSPACE).actors}
 
@@ -449,7 +449,7 @@ def test_the_delete_spelling_actually_retires_an_agent(
     parser that routes nowhere. This one drives the verb end to end and reads
     the store."""
 
-    from agent_runtime.office_store import OfficeStore
+    from agent_runtime.office import OfficeStore
 
     placed = _place(capsys, placement_id="qa_verb_delete_agent_2")
 

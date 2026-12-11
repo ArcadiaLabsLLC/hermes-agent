@@ -202,7 +202,7 @@ def _runtime_agent_create(
     rolled_back: true}`` — never a numbered name (review w1118a.41 D8).
 
     ``position`` ABSENT (omitted or ``null``) means the client did not aim, and
-    the service resolves the slot through ``agent_runtime.office_layout_policy``
+    the service resolves the slot through ``agent_runtime.office.layout_policy``
     — the same lattice the launcher predicts with, pinned across the two repos
     by ``tests/fixtures/office_layout/cases.json`` (plan D2). Present, it is
     taken verbatim, exactly as before.

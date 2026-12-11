@@ -728,8 +728,8 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
     the semantics and for both under-count guards; this function IS the walk it
     counts, guards included."""
 
-    from .. import office_models
-    from ..office_store import OfficeStore
+    from agent_runtime.office import defaults as office_models
+    from agent_runtime.office import OfficeStore
     from ..office_sync import _actor_key, _surface_key, read_office_baseline
 
     from ..persona_instance_adoption import adopted_local_instance_ids

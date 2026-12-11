@@ -6,12 +6,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from agent_runtime.office_models import (
-    ORPHANED_OFFICE_REASON_UNKNOWN,
-    ORPHANED_OFFICE_WORKSPACE_DELETED,
-    ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED,
-)
-from agent_runtime.office_models import MAX_OFFICE_ACTORS_PROJECTED
+from agent_runtime.office import ORPHANED_OFFICE_REASON_UNKNOWN, ORPHANED_OFFICE_WORKSPACE_DELETED, ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED
+from agent_runtime.office import MAX_OFFICE_ACTORS_PROJECTED
 from agent_runtime.vocabulary import section_rows, to_jsonable
 
 __layer__ = "stores"
@@ -193,7 +189,7 @@ def _offices_summary(office_store, workspaces, realms=()) -> OfficesProjection:
     could have recorded anything", not a silent downgrade.
     """
 
-    from ..office_models import classify_orphaned_office_workspace
+    from agent_runtime.office import classify_orphaned_office_workspace
     from ..office_sync import read_office_baseline
     from ..store import DELETED_WORKSPACE_LEDGER_CAP
 
@@ -237,7 +233,7 @@ def _offices_summary(office_store, workspaces, realms=()) -> OfficesProjection:
             # Publication honesty is only meaningful for realm-bound workspaces.
             if baseline is None:
                 return None
-            from ..office_models import office_content_hash
+            from agent_runtime.office import office_content_hash
 
             return baseline.get(f"{surface.workspace_id}:actor:{actor.actor_key}") != office_content_hash(actor)
 
