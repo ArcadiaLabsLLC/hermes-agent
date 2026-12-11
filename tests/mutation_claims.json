@@ -3153,8 +3153,8 @@
       "path": "agent_runtime/serve_rpc/peer.py",
       "symbol": "_peer_media_get",
       "operator": "widen-resolution-scope",
-      "find": "    scope = media_handles.build_media_scope(remote_completions=())\n",
-      "replace": "    scope = media_handles.build_media_scope()\n",
+      "find": "    scope = build_media_scope(remote_completions=())\n",
+      "replace": "    scope = build_media_scope()\n",
       "test": [
         "{python}",
         "-m",
@@ -3168,7 +3168,7 @@
       "path": "agent_runtime/serve_rpc/media.py",
       "symbol": "_runtime_media_get",
       "operator": "drop-branch",
-      "find": "    if isinstance(resolved, media_handles.RemoteMediaArtifact):\n",
+      "find": "    if isinstance(resolved, RemoteMediaArtifact):\n",
       "replace": "    if False:\n",
       "test": [
         "{python}",
