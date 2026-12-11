@@ -56,7 +56,7 @@ def wait_ceiling_seconds() -> int:
 
     ceiling = _configured_wait_ceiling()
     try:
-        from agent_runtime.chat_tools.terminal_envelope import (
+        from agent_runtime.chat_tools import (
             LANE_MISSION_CHAT,
             current_terminal_envelope_scope,
         )

@@ -1,7 +1,7 @@
 """What an agent's turn may use: its tools and toolsets, what it may run in its terminal, and what needs approval.
 
-The door of the fork feature ``chat-tools``: upstream code and the serve's RPC methods import only the names in
-``__all__``. Its modules, by part:
+The door of the fork feature ``chat-tools``: upstream code, the serve's RPC methods and every other fork feature
+import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
 
 The agent's terminal
 - ``terminal_envelope/``: the governed lanes' command envelope (command classes, grants, the per-command
@@ -23,24 +23,37 @@ import importlib
 # name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "ENVELOPE_DECISION_LOG": "agent_runtime.chat_tools.terminal_envelope.records",
+    "LANE_MISSION_CHAT": "agent_runtime.chat_tools.terminal_envelope.classes",
+    "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
+    "TerminalEnvelopeScope": "agent_runtime.chat_tools.terminal_envelope",
+    "classify_terminal_block": "agent_runtime.chat_tools.terminal_block_class",
+    "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
+    "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
+    "explain_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope.decision",
+    "flutter_build_refusal": "agent_runtime.chat_tools.flutter_build_guard",
     "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
     "front_move_line": "agent_runtime.chat_tools.terminal_pinned_hermes",
     "memoize_find_bash": "agent_runtime.chat_tools.bash_resolution_memo",
     "pinned_launcher_dir": "agent_runtime.chat_tools.terminal_pinned_hermes",
+    "render_terminal_envelope_explanation": "agent_runtime.chat_tools.terminal_envelope_explain",
+    "scope_for_persona": "agent_runtime.chat_tools.terminal_envelope",
+    "terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope.records",
+    "windows_timeout_result": "agent_runtime.chat_tools.terminal_timeout",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)
 
 
 def __getattr__(name: str):
-    """Resolve and cache a public name on first access (PEP 562)."""
+    """Resolve a public name from its module on every read (PEP 562).
+
+    Not cached here, so a test that replaces a name on its own module is what every caller of the door gets."""
     module_name = _LAZY_EXPORTS.get(name)
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     module = importlib.import_module(module_name)
-    value = module if module_name == f"{__name__}.{name}" else getattr(module, name)
-    globals()[name] = value
-    return value
+    return module if module_name == f"{__name__}.{name}" else getattr(module, name)
 
 
 def __dir__() -> list[str]:
