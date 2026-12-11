@@ -23,7 +23,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness roots list](#hermes-harness-roots-list)
 - [hermes harness roots set](#hermes-harness-roots-set)
 - [hermes harness roots unset](#hermes-harness-roots-unset)
-- [hermes harness roots migrate](#hermes-harness-roots-migrate)
 - [hermes harness gateway](#hermes-harness-gateway)
 - [hermes harness gateway id](#hermes-harness-gateway-id)
 - [hermes harness gateway rename](#hermes-harness-gateway-rename)
@@ -140,8 +139,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness persona chat delete](#hermes-harness-persona-chat-delete)
 - [hermes harness persona chat history](#hermes-harness-persona-chat-history)
 - [hermes harness persona chat tool-io](#hermes-harness-persona-chat-tool-io)
-- [hermes harness persona chat-head](#hermes-harness-persona-chat-head)
-- [hermes harness persona chat-head migrate](#hermes-harness-persona-chat-head-migrate)
 - [hermes harness persona set-model](#hermes-harness-persona-set-model)
 - [hermes harness persona set-skills](#hermes-harness-persona-set-skills)
 - [hermes harness persona set-context](#hermes-harness-persona-set-context)
@@ -177,9 +174,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness config](#hermes-harness-config)
 - [hermes harness config show](#hermes-harness-config-show)
 - [hermes harness migrate](#hermes-harness-migrate)
-- [hermes harness conversation](#hermes-harness-conversation)
-- [hermes harness conversation chat-folder](#hermes-harness-conversation-chat-folder)
-- [hermes harness conversation chat-folder migrate](#hermes-harness-conversation-chat-folder-migrate)
 - [hermes harness observe](#hermes-harness-observe)
 - [hermes harness observe snapshot-builds](#hermes-harness-observe-snapshot-builds)
 - [hermes harness observe turn-timing](#hermes-harness-observe-turn-timing)
@@ -218,7 +212,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness characters start](#hermes-harness-characters-start)
 - [hermes harness characters list](#hermes-harness-characters-list)
 - [hermes harness characters backfill-home](#hermes-harness-characters-backfill-home)
-- [hermes harness characters migrate-home](#hermes-harness-characters-migrate-home)
 - [hermes harness characters status](#hermes-harness-characters-status)
 - [hermes harness characters thumb](#hermes-harness-characters-thumb)
 - [hermes harness characters cells](#hermes-harness-characters-cells)
@@ -240,10 +233,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,conversation,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters} ...
+                      {execution-identity,auth,init,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,conversation,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters}
+  {execution-identity,auth,init,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -279,7 +272,6 @@ positional arguments:
                         focused store/snapshot/status test modules
     config              Inspect Harness runtime config
     migrate             Inspect Harness runtime migrations
-    conversation        Operator verbs over native conversation routes
     observe             Show redaction-safe Mission Control observability
     contracts           Inspect canonical Mission Control event contracts
     worktree            Manage harness-managed git worktrees
@@ -379,18 +371,16 @@ options:
 ## hermes harness roots
 
 ```text
-usage: hermes harness roots [-h] {list,set,unset,migrate} ...
+usage: hermes harness roots [-h] {list,set,unset} ...
 
 positional arguments:
-  {list,set,unset,migrate}
-    list                Show this machine's logical-root bindings (read-only)
-    set                 Bind a logical root to an absolute local path
-    unset               Remove a logical-root binding
-    migrate             Rewrite machine-local absolute paths in profile configs into ${roots.<name>}
-                        token form
+  {list,set,unset}
+    list            Show this machine's logical-root bindings (read-only)
+    set             Bind a logical root to an absolute local path
+    unset           Remove a logical-root binding
 
 options:
-  -h, --help            show this help message and exit
+  -h, --help        show this help message and exit
 ```
 
 ## hermes harness roots list
@@ -448,30 +438,6 @@ options:
   --no-color
   --fields FIELDS
   --dry-run
-```
-
-## hermes harness roots migrate
-
-```text
-usage: hermes harness roots migrate [-h] [--root NAME=PATH] [--no-platform-gates]
-                                    [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                    [--fields FIELDS] [--dry-run] [--yes]
-                                    [configs ...]
-
-positional arguments:
-  configs               config.yaml paths to migrate (default: every Hermes profile config)
-
-options:
-  -h, --help            show this help message and exit
-  --root NAME=PATH      Explicit root binding; repeatable. Omit to auto-derive from .git ancestors.
-  --no-platform-gates   Do not add platforms:[windows] to PowerShell/.ps1-only MCP entries
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --dry-run
-  --yes, -y
 ```
 
 ## hermes harness gateway
@@ -2630,10 +2596,10 @@ options:
 
 ```text
 usage: hermes harness persona [-h]
-                              {list,show,tool-diff,permission,chat,chat-head,set-model,set-skills,set-context,sort-shipped,seat-unseated,instance,slots} ...
+                              {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,sort-shipped,seat-unseated,instance,slots} ...
 
 positional arguments:
-  {list,show,tool-diff,permission,chat,chat-head,set-model,set-skills,set-context,sort-shipped,seat-unseated,instance,slots}
+  {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,sort-shipped,seat-unseated,instance,slots}
     list                List durable persona instances
     show                Show one durable persona instance
     tool-diff           Show resolved model tools and blocked tools for one persona
@@ -2641,7 +2607,6 @@ positional arguments:
                         The runtime default is the standing posture — this is the temporary
                         narrowing lane, not an escalation ritual.
     chat                Manage durable persona chat sessions
-    chat-head           Where each agent's chats live (its own profile's state.db)
     set-model           Persist a persona's default provider/model (profile-default lane; future
                         instances inherit it)
     set-skills          Persist a persona's default skill set (profile-default lane; future
@@ -2818,32 +2783,6 @@ options:
   --tool-call-id TOOL_CALL_ID
                         The tool element's tool_call_id
   --offset OFFSET       Window start; pass the previous answer's next_offset
-  --json
-```
-
-## hermes harness persona chat-head
-
-```text
-usage: hermes harness persona chat-head [-h] {migrate} ...
-
-positional arguments:
-  {migrate}
-    migrate   Move each agent's chats out of the process head into its own profile; dry-run unless
-              --apply
-
-options:
-  -h, --help  show this help message and exit
-```
-
-## hermes harness persona chat-head migrate
-
-```text
-usage: hermes harness persona chat-head migrate [-h] [--instance INSTANCE] [--apply] [--json]
-
-options:
-  -h, --help           show this help message and exit
-  --instance INSTANCE  One persona instance id; omit for every live instance
-  --apply              Copy, verify, flip the record, then delete from the process head
   --json
 ```
 
@@ -3638,44 +3577,6 @@ options:
   --json
 ```
 
-## hermes harness conversation
-
-```text
-usage: hermes harness conversation [-h] {chat-folder} ...
-
-positional arguments:
-  {chat-folder}
-    chat-folder  Native routes' scratch folders
-
-options:
-  -h, --help     show this help message and exit
-```
-
-## hermes harness conversation chat-folder
-
-```text
-usage: hermes harness conversation chat-folder [-h] {migrate} ...
-
-positional arguments:
-  {migrate}
-    migrate   Move routes off the launcher's agents/workspaces folders into namespace chat folders
-              (dry run unless --apply)
-
-options:
-  -h, --help  show this help message and exit
-```
-
-## hermes harness conversation chat-folder migrate
-
-```text
-usage: hermes harness conversation chat-folder migrate [-h] [--apply] [--json]
-
-options:
-  -h, --help  show this help message and exit
-  --apply     Make the moves; without it the verb only reports them
-  --json
-```
-
 ## hermes harness observe
 
 ```text
@@ -4262,10 +4163,10 @@ options:
 
 ```text
 usage: hermes harness characters [-h]
-                                 {start,list,backfill-home,migrate-home,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract} ...
+                                 {start,list,backfill-home,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract} ...
 
 positional arguments:
-  {start,list,backfill-home,migrate-home,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract}
+  {start,list,backfill-home,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract}
     start               Create a character draft at stage 'turnaround' (offline; generates nothing)
     list                List character drafts and installed characters
     backfill-home       Record `hermes_home` on library drafts that carry no home, and on no others.
@@ -4278,15 +4179,6 @@ positional arguments:
                         other key exactly as it found them, because the drafts this reaches are
                         dormant exhibits whose timeline is evidence. Idempotent — a second run
                         stamps nothing
-    migrate-home        Move THIS home's legacy `<HERMES_HOME>/characters` store into the install-
-                        wide library at `<hermes_root>/shared/characters`. Run once per profile that
-                        has one. Drafts keep their directory leaf names and installed characters
-                        keep their slugs, so a stored draft id still resolves; a draft carrying no
-                        `hermes_home` is stamped with the SOURCE home BEFORE it moves, because
-                        afterwards the directory no longer witnesses where it lived. A destination
-                        that already holds the leaf or slug is a per-entry REFUSAL, never a merge
-                        and never an overwrite, and nothing is deleted — the emptied source tree is
-                        left standing as its own tombstone. Idempotent: a second run moves nothing
     status              Full draft state: stage, spec, per-item QA history
     thumb               Write a card-size QA crop of ONE FRAME of one row attempt (chroma keyed out,
                         NEAREST upscale on a flat dark backdrop) and return its path
@@ -4383,16 +4275,6 @@ options:
 
 ```text
 usage: hermes harness characters backfill-home [-h] [--json]
-
-options:
-  -h, --help  show this help message and exit
-  --json
-```
-
-## hermes harness characters migrate-home
-
-```text
-usage: hermes harness characters migrate-home [-h] [--json]
 
 options:
   -h, --help  show this help message and exit

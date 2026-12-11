@@ -132,43 +132,9 @@ def test_an_image_copy_that_fails_leaves_no_temp_file(tmp_path, monkeypatch):
 from types import SimpleNamespace
 
 from agent.charsheet import _support
-from agent.charsheet.draft import DRAFTS_DIRNAME, MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, migrate_characters_home, sprite_payload
-from agent.charsheet.draft import migration as migration_module
+from agent.charsheet.draft import MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, sprite_payload
 from agent.charsheet.draft.compose import Composer
 from agent.charsheet.draft.installed import sheet_revision
-
-
-def _old_store(tmp_path: Path) -> Path:
-    source = tmp_path / "old" / "characters"
-    bad_draft = source / DRAFTS_DIRNAME / "d_corrupt"
-    bad_draft.mkdir(parents=True)
-    (bad_draft / DRAFT_FILENAME).write_text("{not json", encoding="utf-8")
-    installed = source / "hero"
-    installed.mkdir(parents=True)
-    (installed / MANIFEST_FILENAME).write_text("{not json", encoding="utf-8")
-    return source
-
-
-def test_migration_moves_unreadable_entries_under_their_directory_names(tmp_path):
-    source = _old_store(tmp_path)
-    receipt = migrate_characters_home(source, tmp_path / "shared", source_home="old")
-    moved = {(row["kind"], row["id"] if row["kind"] == "draft" else row.get("slug")) for row in receipt["moved"]}
-    assert ("draft", "d_corrupt") in moved  # the id fell back to the directory name
-    assert receipt["stamped"] == []  # an unreadable draft.json is never stamped
-    assert any(row["kind"] == "installed" for row in receipt["moved"])  # a corrupt manifest still moves
-
-
-def test_migration_reports_an_entry_it_could_not_move_and_carries_on(tmp_path, monkeypatch):
-    source = _old_store(tmp_path)
-
-    def replace(_src, _dst, *args, **kwargs):
-        raise OSError("locked")
-
-    monkeypatch.setattr(migration_module.os, "replace", replace)
-    receipt = migrate_characters_home(source, tmp_path / "shared", source_home="old")
-    assert receipt["moved"] == []
-    assert {row["reason"] for row in receipt["skipped"]} == {"could not move: locked"}
-    assert len(receipt["skipped"]) == 2
 
 
 def test_the_revision_of_a_missing_sheet_is_empty(tmp_path):

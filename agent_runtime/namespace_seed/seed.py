@@ -11,8 +11,7 @@ The allowlists and :data:`NEVER_SEED` moved here from the launcher's
 one authority. Persona DEFINITIONS (``agent-runtime/agents/``) are copied; persona INSTANCES
 (``agent-runtime/persona_instances/``) are never copied AS-IS — :mod:`.instances` carries each one
 rebased (row RT-NAMESPACE-SEED-HIRED-INSTANCES, owner 2026-10-19), because the office the seed copies
-places hired instances boot never re-mints. Chats move by ``hermes namespace import-sessions``
-(row RT-SESSIONS-IMPORT-OWN-EXPORT), never by a seed.
+places hired instances boot never re-mints. Chats never move by a seed.
 
 Developer Edition only (owner 2026-10-19): ``hermes_cli.namespace_cmd`` refuses ``seed`` on the
 bundled edition before importing this package, and the bundled profiles switch it off.

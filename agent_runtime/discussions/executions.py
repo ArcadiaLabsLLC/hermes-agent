@@ -77,8 +77,8 @@ class RetiredGroupTurns:
     """A legacy profile-group room's turns, after the profile-scoped conversation path was retired
     (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT, owner 2026-11-21 "yea retire the old
     path"). Nothing can run one: a turn the room still shows as unsettled ran on a worker that is gone,
-    so it reads as failed ``profile_group_retired`` — which is what lets the room pause and its
-    adoption into an agent room (``group_migration``) proceed. Its room log and receipts are kept."""
+    so it reads as failed ``profile_group_retired`` — which is what lets the room pause. Its room log
+    and receipts are kept."""
 
     REASON = "profile_group_retired"
 

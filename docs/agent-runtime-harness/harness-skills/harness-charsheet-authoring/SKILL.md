@@ -106,7 +106,6 @@ not the slug** (`20260824-140756-cd645a` vs `anime-girl`).
 | `start --concept … [--slug] [--display-name] [--style] [--states] [--directions] [--base-image] [--authored-by]` | Creates the draft. Generates nothing. | — |
 | `list` | Drafts + installed characters, with their directories. | — |
 | `backfill-home` | Records `hermes_home` — provenance of the authoring RUN, not an address — on library drafts that carry none, using the home THIS run resolved, and on no others. An already-recorded home is never rewritten; `updated` is left untouched. Idempotent, receipted. **Operator-run — do not fire it as part of an authoring flow.** | — |
-| `migrate-home` | Moves THIS home's legacy `<HERMES_HOME>/characters` store into the install-wide library. Drafts keep their directory leaf names and installed characters keep their slugs; a draft carrying no `hermes_home` is stamped with the SOURCE home before it moves. A destination collision is a per-entry refusal, never an overwrite, and nothing is deleted. Idempotent, receipted. **Operator-run — do not fire it as part of an authoring flow.** | — |
 | `payload-contract` | Prints the character PAYLOAD key set hermes publishes, measured from the producers (`--json` for the machine door the launcher's wire-contract gate reads). Read-only; touches no draft and no library. **Tooling — not an authoring verb; never fire it in an authoring flow.** | — |
 | `status --draft <id>` | Stage, spec, per-item QA history with every attempt's `path`. | any |
 | `base --draft <id> --image <path>` | Sets/replaces the identity anchor with a picture. **A picture is never required** (owner 2026-11-15, RT-CHARACTER-FROM-WORDS-ALONE-HAS-NO-BASE-IMAGE): use one when the operator gives it; with none, `start` without `--base-image` and let `auto` draw the base from the concept. Do not ask the operator for a picture. | any |
@@ -302,9 +301,8 @@ one from disk when its trigger fires; never read `SKILL.md` or `FIELD-NOTES.md`.
   `--note`.**
 - **`references/homes-and-migration.md`** — ROOT and home resolution in full, the
   relative-`HERMES_HOME` second-library trap, the `401 token_expired` stale-token
-  trap on the provider probe, and the operator-only `backfill-home` /
-  `migrate-home` verbs. **Open when a named draft is missing from your list, when
-  a probe fails, or when asked to migrate.**
+  trap on the provider probe, and the operator-only `backfill-home` verb. **Open
+  when a named draft is missing from your list or when a probe fails.**
 - **`references/console-and-costs.md`** — the rendering contract in full with its
   parser edge cases, what a resume seeds you with, generation counts and 4-way
   arithmetic, batch-failure recovery, and compose timings. **Open when the

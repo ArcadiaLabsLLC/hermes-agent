@@ -4,11 +4,6 @@ import importlib.util
 
 
 def test_stage_graph_implementation_modules_are_removed() -> None:
-    for module in (
-        "agent_runtime.blueprints.instantiate",
-        "agent_runtime.blueprints.routing",
-        "agent_runtime.blueprints.runs",
-        "agent_runtime.blueprints.schema",
-        "agent_runtime.blueprints.store",
-    ):
-        assert importlib.util.find_spec(module) is None
+    # The whole package is gone (its last file, the profile-promotion re-export, went with
+    # RT-PKG-DEAD-FORK-CODE-IS-DELETED-WITH-ITS-TESTS), so no stage-graph module can resolve under it.
+    assert importlib.util.find_spec("agent_runtime.blueprints") is None

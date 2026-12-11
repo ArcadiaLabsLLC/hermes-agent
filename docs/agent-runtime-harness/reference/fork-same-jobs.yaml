@@ -147,11 +147,9 @@ groups:
     side: upstream
     sort: overlap
     job: Run something at a time, on an interval or on a cron schedule, catching up missed runs.
-    keeps: cron/jobs.py and cron/missed_runs.py (upstream; parse_schedule, next run, catch-up)
-    goes:
-      - 'agent_runtime/work_store/scheduler.py: its own AT, EVERY and CRON trigger vocabulary and next-run math'
-      - 'agent_runtime/work_store/serve_scheduler.py: the tick loop beside upstream''s'
-    rec: Build the fork's triggers on upstream's schedule parsing and catch-up and keep its agent and board actions; whether the board and dispatch also fold onto upstream's kanban is the owner's call.
+    keeps: both (upstream's schedule maths in cron/jobs.py, reached through agent_runtime/_upstream_doors.py schedule_next_run; the fork's own runner)
+    goes: []
+    rec: Done in 6ae8265d55 (hmsched1) — the fork borrows upstream's schedule maths and keeps its own runner by owner ruling (RT-DISPATCH-B4-SCHEDULER, reaffirmed 2026-12-11); whether the board and dispatch fold onto upstream's kanban is the owner's call.
   - id: git-on-upstream
     side: upstream
     sort: overlap
@@ -162,12 +160,11 @@ groups:
     rec: run_git keeps its typed failures and calls utils/git.py underneath.
   - id: speech-engines
     side: upstream
-    sort: overlap
-    job: Speech to text and text to speech on this device.
-    keeps: speech/ (upstream; transcription and synthesis providers)
-    goes:
-      - 'agent_runtime/speech_service.py: a parallel runtime.speech service beside upstream''s providers'
-    rec: Register the fork's ONNX Whisper, Parakeet and voice engines as upstream speech providers; if the provider interface cannot load a local model folder, that is an upstream hook.
+    sort: read-alike
+    job: Speech to text and text to speech on this device, beside upstream's speech/ providers.
+    keeps: both (agent_runtime/speech_service.py and upstream's speech/)
+    goes: []
+    rec: Different engines, kept on purpose (owner 2026-09-28) — Eternia-owned models, one admission authority, CPU-first and a GPL-free pack; registering them as upstream providers is not planned.
   - id: mcp-templates
     side: upstream
     sort: overlap
@@ -176,22 +173,6 @@ groups:
     goes:
       - 'agent_runtime/mcp_server_templates.py: its own server list'
     rec: Read the templates from upstream's catalog and keep only the fork's drift check.
-  - id: spoken-sentences
-    side: eternia
-    sort: twice
-    job: Cut a streamed reply into sentences to speak.
-    keeps: speech/synthesis/streaming.py (SentenceChunker; Hermes speaks, so Hermes owns it)
-    goes:
-      - 'EterniaLauncher/packages/agents/eternia_agent_voice_call/lib/src/sentence_chunker.dart'
-    rec: Eternia's voice call asks Hermes to speak the reply per sentence and drops its Dart chunker.
-  - id: spoken-text
-    side: eternia
-    sort: twice
-    job: Turn markdown into text to speak, with code and tables replaced by a short phrase.
-    keeps: speech/synthesis/text_normalize.py (prepare_spoken_text)
-    goes:
-      - 'EterniaLauncher/packages/agents/eternia_agent_voice_call/lib/src/spoken_text.dart'
-    rec: Goes with spoken-sentences.
   - id: token-estimate
     side: eternia
     sort: twice

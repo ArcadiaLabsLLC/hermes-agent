@@ -18,7 +18,7 @@ belongs in the slot's ``.env`` under the bound path, read by the process that ne
 never copied.
 
 Every fill is a workspace's: ``workspaces.<ws>.<slot>`` (the Project edition's ``projects`` collection
-is folded in by the workspace merge, ``project_migration``, RT-WS-ABSORB-MIGRATION).
+is no longer read).
 """
 
 from __future__ import annotations

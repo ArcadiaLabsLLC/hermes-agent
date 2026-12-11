@@ -21,12 +21,9 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
   this process's own namespace. ``reset`` also takes a lane folder hermes never made a namespace of (no
   ``namespace.json``, directly under the namespaces dir), empties it and writes a fresh manifest
   (``made_now``), so the one-time seed can follow (RT-QA-LANE-FOLDER-NEITHER-SEEDABLE-NOR-RESETTABLE).
-* ``import-sessions <id> <export.jsonl> [--bind SRC=DST …] [--dry-run]`` — Hermes' own
-  ``sessions export`` into a named namespace, each chat rebound to one of its persona instances
-  (``agent_runtime/own_session_import.py``, row RT-SESSIONS-IMPORT-OWN-EXPORT); never ``base``.
 
-``seed`` and ``import-sessions`` are Developer Edition only (owner 2026-10-19): on the bundled
-edition they refuse ``namespace_dev_only`` (exit 2, nothing touched) and their modules are not in
+``seed`` is Developer Edition only (owner 2026-10-19): on the bundled
+edition it refuses ``namespace_dev_only`` (exit 2, nothing touched) and its modules are not in
 the bundle; ``probe``, ``list``, ``reset`` and ``delete`` ship everywhere (the launcher's spawn path
 calls ``probe``, its account removal ``delete``).
 
@@ -57,7 +54,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _developer_edition_only(verb: str) -> None:
-    """``seed`` / ``import-sessions`` carry data between namespaces: Developer Edition only (owner 2026-10-19).
+    """``seed`` carries data between namespaces: Developer Edition only (owner 2026-10-19).
 
     The edition authority is the build stamp (:func:`hermes_cli.steward.is_bundled_payload`), asked
     BEFORE the implementation is imported; the bundled profiles do not ship it either.
@@ -89,15 +86,6 @@ def _absent(verb: str, exc: ImportError) -> ns.NamespaceRefused:
     return ns.NamespaceRefused(ns.Reason.DEV_ONLY, f"`hermes namespace {verb}` is not in this build ({exc.name})")
 
 
-def _session_import():
-    _developer_edition_only("import-sessions")
-    try:
-        from agent_runtime import own_session_import  # RT-SESSIONS-IMPORT-OWN-EXPORT
-    except ImportError as exc:  # the bundled closure switches it off
-        raise _absent("import-sessions", exc) from exc
-    return own_session_import
-
-
 def _seeding():
     _developer_edition_only("seed")
     try:
@@ -121,7 +109,6 @@ _RUNNERS = {
                                          with_memories=args.with_memories),
     "reset": lambda args: _admin().reset(args.id, os.environ),
     "delete": lambda args: _admin().delete(args.id, os.environ),
-    "import-sessions": lambda args: _session_import().run_namespace_verb(args, os.environ),
 }
 
 
@@ -138,13 +125,6 @@ def _namespace_parser() -> argparse.ArgumentParser:
                       help="print the plan (copied / skipped with reason / borrowed) and write nothing")
     seed.add_argument("--with-memories", action="store_true",
                       help="also copy each home's memories/ (the owner's own reseed; acct- namespaces only)")
-    imports = verbs.add_parser("import-sessions",
-                               help="import a `hermes sessions export` JSONL into a namespace, rebinding each chat")
-    imports.add_argument("id")
-    imports.add_argument("path", help="the export file (read only, never written)")
-    imports.add_argument("--bind", action="append", metavar="SRC=DST",
-                         help="bind chats of source instance (or persona) SRC to the namespace's instance DST")
-    imports.add_argument("--dry-run", action="store_true", help="report what would import and skip; write nothing")
     for verb in ("reset", "delete"):
         verbs.add_parser(verb, help=f"{verb} a namespace (refused while a serve holds it)").add_argument("id")
     return parser

@@ -1,8 +1,8 @@
-"""``hermes namespace seed | import-sessions`` are Developer Edition only (owner 2026-10-19). Temp roots only.
+"""``hermes namespace seed`` is Developer Edition only (owner 2026-10-19). Temp roots only.
 
 ``probe``, ``list``, ``reset`` and ``delete`` ship on the bundled edition (the launcher's spawn path
-calls ``probe``, its account removal ``delete``); the two verbs that carry data between namespaces
-refuse ``namespace_dev_only`` there, before their implementation is imported, and touch nothing.
+calls ``probe``, its account removal ``delete``); the verb that carries data between namespaces
+refuses ``namespace_dev_only`` there, before its implementation is imported, and touches nothing.
 """
 
 from __future__ import annotations
@@ -44,13 +44,9 @@ def bundled(monkeypatch):
     monkeypatch.setattr(steward, "is_bundled_payload", lambda root: True)
 
 
-def test_seed_and_import_sessions_refuse_on_the_bundled_edition_and_touch_nothing(base: Path, bundled, capsys,
-                                                                                    tmp_path: Path):
+def test_seed_refuses_on_the_bundled_edition_and_touches_nothing(base: Path, bundled, capsys, tmp_path: Path):
     """Red when the edition check is gone: the bundled seed would create and fill the namespace."""
-    export = tmp_path / "export.jsonl"
-    export.write_text("", encoding="utf-8")
-    for argv in (("seed", QA, "--from", "base"), ("seed", QA, "--from", "base", "--dry-run"),
-                 ("import-sessions", QA, str(export))):
+    for argv in (("seed", QA, "--from", "base"), ("seed", QA, "--from", "base", "--dry-run")):
         code, out = _run(capsys, *argv)
         assert (code, out["reason"]) == (2, "namespace_dev_only"), argv
     assert not (tmp_path / "hermes-namespaces").exists()
@@ -70,14 +66,11 @@ def test_probe_list_reset_and_delete_still_run_on_the_bundled_edition(base: Path
 def test_a_build_without_the_seed_modules_refuses_typed(base: Path, capsys, monkeypatch):
     """Red when the dispatcher's import is unguarded: a bundle that omits the module would crash, not refuse."""
     monkeypatch.setitem(sys.modules, "agent_runtime.namespace_seed", None)
-    monkeypatch.setitem(sys.modules, "agent_runtime.own_session_import", None)
     import agent_runtime
 
     monkeypatch.delattr(agent_runtime, "namespace_seed", raising=False)
-    monkeypatch.delattr(agent_runtime, "own_session_import", raising=False)
-    for argv in (("seed", QA, "--from", "base"), ("import-sessions", QA, "x.jsonl")):
-        code, out = _run(capsys, *argv)
-        assert (code, out["reason"]) == (2, "namespace_dev_only"), argv
+    code, out = _run(capsys, "seed", QA, "--from", "base")
+    assert (code, out["reason"]) == (2, "namespace_dev_only")
 
 
 class _MissingPackage:

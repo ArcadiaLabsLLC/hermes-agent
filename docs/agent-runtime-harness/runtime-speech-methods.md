@@ -422,10 +422,9 @@ first chunk 0.26–0.28 s for a 3.5 s sentence.
   releases on unload, stop, a failed load and close. A refused load fails with
   `admission_refused`. LLM reservations are not evictable.
 - **Full Hermes** (another process) reserves through `runtime.admission.*`
-  with `agent_runtime/model_admission_client.py`
-  (`BundledAdmissionClient.over_socket(connection).lease(...)` renews at half
-  the lease). Wire holders are stored as `remote:<holder>` — they can never
-  replace a local row — are never evicted, and lapse if not renewed.
+  (calling `runtime.admission.reserve` again renews a lease). Wire holders are
+  stored as `remote:<holder>` — they can never replace a local row — are never
+  evicted, and lapse if not renewed.
 
 Speech estimates: STT = directory size × the engine's factor + its overhead —
 × 3.5 + 240 MiB for Whisper (tiny.en reserves about 380 MiB against +362 MiB

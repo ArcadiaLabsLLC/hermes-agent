@@ -47,9 +47,7 @@ class ProfilePromoteRequest(BaseModel):
 async def promote_profile_endpoint(name: str, body: ProfilePromoteRequest):
     """Mint (and persist) an agent-runtime persona backed by a raw profile.
 
-    Promotion resolves through the permanent
-    :mod:`agent_runtime.blueprints.resolve` shim, which re-exports
-    ``promote_profile_to_persona`` from :mod:`agent_runtime.personas`: an
+    Promotion is :func:`agent_runtime.persona_profiles.promote_profile_to_persona`: an
     explicit matching persona template is cloned; otherwise a profile-backed
     persona is minted from the agent-runtime defaults while the supplied
     ``slot_role`` is retained as data.

@@ -1041,9 +1041,10 @@ was a terminal dead-end and whose proof gates could hard-block a transition.
 Judgment moved to the agent in the chat lane; the runtime keeps identity,
 continuity, scope and evidence.
 
-One thing was deliberately kept: `agent_runtime/blueprints/resolve.py`, a
-permanent re-export of `promote_profile_to_persona` for the upstream
-profile-promotion endpoint. (`TaskStoreStub`, kept under ruling R-3 for an import
+One thing was kept for a while: `agent_runtime/blueprints/resolve.py`, a
+re-export of `promote_profile_to_persona` for the profile-promotion endpoint; it
+was deleted 2026-12-10 and the endpoint's door imports
+`agent_runtime/persona_profiles.py` directly. (`TaskStoreStub`, kept under ruling R-3 for an import
 `tools/board_tool.py` later dropped, was deleted 2026-10-29 — RT-TASK-STORE-STUB-FATE.) Personas and profiles were **not** deleted:
 nothing under `.hermes/profiles/` was touched, only the hardcoded logic that
 declared them.
@@ -1165,7 +1166,7 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   mode, tasks-as-HUD and proof gates are history.
 - [02-execution-engine.md](archive/2026-08-22-pre-consolidation/02-execution-engine.md)
   — the removed stage-graph engine. Only its profile→persona promotion
-  substrate survives, via `agent_runtime/blueprints/resolve.py`.
+  substrate survives, in `agent_runtime/persona_profiles.py`.
 - [08-blueprint-as-script-collapse.md](archive/2026-08-22-pre-consolidation/08-blueprint-as-script-collapse.md)
   — the root-node execution model; ancestor of "no judgment in Python", nothing
   more.

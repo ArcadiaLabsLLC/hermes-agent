@@ -43,11 +43,8 @@ from agent.charsheet import pipeline
 from agent.charsheet import prompts as prompts_mod
 from agent.charsheet.draft import (
     DRAFT_FILENAME,
-    DRAFTS_DIRNAME,
     CharacterDraft,
     _handedness_accepted,
-    _migration_entry_id,
-    migrate_characters_home,
     stamp_recorded_home,
 )
 from agent.charsheet.revisions import ImageRevisionStore
@@ -280,13 +277,12 @@ def _write(path: Path, payload) -> Path:
 
 
 def test_a_draft_file_that_is_not_an_object_is_refused_by_every_reader(tmp_path):
-    """`draft.py:192→193`, `213→214`, `637→638` — the three `not a dict` arms.
+    """`draft.py:192→193`, `637→638` — the `not a dict` arms.
 
-    One case, three readers, because they are one fact about the same file: a
-    `draft.json` holding a JSON *list* parses fine and then answers `.get` with
-    an `AttributeError` several frames away. Each reader has its own answer —
-    the stamper refuses to write, the migration falls back to the leaf name, the
-    loader raises "corrupt" naming the path — and none of the three had a case.
+    One fact about the same file: a `draft.json` holding a JSON *list* parses
+    fine and then answers `.get` with an `AttributeError` several frames away.
+    Each reader has its own answer — the stamper refuses to write, the loader
+    raises "corrupt" naming the path.
     """
     directory = tmp_path / "drafts" / "chara_x"
     _write(directory / DRAFT_FILENAME, ["not", "an", "object"])
@@ -298,7 +294,6 @@ def test_a_draft_file_that_is_not_an_object_is_refused_by_every_reader(tmp_path)
         "an",
         "object",
     ]
-    assert _migration_entry_id(directory) == "chara_x"
 
 
 def test_loading_a_draft_whose_file_is_not_an_object_names_the_path(tmp_path, monkeypatch):
@@ -310,52 +305,6 @@ def test_loading_a_draft_whose_file_is_not_an_object_names_the_path(tmp_path, mo
 
     with pytest.raises(ValueError, match="corrupt draft file"):
         CharacterDraft.load("chara_y")
-
-
-def test_migration_skips_a_drafts_child_that_is_not_a_draft(tmp_path):
-    """`draft.py:297→298` — the `continue` in the drafts walk.
-
-    Two shapes reach it and both exist on the live store: a loose FILE beside
-    the draft directories (`.DS_Store`, a stray export), and a directory with no
-    `draft.json` (an interrupted create). Neither may be swept into the library,
-    and neither may abort the entries around it.
-    """
-    source = tmp_path / "legacy"
-    destination = tmp_path / "library"
-    (source / DRAFTS_DIRNAME).mkdir(parents=True)
-    (source / DRAFTS_DIRNAME / "stray.txt").write_text("not a draft", encoding="utf-8")
-    (source / DRAFTS_DIRNAME / "half-made").mkdir()
-    _write(
-        source / DRAFTS_DIRNAME / "chara_real" / DRAFT_FILENAME,
-        {"id": "chara_real", "hermes_home": "profiles/base"},
-    )
-
-    receipt = migrate_characters_home(source, destination, source_home="profiles/base")
-
-    assert [row["id"] for row in receipt["moved"]] == ["chara_real"]
-    # Left where they are, and not reported as refusals either: they were never
-    # entries.
-    assert (source / DRAFTS_DIRNAME / "stray.txt").is_file()
-    assert (source / DRAFTS_DIRNAME / "half-made").is_dir()
-    assert receipt["skipped"] == []
-
-
-def test_migration_survives_an_installed_manifest_that_is_not_an_object(tmp_path):
-    """`draft.py:330→331` — the installed arm's `not a dict` fallback.
-
-    A `character.json` holding a list is still an installed character by the
-    definition the CLI uses (the file exists), so the entry must MOVE — with the
-    slug falling back to the directory name — rather than take the store down
-    over one unreadable manifest.
-    """
-    source = tmp_path / "legacy"
-    destination = tmp_path / "library"
-    _write(source / "arrow-knight" / "character.json", ["not", "an", "object"])
-
-    receipt = migrate_characters_home(source, destination, source_home="profiles/base")
-
-    assert [row["slug"] for row in receipt["moved"]] == ["arrow-knight"]
-    assert (destination / "arrow-knight" / "character.json").is_file()
 
 
 def test_setting_a_stage_the_machine_does_not_know_is_refused_before_the_write(tmp_path):

@@ -52,9 +52,8 @@ def test_an_ending_run_whose_room_still_stands_stays_bound():
         assert ended == []
 
 
-def test_a_pending_compare_import_is_not_bound_and_an_initializing_run_is_initialized():
+def test_an_initializing_run_is_initialized():
     initialized: list[str] = []
     fake, _ended = _service(initialized=initialized)
-    assert DiscussionService._bring_to_hosted(fake, _run("open", compare_import={"state": "pending"})) is False
     assert DiscussionService._bring_to_hosted(fake, _run("initializing")) is True
     assert initialized == ["run_1"]

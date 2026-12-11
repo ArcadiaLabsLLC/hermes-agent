@@ -15,8 +15,7 @@ from .definitions import DefinitionError
 from .run_rpc import execute_run
 from .run_store import DiscussionError, digest
 from .service import DiscussionService, get_service
-from .profile_groups import group_scope, is_group_scope
-from agent_runtime.conversations.model import ConversationError, caller_actor
+from agent_runtime.conversations.model import ConversationError
 from .app_functions import requesting_launcher
 from agent_runtime.call_authorization import authorize_call, TIER_CONSOLE
 
@@ -34,26 +33,16 @@ _CONTEXT_READS = {
 
 
 def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: str,
-            account_access: bool = True, conversation_actor_id: str | None = None) -> dict[str, Any]:
+            account_access: bool = True) -> dict[str, Any]:
     params = validate_params(operation, raw)
     if "workspace_id" in params:
-        scope = params["workspace_id"]
-        if is_group_scope(scope):
-            if (not params.get("client_scope") or scope != group_scope(actor_id, params["client_scope"])
-                    or not operation.startswith("run.")):
-                raise DiscussionError("conversation_owner_changed")
-        else:
-            service.context.workspace(scope)
+        service.context.workspace(params["workspace_id"])
     if operation in _CONTEXT_READS:
-        result = _CONTEXT_READS[operation](service, params)
-        if operation == "capabilities" and params.get("client_scope"):
-            result["group_scope"] = group_scope(actor_id, params["client_scope"])
-        return result
+        return _CONTEXT_READS[operation](service, params)
     family, action = operation.split(".", 1)
     if family in {"table", "preset"}:
         return execute_definition(service, family, action, params)
-    return execute_run(service, action, params, actor_id, account_access=account_access,
-                       conversation_actor_id=conversation_actor_id)
+    return execute_run(service, action, params, actor_id, account_access=account_access)
 
 
 def _subscribe(service: DiscussionService, raw: Any, context, account_access: bool,
@@ -67,8 +56,6 @@ def _subscribe(service: DiscussionService, raw: Any, context, account_access: bo
 
     params = validate_params("subscribe", raw)
     workspace_id, client_scope = params["workspace_id"], params.get("client_scope")
-    if is_group_scope(workspace_id) and (not client_scope or workspace_id != group_scope(actor_id, client_scope)):
-        raise DiscussionError("conversation_owner_changed")
     service.validate_scope(workspace_id)
 
     def accepts(facts) -> bool:
@@ -97,7 +84,7 @@ def register(method, ok, err) -> None:
                     return ok(rid, {"contract_version": CONTRACT_VERSION, **result})
                 with requesting_launcher(context.launcher_request):
                     result = execute(get_service(), operation, params, actor_id=actor_id,
-                        conversation_actor_id=caller_actor(context.caller), account_access=account_access)
+                                     account_access=account_access)
                 return ok(rid, {"contract_version": CONTRACT_VERSION, **result})
             except DefinitionError as exc:
                 code = 4090 if exc.reason in {"stale_revision", "stale_preset_revision", "definition_deleted", "table_busy"} else -32602

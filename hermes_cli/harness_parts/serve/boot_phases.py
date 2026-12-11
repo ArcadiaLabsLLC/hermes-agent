@@ -848,20 +848,8 @@ class BootPhases:
         except Exception:
             long_calls_lost = []
         self.timeline.mark("long_call_sweep_ms")
-        # Every Project folds into its home workspace (RT-WS-ABSORB-MIGRATION, launcher plan
-        # WORKSPACE_ABSORBS_PROJECTS_2026-11-04 §4) before the build scan reads the slots: one plain
-        # pass, a no-op once nothing Project-keyed is left, and fail-open — the next boot tries again.
-        try:
-            from agent_runtime.project_migration import migrate_namespace
-
-            migrate_namespace()
-        except Exception as exc:  # fail-open, but never silent: the next boot retries
-            import logging
-
-            logging.getLogger(__name__).warning("workspace_merge.failed: %s: %s", type(exc).__name__, exc)
-        self.timeline.mark("project_migration_ms")
         # A realm whose server the member left owes a re-key (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START): nothing
-        # is running yet, so it runs now — after the Project fold, before the socket accepts and before the
+        # is running yet, so it runs now — before the socket accepts and before the
         # read model is first built, so no client sees the old ids from this serve. Never raises.
         try:
             from agent_runtime.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys

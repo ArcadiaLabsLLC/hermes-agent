@@ -1,9 +1,8 @@
 """What a retired profile-scoped conversation left on disk, written as its turn path wrote it.
 
 The path that wrote these rows is gone (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT), so
-the tests that read or adopt them seed the same bytes: a route with its turn receipts in
-``native_conversation_routes.db``, its transcript in the profile's ``state.db``, and a profile group's run
-and member rows in the discussion store. Each writer mirrors the retired one's SQL.
+the tests that read them seed the same bytes: a route with its turn receipts in
+``native_conversation_routes.db`` and a profile group's run and member rows in the discussion store. Each writer mirrors the retired one's SQL.
 """
 from __future__ import annotations
 
@@ -41,24 +40,12 @@ def seed_route(store, scope: ConversationScope, key: str, cwd: str, home: Path, 
     return route
 
 
-def seed_transcript(home: Path, session_id: str, messages, *, model: str | None = None,
-                    provider: str | None = None) -> None:
-    """The route's native session in its profile's ``state.db``, as the gateway stored it."""
-    from hermes_state import SessionDB
-
-    with closing(SessionDB(db_path=Path(home) / "state.db")) as db:
-        db.create_session(session_id, "eternia_intelligence", model=model,
-                          model_config={"provider": provider} if provider else None)
-        for role, content in messages:
-            db.append_message(session_id, role, content)
-
-
 def seed_group(db_path: Path, *, install: str, run_id: str, workspace_id: str, actor: str, client: str, cwd: str,
                members, phase: str = "open", name: str = "Saved group") -> dict:
     """A profile group's run and members, as the retired ``run.start_group`` admitted them.
 
     ``members``: ``(profile, home, display name)`` per member. The member ids, session ids and
-    ``initial`` are the retired admission's (``profile_groups.ProfileParticipant`` / ``profile_member``)."""
+    ``initial`` are the retired admission's."""
     from agent_runtime.discussions.run_values import digest as run_digest
 
     group = {"name": name, "cwd": cwd, "actor": actor, "client": client,
@@ -80,8 +67,3 @@ def seed_group(db_path: Path, *, install: str, run_id: str, workspace_id: str, a
         conn.executemany("INSERT INTO mc_discussion_members VALUES(?,?,?,?,NULL,NULL,?,?,?,?,?,'active',?)", rows)
     return {"run_id": run_id, "members": [{"member_id": r[1], "profile": r[4], "session_id": r[7]} for r in rows]}
 
-
-def set_worker(store, route, pid: int, created: float) -> None:
-    """The process a route's turns ran in, as the retired service recorded it at attach."""
-    with transaction(store.connect(), immediate=True) as db:
-        db.execute("UPDATE conversation_routes SET worker_pid=?,worker_created=? WHERE id=?", (pid, created, route.id))

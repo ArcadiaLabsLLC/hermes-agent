@@ -25,7 +25,6 @@ __all__ = [
     "_cmd_characters_base",
     "_cmd_characters_cells",
     "_cmd_characters_list",
-    "_cmd_characters_migrate_home",
     "_cmd_characters_payload_contract",
     "_cmd_characters_recolour",
     "_cmd_characters_reopen",
@@ -155,60 +154,6 @@ def _cmd_characters_backfill_home(args) -> int:
         for row in skipped
     ]
     return _characters_emit(args, data, "\n".join(lines))
-
-
-def _cmd_characters_migrate_home(args) -> int:
-    """Move this home's legacy character store into the install-wide library.
-
-    **The source is spelled literally, and that is not laziness.** It is
-    `get_hermes_home() / "characters"` written out here rather than resolved
-    through `characters_dir()`, because after the head-home that function answers
-    the DESTINATION — a source resolved through it would ask the verb to move
-    the library onto itself. This is the one site in hermes that is allowed to
-    name the legacy location, and it names it because the location is legacy:
-    nothing writes there any more, and this verb exists to empty it once.
-
-    **Explicit and per-home, not a sweep.** One invocation migrates ONE home, the
-    `backfill-home` operational pattern: the receipt stays attributable to the
-    home the operator named, and the verb never has to enumerate profiles —
-    which is the per-home resolution the launcher refused to do and hermes has
-    no better claim to guess at. The operator runs it once per profile that has
-    a store.
-    """
-    from agent.charsheet.draft import migrate_characters_home
-    from hermes_constants import get_hermes_home
-    from agent_runtime.profile_home import get_shared_characters_dir
-
-    home = get_hermes_home()
-    try:
-        receipt = migrate_characters_home(
-            home / "characters", get_shared_characters_dir(), source_home=str(home)
-        )
-    except _CHARACTERS_EXPECTED as exc:
-        return _characters_error(args, exc)
-    moved, stamped, skipped = receipt["moved"], receipt["stamped"], receipt["skipped"]
-    lines = [
-        f"{len(moved)} entr(ies) moved from {receipt['from']} to {receipt['to']}; "
-        f"{len(stamped)} stamped, {len(skipped)} skipped"
-    ]
-    # Every line names the DIRECTORY beside the id or slug, for the reason the
-    # backfill's receipt does: an id-collision pair lists twice under one id, and
-    # the directory is the only thing that says which entry a row is about.
-    lines += [
-        f"  moved {row['kind']} {row.get('id') or row.get('slug')}  {row['from']} -> {row['to']}"
-        for row in moved
-    ]
-    lines += [f"  stamped {row['id']}  {row['directory']}" for row in stamped]
-    # The skipped arm was the exception the comment above did not know it had:
-    # a refusal is the row an operator has to ACT on — the entry is still
-    # sitting somewhere and they have to go look at it — so it is the last one
-    # that may print an id the collision pair makes ambiguous.
-    lines += [
-        f"  skipped {row['kind']} {row.get('id') or row.get('slug')}  "
-        f"{row['directory']}  {row['reason']}"
-        for row in skipped
-    ]
-    return _characters_emit(args, receipt, "\n".join(lines))
 
 
 def _cmd_characters_status(args) -> int:
