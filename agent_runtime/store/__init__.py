@@ -245,6 +245,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_only_snapshot": "agent_runtime.store.read_only_snapshot",
     "read_pointer": "agent_runtime.store.base",
     "read_raw_text": "agent_runtime.store.file_io",
+    "read_sync_baseline": "agent_runtime.store.json_document",
     "read_versioned_document": "agent_runtime.store.json_document",
     "ReadModelConfig": "agent_runtime.store.runtime_config",
     "realm_repo_folders_lock": "agent_runtime.store.locks",
@@ -290,6 +291,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "workspaces": "agent_runtime.store.workspaces",
     "WorkspaceStore": "agent_runtime.store.workspaces",
     "write_secure_json": "agent_runtime.store.file_io",
+    "write_sync_baseline": "agent_runtime.store.json_document",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)
