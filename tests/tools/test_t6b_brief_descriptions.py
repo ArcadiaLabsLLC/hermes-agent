@@ -62,7 +62,7 @@ def _full(name):
     return full_tool_description(name) or _schema(name).get("description", "")
 
 
-def test_mirror_and_briefs_cover_twenty_three_tools():
+def test_mirror_and_briefs_cover_eighteen_tools():
     """Every tool whose wire description the fork hand-wrote has a row (mirror or table).
 
     34 was T6b's count after ``mission_goal_create`` retired; 33 since lane REDS3
@@ -75,9 +75,11 @@ def test_mirror_and_briefs_cover_twenty_three_tools():
     deleted the ten built-in ``browser_navigate``/``snapshot``/``click``/... tools
     (68500d9ff9), and their rows went with them. 23 since ``skill_manage``'s row went (lane hmdoors-chat-tools-3):
     it re-read upstream's own description, which the registry already serves with the profile's limit.
+    18 since the five agent_chat/board tools carry their full text in their own schemas, led by their
+    wire line (owner 2026-12-11): the middleware's first sentence is that line, so they need no row.
     """
     assert set(FULL_TOOL_DESCRIPTIONS) & set(BRIEF_DESCRIPTIONS) == {"skill_view"}
-    assert len(TRIMMED_TOOLS) == 23
+    assert len(TRIMMED_TOOLS) == 18
     assert "mission_goal_create" not in TRIMMED_TOOLS
 
 
