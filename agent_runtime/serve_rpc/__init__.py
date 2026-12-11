@@ -125,7 +125,7 @@ write goes through the owning store (``OfficeStore``, ``LevelStore``,
 
 from __future__ import annotations
 
-from agent_runtime.call_authorization import authorize_call
+from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve_rpc import (
     protocol,

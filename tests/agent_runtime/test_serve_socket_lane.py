@@ -367,7 +367,7 @@ def _local_owner(key: str) -> str:
 
     from types import SimpleNamespace
 
-    from agent_runtime.call_authorization import caller_for_connection
+    from agent_runtime.chat_tools import caller_for_connection
     from agent_runtime.devices.hello_address import install_address
 
     # The token's holder routes under this machine's own id and the serve's namespace (hermes

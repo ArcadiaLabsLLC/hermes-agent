@@ -1251,7 +1251,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-tools
   - paths:
-      - agent_runtime/call_authorization.py
+      - agent_runtime/chat_tools/call_authorization.py
     kind: needs rewrite
     why: "The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE)."
     by: design sweep (w1127m-hmsort1)

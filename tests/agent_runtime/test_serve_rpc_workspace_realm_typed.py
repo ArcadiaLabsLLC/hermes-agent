@@ -128,7 +128,7 @@ def test_realm_create_refuses_a_malformed_call_and_writes_nothing(params):
 def test_archive_and_delete_answer_only_this_installs_console():
     """Mutation: drop either name from ``LOCAL_CONSOLE_METHODS`` -> a console-paired device may remove a
     workspace the desktop operator is standing in, red."""
-    from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
+    from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 
     assert {"runtime.workspace.archive", "runtime.workspace.delete"} <= LOCAL_CONSOLE_METHODS
 

@@ -513,7 +513,7 @@ features:
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/coordinator_permissions.py
-          - agent_runtime/call_authorization.py
+          - agent_runtime/chat_tools/call_authorization.py
           - agent_runtime/chat_tools/approval_read_only_code.py
           - agent_runtime/chat_tools/self_repo_guard_vars.py
       - id: chat-tools.terminal

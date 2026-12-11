@@ -123,7 +123,7 @@ def test_an_invalid_chart_stores_nothing():
 
 def test_sync_and_flow_are_local_console_and_all_four_are_on_the_manifest():
     """Mutation: drop either name from ``LOCAL_CONSOLE_METHODS`` -> red."""
-    from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
+    from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
     from agent_runtime.serve_rpc.registry import manifest
 
     assert {"runtime.harness.skills.sync", "runtime.flow.apply"} <= LOCAL_CONSOLE_METHODS
