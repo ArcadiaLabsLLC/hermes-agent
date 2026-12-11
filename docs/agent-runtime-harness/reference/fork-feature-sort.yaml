@@ -2211,6 +2211,11 @@ sorts:
     why: "Imports five private names from hermes_cli.update_restart_recovery (five baselined import-layer offenders), so the receipt truth sits on another module's internals."
     by: design sweep (w1127m-hmsort1)
   - paths:
+      - hermes_cli/fork_install/__init__.py
+    kind: good
+    why: "The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour."
+    by: lane w1127m-hmdoors-install-and-update
+  - paths:
       - hermes_cli/fork_install/boot_clock.py
       - hermes_cli/fork_install/downstream_cli.py
       - hermes_cli/fork_install/profile_bootstrap.py
