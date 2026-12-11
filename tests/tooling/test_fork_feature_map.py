@@ -6,6 +6,9 @@ row ``RT-PKG-ONE-MAP-SAYS-WHAT-EACH-FORK-FEATURE-DOES-WHERE-IT-WILL-LIVE-AND-WHI
 
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
 import pytest
 
 from scripts import fork_feature_map as fmap
@@ -77,3 +80,58 @@ def test_a_same_job_group_names_only_real_hermes_losers():
     assert [g["id"] for g in groups] == ["g", "h"]
     assert problems == ["same job g: 'pkg/gone.py' names no tracked file",
                         "same job h: side 'elsewhere' is not one of fork, upstream, eternia"]
+
+
+def _callers(calls: dict, prefixes: dict | None = None) -> fmap.Callers:
+    text = json.dumps({"calls": calls, "prefixes": prefixes or {}})
+    callers, problems = fmap.load_callers(text)
+    assert problems == []
+    return callers
+
+
+def test_an_unserved_eternia_call_is_listed():
+    served = fmap.Owner("chats", "Chats", "", "chats", [], ["runtime.chat.*"], [])
+    m = SimpleNamespace(
+        registered=["runtime.chat.send", "runtime.map.set", "runtime.lonely"],
+        calls={"runtime.chat.send": served},
+        tree=SimpleNamespace(text={"agent_runtime/x.py": 'EVENT = "runtime.chat.changed"\n'}),
+        callers=_callers({"runtime.chat.send": ["agent-chat"], "runtime.chat.changed": ["agent-chat"],
+                          "runtime.gone": ["realms"], "runtime.map": ["scenes"]}))
+
+    text = "\n".join(fmap._caller_sections(m))
+
+    unserved = text.split("## Calls Eternia uses that no feature serves")[1].split("## Calls served")[0]
+    unused = text.split("## Calls served that Eternia never uses")[1]
+    assert "- `runtime.chat.changed` (named in Hermes): agent-chat" in unserved
+    assert "- `runtime.gone` (named nowhere): realms" in unserved
+    assert "runtime.map" not in unserved  # a head Eternia builds on, served as runtime.map.set
+    assert "- `runtime.lonely` (no feature)" in unused
+    assert "runtime.map.set" not in unused and "runtime.chat.send" not in unused
+
+
+def test_a_malformed_eternia_callers_copy_is_a_problem():
+    callers, problems = fmap.load_callers('{"calls": {"runtime.x": []}, "prefixes": {"runtime.y": ["a"]}}')
+
+    assert callers is None
+    assert problems == [f"{fmap.CALLERS}: 'runtime.x' lists no Eternia entry ids",
+                        f"{fmap.CALLERS}: prefixes names 'runtime.y', not a runtime.* / peer.* head ending .*"]
+
+
+def test_check_flags_a_stale_eternia_callers_copy(tmp_path, monkeypatch, capsys):
+    copy = {"calls": {"runtime.chat.send": ["agent-chat"]}, "prefixes": {}}
+    (tmp_path / fmap.CALLERS).parent.mkdir(parents=True)
+    (tmp_path / fmap.CALLERS).write_text(json.dumps(copy))
+    eternia = tmp_path / "eternia"
+    (eternia / fmap.ETERNIA_EXPORT).parent.mkdir(parents=True)
+    (eternia / fmap.ETERNIA_EXPORT).write_text(json.dumps(copy))
+    monkeypatch.setattr(fmap, "ROOT", tmp_path)
+    monkeypatch.setattr(fmap, "draw", lambda root: SimpleNamespace(problems=[]))
+
+    assert fmap.main(["--check", "--eternia", str(eternia)]) == 0
+    assert fmap.main(["--check"]) == 0
+    copy["calls"]["runtime.chat.stop"] = ["agent-chat"]
+    (eternia / fmap.ETERNIA_EXPORT).write_text(json.dumps(copy))
+
+    assert fmap.main(["--check"]) == 0  # no Eternia checkout named: Hermes passes without one
+    assert fmap.main(["--check", "--eternia", str(eternia)]) == 1
+    assert "stale against the Eternia checkout" in capsys.readouterr().out

@@ -1,0 +1,1239 @@
+{
+ "generatedBy": "dart tool/monorepo/capability_map.dart",
+ "about": "Each Hermes call Eternia makes and the capability map entries (capabilities and features) whose own files make it; parked/<area> names code no entry owns yet.",
+ "unseen": "A name built at run time from a literal head shows as its head with .* (runtime.work.*); a name assembled from data (a bare runtime. head, as the harness action executor builds it) or held in a constant two files declare differently is not seen. A call made through another entry's service is that entry's.",
+ "calls": {
+  "runtime.admission.status": [
+   "speech",
+   "speech.client"
+  ],
+  "runtime.agent.conversation.create": [
+   "hermes-connection.agents",
+   "parked/lib/app"
+  ],
+  "runtime.agent.create": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors",
+   "hermes-connection.agents",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.agent.delete": [
+   "hermes-connection.agents"
+  ],
+  "runtime.agent.directory": [
+   "hermes-connection.agents",
+   "parked/lib/app"
+  ],
+  "runtime.agent.duplicate": [
+   "hermes-connection.agents"
+  ],
+  "runtime.agent.files.grep": [
+   "agent-files.calls"
+  ],
+  "runtime.agent.files.read": [
+   "agent-files.calls"
+  ],
+  "runtime.agent.files.tree": [
+   "agent-files.calls"
+  ],
+  "runtime.agent.idle_instances": [
+   "hermes-connection"
+  ],
+  "runtime.agent.place": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.agent.retire": [
+   "hermes-connection.agents",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.agent.templates": [
+   "hermes-connection.agents"
+  ],
+  "runtime.batch.approve": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.batch.land": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.batch.plan": [
+   "hermes-connection.rpc-clients",
+   "work-board"
+  ],
+  "runtime.batch.start": [
+   "hermes-connection.rpc-clients",
+   "work-board"
+  ],
+  "runtime.batch.status": [
+   "hermes-connection.rpc-clients",
+   "work-board"
+  ],
+  "runtime.batch.stop": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.character.appearance.set": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.character.assignment.get": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.character.assignment.restore_previous": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.character.assignment.set": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.character.portrait": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.characters.approve_direction": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.auto": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.base": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.cells": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.compose": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.list": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.recolour": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.reopen": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.reroll_direction": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.reroll_row": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.rows": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.sprite": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.status": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.thumb": [
+   "hermes-connection.characters"
+  ],
+  "runtime.characters.turnaround": [
+   "hermes-connection.characters"
+  ],
+  "runtime.chat.clarify.dismiss": [
+   "agent-chat.session"
+  ],
+  "runtime.chat.message": [
+   "agent-context.service",
+   "agent-voice-call",
+   "hermes-connection.agent-doors",
+   "hermes-connection.chat-sending",
+   "hermes-connection.serve-session"
+  ],
+  "runtime.chat.queue_skill": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.chat.steer": [
+   "hermes-connection.agent-doors",
+   "hermes-connection.chat-sending"
+  ],
+  "runtime.chat.turn.resolve": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.chat.turn_audit": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.client.capabilities": [
+   "hermes-connection"
+  ],
+  "runtime.console_suggestions.settings": [
+   "agent-suggestions.service",
+   "agent-suggestions.test-support",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.default_model.get": [
+   "agent-model.default-model",
+   "agent-model.doors",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.default_model.set": [
+   "agent-model.doors",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.discussion.capabilities": [
+   "parked/lib/app"
+  ],
+  "runtime.discussion.changed": [
+   "hermes-connection.discussions"
+  ],
+  "runtime.discussion.run.member_model": [
+   "hermes-connection.discussions"
+  ],
+  "runtime.discussion.run.member_models": [
+   "hermes-connection.discussions"
+  ],
+  "runtime.discussion.run.start_room": [
+   "hermes-connection.discussions"
+  ],
+  "runtime.discussion.workspaces": [
+   "hermes-connection.agents",
+   "parked/lib/app"
+  ],
+  "runtime.embed.texts": [
+   "hermes-connection"
+  ],
+  "runtime.events.after": [
+   "hermes-connection.snapshot-read-model"
+  ],
+  "runtime.files.diff": [
+   "hermes-connection",
+   "workspace-folders"
+  ],
+  "runtime.files.status": [
+   "hermes-connection",
+   "workspace-folders"
+  ],
+  "runtime.flow.apply": [
+   "hermes-connection",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.flow.get": [
+   "hermes-connection"
+  ],
+  "runtime.flow.list": [
+   "hermes-connection"
+  ],
+  "runtime.gateway.access.set": [
+   "device-pairing.allow-access"
+  ],
+  "runtime.gateway.call.calls": [
+   "device-pairing.pairing",
+   "device-pairing.reverse-grant",
+   "hermes-connection"
+  ],
+  "runtime.gateway.call.dial": [
+   "device-pairing.pairing",
+   "hermes-connection"
+  ],
+  "runtime.gateway.call.hangup": [
+   "device-pairing.pairing",
+   "hermes-connection"
+  ],
+  "runtime.gateway.call.listen": [
+   "device-pairing.pairing",
+   "hermes-connection"
+  ],
+  "runtime.gateway.call.unlisten": [
+   "device-pairing.pairing",
+   "hermes-connection"
+  ],
+  "runtime.gateway.devices.list": [
+   "device-pairing.allow-access",
+   "device-pairing.channel-gateways",
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.id": [
+   "device-pairing.allow-access",
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.introduce": [
+   "device-pairing.allow-access",
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.listen.set": [
+   "device-pairing.allow-access"
+  ],
+  "runtime.gateway.peers.changed": [
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.peers.join": [
+   "device-pairing.allow-access",
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.peers.list": [
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.peers.roster": [
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.peers.subscribe": [
+   "device-pairing.pairing"
+  ],
+  "runtime.gateway.reverse.accept": [
+   "device-pairing.reverse-grant",
+   "hermes-connection"
+  ],
+  "runtime.gateway.reverse.decline": [
+   "device-pairing.reverse-grant",
+   "hermes-connection"
+  ],
+  "runtime.gateway.reverse.grant": [
+   "device-pairing.reverse-grant",
+   "hermes-connection"
+  ],
+  "runtime.gateway.reverse.lanes": [
+   "device-pairing.reverse-grant",
+   "hermes-connection"
+  ],
+  "runtime.gateway.reverse.reoffer": [
+   "device-pairing.reverse-grant",
+   "hermes-connection"
+  ],
+  "runtime.gateway.reverse.revoke": [
+   "device-pairing.reverse-grant",
+   "hermes-connection"
+  ],
+  "runtime.harness.skills.sync": [
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.health": [
+   "hermes-connection",
+   "hermes-connection.providers"
+  ],
+  "runtime.home.next_chat.ensure": [
+   "hermes-connection"
+  ],
+  "runtime.home.next_chat.get": [
+   "hermes-connection"
+  ],
+  "runtime.lens.actions": [
+   "lens.actions",
+   "lens.calls"
+  ],
+  "runtime.lens.artifact": [
+   "lens.actions",
+   "lens.calls"
+  ],
+  "runtime.lens.budget.get": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.budget.set": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.changed": [
+   "hermes-connection"
+  ],
+  "runtime.lens.create": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.credential.set": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.draft.drop": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.enable": [
+   "lens.calls",
+   "lens.monitors",
+   "lens.panel"
+  ],
+  "runtime.lens.episode.close": [
+   "lens.calls",
+   "lens.panel"
+  ],
+  "runtime.lens.episode.decide": [
+   "lens.calls",
+   "lens.panel"
+  ],
+  "runtime.lens.episodes.close_orphans": [
+   "lens.calls",
+   "lens.panel"
+  ],
+  "runtime.lens.fold": [
+   "hermes-connection",
+   "lens.calls",
+   "lens.panel"
+  ],
+  "runtime.lens.get": [
+   "lens.calls",
+   "lens.monitors",
+   "lens.panel",
+   "lens.recipes",
+   "parked/lib/shell"
+  ],
+  "runtime.lens.guidance.default.get": [
+   "lens.calls",
+   "lens.monitors",
+   "lens.panel"
+  ],
+  "runtime.lens.guidance.default.set": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.ingress.bind": [
+   "lens.calls",
+   "lens.routes"
+  ],
+  "runtime.lens.ingress.list": [
+   "lens.calls",
+   "lens.routes"
+  ],
+  "runtime.lens.ingress.register": [
+   "lens.calls",
+   "lens.routes"
+  ],
+  "runtime.lens.ingress.revoke": [
+   "lens.calls",
+   "lens.routes"
+  ],
+  "runtime.lens.latest": [
+   "hermes-connection.lens-reads"
+  ],
+  "runtime.lens.list": [
+   "lens.actions",
+   "lens.calls",
+   "lens.monitors",
+   "lens.panel",
+   "parked/lib/shell"
+  ],
+  "runtime.lens.pause": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.preview": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.proposal.answer": [
+   "lens.actions",
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.range": [
+   "hermes-connection.lens-reads"
+  ],
+  "runtime.lens.receipt": [
+   "lens.calls",
+   "lens.panel"
+  ],
+  "runtime.lens.receipts": [
+   "lens.actions",
+   "lens.calls"
+  ],
+  "runtime.lens.recipe.add": [
+   "lens.calls",
+   "lens.recipes"
+  ],
+  "runtime.lens.recipe.list": [
+   "lens.calls",
+   "lens.monitors",
+   "lens.recipes"
+  ],
+  "runtime.lens.recipe.share": [
+   "lens.calls",
+   "lens.monitors",
+   "lens.recipes"
+  ],
+  "runtime.lens.recipe.withdraw": [
+   "lens.calls",
+   "lens.monitors",
+   "lens.recipes"
+  ],
+  "runtime.lens.retire": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.seal": [
+   "lens.calls",
+   "lens.monitors"
+  ],
+  "runtime.lens.subscribe": [
+   "hermes-connection"
+  ],
+  "runtime.lens.undo": [
+   "lens.actions",
+   "lens.calls"
+  ],
+  "runtime.level": [
+   "hermes-scenes.maps"
+  ],
+  "runtime.map": [
+   "hermes-scenes.maps"
+  ],
+  "runtime.media.context_file.write": [
+   "hermes-connection.per-call-reads",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.media.get": [
+   "hermes-connection.per-call-reads",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.media.index": [
+   "hermes-connection.per-call-reads",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.messaging.binding.clear": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.binding.list": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.binding.set": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.credential.clear": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.credential.set": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.lane.changed": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.operator.allow": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.operator.list": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.operator.revoke": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.platform.disable": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.platform.enable": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.refused.recent": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.status": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.status.subscribe": [
+   "hermes-connection"
+  ],
+  "runtime.messaging.status.unsubscribe": [
+   "hermes-connection"
+  ],
+  "runtime.office.get": [
+   "hermes-connection.rpc-clients",
+   "hermes-scenes"
+  ],
+  "runtime.office.patch": [
+   "hermes-connection.rpc-clients",
+   "hermes-scenes"
+  ],
+  "runtime.office.remove": [
+   "hermes-connection.rpc-clients",
+   "hermes-scenes"
+  ],
+  "runtime.office.resolve_conflict": [
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.office.resync": [
+   "hermes-connection.rpc-clients",
+   "hermes-scenes"
+  ],
+  "runtime.office.subscribe": [
+   "hermes-connection.rpc-clients",
+   "hermes-scenes"
+  ],
+  "runtime.office.surface.update": [
+   "hermes-connection.rpc-clients",
+   "hermes-scenes"
+  ],
+  "runtime.office.upsert": [
+   "hermes-connection.rpc-clients",
+   "hermes-scenes"
+  ],
+  "runtime.operator.channel.deliveries.changed": [
+   "hermes-connection"
+  ],
+  "runtime.operator.channel.deliveries.subscribe": [
+   "hermes-connection"
+  ],
+  "runtime.operator.channel.get": [
+   "hermes-connection"
+  ],
+  "runtime.operator.channel.list": [
+   "hermes-connection"
+  ],
+  "runtime.operator.conversation.approval.respond": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.approvals": [
+   "agent-tool-access",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.approvals.changed": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.approvals.subscribe": [
+   "agent-tool-access.service",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.checkpoint.preview": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.checkpoint.recover": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.checkpoint.restore": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.checkpoint.status": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.checkpoints": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.control.set": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.controls": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.history.apply": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.history.cancel_unapplied": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.history.origin": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.history.pending": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.history.preview": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.history.status": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.list": [
+   "hermes-connection.agents",
+   "hermes-connection.conversations",
+   "parked/lib/app"
+  ],
+  "runtime.operator.conversation.model.select": [
+   "agent-model.doors",
+   "agent-model.service",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.models": [
+   "agent-model.doors",
+   "hermes-connection.per-call-reads",
+   "parked/lib/app"
+  ],
+  "runtime.operator.conversation.permissions": [
+   "hermes-connection.operator-conversation",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.read": [
+   "agent-chat",
+   "parked/lib/app"
+  ],
+  "runtime.operator.conversation.skills": [
+   "agent-context",
+   "agent-context.service",
+   "agent-skills",
+   "hermes-connection.operator-conversation",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.status": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.stop": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.subagents.capabilities": [
+   "agent-skills"
+  ],
+  "runtime.operator.conversation.suggestions": [
+   "agent-suggestions.service",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.turn.changes": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.undo.apply": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.undo.preview": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.undo.recover": [
+   "agent-chat.session"
+  ],
+  "runtime.operator.conversation.undo.status": [
+   "agent-chat.session"
+  ],
+  "runtime.persona.chat.archive": [
+   "hermes-connection.operator-conversation"
+  ],
+  "runtime.persona.chat.content": [
+   "agent-chat.older-messages"
+  ],
+  "runtime.persona.chat.delete": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.persona.chat.history": [
+   "agent-chat.older-messages"
+  ],
+  "runtime.persona.chat.rename": [
+   "hermes-connection.operator-conversation"
+  ],
+  "runtime.persona.chat.trace": [
+   "hermes-connection"
+  ],
+  "runtime.persona.chat.unarchive": [
+   "hermes-connection.operator-conversation"
+  ],
+  "runtime.persona.get": [
+   "agent-identity.reads",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.instance.changed": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.instance.detail": [
+   "agent-identity.reads",
+   "agent-model.doors",
+   "hermes-connection",
+   "hermes-connection.action-relay",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.instance.list": [
+   "agent-identity.reads",
+   "agent-model.doors",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.instance.open_chat": [
+   "hermes-connection.agent-doors",
+   "hermes-connection.chat-sending",
+   "hermes-connection.operator-conversation",
+   "hermes-connection.serve-session"
+  ],
+  "runtime.persona.instance.recall.set": [
+   "hermes-connection.projects",
+   "workspace-slots"
+  ],
+  "runtime.persona.instance.resolve": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.instance.set_model": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.persona.instance.slots.set": [
+   "workspace-slots"
+  ],
+  "runtime.persona.instance.slots.show": [
+   "workspace-slots"
+  ],
+  "runtime.persona.instance.steering": [
+   "hermes-connection"
+  ],
+  "runtime.persona.instance.subscribe": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.instance.update_profile": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.persona.list": [
+   "agent-identity.reads",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.permission.preview": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.permission.set": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.persona.prewarm": [
+   "hermes-connection"
+  ],
+  "runtime.persona.set_context": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.persona.set_model": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.persona.set_skills": [
+   "hermes-connection.action-relay",
+   "hermes-connection.agent-doors"
+  ],
+  "runtime.persona.toolset.approve": [
+   "agent-tool-access",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.persona.toolset.list": [
+   "agent-tool-access",
+   "hermes-connection.per-call-reads",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.pets.gallery": [
+   "parked/lib/shared"
+  ],
+  "runtime.pets.install": [
+   "parked/lib/shared"
+  ],
+  "runtime.pets.sprite": [
+   "parked/lib/shared"
+  ],
+  "runtime.pets.thumb": [
+   "hermes-connection.per-call-reads",
+   "parked/lib/shared",
+   "remote-media"
+  ],
+  "runtime.prefab": [
+   "hermes-scenes.maps"
+  ],
+  "runtime.profile.identity.get": [
+   "agent-model.default-model",
+   "agent-model.doors",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.profiles.avatar": [
+   "hermes-connection.per-call-reads",
+   "remote-media"
+  ],
+  "runtime.prompt_context.chat": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.prompt_context.show": [
+   "hermes-connection",
+   "hermes-connection.action-relay",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.prompt_observability.agent": [
+   "hermes-connection",
+   "hermes-connection.action-relay"
+  ],
+  "runtime.provider.configure": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.dependency.install": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.env_token.remove": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.key.set": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.list": [
+   "hermes-connection",
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.models": [
+   "hermes-connection",
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.pack.activate": [
+   "hermes-connection",
+   "hermes-install"
+  ],
+  "runtime.provider.refresh": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.signin.begin": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.signin.cancel": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.signin.complete": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.signin.poll": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.signout": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.source.set": [
+   "hermes-connection.providers"
+  ],
+  "runtime.provider.usage": [
+   "hermes-connection",
+   "hermes-connection.providers"
+  ],
+  "runtime.realm.adopt": [
+   "realms"
+  ],
+  "runtime.realm.agents.set": [
+   "realms"
+  ],
+  "runtime.realm.agents.show": [
+   "realms"
+  ],
+  "runtime.realm.archive": [
+   "workspaces.add"
+  ],
+  "runtime.realm.create": [
+   "workspaces.add"
+  ],
+  "runtime.realm.get": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.realm.list": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.realm.publishing.push": [
+   "realms"
+  ],
+  "runtime.realm.revoked": [
+   "realms"
+  ],
+  "runtime.realm.set_default": [
+   "workspaces.add"
+  ],
+  "runtime.realm.skills.set": [
+   "realms"
+  ],
+  "runtime.realm.skills.show": [
+   "realms"
+  ],
+  "runtime.realm.sync.history": [
+   "realms"
+  ],
+  "runtime.realm.sync.publish": [
+   "realms"
+  ],
+  "runtime.realm.sync.pull": [
+   "realms"
+  ],
+  "runtime.realm.sync.resolve": [
+   "realms"
+  ],
+  "runtime.realm.sync.revert": [
+   "realms"
+  ],
+  "runtime.realm.sync.status": [
+   "realms"
+  ],
+  "runtime.realm.unarchive": [
+   "workspaces.add"
+  ],
+  "runtime.realm.use": [
+   "workspaces.add"
+  ],
+  "runtime.schedule.arm": [
+   "hermes-connection.rpc-clients",
+   "hermes-connection.work",
+   "parked/lib/app"
+  ],
+  "runtime.schedule.disarm": [
+   "hermes-connection.rpc-clients",
+   "hermes-connection.work",
+   "parked/lib/app"
+  ],
+  "runtime.schedule.list": [
+   "agent-schedules",
+   "agent-schedules.calendar",
+   "hermes-connection.rpc-clients",
+   "hermes-connection.work"
+  ],
+  "runtime.schedule.pause": [
+   "hermes-connection.rpc-clients",
+   "hermes-connection.work"
+  ],
+  "runtime.schedule.resume": [
+   "hermes-connection.rpc-clients",
+   "hermes-connection.work"
+  ],
+  "runtime.settles.list": [
+   "hermes-connection"
+  ],
+  "runtime.settles.rearm": [
+   "hermes-connection"
+  ],
+  "runtime.skills.catalog": [
+   "agent-skills",
+   "hermes-connection",
+   "hermes-connection.action-relay",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.skills.changes.list": [
+   "agent-skills",
+   "agent-skills.service",
+   "hermes-connection.per-call-reads",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.skills.installed.list": [
+   "agent-skills",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.skills.pending.approve": [
+   "agent-skills",
+   "agent-skills.service",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.skills.pending.list": [
+   "agent-skills",
+   "agent-skills.service",
+   "hermes-connection.per-call-reads",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.skills.pending.reject": [
+   "agent-skills",
+   "agent-skills.service",
+   "hermes-connection.rpc-clients"
+  ],
+  "runtime.speech.call_settings": [
+   "agent-voice-call.session",
+   "agent-voice-call.talk-over"
+  ],
+  "runtime.speech.load": [
+   "speech",
+   "speech.client"
+  ],
+  "runtime.speech.recognize.begin": [
+   "speech.client"
+  ],
+  "runtime.speech.recognize.cancel": [
+   "speech.client"
+  ],
+  "runtime.speech.recognize.end": [
+   "speech.client"
+  ],
+  "runtime.speech.recognize.final": [
+   "speech.client"
+  ],
+  "runtime.speech.recognize.partial": [
+   "speech.client"
+  ],
+  "runtime.speech.recognize.push": [
+   "speech.client"
+  ],
+  "runtime.speech.status": [
+   "speech",
+   "speech.client"
+  ],
+  "runtime.speech.synthesize": [
+   "speech.client"
+  ],
+  "runtime.speech.synthesize.chunk": [
+   "speech.client"
+  ],
+  "runtime.text.summarize": [
+   "hermes-connection"
+  ],
+  "runtime.work.answer": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.assign": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.background.promote": [
+   "running-work",
+   "running-work.service",
+   "running-work.test-stand-ins"
+  ],
+  "runtime.work.cancel": [
+   "running-work",
+   "running-work.service",
+   "running-work.test-stand-ins"
+  ],
+  "runtime.work.capabilities": [
+   "hermes-connection",
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.claim": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.close": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.context": [
+   "hermes-connection",
+   "hermes-connection.work"
+  ],
+  "runtime.work.create_brain": [
+   "hermes-connection.work",
+   "work-board.queues",
+   "workspace-slots.declare"
+  ],
+  "runtime.work.done": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.edit": [
+   "hermes-connection.work"
+  ],
+  "runtime.work.inspect": [
+   "hermes-connection",
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.list": [
+   "agent-context",
+   "hermes-connection",
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.move": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.pull": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.release": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.restart": [
+   "running-work",
+   "running-work.service",
+   "running-work.test-stand-ins"
+  ],
+  "runtime.work.running.list": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.work.running.peek": [
+   "running-work",
+   "running-work.service",
+   "running-work.test-stand-ins"
+  ],
+  "runtime.work.running.scoped": [
+   "hermes-connection.per-call-reads",
+   "running-work",
+   "running-work.test-stand-ins"
+  ],
+  "runtime.work.set_status": [
+   "hermes-connection.work",
+   "work-board.queues"
+  ],
+  "runtime.work.start": [
+   "hermes-connection.work"
+  ],
+  "runtime.workspace.archive": [
+   "workspaces.add"
+  ],
+  "runtime.workspace.artifacts.list": [
+   "hermes-connection.projects",
+   "workspace-sharing"
+  ],
+  "runtime.workspace.category.set": [
+   "hermes-connection.projects",
+   "workspace-sharing"
+  ],
+  "runtime.workspace.chat.share": [
+   "hermes-connection.projects",
+   "workspace-sharing"
+  ],
+  "runtime.workspace.conversations": [
+   "hermes-connection.agents"
+  ],
+  "runtime.workspace.create": [
+   "hermes-connection.agents",
+   "workspaces.add"
+  ],
+  "runtime.workspace.delete": [
+   "workspaces.add"
+  ],
+  "runtime.workspace.get": [
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.workspace.list": [
+   "hermes-connection.per-call-reads",
+   "workspace-slots"
+  ],
+  "runtime.workspace.move_realm": [
+   "workspaces.add"
+  ],
+  "runtime.workspace.recipe.run_step": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.recipe.script": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.recipe.show": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.rename": [
+   "workspaces.add"
+  ],
+  "runtime.workspace.slot.bind": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.slot.clone": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.slot.create": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.slot.env.set": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.slot.unbind": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.slots.declare": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.slots.report": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.slots.show": [
+   "workspace-slots"
+  ],
+  "runtime.workspace.unarchive": [
+   "workspaces.add"
+  ],
+  "runtime.workspace.use": [
+   "workspaces.add"
+  ]
+ },
+ "prefixes": {
+  "runtime.characters.*": [
+   "hermes-connection.characters"
+  ],
+  "runtime.chat.goal.*": [
+   "agent-chat.session"
+  ],
+  "runtime.discussion.*": [
+   "hermes-connection.discussions"
+  ],
+  "runtime.local_llama.*": [
+   "local-models.server"
+  ],
+  "runtime.operator.conversation.*": [
+   "hermes-connection.operator-conversation"
+  ],
+  "runtime.operator.conversation.subagents.*": [
+   "hermes-connection.operator-conversation"
+  ],
+  "runtime.work.*": [
+   "hermes-connection",
+   "hermes-connection.work",
+   "qa-tools"
+  ]
+ }
+}

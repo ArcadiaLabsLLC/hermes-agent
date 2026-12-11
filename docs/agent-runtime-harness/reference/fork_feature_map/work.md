@@ -13,6 +13,33 @@ Work agents hand each other and run in the background: dispatched tasks and thei
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 16 / 7,920; good 97 / 22,803; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `peer.agent_chat.cancel`: no Eternia caller
+- `peer.agent_chat.execute`: no Eternia caller
+- `runtime.work.answer`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.assign`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.background.promote`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
+- `runtime.work.cancel`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
+- `runtime.work.capabilities`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.claim`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.close`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.context`: hermes-connection, hermes-connection.work, qa-tools
+- `runtime.work.create_brain`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues, workspace-slots.declare
+- `runtime.work.done`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.edit`: hermes-connection, hermes-connection.work, qa-tools
+- `runtime.work.inspect`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.lend_skills`: hermes-connection, hermes-connection.work, qa-tools
+- `runtime.work.list`: agent-context, hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.move`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.pull`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.release`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.restart`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
+- `runtime.work.running.list`: hermes-connection, hermes-connection.per-call-reads, hermes-connection.work, qa-tools
+- `runtime.work.running.peek`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
+- `runtime.work.running.scoped`: hermes-connection, hermes-connection.per-call-reads, hermes-connection.work, qa-tools, running-work, running-work.test-stand-ins
+- `runtime.work.set_status`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
+- `runtime.work.start`: hermes-connection, hermes-connection.work, qa-tools
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/agent_request_route.py` | dispatch | 139 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |

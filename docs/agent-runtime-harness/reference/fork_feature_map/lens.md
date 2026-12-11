@@ -8,6 +8,44 @@ Watches what you point it at, folds it into episodes and proposals, and tells Et
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 3 / 1,714; good 51 / 8,775; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.lens.actions`: lens.actions, lens.calls
+- `runtime.lens.artifact`: lens.actions, lens.calls
+- `runtime.lens.budget.get`: lens.calls, lens.monitors
+- `runtime.lens.budget.set`: lens.calls, lens.monitors
+- `runtime.lens.create`: lens.calls, lens.monitors
+- `runtime.lens.credential.set`: lens.calls, lens.monitors
+- `runtime.lens.draft.drop`: lens.calls, lens.monitors
+- `runtime.lens.enable`: lens.calls, lens.monitors, lens.panel
+- `runtime.lens.episode.close`: lens.calls, lens.panel
+- `runtime.lens.episode.decide`: lens.calls, lens.panel
+- `runtime.lens.episodes`: no Eternia caller
+- `runtime.lens.episodes.close_orphans`: lens.calls, lens.panel
+- `runtime.lens.fold`: hermes-connection, lens.calls, lens.panel
+- `runtime.lens.get`: lens.calls, lens.monitors, lens.panel, lens.recipes, parked/lib/shell
+- `runtime.lens.guidance.default.get`: lens.calls, lens.monitors, lens.panel
+- `runtime.lens.guidance.default.set`: lens.calls, lens.monitors
+- `runtime.lens.ingress.bind`: lens.calls, lens.routes
+- `runtime.lens.ingress.list`: lens.calls, lens.routes
+- `runtime.lens.ingress.register`: lens.calls, lens.routes
+- `runtime.lens.ingress.revoke`: lens.calls, lens.routes
+- `runtime.lens.latest`: hermes-connection.lens-reads
+- `runtime.lens.list`: lens.actions, lens.calls, lens.monitors, lens.panel, parked/lib/shell
+- `runtime.lens.pause`: lens.calls, lens.monitors
+- `runtime.lens.preview`: lens.calls, lens.monitors
+- `runtime.lens.proposal.answer`: lens.actions, lens.calls, lens.monitors
+- `runtime.lens.range`: hermes-connection.lens-reads
+- `runtime.lens.receipt`: lens.calls, lens.panel
+- `runtime.lens.receipts`: lens.actions, lens.calls
+- `runtime.lens.recipe.add`: lens.calls, lens.recipes
+- `runtime.lens.recipe.list`: lens.calls, lens.monitors, lens.recipes
+- `runtime.lens.recipe.share`: lens.calls, lens.monitors, lens.recipes
+- `runtime.lens.recipe.withdraw`: lens.calls, lens.monitors, lens.recipes
+- `runtime.lens.retire`: lens.calls, lens.monitors
+- `runtime.lens.seal`: lens.calls, lens.monitors
+- `runtime.lens.subscribe`: hermes-connection
+- `runtime.lens.undo`: lens.actions, lens.calls
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/lens/__init__.py` |  | 20 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). |  |  |

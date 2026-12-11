@@ -12,6 +12,35 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,670; good 37 / 6,913; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.persona.instance.slots.set`: workspace-slots
+- `runtime.persona.instance.slots.show`: workspace-slots
+- `runtime.workspace.archive`: workspaces.add
+- `runtime.workspace.artifacts.list`: hermes-connection.projects, workspace-sharing
+- `runtime.workspace.assign_realm`: no Eternia caller
+- `runtime.workspace.category.set`: hermes-connection.projects, workspace-sharing
+- `runtime.workspace.create`: hermes-connection.agents, workspaces.add
+- `runtime.workspace.delete`: workspaces.add
+- `runtime.workspace.get`: hermes-connection.per-call-reads
+- `runtime.workspace.guidance.set`: no Eternia caller
+- `runtime.workspace.list`: hermes-connection.per-call-reads, workspace-slots
+- `runtime.workspace.move_realm`: workspaces.add
+- `runtime.workspace.recipe.run_step`: workspace-slots
+- `runtime.workspace.recipe.script`: workspace-slots
+- `runtime.workspace.recipe.set`: no Eternia caller
+- `runtime.workspace.recipe.show`: workspace-slots
+- `runtime.workspace.rename`: workspaces.add
+- `runtime.workspace.slot.bind`: workspace-slots
+- `runtime.workspace.slot.clone`: workspace-slots
+- `runtime.workspace.slot.create`: workspace-slots
+- `runtime.workspace.slot.env.set`: workspace-slots
+- `runtime.workspace.slot.unbind`: workspace-slots
+- `runtime.workspace.slots.declare`: workspace-slots
+- `runtime.workspace.slots.report`: workspace-slots
+- `runtime.workspace.slots.show`: workspace-slots
+- `runtime.workspace.unarchive`: workspaces.add
+- `runtime.workspace.use`: workspaces.add
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/git_host_account.py` | slots | 189 | needs rewrite | rewrite | Keeps the connected GitHub account in a module-level _cache set through a global statement, so one process shares per-account state across profiles. | install-roots, work |  |

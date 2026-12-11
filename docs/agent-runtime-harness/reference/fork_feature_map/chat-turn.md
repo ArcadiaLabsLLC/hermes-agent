@@ -12,6 +12,21 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 
 Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 20 / 12,191; good 72 / 15,527; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.chat.clarify.dismiss`: agent-chat.session
+- `runtime.chat.goal.clear`: agent-chat.session
+- `runtime.chat.goal.pause`: agent-chat.session
+- `runtime.chat.goal.resume`: agent-chat.session
+- `runtime.chat.goal.set`: agent-chat.session
+- `runtime.chat.goal.status`: agent-chat.session
+- `runtime.chat.message`: agent-context.service, agent-voice-call, hermes-connection.agent-doors, hermes-connection.chat-sending, hermes-connection.serve-session
+- `runtime.chat.steer`: hermes-connection.agent-doors, hermes-connection.chat-sending
+- `runtime.chat.turn.resolve`: hermes-connection.action-relay, hermes-connection.agent-doors
+- `runtime.chat.turn_audit`: hermes-connection.per-call-reads
+- `runtime.persona.prewarm`: hermes-connection
+- `runtime.settles.list`: hermes-connection
+- `runtime.settles.rearm`: hermes-connection
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |

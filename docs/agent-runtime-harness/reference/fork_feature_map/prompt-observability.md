@@ -8,6 +8,12 @@ What each turn sent the model, what it cost and where a reader finds it.
 
 Kinds (files / lines): dead 1 / 367; copy 0 / 0; needs rewrite 3 / 1,692; good 11 / 3,009; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.persona.set_context`: hermes-connection.action-relay, hermes-connection.agent-doors
+- `runtime.prompt_context.chat`: hermes-connection.per-call-reads
+- `runtime.prompt_context.show`: hermes-connection, hermes-connection.action-relay, hermes-connection.per-call-reads
+- `runtime.prompt_observability.agent`: hermes-connection, hermes-connection.action-relay
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/prompt_observability/__init__.py` |  | 61 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | chat-turn, harness-cli, serve, snapshot |  |

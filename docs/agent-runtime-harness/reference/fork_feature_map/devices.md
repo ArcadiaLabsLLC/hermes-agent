@@ -12,6 +12,42 @@ Lets your other devices pair with this install, see and call it, run agents on e
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 15 / 4,870; good 49 / 9,271; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `peer.announce`: no Eternia caller
+- `peer.media.get`: no Eternia caller
+- `peer.ping`: no Eternia caller
+- `peer.roster.list`: no Eternia caller
+- `peer.thread.read`: no Eternia caller
+- `runtime.gateway.access.set`: device-pairing.allow-access
+- `runtime.gateway.call.calls`: device-pairing.pairing, device-pairing.reverse-grant, hermes-connection
+- `runtime.gateway.call.dial`: device-pairing.pairing, hermes-connection
+- `runtime.gateway.call.hangup`: device-pairing.pairing, hermes-connection
+- `runtime.gateway.call.listen`: device-pairing.pairing, hermes-connection
+- `runtime.gateway.call.unlisten`: device-pairing.pairing, hermes-connection
+- `runtime.gateway.devices.list`: device-pairing.allow-access, device-pairing.channel-gateways, device-pairing.pairing
+- `runtime.gateway.id`: device-pairing.allow-access, device-pairing.pairing
+- `runtime.gateway.introduce`: device-pairing.allow-access, device-pairing.pairing
+- `runtime.gateway.listen.set`: device-pairing.allow-access
+- `runtime.gateway.peers.join`: device-pairing.allow-access, device-pairing.pairing
+- `runtime.gateway.peers.list`: device-pairing.pairing
+- `runtime.gateway.peers.revoke`: no Eternia caller
+- `runtime.gateway.peers.roster`: device-pairing.pairing
+- `runtime.gateway.peers.subscribe`: device-pairing.pairing
+- `runtime.gateway.reverse.accept`: device-pairing.reverse-grant, hermes-connection
+- `runtime.gateway.reverse.decline`: device-pairing.reverse-grant, hermes-connection
+- `runtime.gateway.reverse.dial`: no Eternia caller
+- `runtime.gateway.reverse.grant`: device-pairing.reverse-grant, hermes-connection
+- `runtime.gateway.reverse.hangup`: no Eternia caller
+- `runtime.gateway.reverse.held`: no Eternia caller
+- `runtime.gateway.reverse.lanes`: device-pairing.reverse-grant, hermes-connection
+- `runtime.gateway.reverse.offer`: no Eternia caller
+- `runtime.gateway.reverse.reoffer`: device-pairing.reverse-grant, hermes-connection
+- `runtime.gateway.reverse.revoke`: device-pairing.reverse-grant, hermes-connection
+- `runtime.gateway.reverse.withdraw`: no Eternia caller
+- `runtime.media.context_file.write`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.media.get`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.media.index`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/gateway/__init__.py` | peers | 6 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

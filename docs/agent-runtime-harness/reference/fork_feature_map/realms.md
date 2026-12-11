@@ -14,6 +14,27 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 13 / 7,329; good 53 / 16,106; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.realm.adopt`: realms
+- `runtime.realm.agents.set`: realms
+- `runtime.realm.agents.show`: realms
+- `runtime.realm.archive`: workspaces.add
+- `runtime.realm.create`: workspaces.add
+- `runtime.realm.get`: hermes-connection.per-call-reads
+- `runtime.realm.list`: hermes-connection.per-call-reads
+- `runtime.realm.publishing.push`: realms
+- `runtime.realm.revoked`: realms
+- `runtime.realm.set_default`: workspaces.add
+- `runtime.realm.skills.set`: realms
+- `runtime.realm.skills.show`: realms
+- `runtime.realm.sync.publish`: realms
+- `runtime.realm.sync.pull`: realms
+- `runtime.realm.sync.resolve`: realms
+- `runtime.realm.sync.revert`: realms
+- `runtime.realm.sync.status`: realms
+- `runtime.realm.unarchive`: workspaces.add
+- `runtime.realm.use`: workspaces.add
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/board_sync.py` | sync | 388 | needs rewrite | rewrite | Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on a typed enum. | places, snapshot |  |

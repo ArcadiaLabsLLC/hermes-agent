@@ -13,6 +13,12 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 8 / 3,951; good 41 / 8,808; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
+- `runtime.persona.permission.set`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
+- `runtime.persona.toolset.approve`: agent-tool-access, hermes-connection.rpc-clients
+- `runtime.persona.toolset.list`: agent-tool-access, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/approval_surface_policy.py` | permissions | 96 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and tools/toolset_manifest.py, so they stay). | chats, upstream | approval/ (1) |

@@ -8,6 +8,18 @@ Finds, installs, searches and keeps skills fresh for every agent, and holds the 
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 6 / 3,264; good 12 / 2,354; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.chat.queue_skill`: hermes-connection.action-relay, hermes-connection.agent-doors
+- `runtime.harness.skills.sync`: hermes-connection.agent-doors
+- `runtime.persona.set_skills`: hermes-connection.action-relay, hermes-connection.agent-doors
+- `runtime.skills.catalog`: agent-skills, hermes-connection, hermes-connection.action-relay, hermes-connection.per-call-reads
+- `runtime.skills.changes.list`: agent-skills, agent-skills.service, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.skills.installed.get`: no Eternia caller
+- `runtime.skills.installed.list`: agent-skills, hermes-connection.per-call-reads
+- `runtime.skills.pending.approve`: agent-skills, agent-skills.service, hermes-connection.rpc-clients
+- `runtime.skills.pending.list`: agent-skills, agent-skills.service, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.skills.pending.reject`: agent-skills, agent-skills.service, hermes-connection.rpc-clients
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/external_skill_links.py` |  | 282 | good | move whole | Used skill install, sync, search, review-gate, activity and inspection modules with one job each and no design fault found. | harness-cli |  |

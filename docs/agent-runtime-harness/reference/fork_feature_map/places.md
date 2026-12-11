@@ -12,6 +12,37 @@ The places agents are shown and organised: the Mission Board, the office floor a
 
 Kinds (files / lines): dead 2 / 417; copy 0 / 0; needs rewrite 5 / 1,266; good 24 / 5,985; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.board.card.add`: no Eternia caller
+- `runtime.board.card.archive`: no Eternia caller
+- `runtime.board.card.edit`: no Eternia caller
+- `runtime.board.card.move`: no Eternia caller
+- `runtime.board.card.restore`: no Eternia caller
+- `runtime.board.get`: no Eternia caller
+- `runtime.board.list`: no Eternia caller
+- `runtime.board.resolve_conflict`: no Eternia caller
+- `runtime.flow.apply`: hermes-connection, hermes-connection.agent-doors
+- `runtime.flow.get`: hermes-connection
+- `runtime.flow.list`: hermes-connection
+- `runtime.level.clear`: hermes-scenes.maps
+- `runtime.level.get`: hermes-scenes.maps
+- `runtime.level.set`: hermes-scenes.maps
+- `runtime.map.clear`: hermes-scenes.maps
+- `runtime.map.get`: hermes-scenes.maps
+- `runtime.map.list`: hermes-scenes.maps
+- `runtime.map.set`: hermes-scenes.maps
+- `runtime.office.get`: hermes-connection.rpc-clients, hermes-scenes
+- `runtime.office.remove`: hermes-connection.rpc-clients, hermes-scenes
+- `runtime.office.resolve_conflict`: hermes-connection.rpc-clients
+- `runtime.office.subscribe`: hermes-connection.rpc-clients, hermes-scenes
+- `runtime.office.surface.update`: hermes-connection.rpc-clients, hermes-scenes
+- `runtime.office.unsubscribe`: no Eternia caller
+- `runtime.office.upsert`: hermes-connection.rpc-clients, hermes-scenes
+- `runtime.prefab.clear`: hermes-scenes.maps
+- `runtime.prefab.get`: hermes-scenes.maps
+- `runtime.prefab.list`: hermes-scenes.maps
+- `runtime.prefab.set`: hermes-scenes.maps
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/board_models.py` | board | 114 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | console, harness-cli, realms, serve, snapshot, workspaces |  |

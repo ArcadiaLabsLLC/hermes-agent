@@ -16,12 +16,22 @@ dynamic import or an entry-point string). A fork file is one not in the upstream
 
     python scripts/fork_feature_map.py --write    # redraw the map
     python scripts/fork_feature_map.py --check    # check the inputs; exit 1 with each problem
+    python scripts/fork_feature_map.py --refresh <Eternia checkout>   # copy its calls export, redraw
+    python scripts/fork_feature_map.py --check --eternia <Eternia checkout>   # also: is the copy stale?
+
+Which Eternia capabilities use each call comes from a committed copy of Eternia's calls export
+(``EterniaLauncher/docs/architecture/capability_map/hermes_calls.json``, drawn with Eternia's capability
+map) at ``eternia-callers.json`` beside the source (row
+``RT-PKG-EACH-FORK-FEATURE-SHOWS-WHICH-ETERNIA-CAPABILITIES-USE-ITS-CALLS``). The map needs no Eternia
+checkout: without the copy the callers are left out; a malformed copy is a problem, and a stale one is
+one only when ``--eternia`` names a checkout to compare it with.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import json
 import re
 import subprocess
 import sys
@@ -45,9 +55,17 @@ SORT = f"{REFERENCE}/fork-feature-sort.yaml"
 AREAS = f"{REFERENCE}/upstream-areas.yaml"
 SAME_JOBS = f"{REFERENCE}/fork-same-jobs.yaml"
 LEDGER = "docs/agent-runtime-harness/planned/upstream-footprint-ledger.md"
+CALLERS = f"{REFERENCE}/eternia-callers.json"
+#: Where Eternia's capability map writes the export, inside an Eternia checkout.
+ETERNIA_EXPORT = "docs/architecture/capability_map/hermes_calls.json"
+METHOD = re.compile(r"^(?:runtime|peer)(?:\.[a-z0-9_]+)+(?:\.\*)?$")
 INDEX = f"{REFERENCE}/fork-feature-map.md"
 TABLES = f"{REFERENCE}/fork_feature_map"
 MANIFEST = "tests/fixtures/upstream_manifest.txt"
+#: The serve-RPC method list the dispatcher registers, written by its producer
+#: (``python -m tests.agent_runtime._serve_rpc_manifest --write``): it names the methods a decorator
+#: scan cannot read (a name held in a constant or registered in a loop).
+RPC_MANIFEST = "tests/agent_runtime/serve_rpc_manifest.expected.json"
 
 #: The sort's kinds, the worst first: when two sort entries name one file, the worse kind wins. The words
 #: are Eternia's capability map's (``EterniaLauncher/tool/monorepo/capability_map/capability_files.dart``,
@@ -285,6 +303,66 @@ def claim_calls(methods: Iterable[str], owners: list[Owner]) -> tuple[dict[str, 
     return claimed, problems
 
 
+# ---------------------------------------------------------------- Eternia's callers
+
+
+@dataclass
+class Callers:
+    """Eternia's calls export: each method (or built-at-run-time head, ``x.*``) → the Eternia entries
+    (capabilities, features, ``parked/<area>``) whose files make it."""
+
+    calls: dict[str, list[str]]
+    prefixes: dict[str, list[str]]
+
+    def of(self, method: str) -> list[str]:
+        """The entries that make ``method``: by name, or through a head it falls under. A name Eternia
+        holds as a head without the ``.*`` (``runtime.map``, built on as ``runtime.map.set``) counts as one."""
+        out = set(self.calls.get(method, ()))
+        for name, ids in self.calls.items():
+            if method.startswith(name + "."):
+                out.update(ids)
+        for head, ids in self.prefixes.items():
+            if method.startswith(head[:-1]):
+                out.update(ids)
+        return sorted(out)
+
+
+def load_callers(text: str) -> tuple[Callers | None, list[str]]:
+    """The export's calls and every problem with its shape (a malformed copy draws no callers)."""
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        return None, [f"{CALLERS}: not JSON ({exc})"]
+    problems: list[str] = []
+    out: dict[str, dict[str, list[str]]] = {}
+    for key, pattern in (("calls", False), ("prefixes", True)):
+        block = data.get(key) if isinstance(data, dict) else None
+        if not isinstance(block, dict):
+            problems.append(f"{CALLERS}: {key} is not a map of method to entry ids")
+            continue
+        for method, ids in block.items():
+            if not METHOD.match(method) or method.endswith(".*") != pattern:
+                problems.append(f"{CALLERS}: {key} names {method!r}, not a runtime.* / peer.* "
+                                f"{'head ending .*' if pattern else 'method'}")
+            # MUTATION: accept an empty id list and test_fork_feature_map's "a malformed eternia callers copy is a
+            # problem" reddens.
+            if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids):
+                problems.append(f"{CALLERS}: {method!r} lists no Eternia entry ids")
+        out[key] = block
+    if problems:
+        return None, problems
+    return Callers(out["calls"], out["prefixes"]), []
+
+
+def stale_callers(copy: str, source: str) -> list[str]:
+    """The problem when the committed copy differs from the export in an Eternia checkout."""
+    # MUTATION: return [] here and test_fork_feature_map's "check flags a stale eternia callers copy" reddens.
+    if json.loads(copy) == json.loads(source):
+        return []
+    return [f"{CALLERS}: stale against the Eternia checkout's {ETERNIA_EXPORT}; "
+            "run --refresh <Eternia checkout>"]
+
+
 # ---------------------------------------------------------------- the tree
 
 
@@ -478,6 +556,8 @@ class Map:
     areas: list[Area] = field(default_factory=list)
     area_of: dict[str, Owner] = field(default_factory=dict)  # upstream file -> its area
     same_jobs: list[dict] = field(default_factory=list)
+    callers: Callers | None = None
+    registered: list[str] = field(default_factory=list)  # decorator scan and the serve-RPC manifest
 
     def kind(self, path: str) -> str:
         return self.verdict[path].kind if path in self.verdict else NOT_SORTED
@@ -505,7 +585,11 @@ def draw(root: Path = ROOT) -> Map:
     problems += owned_twice
     problems += [f"{key.split('|')[0]}: path {key.split('|')[1]!r} owns no file" for key, n in used.items() if not n]
     graph = build_graph(tree)
-    calls, call_problems = claim_calls(sorted(graph.methods), owners)
+    registered = set(graph.methods)
+    if (root / RPC_MANIFEST).is_file():
+        listed = json.loads((root / RPC_MANIFEST).read_text(encoding="utf-8")).get("methods") or []
+        registered.update(x for x in listed if str(x).startswith(("runtime.", "peer.")))
+    calls, call_problems = claim_calls(sorted(registered), owners)
     problems += call_problems
     entries, sort_problems = load_sort((root / SORT).read_text(encoding="utf-8")) if (root / SORT).is_file() else ([], [])
     verdict, applied = apply_sort(files, entries)
@@ -526,7 +610,12 @@ def draw(root: Path = ROOT) -> Map:
     if (root / SAME_JOBS).is_file():
         same_jobs, group_problems = load_same_jobs((root / SAME_JOBS).read_text(encoding="utf-8"), tree.files)
         problems += group_problems
-    return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs)
+    callers = None
+    if (root / CALLERS).is_file():
+        callers, caller_problems = load_callers((root / CALLERS).read_text(encoding="utf-8"))
+        problems += caller_problems
+    return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs, callers,
+               sorted(registered))
 
 
 def _feature_of(m: Map, path: str) -> str | None:
@@ -551,6 +640,7 @@ def _lines(m: Map, paths: Iterable[str]) -> int:
     return sum(m.tree.lines.get(p) or 0 for p in paths)
 
 
+_NAMED = re.compile(r"[\"'`]((?:runtime|peer)(?:\.[a-z0-9_]+)+)[\"'`]")
 _PATHISH = re.compile(r"[A-Za-z_.][\w.-]*(?:/[\w.-]+)+/?")
 
 
@@ -630,6 +720,12 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
     if feature.owners[0].id != feature.id:
         head.append("")
     head.append("Kinds (files / lines): " + _counts_line(m.counts(mine)) + ".")
+    served = sorted(meth for meth, o in m.calls.items() if o.feature == feature.id)
+    if served:
+        head += ["", "Calls it serves" + (", with the Eternia entries that make each (`eternia-callers.json`):"
+                                          if m.callers else " (no Eternia callers copy: callers not shown):")]
+        head += [f"- `{meth}`" + (f": {', '.join(m.callers.of(meth)) or 'no Eternia caller'}" if m.callers else "")
+                 for meth in served]
     head += ["", "| file | part | lines | kind | verdict | why | used by | reached from upstream by |",
              "|---|---|---:|---|---|---|---|---|"]
     return "\n".join(head + rows) + "\n"
@@ -663,7 +759,7 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
     unreached = [p for p in owned if p.endswith(".py") and p in m.tree.text and p not in m.graph.reached
                  and m.kind(p) == NOT_SORTED]
     out += ["", f"Not reached by the import graph from the entry points and not yet sorted: {len(unreached)} files "
-            f"({_lines(m, unreached):,} lines). Registered calls: {len(m.graph.methods)}, "
+            f"({_lines(m, unreached):,} lines). Registered calls: {len(m.registered)}, "
             f"{len(m.calls)} claimed by a feature.", "",
             "## Features", "",
             "Counts are files / lines.", "",
@@ -712,12 +808,60 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
                    f"{_links(row['called_by'])} | "
                    + (f"{row['edits'][0]} (+{row['edits'][1]:,} / -{row['edits'][2]:,})" if row['edits'][0] else "")
                    + " | " + ", ".join(f"`{p}`" for p in row["copies"]) + " |")
-    unclaimed = sorted(set(m.graph.methods) - set(m.calls))
+    out += _caller_sections(m)
+    unclaimed = sorted(set(m.registered) - set(m.calls))
     out += ["", "## Calls no feature claims", "",
             (", ".join(f"`{x}`" for x in unclaimed) if unclaimed else "None.") , "",
             "## Unowned files", ""]
     out += [f"- `{p}` ({m.tree.lines.get(p) or 0} lines)" for p in unowned] or ["None."]
     return "\n".join(out) + "\n"
+
+
+def _caller_sections(m: Map) -> list[str]:
+    """The two lists drawn from Eternia's callers copy: calls Eternia makes that nothing here serves, and
+    calls served here that Eternia never makes (peer.* counted apart: other Hermes instances make them)."""
+    if m.callers is None:
+        return ["", "## Eternia's calls", "", f"No `{Path(CALLERS).name}` copy: run `--refresh <Eternia checkout>`."]
+    served = set(m.registered)
+    unserved = sorted(meth for meth in m.callers.calls
+                      if meth not in served and not any(x.startswith(meth + ".") for x in served))
+    unserved += sorted(head for head in m.callers.prefixes
+                       if not any(s.startswith(head[:-1]) for s in served))
+    named = {node for text in m.tree.text.values() for node in _NAMED.findall(text)}
+    unused = [meth for meth in sorted(served) if not m.callers.of(meth)]
+    peer = [meth for meth in unused if meth.startswith("peer.")]
+    unused = [meth for meth in unused if not meth.startswith("peer.")]
+    used = len(served) - len(unused) - len(peer)
+    out = ["", "## Eternia's calls", "",
+           f"From [`{Path(CALLERS).name}`]({Path(CALLERS).name}), the copy of Eternia's calls export (Eternia's "
+           f"capability map, `EterniaLauncher/{ETERNIA_EXPORT}`): Eternia makes {len(m.callers.calls)} calls by "
+           f"name and {len(m.callers.prefixes)} built at run time from a head (`x.*`); {used} of the "
+           f"{len(served)} served calls are made by Eternia. Each feature's table lists its calls with the Eternia "
+           f"entries that make them. RPC methods are the wiring ([runbook](fork-extraction-runbook.md#what-differs-in-hermes)).",
+           "", "## Calls Eternia uses that no feature serves", "",
+           "Made by Eternia (or listened for), registered as no serve-RPC method. *Named in Hermes* means the "
+           "name is in Hermes's Python, most often an event Hermes pushes; *named nowhere* is a retired call, "
+           "an upstream one or a typo. Each with the Eternia entries that make it.", ""]
+
+    def _line(meth: str) -> str:
+        where = "named in Hermes" if meth in named or (meth.endswith(".*") and any(
+            x.startswith(meth[:-1]) for x in named)) else "named nowhere"
+        ids = m.callers.calls.get(meth) or m.callers.prefixes.get(meth) or []
+        return f"- `{meth}` ({where}): {', '.join(ids)}"
+
+    # MUTATION: drop the unserved lines and test_fork_feature_map's "an unserved eternia call is listed" reddens.
+    out += [_line(meth) for meth in unserved] or ["None."]
+    unclaimed = sorted(meth for meth in m.callers.calls if meth in served and meth not in m.calls)
+    if unclaimed:
+        out += ["", "Registered but claimed by no feature's `calls:` (see *Calls no feature claims*): "
+                + ", ".join(f"`{meth}`" for meth in unclaimed) + "."]
+    out += ["", "## Calls served that Eternia never uses", "",
+            f"Registered here, made by no Eternia entry, by name or by a head. Not dead by that alone: the TUI, "
+            f"another Hermes or a test may make them; one that looks dead is sorted in "
+            f"[`fork-feature-sort.yaml`](fork-feature-sort.yaml) as the runbook says. Besides these, {len(peer)} "
+            f"`peer.*` calls are served to other Hermes instances.", ""]
+    out += [f"- `{meth}` ({m.calls[meth].id if meth in m.calls else 'no feature'})" for meth in unused] or ["None."]
+    return out
 
 
 def outputs(m: Map) -> dict[str, str]:
@@ -733,11 +877,27 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--write", action="store_true", help="redraw the map")
     group.add_argument("--check", action="store_true", help="check the inputs; exit 1 on any problem")
+    group.add_argument("--refresh", metavar="ETERNIA", help="copy the calls export from this Eternia checkout, "
+                       "then redraw")
+    parser.add_argument("--eternia", metavar="ETERNIA", help="with --check: an Eternia checkout to compare the "
+                        "callers copy with")
     args = parser.parse_args(argv)
+    if args.refresh:
+        text = (Path(args.refresh) / ETERNIA_EXPORT).read_text(encoding="utf-8")
+        _callers, bad = load_callers(text)
+        if bad:
+            print("\n".join(f"PROBLEM {b}" for b in bad))
+            return 1
+        (ROOT / CALLERS).write_text(text, encoding="utf-8", newline="\n")
+        print(f"copied {ETERNIA_EXPORT} to {CALLERS}")
     m = draw(ROOT)
+    if args.check and args.eternia and (ROOT / CALLERS).is_file():
+        source = Path(args.eternia) / ETERNIA_EXPORT
+        m.problems += (stale_callers((ROOT / CALLERS).read_text(encoding="utf-8"), source.read_text(encoding="utf-8"))
+                       if source.is_file() else [f"--eternia: no {ETERNIA_EXPORT} in {args.eternia}"])
     for problem in m.problems:
         print(f"PROBLEM {problem}")
-    if args.write:
+    if args.write or args.refresh:
         written = outputs(m)
         (ROOT / TABLES).mkdir(parents=True, exist_ok=True)
         for stale in (ROOT / TABLES).glob("*.md"):

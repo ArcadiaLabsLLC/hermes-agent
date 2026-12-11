@@ -11,6 +11,10 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 Kinds (files / lines): dead 10 / 4,466; copy 0 / 0; needs rewrite 8 / 3,765; good 78 / 18,276; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.events.after`: hermes-connection.snapshot-read-model
+- `runtime.lists.subscribe`: no Eternia caller
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/boot_timeline.py` | registry | 186 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | harness-cli |  |

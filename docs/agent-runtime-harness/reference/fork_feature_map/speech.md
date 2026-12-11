@@ -8,6 +8,17 @@ Turns speech into text and text into speech on this device.
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 724; good 4 / 1,060; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.speech.call_settings`: agent-voice-call.session, agent-voice-call.talk-over
+- `runtime.speech.load`: speech, speech.client
+- `runtime.speech.recognize.begin`: speech.client
+- `runtime.speech.recognize.cancel`: speech.client
+- `runtime.speech.recognize.end`: speech.client
+- `runtime.speech.recognize.push`: speech.client
+- `runtime.speech.status`: speech, speech.client
+- `runtime.speech.synthesize`: speech.client
+- `runtime.speech.unload`: no Eternia caller
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/speech_onnx_voice.py` |  | 150 | good | move whole | On-device speech text, phoneme and ONNX engine code; used through speech_service, no copy of the upstream speech/ package (different engines) and no design fault. |  |  |

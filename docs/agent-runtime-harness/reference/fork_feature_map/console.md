@@ -8,6 +8,9 @@ The Mission Control runtime strip, draft suggestions, one-shot text summaries, t
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 5 / 898; good 27 / 5,615; not sorted yet 0 / 0.
 
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.client.capabilities`: hermes-connection
+
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/console_suggestions/__init__.py` |  | 2 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |

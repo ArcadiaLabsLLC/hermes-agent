@@ -27,6 +27,13 @@ read by heading; this file does not restate them:
   (`agent_runtime/<feature>/`), and `<feature>/__init__.py` is its facade, as upstream's `AGENTS.md`
   "Packages and Python shape" lays out: a docstring naming each module's job, `__all__` as the surface,
   no behaviour. Topic modules import one another, never their own facade.
+- **RPC methods are the wiring.** Hermes has no capability layer: a feature's facade is its door, and the
+  RPC methods (`agent_runtime/serve_rpc/`) and plugin registrations are its wiring, the equivalent of
+  Eternia's capabilities (owner 2026-12-11: "yes keep rpc method thin and link it so we know what the rpc
+  methods consume", `RT-PKG-EACH-FORK-FEATURE-SHOWS-WHICH-ETERNIA-CAPABILITIES-USE-ITS-CALLS`). A method
+  checks its inputs, calls one feature's facade and shapes the answer. Logic growing in `serve_rpc/` moves
+  back into its feature. A method never imports a feature's inner module. The map lists, per call, the
+  Eternia capabilities that use it.
 - **A plain Python package.** No uv workspace, no own `pyproject.toml`: the folder ships in the one wheel.
 - **No re-export shims.** The old flat path is deleted in the move; every importer, test and doc is
   repointed in the same slice (`AGENTS.md`: "internal paths are not API").
