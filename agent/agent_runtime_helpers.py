@@ -3199,7 +3199,7 @@ def apply_pending_steer_to_tool_results(agent, messages: list, num_tool_msgs: in
         # user message (which persists like any other user turn).
         _requeue_pending_steer(agent, steer_text)
         return
-    from agent.steering import pending_steer_rows
+    from agent_runtime.upstream_doors import pending_steer_rows
     messages.extend(pending_steer_rows(steer_text))
     _ra().logger.info(
         "Delivered /steer to agent after tool batch (%d chars) as new user message: %s", len(steer_text),

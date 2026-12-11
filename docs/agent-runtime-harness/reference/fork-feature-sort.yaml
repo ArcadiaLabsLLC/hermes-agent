@@ -208,9 +208,9 @@ sorts:
       production caller were deleted and the harness parts' second doors file folded in.
     by: w1127m-hmdoors-upstream-doors
   - paths:
-      - agent/steering.py
-      - plugins/memory/_module_publish.py
-      - agent_runtime/docs/upstream_sync_workflow.md
+      - agent_runtime/upstream_doors/steering.py
+      - agent_runtime/upstream_doors/module_publish.py
+      - agent_runtime/upstream_doors/docs/upstream_sync_workflow.md
     kind: good
     why: Fork-owned module reached from upstream (steering payload envelope, memory plugin module publisher) 
       or the sync-gate how-to note; one job each, no copy.

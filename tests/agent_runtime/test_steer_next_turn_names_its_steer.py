@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent.steering import PendingSteer, join_pending_steer
+from agent_runtime.upstream_doors import PendingSteer, join_pending_steer
 from agent_runtime import chat_root_send_queue as send_queue
 from agent_runtime import chat_root_send_runner
 from agent_runtime.install_roots import paths

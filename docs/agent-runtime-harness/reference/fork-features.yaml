@@ -1178,9 +1178,9 @@ features:
       - agent_runtime/upstream_doors/credentials.py
       - agent_runtime/upstream_doors/sign_in.py
       - agent_runtime/upstream_doors/transcription.py
-      - agent/steering.py
-      - plugins/memory/_module_publish.py
-      - agent_runtime/docs/upstream_sync_workflow.md
+      - agent_runtime/upstream_doors/steering.py
+      - agent_runtime/upstream_doors/module_publish.py
+      - agent_runtime/upstream_doors/docs/upstream_sync_workflow.md
     rows: [RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE]
 
   - id: harness-cli

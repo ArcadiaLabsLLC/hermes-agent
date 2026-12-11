@@ -510,7 +510,7 @@ _NOTICE = ("[harness] MCP tools: launcher_qa (mcp_not_registered_on_lane) — de
 
 
 def _notice_steer(*extra_user_steer):
-    from agent.steering import PendingSteer, join_pending_steer
+    from agent_runtime.upstream_doors import PendingSteer, join_pending_steer
     from agent_runtime.persona_chat_history.vocabulary import RUNTIME_NOTICE_TOOL_AVAILABILITY, runtime_notice
 
     steer = PendingSteer.from_text(runtime_notice(_NOTICE, title="Tool availability update",

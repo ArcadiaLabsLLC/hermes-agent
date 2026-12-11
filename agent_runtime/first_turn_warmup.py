@@ -100,7 +100,7 @@ FIRST_TURN_MODULES = (
     # Upstream v0.22.4's turn path: image replay, the session contract / cron reads, tool-output
     # limits and hook-output spill, and the fork's steer buffer now reached through upstream's
     # ticketed steer parts (the counts guard saw all six on turn 0 at the release merge, 2026-10-22).
-    "agent.image_replay", "agent.steering", "gateway.session_contract", "gateway.session_cron",
+    "agent.image_replay", "agent_runtime.upstream_doors.steering", "gateway.session_contract", "gateway.session_cron",
     "agent.hook_output_spill", "tools.results",
     # ... and the harness review prompts the eternia-harness plugin arms on the turn's agent
     # (``plugins/eternia-harness`` lazy-imports them; the counts guard saw it on turn 0, 2026-10-31).

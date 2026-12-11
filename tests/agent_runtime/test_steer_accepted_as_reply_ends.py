@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent.steering import PendingSteer
+from agent_runtime.upstream_doors import PendingSteer
 from agent_runtime import chat_root_send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.mission_chat_steer import (

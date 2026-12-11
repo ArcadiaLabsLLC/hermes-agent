@@ -153,7 +153,7 @@ RUNTIME_NOTICE_CODES = frozenset({
 
 def runtime_notice(text: str, *, title: str, code: str):
     """A harness notice to steer into a running turn: a diagnostic ``runtime_notice``
-    TimelineNotification carrying its ``notice_code`` (read by ``agent.steering``)."""
+    TimelineNotification carrying its ``notice_code`` (read by ``agent_runtime.upstream_doors.steering``)."""
 
     from agent.completion_notices.rendering import TimelineNotification
 

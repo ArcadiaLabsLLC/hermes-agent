@@ -1,4 +1,4 @@
-"""Fork-owned tests for ``plugins/memory/_module_publish.py`` (lane FOOTPRINT-DROP 2026-09-27).
+"""Fork-owned tests for ``agent_runtime/upstream_doors/module_publish.py`` (lane FOOTPRINT-DROP 2026-09-27).
 
 ``discover_plugin_cli_commands`` publishes the active provider's ``cli.py`` the way real import
 machinery does: in ``sys.modules`` AND as an attribute of its parent package, so

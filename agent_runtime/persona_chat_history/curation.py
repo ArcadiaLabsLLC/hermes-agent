@@ -662,7 +662,7 @@ class CurationState:
             raw_content = display.get("display_text") or raw_content
         elif (raw.get("display_metadata") or {}).get("steering") and isinstance(raw_content, str):
             # A harness notice: the note, without the envelope the model reads it in.
-            from agent.steering import RUNTIME_NOTE_ENVELOPE
+            from agent_runtime.upstream_doors import RUNTIME_NOTE_ENVELOPE
 
             raw_content = raw_content.removeprefix(RUNTIME_NOTE_ENVELOPE)
         settled_reply = self._failed_turn_reply(ctx)

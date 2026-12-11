@@ -287,7 +287,7 @@ def _inject_steer_after_newest_tool_result(agent: Any, messages: Any, steer_text
     for _si in range(len(messages) - 1, -1, -1):
         _sm = messages[_si]
         if isinstance(_sm, dict) and _sm.get("role") == "tool":
-            from agent.steering import insert_pending_steer_rows
+            from agent_runtime.upstream_doors import insert_pending_steer_rows
             insert_pending_steer_rows(messages, _si + 1, steer_text)
             logger.debug("Pre-API-call steer drain: appended user row after tool msg at index %d", _si)
             return

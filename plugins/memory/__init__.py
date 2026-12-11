@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from typing import List, Optional, Tuple, TYPE_CHECKING
 
 from hermes_cli.config import cfg_get
-from plugins.memory._module_publish import publish_module, unpublish_module
+from agent_runtime.upstream_doors import publish_module, unpublish_module
 from plugins import plugin_loader as _loader
 
 if TYPE_CHECKING:

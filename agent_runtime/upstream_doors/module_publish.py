@@ -9,6 +9,8 @@ from __future__ import annotations
 import logging
 import sys
 
+__layer__ = "models"
+
 logger = logging.getLogger("plugins.memory")
 
 

@@ -105,7 +105,7 @@ def _steer_parts(agent) -> list:
 
 
 def _set_steer_parts(agent, parts: list) -> None:
-    from agent.steering import join_steer_texts  # fork: the join keeps each input's provenance
+    from agent_runtime.upstream_doors import join_steer_texts  # fork: the join keeps each input's provenance
 
     agent._pending_steer_parts = parts
     agent._pending_steer = join_steer_texts(text for _, text in parts)
@@ -127,7 +127,7 @@ def requeue_drained_steer(agent, steer_text: str) -> None:
         for ticket, _ in parts:
             _steer_fates(agent).pop(ticket, None)
         # Fork: a drained typed batch precedes new arrivals (arrival order); plain text appends.
-        from agent.steering import PendingSteer
+        from agent_runtime.upstream_doors import PendingSteer
 
         existing = _steer_parts(agent)
         _set_steer_parts(agent, parts + existing if isinstance(steer_text, PendingSteer) else existing + parts)
@@ -330,7 +330,7 @@ class InterruptControlMixin:
         names the submission, so ``withdraw_steer`` can settle exactly it, whatever text others carry."""
         if not text or not text.strip():
             return False
-        from agent.steering import PendingSteer
+        from agent_runtime.upstream_doors import PendingSteer
 
         pending = PendingSteer.from_text(text)
         with _ic_lock(self, "_pending_steer_lock"):
@@ -434,7 +434,7 @@ class InterruptControlMixin:
         with _ic_lock(self, "_pending_steer_lock"):
             parts = _steer_parts(self)
             _set_steer_parts(self, [part for part in parts if part[0] is not None])
-        from agent.steering import join_steer_texts
+        from agent_runtime.upstream_doors import join_steer_texts
 
         return join_steer_texts(text for ticket, text in parts if ticket is None)
 

@@ -52,7 +52,7 @@ def test_native_steer_keeps_identity_and_parent_turn_position():
 
 
 def test_steer_stays_between_tools_and_reply_after_projection(isolate_agent_runtime_root):
-    from agent.steering import PendingSteer
+    from agent_runtime.upstream_doors import PendingSteer
     from agent_runtime.persona_chat_history.curation import _safe_curated_messages
     from agent_runtime.operator_channels.history_messages import _conversation_history_message
     from agent_runtime.persona_chat_history.markers import _ordered_message_rows

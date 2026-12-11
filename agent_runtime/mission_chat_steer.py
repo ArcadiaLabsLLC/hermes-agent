@@ -232,7 +232,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         unlink_quietly(path)
         return
     try:
-        from agent.steering import PendingSteer
+        from agent_runtime.upstream_doors import PendingSteer
         from agent.completion_notices.rendering import TimelineNotification
 
         from .persona_chat_continuity.bounds import _redacted

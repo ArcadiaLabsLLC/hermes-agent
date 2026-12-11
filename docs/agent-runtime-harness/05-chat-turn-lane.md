@@ -50,7 +50,7 @@ in `tests/agent_runtime/test_native_representation_downstream.py`.
 ### Mid-turn input and recorded recovery
 
 The existing steer buffer preserves `TimelineNotification` provenance through
-`agent/steering.py`. Machine notices never acquire the user-steer wrapper or
+`agent_runtime/upstream_doors/steering.py`. Machine notices never acquire the user-steer wrapper or
 set the user-intervention flag. Addressed operator steers retain their own
 client ID and a position allocated by the chat emitter's sequence authority;
 native SQLite persistence carries both through `display_metadata`. History

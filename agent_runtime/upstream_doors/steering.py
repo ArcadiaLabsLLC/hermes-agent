@@ -10,10 +10,13 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from agent.prompt_builder import steer_user_row
+
 try:
     from agent.completion_notices.rendering import TimelineNotification
 except ImportError:  # a wheel without the process registry (phone) has no timeline notification
     TimelineNotification = ()  # isinstance(x, ()) is False
+
+__layer__ = "models"
 
 
 #: The envelope a timeline notification's model text rides in. The operator transcript

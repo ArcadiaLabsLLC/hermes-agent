@@ -588,14 +588,14 @@
             "                raise",
             {
               "text": "    sys.modules[full_name] = module\n    parent_name, _, child = full_name.rpartition(\".\")\n    if not parent_name:\n        return\n    parent = sys.modules.get(parent_name)\n    if parent is None:\n        return\n    try:\n        setattr(parent, child, module)\n    except Exception:  # health: allow BLE001 -- a binding failure must never fail a load\n        logger.debug(\"could not bind %s on %s\", child, parent_name, exc_info=True)",
-              "fork_path": "plugins/memory/_module_publish.py",
+              "fork_path": "agent_runtime/upstream_doors/module_publish.py",
               "scope_map": {
                 "_publish_module": "publish_module"
               }
             },
             {
               "text": "    sys.modules.pop(full_name, None)\n    parent_name, _, child = full_name.rpartition(\".\")\n    parent = sys.modules.get(parent_name) if parent_name else None\n    if parent is None:\n        return\n    try:\n        delattr(parent, child)\n    except AttributeError:\n        pass",
-              "fork_path": "plugins/memory/_module_publish.py",
+              "fork_path": "agent_runtime/upstream_doors/module_publish.py",
               "scope_map": {
                 "_unpublish_module": "unpublish_module"
               }

@@ -298,7 +298,7 @@ def _gateway_turn(agent: Any, sid: str, args: tuple, kwargs: dict) -> Any:
 
 
 #: What a harness notice's text opens with: the steer line (``profile_runner/mcp_lane.py``,
-#: ``turn_budget``) and the envelope a timeline notification rides in (``agent.steering``).
+#: ``turn_budget``) and the envelope a timeline notification rides in (``agent_runtime.upstream_doors.steering``).
 _HARNESS_NOTICE_PREFIXES = ("[harness]", "- [harness]", "[Runtime note: background event, not a user instruction]")
 
 
@@ -335,7 +335,7 @@ def drop_harness_steer(result: Any, sid: str = "") -> Any:
     if len(kept) == len(inputs):
         return result
     if kept:
-        from agent.steering import PendingSteer
+        from agent_runtime.upstream_doors import PendingSteer
 
         result["pending_steer"] = PendingSteer(kept)
     else:
