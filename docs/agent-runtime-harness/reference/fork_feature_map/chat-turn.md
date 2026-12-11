@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 22 / 12,538; good 84 / 16,244; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,366; good 85 / 16,405; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -67,7 +67,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 | `agent_runtime/mission_chat_persona.py` | engine | 40 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | devices, harness-cli |  |
 | `agent_runtime/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). | chats, harness-cli, skills, vocabulary |  |
 | `agent_runtime/mission_chat_prompts.py` | engine | 347 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, prompt-observability |  |
-| `agent_runtime/mission_chat_steer.py` | engine | 530 | needs rewrite | rewrite | _read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file. | harness-cli, work |  |
+| `agent_runtime/mission_chat_steer.py` | engine | 524 | needs rewrite | rewrite | _read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file. | harness-cli, work |  |
 | `agent_runtime/mission_chat_turn_context.py` | engine | 946 | needs rewrite | rewrite | 946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file. | harness-cli |  |
 | `agent_runtime/mission_chat_turn_resolvers.py` | engine | 218 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/mission_chat_turns/__init__.py` | engine | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chats, discussions, vocabulary, work |  |
@@ -119,7 +119,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 | `agent_runtime/thinking_echo.py` | engine | 37 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/title_upgrade_defer.py` | engine | 66 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | observability, upstream | agent/ (1) |
 | `agent_runtime/tool_call_outcome.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
-| `agent_runtime/tool_turn_history.py` | record | 166 | needs rewrite | rewrite | Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token). | chat-tools, harness-cli |  |
+| `agent_runtime/tool_turn_history.py` | record | 161 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chat-tools, harness-cli |  |
 | `agent_runtime/turn_activity.py` | engine | 433 | needs rewrite | rewrite | Admitted, hot, presence and entry counters are separate module-level mutables with no single state owner, shared across profiles. | harness-cli, realms, serve, snapshot |  |
 | `agent_runtime/turn_attendance.py` | engine | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli, upstream | agent/ (1) |
 | `agent_runtime/turn_budget.py` | engine | 348 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |

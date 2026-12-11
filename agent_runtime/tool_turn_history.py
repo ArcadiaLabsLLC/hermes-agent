@@ -6,7 +6,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import paths, safe_path_token
 
 __layer__ = "stores"
 
@@ -27,7 +27,7 @@ def persist_tool_turn_actual(
     tool_schema = model_input.get("tool_schema")
     if not isinstance(tool_schema, dict):
         return None
-    persona = _safe_token(persona_id)
+    persona = safe_path_token(persona_id, fallback=None)
     if not persona:
         return None
     key = _history_key(persona_id=persona, session_id=session_id)
@@ -38,9 +38,9 @@ def persist_tool_turn_actual(
         "recorded_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "persona_id": persona,
         "session_id": _safe_text(session_id),
-        "task_id": _safe_token(task_id),
-        "goal_id": _safe_token(goal_id),
-        "turn_id": _safe_token(turn_id),
+        "task_id": safe_path_token(task_id, fallback=None),
+        "goal_id": safe_path_token(goal_id, fallback=None),
+        "turn_id": safe_path_token(turn_id, fallback=None),
         "enabled_toolsets": list(model_input.get("enabled_toolsets") or []),
         "disabled_toolsets": list(model_input.get("disabled_toolsets") or []),
         "final_model_tools": list(tool_schema.get("final_model_tools") or []),
@@ -61,7 +61,7 @@ def persist_tool_turn_actual(
 
 
 def load_tool_turn_history(*, persona_id: str, session_id: str | None, limit: int = 10) -> dict[str, Any]:
-    persona = _safe_token(persona_id)
+    persona = safe_path_token(persona_id, fallback=None)
     if not persona:
         return {
             "last_actual": None,
@@ -139,7 +139,7 @@ def _history_path(key: str):
 
 
 def _history_key(*, persona_id: str, session_id: str | None) -> str:
-    return f"{_safe_token(persona_id) or 'persona'}__{_safe_token(session_id) or 'no_session'}"
+    return f"{safe_path_token(persona_id, fallback='persona')}__{safe_path_token(session_id, fallback='no_session')}"
 
 
 def _read_history(path) -> dict[str, Any]:
@@ -154,11 +154,6 @@ def _safe_tool_schema(value: dict[str, Any]) -> dict[str, Any]:
     schema = dict(value)
     schema.pop("blocked_tool_names", None)
     return schema
-
-
-def _safe_token(value: object) -> str | None:
-    text = "".join(ch if ch.isalnum() or ch in "_.-" else "_" for ch in str(value or "").strip())
-    return text.strip("._")[:120] or None
 
 
 def _safe_text(value: object) -> str | None:

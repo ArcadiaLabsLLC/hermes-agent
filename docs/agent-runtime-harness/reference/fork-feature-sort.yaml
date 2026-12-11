@@ -1206,10 +1206,10 @@ sorts:
     why: "A 794-line file mixing registry population, visibility resolve, token estimates and a process-global readiness memo (_profile_readiness_memo, baselined)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/terminal_policy.py
-    kind: needs rewrite
-    why: "Keeps the git/rm/credential block-pattern table that terminal_envelope/classes.py mirrors, so one fact lives twice, under a logger named for the upstream tools.terminal_tool."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_tools/terminal_policy.py
+    kind: good
+    why: "Rebuilt: the terminal tool's gate reads its refusals from terminal_envelope/classes.py's one pattern table (ungoverned_block_reason) and logs under its own name."
+    by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - tools/tool_full_descriptions.py
     kind: needs rewrite
@@ -2342,14 +2342,8 @@ sorts:
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py
     kind: needs rewrite
-    why: Each carries a private atomic file write that serde.write_json_atomic already owns, and mission_chat_steer
-      also a private safe-token copy of paths.safe_path_token (fork-same-jobs.yaml atomic-json-write, safe-id-token).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/tool_turn_history.py
-      - agent_runtime/events.py
-    kind: needs rewrite
-    why: Each carries a private _safe_token copy of paths.safe_path_token (fork-same-jobs.yaml safe-id-token).
+    why: Each carries a private atomic file write that serde.write_json_atomic already owns (fork-same-jobs.yaml
+      atomic-json-write).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work_store/tasks.py
