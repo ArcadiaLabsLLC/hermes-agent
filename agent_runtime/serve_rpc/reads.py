@@ -17,7 +17,8 @@ With no scope a scoped list answers its 5 most recent rows, never everything:
 method (params)                  result                                       builder
 ================================ ============================================ ==========================================
 runtime.persona.instance.list    ``{persona_instances: [{                     ``persona_assignments.roster.
-(``workspace_id?``)              persona_instance_id, persona_id,             read_persona_instance_list``
+(``workspace_id?`` or            persona_instance_id, persona_id,             read_persona_instance_list``
+``realm_id?``)
                                  display_name, state,
                                  effective_model, character_assignment,
                                  workspace_id, updated_at, address,
@@ -29,7 +30,10 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  ``runtime.persona.instance.changed``;
                                  one row per agent, by canonical id; the
                                  workspace's agents in the frame's order;
-                                 unscoped, the 5 most recently updated; the
+                                 by ``realm_id``, the agents of every one
+                                 of that realm's workspaces (an unknown
+                                 realm is ``not_found``); unscoped, the 5
+                                 most recently updated; the
                                  full row is ``runtime.persona.instance.detail``
                                  ``{instance_id}``'s ``persona_instance`` (the
                                  canonical id or an alias of it)
@@ -46,13 +50,17 @@ runtime.persona.list             ``{agents: [{persona_id, display_name,       ``
 runtime.persona.get              ``{persona}`` — the frame's template row     ``persona_templates.listing.
 (``persona_id``)                 (missing skills / MCP servers, tool scalars) read_persona_template``
 runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``store.listing.read_workspace_list``
-                                 archived}], active_workspace_id}`` — every
-                                 workspace, archived too (a handful: unscoped)
+(``realm_id?``, ``limit?``)      archived, last_activity_at}],
+                                 active_workspace_id}`` — the realm's
+                                 workspaces, archived too, most recently
+                                 used first (``last_activity_at`` null
+                                 last); unscoped, every workspace
 runtime.workspace.get            ``{workspace}`` — the frame's workspace row  ``store.listing.read_workspace``
 (``workspace_id``)
-runtime.realm.list               ``{realms: [{id, name, archived}],           ``store.listing.read_realm_list``
-                                 active_realm_id, default_realm_id}`` — every
-                                 realm, archived too (a handful: unscoped)
+runtime.realm.list               ``{realms: [{id, name, archived,             ``store.listing.read_realm_list``
+(``limit?``)                     default_workspace_id}], active_realm_id,
+                                 default_realm_id}`` — every realm, archived
+                                 too (a handful), most recently updated first
 runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``store.listing.read_realm``
 runtime.board.list               ``{boards: [{board_id, workspace_id, title,  ``board_store.summary.read_board_list``
 (``workspace_id?``)              revision, updated_at, orphaned}],
@@ -98,7 +106,7 @@ edge (null: none) and the agents it steers in that workspace.
 ``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` each time a
 delivery turn is forged into a chat (``dispatch_delivery.forge``): re-read ``runtime.operator.channel.get``.
 
-An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
+``limit`` (1-200) cuts a list to its first rows. An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
 key, or a value of the wrong type, is ``invalid_params``.
@@ -187,13 +195,23 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
     good, workspace_id = _id_param(params, "workspace_id", required=False)
     if not good:
         return _bad_param(rid, "workspace_id")
+    good, realm_id = _id_param(params, "realm_id", required=False)
+    if not good or (realm_id is not None and workspace_id is not None):
+        return err(rid, ERR_INVALID_PARAMS, f"{method_name} takes one scope: workspace_id or realm_id.",
+                   {"reason": "invalid_params", "param": "realm_id"})
 
-    def read() -> dict:
+    def read() -> dict | None:
         from agent_runtime.persona_assignments.roster import read_persona_instance_list
+        from agent_runtime.store.listing import realm_exists
 
-        return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
+        # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
+        if realm_id is not None and not realm_exists(realm_id):
+            return None
+        return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id)}
 
-    return _list_read(rid, {}, context, method_name, read)
+    if realm_id is None:
+        return _list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
+    return _scoped_list_read(rid, context, method_name, "realm_id", realm_id, read)
 
 
 @method("runtime.persona.instance.subscribe", tier=TIER_READ)
@@ -275,14 +293,28 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
 
 @method("runtime.workspace.list", tier=TIER_READ)
 def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every workspace (archived too) as a lean row, and the active one's id."""
+    """A realm's workspaces (archived too) as lean rows, most recently used first, and the active one's id
+    (unscoped: every workspace; ``limit`` cuts either)."""
 
-    def read() -> dict:
+    method_name = "runtime.workspace.list"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, realm_id = _id_param(params, "realm_id", required=False)
+    if not good:
+        return _bad_param(rid, "realm_id")
+    good, limit = _row_limit_param(params)
+    if not good:
+        return _bad_limit(rid)
+
+    def read() -> dict | None:
         from agent_runtime.store.listing import read_workspace_list
 
-        return read_workspace_list()
+        return read_workspace_list(realm_id=realm_id, limit=limit)
 
-    return _list_read(rid, params, context, "runtime.workspace.list", read)
+    if realm_id is None:
+        return _list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
+    return _scoped_list_read(rid, context, method_name, "realm_id", realm_id, read)
 
 
 @method("runtime.workspace.get", tier=TIER_READ)
@@ -299,14 +331,23 @@ def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = 
 
 @method("runtime.realm.list", tier=TIER_READ)
 def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every realm (archived too) as a lean row, the active one's id and the default one's."""
+    """Every realm (archived too) as a lean row, most recently updated first (``limit`` cuts it), the
+    active one's id and the default one's."""
+
+    method_name = "runtime.realm.list"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    good, limit = _row_limit_param(params)
+    if not good:
+        return _bad_limit(rid)
 
     def read() -> dict:
         from agent_runtime.store.listing import read_realm_list
 
-        return read_realm_list()
+        return read_realm_list(limit=limit)
 
-    return _list_read(rid, params, context, "runtime.realm.list", read)
+    return _list_read(rid, {}, context, method_name, read)
 
 
 @method("runtime.realm.get", tier=TIER_READ)
@@ -323,7 +364,9 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
 
 #: The honoured ``params`` of the lean list and detail calls, published in the manifest's ``params`` block.
 READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.persona.instance.list": ("workspace_id",),
+    "runtime.persona.instance.list": ("workspace_id", "realm_id"),
+    "runtime.workspace.list": ("realm_id", "limit"),
+    "runtime.realm.list": ("limit",),
     "runtime.persona.instance.steering": ("workspace_id",),
     "runtime.persona.instance.subscribe": ("workspace_id",),
     "runtime.persona.get": ("persona_id",),
@@ -340,6 +383,45 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 }
 
 _ID_LIMIT = 200
+#: The most rows a ``limit`` may ask a list for.
+_ROW_LIMIT = 200
+
+
+def _row_limit_param(params: dict) -> tuple[bool, int | None]:
+    """``(ok, value)``: ``limit`` absent, or a whole number from 1 to 200 (never a bool)."""
+
+    value = params.get("limit")
+    if value is None:
+        return (True, None)
+    if type(value) is not int or not 1 <= value <= _ROW_LIMIT:
+        return (False, None)
+    return (True, value)
+
+
+def _bad_limit(rid: Any) -> dict:
+    return err(rid, ERR_INVALID_PARAMS, f"limit must be a whole number from 1 to {_ROW_LIMIT}.",
+               {"reason": "invalid_params", "param": "limit"})
+
+
+def _scoped_list_read(rid: Any, context: RpcContext | None, method_name: str, key: str, value: str,
+                      read: Callable[[], dict | None]) -> dict:
+    """A list scoped by an id that must exist: the list's answer, or ``not_found`` when *read* finds no scope."""
+
+    def answer() -> dict:
+        from agent_runtime.resolution import runtime_resolution_scope
+        from agent_runtime.serde import to_jsonable
+
+        try:
+            with runtime_resolution_scope():
+                result = read()
+        except Exception as exc:  # class name only, never the message (a store path rides it)
+            return err(rid, ERR_HANDLER_FAILED, f"{method_name} failed",
+                       {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__})
+        if result is None:
+            return _not_found(rid, key, value)
+        return ok(rid, to_jsonable(result))
+
+    return defer_read(rid, method_name, context, answer)
 
 
 def _id_param(params: dict, key: str, *, required: bool) -> tuple[bool, str | None]:

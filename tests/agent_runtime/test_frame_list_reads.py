@@ -303,33 +303,101 @@ def test_a_personas_detail_is_the_frames_row(seeded):
         assert _result("runtime.persona.get", {"persona_id": template["persona_id"]})["persona"] == template
 
 
-WORKSPACE_LIST_FIELDS = {"id", "name", "realm_id", "archived"}
-REALM_LIST_FIELDS = {"id", "name", "archived"}
+WORKSPACE_LIST_FIELDS = {"id", "name", "realm_id", "archived", "last_activity_at"}
+REALM_LIST_FIELDS = {"id", "name", "archived", "default_workspace_id"}
 
 
 def test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id(seeded):
     """KILLING MUTATION (seen red): ``read_workspace_list`` listing without the archived workspaces."""
 
-    frame = _frame()
-    workspaces = _result("runtime.workspace.list")
-    realms = _result("runtime.realm.list")
+    from agent_runtime.store import RealmStore
 
-    assert [row["id"] for row in workspaces["workspaces"]] == [row["id"] for row in frame["workspaces"]]
-    assert [row["id"] for row in realms["realms"]] == [row["id"] for row in frame["realms"]]
-    assert {WORKSPACE, seeded["workspace"]["id"], seeded["archived_workspace"]} <= {row["id"] for row in workspaces["workspaces"]}
-    assert {seeded["realm"]["id"], seeded["archived_realm"]} <= {row["id"] for row in realms["realms"]}
+    side = RealmStore().get(seeded["realm"]["id"])
+    side.default_workspace_id = seeded["workspace"]["id"]
+    RealmStore().save(side)
+    frame = _frame()
     frame_workspaces = {row["id"]: row for row in frame["workspaces"]}
     frame_realms = {row["id"]: row for row in frame["realms"]}
-    for row in workspaces["workspaces"]:
+    realms = _result("runtime.realm.list")
+    workspaces = _result("runtime.workspace.list")["workspaces"]
+
+    assert sorted(row["id"] for row in realms["realms"]) == sorted(frame_realms)
+    assert [row["id"] for row in realms["realms"]] == [
+        row["id"] for row in sorted(frame["realms"], key=lambda row: (row["updated_at"], row["id"]), reverse=True)]
+    assert {WORKSPACE, seeded["workspace"]["id"], seeded["archived_workspace"]} <= {row["id"] for row in workspaces}
+    assert {seeded["realm"]["id"], seeded["archived_realm"]} <= {row["id"] for row in realms["realms"]}
+    for row in workspaces:
         assert set(row) == WORKSPACE_LIST_FIELDS
         assert row == _lean_of(frame_workspaces[row["id"]], row)
     for row in realms["realms"]:
         assert set(row) == REALM_LIST_FIELDS
         assert row == _lean_of(frame_realms[row["id"]], row)
+    assert {row["id"]: row["default_workspace_id"] for row in realms["realms"]}[side.id] == seeded["workspace"]["id"]
     assert frame_workspaces[seeded["archived_workspace"]]["archived"] is True
     assert frame_realms[seeded["archived_realm"]]["archived"] is True
-    assert workspaces["active_workspace_id"] == frame["active_workspace_id"]
+    assert _result("runtime.workspace.list")["active_workspace_id"] == frame["active_workspace_id"]
     assert (realms["active_realm_id"], realms["default_realm_id"]) == (frame["active_realm_id"], frame["default_realm_id"])
+
+
+def _workspace_in(realm_id: str, name: str, used: str | None) -> str:
+    from datetime import datetime
+
+    from agent_runtime.work_store.activity import record_chat_turn
+
+    workspace_id = _result_of("runtime.workspace.create",
+                              {"name": name, "idempotency_key": f"ws-{name}", "realm_id": realm_id})["id"]
+    if used is not None:
+        record_chat_turn([workspace_id], when=datetime.fromisoformat(used))
+    return workspace_id
+
+
+def test_the_workspace_list_is_scoped_by_realm_newest_first(seeded):
+    """A realm's workspaces, most recently used first (never used last); unscoped, every workspace, newest first.
+
+    KILLING MUTATION (seen red): ``read_workspace_list`` dropping the realm filter (the other realms'
+    workspaces join)."""
+
+    realm = seeded["realm"]["id"]
+    never = _workspace_in(realm, "Never used", None)
+    old = _workspace_in(realm, "Used long ago", "2026-01-02T00:00:00+00:00")
+    new = _workspace_in(realm, "Used lately", "2026-06-02T00:00:00+00:00")
+
+    scoped = _result("runtime.workspace.list", {"realm_id": realm})["workspaces"]
+    assert [row["id"] for row in scoped] == [new, old, never]
+    assert [row["last_activity_at"] for row in scoped] == ["2026-06-02T00:00:00Z", "2026-01-02T00:00:00Z", None]
+    assert [row["id"] for row in _result("runtime.workspace.list", {"realm_id": realm, "limit": 1})["workspaces"]] == [new]
+
+    unscoped = _result("runtime.workspace.list")["workspaces"]
+    assert {new, old, never, WORKSPACE, seeded["workspace"]["id"]} <= {row["id"] for row in unscoped}
+    assert unscoped[0]["id"] == new
+    assert [row["last_activity_at"] or "" for row in unscoped] == sorted(
+        (row["last_activity_at"] or "" for row in unscoped), reverse=True)
+
+
+def test_a_realms_instance_list_is_its_workspaces_agents(seeded):
+    """``runtime.persona.instance.list(realm_id)`` answers the agents placed in that realm's workspaces only.
+
+    KILLING MUTATION (seen red): ``read_persona_instance_list`` keeping every placed agent for a realm."""
+
+    realm = seeded["realm"]["id"]
+    workspace_id = _workspace_in(realm, "Realm team", None)
+    placed = _result_of("runtime.agent.create", {
+        "persona_id": "dev", "workspace_id": workspace_id, "idempotency_key": "realm-placed",
+        "display_name": "Realm Agent"})
+
+    rows = _result("runtime.persona.instance.list", {"realm_id": realm})["persona_instances"]
+    assert [row["display_name"] for row in rows] == ["Realm Agent"]
+    assert rows[0]["workspace_id"] == workspace_id
+    assert rows[0]["persona_instance_id"] == placed["persona_instance_id"]
+
+
+@pytest.mark.parametrize("method", ["runtime.persona.instance.list", "runtime.workspace.list"])
+def test_an_unknown_realm_scope_is_not_found(method):
+    """KILLING MUTATION (seen red): the agent list skipping its realm check (an empty list answers)."""
+
+    reply = _call(method, {"realm_id": "realm_nope"})
+    assert reply["error"]["code"] == 4001
+    assert reply["error"]["data"] == {"reason": "not_found", "realm_id": "realm_nope"}
 
 
 def test_a_workspace_and_realm_detail_is_the_frames_row(seeded):
@@ -361,7 +429,11 @@ def test_an_unknown_detail_id_is_not_found(method, params):
     [
         ("runtime.persona.instance.list", {"workspace_id": 7}),
         ("runtime.persona.instance.list", {"workspace_id": " "}),
-        ("runtime.persona.instance.list", {"realm_id": "r"}),
+        ("runtime.persona.instance.list", {"realm_id": 7}),
+        ("runtime.persona.instance.list", {"realm_id": "r", "workspace_id": "w"}),
+        ("runtime.workspace.list", {"limit": 0}),
+        ("runtime.workspace.list", {"limit": True}),
+        ("runtime.realm.list", {"limit": "3"}),
         ("runtime.persona.list", {"workspace_id": "w"}),
         ("runtime.workspace.list", {"workspace_id": "w"}),
         ("runtime.realm.list", {"realm_id": "r"}),
