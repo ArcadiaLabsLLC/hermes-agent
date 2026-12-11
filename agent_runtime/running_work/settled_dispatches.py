@@ -69,10 +69,12 @@ def read_settled_dispatches(*, persona_instance_id: str | None = None,
     from agent_runtime import dispatch_store
     from agent_runtime.persona_assignments.identity import chat_session_owner_instance_id
 
-    records = dispatch_store.settled_dispatches(since=since[0] if since else 0.0, limit=_STORE_WINDOW)
+    # A second's margin: the revision's stamp is rounded, so the cursor below is the one cut.
+    records = dispatch_store.settled_dispatches(since=since[0] - 1.0 if since else 0.0, limit=_STORE_WINDOW)
     bound: dict[str, str] | None = None
     rows: list[dict[str, Any]] = []
     for record in records:
+        # MUTATION: drop this and test_an_agents_settled_dispatches_are_its_own_since_a_revision reddens.
         if since is not None and _cursor(record) <= since:
             continue
         session_id = str(record.get("sender_session_id") or "")
