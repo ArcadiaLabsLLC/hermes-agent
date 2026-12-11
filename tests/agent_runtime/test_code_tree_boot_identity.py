@@ -11,7 +11,7 @@ carry the boot paths call first; each arm has a positive control (a ``.py``
 commit still sweeps / still runs the steps).
 
 Named sabotage: drop the ``_code_tree_unchanged`` early return in
-``_bytecode_sweep`` (the vault arm sweeps); make ``carry_install_identity``
+``hermes_cli.fork_install.bytecode_sweep`` (the vault arm sweeps); make ``carry_install_identity``
 return False (the vault arm runs the steps).
 """
 
@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.build_identity import code_tree_unchanged
-from hermes_cli import _bytecode_sweep as sweep
+from hermes_cli import main_web_build
 from hermes_cli import boot_bootstrap
 from hermes_cli import main as hermes_main
 from hermes_cli import post_update
@@ -81,12 +81,12 @@ def test_the_bytecode_sweep_keys_on_the_code_tree(repo, monkeypatch, head, swept
     cache.mkdir()
     (cache / "mod.cpython-314.pyc").write_bytes(b"stale")
     monkeypatch.setattr(hermes_main, "PROJECT_ROOT", root)
-    (root / sweep._BYTECODE_FINGERPRINT_FILE).write_text(f"git:refs/heads/main:{c['a']}", encoding="utf-8")
+    (root / main_web_build._BYTECODE_FINGERPRINT_FILE).write_text(f"git:refs/heads/main:{c['a']}", encoding="utf-8")
 
-    sweep._sweep_stale_bytecode_if_checkout_changed()
+    hermes_main._sweep_stale_bytecode_if_checkout_changed()
 
     assert cache.exists() is (not swept)
-    stamp = (root / sweep._BYTECODE_FINGERPRINT_FILE).read_text(encoding="utf-8")
+    stamp = (root / main_web_build._BYTECODE_FINGERPRINT_FILE).read_text(encoding="utf-8")
     assert stamp == f"git:refs/heads/main:{c[head]}"
 
 

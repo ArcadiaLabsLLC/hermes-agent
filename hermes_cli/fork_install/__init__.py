@@ -6,6 +6,7 @@ names below; topic modules import one another, never this facade.
 Modules:
 
 - ``boot_clock``: monotonic anchors that split the CLI's import tax into named boot segments.
+- ``bytecode_sweep``: one sweeper per checkout change around upstream's launch-time bytecode sweep.
 - ``profile_bootstrap``: who may run the CLI's pre-argparse profile bootstrap.
 - ``registry_write_fence``: a fenced (sandboxed) process never writes the real Windows registry.
 - ``launch_relaunch`` / ``interpreter_abi``: the launch's relaunch step, and never activating a
@@ -96,6 +97,7 @@ _EXPORTS: dict[str, str] = {
     "retry_sync_on_sharing_violation": "uv_retry",
     "roster_names": "update_fleet_roster",
     "settle_owed_restart": "update_restart_truth",
+    "single_winner_sweep": "bytecode_sweep",
     "runtime_environment_status": "runtime_environment",
     "runtime_environment_status_scope": "runtime_environment",
     "utf8_stdout": "utf8_console",

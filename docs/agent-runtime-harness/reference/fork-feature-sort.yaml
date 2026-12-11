@@ -2201,10 +2201,10 @@ sorts:
     why: "A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/_bytecode_sweep.py
-    kind: needs rewrite
-    why: "Imports upward into hermes_cli.main and main_web_build (three baselined import-layer offenders) and restates a lock-release body that paths.unlink_quietly already has (duplicate-body baseline)."
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/fork_install/bytecode_sweep.py
+    kind: good
+    why: "Rebuilt 2026-12-11 as a wrapper around upstream's own sweep (restored to v0.23.6 bytes): the lock, the code-tree skip and the boot clock only; releases through paths.unlink_quietly; one upstream private left (the fingerprint reader)."
+    by: lane w1127m-hmdoors-install-and-update2
   - paths:
       - hermes_cli/fork_install/update_restart_truth.py
     kind: good
