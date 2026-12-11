@@ -48,7 +48,7 @@ from agent_runtime.reply_cut_off import CUT_OFF_KEY, reply_cut_off
 from agent_runtime.run_budget import turn_run_budget_metadata
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.turn_outcome import VERDICT_FAILED
-from agent_runtime.turn_visibility import printable_reply_text
+from agent_runtime.turn_visibility import TurnVisibility, printable_reply_text
 from agent_runtime.turn_usage import TURN_USAGE_KEY, turn_usage_block
 from ..chat_events import (
     _mission_chat_emit,
@@ -656,6 +656,7 @@ class _SettlePhases:
         stream_emitter = self.stream_emitter
         stream_emitter.finish(
             state="completed",
+            visible_reply=reply_text if TurnVisibility.from_payload(data).is_visible else "",
             input_tokens=data.get("input_tokens"),
             output_tokens=data.get("output_tokens"),
             total_tokens=data.get("total_tokens"),

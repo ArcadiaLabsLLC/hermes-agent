@@ -214,7 +214,7 @@ def _runtime_chat_message(
 
     Params: ``turn_request_id``, ``persona_id``, ``message`` (required);
     ``session_id``, ``persona_instance_id``, ``workspace_id``, ``title``,
-    ``new_session``, ``stream``, ``max_seconds``, ``correlation_id`` (optional).
+    ``new_session``, ``stream``, ``prepare_spoken_reply``, ``max_seconds``, ``correlation_id`` (optional).
 
     Result::
 

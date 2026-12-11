@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,385; good 84 / 16,323; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,392; good 84 / 16,323; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -40,7 +40,7 @@ Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **snapshot** (L3, 4): `agent_runtime/persona_prewarm.py` 418; `agent_runtime/turn_section_read.py` 116, 119; `agent_runtime/turn_section_reuse.py` 55
-- to **serve** (L4, 3): `agent_runtime/chat_turn.py` 871
+- to **serve** (L4, 3): `agent_runtime/chat_turn.py` 878
 - to **prompt-observability** (L3, 2): `agent_runtime/mission_chat_turn_resolvers.py` 66; `agent_runtime/operator_turn_runtime.py` 55
 - to **harness-cli** (L5, 1): `agent_runtime/persona_chat_actor_prewarm.py` 542
 
@@ -55,7 +55,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_observation_policy.py` | engine | 19 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/chat_root_send_queue.py` | engine | 303 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli, messaging, work |  |
 | `agent_runtime/chat_root_send_runner.py` | engine | 434 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, work |  |
-| `agent_runtime/chat_turn.py` | engine | 983 | needs rewrite | rewrite | A domain module that imports the serve_rpc transport and state_patches upward and routes the chat verb through an if-ladder instead of a table. | chats, devices, harness-cli, serve, work |  |
+| `agent_runtime/chat_turn.py` | engine | 990 | needs rewrite | rewrite | A domain module that imports the serve_rpc transport and state_patches upward and routes the chat verb through an if-ladder instead of a table. | chats, devices, harness-cli, serve, work |  |
 | `agent_runtime/chat_turn_presence.py` | engine | 268 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, serve |  |
 | `agent_runtime/chat_turn_redo.py` | engine | 48 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/chat_turn_reservations.py` | engine | 523 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, devices, harness-cli, serve |  |

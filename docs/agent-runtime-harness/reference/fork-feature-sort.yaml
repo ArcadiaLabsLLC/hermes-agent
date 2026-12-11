@@ -120,6 +120,11 @@ sorts:
       fault.
     by: full sort
   - paths:
+      - agent_runtime/speech/spoken_reply.py
+    kind: good
+    why: Projects the visible reply into ordered spoken sentences over pure text normalization, including on a phone.
+    by: w1211s-cap-speech
+  - paths:
       - agent_runtime/speech/__init__.py
       - agent_runtime/speech/service.py
       - agent_runtime/speech/contract.py
