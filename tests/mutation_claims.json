@@ -5230,6 +5230,74 @@
         "no:cacheprovider",
         "tests/agent_runtime/test_observability_door.py::test_a_summary_calls_usage_reaches_the_ledger_once_the_plugin_is_loaded"
       ]
+    },
+    {
+      "id": "places-door-the-board-door-loads-rows-eagerly",
+      "path": "agent_runtime/board/__init__.py",
+      "symbol": "__getattr__",
+      "operator": "eager-import",
+      "find": "__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)\n",
+      "replace": "__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)\nimport agent_runtime.board.rows  # noqa: E402\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_board_and_office_doors.py::test_each_door_loads_a_module_only_when_its_name_is_read"
+      ]
+    },
+    {
+      "id": "places-door-card-row-drops-the-title",
+      "path": "agent_runtime/board/rows.py",
+      "symbol": "card_row",
+      "operator": "drop-field",
+      "find": "        \"id\": summary[\"card_id\"],\n        \"column_id\": summary[\"column_id\"],\n        \"title\": summary[\"title\"],\n",
+      "replace": "        \"id\": summary[\"card_id\"],\n        \"column_id\": summary[\"column_id\"],\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_board_and_office_doors.py::test_a_card_added_through_the_board_door_reads_back_as_its_row"
+      ]
+    },
+    {
+      "id": "places-door-prefab-save-skips-the-label-check",
+      "path": "agent_runtime/office/prefabs.py",
+      "symbol": "PrefabStore.save",
+      "operator": "drop-guard",
+      "find": "        if holder is not None:\n            raise PrefabLabelTaken(holder)\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_board_and_office_doors.py::test_the_prefab_shelf_refuses_a_label_another_prefab_holds"
+      ]
+    },
+    {
+      "id": "places-door-prefab-save-skips-compare-and-set",
+      "path": "agent_runtime/office/prefabs.py",
+      "symbol": "PrefabStore.save",
+      "operator": "drop-guard",
+      "find": "        self._require_expected(prefab_id, expect_sha256, expect_provided=expect_provided)\n        return self.write(prefab_id, raw)\n",
+      "replace": "        return self.write(prefab_id, raw)\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_board_and_office_doors.py::test_a_prefab_write_based_on_a_stale_sha_is_refused_and_names_the_current_one"
+      ]
     }
   ]
 }
