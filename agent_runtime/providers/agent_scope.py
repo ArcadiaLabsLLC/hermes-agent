@@ -64,7 +64,8 @@ def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
         yield None
         return
     from agent_runtime.install_roots import paths
-    from agent_runtime.profile_context import active_profile_name, persona_profile_context, resolve_persona_profile
+    from agent_runtime.profile_context import persona_profile_context, resolve_persona_profile
+    from agent_runtime.install_roots import active_profile_name
 
     persona = _persona_for(target)
     binding = resolve_persona_profile(persona)

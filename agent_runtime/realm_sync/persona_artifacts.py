@@ -16,7 +16,8 @@ from hermes_constants import get_config_path, get_hermes_home
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AgentPersona, Workspace
-from ..profile_context import active_profile_name, resolve_persona_profile
+from ..profile_context import resolve_persona_profile
+from agent_runtime.install_roots import active_profile_name
 from .models import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
 from .families import SyncFamily, _destination_for_sync_path, _kind_for_sync_path, is_realm_bookkeeping_path
 from .git import _redact_text

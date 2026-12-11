@@ -287,7 +287,7 @@ write-ahead. A retry that carries attachments keeps its own.
 
 **A mission-chat turn run through the door uses the runtime head, not the caller's profile.**
 `hermes_cli/harness_parts/mission_chat_door_binding.py::_mission_chat_turn_via_cli`
-enters `profile_context.process_home_scope(get_hermes_head_home())` around the
+enters `install_roots.process_home_scope(get_hermes_head_home())` around the
 canonical handler only when the current home differs. An already-head caller
 gets no synthetic override; an existing unbound override still fails the
 transcript durability guard. A sender's execution profile cannot replace the runtime's

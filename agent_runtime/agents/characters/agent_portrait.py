@@ -29,7 +29,8 @@ def write_agent_appearance(params: dict) -> dict:
         profile = record.profile_id
         if not profile:
             from agent_runtime.store import ensure_persisted_personas
-            from agent_runtime.profile_context import active_profile_name, resolve_persona_profile
+            from agent_runtime.profile_context import resolve_persona_profile
+            from agent_runtime.install_roots import active_profile_name
             persona = next((p for p in ensure_persisted_personas() if p.id == record.persona_id), None)
             binding = resolve_persona_profile(persona) if persona is not None else None
             profile = (binding.hermes_profile or active_profile_name()) if binding is not None else None

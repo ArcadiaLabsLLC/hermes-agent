@@ -457,7 +457,7 @@ def test_pull_realm_sync_never_writes_a_raw_legacy_config_over_the_member(tmp_pa
     """SABOTAGE GUARD: restore ``profiles/<name>/config.yaml`` as a generic pull
     destination and this goes red — it is the base-seed clobber."""
 
-    from agent_runtime.profile_context import active_profile_name
+    from agent_runtime.install_roots import active_profile_name
 
     _member_config()
     realm, repo = _realm_with_repo(tmp_path)
