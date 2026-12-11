@@ -1125,6 +1125,7 @@ features:
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE
+      - RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES
     parts:
       - id: serve.rpc
         name: Named calls
@@ -1157,6 +1158,11 @@ features:
           - agent_runtime/serve_auth.py
           - agent_runtime/parent_watch.py
           - agent_runtime/boot_timeline.py
+      - id: serve.lifecycle
+        name: Local serve recovery
+        does: Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
+        paths:
+          - agent_runtime/serve_lifecycle/
 
   - id: upstream-doors
     name: Doors onto upstream internals
