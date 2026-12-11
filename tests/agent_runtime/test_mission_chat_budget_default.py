@@ -274,7 +274,7 @@ def test_absent_flag_resolves_to_the_configured_lane_default():
 
 def test_absent_stanza_dispatches_to_a_fresh_thread_per_task():
     from agent_runtime.store import mission_chat_dispatch_session_policy
-    from agent_runtime.dispatch_session_policy import NEW_PER_DISPATCH
+    from agent_runtime.store import NEW_PER_DISPATCH
 
     assert MissionChatConfig().dispatch_session_policy == NEW_PER_DISPATCH
     assert (
@@ -285,7 +285,7 @@ def test_absent_stanza_dispatches_to_a_fresh_thread_per_task():
 
 def test_sticky_is_configurable_deployment_wide():
     from agent_runtime.store import mission_chat_dispatch_session_policy
-    from agent_runtime.dispatch_session_policy import STICKY
+    from agent_runtime.store import STICKY
 
     cfg = _cfg(
         """
@@ -303,7 +303,7 @@ def test_sticky_is_configurable_deployment_wide():
 
 def test_a_misspelled_policy_degrades_to_the_default():
     from agent_runtime.store import mission_chat_dispatch_session_policy
-    from agent_runtime.dispatch_session_policy import NEW_PER_DISPATCH
+    from agent_runtime.store import NEW_PER_DISPATCH
 
     cfg = _cfg(
         """
@@ -318,7 +318,7 @@ def test_a_misspelled_policy_degrades_to_the_default():
 
 def test_both_knobs_parse_together():
     from agent_runtime.store import mission_chat_default_max_seconds, mission_chat_dispatch_session_policy
-    from agent_runtime.dispatch_session_policy import STICKY
+    from agent_runtime.store import STICKY
 
     cfg = _cfg(
         """

@@ -15,20 +15,22 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.dispatch_session_policy import (
+from agent_runtime.store import (
     DEFAULT_DISPATCH_SESSION_POLICY,
     DISPATCH_SESSION_POLICIES,
     NEW_PER_DISPATCH,
+    STICKY,
+    normalize_dispatch_session_policy,
+)
+from agent_runtime.dispatch_session_policy import (
     REASON_CLARIFY_TOKEN,
     REASON_EXPLICIT_NEW_SESSION,
     REASON_EXPLICIT_SESSION_ID,
     REASON_POLICY_NEW_PER_DISPATCH,
     REASON_POLICY_STICKY,
     REASON_STICKY_DEFAULT,
-    STICKY,
     coerce_optional_flag,
     derive_dispatch_title,
-    normalize_dispatch_session_policy,
     resolve_dispatch_session_decision,
     session_established_payload,
     superseded_session_id,

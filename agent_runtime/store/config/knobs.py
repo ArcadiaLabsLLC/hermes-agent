@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from agent_runtime.dispatch_session_policy import normalize_dispatch_session_policy
+from agent_runtime.store.config.schema import normalize_dispatch_session_policy
 from agent_runtime.store.runtime_config import MissionChatConfig
 from typing import Any, Callable
 

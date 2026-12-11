@@ -8,7 +8,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_runtime.store.runtime_config import RuntimeConfig
+from agent_runtime.store.runtime_config import (
+    DEFAULT_DISPATCH_SESSION_POLICY,
+    DISPATCH_SESSION_POLICIES,
+    RuntimeConfig,
+)
 
 __layer__ = "models"
 
@@ -23,6 +27,20 @@ def normalize_redaction_mode(value: Any, *, fallback: str = STRICT) -> str:
     if text in ALLOWED:
         return text
     return fallback if fallback in ALLOWED else STRICT
+
+
+def normalize_dispatch_session_policy(
+    value, default: str = DEFAULT_DISPATCH_SESSION_POLICY
+) -> str:
+    """Coerce a configured policy token, degrading to *default* on junk.
+
+    Degrading (rather than raising) matches ``_mission_chat_config``'s clamp
+    stance: a fat-fingered stanza must not fail every dispatch on the lane."""
+
+    token = str(value or "").strip().lower().replace("-", "_")
+    if token in DISPATCH_SESSION_POLICIES:
+        return token
+    return default if default in DISPATCH_SESSION_POLICIES else DEFAULT_DISPATCH_SESSION_POLICY
 
 
 #: Bounds for ``agent_runtime.mission_chat.default_max_seconds``. Below the

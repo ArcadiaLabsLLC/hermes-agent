@@ -68,9 +68,8 @@ from dataclasses import dataclass
 
 from agent_runtime.store import (
     DEFAULT_DISPATCH_SESSION_POLICY,
-    DISPATCH_SESSION_POLICIES,
-    NEW_PER_DISPATCH,
     STICKY,
+    normalize_dispatch_session_policy,
 )
 
 __layer__ = "policy"
@@ -117,20 +116,6 @@ def coerce_optional_flag(value) -> bool | None:
     if token in _FALSE_TOKENS:
         return False
     return None
-
-
-def normalize_dispatch_session_policy(
-    value, default: str = DEFAULT_DISPATCH_SESSION_POLICY
-) -> str:
-    """Coerce a configured policy token, degrading to *default* on junk.
-
-    Degrading (rather than raising) matches ``_mission_chat_config``'s clamp
-    stance: a fat-fingered stanza must not fail every dispatch on the lane."""
-
-    token = str(value or "").strip().lower().replace("-", "_")
-    if token in DISPATCH_SESSION_POLICIES:
-        return token
-    return default if default in DISPATCH_SESSION_POLICIES else DEFAULT_DISPATCH_SESSION_POLICY
 
 
 @dataclass(frozen=True, slots=True)

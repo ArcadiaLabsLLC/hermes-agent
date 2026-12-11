@@ -191,6 +191,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MissionChatConfig": "agent_runtime.store.runtime_config",
     "narrow_windows_acl": "agent_runtime.store.file_io",
     "NEW_PER_DISPATCH": "agent_runtime.store.runtime_config",
+    "normalize_dispatch_session_policy": "agent_runtime.store.config.schema",
     "normalize_redaction_mode": "agent_runtime.store.config.schema",
     "OBSERVE": "agent_runtime.store.config.schema",
     "office_lock": "agent_runtime.store.locks",
