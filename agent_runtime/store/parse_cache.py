@@ -40,6 +40,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "models"
 
 _MISSING = object()
@@ -146,6 +148,11 @@ def _arm_exit_flush() -> None:
         atexit.register(flush_disk_tiers)
 
 
+def _disarm_exit_flush() -> None:
+    atexit.unregister(flush_disk_tiers)
+    _EXIT_FLUSH["armed"] = False
+
+
 def _derived_cache_target(filename: str) -> Path | None:
     try:
         from agent_runtime.install_roots import paths
@@ -166,12 +173,24 @@ def _read_disk_entries(target: Path) -> dict[str, Any]:
     return entries if isinstance(entries, dict) else {}
 
 
+class _RootFile:
+    """One store root's file for a tier: what it held when first read, plus this process's loads."""
+
+    __slots__ = ("entries", "delta")
+
+    def __init__(self, entries: dict[str, Any]):
+        self.entries = entries
+        self.delta: dict[str, Any] = {}
+
+
 class DiskTier:
     """A cross-process tier under :func:`cached_by_mtime` for ONE loader family.
 
     ``filename`` names the family's file under ``paths.derived_cache_dir()``,
-    resolved on every memo miss (a process that changes store root reads and
-    writes the new one). ``on_dirty`` is called after a fresh load is recorded:
+    resolved on every memo miss. Each store root's file is its own
+    :class:`_RootFile`, keyed by its path, so a process serving two store roots
+    reads and writes each root's file and one root's unflushed loads never give
+    way to another's. ``on_dirty`` is called after a fresh load is recorded:
     the owner uses it to schedule :meth:`flush` on its idle path. Never raises.
     """
 
@@ -179,29 +198,31 @@ class DiskTier:
         self.filename = filename
         self._on_dirty = on_dirty
         self._lock = threading.Lock()
-        self._target: Path | None = None
-        self._entries: dict[str, Any] = {}
-        self._delta: dict[str, Any] = {}
+        self._roots: dict[Path, _RootFile] = {}
         _DISK_TIERS.append(self)
 
-    def _bind(self) -> Path | None:
-        """Point at the current store root's file; load it on a change (lock held)."""
+    def _bind(self) -> _RootFile | None:
+        """The current store root's file, read on its first use in this process (lock held)."""
 
         target = _derived_cache_target(self.filename)
-        if target != self._target:
-            self._target = target
-            self._entries = _read_disk_entries(target) if target is not None else {}
-            self._delta = {}
-        return target
+        if target is None:
+            return None
+        # MUTATION: keep one slot (drop every other root's file here) and
+        # test_parse_cache's two-store-roots row reddens: the first root's loads never reach its file.
+        root_file = self._roots.get(target)
+        if root_file is None:
+            root_file = self._roots[target] = _RootFile(_read_disk_entries(target))
+        return root_file
 
     def get(self, key: tuple) -> Any:
         """The stored value for this exact stamp, else the module's miss sentinel."""
 
         try:
             with self._lock:
-                if self._bind() is None:
+                root_file = self._bind()
+                if root_file is None:
                     return _MISSING
-                row = self._entries.get(key[0])
+                row = root_file.entries.get(key[0])
         except Exception:
             return _MISSING
         if isinstance(row, list) and len(row) == 2 and row[0] == list(key[1:]):
@@ -216,11 +237,12 @@ class DiskTier:
             return
         try:
             with self._lock:
-                if self._bind() is None:
+                root_file = self._bind()
+                if root_file is None:
                     return
                 row = [list(key[1:]), value]
-                self._entries[key[0]] = row
-                self._delta[key[0]] = row
+                root_file.entries[key[0]] = row
+                root_file.delta[key[0]] = row
             _arm_exit_flush()
             if self._on_dirty is not None:
                 self._on_dirty()
@@ -228,16 +250,21 @@ class DiskTier:
             return
 
     def flush(self) -> bool:
-        """Merge this process's fresh loads into the file; True when it wrote.
+        """Merge this process's fresh loads into each store root's file; True when one wrote.
 
-        Re-reads the file first, so a second process's flush is merged, not
-        overwritten. A failed write keeps the delta for the next flush.
+        Re-reads each file first, so a second process's flush is merged, not
+        overwritten. A failed write keeps that root's delta for the next flush.
         """
 
         with self._lock:
-            target, delta = self._target, dict(self._delta)
-        if target is None or not delta:
-            return False
+            pending = [(target, root_file, dict(root_file.delta))
+                       for target, root_file in self._roots.items() if root_file.delta]
+        wrote = False
+        for target, root_file, delta in pending:
+            wrote = self._flush_root(target, root_file, delta) or wrote
+        return wrote
+
+    def _flush_root(self, target: Path, root_file: _RootFile, delta: dict[str, Any]) -> bool:
         if not target.parent.parent.is_dir():  # never create a store root out of nothing
             return False
         merged = _read_disk_entries(target)
@@ -253,20 +280,18 @@ class DiskTier:
         except Exception:
             return False
         with self._lock:
-            if self._target == target:
-                self._entries.update(merged)
+            if self._roots.get(target) is root_file:
+                root_file.entries.update(merged)
                 for path, row in delta.items():
-                    if self._delta.get(path) is row:
-                        del self._delta[path]
+                    if root_file.delta.get(path) is row:
+                        del root_file.delta[path]
         return True
 
     def reset(self) -> None:
-        """Forget the loaded file and any unflushed loads (tests / explicit invalidation)."""
+        """Forget every loaded file and any unflushed loads (tests / explicit invalidation)."""
 
         with self._lock:
-            self._target = None
-            self._entries = {}
-            self._delta = {}
+            self._roots = {}
 
 
 def cached_yaml_file(path: Path, *, default: Any = None) -> Any:
@@ -314,3 +339,17 @@ def clear_parse_cache() -> None:
     _sha_cache.clear()
     for tier in _DISK_TIERS:
         tier.reset()
+
+
+def _reset_process_state() -> None:
+    clear_parse_cache()
+    _disarm_exit_flush()
+
+
+#: Process-wide, no profile shares an entry: the two memos are keyed by the file's own identity
+#: (path, device, inode, ctime, mtime, size) and hold a pure parse of its bytes, so two profiles
+#: reading one file get the one parse a fresh read would give; ``_DISK_TIERS`` is the registry of
+#: loader-family tiers, each keeping every store root's file apart (:class:`DiskTier`); and
+#: ``_EXIT_FLUSH`` arms the process's one exit-time flush, which flushes every root.
+register_process_state(
+    __name__, _reset_process_state, holds=("_value_cache", "_sha_cache", "_DISK_TIERS", "_EXIT_FLUSH"))

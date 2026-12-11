@@ -435,8 +435,12 @@ sorts:
     why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the event views and the rotation cap are keyed by the store root's paths, and the contract warning is a once-per-shape log throttle"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/codex_observability.py
       - agent_runtime/store/parse_cache.py
+    kind: good
+    why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the memos are keyed by each file's own identity, each disk tier keeps every store root's file apart, and the exit flush is the process's one atexit hook"
+    by: lane w1127m-hmdoors-store
+  - paths:
+      - agent_runtime/codex_observability.py
       - agent_runtime/snapshot_build_ledger.py
       - agent_runtime/mission_chat_door.py
     kind: needs rewrite
