@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Optional
 
 __layer__ = "models"
 __all__ = [
@@ -36,6 +37,7 @@ __all__ = [
     "anthropic_token_unless_benched",
     "approval_verdict_reasoning",
     "auth_persist_provider_state",
+    "classify_exhausted_status",
     "codex_account_claims",
     "codex_bounded_prompt_cache_key",
     "codex_browser_login",
@@ -49,13 +51,19 @@ __all__ = [
     "config_env_ref_pattern",
     "config_env_ref_var_name",
     "config_last_expanded",
+    "configured_model_label",
     "cron_pools_present",
     "default_hermes_home",
     "delegation_knobs",
     "delegation_managed_keys",
     "dispatch_streams",
+    "display_source",
     "doctor_section",
+    "effective_provider_label",
+    "exhausted_until",
     "file_tool_path_for_task",
+    "first_env_value",
+    "format_exhausted_status",
     "gateway_agent_pending_sentinel",
     "gguf_file_header",
     "is_session_store",
@@ -109,6 +117,7 @@ __all__ = [
     "skills_sync_primitives",
     "skills_tool_inspection_doors",
     "skills_walker",
+    "status_api_keys",
     "strip_quotes",
     "subagent_compute_supervisor",
     "subagent_registry",
@@ -999,3 +1008,68 @@ def nous_sync_pool_from_auth_store() -> None:
     from hermes_cli.auth_nous import _sync_nous_pool_from_auth_store
 
     _sync_nous_pool_from_auth_store()
+
+
+# ── credential health and the status box (FH-UP-PROVIDER-STATUS-READS-ARE-PUBLIC) ──
+# ``agent_runtime.providers.visibility`` reads `hermes auth list`'s own classification and
+# `hermes status`'s labels; ``auth_extensions`` reads the pool's retry window.
+
+
+def exhausted_until(entry: Any, *, sole_credential: bool = False) -> Optional[float]:
+    """``agent.credential_pool._exhausted_until``: when an exhausted credential retries.
+
+    ``sole_credential`` is the pool's own sole-row TTL switch; ``agent_runtime.providers.auth_extensions``
+    passes it so its Codex pool-row refusal reads the selection rule through this door too.
+    """
+    from agent.credential_pool import _exhausted_until
+
+    return _exhausted_until(entry, sole_credential=sole_credential)
+
+
+def classify_exhausted_status(entry: Any) -> tuple[str, bool]:
+    """``hermes_cli.auth_commands._classify_exhausted_status``: ``(label, retryable)``."""
+    from hermes_cli.auth_commands import _classify_exhausted_status
+
+    return _classify_exhausted_status(entry)
+
+
+def format_exhausted_status(entry: Any) -> str:
+    """``hermes_cli.auth_commands._format_exhausted_status``: the human status suffix."""
+    from hermes_cli.auth_commands import _format_exhausted_status
+
+    return _format_exhausted_status(entry)
+
+
+def display_source(source: str) -> str:
+    """``hermes_cli.auth_commands._display_source``: a credential source as `auth list` shows it."""
+    from hermes_cli.auth_commands import _display_source
+
+    return _display_source(source)
+
+
+def configured_model_label(config: dict) -> str:
+    """``hermes_cli.status._configured_model_label``."""
+    from hermes_cli.status import _configured_model_label
+
+    return _configured_model_label(config)
+
+
+def effective_provider_label() -> str:
+    """``hermes_cli.status._effective_provider_label``."""
+    from hermes_cli.status import _effective_provider_label
+
+    return _effective_provider_label()
+
+
+def first_env_value(names: Any) -> str:
+    """``hermes_cli.status._first_env_value``: the first set env var of ``names``."""
+    from hermes_cli.status import _first_env_value
+
+    return _first_env_value(names)
+
+
+def status_api_keys() -> dict:
+    """``hermes_cli.status_auth._API_KEYS``: the status box's API-key registry, in its order."""
+    from hermes_cli.status_auth import _API_KEYS
+
+    return _API_KEYS

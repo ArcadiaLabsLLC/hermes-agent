@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 from agent_runtime.cli_format import emit_json
-from hermes_cli.harness_parts._upstream_doors import (
+from agent_runtime._upstream_doors import (
     classify_exhausted_status,
     configured_model_label,
     display_source,
