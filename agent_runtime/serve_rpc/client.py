@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE, is_machine_owner
+from agent_runtime.serve.call_authorization import TIER_CONSOLE, is_machine_owner
 from agent_runtime.launcher_app_functions import METHOD_PREFIX, declare_answerer
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext, err, ok
 from agent_runtime.serve_rpc.registry import method

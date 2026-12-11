@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_LOCAL_CONSOLE,
     CALLER_STDIO_OWNER,
     TIER_READ,

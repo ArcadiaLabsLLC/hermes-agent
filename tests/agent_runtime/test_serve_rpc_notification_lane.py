@@ -163,7 +163,7 @@ def test_the_default_caller_is_the_stdio_owner_because_that_is_who_can_build_one
     default is never what a remote peer gets.
     """
 
-    from agent_runtime.call_authorization import CALLER_STDIO_OWNER
+    from agent_runtime.serve.call_authorization import CALLER_STDIO_OWNER
 
     assert serve_rpc.RpcContext().caller.kind == CALLER_STDIO_OWNER
     assert serve_rpc.RpcContext().caller.transport == "stdio"
@@ -176,7 +176,7 @@ def test_the_caller_does_not_borrow_the_subscription_key_field():
     the office subscription registry both index on — two meanings on one field
     is how the next rename breaks a system that never mentioned it."""
 
-    from agent_runtime.call_authorization import LOCAL_CONSOLE, RpcCaller
+    from agent_runtime.serve.call_authorization import LOCAL_CONSOLE, RpcCaller
 
     context = serve_rpc.RpcContext(
         connection_key="conn-7",
@@ -197,7 +197,7 @@ def test_a_caller_describes_itself_without_leaking_anything_secret():
     """What a refusal or a log line may carry: a kind, a lane, and a key the
     server already echoed back to that same peer on ``hello_ok``."""
 
-    from agent_runtime.call_authorization import caller_for_connection
+    from agent_runtime.serve.call_authorization import caller_for_connection
 
     class _Conn:
         key = "conn-3"
@@ -221,7 +221,7 @@ def test_a_connection_that_never_finished_the_handshake_is_not_the_console():
     inheriting a guarantee it never made.
     """
 
-    from agent_runtime.call_authorization import (
+    from agent_runtime.serve.call_authorization import (
         CALLER_LOCAL_CONSOLE,
         CALLER_STDIO_OWNER,
         CALLER_UNKNOWN,

@@ -7,7 +7,7 @@ params. No method has logic of its own.
 """
 from __future__ import annotations
 
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.serve.call_authorization import TIER_CONSOLE, TIER_READ
 
 from agent_runtime.providers.local_llama.binding import get_manager
 from agent_runtime.providers.local_llama.config import OPERATION_GUARDS, LocalLlamaError, identifier

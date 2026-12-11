@@ -56,7 +56,7 @@ class SubscriptionLanes:
         return held is connection and self._owner_of(held) == owner
 
     def _log_route_mismatch(self, connection: Any, sink: Any) -> None:
-        from agent_runtime.call_authorization import caller_for_connection
+        from agent_runtime.serve.call_authorization import caller_for_connection
 
         held = getattr(sink, "_target", None)
         asking, holding = caller_for_connection(connection), caller_for_connection(held)
@@ -74,7 +74,7 @@ class SubscriptionLanes:
     def _owner_of(self, connection: Any) -> str:
         """The connection's routing key: :meth:`RpcCaller.route_owner`, the ONE writer of its format."""
 
-        from agent_runtime.call_authorization import caller_for_connection
+        from agent_runtime.serve.call_authorization import caller_for_connection
 
         return caller_for_connection(connection).route_owner()
 

@@ -16,7 +16,7 @@ import uuid
 import pytest
 
 from agent_runtime import operator_turn_runtime, serve_rpc
-from agent_runtime.call_authorization import CALLER_PEER, UNKNOWN_CALLER, RpcCaller
+from agent_runtime.serve.call_authorization import CALLER_PEER, UNKNOWN_CALLER, RpcCaller
 from agent_runtime.providers.local_llama import (
     FLOOR_EXEMPTION_REQUESTED_PROVIDER,
     PROVIDER_ID,

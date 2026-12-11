@@ -189,7 +189,7 @@ def _caller_device_id(caller: Any | None) -> str | None:
     doors keep answering with the same word.
     """
 
-    from .call_authorization import CALLER_DEVICE
+    from agent_runtime.serve.call_authorization import CALLER_DEVICE
 
     if caller is None or getattr(caller, "kind", None) != CALLER_DEVICE:
         return None

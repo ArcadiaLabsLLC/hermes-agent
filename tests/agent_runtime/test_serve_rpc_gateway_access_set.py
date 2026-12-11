@@ -15,7 +15,7 @@ import time
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
     CALLER_PEER,
@@ -85,7 +85,7 @@ def test_access_off_answers_a_peer_ping_and_refuses_its_chat_turn(access_off):
 
 def test_access_off_leaves_the_console_and_a_computer_answered(access_off):
     """Mutation: apply the arm to every kind (drop ``is_remote_user``) -> the console is refused, red."""
-    from agent_runtime.call_authorization import authorize_call
+    from agent_runtime.serve.call_authorization import authorize_call
 
     for caller in (STDIO_OWNER, LOCAL_CONSOLE, COMPUTER):
         for tier, name in (("read", "runtime.health"), ("console", "runtime.agent.directory")):

@@ -22,7 +22,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import LOCAL_CONSOLE
+from agent_runtime.serve.call_authorization import LOCAL_CONSOLE
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.events import EventLog

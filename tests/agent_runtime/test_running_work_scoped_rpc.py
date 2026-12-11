@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import REASON_SCOPE_DENIED, UNKNOWN_CALLER
+from agent_runtime.serve.call_authorization import REASON_SCOPE_DENIED, UNKNOWN_CALLER
 from agent_runtime.running_work import lanes_chat, lanes_process, ownership, surface
 from agent_runtime.running_work.row_context import RowContext
 from agent_runtime.running_work.rows import _source, work_row

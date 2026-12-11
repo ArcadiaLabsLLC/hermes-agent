@@ -178,7 +178,7 @@ def test_an_async_operator_child_stays_addressable_after_its_spawning_turn(place
                 assert during["child_ref"] == row["child_ref"] and during["controllable"]
                 selected = {**params, "child_ref": during["child_ref"],
                             "expected_generation": roster["generation"], "request_id": "operator"}
-                from agent_runtime.call_authorization import UNKNOWN_CALLER
+                from agent_runtime.serve.call_authorization import UNKNOWN_CALLER
                 from tests.agent_runtime.test_instance_conversation_owner import OTHER
                 for key, value in (("install_id", "other"), ("workspace_id", "other"),
                                    ("persona_id", "other"), ("persona_instance_id", "other"),

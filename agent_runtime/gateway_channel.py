@@ -28,7 +28,7 @@ import os
 from collections.abc import Mapping
 from typing import Any
 
-from .call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     DEVICE_KIND_CHANNEL,
     CallAuthorization,

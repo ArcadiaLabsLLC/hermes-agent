@@ -28,7 +28,7 @@ import json
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,
     CALLER_PEER,

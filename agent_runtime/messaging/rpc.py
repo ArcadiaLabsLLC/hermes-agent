@@ -19,7 +19,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from ..call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.serve.call_authorization import TIER_CONSOLE, TIER_READ
 from ..harness_settings import PLUGIN_ID, harness_setting
 from ..serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
 from ..work_store.receipts import emit

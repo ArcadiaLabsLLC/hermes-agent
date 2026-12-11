@@ -211,7 +211,7 @@ def test_an_empty_announce_is_a_liveness_stamp_and_is_accepted(paired):
 
 def _call(params, *, caller_peer=PEER_A):
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import RpcCaller
+    from agent_runtime.serve.call_authorization import RpcCaller
 
     caller = (
         None

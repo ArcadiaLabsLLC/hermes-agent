@@ -362,7 +362,7 @@ def key_home(monkeypatch, tmp_path):
 def _rpc(params: dict) -> dict:
     """Through the one dispatcher both transports use, as the local console Eternia is."""
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import LOCAL_CONSOLE
+    from agent_runtime.serve.call_authorization import LOCAL_CONSOLE
 
     frame = {"jsonrpc": "2.0", "id": 9, "method": "runtime.provider.key.set", "params": params}
     return serve_rpc.handle_request(frame, serve_rpc.RpcContext(caller=LOCAL_CONSOLE))

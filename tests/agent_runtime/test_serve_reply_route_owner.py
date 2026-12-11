@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.address import Kind
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     ROUTE_MACHINE_NOT_PROVEN,
     ROUTE_MACHINE_OUTSIDE_SPEC,
     ROUTE_MACHINE_UNPROVEN,

@@ -57,7 +57,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     DEVICE_KIND_CHANNEL,
     TIER_CONSOLE,

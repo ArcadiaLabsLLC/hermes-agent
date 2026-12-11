@@ -30,7 +30,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.agent_create import perform_agent_create
 from agent_runtime.agent_retire import perform_agent_retire
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,
     CALLER_PEER,
@@ -375,7 +375,7 @@ def test_the_backstop_grandfathers_a_call_that_named_no_caller():
     functions rather than an inconsistency.
     """
 
-    from agent_runtime.call_authorization import SERVICE_DEFAULT_CALLER, service_backstop
+    from agent_runtime.serve.call_authorization import SERVICE_DEFAULT_CALLER, service_backstop
 
     assert SERVICE_DEFAULT_CALLER.kind == CALLER_LOCAL_CONSOLE
     assert service_backstop(None, method="runtime.agent.retire") is None
@@ -430,7 +430,7 @@ def test_the_handlers_hand_the_proven_caller_to_the_service():
     one.
     """
 
-    from agent_runtime.call_authorization import CallAuthorization
+    from agent_runtime.serve.call_authorization import CallAuthorization
 
     def _always_allow(tier, caller, *, method=None):
         return CallAuthorization(

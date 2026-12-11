@@ -3,7 +3,7 @@ reference; an operator conversation's persona instance IS the assignee (plan
 ``work-on-markdown-2026-10-18.md`` §6.2, doc 03 § Conversation-scoped Work)."""
 import pytest
 
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.serve.call_authorization import STDIO_OWNER
 from agent_runtime.work import service
 from agent_runtime.work.model import Reason, WorkRefused
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance

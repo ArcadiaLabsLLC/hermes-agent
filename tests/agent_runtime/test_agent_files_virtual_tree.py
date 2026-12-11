@@ -35,7 +35,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import launcher_app_functions as app
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     REASON_SCOPE_DENIED,
     STDIO_OWNER,

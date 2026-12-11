@@ -272,7 +272,7 @@ def test_the_serve_disconnect_path_forgets_the_connections_sink():
     going, staying = _Launcher(), _Launcher(_TOOLS[:1])
     laf.refresh_app_function_tools(laf.LauncherLink(going, laf.ORIGIN_LOCAL))
     laf.refresh_app_function_tools(laf.LauncherLink(staying, laf.ORIGIN_LOCAL))
-    from agent_runtime.call_authorization import caller_for_connection
+    from agent_runtime.serve.call_authorization import caller_for_connection
 
     leaving = SimpleNamespace(key="sock-1", transport="socket", authenticated=True)
     remaining = SimpleNamespace(key="sock-2", transport="socket", authenticated=True)

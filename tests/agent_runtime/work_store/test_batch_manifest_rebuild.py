@@ -25,7 +25,7 @@ from agent_runtime.batch.manifest import (
     BATCHES_DIR, BrainManifestStore, entry_line, fold, held_refs, manifest_path, parse,
 )
 from agent_runtime.batch.planner import Member
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.serve.call_authorization import STDIO_OWNER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore

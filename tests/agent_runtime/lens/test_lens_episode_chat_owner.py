@@ -118,7 +118,7 @@ def _call(method: str, params: dict) -> dict:
 
 
 def _seal(params: dict, *, device_scope=None, device=False) -> dict:
-    from agent_runtime.call_authorization import CALLER_DEVICE, RpcCaller
+    from agent_runtime.serve.call_authorization import CALLER_DEVICE, RpcCaller
     from agent_runtime.serve_rpc import channel
     from agent_runtime.serve_rpc.lens import _runtime_lens_seal
     from agent_runtime.serve_rpc.protocol import RpcContext

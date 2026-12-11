@@ -8,7 +8,7 @@ import base64
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE, authorize_call
+from agent_runtime.serve.call_authorization import TIER_CONSOLE, authorize_call
 
 from agent_runtime.serve_rpc.protocol import (
     DEFERRED,

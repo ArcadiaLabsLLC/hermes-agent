@@ -18,7 +18,7 @@ import pytest
 from agent_runtime import chat_live_log, serve_rpc
 
 from agent_runtime.devices.media_handles import artifacts, digests, grammar
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
     CALLER_PEER,
@@ -312,7 +312,7 @@ def test_a_peer_is_refused_and_the_allowlist_was_not_touched_to_arrange_it(metho
     Stage 6's iterated registry test asserts the rule; this asserts the frame a
     cross-install caller actually receives."""
 
-    from agent_runtime.call_authorization import PEER_METHOD_ALLOWLIST
+    from agent_runtime.serve.call_authorization import PEER_METHOD_ALLOWLIST
 
     assert method not in PEER_METHOD_ALLOWLIST
 

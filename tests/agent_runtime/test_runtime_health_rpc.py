@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from agent_runtime import serve_rpc
 from agent_runtime.providers import health as provider_health
-from agent_runtime.call_authorization import TIER_READ
+from agent_runtime.serve.call_authorization import TIER_READ
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
 from hermes_cli.harness_parts import runtime_commands
 

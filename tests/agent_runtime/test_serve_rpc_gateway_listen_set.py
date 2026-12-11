@@ -94,7 +94,7 @@ def test_a_managed_install_is_refused(monkeypatch):
 
 def test_only_this_installs_console_may_call_it():
     """Mutation: drop it from ``LOCAL_CONSOLE_METHODS`` -> a paired console device could move the listener, red."""
-    from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
+    from agent_runtime.serve.call_authorization import LOCAL_CONSOLE_METHODS
     from agent_runtime.serve_rpc.registry import manifest
 
     assert "runtime.gateway.listen.set" in LOCAL_CONSOLE_METHODS

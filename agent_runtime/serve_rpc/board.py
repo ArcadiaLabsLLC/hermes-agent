@@ -33,7 +33,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.errors import (
     AgentRuntimeError,
     AlreadyExists,

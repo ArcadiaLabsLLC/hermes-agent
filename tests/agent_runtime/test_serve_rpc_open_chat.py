@@ -33,7 +33,7 @@ import json
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     CALLER_UNKNOWN,
     LOCAL_CONSOLE,
@@ -71,7 +71,7 @@ class _Connection:
     must never import the socket module."""
 
     def __init__(self, **fields):
-        from agent_runtime.call_authorization import TRANSPORT_GATEWAY
+        from agent_runtime.serve.call_authorization import TRANSPORT_GATEWAY
 
         self.key = fields.pop("key", "conn-1")
         self.transport = fields.pop("transport", TRANSPORT_GATEWAY)

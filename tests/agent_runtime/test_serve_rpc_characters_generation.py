@@ -19,7 +19,7 @@ pytest.importorskip("PIL")
 
 from agent.charsheet import pipeline
 from agent.charsheet.fake_draftsman import FakeDraftsman, square_image
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.serve.call_authorization import STDIO_OWNER
 from agent_runtime.serve_rpc import handle_request
 from agent_runtime.serve_rpc.protocol import DEFERRED, ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext
 

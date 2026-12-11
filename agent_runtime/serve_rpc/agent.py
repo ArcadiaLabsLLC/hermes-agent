@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 
 from agent_runtime.serve_rpc.protocol import RpcContext, err, ok
 from agent_runtime.serve_rpc.registry import method

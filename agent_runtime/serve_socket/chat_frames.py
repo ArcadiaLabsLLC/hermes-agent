@@ -40,7 +40,7 @@ def _data_lengths(parts: list, count: int, field: str):
 
 
 def _caller_can_send_pictures(connection) -> bool:
-    from agent_runtime.call_authorization import authorize_call, caller_for_connection
+    from agent_runtime.serve.call_authorization import authorize_call, caller_for_connection
     from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
     from agent_runtime.serve_rpc.registry import method_tier
 

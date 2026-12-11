@@ -19,7 +19,7 @@ import pytest
 
 pytest.importorskip("PIL")
 
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.serve.call_authorization import STDIO_OWNER
 from agent_runtime.devices.media_handles.grammar import handle_for_bytes
 from agent_runtime.serve_rpc import handle_request, manifest, method_tier
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
@@ -217,7 +217,7 @@ def test_install_answers_the_verbs_own_payload(home, monkeypatch, capsys):
 
 
 def test_install_is_this_consoles_alone():
-    from agent_runtime.call_authorization import (LOCAL_CONSOLE, LOCAL_CONSOLE_METHODS, TIER_CONSOLE, RpcCaller,
+    from agent_runtime.serve.call_authorization import (LOCAL_CONSOLE, LOCAL_CONSOLE_METHODS, TIER_CONSOLE, RpcCaller,
                                                   authorize_call)
 
     assert "runtime.pets.install" in LOCAL_CONSOLE_METHODS

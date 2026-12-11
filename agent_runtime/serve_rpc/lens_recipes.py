@@ -56,7 +56,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.serve_rpc.lens import _lens_call, _monitor_answer, _monitor_id, _store
 from agent_runtime.serve_rpc.protocol import RpcContext
 from agent_runtime.serve_rpc.registry import method

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import asdict
-from agent_runtime.call_authorization import CLI_CONSOLE
+from agent_runtime.serve.call_authorization import CLI_CONSOLE
 from agent_runtime.config import load_agent_runtime_config
 from agent_runtime.persona_assignments import (
     PersonaInstanceStore,
@@ -70,7 +70,7 @@ def _console_denial(action: str) -> dict | None:
     refused retire.
     """
 
-    from agent_runtime.call_authorization import (
+    from agent_runtime.serve.call_authorization import (
         CLI_CONSOLE,
         TIER_CONSOLE,
         authorize_call,

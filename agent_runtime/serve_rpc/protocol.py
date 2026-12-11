@@ -134,7 +134,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from agent_runtime.call_authorization import STDIO_OWNER, RpcCaller
+from agent_runtime.serve.call_authorization import STDIO_OWNER, RpcCaller
 
 __layer__ = "models"
 

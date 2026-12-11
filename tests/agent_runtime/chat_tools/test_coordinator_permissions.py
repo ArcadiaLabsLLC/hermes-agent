@@ -184,7 +184,7 @@ def test_the_budget_review_reads_its_own_inputs_and_the_gate_reads_none_of_them(
     widen itself.
     """
 
-    from agent_runtime.call_authorization import (
+    from agent_runtime.serve.call_authorization import (
         CLI_CONSOLE,
         TIER_CONSOLE,
         authorize_call,

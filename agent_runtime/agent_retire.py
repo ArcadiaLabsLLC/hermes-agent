@@ -403,7 +403,7 @@ def perform_agent_retire(
     (:func:`call_authorization.service_backstop`).
     """
 
-    from .call_authorization import service_backstop
+    from agent_runtime.serve.call_authorization import service_backstop
     from .persona_assignments import PersonaInstanceRetireError, PersonaInstanceStore
 
     # FIRST — before the id is even normalised. This refusal reads nothing and

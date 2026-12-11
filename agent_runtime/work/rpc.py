@@ -5,7 +5,7 @@ calls) is ``agent_runtime/serve_rpc/work.py``'s ``runtime.work.{cancel,restart,b
 a separate id space; the messages here say "task" so a refusal is never read as one about running
 things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
 """
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.work.model import Reason, WorkRefused
 from agent_runtime.work.service import execute
 from agent_runtime.serve_rpc.protocol import defer_or_refuse, err, ok

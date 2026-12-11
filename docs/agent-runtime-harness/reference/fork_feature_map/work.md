@@ -43,18 +43,18 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, chat-turn, console, install-roots, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: chats, devices, discussions, harness-cli, messaging, realms, serve, snapshot.
-- Uses (links): chat-turn (87), vocabulary (83), workspaces (50), agents (46), install-roots (34), store (16), chats (15), snapshot (10, up), upstream-doors (10), serve (9, up), chat-tools (7), realms (4), harness-cli (3, up), observability (2), providers (2), console (1), places (1), skills (1).
+- Waits on: agents, chat-turn, console, install-roots, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-tools, chats, devices, discussions, harness-cli, messaging, realms, serve, snapshot.
+- Uses (links): chat-turn (87), vocabulary (83), workspaces (50), agents (46), install-roots (34), serve (16, up), store (16), chats (15), snapshot (10, up), upstream-doors (10), realms (4), harness-cli (3, up), observability (2), providers (2), console (1), places (1), skills (1).
 - Used by (links): harness-cli (45), serve (39), chats (33), install-roots (22, up), messaging (13), chat-turn (11), snapshot (8), workspaces (8), realms (7), chat-tools (5), devices (5), store (4, up), agents (3), console (1), discussions (1), vocabulary (1, up).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 16): `agent_runtime/batch/rpc.py` 22, 23; `agent_runtime/dispatch_delivery/forge.py` 449; `agent_runtime/running_work/approval_presence.py` 76; `agent_runtime/work/rpc.py` 8, 11; `agent_runtime/work/service.py` 15
 - to **snapshot** (L3, 10): `agent_runtime/builds/unknowns.py` 26; `agent_runtime/running_work/build_rows.py` 46; `agent_runtime/running_work/lanes_build.py` 65; `agent_runtime/running_work/lanes_chat.py` 17; `agent_runtime/running_work/lanes_cron_ledger.py` 28; `agent_runtime/running_work/lanes_messaging.py` 15; `agent_runtime/running_work/lanes_process.py` 15; `agent_runtime/running_work/lanes_schedule.py` 17; `agent_runtime/running_work/rows.py` 10; `agent_runtime/running_work/surface.py` 10
-- to **serve** (L4, 9): `agent_runtime/batch/rpc.py` 23; `agent_runtime/dispatch_delivery/forge.py` 449; `agent_runtime/running_work/approval_presence.py` 76; `agent_runtime/work/rpc.py` 11
 - to **harness-cli** (L5, 3): `tools/agent_chat/addressing.py` 82; `tools/agent_chat/threads.py` 57, 178
 
 ## Files

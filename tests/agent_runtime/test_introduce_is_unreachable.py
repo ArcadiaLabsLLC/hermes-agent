@@ -33,7 +33,7 @@ def test_no_tool_method_op_or_allowlist_entry_names_introduce():
     """The four registries a remote caller can reach a name through."""
 
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import PEER_METHOD_ALLOWLIST
+    from agent_runtime.serve.call_authorization import PEER_METHOD_ALLOWLIST
 
     methods = list(serve_rpc.manifest()["methods"])
     assert methods, "the method registry is empty; this test would pass vacuously"

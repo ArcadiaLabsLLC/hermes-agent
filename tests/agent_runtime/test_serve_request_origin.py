@@ -31,7 +31,7 @@ def test_an_origin_is_reduced_to_one_bounded_token():
 
 def test_the_dispatcher_hands_the_origin_to_the_handler_and_an_older_client_is_unchanged(monkeypatch):
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import LOCAL_CONSOLE
+    from agent_runtime.serve.call_authorization import LOCAL_CONSOLE
     from agent_runtime.serve_rpc import registry
 
     seen: list[str] = []

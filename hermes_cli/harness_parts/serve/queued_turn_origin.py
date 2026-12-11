@@ -74,7 +74,7 @@ def send_origin() -> dict[str, Any]:
     connection = getattr(sink, "_target", None)
     if getattr(connection, "key", None) is None:
         return {"owner": None, "gateway": bool(_is_gateway(connection))}
-    from agent_runtime.call_authorization import caller_for_connection
+    from agent_runtime.serve.call_authorization import caller_for_connection
 
     # The routing key ``connection_sinks`` is filed under (``RpcCaller.route_owner``), so
     # ``_live_sink`` finds this sender's own sink and never another caller's ``conn-N``.

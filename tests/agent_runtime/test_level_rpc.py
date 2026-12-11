@@ -410,7 +410,7 @@ def test_every_write_logs_a_receipt_on_the_office_write_line(caplog):
 
 
 def test_the_family_is_registered_and_declares_its_tier():
-    from agent_runtime.call_authorization import TIER_CONSOLE
+    from agent_runtime.serve.call_authorization import TIER_CONSOLE
 
     for name in ("runtime.level.get", "runtime.level.set", "runtime.level.clear"):
         assert name in serve_rpc.method_names()

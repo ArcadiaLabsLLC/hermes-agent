@@ -21,7 +21,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import home_next_chat, serve_rpc
-from agent_runtime.call_authorization import LOCAL_CONSOLE, TIER_CONSOLE
+from agent_runtime.serve.call_authorization import LOCAL_CONSOLE, TIER_CONSOLE
 from agent_runtime.serve_rpc import RpcContext
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona
 

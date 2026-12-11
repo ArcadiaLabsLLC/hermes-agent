@@ -50,17 +50,17 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work, workspaces.
+- Waits on: agents, chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work, workspaces.
 - Waited on by: nothing.
-- Uses (links): serve (40, up), store (31), chat-tools (19), vocabulary (19), install-roots (12), agents (9), chats (8), chat-turn (6), work (5), messaging (3), install-and-update (2, up), workspaces (2).
+- Uses (links): serve (59, up), store (31), vocabulary (19), install-roots (12), agents (9), chats (8), chat-turn (6), work (5), messaging (3), install-and-update (2, up), workspaces (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 40): `agent_runtime/devices/gateway_endpoints/candidates.py` 121; `agent_runtime/devices/gateway_peers/dial.py` 229; `agent_runtime/devices/pair_call/call.py` 28, 29; `agent_runtime/devices/pair_call/calls.py` 39, 40, 236, 237; `agent_runtime/devices/pair_call/listener.py` 31, 32, 103, 144; `agent_runtime/devices/reverse_lane/dialer.py` 30, 31, 32; `agent_runtime/devices/reverse_lane/lanes.py` 34, 35, 447, 466; `agent_runtime/devices/reverse_lane/offer.py` 32, 33; `agent_runtime/devices/serve_gateway_credentials.py` 86, 87, 129, 130, 147, 190, 248, 294; `agent_runtime/devices/serve_gateway_peers_rpc.py` 54
+- to **serve** (L4, 59): `agent_runtime/devices/gateway_access.py` 58, 74; `agent_runtime/devices/gateway_endpoints/candidates.py` 121; `agent_runtime/devices/gateway_peers/dial.py` 229; `agent_runtime/devices/pair_call/call.py` 28, 29; `agent_runtime/devices/pair_call/calls.py` 39, 40, 128, 236, 237; `agent_runtime/devices/pair_call/listener.py` 31, 32, 103, 144; `agent_runtime/devices/reverse_lane/dialer.py` 30, 31, 32; `agent_runtime/devices/reverse_lane/grants.py` 26; `agent_runtime/devices/reverse_lane/lanes.py` 34, 35, 447, 466, 475; `agent_runtime/devices/reverse_lane/offer.py` 32, 33; `agent_runtime/devices/serve_gateway_auth/pairing.py` 13; `agent_runtime/devices/serve_gateway_auth/records.py` 12; `agent_runtime/devices/serve_gateway_auth/store.py` 11; `agent_runtime/devices/serve_gateway_credentials.py` 86, 87, 122, 129, 130, 147, 190, 248, 291, 294; `agent_runtime/devices/serve_gateway_peers_rpc.py` 54
 - to **install-and-update** (L5, 2): `agent_runtime/devices/hello_address.py` 72
 
 ## Files

@@ -24,7 +24,7 @@ import textwrap
 
 import pytest
 
-from agent_runtime import call_authorization as ca
+from agent_runtime.serve import call_authorization as ca
 from agent_runtime import serve_rpc
 from agent_runtime.agent_settings_summary import SAFE_SETTINGS_FIELDS
 from agent_runtime.models import AgentPersona

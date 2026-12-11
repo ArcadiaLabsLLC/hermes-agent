@@ -31,7 +31,7 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     LOCAL_CONSOLE_METHODS,
     TIER_CONSOLE,
     TIER_READ,
@@ -477,7 +477,7 @@ def test_a_non_console_caller_is_refused_at_every_surface(method):
 @pytest.mark.parametrize("method", METHODS)
 def test_this_installs_own_console_is_admitted(method):
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import LOCAL_CONSOLE, STDIO_OWNER
+    from agent_runtime.serve.call_authorization import LOCAL_CONSOLE, STDIO_OWNER
 
     tier = serve_rpc.method_tier(method)
     assert authorize_call(tier, STDIO_OWNER, method=method).ok is True

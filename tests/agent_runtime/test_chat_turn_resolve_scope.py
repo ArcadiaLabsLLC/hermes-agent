@@ -14,7 +14,7 @@ from __future__ import annotations
 from contextlib import closing
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import LOCAL_CONSOLE
+from agent_runtime.serve.call_authorization import LOCAL_CONSOLE
 from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from hermes_state import SessionDB
 from tests.agent_runtime.test_operator_conversation_attachment import fixture

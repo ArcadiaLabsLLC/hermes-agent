@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
-from agent_runtime.call_authorization import STDIO_OWNER
+from agent_runtime.serve.call_authorization import STDIO_OWNER
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service, store

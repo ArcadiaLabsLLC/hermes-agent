@@ -1,7 +1,7 @@
 """Authenticated Console suggestion settings and exact-conversation methods."""
 from functools import partial
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.console_suggestions.service import CHAT_PREFIX, SETTINGS_PREFIX, IDENTITY_KEYS
 from agent_runtime.console_suggestions.settings import SuggestionRefused, suggestion_home
 from agent_runtime.operator_conversation import OperatorConversationRefused

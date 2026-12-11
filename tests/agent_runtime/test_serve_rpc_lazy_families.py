@@ -8,7 +8,7 @@ being edited (RT-RPC-LAZY-FAMILY-TABLE).
 
 from __future__ import annotations
 
-from agent_runtime.call_authorization import TIER_READ
+from agent_runtime.serve.call_authorization import TIER_READ
 from agent_runtime.serve_rpc import dispatch, registry
 from agent_runtime.serve_rpc.protocol import ok
 

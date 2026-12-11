@@ -37,7 +37,7 @@ import pytest
 
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
-from agent_runtime.call_authorization import TIER_CONSOLE, TIER_READ
+from agent_runtime.serve.call_authorization import TIER_CONSOLE, TIER_READ
 from agent_runtime.devices.gateway_capabilities import GATEWAY_CAPABILITIES
 from agent_runtime.devices.gateway_tls import certificate_path, read_certificate
 from agent_runtime.devices.hello_address import hello_fields
@@ -279,7 +279,7 @@ def _frames_until(connection: ServeSocketClient, event: str, *, limit: int = 200
 
 def _set_access(allow: bool) -> None:
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import STDIO_OWNER
+    from agent_runtime.serve.call_authorization import STDIO_OWNER
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "acc", "method": "runtime.gateway.access.set", "params": {"allow": allow}},

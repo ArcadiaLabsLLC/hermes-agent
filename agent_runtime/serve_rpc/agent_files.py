@@ -47,7 +47,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import (
     ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok,
 )
@@ -198,7 +198,7 @@ def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, v
     for a computer driving this phone, its grant's allowlist); nothing here checks it a second time.
     """
 
-    from agent_runtime.call_authorization import is_machine_owner
+    from agent_runtime.serve.call_authorization import is_machine_owner
     from agent_runtime.launcher_app_functions import (
         ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE, device_local_launcher_link,
     )

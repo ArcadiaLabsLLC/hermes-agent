@@ -125,7 +125,7 @@ def test_a_seal_names_its_bytes_and_refuses_changed_ones():
 
 def test_runtime_lens_list_is_on_the_method_lane():
     from agent_runtime import serve_rpc
-    from agent_runtime.call_authorization import TIER_CONSOLE
+    from agent_runtime.serve.call_authorization import TIER_CONSOLE
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.lens.list", "params": {}})
     assert reply["result"]["feed_kinds"] == {

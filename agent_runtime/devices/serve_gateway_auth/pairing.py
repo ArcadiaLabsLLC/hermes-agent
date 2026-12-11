@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     DEVICE_KIND_CHANNEL,
     DEVICE_KIND_DEVICE,
     DEVICE_KINDS,

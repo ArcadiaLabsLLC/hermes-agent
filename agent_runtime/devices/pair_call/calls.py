@@ -125,7 +125,7 @@ def call_lane_authenticator(store_root: Path | str) -> Callable[[dict[str, Any],
 
 def _device_on_lane(root: Path, message: dict[str, Any], nonce: str, binding: LaneBinding,
                     refused: Callable[..., HelloAuthOutcome]) -> HelloAuthOutcome:
-    from agent_runtime.call_authorization import DEVICE_KIND_CHANNEL
+    from agent_runtime.serve.call_authorization import DEVICE_KIND_CHANNEL
     from ..serve_gateway_auth import lookup_device
     from ..serve_gateway_auth.proof import call_lane_proof_from_verifier
     from ..serve_gateway_auth.store import read_devices

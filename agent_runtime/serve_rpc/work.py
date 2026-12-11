@@ -17,7 +17,7 @@ issued before this work started cannot have been aimed at it. ``console`` tier. 
 build's Restart takes no confirm parameter: the row already shows what it will run (call 2).
 """
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
 

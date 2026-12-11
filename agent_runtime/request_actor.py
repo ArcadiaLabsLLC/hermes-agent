@@ -12,7 +12,7 @@ The actor is, in this order:
    and no ``requested_by`` the agent passes overrides it — a self-named actor is spoofable;
 1. what the caller NAMED (``requested_by``): the agent instance whose tool call asked, or an operator
    lane's own name (``harness persona instance retire --requested-by``);
-2. otherwise what the TRANSPORT proved (:class:`agent_runtime.call_authorization.RpcCaller`, never a
+2. otherwise what the TRANSPORT proved (:class:`agent_runtime.serve.call_authorization.RpcCaller`, never a
    param): the machine owner at its own console or Eternia over the install's socket is
    :data:`OPERATOR_ACTOR`; a paired device ``device:<id>``; another install ``install:<id>``;
 3. otherwise :data:`UNKNOWN_ACTOR` — never ``None``, so a record always says who, or that nobody knows.
@@ -26,7 +26,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .call_authorization import CALLER_COMPUTER, CALLER_DEVICE, CALLER_LOCAL_CONSOLE, CALLER_PEER, CALLER_STDIO_OWNER
+from agent_runtime.serve.call_authorization import CALLER_COMPUTER, CALLER_DEVICE, CALLER_LOCAL_CONSOLE, CALLER_PEER, CALLER_STDIO_OWNER
 
 __layer__ = "stores"
 __all__ = [

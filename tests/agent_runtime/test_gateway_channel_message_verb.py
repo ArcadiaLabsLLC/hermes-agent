@@ -18,7 +18,7 @@ import pytest
 
 from agent_runtime import gateway_channel, serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     DEVICE_KIND_CHANNEL,
     LOCAL_CONSOLE,

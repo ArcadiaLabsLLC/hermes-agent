@@ -100,7 +100,7 @@ def test_a_computer_reads_like_a_paired_console_device_and_a_retired_level_reads
     like any scoped caller's; a computer stamped with a retired level (``look``, ``chat``) reads nothing.
     """
 
-    from agent_runtime.call_authorization import CALLER_COMPUTER, TRANSPORT_GATEWAY, RpcCaller
+    from agent_runtime.serve.call_authorization import CALLER_COMPUTER, TRANSPORT_GATEWAY, RpcCaller
 
     owners = fixture(tmp_path / "phone", monkeypatch, "Owner")
 

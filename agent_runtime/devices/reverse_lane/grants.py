@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.call_authorization import COMPUTER_GRANT_ACCOUNT, COMPUTER_GRANTS
+from agent_runtime.serve.call_authorization import COMPUTER_GRANT_ACCOUNT, COMPUTER_GRANTS
 from agent_runtime.clock import now_iso
 from ..hello_address import clean_machine_id
 from agent_runtime.install_roots import gateway_dir

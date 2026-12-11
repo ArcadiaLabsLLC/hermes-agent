@@ -6,7 +6,7 @@ import json
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import UNKNOWN_CALLER
+from agent_runtime.serve.call_authorization import UNKNOWN_CALLER
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent

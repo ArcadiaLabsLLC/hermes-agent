@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.call_authorization import authorize_call
+from agent_runtime.serve.call_authorization import authorize_call
 from agent_runtime.gateway_channel import channel_target_refusal
 from agent_runtime.install_roots import execution_identity
 

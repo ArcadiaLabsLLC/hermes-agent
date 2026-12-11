@@ -21,8 +21,8 @@ import time
 
 import pytest
 
-from agent_runtime import call_authorization
-from agent_runtime.call_authorization import (
+from agent_runtime.serve import call_authorization
+from agent_runtime.serve.call_authorization import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,
     CALLER_STDIO_OWNER,

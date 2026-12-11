@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime.call_authorization import (
+from agent_runtime.serve.call_authorization import (
     DEVICE_KIND_DEVICE,
     TIER_CONSOLE,
 )

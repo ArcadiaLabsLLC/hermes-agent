@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.param_readers import read_text
 from agent_runtime.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,

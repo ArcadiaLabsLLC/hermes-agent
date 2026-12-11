@@ -151,7 +151,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from agent_runtime.call_authorization import TIER_CONSOLE
+from agent_runtime.serve.call_authorization import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
 from agent_runtime.serve_rpc.registry import method
 
@@ -234,7 +234,7 @@ def _seal_scope(params: dict, context: RpcContext | None) -> str | None:
     """The account scope this seal may record (``store_owner.verified_seal_scope``): a paired
     device is held to the scope its pairing bound, read off the device store, never the request."""
 
-    from agent_runtime.call_authorization import CALLER_DEVICE
+    from agent_runtime.serve.call_authorization import CALLER_DEVICE
     from agent_runtime.lens.store_owner import verified_seal_scope
 
     caller = getattr(context, "caller", None)
