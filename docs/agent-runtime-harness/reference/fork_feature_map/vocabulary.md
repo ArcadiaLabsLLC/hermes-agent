@@ -10,39 +10,39 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log): Appends, rotates and reads back the runtime's own event log after a saved cursor.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 1 / 224; copy 1 / 359; needs rewrite 5 / 2,473; good 0 / 0; not sorted yet 25 / 3,896.
+Kinds (files / lines): dead 1 / 224; copy 1 / 359; needs rewrite 7 / 3,468; good 23 / 2,901; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/__init__.py` | words | 24 | not sorted yet |  |  | chat-turn, lens, store |  |
-| `agent_runtime/address.py` | words | 182 | not sorted yet |  |  | agents, chat-turn, chats, devices, work, workspaces |  |
-| `agent_runtime/cli_format.py` | words | 66 | not sorted yet |  |  | chat-tools, chats, harness-cli, realms, work |  |
-| `agent_runtime/clock.py` | process | 243 | not sorted yet |  |  | chat-turn, chats, console, devices, harness-cli, providers, realms, serve, work |  |
-| `agent_runtime/continuity.py` | words | 185 | not sorted yet |  |  | harness-cli |  |
-| `agent_runtime/errors.py` | words | 331 | not sorted yet |  |  | agents, chat-turn, chats, discussions, harness-cli, install-roots, places, realms, serve, store, work, workspaces |  |
-| `agent_runtime/event_cursor.py` | events | 211 | not sorted yet |  |  | serve |  |
-| `agent_runtime/event_record.py` | events | 70 | not sorted yet |  |  | serve |  |
-| `agent_runtime/event_rotation.py` | events | 393 | not sorted yet |  |  | harness-cli, serve, snapshot |  |
+| `agent_runtime/__init__.py` | words | 24 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, lens, store |  |
+| `agent_runtime/address.py` | words | 182 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, chats, devices, work, workspaces |  |
+| `agent_runtime/cli_format.py` | words | 66 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, chats, harness-cli, realms, work |  |
+| `agent_runtime/clock.py` | process | 243 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, console, devices, harness-cli, providers, realms, serve, work |  |
+| `agent_runtime/continuity.py` | words | 185 | needs rewrite | rewrite | Spells its own _bounded_refs with its own limits next to child_events._bounded_refs (listed in the duplicate-bodies baseline), so the ref bound is kept twice. | harness-cli |  |
+| `agent_runtime/errors.py` | words | 331 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, chats, discussions, harness-cli, install-roots, places, realms, serve, store, work, workspaces |  |
+| `agent_runtime/event_cursor.py` | events | 211 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | serve |  |
+| `agent_runtime/event_record.py` | events | 70 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | serve |  |
+| `agent_runtime/event_rotation.py` | events | 393 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli, serve, snapshot |  |
 | `agent_runtime/events.py` | events | 790 | needs rewrite | rewrite | Each keeps several process-wide mutable globals that the census lists with the reason still owed, so profiles in one process share state. | agents, chat-turn, chats, console, devices, harness-cli, lens, places, providers, realms, serve, skills, snapshot, store, work |  |
-| `agent_runtime/file_locks.py` | process | 93 | not sorted yet |  |  | chat-turn, chats, install-roots, serve |  |
-| `agent_runtime/git_cmd.py` | process | 65 | not sorted yet |  |  | chat-tools, chat-turn, harness-cli, install-roots, realms, work, workspaces |  |
-| `agent_runtime/host_tools.py` | process | 162 | not sorted yet |  |  | chat-turn, harness-cli, install-and-update, install-roots, realms, store, work, workspaces |  |
+| `agent_runtime/file_locks.py` | process | 93 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, install-roots, serve |  |
+| `agent_runtime/git_cmd.py` | process | 65 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, chat-turn, harness-cli, install-roots, realms, work, workspaces |  |
+| `agent_runtime/host_tools.py` | process | 162 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, harness-cli, install-and-update, install-roots, realms, store, work, workspaces |  |
 | `agent_runtime/locks.py` | process | 359 | copy | delete-copy → agent_runtime/file_locks.py | Its private platform-split byte-0 lock (msvcrt.locking on Windows, flock elsewhere, same contended-errno sets and one-byte padding) does the same job as agent_runtime/file_locks.py, which was made the one owner of that split. | agents, chat-turn, chats, devices, places, realms, serve, store, work, workspaces |  |
-| `agent_runtime/models.py` | words | 810 | not sorted yet |  |  | agents, chat-tools, chat-turn, chats, console, harness-cli, install-roots, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces |  |
-| `agent_runtime/operation_result.py` | words | 11 | not sorted yet |  |  | harness-cli |  |
-| `agent_runtime/param_readers.py` | words | 75 | not sorted yet |  |  | chat-turn, serve |  |
-| `agent_runtime/permission_modes.py` | words | 152 | not sorted yet |  |  | chat-tools, chats, console, harness-cli, lens, serve, store |  |
-| `agent_runtime/process_env_defaults.py` | process | 44 | not sorted yet |  |  | harness-cli |  |
+| `agent_runtime/models.py` | words | 810 | needs rewrite | rewrite | 810 lines holding workspace, realm, board, office, persona, run, event and incident records in one file, with v1 legacy back-fill branches inside PersonaInstance. | agents, chat-tools, chat-turn, chats, console, harness-cli, install-roots, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, store, work, workspaces |  |
+| `agent_runtime/operation_result.py` | words | 11 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli |  |
+| `agent_runtime/param_readers.py` | words | 75 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, serve |  |
+| `agent_runtime/permission_modes.py` | words | 152 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-tools, chats, console, harness-cli, lens, serve, store |  |
+| `agent_runtime/process_env_defaults.py` | process | 44 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli |  |
 | `agent_runtime/process_index.py` | process | 166 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. | chats |  |
-| `agent_runtime/process_notifications.py` | process | 70 | not sorted yet |  |  | upstream | terminal_backends/ (2) |
-| `agent_runtime/process_start.py` | process | 132 | not sorted yet |  |  | chat-turn, discussions |  |
-| `agent_runtime/process_state.py` | process | 86 | not sorted yet |  |  | agents, chat-tools, chat-turn, chats, console, harness-cli, prompt-observability, providers, work |  |
+| `agent_runtime/process_notifications.py` | process | 70 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | upstream | terminal_backends/ (2) |
+| `agent_runtime/process_start.py` | process | 132 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, discussions |  |
+| `agent_runtime/process_state.py` | process | 86 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-tools, chat-turn, chats, console, harness-cli, prompt-observability, providers, work |  |
 | `agent_runtime/progress.py` | words | 810 | needs rewrite | rewrite | Decides what survives in a progress payload with a long if-ladder on the key name, and drops or scrubs fields with only an observe-mode flag to account for it. | agents |  |
-| `agent_runtime/resolution.py` | words | 214 | not sorted yet |  |  | chat-turn, chats, devices, discussions, harness-cli, install-roots, serve, snapshot |  |
+| `agent_runtime/resolution.py` | words | 214 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn, chats, devices, discussions, harness-cli, install-roots, serve, snapshot |  |
 | `agent_runtime/serde.py` | words | 480 | needs rewrite | rewrite | Walk values with three-arm isinstance ladders instead of one typed dispatch. | agents, chat-tools, chat-turn, chats, console, devices, harness-cli, install-roots, mcp, messaging, places, prompt-observability, providers, realms, serve, snapshot, store, work, workspaces |  |
-| `agent_runtime/states.py` | words | 89 | not sorted yet |  |  | agents, harness-cli, install-roots, messaging, observability, store |  |
+| `agent_runtime/states.py` | words | 89 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, messaging, observability, store |  |
 | `agent_runtime/status.py` | words | 227 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. | harness-cli |  |
-| `agent_runtime/store_events.py` | events | 57 | not sorted yet |  |  | devices, lens, places, realms, snapshot, store, work |  |
+| `agent_runtime/store_events.py` | events | 57 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | devices, lens, places, realms, snapshot, store, work |  |
 | `agent_runtime/subprocess_pumps.py` | process | 224 | dead | delete-dead: unreached | Its only importer is tests/agent_runtime/test_agent_chat_dispatch.py; the child process it served retired and the prewarm modules never adopted it. |  |  |
-| `agent_runtime/windows_system_path.py` | process | 71 | not sorted yet |  |  | upstream | terminal_backends/ (1) |
-| `agent_runtime/yaml_io.py` | words | 60 | not sorted yet |  |  | agents, harness-cli, install-roots, providers, realms, store |  |
+| `agent_runtime/windows_system_path.py` | process | 71 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | upstream | terminal_backends/ (1) |
+| `agent_runtime/yaml_io.py` | words | 60 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, providers, realms, store |  |
