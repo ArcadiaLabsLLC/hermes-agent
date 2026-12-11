@@ -94,7 +94,8 @@ class Absent:
 sys.meta_path.insert(0, Absent())
 from agent_runtime.chat_tools.loop_tool_lifecycles import ensure_lifecycle_placeholders
 out = {"placed": sorted(m for m in ensure_lifecycle_placeholders() if m in OFF)}
-from agent_runtime import host_tools, realm_rekey_git
+from agent_runtime import realm_rekey_git
+from agent_runtime.vocabulary import host_tools
 out["git_runs"] = host_tools.git_runs()
 out["source"] = host_tools.git_resolution().source
 

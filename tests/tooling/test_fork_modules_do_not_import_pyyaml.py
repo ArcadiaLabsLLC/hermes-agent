@@ -94,7 +94,7 @@ def test_no_fork_owned_module_imports_pyyaml():
         for line in pyyaml_imports((root / path).read_text(encoding="utf-8"), path)
     ]
     assert offenders == [], (
-        "use `from agent_runtime import yaml_io` instead of pyyaml:\n"
+        "use `from agent_runtime.vocabulary import yaml_io` instead of pyyaml:\n"
         + "\n".join(offenders)
     )
 
@@ -113,7 +113,7 @@ def test_the_walk_sees_every_spelling_it_forbids():
     ):
         assert pyyaml_imports(spelling), spelling
     for allowed in (
-        "from agent_runtime import yaml_io",
+        "from agent_runtime.vocabulary import yaml_io",
         "import ruamel.yaml",
         "from ruamel.yaml import YAML",
         "import hermes_yaml",
