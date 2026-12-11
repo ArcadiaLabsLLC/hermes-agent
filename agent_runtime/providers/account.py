@@ -387,3 +387,28 @@ def provider_source_set(provider: str, source: str) -> dict:
         raise ProviderRefused("source_failed", type(exc).__name__, provider=provider) from None
     return {"provider": provider, "source": source, "effective": block.get("effective"),
             "sources": block.get("sources", [])}
+
+
+def save_provider_key(provider: str, key: str, *, label: str | None = None, requested_by: str) -> dict:
+    """Save *provider*'s API key in this home through the one credential choke point
+    (``auth_noninteractive.set_key``), then give an install that names no default model the
+    provider's recommended one. Answers ``{provider, label, key_var, home}``; a refusal is a
+    :class:`ProviderRefused` carrying ``set_key``'s code only (its text names the provider)."""
+    from agent_runtime.providers.auth_noninteractive import NonInteractiveAuthError, set_key
+    from agent_runtime.providers.default_model import seed_default_model_after_signin
+
+    try:
+        ack = set_key(provider, key, label=label)
+    except NonInteractiveAuthError as refused:
+        raise ProviderRefused(refused.code, f"{requested_by} refused: {refused.code}") from None
+    seed_default_model_after_signin(ack.get("provider") or provider, requested_by=requested_by)
+    return {field: ack.get(field) for field in ("provider", "label", "key_var", "home")}
+
+
+def models_dev_entries(catalog_ids: list[str]) -> dict:
+    """The models.dev entry of each asked catalog id, from upstream's registry read (memory, disk
+    cache, network; called, not edited). An id the registry lacks is absent; only asked ids answer."""
+    from agent.models_dev import fetch_models_dev
+
+    registry = fetch_models_dev() or {}
+    return {cid: registry[cid] for cid in dict.fromkeys(catalog_ids) if isinstance(registry.get(cid), dict)}

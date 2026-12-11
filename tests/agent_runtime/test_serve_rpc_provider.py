@@ -475,7 +475,7 @@ def test_the_key_is_in_no_reply_refusal_failure_or_log_line(key_home, monkeypatc
     def leaky(provider, secret, **kwargs):
         raise RuntimeError(f"write failed for {secret}")
 
-    monkeypatch.setattr("agent_runtime.providers.set_key", leaky)
+    monkeypatch.setattr("agent_runtime.providers.auth_noninteractive.set_key", leaky)
     frames.append(_rpc({"provider": "anthropic", "key": MARKER_KEY}))
     assert [frame.get("error", {}).get("data", {}).get("reason") for frame in frames] == [
         None, "api_key_control_character", "no_key_var", "host_store_unbound", "handler_failed"]

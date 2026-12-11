@@ -202,14 +202,10 @@ def _runtime_provider_models(rid: Any, params: dict, context: RpcContext | None 
             or not all(isinstance(cid, str) and cid for cid in catalog_ids)):
         return _refused(rid, "runtime.provider.models", "catalog_ids_invalid", ERR_INVALID_PARAMS,
                         max_ids=MAX_CATALOG_IDS)
-    asked = list(dict.fromkeys(catalog_ids))
+    from agent_runtime.providers import models_dev_entries
 
     def work() -> dict:
-        # Upstream's registry read, called and not edited (memory -> disk cache -> network).
-        from agent.models_dev import fetch_models_dev
-
-        registry = fetch_models_dev() or {}
-        return {"catalog": {cid: registry[cid] for cid in asked if isinstance(registry.get(cid), dict)}}
+        return {"catalog": models_dev_entries(catalog_ids)}
 
     return _off_reader(rid, "runtime.provider.models", context, work)
 
@@ -327,11 +323,11 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
     """Save a provider's API key in the serve's own home (RT-PHONE-PROVIDER-KEY-SAVED-BY-THE-ENGINE):
     ``hermes harness auth set-key --stdin`` without the child, for a phone that has no process to
     spawn. Params: ``provider``, ``key``; ``label`` optional (a custom pool's entry label).
-    Calls ``agent_runtime.providers.auth_noninteractive.set_key`` unchanged, so the write goes through the one
-    credential choke point. The key lives in this call's params and one local; no frame and no log
+    Calls the providers door's ``save_provider_key`` (the one credential choke point, then the
+    default-model seed). The key lives in this call's params and one local; no frame and no log
     line carries it. On a phone the home ``.env`` is a host-store slot: unbound, it would be a
     plaintext file, so the method refuses (``host_store_unbound``)."""
-    from agent_runtime.providers import NonInteractiveAuthError, set_key
+    from agent_runtime.providers import save_provider_key
 
     name = "runtime.provider.key.set"
     provider, refusal = _provider_or_refuse(rid, name, params)
@@ -349,20 +345,7 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
             return _refused(rid, name, "host_store_unbound", ERR_CONFLICT)
     label = _text_param(params, "label")
 
-    def work() -> dict:
-        try:
-            ack = set_key(provider, key, label=label)
-        except NonInteractiveAuthError as refused:  # its text names the provider; the code is enough
-            from agent_runtime.providers import ProviderRefused
-
-            raise ProviderRefused(refused.code, f"{name} refused: {refused.code}") from None
-        from agent_runtime.providers import seed_default_model_after_signin
-
-        # An install that names no default model gets the provider's recommended one (never raises).
-        seed_default_model_after_signin(ack.get("provider") or provider, requested_by=name)
-        return {field: ack.get(field) for field in ("provider", "label", "key_var", "home")}
-
-    return _off_reader(rid, name, context, work)
+    return _off_reader(rid, name, context, lambda: save_provider_key(provider, key, label=label, requested_by=name))
 
 
 # ── refresh / sign-out ───────────────────────────────────────────────────────
