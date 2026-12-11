@@ -893,7 +893,7 @@ naming the slug even with no local copy), prunes the slug from
 `skill_selection` (R-F), and unlinks the per-realm inbox mirror (a cache the
 next pull rebuilds). The match rule is single and one-to-many: a bare `foo`
 tombstone covers top-level `foo` AND categorized `<cat>/foo`
-(`store.skill_tombstone_matches`, `store/ledgers.py:69`) — which is why the delete
+(`store.skill_tombstone_matches`, `store/ledgers.py:117`) — which is why the delete
 receipt's `archived` array is the truth and its scalar fields are only the
 single-package convenience. Enforcement is entirely client-side, because a
 GitHub-App push has no pre-receive hook, and it closes at three points in
