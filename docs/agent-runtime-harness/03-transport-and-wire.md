@@ -52,6 +52,7 @@ calls from one fixture.
 | `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at}], active_workspace_id}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `store/listing.py::read_workspace_list` |
 | `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row | `store/listing.py::read_workspace` |
 | `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `store/listing.py::read_realm_list` |
+| `runtime.lists.subscribe` (`watch?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id}`; re-read only that list. `watch: false` stops it | `serve/list_changes.py` |
 | `runtime.realm.get` (`realm_id`) | `{realm}`: the frame's realm row | `store/listing.py::read_realm` |
 | `runtime.board.list` (`workspace_id?`) | `{boards: [{board_id, workspace_id, title, revision, updated_at, orphaned}], boards_unreadable}`: the workspace's boards; unscoped, the 5 most recently updated | `board_store/summary.py::read_board_list` |
 | `runtime.board.get` (`board_id`) | `{board}`: the frame's board row (columns, at most 500 masked card rows, flags) | `board_store/summary.py::read_board` |

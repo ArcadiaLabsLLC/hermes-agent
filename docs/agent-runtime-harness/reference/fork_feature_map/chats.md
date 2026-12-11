@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 17 / 6,941; good 90 / 17,363; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 17 / 6,941; good 90 / 17,368; not sorted yet 0 / 0.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
@@ -89,7 +89,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 17 / 6,941; good 90
 | `agent_runtime/persona_chat_continuity/mint_receipts.py` | sessions | 440 | needs rewrite | rewrite | Each carries a private atomic file write that serde.write_json_atomic already owns, and mission_chat_steer also a private safe-token copy of paths.safe_path_token (fork-same-jobs.yaml atomic-json-write, safe-id-token). |  |  |
 | `agent_runtime/persona_chat_continuity/runtime_registry.py` | sessions | 551 | needs rewrite | rewrite | A module-level registry singleton (_REGISTRY plus reset lock and init flag) holds per-root resident-agent state for the whole process. | chat-turn, snapshot |  |
 | `agent_runtime/persona_chat_continuity/wire.py` | sessions | 365 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/persona_chat_durability.py` | sessions | 350 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, discussions, harness-cli, serve |  |
+| `agent_runtime/persona_chat_durability.py` | sessions | 355 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, discussions, harness-cli, serve |  |
 | `agent_runtime/persona_chat_history/__init__.py` | sessions | 80 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, devices, snapshot, vocabulary, work |  |
 | `agent_runtime/persona_chat_history/chat_list.py` | sessions | 129 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, serve, snapshot |  |
 | `agent_runtime/persona_chat_history/content.py` | sessions | 112 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |

@@ -16,6 +16,7 @@ from utils import atomic_json_write
 
 from agent_runtime import paths
 from agent_runtime.models import PersonaInstance
+from agent_runtime.persona_instance_changes import instance_listing_changed
 from agent_runtime.persona_assignments.errors import PersonaInstanceRetireError
 from agent_runtime.persona_assignments.identity import canonical_chat_instance_id
 from agent_runtime.request_actor import removal_activity, request_actor
@@ -445,6 +446,8 @@ def _archive_instance_row(store: PersonaInstanceStore, instance: PersonaInstance
     if store.preparation_epoch is not None:
         store.preparation_epoch.invalidate()
     shutil.move(str(source), str(target))
+    # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
+    instance_listing_changed(instance.id, (instance.workspace_id,))
     return target
 
 

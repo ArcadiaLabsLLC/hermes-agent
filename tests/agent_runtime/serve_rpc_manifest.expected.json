@@ -216,6 +216,7 @@
     "runtime.level.clear",
     "runtime.level.get",
     "runtime.level.set",
+    "runtime.lists.subscribe",
     "runtime.local_llama.catalog.scan",
     "runtime.local_llama.config.get",
     "runtime.local_llama.config.set",
@@ -762,6 +763,9 @@
     "runtime.home.next_chat.get": [
       "client_scope",
       "install_id"
+    ],
+    "runtime.lists.subscribe": [
+      "watch"
     ],
     "runtime.operator.channel.deliveries.subscribe": [
       "watch"
@@ -1396,6 +1400,7 @@
     "runtime.level.clear": "console",
     "runtime.level.get": "console",
     "runtime.level.set": "console",
+    "runtime.lists.subscribe": "read",
     "runtime.local_llama.catalog.scan": "console",
     "runtime.local_llama.config.get": "console",
     "runtime.local_llama.config.set": "console",

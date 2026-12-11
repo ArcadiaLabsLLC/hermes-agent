@@ -55,6 +55,7 @@ from .persona_assignments import (
 from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .conversation_owner import client_scope as validate_client_scope, require_session_owner
 from ._upstream_doors import session_store
+from .persona_instance_changes import chat_listed
 
 logger = logging.getLogger(__name__)
 
@@ -244,7 +245,8 @@ def ensure_persona_chat_session(
         )
     ownership = persona_chat_ownership(session_id, persona_id, client_scope=client_scope, independent=independent)
     try:
-        if client_scope is not None and (existing := session_db.get_session(session_id)) is not None:
+        existing = session_db.get_session(session_id)
+        if client_scope is not None and existing is not None:
             require_session_owner(existing, client_scope)
         session_db.create_session(
             session_id=session_id,
@@ -261,6 +263,9 @@ def ensure_persona_chat_session(
         return persona_chat_persistence_failed(
             "session_create", exc, required=required
         )
+    if existing is None and (instance_id := ownership.get("persona_instance_id")):
+        # MUTATION: drop this and test_a_new_chat_pushes_one_chats_notice reddens.
+        chat_listed(instance_id, session_id)
 
     safe_title = safe_assignment_text(title, limit=120)
     if not safe_title:
