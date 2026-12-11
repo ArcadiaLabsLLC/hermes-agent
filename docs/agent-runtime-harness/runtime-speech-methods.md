@@ -144,7 +144,7 @@ file it is given.
 | `runtime.speech.recognize.push` | console | `stream_id`, `seq` (0, 1, 2 …), `audio` (base64 PCM) |
 | `runtime.speech.recognize.end` | console | `stream_id` |
 | `runtime.speech.recognize.cancel` | console | `stream_id` |
-| `runtime.speech.synthesize` | console | `text` (1–4000 chars), caller-supplied `synth_id` |
+| `runtime.speech.synthesize` | console | `text` (1–4000 chars), optional caller-supplied `synth_id` |
 | `runtime.speech.synthesize.cancel` | console | `synth_id` on the calling connection |
 | `runtime.admission.status` | read | — |
 | `runtime.admission.reserve` | console | `holder`, `kind` (`llm` \| `stt` \| `tts` \| `embed` \| `vision`, default `llm`), `resource` (`vram` \| `ram`), `bytes`, `lease_seconds?` (default 120, max 3600) |
@@ -209,7 +209,10 @@ adopted_partial, final_latency_ms}`. `adopted_partial: true` means the last
 partial already covered every byte and was used as the final instead of a
 second pass.
 
-**synthesize** — after the chunk events:
+**synthesize** — the caller can supply the id before the first chunk. When
+an existing caller omits the field, Hermes assigns an id and includes it on
+every chunk and the terminal receipt. An explicitly supplied id must be
+valid. After the chunk events:
 `{contract, synth_id, cancelled, sample_rate, channels: 1, encoding: "pcm_s16le", chunks,
 bytes, audio_ms, first_chunk_ms, elapsed_ms}`.
 

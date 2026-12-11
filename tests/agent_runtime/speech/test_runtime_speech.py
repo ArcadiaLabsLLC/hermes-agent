@@ -518,10 +518,24 @@ def test_synth_cancel_only_stops_its_connection_and_frees_the_worker(fakes, monk
     assert rendered == [("First", 1), ("Next", 1), ("Next", 2)]
 
 
+def test_synthesize_attributes_frames_for_an_existing_client_without_an_id(fakes):
+    _engines, root = fakes
+    wire = Wire()
+    _loaded(wire, root)
+    first = wire.result("runtime.speech.synthesize", {"text": "First"})
+    second = wire.result("runtime.speech.synthesize", {"text": "Second"})
+    assert first["synth_id"] and second["synth_id"] and first["synth_id"] != second["synth_id"]
+    assert [event["synth_id"] for event in wire.named(".synthesize.chunk")] == (
+        [first["synth_id"]] * first["chunks"] + [second["synth_id"]] * second["chunks"]
+    )
+
+
 def test_recognize_and_synthesize_refuse_before_a_model_is_loaded(fakes):
     wire = Wire()
     assert wire.call("runtime.speech.recognize.begin")["error"]["data"]["reason"] == "model_not_loaded"
-    assert wire.call("runtime.speech.synthesize", {"text": "x"})["error"]["data"]["reason"] == "synth_id_invalid"
+    assert wire.call("runtime.speech.synthesize", {"text": "x"})["error"]["data"]["reason"] == "model_not_loaded"
+    assert wire.call("runtime.speech.synthesize", {"text": "x", "synth_id": None})["error"]["data"]["reason"] == "synth_id_invalid"
+    assert wire.call("runtime.speech.synthesize.cancel")["error"]["data"]["reason"] == "synth_id_invalid"
     assert wire.call("runtime.speech.synthesize", {"text": "x", "synth_id": "x"})["error"]["data"]["reason"] == "model_not_loaded"
 
 

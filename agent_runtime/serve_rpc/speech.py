@@ -173,7 +173,7 @@ def _runtime_speech_recognize_cancel(rid: Any, params: dict, context: RpcContext
 
 @method("runtime.speech.synthesize", tier=TIER_CONSOLE)
 def _runtime_speech_synthesize(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Text in; audio out as ``runtime.speech.synthesize.chunk`` events, then this reply. Params: ``text``, ``synth_id``."""
+    """Text in; attributed chunk events and a terminal receipt. Params: ``text``, optional ``synth_id``."""
     from agent_runtime.speech import SpeechRefused
 
     context = context or RpcContext()
