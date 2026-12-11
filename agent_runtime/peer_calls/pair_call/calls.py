@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from ..hello_address import answer_address_refusal, hello_address_refusal, install_address, own_namespace
+from agent_runtime.devices import answer_address_refusal, hello_address_refusal, install_address, own_namespace
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
 from agent_runtime.serve_socket.vocabulary import REJECT_BAD_PROOF, REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED
 from .call import LaneClient, PairCall, _close_quietly
@@ -84,7 +84,7 @@ class LaneBinding:
 
 
 def own_endpoint(store_root: Path | str) -> Endpoint:
-    from ..gateway_identity import ensure_install_identity
+    from agent_runtime.devices import ensure_install_identity
 
     machine = install_address().get("machine_id") or ""
     return Endpoint(str(machine), own_namespace(), ensure_install_identity(store_root).install_id)
@@ -126,9 +126,9 @@ def call_lane_authenticator(store_root: Path | str) -> Callable[[dict[str, Any],
 def _device_on_lane(root: Path, message: dict[str, Any], nonce: str, binding: LaneBinding,
                     refused: Callable[..., HelloAuthOutcome]) -> HelloAuthOutcome:
     from agent_runtime.call_authorization import DEVICE_KIND_CHANNEL
-    from ..serve_gateway_auth import lookup_device
-    from ..serve_gateway_auth.proof import call_lane_proof_from_verifier
-    from ..serve_gateway_auth.store import read_devices
+    from agent_runtime.devices import lookup_device
+    from agent_runtime.devices import call_lane_proof_from_verifier
+    from agent_runtime.devices import read_devices
 
     device_id = str(message.get("device_id") or "").strip()
     row = lookup_device(root, device_id)
@@ -159,8 +159,8 @@ def lane_device_hello(client: LaneClient, *, call: PairCall, device_id: str, tok
                       timeout: float = 10.0) -> dict[str, Any] | None:
     """This engine's own hello on a lane it opened, as the device it is paired as on the far side."""
 
-    from ..hello_address import hello_fields
-    from ..serve_gateway_auth.proof import call_lane_proof
+    from agent_runtime.devices import hello_fields
+    from agent_runtime.devices import call_lane_proof
 
     challenge = client.next_frame(timeout)
     if not isinstance(challenge, dict) or challenge.get("event") != "server_hello":

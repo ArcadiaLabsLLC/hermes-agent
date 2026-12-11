@@ -89,7 +89,7 @@ _REAL_CHILD_SPAWN = pytest.mark.live_system_guard_bypass
 _PING_SOURCE = """
 import json, sys
 from agent_runtime.install_roots import paths
-from agent_runtime.devices.gateway_peers import dial_peer
+from agent_runtime.peer_calls import dial_peer
 
 target = sys.argv[1] if len(sys.argv) > 1 else None
 root = paths.store_root()

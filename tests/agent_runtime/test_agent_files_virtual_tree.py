@@ -46,7 +46,7 @@ from agent_runtime.call_authorization import (
 )
 from agent_runtime.launcher_client_requests import CLIENT_REQUESTS
 from agent_runtime.project_files.rules import REFUSAL_CODES
-from agent_runtime.devices.reverse_lane import grants
+from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.serve_rpc.dispatch import handle_request
 from agent_runtime.serve_rpc.protocol import RpcContext
 

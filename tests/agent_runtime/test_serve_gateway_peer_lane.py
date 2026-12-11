@@ -872,7 +872,7 @@ def test_dial_peer_uses_the_endpoint_on_the_row_and_pins_its_fingerprint():
     answered.
     """
 
-    from agent_runtime.devices.gateway_peers import dial_peer
+    from agent_runtime.peer_calls import dial_peer
 
     identity = ensure_install_identity(_store_root())
 
@@ -901,7 +901,7 @@ def test_dial_peer_uses_the_endpoint_on_the_row_and_pins_its_fingerprint():
 
 
 def test_dial_peer_refuses_a_revoked_or_unknown_row_before_it_opens_a_socket():
-    from agent_runtime.devices.gateway_peers import dial_peer
+    from agent_runtime.peer_calls import dial_peer
 
     pair_peer()
     revoke_peer(_store_root(), FAR_INSTALL)
@@ -916,7 +916,7 @@ def test_dial_peer_reports_an_unreachable_endpoint_as_a_transport_failure():
     """Unreachable is not refused — the distinction Stage 7's retry posture (R8)
     rests on, so it is pinned at the point the distinction is made."""
 
-    from agent_runtime.devices.gateway_peers import dial_peer
+    from agent_runtime.peer_calls import dial_peer
 
     ensure_install_identity(_store_root())
     credential = pair_peer()
@@ -941,7 +941,7 @@ def test_dial_peer_refuses_a_root_that_cannot_name_itself_rather_than_minting_on
     paired install names it.
     """
 
-    from agent_runtime.devices.gateway_peers import dial_peer
+    from agent_runtime.peer_calls import dial_peer
 
     credential = pair_peer()
     record_peer(

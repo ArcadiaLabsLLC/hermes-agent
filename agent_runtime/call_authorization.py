@@ -158,7 +158,7 @@ CALLER_DEVICE = "device"
 #: :func:`authorize_call`.
 CALLER_PEER = "peer"
 #: A paired COMPUTER driving this phone over a lane the phone dialled
-#: (``agent_runtime.devices.reverse_lane``). Its authority is the phone's account-level grant, answered
+#: (``agent_runtime.peer_calls.reverse_lane``). Its authority is the phone's account-level grant, answered
 #: by :func:`_computer_arm` as a ``console``-tier paired device; it carries no tier of its own.
 CALLER_COMPUTER = "computer"
 #: A caller the transport could not place. Minted by tests, by the defensive arm

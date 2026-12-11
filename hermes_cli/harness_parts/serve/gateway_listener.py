@@ -246,7 +246,7 @@ def _gateway_authenticator(store_root: Any):
 
     FOUR hellos reach this seam — a device credential, a device pairing code, a
     peer credential and a peer join code — and the dispatch among them is a
-    TABLE: ``agent_runtime.devices.serve_gateway_credentials.CREDENTIAL_KINDS``, keyed by
+    TABLE: ``agent_runtime.peer_calls.serve_gateway_credentials.CREDENTIAL_KINDS``, keyed by
     ``credential_kind``, which refuses a frame that names more than one field.
     That module carries the reasoning for each arm (why a pairing code is safe in
     one round trip, why the peer join is the one arm that writes the far side's
@@ -254,6 +254,6 @@ def _gateway_authenticator(store_root: Any):
     binds the store root the listener was started on.
     """
 
-    from agent_runtime.devices import authenticate_hello
+    from agent_runtime.peer_calls import authenticate_hello
 
     return partial(authenticate_hello, store_root)

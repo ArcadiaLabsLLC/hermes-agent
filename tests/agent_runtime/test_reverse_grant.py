@@ -40,8 +40,8 @@ from agent_runtime import call_authorization as ca
 from agent_runtime.call_authorization import caller_for_connection
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
-from agent_runtime.devices.reverse_lane import accepts, grants
-from agent_runtime.devices.reverse_lane.lanes import ReverseLanes, handoff
+from agent_runtime.peer_calls.reverse_lane import accepts, grants
+from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, handoff
 from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
@@ -54,7 +54,7 @@ from agent_runtime.serve_rpc.protocol import RpcContext
 from agent_runtime.serve_socket import ServeSocketClient
 from agent_runtime.serve_socket.server import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
-from tests.agent_runtime.devices.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
+from tests.agent_runtime.peer_calls.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
 
 INSTALL = "computer-install"
 
@@ -422,7 +422,7 @@ def test_only_the_paired_device_itself_withdraws_and_only_its_own_accept(phone, 
     forgets the phone's accept. The device id is the transport's: another paired device that withdraws
     removes nothing of this phone's."""
 
-    from agent_runtime.devices.reverse_lane.offer import withdraw_accept
+    from agent_runtime.peer_calls.reverse_lane.offer import withdraw_accept
 
     device = _accepted(phone, computer)
     accepted_id = accepts.list_accepts(computer.root)[0].computer_id
@@ -457,14 +457,14 @@ def test_the_withdraw_is_a_device_verb_never_a_local_console_or_computer_one():
 
 
 def _ask_held(computer: _Computer, device: DeviceCredential) -> dict:
-    from agent_runtime.devices.reverse_lane.offer import ask_held
+    from agent_runtime.peer_calls.reverse_lane.offer import ask_held
 
     return ask_held(host="127.0.0.1", port=computer.gateway_port, cert_fingerprint=computer.fingerprint,
                     device_id=device.device_id, token=device.token, machine_id=install_address()["machine_id"])
 
 
 def _withdraw(computer: _Computer, device: DeviceCredential, computer_ids: list[str]) -> dict:
-    from agent_runtime.devices.reverse_lane.offer import withdraw_accept
+    from agent_runtime.peer_calls.reverse_lane.offer import withdraw_accept
 
     return withdraw_accept(host="127.0.0.1", port=computer.gateway_port, cert_fingerprint=computer.fingerprint,
                            device_id=device.device_id, token=device.token,

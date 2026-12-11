@@ -25,9 +25,9 @@ from typing import Any, Callable
 
 from agent_runtime.call_authorization import COMPUTER_GRANT_ACCOUNT, COMPUTER_GRANTS
 from agent_runtime.clock import now_iso
-from ..hello_address import clean_machine_id
+from agent_runtime.devices import clean_machine_id
 from agent_runtime.install_roots import gateway_dir
-from ..serve_gateway_auth.proof import device_verifier, grant_dial_proof_from_verifier, reverse_proof_from_verifier
+from agent_runtime.devices import device_verifier, grant_dial_proof_from_verifier, reverse_proof_from_verifier
 from agent_runtime.store_file_io import read_json_object as _read_json
 from agent_runtime.store_file_io import store_lock as _file_lock
 from agent_runtime.store_file_io import write_secure_json as _write_secure
@@ -261,7 +261,7 @@ def verify_dial_proof(store_root: Path | str, computer_id: Any, presented: Any, 
                       port: Any) -> ReverseGrant | None:
     """Constant-time check of a granted computer's hello on this phone's listener. ``None`` refuses.
 
-    The port is the listener's own (``agent_runtime.devices.pair_call.listener``). Fails closed on every missing
+    The port is the listener's own (``agent_runtime.peer_calls.pair_call.listener``). Fails closed on every missing
     input, like :func:`verify_lane_proof`.
     """
 

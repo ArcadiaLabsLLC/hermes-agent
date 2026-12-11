@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 6 / 1,476; good 24 
 Extraction: not started; wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces.
+- Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, observability, peer-calls, places, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces.
 - Uses (links): vocabulary (63), install-roots (14), agents (12, up), install-and-update (4, up), realms (4, up), work (4, up), workspaces (3, up), chat-turn (2, up), snapshot (2, up), observability (1), places (1, up), skills (1, up).
-- Used by (links): agents (72), realms (61), harness-cli (53), snapshot (34), devices (31), workspaces (21), work (16), serve (15), chats (14), vocabulary (13, up), chat-turn (11), places (11), providers (11), skills (11), chat-tools (10), console (10), observability (6), lens (5), discussions (4), messaging (4), mcp (3), prompt-observability (2), install-roots (1).
+- Used by (links): agents (72), realms (61), harness-cli (53), snapshot (34), devices (25), workspaces (21), work (16), serve (15), chats (14), vocabulary (13, up), chat-turn (11), places (11), providers (11), skills (11), chat-tools (10), console (10), observability (6), peer-calls (6), lens (5), discussions (4), messaging (4), mcp (3), prompt-observability (2), install-roots (1).
 
 ### Upward edges it owns
 
@@ -61,6 +61,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/store/rows.py` |  | 105 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). | snapshot, workspaces |  |
 | `agent_runtime/store/workspaces.py` |  | 338 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). |  |  |
 | `agent_runtime/store_conflicts.py` |  | 103 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). | places, realms |  |
-| `agent_runtime/store_file_io.py` |  | 285 | needs rewrite | rewrite | Maps an OSError to a reason through an isinstance ladder (baselined in ladder_routing_grandfathered.json) instead of a table. | devices, harness-cli, providers, serve |  |
+| `agent_runtime/store_file_io.py` |  | 285 | needs rewrite | rewrite | Maps an OSError to a reason through an isinstance ladder (baselined in ladder_routing_grandfathered.json) instead of a table. | devices, harness-cli, peer-calls, providers, serve |  |
 | `agent_runtime/store_file_io_windows.py` |  | 152 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). |  |  |
 | `agent_runtime/store_shape_pins.json` |  | 24 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). |  |  |

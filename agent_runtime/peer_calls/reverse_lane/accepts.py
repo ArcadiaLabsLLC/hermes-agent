@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.clock import now_iso
-from ..hello_address import clean_machine_id
+from agent_runtime.devices import clean_machine_id
 from agent_runtime.install_roots import gateway_dir
 from agent_runtime.store_file_io import read_json_object as _read_json
 from agent_runtime.store_file_io import store_lock as _file_lock
@@ -201,7 +201,7 @@ def _write(store_root: Path | str, rows: dict[str, dict[str, Any]]) -> None:
 
 
 def _paired_here(store_root: Path | str, device_id: str) -> bool:
-    from ..serve_gateway_auth import lookup_device
+    from agent_runtime.devices import lookup_device
 
     record = lookup_device(store_root, device_id)
     return record is not None and not record.revoked and not record.expired

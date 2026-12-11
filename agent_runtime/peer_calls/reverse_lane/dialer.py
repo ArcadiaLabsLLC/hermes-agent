@@ -25,7 +25,7 @@ import socket
 import threading
 from typing import Any
 
-from ..hello_address import answer_address_refusal
+from agent_runtime.devices import answer_address_refusal
 from ..pair_call.dialer import CallDialer
 from agent_runtime.serve_socket.client import ServeSocketClient
 from agent_runtime.serve_socket.hello import ServeCertificatePinMismatch, ServeHelloProtocolError

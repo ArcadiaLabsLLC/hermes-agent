@@ -183,13 +183,14 @@ def _proxied_media_get(rid: Any, resolved: Any, correlation_id: Any, context: Rp
     # the reply's shape changes, which is the point: a device cannot tell a
     # proxied artifact from a local one and has nothing to do differently
     # if it could.
-    from agent_runtime.devices import fetch_remote_artifact
+    from agent_runtime.devices import fetch_remote_artifact, media_dialler
+    from agent_runtime.peer_calls import dial_peer
 
     def _proxied() -> dict:
         return _media_get_frame(
             rid,
             resolved,
-            fetch_remote_artifact(resolved),
+            fetch_remote_artifact(resolved, dial=media_dialler(dial_peer)),
             correlation_id,
         )
 

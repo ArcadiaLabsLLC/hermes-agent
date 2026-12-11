@@ -71,7 +71,7 @@ _EXECUTE_SOURCE = r"""
 import json, sys
 from agent_runtime.address import Kind, here
 from agent_runtime.agent_request_route import route
-from agent_runtime.devices.gateway_peers import dial_peer
+from agent_runtime.peer_calls import dial_peer
 from agent_runtime.devices.gateway_targets import peer_store_root
 from tools.agent_chat_dispatch import SERVE_STDOUT_EVENT, parse_reply_payload
 

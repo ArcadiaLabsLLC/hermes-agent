@@ -1,7 +1,7 @@
 """Where the other install should dial this one — the address & dial POLICY.
 
 Moved DOWN out of ``hermes_cli.harness_parts.gateway_commands`` (layout sheet
-``gateway_commands.md`` §1) so the runtime's own dial (``gateway_peers.dial``)
+``gateway_commands.md`` §1) so the runtime's own dial (``peer_calls.dial``)
 and the serve boot's announce stop importing the CLI. Nothing in this package
 imports ``hermes_cli`` except the one public upstream read inside
 ``gateway_listen_config`` (``hermes_cli.config.load_config_readonly``, lazy).
@@ -24,9 +24,9 @@ candidates  stores  ``gateway_listen_config``, the listener endpoint, this
 ==========  ======  ==========================================================
 
 Entry points and the modules an agent opens: ``candidate_endpoints`` /
-``dial_host`` / ``listener_endpoint`` (callers: ``gateway_peers.dial``,
+``dial_host`` / ``listener_endpoint`` (callers: ``peer_calls.dial``,
 ``serve/boot_phases``, ``gateway id``, the payload writers) — candidates,
-routes, addresses; ``classify_dial_error`` (caller: ``gateway_peers.dial``,
+routes, addresses; ``classify_dial_error`` (caller: ``peer_calls.dial``,
 ``peers join``) — candidates, addresses.
 
 Stores written: none. ``routes`` spawns ``route`` / ``ip`` / ``ifconfig`` and

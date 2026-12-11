@@ -24,9 +24,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: in progress (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-turn, console, install-roots, mcp, observability, skills, store, upstream-doors, vocabulary.
-- Waited on by: chats, devices, discussions, harness-cli, install-and-update, messaging, serve, snapshot, work.
+- Waited on by: chats, devices, discussions, harness-cli, install-and-update, messaging, peer-calls, serve, snapshot, work.
 - Uses (links): vocabulary (37), agents (21), mcp (18), install-roots (12), chat-turn (10), store (10), console (9), skills (6), work (5), upstream-doors (4), chats (2), observability (2), install-and-update (1, up).
-- Used by (links): serve (89), devices (19), agents (16), harness-cli (12), work (7), messaging (5), chats (2), console (2), discussions (2), providers (2), chat-turn (1), install-and-update (1), snapshot (1).
+- Used by (links): serve (89), agents (16), devices (12), harness-cli (12), peer-calls (7), work (7), messaging (5), chats (2), console (2), discussions (2), providers (2), chat-turn (1), install-and-update (1), snapshot (1).
 
 ### Upward edges it owns
 
@@ -37,7 +37,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/call_authorization.py` | permissions | 1126 | needs rewrite | rewrite | A 1,126-line file holding the caller vocabulary, route proving and the authorization arms together, under a layer named models. | agents, chats, console, devices, discussions, harness-cli, messaging, providers, serve, work |  |
+| `agent_runtime/call_authorization.py` | permissions | 1126 | needs rewrite | rewrite | A 1,126-line file holding the caller vocabulary, route proving and the authorization arms together, under a layer named models. | agents, chats, console, devices, discussions, harness-cli, messaging, peer-calls, providers, serve, work |  |
 | `agent_runtime/chat_tools/approval_read_only_code.py` | permissions | 259 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/approval_surface_policy.py` | permissions | 96 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/bash_resolution_memo.py` | terminal | 56 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
