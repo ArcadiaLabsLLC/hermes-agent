@@ -202,12 +202,6 @@ def agent_record_write_lock(kind: str, record_id: str) -> Iterator[None]:
         yield
 
 
-@contextlib.contextmanager
-def events_lock() -> Iterator[None]:
-    with _file_lock(paths.lock_dir() / "events.lock"):
-        yield
-
-
 def _lock_timeout_seconds(value: float | None) -> float:
     if value is not None:
         try:

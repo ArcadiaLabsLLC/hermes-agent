@@ -27,8 +27,7 @@ from enum import StrEnum
 
 import agent_runtime.vocabulary.event_rotation as event_rotation
 from agent_runtime.install_roots import paths
-from agent_runtime.events import EventLog
-from agent_runtime.locks import events_lock
+from agent_runtime.events import EventLog, events_lock
 from agent_runtime.models import Event
 from agent_runtime.serde import write_json_atomic
 

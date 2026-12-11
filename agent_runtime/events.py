@@ -17,7 +17,7 @@ from agent_runtime.install_roots import paths
 from .decision_contract_registry import allowed_event_types, validate_event_payload
 from agent_runtime.vocabulary.event_record import decode_event_record, history_event, recent_history
 from agent_runtime.vocabulary.errors import EventPayloadTooLarge
-from .locks import events_lock
+from agent_runtime.vocabulary.file_locks import hold_file_lock
 from .models import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes
 from .redaction import has_secret_value, mask_local_paths, scrub_display_text
 from .serde import to_jsonable
@@ -56,6 +56,21 @@ def _event_view_cache_clear() -> None:
         _EVENT_VIEWS.clear()
 
 
+def _root_runtime_config():
+    from .config import load_root_runtime_config
+
+    return load_root_runtime_config()
+
+
+def events_lock():
+    """The event log's cross-process append lock, held with the configured deadline (default 15 s)."""
+    try:
+        seconds = max(0.01, float(getattr(_root_runtime_config(), "lock_acquire_timeout_seconds", 15) or 15))
+    except Exception:
+        seconds = 15.0
+    return hold_file_lock(paths.lock_dir() / "events.lock", timeout_seconds=seconds)
+
+
 def _rotation_cap_bytes() -> int:
     """Resolve the live-slice rotation cap. Env override wins; else the
     ``event_log.rotation_cap_bytes`` config value (default 16 MiB), memoized per
@@ -78,9 +93,7 @@ def _rotation_cap_bytes() -> int:
         return cached
     cap = event_rotation.DEFAULT_ROTATION_CAP_BYTES
     try:
-        from .config import load_root_runtime_config
-
-        raw = getattr(getattr(load_root_runtime_config(), "event_log", None), "rotation_cap_bytes", None)
+        raw = getattr(getattr(_root_runtime_config(), "event_log", None), "rotation_cap_bytes", None)
         if raw is not None:
             cap = max(0, int(raw))
     except Exception:

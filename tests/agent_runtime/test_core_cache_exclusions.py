@@ -42,7 +42,7 @@ from typing import Iterator
 
 import pytest
 
-from agent_runtime import core_cache, dispatch_delivery, locks, serve_auth, serve_registry, serve_socket
+from agent_runtime import core_cache, dispatch_delivery, events, serve_auth, serve_registry, serve_socket
 from agent_runtime.install_roots import paths
 from agent_runtime.office_store import OfficeStore
 from agent_runtime.store import WorkspaceStore
@@ -147,7 +147,7 @@ def _harness_lock() -> Iterator[None]:
     would make a build's own locking flip the key it had just written.
     """
 
-    with locks.events_lock():
+    with events.events_lock():
         assert paths.lock_dir().exists()
         yield
 
