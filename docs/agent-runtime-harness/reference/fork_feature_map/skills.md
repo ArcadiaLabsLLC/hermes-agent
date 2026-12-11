@@ -30,7 +30,7 @@ Extraction: done (`RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-F
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, harness-cli, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (17), install-roots (15), store (15), upstream-doors (7), agents (6), console (2), realms (1).
+- Uses (links): install-roots (20), vocabulary (17), store (15), upstream-doors (7), console (2), agents (1), realms (1).
 - Used by (links): realms (53), harness-cli (30), prompt-observability (22), serve (15), agents (14), chats (8), chat-tools (5), chat-turn (5), snapshot (2), work (1).
 
 ### Upward edges it owns

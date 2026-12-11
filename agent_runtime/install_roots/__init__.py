@@ -55,12 +55,14 @@ __layer__ = "models"
 # name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
 # last segment exports the module itself (``model_downloads`` is the module under ``bundle_profiles/``).
 _LAZY_EXPORTS: dict[str, str] = {
+    "active_profile_name": "agent_runtime.install_roots.profile_identity",
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
     "BuildStamp": "agent_runtime.install_roots.process_stamp",
     "CANONICAL_SHARED_SKILL_IDS": "agent_runtime.install_roots.profile_home",
     "CAPABILITIES": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "CHAT_TURN_RESERVATIONS_DIRNAME": "agent_runtime.install_roots.paths",
     "CHAT_TURN_SETTLES_DIRNAME": "agent_runtime.install_roots.paths",
+    "cli_sticky_profile_name": "agent_runtime.install_roots.profile_identity",
     "CODE_TREE_TIMEOUT_SECONDS": "agent_runtime.install_roots.build_identity",
     "COURSES_DIRNAME": "agent_runtime.install_roots.paths",
     "CodeTree": "agent_runtime.install_roots.build_identity",
@@ -98,6 +100,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PHONE_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",
     "PROBE_ISOLATION_ENV": "agent_runtime.install_roots.runtime_resolution",
     "PROBE_ROOT_PREFIX": "agent_runtime.install_roots.runtime_resolution",
+    "process_home_scope": "agent_runtime.install_roots.profile_home",
     "PUSH_TIMEOUT_S": "agent_runtime.install_roots.brain_remote",
     "PathTokenIssue": "agent_runtime.install_roots.machine_roots",
     "PersonaProfileBinding": "agent_runtime.install_roots.profile_home",

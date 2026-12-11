@@ -113,7 +113,7 @@ def _current_profile() -> str:
     """This process's profile as :func:`list_changes` names it, so the event's ``profile`` reads back."""
     from hermes_constants import get_hermes_home
 
-    from agent_runtime.profile_context import active_profile_name
+    from agent_runtime.install_roots import active_profile_name
     from agent_runtime.skills.review_pending import profile_homes
 
     home = get_hermes_home().resolve()
@@ -312,7 +312,7 @@ def list_changes(*, profile: str | None = None, skill: str | None = None, chat_s
     ``skill`` lists that skill's whole ledger history (any actor; ``review`` says which the review made);
     ``chat_session_id`` / ``turn_id`` list only the review changes that chat or turn made.
     """
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
     from agent_runtime.skills.review_pending import profile_homes
 
     count = LIMIT_MAX if limit is None else limit

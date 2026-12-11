@@ -389,7 +389,7 @@ class QueuedSendRunner:
     def _home(self) -> ContextManager[None]:
         if self.home is None:
             return contextlib.nullcontext()
-        from .profile_context import process_home_scope
+        from agent_runtime.install_roots import process_home_scope
 
         return process_home_scope(self.home)
 

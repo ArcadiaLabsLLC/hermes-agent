@@ -56,7 +56,7 @@ class SettlePush:
     """The settle-push half of :class:`~hermes_cli.harness_parts.serve.session.ServeSession`."""
 
     def _settle_store_scope(self) -> Any:
-        from agent_runtime.profile_context import process_home_scope
+        from agent_runtime.install_roots import process_home_scope
 
         return process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None))
 

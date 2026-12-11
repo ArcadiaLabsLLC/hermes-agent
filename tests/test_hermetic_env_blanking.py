@@ -88,8 +88,8 @@ LEAK_PRONE_VARS: dict[str, tuple[str, str]] = {
         "WRITES to, and `hermes_head_home_is_authoritative()` flips on it",
     ),
     "HERMES_PROFILE": (
-        "agent_runtime/profile_context.py",
-        ":129 resolves the active profile from it; hermes_cli/kanban_db.py:9450 "
+        "agent_runtime/install_roots/profile_identity.py",
+        ":30 resolves the active profile from it; hermes_cli/kanban_db.py:9450 "
         "and tools/kanban_tools.py:877 default the author name to it",
     ),
     "HERMES_AUTH_HOME": (
