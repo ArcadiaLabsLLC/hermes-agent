@@ -617,6 +617,11 @@ sorts:
   # string-named imports), the copy sweep, the legacy sweep and the design sweep, as the first sort did.
   # vocabulary
   - paths:
+      - agent_runtime/lazy_door.py
+    kind: good
+    why: "The one PEP 562 lazy door every package door binds (devices, chat_tools, the plugin doors), standard library only so any layer may use it; moved down from plugin_doors (wiring)."
+    by: w1127m-hmdoors-devices2
+  - paths:
       - agent_runtime/models.py
     kind: needs rewrite
     why: "810 lines holding workspace, realm, board, office, persona, run, event and incident records in one file, with v1 legacy back-fill branches inside PersonaInstance."

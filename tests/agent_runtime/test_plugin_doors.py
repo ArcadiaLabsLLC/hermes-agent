@@ -55,7 +55,7 @@ def test_the_lens_door_hands_out_the_lens_tool_objects():
 
 def test_a_lazy_door_serves_its_table_and_refuses_anything_else():
     """KILLING MUTATION: ``lazy_door`` ignoring the ``:attr`` rename (``attr or name`` -> ``name``) -> red."""
-    from agent_runtime.plugin_doors import lazy_door
+    from agent_runtime.lazy_door import lazy_door
 
     getattr_ = lazy_door("demo", {"dumps": "json", "parse": "json:loads"})
     assert getattr_("dumps") is json.dumps

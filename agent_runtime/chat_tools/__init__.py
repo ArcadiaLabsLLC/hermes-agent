@@ -31,7 +31,7 @@ The surface is exported lazily (PEP 562): upstream's ``terminal_backends`` and `
 while ``agent_runtime`` modules import them, so eager submodule imports here would close an import cycle.
 """
 
-import importlib
+from agent_runtime.lazy_door import lazy_door
 
 # name -> module owning it (``module:attr`` when the door names it apart from a same-named function elsewhere):
 # the single source of truth for __all__ and __getattr__. A name equal to its module's last segment exports the
@@ -98,16 +98,7 @@ _LAZY_EXPORTS: dict[str, str] = {
 __all__ = sorted(_LAZY_EXPORTS)
 
 
-def __getattr__(name: str):
-    """Resolve a public name from its module on every read (PEP 562).
-
-    Not cached here, so a test that replaces a name on its own module is what every caller of the door gets."""
-    module_name = _LAZY_EXPORTS.get(name)
-    if module_name is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    module_name, _, attr = module_name.partition(":")
-    module = importlib.import_module(module_name)
-    return module if module_name == f"{__name__}.{name}" else getattr(module, attr or name)
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
 
 
 def __dir__() -> list[str]:
