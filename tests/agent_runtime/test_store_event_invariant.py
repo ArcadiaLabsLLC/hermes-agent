@@ -75,7 +75,10 @@ def _qualified_writers() -> dict[str, bool]:
                     writers[f"{owner}.{child.name}"] = appends
                 visit(child, owner)
 
-    for path in sorted(package.glob("*.py")):
+    # AgentStore moved up into agents (RT-PKG-AN-AGENTS-RECORD-IS-WRITTEN-BY-THE-AGENTS-FEATURE-NOT-THE-STORE);
+    # its writer stays under this invariant.
+    agent_store = package.parent / "agents" / "identity" / "agent_store.py"
+    for path in [*sorted(package.glob("*.py")), agent_store]:
         visit(ast.parse(path.read_text(encoding="utf-8")), "<module>")
     return writers
 

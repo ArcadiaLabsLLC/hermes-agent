@@ -111,7 +111,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_parse_intent_basis": "agent_runtime.store.base",
     "_prune_skill_tombstones": "agent_runtime.store.ledgers",
     "_prune_workspace_lifts": "agent_runtime.store.ledgers",
-    "_read_back": "agent_runtime.store.base",
     "_read_model": "agent_runtime.store.base",
     "_profile_config_paths": "agent_runtime.store.config.loader",
     "_read_model_config": "agent_runtime.store.config.sections",

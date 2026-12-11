@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from agent_runtime.agents.characters.character_assignment import (
     CharacterAssignmentChange,
     CharacterAssignmentReplication,
@@ -9,10 +11,16 @@ from agent_runtime.agents.characters.character_assignment import (
 )
 from agent_runtime.agents.create.bundled_agents.resolve import prepare_save, resolve_record
 from agent_runtime.install_roots import paths
-from agent_runtime.store import EventLog, _list_models, _read_back, _read_model, _write_model, agent_record_write_lock
-from agent_runtime.vocabulary import AgentPersona, from_jsonable, read_json
+from agent_runtime.store import EventLog, _list_models, _read_model, _write_model, agent_record_write_lock
+from agent_runtime.vocabulary import AgentPersona, from_jsonable, read_json, to_jsonable
 
 __layer__ = "stores"
+
+
+def _read_back(persona: AgentPersona) -> AgentPersona:
+    """``persona`` as :meth:`AgentStore.get` will read it after the write — without the disk."""
+
+    return resolve_record(from_jsonable(AgentPersona, json.loads(json.dumps(to_jsonable(persona), sort_keys=True))))
 
 
 class AgentStore:
@@ -67,7 +75,7 @@ class AgentStore:
             update = prepare_persona_updated(
                 persona_id=persona.id,
                 display_name=persona.display_name,
-                created=_read_back(AgentPersona, persona) if not stored and not config_only else None,
+                created=_read_back(persona) if not stored and not config_only else None,
             )
             if not config_only:
                 _write_model(path, persona)

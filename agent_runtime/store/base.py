@@ -16,7 +16,6 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from agent_runtime.agents import resolve_record
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store.events import EventLog
 from agent_runtime.vocabulary import AgentRun, Incident
@@ -81,12 +80,6 @@ def _read_model(cls: type[T], path: Path) -> T:
 def _write_model(path: Path, model) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, to_jsonable(model), indent=2, sort_keys=True)
-
-
-def _read_back(cls: type[T], model) -> T:
-    """``model`` as :func:`_read_model` will read it after :func:`_write_model` — without the disk."""
-
-    return resolve_record(from_jsonable(cls, json.loads(json.dumps(to_jsonable(model), sort_keys=True))))
 
 
 def _emit_active_scope_patch(event_log: EventLog) -> None:
