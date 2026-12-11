@@ -57,7 +57,7 @@ FAMILIES = [
     ("runtime.operator.conversation.subagents.list", {}, _pin("operator_subagents", "inspect_operator",
                                                               _result("subagents")), "subagents"),
     ("runtime.realm.sync.status", {}, _pin("realm", "_run_verb", _frame("realm")), "realm"),
-    ("runtime.speech.load", {}, _pin("speech", "_service", lambda: _Service()), "speech.load"),
+    ("runtime.speech.load", {}, _pin("speech", "_service", lambda _context: _Service()), "speech.load"),
     ("runtime.default_model.set", {"provider": "p", "model": "m"},
      _pin("default_model", "_default_model_answer", _frame("default_model")), "default_model"),
     ("runtime.provider.list", {}, _pin("provider", "_answer", _frame("provider")), "provider"),

@@ -215,6 +215,7 @@ class ServeSession(
         self.reader = reader
         self._suggestions = None
         self._provider_signins = None
+        self._speech = None
         self.writer = writer
         self.pool_size = pool_size
         self.dispatch = dispatch
@@ -529,6 +530,14 @@ class ServeSession(
             if self._provider_signins is None:
                 self._provider_signins = ProviderSignIns()
             return self._provider_signins
+
+    def _speech_service(self):
+        from agent_runtime.speech import SpeechService
+
+        with self.inflight_lock:
+            if self._speech is None:
+                self._speech = SpeechService()
+            return self._speech
 
     def _observe_suggestion_changes(self, callback, dropped):
         hub = self._ensure_stream_hub()

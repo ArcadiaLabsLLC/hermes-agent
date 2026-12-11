@@ -10,6 +10,7 @@ The part of the fork feature ``devices`` that names chat media by content. Its m
 - ``log_scan``: the declarations in one chat live-log mirror file.
 - ``remote``: stored cross-install completions to the remote half of a scope.
 - ``scope``: deriving the scope, resolving a handle against it, reading the bytes.
+- ``save``: saving a person's edit to a context file back by the handle it was read at.
 
 Other features reach these names only through ``agent_runtime.devices``; this ``__init__`` exports nothing.
 
