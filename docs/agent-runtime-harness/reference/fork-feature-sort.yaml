@@ -740,9 +740,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/store/file_io.py
-    kind: needs rewrite
-    why: "Maps an OSError to a reason through an isinstance ladder (baselined in ladder_routing_grandfathered.json) instead of a table."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "rebuilt as a reason table by w1127m-hmdoors-store"
+    by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/store/host_store/binding.py
     kind: needs rewrite

@@ -84,6 +84,15 @@ def read_raw_text(path: Path) -> str | None:
     return value or None
 
 
+#: The store-failure word for each failure kind, most specific first; anything else is ``unwritable``.
+_OS_ERROR_REASONS: tuple[tuple[type[BaseException], str], ...] = (
+    (HarnessLockUnavailable, "unwritable"),
+    (PermissionError, "permission_denied"),
+    (FileNotFoundError, "root_missing"),
+    (NotADirectoryError, "root_not_a_directory"),
+)
+
+
 def os_error_reason(exc: OSError | HarnessLockUnavailable) -> str:
     """The store-failure vocabulary, one word per condition.
 
@@ -96,15 +105,7 @@ def os_error_reason(exc: OSError | HarnessLockUnavailable) -> str:
     own sentence, which names the budget and the file it waited on.
     """
 
-    if isinstance(exc, HarnessLockUnavailable):
-        return "unwritable"
-    if isinstance(exc, PermissionError):
-        return "permission_denied"
-    if isinstance(exc, FileNotFoundError):
-        return "root_missing"
-    if isinstance(exc, NotADirectoryError):
-        return "root_not_a_directory"
-    return "unwritable"
+    return next((reason for kind, reason in _OS_ERROR_REASONS if isinstance(exc, kind)), "unwritable")
 
 
 #: The grant ``narrow_windows_acl`` writes. ``D`` is R-D9 and it is not a
