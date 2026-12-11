@@ -13,19 +13,18 @@ _MCP_ENV_OVERRIDE_PREFIX = "HERMES_MCP_ENV_"
 
 def last_good_credential_sources(names):
     """Add the active in-memory snapshot's refs to the upstream credential policy."""
-    from agent.secret_sources.registry import _active_profile_name, _profile_alias_target
-    from hermes_cli.config import _CONFIG_LOCK, _LAST_EXPANDED_CONFIG_BY_PATH, get_config_path
+    from agent_runtime._upstream_doors import config_last_expanded, secret_profile_alias_target, secret_profile_name
+    from hermes_cli.config import get_config_path
     from hermes_constants import get_hermes_home
 
     # The upstream policy just loaded the effective profile. Writers publish its
     # expanded data and reference paths together under the same lock.
-    with _CONFIG_LOCK:
-        snapshot = _LAST_EXPANDED_CONFIG_BY_PATH.get(str(get_config_path()))
+    snapshot = config_last_expanded(get_config_path())
     refs = getattr(snapshot, "credential_source_refs", ())
     if not refs:
         return frozenset()
-    profile = _active_profile_name(get_hermes_home())
-    return frozenset(name for name in names if name in refs or _profile_alias_target(name, profile) in refs)
+    profile = secret_profile_name(get_hermes_home())
+    return frozenset(name for name in names if name in refs or secret_profile_alias_target(name, profile) in refs)
 
 
 def _normalize_mcp_env_server_name(name: str) -> str:

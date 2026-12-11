@@ -1,13 +1,15 @@
-"""agent_runtime's doors onto upstream internals — the ``_private`` names more than one module reached.
+"""agent_runtime's doors onto upstream internals — every ``_private`` upstream name the fork reads.
 
-Program ruling Q5 (god-file-program-2026-09-24.md §6, §9): one adapter per fork
-package; ``hermes_cli/harness_parts/_upstream_doors.py`` is the harness's. A
-private upstream name that several agent_runtime modules read is read HERE,
-once, so a weekly upstream merge that renames it breaks one door instead of N
-call sites, and W0-G6 carries one ``private_upstream_imports`` row for it
-instead of one per reader. The single-reader reaches still in their own files
-are the rest of that arm (``tests/fixtures/import_layers_grandfathered.json``);
-the lane that opens such a file moves its reach here.
+Owner ruling 2026-12-11 ("Yes, both"): a private upstream name is reached only
+through this file, on a shrink-only list (W0-G6 ``private_upstream_imports``,
+``tests/fixtures/import_layers_grandfathered.json``: its rows for this file may
+only shrink), so an upstream release that renames one breaks one door instead
+of N call sites. Every entry has a hook-PR row; delete the entry when upstream
+ships the hook. The rows are the ``FH-UP-*`` rows under
+``TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES``; each door added from the ruling on
+names its row, and the doors older than the ruling owe theirs. The
+single-reader reaches still in their own files are the rest of that arm; the
+lane that opens such a file moves its reach here.
 
 Each door imports its upstream name at CALL time, as every call site it
 replaces did: a stub on the upstream module (``gateway.status._pid_exists``,
@@ -39,6 +41,10 @@ __all__ = [
     "codex_content_cache_key",
     "codex_profile_declared_efforts",
     "compression_threshold_for_model",
+    "config_credential_env_refs",
+    "config_env_ref_pattern",
+    "config_env_ref_var_name",
+    "config_last_expanded",
     "cron_pools_present",
     "default_hermes_home",
     "delegation_knobs",
@@ -69,6 +75,8 @@ __all__ = [
     "reasoning_caps_disk_save",
     "reasoning_caps_disk_ttl",
     "sanitize_surrogates",
+    "secret_profile_alias_target",
+    "secret_profile_name",
     "session_active_transcript_counts",
     "session_async_delivery_unset",
     "session_async_delivery_var",
@@ -412,12 +420,69 @@ def iter_named_profile_dirs():
 def plugin_config_write_lock(config_path: Path):
     """``hermes_cli.plugins_state._locked_plugin_state(config_path)`` with ``hermes_cli.config._CONFIG_LOCK``
     held inside it: upstream's cross-process plugin-state writer lock plus its in-process config lock, in
-    upstream's own order (``save_plugin_setting``) — read by ``console_suggestions.settings``."""
+    upstream's own order (``save_plugin_setting``) — read by ``console_suggestions.settings``. Hook rows
+    ``FH-UP-PLUGIN-STATE-SHARES-ITS-WRITE-LOCK`` and ``FH-UP-CONFIG-SHARES-ITS-LOCK-AND-LAST-GOOD-READ``."""
     from hermes_cli.config import _CONFIG_LOCK
     from hermes_cli.plugins_state import _locked_plugin_state
 
     with _locked_plugin_state(config_path), _CONFIG_LOCK:
         yield
+
+
+def config_last_expanded(config_path: Path | str):
+    """``hermes_cli.config._LAST_EXPANDED_CONFIG_BY_PATH[str(config_path)]`` read under ``_CONFIG_LOCK``, or
+    None: the last config that parsed for that path, which upstream's writers publish under that lock —
+    read by ``mcp_environment.last_good_credential_sources``. Hook row
+    ``FH-UP-CONFIG-SHARES-ITS-LOCK-AND-LAST-GOOD-READ``."""
+    from hermes_cli.config import _CONFIG_LOCK, _LAST_EXPANDED_CONFIG_BY_PATH
+
+    with _CONFIG_LOCK:
+        return _LAST_EXPANDED_CONFIG_BY_PATH.get(str(config_path))
+
+
+def config_env_ref_pattern():
+    """``hermes_cli.config._ENV_REF_RE`` ITSELF: the ``${...}`` reference grammar the config loader expands —
+    read by ``fork_install.config_read_scope``. Hook row ``FH-UP-CONFIG-NAMES-THE-CREDENTIALS-IT-REFERENCES``."""
+    from hermes_cli.config import _ENV_REF_RE
+
+    return _ENV_REF_RE
+
+
+def config_env_ref_var_name(ref: str) -> str | None:
+    """``hermes_cli.config._env_ref_var_name(ref)``: the env name a ``${...}`` body reads, None for a non-env
+    source — read by ``fork_install.config_read_scope``. Hook row
+    ``FH-UP-CONFIG-NAMES-THE-CREDENTIALS-IT-REFERENCES``."""
+    from hermes_cli.config import _env_ref_var_name
+
+    return _env_ref_var_name(ref)
+
+
+def config_credential_env_refs(references) -> set:
+    """``terminal_backends.local_env_policy._config_credential_env_refs(references)``: every env name a
+    credential field of the RAW config references — read by ``fork_install.config_read_scope``. Importing it
+    initializes the terminal policy's registries, so call it only when the names are wanted. Hook row
+    ``FH-UP-CONFIG-NAMES-THE-CREDENTIALS-IT-REFERENCES``."""
+    from terminal_backends.local_env_policy import _config_credential_env_refs
+
+    return _config_credential_env_refs(references)
+
+
+def secret_profile_name(hermes_home: Path | None) -> str:
+    """``agent.secret_sources.registry._active_profile_name(hermes_home)``: the active profile's name, "" for
+    the default — read by ``mcp_environment.last_good_credential_sources``. Hook row
+    ``FH-UP-SECRET-SOURCES-SHARE-THE-PROFILE-ALIAS-RULE``."""
+    from agent.secret_sources.registry import _active_profile_name
+
+    return _active_profile_name(hermes_home)
+
+
+def secret_profile_alias_target(var: str, profile: str) -> str | None:
+    """``agent.secret_sources.registry._profile_alias_target(var, profile)``: ``FOO`` for ``FOO_<PROFILE>``
+    when the secret sources alias it, else None — read by ``mcp_environment.last_good_credential_sources``.
+    Hook row ``FH-UP-SECRET-SOURCES-SHARE-THE-PROFILE-ALIAS-RULE``."""
+    from agent.secret_sources.registry import _profile_alias_target
+
+    return _profile_alias_target(var, profile)
 
 
 def skills_sync_primitives():

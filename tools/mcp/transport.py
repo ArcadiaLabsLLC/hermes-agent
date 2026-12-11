@@ -21,8 +21,8 @@ from tools.mcp import config as _config
 from tools.mcp import events as _events
 from tools.mcp import lifecycle as _lifecycle
 from tools.mcp import registration as _registration
-from tools import mcp_progress_relay as _progress_relay  # fork
-from tools import mcp_job_wake as _job_wake  # fork: declare eternia.job_wake when the wake route is installed
+from agent_runtime.chat_tools import mcp_progress_relay as _progress_relay  # fork
+from agent_runtime.chat_tools import mcp_job_wake as _job_wake  # fork: declare eternia.job_wake when the wake route is installed
 
 logger = logging.getLogger("tools.mcp.client")
 

@@ -436,7 +436,7 @@ def test_the_head_lane_never_raises(head_env, monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("io exploded")
 
-    monkeypatch.setattr(module, "_merge_keys", boom)
+    monkeypatch.setattr(module, "merge_keys", boom)
     report = publish_store_root_anchor(env, chat_scope=_explicit_scope(head_home))
 
     assert report.head.outcome is RootAnchorOutcome.UNWRITABLE
@@ -572,17 +572,17 @@ def test_both_keys_land_in_a_single_write(head_env, monkeypatch):
     the renames rather than describe them.
     """
 
-    from agent_runtime.install_roots import root_anchor as module
+    from agent_runtime.install_roots import anchor_config as module
 
     env, head_home, _ = head_env
     writes: list[str] = []
-    real_write = module._atomic_write_text
+    real_write = module.write_text_atomic
 
     def counting_write(path, text):
         writes.append(text)
-        return real_write(path, text)
+        real_write(path, text)
 
-    monkeypatch.setattr(module, "_atomic_write_text", counting_write)
+    monkeypatch.setattr(module, "write_text_atomic", counting_write)
     report = publish_store_root_anchor(env, chat_scope=_explicit_scope(head_home))
 
     assert report.outcome is RootAnchorOutcome.PUBLISHED
@@ -602,13 +602,13 @@ def test_a_concurrent_publisher_that_wins_is_reported_not_claimed(
     has.
     """
 
-    from agent_runtime.install_roots import root_anchor as module
+    from agent_runtime.install_roots import anchor_config as module
 
     env, head_home, _ = head_env
-    real_write = module._atomic_write_text
+    real_write = module.write_text_atomic
 
     def losing_write(path, text):
-        ok = real_write(path, text)
+        real_write(path, text)
         # The competing publisher's whole-file rename, landing after ours.
         real_write(
             path,
@@ -616,9 +616,8 @@ def test_a_concurrent_publisher_that_wins_is_reported_not_claimed(
             "  store_root: 'D:/other/agent-runtime'\n"
             "  head_home: 'D:/other/profiles/base'\n",
         )
-        return ok
 
-    monkeypatch.setattr(module, "_atomic_write_text", losing_write)
+    monkeypatch.setattr(module, "write_text_atomic", losing_write)
     report = publish_store_root_anchor(env, chat_scope=_explicit_scope(head_home))
 
     assert report.outcome is RootAnchorOutcome.LOST_RACE
@@ -631,7 +630,7 @@ def test_a_concurrent_publisher_that_wins_is_reported_not_claimed(
 
 
 def test_a_write_we_cannot_read_back_is_not_a_publish(head_env, monkeypatch):
-    from agent_runtime.install_roots import root_anchor as module
+    from agent_runtime.install_roots import anchor_config as module
 
     env, head_home, _ = head_env
     monkeypatch.setattr(module, "_recorded_values", lambda *args, **kwargs: {})
@@ -646,12 +645,12 @@ def test_a_write_we_cannot_read_back_is_not_a_publish(head_env, monkeypatch):
 def test_the_write_lock_is_released_even_when_the_merge_refuses(head_env):
     """A lock left behind would wedge every later boot for its stale window."""
 
-    from agent_runtime.install_roots import root_anchor as module
+    from agent_runtime.install_roots import anchor_config as module
 
     env, head_home, config_path = head_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_bytes(b"agent_runtime: legacy-string\n")
-    lock_path = config_path.with_name(config_path.name + module._CONFIG_LOCK_SUFFIX)
+    lock_path = config_path.with_name(config_path.name + module._LOCK_SUFFIX)
 
     report = publish_store_root_anchor(env, chat_scope=_explicit_scope(head_home))
 
@@ -660,14 +659,14 @@ def test_the_write_lock_is_released_even_when_the_merge_refuses(head_env):
 
 
 def test_a_stale_lock_is_broken_rather_than_obeyed(head_env, monkeypatch):
-    from agent_runtime.install_roots import root_anchor as module
+    from agent_runtime.install_roots import anchor_config as module
 
     env, head_home, config_path = head_env
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = config_path.with_name(config_path.name + module._CONFIG_LOCK_SUFFIX)
+    lock_path = config_path.with_name(config_path.name + module._LOCK_SUFFIX)
     lock_path.write_bytes(b"99999")
     # Age it past the staleness bound rather than sleeping through it.
-    monkeypatch.setattr(module, "_CONFIG_LOCK_STALE_SECONDS", -1.0)
+    monkeypatch.setattr(module, "_LOCK_STALE_SECONDS", -1.0)
 
     report = publish_store_root_anchor(env, chat_scope=_explicit_scope(head_home))
 

@@ -28,9 +28,9 @@ from mcp.shared.message import SessionMessage
 
 from agent_runtime import dispatch_delivery
 from agent_runtime.dispatch_delivery.completions import BackgroundDrain
-from tests.tools.test_mcp_job_wake import (  # `registry` is the shared fixture
+from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is the shared fixture
     JOB, READY_TEXT, SESSION, _Result, _call_qa_tool, _finished, _notify, _rebuilding_envelope, registry)
-from tools import mcp_job_wake
+from agent_runtime.chat_tools import mcp_job_wake
 from tools.mcp import client as mcp_tool
 from tools.mcp.client import MCPServerTask
 

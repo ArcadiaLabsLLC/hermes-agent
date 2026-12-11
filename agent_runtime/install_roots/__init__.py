@@ -9,6 +9,7 @@ Roots and homes
   (``docs/machine_roots_path_portability.md``).
 - ``machine_identity``: one machine id per PC, kept with the shared namespaces folder.
 - ``root_anchor``: publishes the machine root anchor, the fact "this machine's runtime root is X".
+- ``anchor_config``: adds the anchor's absent keys to the platform-default ``config.yaml``, text-level and verified.
 - ``root_observability``: stamps which runtime root a ``--json`` envelope was answered from.
 - ``profile_home``: the head home, the shared auth home and the shared roots.
 - ``profile_identity``: the serve profile beside the CLI's sticky profile.
@@ -112,6 +113,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SOURCE_UNKNOWN": "agent_runtime.install_roots.process_stamp",
     "STORE_ROOT_KEY": "agent_runtime.install_roots.root_anchor",
     "WORK_DIRNAME": "agent_runtime.install_roots.paths",
+    "anchor_config": "agent_runtime.install_roots.anchor_config",
     "apply_model_download_switch": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "apply_to_config": "agent_runtime.install_roots.bundle_profiles.manifest",
     "assert_namespace_isolation": "agent_runtime.install_roots.namespace",
