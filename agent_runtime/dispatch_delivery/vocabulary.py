@@ -87,10 +87,6 @@ def transient_forge_refusals() -> frozenset[str]:
 #: on a process that is also running turns.
 DEFAULT_DRAIN_INTERVAL_SECONDS = 5.0
 
-#: Per-pass delivery cap. Ten completions landing at once must not turn into ten
-#: back-to-back forged turns that monopolise the sender's thread.
-MAX_DELIVERIES_PER_PASS = 3
-
 #: How often the orphan sweep runs. Its own cadence, deliberately: it walks every
 #: running row and probes PIDs, which is too expensive for the 5s delivery loop —
 #: and boot-only, which is what it was, meant a dispatch whose process died could
@@ -242,19 +238,6 @@ DRAIN_STATE_FILENAME = "dispatch_delivery_drain.json"
 #: Heartbeat bound on mirror writes. A pass that changed nothing writes nothing
 #: until this elapses, so an idle serve touches the file once a minute.
 DRAIN_MIRROR_HEARTBEAT_SECONDS = 60.0
-
-
-def delivery_client_message_id(dispatch_id: str) -> str:
-    """The idempotency key for a dispatch's delivery turn.
-
-    Derived from the dispatch id rather than minted per attempt, so the chat
-    lane's EXISTING dedup (client-message-id replay + resend detection) makes a
-    retried delivery converge on one turn instead of doubling the message. The
-    store's claim protocol makes a double attempt unlikely; this makes a double
-    TURN impossible, which is the part the sender would actually see.
-    """
-
-    return f"dispatch-delivery-{dispatch_id}"
 
 
 def delivery_requested_by(

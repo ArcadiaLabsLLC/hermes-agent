@@ -335,7 +335,7 @@ def _sender_persona(root_session_id: str) -> tuple[str, str] | None:
 class DrainPolicy:
     """The drain's two decision seams, injected — one object, not module globals.
 
-    ``DispatchDrain`` and ``BackgroundDrain`` (and the ownership filter the
+    ``DispatchDeliveryLane`` and ``BackgroundDrain`` (and the ownership filter the
     background lane hands upstream) consult ONLY the policy they were built
     with, so a test passes a policy instead of patching a name in every module
     that happens to bind it (the retired ``patch_delivery_seam``, lane W3-B).
@@ -355,7 +355,7 @@ DEFAULT_DRAIN_POLICY = DrainPolicy()
 # --------------------------------------------------------------------------
 
 
-def forge_delivery_turn(
+def delivery_turn_args(
     *,
     root_session_id: str,
     persona_id: str,
@@ -368,20 +368,13 @@ def forge_delivery_turn(
     max_seconds: float | None = None,
     target_session_id: str | None = None,
     target_name: str | None = None,
-) -> tuple[bool, dict[str, Any] | None]:
-    """Run one delivery as a real mission-chat turn. Returns ``(ok, payload)``.
-
-    Goes through the mission-chat turn door (:mod:`agent_runtime.mission_chat_door`),
-    which the CLI binds to the canonical handler at plugin registration and at
-    serve boot; the door takes the payload off the handler's ``payload_sink``
-    seam, so nothing is printed into the serve frame protocol. An unbound door
-    raises ``MissionChatDoorUnbound`` — a forge exception, which the drain
-    records as ``forge_failed:exception`` and retries within its budget.
-    """
+) -> dict[str, Any]:
+    """The mission-chat turn arguments one delivery runs with: the forge's, and the chat send
+    queue's dispatch lane's (:class:`~agent_runtime.dispatch_delivery.drain.DispatchDeliveryLane`)."""
 
     from ..config import mission_chat_default_max_seconds
 
-    args = SimpleNamespace(
+    return dict(
         persona_id=persona_id,
         persona_instance_id=persona_instance_id,
         session_id=root_session_id,
@@ -420,24 +413,38 @@ def forge_delivery_turn(
         relay_chain=[],
         relay_deadline_epoch=None,
     )
+
+
+def forge_delivery_turn(**fields: Any) -> tuple[bool, dict[str, Any] | None]:
+    """Run one delivery as a real mission-chat turn. Returns ``(ok, payload)``.
+
+    *fields* are :func:`delivery_turn_args`'s. Goes through the mission-chat turn door
+    (:mod:`agent_runtime.mission_chat_door`), which the CLI binds to the canonical handler at
+    plugin registration and at serve boot; the door takes the payload off the handler's
+    ``payload_sink`` seam, so nothing is printed into the serve frame protocol. An unbound door
+    raises ``MissionChatDoorUnbound`` — a forge exception, which the caller records as
+    ``forge_failed:exception`` and retries within its budget.
+    """
+
+    args = SimpleNamespace(**delivery_turn_args(**fields))
     try:
         exit_code, payload = run_mission_chat_turn(args)
     finally:
         # The delivery row is durable once the turn returns, failed or not; a refused turn may still
         # have written it, so the readers re-ask either way.
-        _announce_delivery(root_session_id, persona_instance_id, dispatch_id)
+        announce_delivery(args.session_id, args.persona_instance_id, str(fields.get("dispatch_id") or ""))
     ok = exit_code == 0 and bool((payload or {}).get("ok"))
     return ok, payload
 
 
-def _announce_delivery(session_id: str, persona_instance_id: str, dispatch_id: str) -> int:
+def announce_delivery(session_id: str, persona_instance_id: str, dispatch_id: str) -> int:
     """``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` to the
     connections watching the operator channels: the chat's ``dispatch_deliveries`` (its rows' delivery
     markers, ``persona_chat_history.deliveries``) may have gained this one. Ids only; never raises.
 
-    Here because every delivery row is written by a turn this forge runs (the drain, the background
-    drain and the gateway's answered-clarify lane all call it); the dispatch store's own writes change
-    no chat row, so they send nothing."""
+    Here because every delivery row is written by a turn a delivery runs (the chat send queue's
+    dispatch lane, the background drain and the gateway's answered-clarify lane, the last two through
+    this forge); the dispatch store's own writes change no chat row, so they send nothing."""
 
     from ..serve_workspace_subscriptions import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
 

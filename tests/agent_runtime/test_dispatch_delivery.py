@@ -16,11 +16,10 @@ from agent_runtime import dispatch_delivery, dispatch_store
 from agent_runtime.dispatch_delivery import DrainPolicy
 from agent_runtime.dispatch_delivery import (
     DELIVERY_REQUESTED_BY,
-    delivery_client_message_id,
-    drain_once,
     format_dispatch_delivery,
 )
 from agent_runtime.dispatch_store import (
+    delivery_client_message_id,
     DELIVERY_DELIVERED,
     DELIVERY_DROPPED,
     DELIVERY_PENDING,
@@ -44,13 +43,14 @@ from hermes_cli.harness_parts import runtime_commands
 from hermes_cli.harness_parts import agent_commands
 from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
+from tests.agent_runtime._delivery_queue import Turns, origin_of, run_deliveries
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 
 
 @pytest.fixture
-def store_home(tmp_path, monkeypatch):
+def store_home(tmp_path, monkeypatch, isolate_agent_runtime_root):
     home = tmp_path / "bg-home"
     home.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("HERMES_HOME", str(home))
@@ -109,26 +109,21 @@ def _completed(**overrides):
     return dispatch_id
 
 
-def test_an_idle_sender_gets_the_completion_as_a_new_turn(
-    store_home, resolvable_sender, idle_sender
-):
+def test_an_idle_sender_gets_the_completion_as_a_new_turn(store_home, resolvable_sender, monkeypatch):
     dispatch_id = _completed()
-    forge = _Forge()
+    turns = Turns()
 
-    tally = drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
 
-    assert tally["delivered"] == 1
-    assert len(forge.calls) == 1
-    call = forge.calls[0]
-    assert call["root_session_id"] == SENDER_ROOT
-    assert call["persona_id"] == "neko_supervisor"
-    assert call["client_message_id"] == delivery_client_message_id(dispatch_id)
+    assert len(turns.args) == 1
+    turn = turns.args[0]
+    assert turn.session_id == SENDER_ROOT
+    assert turn.persona_id == "neko_supervisor"
+    assert turn.client_message_id == delivery_client_message_id(dispatch_id)
     assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DELIVERED
 
 
-def test_the_forged_turn_carries_the_dispatch_identity_for_attribution(
-    store_home, resolvable_sender, idle_sender
-):
+def test_the_forged_turn_carries_the_dispatch_identity_for_attribution(store_home, resolvable_sender, monkeypatch):
     """Without this the delivery persists as an unmarked operator row.
 
     The forge is the LAST place that knows which dispatch this settles and
@@ -138,27 +133,24 @@ def test_the_forged_turn_carries_the_dispatch_identity_for_attribution(
     """
 
     dispatch_id = _completed(notify_operator=True)
-    forge = _Forge()
+    turns = Turns()
 
-    drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
 
-    call = forge.calls[0]
-    assert call["dispatch_id"] == dispatch_id
-    assert call["notify_operator"] is True
+    origin = origin_of(turns.args[0])
+    assert origin.dispatch_id == dispatch_id
+    assert origin.notify_operator is True
 
 
-def test_the_forged_turn_carries_the_target_thread(
-    store_home, resolvable_sender, idle_sender
-):
+def test_the_forged_turn_carries_the_target_thread(store_home, resolvable_sender, monkeypatch):
     """RT-DELIVERY-MARKER-NO-TARGET-SESSION: the thread rides typed, not in prose."""
 
     _completed()
-    forge = _Forge()
+    turns = Turns()
 
-    drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
 
-    assert forge.calls[0]["target_session_id"] == "persona_chat_personainst_dev_bbbbbbbbbbbb"
-    assert "target_name" in forge.calls[0]
+    assert origin_of(turns.args[0]).target_session_id == "persona_chat_personainst_dev_bbbbbbbbbbbb"
 
 
 def test_the_forge_stamps_the_target_thread_on_the_turns_provenance(monkeypatch):
@@ -181,114 +173,89 @@ def test_the_forge_stamps_the_target_thread_on_the_turns_provenance(monkeypatch)
     assert (origin.target_session_id, origin.target_name) == ("persona_chat_personainst_dev_b", "Dev")
 
 
-def test_an_unflagged_dispatch_forges_an_unflagged_delivery(
-    store_home, resolvable_sender, idle_sender
-):
+def test_an_unflagged_dispatch_forges_an_unflagged_delivery(store_home, resolvable_sender, monkeypatch):
     dispatch_id = _completed(notify_operator=False)
-    forge = _Forge()
+    turns = Turns()
 
-    drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
 
-    assert forge.calls[0]["dispatch_id"] == dispatch_id
-    assert forge.calls[0]["notify_operator"] is False
+    origin = origin_of(turns.args[0])
+    assert origin.dispatch_id == dispatch_id
+    assert origin.notify_operator is False
 
 
-def test_a_busy_sender_requeues_instead_of_splicing(
-    store_home, resolvable_sender, monkeypatch
-):
+def test_a_busy_sender_requeues_instead_of_splicing(store_home, resolvable_sender, monkeypatch):
     """Role alternation is the invariant: NEVER between a tool result and a reply."""
 
     dispatch_id = _completed()
-    forge = _Forge()
+    turns = Turns()
 
-    tally = drain_once(
-        policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=lambda root: False),
-        forge=forge,
-    )
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender, idle=False)
 
-    assert tally == {"considered": 1, "delivered": 0, "busy": 1, "dropped": 0, "failed": 0}
-    assert forge.calls == []
+    assert turns.args == []
     row = get_dispatch(dispatch_id)
-    # Still pending, still unclaimed — the next pass can take it, and no
-    # attempt was burned for a moment that was simply wrong.
+    # Still pending — the next pass can take it, and no attempt was burned for a moment that was simply wrong.
     assert row["delivery_state"] == DELIVERY_PENDING
     assert row["delivery_attempts"] == 0
 
 
-def test_an_inflight_turn_record_alone_blocks_delivery(store_home, monkeypatch):
+def test_an_inflight_turn_record_alone_blocks_delivery(store_home, resolvable_sender, monkeypatch):
     """The journal and the lease are BOTH consulted — either one says busy.
 
     A turn whose executor died leaves the lease free while the journal still
     shows it in flight; trusting the lease alone would deliver into it.
     """
 
-    monkeypatch.setattr(
-        "agent_runtime.mission_chat_turns.reads.mission_chat_turn_records",
-        lambda *, session_id: [{"state": "executing"}],
-    )
-    assert dispatch_delivery._sender_is_idle(SENDER_ROOT) is False
+    from agent_runtime import chat_root_send_runner
 
-
-def test_a_failed_forge_releases_the_claim_for_a_later_retry(
-    store_home, resolvable_sender, idle_sender
-):
+    in_flight = [{"client_message_id": "cm-dead", "state": "executing"}]
+    monkeypatch.setattr(chat_root_send_runner, "mission_chat_turn_records", lambda session_id: in_flight)
     dispatch_id = _completed()
-    forge = _Forge(ok=False)
+    turns = Turns()
 
-    tally = drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender,
+                   no_turn_in_flight=chat_root_send_runner._no_turn_in_flight)
 
-    assert tally["failed"] == 1
+    assert turns.args == [] and get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_PENDING
+
+
+def test_a_failed_forge_releases_the_claim_for_a_later_retry(store_home, resolvable_sender, monkeypatch):
+    dispatch_id = _completed()
+    turns = Turns(answer=(2, {"ok": False, "error_kind": "boom"}))
+
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
+
     row = get_dispatch(dispatch_id)
     assert row["delivery_state"] == DELIVERY_PENDING
-    # The attempt WAS counted (at claim time), which is what makes an input
-    # that reliably kills the drain converge to `dropped` instead of looping.
+    # The attempt WAS counted (at the start), which is what makes an input
+    # that reliably kills the turn converge to `dropped` instead of looping.
     assert row["delivery_attempts"] == 1
 
 
-def test_retrying_a_delivery_lands_one_turn_not_two(
-    store_home, resolvable_sender, idle_sender
-):
+def test_retrying_a_delivery_lands_one_turn_not_two(store_home, resolvable_sender, monkeypatch):
     """Dedup rides the client_message_id, which is derived, never re-minted."""
 
     dispatch_id = _completed()
-    forge = _Forge(ok=False)
-    drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
-    forge.ok = True
-    drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
+    turns = Turns(answer=(2, {"ok": False, "error_kind": "boom"}))
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
+    turns.answer = (0, {"ok": True})
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender, passes=2)
 
-    assert len({call["client_message_id"] for call in forge.calls}) == 1
-    assert forge.calls[0]["client_message_id"] == f"dispatch-delivery-{dispatch_id}"
+    assert len(turns.args) == 2
+    assert {turn.client_message_id for turn in turns.args} == {f"dispatch-delivery-{dispatch_id}"}
+    assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DELIVERED
 
 
-def test_an_unresolvable_sender_is_dropped_not_delivered_blindly(
-    store_home, idle_sender, monkeypatch
-):
+def test_an_unresolvable_sender_is_dropped_not_delivered_blindly(store_home, monkeypatch):
     """#64484: absence of disproof is not ownership proof."""
 
     dispatch_id = _completed()
-    forge = _Forge()
+    turns = Turns()
 
-    tally = drain_once(
-        policy=DrainPolicy(sender_persona=lambda root: None, sender_is_idle=idle_sender),
-        forge=forge,
-    )
+    run_deliveries(monkeypatch, turns, sender_persona=lambda root: None)
 
-    assert tally["dropped"] == 1
-    assert forge.calls == []
+    assert turns.args == []
     assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DROPPED
-
-
-def test_a_pass_is_bounded_so_a_burst_cannot_monopolise_the_thread(
-    store_home, resolvable_sender, idle_sender
-):
-    for _ in range(6):
-        _completed()
-    forge = _Forge()
-
-    tally = drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge, limit=2)
-
-    assert tally["delivered"] == 2
-    assert len(forge.calls) == 2
 
 
 def test_the_delivered_message_stands_on_its_own(store_home):
@@ -367,15 +334,13 @@ def test_the_delivered_block_names_the_agent_that_replied(store_home, named_targ
     ) in text
 
 
-def test_an_unnameable_target_degrades_to_the_id_and_still_delivers(
-    store_home, resolvable_sender, idle_sender, monkeypatch
-):
+def test_an_unnameable_target_degrades_to_the_id_and_still_delivers(store_home, resolvable_sender, monkeypatch):
     """A name is a nicety. The delivery is not.
 
-    ``format_dispatch_delivery`` runs INSIDE the forge, whose exceptions burn one
+    ``format_dispatch_delivery`` runs INSIDE the delivery's turn args, whose exceptions burn one
     of eight delivery attempts and walk a good answer toward a terminal
     ``dropped``. So an instance store that will not answer must cost the delivery
-    nothing at all — the header falls back to the handle and the turn is forged.
+    nothing at all — the header falls back to the handle and the turn runs.
     """
 
     from agent_runtime import persona_assignments
@@ -388,12 +353,11 @@ def test_an_unnameable_target_degrades_to_the_id_and_still_delivers(
     dispatch_id = _completed(
         target_persona="neko_supervisor_agent", target_instance_id=handle
     )
-    forge = _Forge()
+    turns = Turns()
 
-    tally = drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=forge)
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
 
-    assert tally["delivered"] == 1
-    header = forge.calls[0]["message"].splitlines()[0]
+    header = turns.args[0].message.splitlines()[0]
     assert header == f"[BACKGROUND DISPATCH COMPLETE — reply from {handle} — {dispatch_id}]"
     assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DELIVERED
 
@@ -446,39 +410,33 @@ def test_a_completion_naming_no_chat_root_is_not_adopted():
 # --------------------------------------------------------------------------
 
 
-def test_losing_a_race_with_a_live_operator_does_not_burn_an_attempt(
-    store_home, resolvable_sender, idle_sender
-):
-    """`chat_busy` at forge time is the system working, not a delivery failing.
+def test_losing_a_race_with_a_live_operator_does_not_burn_an_attempt(store_home, resolvable_sender, monkeypatch):
+    """`chat_busy` at turn time is the system working, not a delivery failing.
 
-    The sender took its chat-root lease between the drain's idle probe and the
-    forge. Nothing failed — the completion is perfectly deliverable and will be,
+    The sender took its chat-root lease between the queue's idle probe and the
+    turn. Nothing failed — the completion is perfectly deliverable and will be,
     moments later. Counting it would let eight unlucky races march a good
     completion to a terminal `dropped` with no failure anywhere in its history.
     """
 
     dispatch_id = _completed()
+    turns = Turns(answer=(1, {"ok": False, "error_kind": "chat_busy"}))
 
-    class _Busy:
-        def __call__(self, **kwargs):
-            return False, {"ok": False, "error_kind": "chat_busy"}
+    run_deliveries(monkeypatch, turns, sender_persona=resolvable_sender)
 
-    tally = drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=_Busy())
-
-    assert tally["busy"] == 1 and tally["failed"] == 0
+    assert len(turns.args) == 1
     row = get_dispatch(dispatch_id)
     assert row["delivery_state"] == DELIVERY_PENDING
     assert row["delivery_attempts"] == 0
 
 
-def test_a_genuine_failure_still_burns_its_attempt(store_home, resolvable_sender, idle_sender):
+def test_a_genuine_failure_still_burns_its_attempt(store_home, resolvable_sender, monkeypatch):
     """The cap has to keep converging for the failures it exists for."""
 
     dispatch_id = _completed()
 
-    tally = drain_once(policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=idle_sender), forge=_Forge(ok=False))
+    run_deliveries(monkeypatch, Turns(answer=(2, {"ok": False, "error_kind": "boom"})), sender_persona=resolvable_sender)
 
-    assert tally["failed"] == 1
     assert get_dispatch(dispatch_id)["delivery_attempts"] == 1
 
 

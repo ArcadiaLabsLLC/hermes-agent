@@ -36,6 +36,7 @@ from tools.agent_chat_tool import (
     agent_chat_threads,
 )
 from tools.registry import registry
+from tests.agent_runtime._delivery_queue import delivered as queue_deliveries
 
 SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
 
@@ -54,20 +55,10 @@ def _send(**kwargs):
     return json.loads(agent_chat_send(**kwargs))
 
 
-def _delivered():
-    """The messages the delivery drain hands the sender's chat, one pass."""
+def _delivered(monkeypatch):
+    """The messages the send queue hands the sender's chat, one pass."""
 
-    from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
-
-    calls = []
-
-    def forge(**kwargs):
-        calls.append(kwargs)
-        return True, {"ok": True}
-
-    drain_once(policy=DrainPolicy(sender_persona=lambda root: ("alice", "personainst_alice") if root == SENDER_ROOT
-                                  else None, sender_is_idle=lambda root: True), forge=forge)
-    return calls
+    return queue_deliveries(monkeypatch, lambda root: ("alice", "personainst_alice") if root == SENDER_ROOT else None)
 
 
 def _reply(args, payload):
@@ -194,7 +185,7 @@ def test_a_typed_chokepoint_refusal_arrives_as_its_own_message(monkeypatch):
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
     data = _send(target="dev", message="hi")
     assert data["ok"] is True and data["dispatched"] is True
-    (delivered,) = _delivered()
+    (delivered,) = _delivered(monkeypatch)
     assert delivered["dispatch_id"] == data["dispatch_id"]
     assert "Nothing was executed" in delivered["message"]
 
@@ -228,13 +219,13 @@ def test_a_send_returns_the_handle_and_the_reply_arrives_as_its_own_message(monk
     assert data["target_persona"] == "neko_supervisor"
     assert "reply" not in data and data["session_id"] is None
 
-    delivered = _delivered()
+    delivered = _delivered(monkeypatch)
     assert [call["dispatch_id"] for call in delivered] == [data["dispatch_id"]]
     assert delivered[0]["root_session_id"] == SENDER_ROOT
     assert "On it — briefing received." in delivered[0]["message"]
     assert "persona_chat_personainst_neko_supervisor_agent_1" in delivered[0]["message"]
     assert "huge" not in delivered[0]["message"]
-    assert _delivered() == []
+    assert _delivered(monkeypatch) == []
 
 
 def test_a_failed_target_turn_arrives_as_its_own_message(monkeypatch):
@@ -246,7 +237,7 @@ def test_a_failed_target_turn_arrives_as_its_own_message(monkeypatch):
     # A configured teammate: an unknown one is now refused before the handler (``addressing``).
     data = _send(target="dev", message="hi")
     assert data["ok"] is True
-    (delivered,) = _delivered()
+    (delivered,) = _delivered(monkeypatch)
     assert "the target turn failed" in delivered["message"]
 
 
@@ -1160,7 +1151,7 @@ def test_an_unbound_door_arrives_as_a_failure_not_a_silent_no_op(monkeypatch):
     data = _send(target="dev", message="hi")
 
     assert data["ok"] is True
-    (delivered,) = _delivered()
+    (delivered,) = _delivered(monkeypatch)
     assert "MissionChatDoorUnbound" in delivered["message"] or "door" in delivered["message"].lower()
 
 

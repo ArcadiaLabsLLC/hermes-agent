@@ -17,7 +17,6 @@ import pytest
 from agent_runtime import dispatch_store
 from agent_runtime.dispatch_store import (
     MAX_DELIVERY_ATTEMPTS,
-    CLAIM_EXPIRY_SECONDS,
     DELIVERY_DELIVERED,
     DELIVERY_DROPPED,
     DELIVERY_PENDING,
@@ -25,7 +24,7 @@ from agent_runtime.dispatch_store import (
     STATE_COMPLETED,
     STATE_RUNNING,
     STATE_UNKNOWN,
-    claim_delivery,
+    begin_delivery_attempt,
     dispatch_db_path,
     drop_delivery,
     get_dispatch,
@@ -35,14 +34,14 @@ from agent_runtime.dispatch_store import (
     pending_deliveries,
     record_completion,
     record_dispatch,
-    release_delivery_claim,
+    refund_delivery_attempt,
     restore_undelivered_dispatches,
     running_dispatches,
 )
 
 
 @pytest.fixture
-def store_home(tmp_path, monkeypatch):
+def store_home(tmp_path, monkeypatch, isolate_agent_runtime_root):
     """An isolated background-work home for the store to land in."""
 
     home = tmp_path / "bg-home"
@@ -102,42 +101,10 @@ def test_round_trip_from_dispatch_to_delivered(store_home):
     assert pending[0]["result"]["reply"] == "3 failures"
     assert pending[0]["target_session_id"] == "persona_chat_dev_1"
 
-    assert claim_delivery(dispatch_id, "claim-a")
+    assert begin_delivery_attempt(dispatch_id)
     assert mark_delivered(dispatch_id)
     assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DELIVERED
     assert pending_deliveries() == []
-
-
-def test_a_second_claimant_loses_until_the_claim_expires(store_home, monkeypatch):
-    """Two consumers must never both forge the same delivery turn."""
-
-    dispatch_id = _dispatch()
-    record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
-
-    assert claim_delivery(dispatch_id, "claim-a")
-    assert not claim_delivery(dispatch_id, "claim-b")
-
-    # Age the claim past the expiry: a claimant killed mid-delivery must not
-    # strand the completion until the next reboot.
-    path = dispatch_db_path()
-    with sqlite3.connect(path) as conn:
-        conn.execute(
-            "UPDATE mission_chat_dispatches SET delivery_claimed_at = delivery_claimed_at - ?",
-            (CLAIM_EXPIRY_SECONDS + 60,),
-        )
-    assert claim_delivery(dispatch_id, "claim-b")
-
-
-def test_release_hands_the_row_back_without_delivering_it(store_home):
-    """A BUSY sender is not a failure — the completion waits, it is not lost."""
-
-    dispatch_id = _dispatch()
-    record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
-    assert claim_delivery(dispatch_id, "claim-a")
-    release_delivery_claim(dispatch_id)
-
-    assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_PENDING
-    assert claim_delivery(dispatch_id, "claim-b")
 
 
 def test_attempts_converge_to_a_terminal_drop(store_home):
@@ -147,11 +114,10 @@ def test_attempts_converge_to_a_terminal_drop(store_home):
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
 
     for _ in range(MAX_DELIVERY_ATTEMPTS):
-        assert claim_delivery(dispatch_id, "claim")
-        release_delivery_claim(dispatch_id)
+        assert begin_delivery_attempt(dispatch_id)
 
-    # The next claim finds the cap spent and settles the row instead.
-    assert not claim_delivery(dispatch_id, "claim")
+    # The next start finds the cap spent and settles the row instead.
+    assert not begin_delivery_attempt(dispatch_id)
     assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DROPPED
     assert pending_deliveries() == []
 
@@ -232,12 +198,12 @@ def test_restore_never_answers_for_a_dispatch_this_process_supervises(store_home
 def test_rearm_delivery_answers_each_delivery_state_by_name(store_home):
     """Positive control (sheet dispatch_store.md §6.1) — ``rearm_delivery`` had
     no test. A dropped row re-arms to ``pending`` with a zeroed counter and a
-    cleared reason; a delivered row and a pending row refuse by name and are
-    left exactly as they were; an unknown id is ``not_found``."""
+    cleared reason; a delivered row and a running row refuse by name and are
+    left exactly as they were; an unknown id is ``not_found``; a settled pending row is ``requeued``."""
 
     dropped = _dispatch()
     record_completion(dropped, state=STATE_COMPLETED, reply="done")
-    assert claim_delivery(dropped, "claim")
+    assert begin_delivery_attempt(dropped)
     assert drop_delivery(dropped, reason="forge_rejected:foreign_root")
     outcome, row = dispatch_store.rearm_delivery(dropped)
     assert outcome == dispatch_store.REARM_REARMED
@@ -259,6 +225,12 @@ def test_rearm_delivery_answers_each_delivery_state_by_name(store_home):
     record_completion(pending, state=STATE_COMPLETED, reply="done")
     before = get_dispatch(pending)
     outcome, row = dispatch_store.rearm_delivery(pending)
+    assert outcome == dispatch_store.REARM_REQUEUED
+    assert row == before
+
+    running = _dispatch()
+    before = get_dispatch(running)
+    outcome, row = dispatch_store.rearm_delivery(running)
     assert outcome == dispatch_store.REARM_NOT_DROPPED
     assert row == before
 
@@ -352,13 +324,13 @@ def test_every_mutation_emits_its_registered_event(store_home, monkeypatch):
 
     seen = []
     # One seam per module that binds ``_emit`` for the writes under test: the
-    # record_* writes in ``writes``, claim / mark_delivered in ``delivery``.
+    # record_* writes in ``writes``, begin_delivery_attempt / mark_delivered in ``delivery``.
     monkeypatch.setattr(dispatch_store.writes, "_emit", lambda kind, **kw: seen.append(kind))
     monkeypatch.setattr(dispatch_store.delivery, "_emit", lambda kind, **kw: seen.append(kind))
 
     dispatch_id = _dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
-    claim_delivery(dispatch_id, "claim")
+    begin_delivery_attempt(dispatch_id)
     mark_delivered(dispatch_id)
 
     assert seen == ["dispatch.recorded", "dispatch.completed", "dispatch.delivered"]
@@ -437,7 +409,7 @@ def test_a_settled_row_is_never_re_owned(store_home):
     assert get_dispatch(dispatch_id)["state"] == STATE_COMPLETED
 
 
-def test_a_refunded_release_does_not_walk_a_busy_row_toward_dropped(store_home):
+def test_a_refunded_attempt_does_not_walk_a_busy_row_toward_dropped(store_home):
     """Racing a live operator is not a failure, so it must not spend the budget.
 
     Without the refund, eight `chat_busy` races would march a perfectly
@@ -448,8 +420,8 @@ def test_a_refunded_release_does_not_walk_a_busy_row_toward_dropped(store_home):
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
 
     for _ in range(MAX_DELIVERY_ATTEMPTS + 3):
-        assert claim_delivery(dispatch_id, "claim")
-        release_delivery_claim(dispatch_id, refund_attempt=True)
+        assert begin_delivery_attempt(dispatch_id)
+        refund_delivery_attempt(dispatch_id)
 
     row = get_dispatch(dispatch_id)
     assert row["delivery_state"] == DELIVERY_PENDING
@@ -466,7 +438,7 @@ def test_a_delivered_row_is_never_re_armed(store_home):
 
     dispatch_id = _dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
-    assert claim_delivery(dispatch_id, "claim")
+    assert begin_delivery_attempt(dispatch_id)
     assert mark_delivered(dispatch_id)
 
     # A late write still corrects the OUTCOME, but does not re-queue delivery.
@@ -632,7 +604,7 @@ def test_a_dropped_row_keeps_its_reason_for_the_operator(store_home):
 def test_the_ATTEMPT_CAP_drop_records_its_reason_too(store_home):
     """The cap is the path where "because" matters most, and it had none.
 
-    `drop_delivery` persisted a reason; the cap-drop inside `claim_delivery`
+    `drop_delivery` persisted a reason; the cap-drop inside `begin_delivery_attempt`
     wrote every other delivery column and skipped that one. So the row the
     Activity panel renders said `delivery abandoned: undelivered` — the exact
     uselessness surfacing drops at all was meant to retire — for the one drop an
@@ -643,8 +615,7 @@ def test_the_ATTEMPT_CAP_drop_records_its_reason_too(store_home):
     dispatch_id = _dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
     for index in range(MAX_DELIVERY_ATTEMPTS + 1):
-        claim_delivery(dispatch_id, f"claim-{index}")
-        release_delivery_claim(dispatch_id)
+        begin_delivery_attempt(dispatch_id)
 
     row = get_dispatch(dispatch_id)
     assert row["delivery_state"] == DELIVERY_DROPPED
@@ -665,8 +636,7 @@ def test_re_arming_a_capped_row_clears_the_stale_give_up(store_home):
     dispatch_id = _dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="first")
     for index in range(MAX_DELIVERY_ATTEMPTS + 1):
-        claim_delivery(dispatch_id, f"claim-{index}")
-        release_delivery_claim(dispatch_id)
+        begin_delivery_attempt(dispatch_id)
     assert get_dispatch(dispatch_id)["delivery_state"] == DELIVERY_DROPPED
 
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="second")
@@ -676,7 +646,7 @@ def test_re_arming_a_capped_row_clears_the_stale_give_up(store_home):
     assert row["delivery_attempts"] == 0
     assert not row["delivery_error"]
     # And it is genuinely deliverable again, not cap-tripped on the first try.
-    assert claim_delivery(dispatch_id, "claim-fresh") is True
+    assert begin_delivery_attempt(dispatch_id) is True
 
 
 def test_re_arming_never_touches_a_DELIVERED_row(store_home):
@@ -684,7 +654,7 @@ def test_re_arming_never_touches_a_DELIVERED_row(store_home):
 
     dispatch_id = _dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="first")
-    claim_delivery(dispatch_id, "claim-1")
+    begin_delivery_attempt(dispatch_id)
     mark_delivered(dispatch_id)
 
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="second")
@@ -872,7 +842,7 @@ def test_the_two_guards_hold_while_INTERLEAVED(store_home, monkeypatch):
         # A completion that drains immediately.
         drained = _dispatch(dispatch_id=f"dispatch-drained-{round_index}")
         record_completion(drained, state=STATE_COMPLETED, reply="ok")
-        claim_delivery(drained, f"claim-{round_index}")
+        begin_delivery_attempt(drained)
         mark_delivered(drained)
         told.append(drained)
 

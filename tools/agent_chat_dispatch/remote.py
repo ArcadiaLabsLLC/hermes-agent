@@ -49,7 +49,7 @@ def build_peer_execute_params(dispatch_id: str, spec: dict[str, Any]) -> dict[st
       second attempt ``idempotent_replay`` with the first attempt's ack — the
       exactly-once property Stage 3 built, used here for the first time by
       something that actually retries. It is the same derivation
-      ``dispatch_delivery.delivery_client_message_id`` uses on the sender's own
+      ``dispatch_store.delivery_client_message_id`` uses on the sender's own
       side, for the same reason.
     * The relay CHAIN does not travel. Locally the chain is seeded in-process by
       the handler and forwarded so depth and cycle detection run at B's

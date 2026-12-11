@@ -61,7 +61,7 @@ map is ``lanes`` because the highest layer it re-exports is ``lanes``.
     agent_runtime/dispatch_delivery/
       __init__.py       lanes    this docstring and map; re-exports the importer and test names
       vocabulary.py     models   DELIVERY_REQUESTED_BY and the requested_by marker (build /
-                                 parse, delivery_client_message_id), REPLY_LIMIT, the drain
+                                 parse), REPLY_LIMIT, the drain
                                  bounds, the DELIVERED_* reasons, DRAIN_STATE_FILENAME,
                                  STEER_ACK_SECONDS, the terminal / transient refusal classes,
                                  BOUNCE_GATES + IDLE_SUB_REASONS (the closed outcome vocabulary)
@@ -71,26 +71,28 @@ map is ``lanes`` because the highest layer it re-exports is ``lanes``.
                                  cross-process mirror file (read_delivery_drain_state)
       forge.py          lanes    format_dispatch_delivery, idle gating, DrainPolicy
                                  (_probe_sender_idle, _sender_is_idle, _sender_persona),
-                                 forge_delivery_turn (through agent_runtime.mission_chat_door)
+                                 delivery_turn_args, forge_delivery_turn (through
+                                 agent_runtime.mission_chat_door), announce_delivery
       completions.py    lanes    the background-completion lane: ownership (_chat_root_of_
                                  completion, _orphaned_persona_root), the durable claim/settle,
                                  the steer, drain_background_completions = BackgroundDrain
                                  (own -> probe -> claim -> forge_turn -> settle per event)
-      drain.py          lanes    drain_once = DispatchDrain (the same five phases per row),
-                                 sweep_orphaned_dispatches, start_delivery_drain and
-                                 its thread; delivery_drain_status / delivery_drain_is_live
+      drain.py          lanes    DispatchDeliveryLane (a finished dispatch's delivery send, run
+                                 by the chat send queue: chat_root_send_runner.ORIGIN_LANES),
+                                 the sweeps, start_delivery_drain and its thread;
+                                 delivery_drain_status / delivery_drain_is_live
 
     entry point                                     opens
     start_delivery_drain (serve boot)               drain -> completions, accounting
-    drain_once                                      drain -> forge, accounting
+    DispatchDeliveryLane (chat_root_send_runner)    drain -> forge, accounting
     drain_background_completions                    completions -> forge, accounting
     forge_delivery_turn (also chat_history_writes)  forge
     delivery_drain_status / delivery_drain_is_live  drain -> accounting
 
 The drain's two decisions are INJECTED, never patched by name: ``forge.DrainPolicy``
 (``sender_is_idle``, ``sender_persona``, defaulting to ``_sender_is_idle`` /
-``_sender_persona``) is what ``DispatchDrain`` / ``BackgroundDrain`` consult, and
-``drain_once`` / ``drain_background_completions`` / ``start_delivery_drain`` take
+``_sender_persona``) is what ``DispatchDeliveryLane`` / ``BackgroundDrain`` consult, and
+``DispatchDeliveryLane`` / ``drain_background_completions`` / ``start_delivery_drain`` take
 ``policy=``. ``_sender_persona`` stays re-exported here because the agent-chat
 tool's detached lane reads it off this package at call time (lane W3-B).
 """
@@ -126,11 +128,10 @@ from .completions import (
     drain_background_completions,
 )
 from .drain import (
-    DispatchDrain,
+    DispatchDeliveryLane,
     __layer__,
     delivery_drain_is_live,
     delivery_drain_status,
-    drain_once,
     start_delivery_drain,
     sweep_orphaned_dispatches,
 )
@@ -178,14 +179,12 @@ from .vocabulary import (
     IDLE_UNKNOWN,
     IDLE_UNPROBED,
     MAX_BACKGROUND_DELIVERY_ATTEMPTS,
-    MAX_DELIVERIES_PER_PASS,
     MAX_DRAIN_OUTCOME_ROWS,
     ORPHAN_SWEEP_INTERVAL_SECONDS,
     REPLY_LIMIT,
     STEER_ACK_SECONDS,
     __layer__,
     bounce_reason,
-    delivery_client_message_id,
     delivery_requested_by,
     parse_delivery_requested_by,
     refused_bounce_reason,
@@ -206,14 +205,12 @@ __all__ = [
     "MAX_BACKGROUND_DELIVERY_ATTEMPTS",
     "ORPHAN_SWEEP_INTERVAL_SECONDS",
     "BackgroundDrain",
-    "DispatchDrain",
+    "DispatchDeliveryLane",
     "DrainPolicy",
-    "delivery_client_message_id",
     "delivery_drain_is_live",
     "delivery_drain_status",
     "delivery_requested_by",
     "drain_background_completions",
-    "drain_once",
     "format_dispatch_delivery",
     "format_elapsed",
     "parse_delivery_requested_by",

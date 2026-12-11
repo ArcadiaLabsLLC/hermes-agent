@@ -198,7 +198,10 @@ import agent_runtime.dispatch_delivery as dispatch_delivery
 from agent_runtime import dispatch_store
 from agent_runtime.address import Kind, here
 from agent_runtime.delivery_capability import declare_async_delivery_channel
-from agent_runtime.dispatch_delivery import DrainPolicy, drain_once
+from agent_runtime import chat_root_send_runner
+from agent_runtime.chat_root_send_queue import DISPATCH_ORIGIN_KEY
+from agent_runtime.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
+from agent_runtime.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
 from tools.agent_chat_tool import agent_chat_send
 
 SENDER_ROOT = "persona_chat_personainst_sender_aaaaaaaaaaaa"
@@ -219,11 +222,24 @@ if handle.get("dispatched"):
             break
         time.sleep(0.2)
 delivered = []
-drain_once(
-    policy=DrainPolicy(sender_persona=lambda root: SENDER if root == SENDER_ROOT else None,
-                       sender_is_idle=lambda root: True),
-    forge=lambda **call: delivered.append(call) or (True, {"ok": True}),
-)
+
+
+def _run_turn(args):
+    delivered.append({"dispatch_id": parse_delivery_requested_by(args.requested_by).dispatch_id, "message": args.message})
+    return 0, {"ok": True}
+
+
+# One pass of the chat send queue, only the delivery's chat turn stubbed.
+chat_root_send_runner.LANE_RETRY_SECONDS = 0.0
+runner = QueuedSendRunner(RunnerPolicy(
+    root_is_idle=lambda root: True, run_turn=_run_turn, no_turn_in_flight=lambda root: True,
+    lanes={DISPATCH_ORIGIN_KEY: DispatchDeliveryLane(DrainPolicy(
+        sender_persona=lambda root: SENDER if root == SENDER_ROOT else None))},
+))
+runner.dispatch_once()
+while runner.busy_roots():
+    time.sleep(0.01)
+runner.shutdown(wait=True)
 print(json.dumps({
     "handle": handle,
     "row": row,
