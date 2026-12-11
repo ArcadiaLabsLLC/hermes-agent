@@ -15,7 +15,7 @@ act on a staged write from Mission Control. This module is that door, one level 
   drops the record only when the replay succeeded;
 * :func:`reject_staged` drops one record unapplied.
 
-Each read and write runs inside :func:`agent_runtime.profile_context.process_home_scope` for the
+Each read and write runs inside :func:`agent_runtime.install_roots.process_home_scope` for the
 record's profile, so it resolves the store (and the skill a replay writes) exactly as the turn that
 staged it did. The method lane is ``runtime.skills.pending.*`` (``serve_rpc/skills_pending.py``);
 the argv twin is ``hermes harness skills pending list|approve|reject``.
@@ -124,7 +124,7 @@ def _pending_skill_row(profile: str, record: dict[str, Any]) -> dict[str, Any]:
 def list_staged(*, profile: str | None = None) -> dict[str, Any]:
     """Every staged skill write in the namespace (or one profile's), oldest first per profile."""
 
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
     from approval import write_approval as wa
 
     homes = profile_homes(profile)
@@ -138,7 +138,7 @@ def list_staged(*, profile: str | None = None) -> dict[str, Any]:
 def approve_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
     """Replay one staged write under its profile's home; drop the record only when it applied."""
 
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
     from agent_runtime.skills.review_changes import record_staged_outcome
     from approval import write_approval as wa
 
@@ -165,7 +165,7 @@ def approve_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
 def reject_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
     """Drop one staged write unapplied."""
 
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
     from agent_runtime.skills.review_changes import record_staged_outcome
     from approval import write_approval as wa
 

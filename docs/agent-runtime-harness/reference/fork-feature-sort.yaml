@@ -120,19 +120,24 @@ sorts:
       fault.
     by: full sort
   - paths:
+      - agent_runtime/speech/__init__.py
       - agent_runtime/speech/service.py
-    kind: needs rewrite
-    why: speech/service.py keeps a module-level mutable singleton (_service behind a global and a lock plus a 
-      set_service test hook) and is a 724-line file holding slots, streams, inspection and model loading 
-      together.
-    by: full sort
+      - agent_runtime/speech/contract.py
+      - agent_runtime/speech/models.py
+      - agent_runtime/speech/inspection.py
+      - agent_runtime/speech/recognition.py
+      - agent_runtime/speech/synthesis.py
+      - agent_runtime/speech/engines.py
+    kind: good
+    why: "Rebuilt from the 724-line speech_service.py: the serve owns its one SpeechService (RpcContext.speech, no module singleton or set_service hook, its allowlist row gone); the service composes the model slots, recognition streams and synthesis over one lock, with inspection, engines and the wire's words in their own modules."
+    by: rebuild (w1127m-hmdoors-speech)
   - paths:
       - agent_runtime/speech/onnx_voice.py
       - agent_runtime/speech/phonemize.py
       - agent_runtime/speech/stt_engines.py
       - agent_runtime/speech/text.py
     kind: good
-    why: On-device speech text, phoneme and ONNX engine code; used through speech/service.py, no copy of the 
+    why: On-device speech text, phoneme and ONNX engine code; used through the speech service, no copy of the 
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:

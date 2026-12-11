@@ -140,10 +140,12 @@ def test_active_profile_name_fallback_uses_the_canonical_marker_reader(
     ``Path.home()/.hermes/active_profile`` — the spelling that made
     ``agents --json``'s source_profile lie on native Windows."""
 
-    from agent_runtime import profile_context
+    import hermes_cli.profiles as profiles_mod
+
+    from agent_runtime.install_roots import active_profile_name
 
     monkeypatch.delenv("HERMES_PROFILE", raising=False)
     # A HERMES_HOME that is NOT profile-shaped, so the fallback arm runs.
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "plain-home"))
-    monkeypatch.setattr(profile_context, "get_active_profile", lambda: "sticky_pick")
-    assert profile_context.active_profile_name() == "sticky_pick"
+    monkeypatch.setattr(profiles_mod, "get_active_profile", lambda: "sticky_pick")
+    assert active_profile_name() == "sticky_pick"

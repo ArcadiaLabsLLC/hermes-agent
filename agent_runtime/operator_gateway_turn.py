@@ -386,7 +386,7 @@ def _empty_turn(kwargs: dict) -> dict:
 def _is_goal_continuation(actor: Any, agent: Any, text: str) -> bool:
     from hermes_cli.goals import GoalManager
 
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
 
     with process_home_scope(actor.home):
         prompt = GoalManager(str(getattr(agent, "session_id", "") or actor.key)).next_continuation_prompt()
@@ -739,7 +739,7 @@ def _goal_mark(home: Path | None, key: str | None) -> tuple | None:
         return None
     from hermes_cli.goals import load_goal
 
-    from agent_runtime.profile_context import process_home_scope
+    from agent_runtime.install_roots import process_home_scope
 
     with contextlib.nullcontext() if home is None else process_home_scope(home):
         state = load_goal(key)

@@ -323,7 +323,7 @@ class ArgvLanes:
         self._dispatch_guarded(request, state)
 
     def _dispatch_guarded(self, request: _ArgvRequest, state: _RunState) -> None:
-        from agent_runtime.profile_context import process_home_scope
+        from agent_runtime.install_roots import process_home_scope
         from agent_runtime.request_control import request_cancel_scope, RequestCancelled
         from gateway.session_context import scoped_current_session_id
         from hermes_cli.harness_parts.serve.operator_interrupt import operator_interrupt_scope
@@ -337,7 +337,7 @@ class ArgvLanes:
             # persona lane that mirrors the env keeps the global channel it
             # genuinely requires (spawns, raw-env plugins), and this lane
             # stops being a passenger on it. See
-            # ``profile_context.process_home_scope`` for the measured
+            # ``install_roots.process_home_scope`` for the measured
             # incident and for what the scope deliberately does not cover.
             #
             # Placed OUTSIDE ``request_cancel_scope`` and around the whole
@@ -471,7 +471,7 @@ class ArgvLanes:
             # bookkeeping failure must never take the place of a turn's own
             # exit frame.
             from agent_runtime.chat_turn_reservations import settle_chat_turn
-            from agent_runtime.profile_context import process_home_scope
+            from agent_runtime.install_roots import process_home_scope
 
             with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):
                 settle_chat_turn(
