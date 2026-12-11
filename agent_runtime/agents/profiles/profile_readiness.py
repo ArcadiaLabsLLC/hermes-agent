@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from hermes_cli.auth import AuthError
-from hermes_cli.fork_install import missing_runtime_packages_for
+from hermes_cli.fork_install import missing_runtime_packages_for, runtime_environment_status_scope
 from agent_runtime.providers import probe_runtime_provider
 
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
@@ -112,6 +112,17 @@ def _skill_hash_split(skills: list[str]) -> tuple[list[str], list[str]]:
 # separately and reported on the ``snapshot_agents_readiness`` receipt in
 # ``agent.log`` (``snapshot._log_agents_readiness_split``), and it is what
 # W2-H1's grace-window backoff addresses.
+def readiness_walk_scope():
+    """The width of one readiness walk: package answers are read once inside it.
+
+    Every walk (the snapshot's roster walk, one agent's live ``persona`` row) asks the
+    same interpreter the same package question per agent; this scope answers it once
+    (``runtime_environment_status_scope``). Never wrap a span that installs packages.
+    """
+
+    return runtime_environment_status_scope()
+
+
 def profile_readiness_for_persona(
     persona, *, task=None, stage=None, skill_resolver=None
 ) -> dict[str, Any]:

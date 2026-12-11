@@ -74,9 +74,8 @@ def persona_readiness(
 
     from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
     from agent_runtime.plugin_uses import admit_for_toolsets
-    from agent_runtime.agents.profiles.profile_readiness import profile_readiness_for_persona
+    from agent_runtime.agents.profiles.profile_readiness import profile_readiness_for_persona, readiness_walk_scope
     from agent_runtime.snapshot_turn_yield import snapshot_yield_point
-    from hermes_cli.fork_install import runtime_environment_status_scope
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}
@@ -93,7 +92,7 @@ def persona_readiness(
 
     # MUTATION: walk every agent again and test_readiness_demand's
     # "a build walks only Home's agent and the readied ones" reddens.
-    with walk_timer(), runtime_environment_status_scope():
+    with walk_timer(), readiness_walk_scope():
         readiness = {
             _persona_id(agent): _readiness(agent) if _persona_id(agent) in wanted else not_checked_readiness()
             for agent in agents

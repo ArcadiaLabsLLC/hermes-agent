@@ -64,16 +64,14 @@ def project_persona_wire_row(persona: Any) -> dict[str, Any]:
 
     ``snapshot.sections`` builds the row as
     ``_agent_summary(agent, include_tool_details=True, readiness=...)`` with the
-    readiness walk run inside ``runtime_environment_status_scope``; this is that
+    readiness walk run inside ``readiness_walk_scope``; this is that
     call, so a field added to the summary reaches the patch in the same commit.
     """
 
-    from hermes_cli.fork_install import runtime_environment_status_scope
-
-    from agent_runtime.agents import profile_readiness_for_persona
+    from agent_runtime.agents import profile_readiness_for_persona, readiness_walk_scope
     from agent_runtime.agents import _agent_summary
 
-    with runtime_environment_status_scope():
+    with readiness_walk_scope():
         readiness = profile_readiness_for_persona(persona)
     return _agent_summary(
         persona, include_tool_details=True, readiness=readiness, home_agent=_is_home_agent(persona)

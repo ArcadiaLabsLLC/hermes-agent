@@ -343,6 +343,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_settings": "agent_runtime.agents.subagents.settings",
     "READINESS_AUTH_ATTENTION": "agent_runtime.agents.profiles.profile_readiness",
     "READINESS_MCP_ATTENTION": "agent_runtime.agents.profiles.profile_readiness",
+    "readiness_walk_scope": "agent_runtime.agents.profiles.profile_readiness",
     "REBIND_EVENT_TYPE": "agent_runtime.agents.profiles.persona_profile_binding",
     "rebind_persona_profile": "agent_runtime.agents.profiles.persona_profile_binding",
     "reconcile_persona_instances": "agent_runtime.agents.identity.persona_instance_identity",
