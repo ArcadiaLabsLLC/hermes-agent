@@ -4430,7 +4430,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "work_store.board.Board.project_id",
         "work_store.grammar.RowRef.project_id",
         "work_store.reasons.Reason.SLOT_AMBIGUOUS",
-        "machine_roots.MachineRoots.project_roots",
+        "install_roots.machine_roots.MachineRoots.project_roots",
         scope=_AR,
     ),
     *rows(

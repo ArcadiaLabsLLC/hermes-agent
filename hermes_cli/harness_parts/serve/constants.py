@@ -20,7 +20,7 @@ Protocol (NDJSON, one frame per line):
 - boot:      ``{"event":"ready","pid":…,"schema_version":1,"runtime_root":…}``
              plus the durable-service foundations, all additive:
              ``"build"`` (which commit this runtime is on —
-             ``agent_runtime/install_roots/build_stamp.py``), ``"auth"``
+             ``agent_runtime/install_roots/process_stamp.py``), ``"auth"``
              (``{"token_file":"present"|"minted"|"error:<reason>"}`` — the
              posture, NEVER the token itself), and ``"instance"`` (this
              serve's registry entry under ``<store_root>/serve_instances/``).

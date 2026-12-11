@@ -4,7 +4,7 @@ The concerns a serve owns BECAUSE it is its own OS process (see
 :mod:`hermes_cli.harness_parts.serve.shell`). Each method is the call the boot
 used to make inline, unchanged — this module moved the call sites behind one
 seam; it does not own the stores (``agent_runtime.serve_registry``,
-``agent_runtime.serve_auth``, ``agent_runtime.install_roots.build_stamp`` do).
+``agent_runtime.serve_auth``, ``agent_runtime.install_roots.process_stamp`` do).
 
 The phone profile's manifest lists this module as switched off, so its import
 closure never reaches the registry (``psutil``) or the git probe.

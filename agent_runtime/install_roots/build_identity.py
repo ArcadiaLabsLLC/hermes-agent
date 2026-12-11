@@ -3,7 +3,7 @@
 Why this exists
 ---------------
 
-``agent_runtime/install_roots/build_stamp.py`` answers *"what commit did this interpreter
+``agent_runtime/install_roots/process_stamp.py`` answers *"what commit did this interpreter
 load"*, and the launcher's RL-20 build-behind restart used to compare that
 commit against the checkout's ``git rev-parse HEAD``. On 2026-09-07 at
 16:25:09Z that comparison drained a perfectly healthy runtime because the

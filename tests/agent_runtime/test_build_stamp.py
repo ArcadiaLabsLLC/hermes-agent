@@ -1,4 +1,4 @@
-"""``agent_runtime.install_roots.build_stamp`` — the runtime's answer to "which code am I?".
+"""``agent_runtime.install_roots.process_stamp`` — the runtime's answer to "which code am I?".
 
 The property under test throughout: an UNRESOLVABLE stamp must be typed and
 empty, never fabricated. A ``dirty: false`` invented because git was missing
@@ -14,7 +14,7 @@ import time
 
 import pytest
 
-from agent_runtime.install_roots import build_stamp as build_stamp_module
+from agent_runtime.install_roots import process_stamp as build_stamp_module
 from agent_runtime.install_roots import CodeTree, code_tree_for, code_tree_rule
 from agent_runtime.install_roots import (
     SOURCE_BUILD_SHA_FILE,

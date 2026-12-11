@@ -27,10 +27,10 @@ Namespaces
 
 Which build and edition this is
 - ``build_identity``: which code, not which commit, a checkout is.
-- ``build_stamp``: which code this process runs, as the runtime reports it.
+- ``process_stamp``: which code this process runs (``build_stamp``), as the runtime reports it.
 - ``boot_code_identity``: home maintenance keyed on the code, not the commit.
 - ``run_provenance``: which edition, commit and code tree ran a turn.
-- ``execution_identity``: identifies the executing code apart from the profile and store identity.
+- ``execution_id``: identifies the executing code apart from the profile and store identity.
 - ``installed_profile``: what the installed bundle profile switches off.
 - ``module_presence``: whether a module ships in this installation.
 - ``claude_code_release``: the current Claude Code release, for a device with no ``claude`` command.
@@ -50,7 +50,7 @@ __layer__ = "models"
 # last segment exports the module itself (``model_downloads`` is the module under ``bundle_profiles/``).
 _LAZY_EXPORTS: dict[str, str] = {
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
-    "BuildStamp": "agent_runtime.install_roots.build_stamp",
+    "BuildStamp": "agent_runtime.install_roots.process_stamp",
     "CANONICAL_SHARED_SKILL_IDS": "agent_runtime.install_roots.profile_home",
     "CAPABILITIES": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "CHAT_TURN_RESERVATIONS_DIRNAME": "agent_runtime.install_roots.paths",
@@ -107,9 +107,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SERVE_INSTANCES_DIRNAME": "agent_runtime.install_roots.paths",
     "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.paths",
     "SOCKET_OWNER_FILENAME": "agent_runtime.install_roots.paths",
-    "SOURCE_BUILD_SHA_FILE": "agent_runtime.install_roots.build_stamp",
-    "SOURCE_GIT": "agent_runtime.install_roots.build_stamp",
-    "SOURCE_UNKNOWN": "agent_runtime.install_roots.build_stamp",
+    "SOURCE_BUILD_SHA_FILE": "agent_runtime.install_roots.process_stamp",
+    "SOURCE_GIT": "agent_runtime.install_roots.process_stamp",
+    "SOURCE_UNKNOWN": "agent_runtime.install_roots.process_stamp",
     "STORE_ROOT_KEY": "agent_runtime.install_roots.root_anchor",
     "WORK_DIRNAME": "agent_runtime.install_roots.paths",
     "apply_model_download_switch": "agent_runtime.install_roots.bundle_profiles.model_downloads",
@@ -118,17 +118,17 @@ _LAZY_EXPORTS: dict[str, str] = {
     "attach_characters_home": "agent_runtime.install_roots.root_observability",
     "attach_root_observability": "agent_runtime.install_roots.root_observability",
     "available_profile_template_summaries": "agent_runtime.install_roots.profile_home",
-    "baked_build_stamp": "agent_runtime.install_roots.build_stamp",
+    "baked_build_stamp": "agent_runtime.install_roots.process_stamp",
     "batch_dispatcher_runs_here": "agent_runtime.install_roots.module_presence",
     "brain_paths": "agent_runtime.install_roots.brain_paths",
     "brain_remote": "agent_runtime.install_roots.brain_remote",
     "build_identity": "agent_runtime.install_roots.build_identity",
-    "build_stamp": "agent_runtime.install_roots.build_stamp",
+    "build_stamp": "agent_runtime.install_roots.process_stamp",
     "carry_install_identity": "agent_runtime.install_roots.boot_code_identity",
     "changed": "agent_runtime.install_roots.brain_paths",
     "chat_folder": "agent_runtime.install_roots.paths",
     "check_brain": "agent_runtime.install_roots.brain_remote",
-    "checkout_bound_enabled": "agent_runtime.install_roots.build_stamp",
+    "checkout_bound_enabled": "agent_runtime.install_roots.process_stamp",
     "checkout_remote_state": "agent_runtime.install_roots.brain_remote",
     "claude_code_release": "agent_runtime.install_roots.claude_code_release",
     "code_tree_digest": "agent_runtime.install_roots.build_identity",
@@ -141,7 +141,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_claude_code_version": "agent_runtime.install_roots.claude_code_release",
     "ensure_machine_id": "agent_runtime.install_roots.machine_identity",
     "epoch_admitted": "agent_runtime.install_roots.namespace_admin",
-    "execution_identity": "agent_runtime.install_roots.execution_identity",
+    "execution_identity": "agent_runtime.install_roots.execution_id",
     "expand_config_paths": "agent_runtime.install_roots.machine_roots",
     "gate_model_download_routes": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "gateway_dir": "agent_runtime.install_roots.paths",
@@ -190,7 +190,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "paths": "agent_runtime.install_roots.paths",
     "phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "platform_supported": "agent_runtime.install_roots.machine_roots",
-    "prefetch_build_stamp": "agent_runtime.install_roots.build_stamp",
+    "prefetch_build_stamp": "agent_runtime.install_roots.process_stamp",
     "profile_home": "agent_runtime.install_roots.profile_home",
     "profile_is_tombstoned": "agent_runtime.install_roots.profile_home",
     "protected_reason": "agent_runtime.install_roots.namespace_config_guard",
@@ -201,7 +201,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
     "record_hermes_head_home_if_unset": "agent_runtime.install_roots.profile_home",
     "refresh_home_env": "agent_runtime.install_roots.home_env_freshness",
-    "reset_build_stamp_cache": "agent_runtime.install_roots.build_stamp",
+    "reset_build_stamp_cache": "agent_runtime.install_roots.process_stamp",
     "reset_hermes_auth_home_override": "agent_runtime.install_roots.profile_home",
     "reset_hermes_head_home": "agent_runtime.install_roots.profile_home",
     "resolve_mcp_servers": "agent_runtime.install_roots.machine_roots",

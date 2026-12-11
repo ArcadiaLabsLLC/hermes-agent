@@ -308,7 +308,7 @@ def write_bundle(plan: Plan, manifest, dists: dict[str, Dist], stage: Path, out:
                             text=True, check=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
                                 capture_output=True, text=True, check=True).stdout.strip())
-    # The build stamp a checkout-less Hermes reads (agent_runtime.install_roots.build_stamp, beside the package).
+    # The build stamp a checkout-less Hermes reads (agent_runtime.install_roots.process_stamp, beside the package).
     (app / BUILD_SHA_FILE).write_text(commit + "\n", encoding="utf-8")
     third_party = _copy_distributions(plan.distributions, dists, stage, site, manifest.excluded_data)
     if manifest.packaging_packs:

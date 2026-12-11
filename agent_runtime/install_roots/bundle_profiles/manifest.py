@@ -51,7 +51,7 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     "tts.piper.download_voices": "speech/synthesis/local.py::_load_piper_voice_for_config",
     "terminal.external_backends": "terminal_backends/backends.py::external_backends_allowed",
     "gateway.platform_adapters": "gateway/run_adapters.py::platform_adapters_allowed",
-    "updates.checkout_bound": "agent_runtime/install_roots/build_stamp.py::checkout_bound_enabled",
+    "updates.checkout_bound": "agent_runtime/install_roots/process_stamp.py::checkout_bound_enabled",
     "voice.mode_enabled": "tui_gateway/methods_voice.py::_voice_mode_available",
     # The phone switches (embedded-hermes plan Stage 2 steps 6 and 8, and the sign-in runner).
     "agent.provider_sdks": "agent/transports/httpx_client.py::provider_sdks_enabled",

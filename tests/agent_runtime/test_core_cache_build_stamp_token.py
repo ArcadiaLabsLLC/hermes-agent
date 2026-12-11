@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.install_roots import build_stamp as build_stamp_module
+from agent_runtime.install_roots import process_stamp as build_stamp_module
 from agent_runtime.install_roots import BuildStamp
 from agent_runtime.core_cache.fingerprint import build_stamp_token
 

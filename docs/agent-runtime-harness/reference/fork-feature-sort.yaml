@@ -665,7 +665,7 @@ sorts:
     why: "An 806-line file holding four jobs: the anchor publish plan, a text-level YAML key merge, a config file lock with stale detection, and an atomic text write."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/install_roots/build_stamp.py
+      - agent_runtime/install_roots/process_stamp.py
     kind: needs rewrite
     why: "Keeps a module-level cached stamp and a prefetch thread as process globals (listed in the process-globals census with the reason still owed), and mixes git probing with the stamp model in 568 lines."
     by: design sweep (w1127m-hmsort1)
@@ -693,7 +693,7 @@ sorts:
       - agent_runtime/install_roots/bundle_profiles/vulnerability-waivers.json
       - agent_runtime/install_roots/claude_code_release.py
       - agent_runtime/install_roots/docs/machine_roots_path_portability.md
-      - agent_runtime/install_roots/execution_identity.py
+      - agent_runtime/install_roots/execution_id.py
       - agent_runtime/install_roots/home_env_freshness.py
       - agent_runtime/install_roots/installed_profile.py
       - agent_runtime/install_roots/machine_identity.py

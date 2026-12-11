@@ -149,10 +149,10 @@ features:
           ships or switches off.
         paths:
           - agent_runtime/install_roots/build_identity.py
-          - agent_runtime/install_roots/build_stamp.py
+          - agent_runtime/install_roots/process_stamp.py
           - agent_runtime/install_roots/boot_code_identity.py
           - agent_runtime/install_roots/run_provenance.py
-          - agent_runtime/install_roots/execution_identity.py
+          - agent_runtime/install_roots/execution_id.py
           - agent_runtime/install_roots/installed_profile.py
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/

@@ -32,7 +32,7 @@ def test_the_early_start_runs_before_the_start_time_setup(monkeypatch):
 
 def test_the_serve_verb_declares_its_build_stamp_prefetch_as_its_early_start(monkeypatch):
     started: list = []
-    from agent_runtime.install_roots import build_stamp as build_stamp_module
+    from agent_runtime.install_roots import process_stamp as build_stamp_module
 
     monkeypatch.setattr(build_stamp_module, "prefetch_build_stamp", lambda: started.append(True))
 

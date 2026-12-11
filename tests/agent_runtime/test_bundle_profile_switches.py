@@ -161,7 +161,7 @@ def test_piper_never_downloads_a_voice_by_name(monkeypatch, tmp_path):
 
 def test_checkout_bound_features_never_consult_git(monkeypatch):
     from agent_runtime import dirty_state
-    from agent_runtime.install_roots import build_stamp
+    from agent_runtime.install_roots import process_stamp as build_stamp
 
     git_calls: list = []
 
