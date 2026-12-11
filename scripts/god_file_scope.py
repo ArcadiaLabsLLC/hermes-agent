@@ -585,9 +585,24 @@ def door_origin(root: Path, package: str, name: str, _seen: frozenset[str] = fro
                     origin = sub if module_path(root, sub) else (
                         door_origin(root, base, alias.name, _seen | {package})
                         or (base if module_path(root, base) else None))
+        elif (lazy := _lazy_export_target(node, name)) is not None:
+            origin = lazy if module_path(root, lazy) else None
         elif name in _top_level_names(node):
             origin = None
     return origin
+
+
+def _lazy_export_target(node: ast.AST, name: str) -> str | None:
+    """The module a PEP 562 door's ``_LAZY_EXPORTS`` literal maps ``name`` to (``"module"`` or
+    ``"module:attr"``, upstream ``AGENTS.md`` "Packages and Python shape"); None otherwise."""
+    target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else (
+        node.target if isinstance(node, ast.AnnAssign) else None)
+    if not (isinstance(target, ast.Name) and target.id == "_LAZY_EXPORTS" and isinstance(node.value, ast.Dict)):
+        return None
+    for key, value in zip(node.value.keys, node.value.values):
+        if isinstance(key, ast.Constant) and key.value == name and isinstance(value, ast.Constant):
+            return str(value.value).partition(":")[0]
+    return None
 
 
 def _top_level_names(node: ast.AST) -> set[str]:
