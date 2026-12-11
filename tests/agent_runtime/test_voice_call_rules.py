@@ -13,7 +13,7 @@ Killing mutations (each watched red):
 * ``_stop_phrases`` without ``.lower()`` -> the parity case;
 * ``call_settings`` reading ``voice.get("barge_in", False)`` -> the default case;
 * the method registered at ``TIER_CONSOLE`` -> the tier case;
-* the method answered through ``_speech_answer`` (which imports the speech service) -> the phone case;
+* the method answered through the speech service (``_service(context)``, which a phone has none of) -> the phone case;
 * ``_threshold_multiplier`` without the ``math.isfinite`` check, or ``_grace_ms`` without
   ``OverflowError`` -> the non-finite case.
 """

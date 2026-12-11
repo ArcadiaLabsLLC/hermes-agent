@@ -4,6 +4,8 @@ from __future__ import annotations
 
 __layer__ = "models"
 
+import hashlib
+import re
 from typing import Protocol
 
 from agent_runtime.project_files.patterns import Deadline, check_pattern
@@ -35,13 +37,28 @@ def check_offset(offset: int, length: int) -> None:
         raise ProjectFileRefusal("bad_argument", f"offset must be 0-{length}, not {offset!r}")
 
 
-def read_reply(path: str, size: int, text: str, offset: int) -> dict:
+_REVISION = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def read_revision(data: bytes, expected: str | None) -> str:
+    """Identify the opened bytes and check a continuation before decoding them."""
+    if expected is not None and (not isinstance(expected, str) or not _REVISION.fullmatch(expected)):
+        raise ProjectFileRefusal("bad_argument", "expected_revision must be a SHA-256 revision")
+    revision = f"sha256:{hashlib.sha256(data).hexdigest()}"
+    if expected is not None and expected != revision:
+        raise ProjectFileRefusal("file_changed", "the file changed since it was opened")
+    return revision
+
+
+def read_reply(path: str, size: int, text: str, offset: int, *, revision: str | None = None) -> dict:
     """The ``read`` reply: one page of ``text`` from ``offset`` code points."""
 
     check_offset(offset, len(text))
     end = min(offset + READ_PAGE_CODE_POINTS, len(text))
     reply = {"path": path, "size": size, "chars": len(text), "offset": offset,
              "content": text[offset:end]}
+    if revision is not None:
+        reply["revision"] = revision
     if end < len(text):
         reply["next"] = end
     return reply

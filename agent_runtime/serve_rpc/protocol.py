@@ -451,6 +451,9 @@ class RpcContext:
     #: This serve's live provider sign-in sessions (``agent_runtime.providers.ProviderSignIns``), built
     #: on first call: ``runtime.provider.signin.*``'s door. ``None`` with no serve behind it.
     provider_signins: Callable[[], Any] | None = None
+    #: This serve's speech service (``agent_runtime.speech.SpeechService``), built on first call:
+    #: ``runtime.speech.*``'s door. ``None`` with no serve behind it.
+    speech: Callable[[], Any] | None = None
     #: The serve's reverse lanes (``hermes_cli.harness_parts.serve.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None

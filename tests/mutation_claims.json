@@ -3150,11 +3150,11 @@
     },
     {
       "id": "p4-peer-keyhole-would-proxy-a-third-install",
-      "path": "agent_runtime/serve_rpc/peer.py",
-      "symbol": "_peer_media_get",
+      "path": "agent_runtime/devices/media_handles/scope.py",
+      "symbol": "resolve_media_handle",
       "operator": "widen-resolution-scope",
-      "find": "    scope = build_media_scope(remote_completions=())\n",
-      "replace": "    scope = build_media_scope()\n",
+      "find": "    scope = build_media_scope(remote_completions=()) if for_peer else build_media_scope(agent_files=True)\n",
+      "replace": "    scope = build_media_scope() if for_peer else build_media_scope(agent_files=True)\n",
       "test": [
         "{python}",
         "-m",

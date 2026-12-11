@@ -64,10 +64,9 @@ def _guarded_folders() -> tuple[str, ...]:
     return tuple(held)
 
 
-def _admissible(folder: str) -> bool:
+def _admissible(actual: str) -> bool:
     """Whether a bound slot folder may be served: not a disk root, not home, not over the engine's own."""
 
-    actual = os.path.realpath(folder)
     if os.path.dirname(actual) == actual:
         return False
     if actual == os.path.realpath(os.path.expanduser("~")):
@@ -96,9 +95,10 @@ def agent_roots(instance_id: str) -> dict[str, AgentRoot]:
             parse_path(name)
         except ProjectFileRefusal:
             continue
-        if "/" in name or not _admissible(folder):
+        actual = os.path.realpath(folder)
+        if "/" in name or not _admissible(actual):
             continue
-        roots[name] = AgentRoot(name, folder)
+        roots[name] = AgentRoot(name, actual)
     return roots
 
 
@@ -152,7 +152,8 @@ def tree(instance_id: str, path: str | None = None, *, depth: int = DEFAULT_DEPT
     return page(search_header({"path": ""}, glob), "entries", entries, offset, MAX_ENTRIES)
 
 
-def read(instance_id: str, path: str, *, offset: int = 0) -> dict:
+def read(instance_id: str, path: str, *, offset: int = 0,
+         expected_revision: str | None = None) -> dict:
     """The text of the file at ``path`` (``<root>/<relative>``), one page from ``offset``."""
 
     if not isinstance(path, str):
@@ -160,7 +161,7 @@ def read(instance_id: str, path: str, *, offset: int = 0) -> dict:
     root, rest = _root_and_rest(agent_roots(instance_id), path)
     if rest is None:
         raise ProjectFileRefusal("not_a_file", f"not a file: {root.name}")
-    reply = _read_root(root.folder, rest, offset=offset)
+    reply = _read_root(root.folder, rest, offset=offset, expected_revision=expected_revision, pinned_root=True)
     return {**reply, "path": _joined(root, reply["path"])}
 
 

@@ -22,7 +22,8 @@ import zipfile
 import pytest
 
 import agent_runtime.speech.phonemize as speech_phonemize
-import agent_runtime.speech.service as speech_service
+from agent_runtime.speech import SpeechEngines, SpeechService
+from agent_runtime.speech.contract import OUT_CHUNK_BYTES
 from agent_runtime.providers import model_admission
 from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission
 from agent_runtime.serve_rpc import RpcContext, handle_request
@@ -84,6 +85,17 @@ def _kokoro(root, *, voices=True, phonemizer_drop=()):
     return model
 
 
+#: The speech service the test's serve owns: ``Wire`` hands it to the methods as ``RpcContext.speech``.
+_INSTALLED: dict = {"svc": None}
+
+
+def _install(svc):
+    """Make ``svc`` the serve's speech service, closing the one before it."""
+    previous, _INSTALLED["svc"] = _INSTALLED["svc"], svc
+    if previous is not None and previous is not svc:
+        previous.close()
+
+
 class FakeEngines:
     """Records loads; transcribes to a word count; synthesizes a fixed tone."""
 
@@ -128,10 +140,10 @@ def authority():
 @pytest.fixture
 def fakes(authority, tmp_path):
     engines = FakeEngines()
-    svc = speech_service.SpeechService(engines=engines, configured=lambda: (None, None))
-    speech_service.set_service(svc)
+    svc = SpeechService(engines=engines, configured=lambda: (None, None))
+    _install(svc)
     yield engines, tmp_path
-    speech_service.set_service(None)
+    _install(None)
 
 
 class Wire:
@@ -139,7 +151,8 @@ class Wire:
 
     def __init__(self, key="conn-a"):
         self.events = []
-        self.context = RpcContext(connection_key=key, transport="socket", emit=self.events.append)
+        self.context = RpcContext(connection_key=key, transport="socket", emit=self.events.append,
+                                  speech=lambda: _INSTALLED["svc"])
         self._ids = iter(range(1, 10**6))
 
     def call(self, method, params=None):
@@ -214,16 +227,16 @@ def test_the_no_network_fence_refuses_an_httpx_request_at_its_transport(no_netwo
 @pytest.fixture
 def real_engines(authority, monkeypatch):
     """The real engines with the loaders counted — they must never be reached for a bad model."""
-    engines = speech_service.SpeechEngines()
+    engines = SpeechEngines()
     reached = []
     monkeypatch.setattr(engines, "stt_importable", lambda *a: True)
     monkeypatch.setattr(engines, "tts_importable", lambda: True)
     monkeypatch.setattr(engines, "load_stt", lambda *a, **k: reached.append("stt"))
     monkeypatch.setattr(engines, "load_tts", lambda *a, **k: reached.append("tts"))
-    svc = speech_service.SpeechService(engines=engines, configured=lambda: (None, None))
-    speech_service.set_service(svc)
+    svc = SpeechService(engines=engines, configured=lambda: (None, None))
+    _install(svc)
     yield reached
-    speech_service.set_service(None)
+    _install(None)
 
 
 @pytest.mark.parametrize("case, expected", [
@@ -270,9 +283,9 @@ def test_a_model_named_but_not_a_local_path_is_never_resolved_against_a_hub(auth
                                                                             real_engines):
     """``stt.local.model: base`` is a Hub name upstream would download. Mutation: resolve a bare
     name without ``models_dir`` as a relative path -> ``model_missing`` instead of the typed reason."""
-    svc = speech_service.SpeechService(engines=speech_service.service().engines,
+    svc = SpeechService(engines=_INSTALLED['svc'].engines,
                                        configured=lambda: ("base", "en_US-lessac-medium"))
-    speech_service.set_service(svc)
+    _install(svc)
     status = Wire().result("runtime.speech.status")
     assert (status["stt"]["reason"], status["tts"]["reason"]) == ("model_not_local", "model_not_local")
     assert real_engines == [] and no_network == []
@@ -389,7 +402,7 @@ def test_a_speech_load_is_admitted_through_the_same_authority(tmp_path):
     authority = ModelAdmission({"ram": 200 * MiB})
     model_admission.set_admission(authority)
     engines = FakeEngines()
-    speech_service.set_service(speech_service.SpeechService(engines=engines, configured=lambda: (None, None)))
+    _install(SpeechService(engines=engines, configured=lambda: (None, None)))
     try:
         authority.reserve("llm:a", kind="llm", resource="ram", bytes=150 * MiB)
         voice = _piper_voice(tmp_path)
@@ -398,14 +411,14 @@ def test_a_speech_load_is_admitted_through_the_same_authority(tmp_path):
         assert result["results"]["tts"]["reason"] == "over_budget"
         assert engines.loads == [] and result["tts"]["state"] == "available"
     finally:
-        speech_service.set_service(None)
+        _install(None)
         model_admission.set_admission(None)
 
 
 def test_an_idle_speech_model_is_evicted_for_an_llm_and_a_recognizing_one_is_not(tmp_path):
     authority = ModelAdmission({"ram": 400 * MiB})
     model_admission.set_admission(authority)
-    speech_service.set_service(speech_service.SpeechService(engines=FakeEngines(), configured=lambda: (None, None)))
+    _install(SpeechService(engines=FakeEngines(), configured=lambda: (None, None)))
     try:
         wire = Wire()
         _loaded(wire, tmp_path)
@@ -418,7 +431,7 @@ def test_an_idle_speech_model_is_evicted_for_an_llm_and_a_recognizing_one_is_not
         assert status["stt"]["unloaded_reason"] == "evicted"
         assert sum(r["bytes"] for r in status["admission"]["reservations"]) <= 400 * MiB
     finally:
-        speech_service.set_service(None)
+        _install(None)
         model_admission.set_admission(None)
 
 
@@ -478,7 +491,7 @@ def test_synthesize_pushes_base64_pcm_chunks_then_replies(fakes):
     audio = b"".join(base64.b64decode(c["audio"]) for c in chunks)
     assert [c["seq"] for c in chunks] == list(range(reply["chunks"])) == [0, 1, 2]
     assert len(audio) == reply["bytes"] == 40200
-    assert max(len(base64.b64decode(c["audio"])) for c in chunks) <= speech_service.OUT_CHUNK_BYTES
+    assert max(len(base64.b64decode(c["audio"])) for c in chunks) <= OUT_CHUNK_BYTES
     assert reply["sample_rate"] == 16000 and reply["encoding"] == "pcm_s16le"
     no_channel = handle_request({"jsonrpc": "2.0", "id": 9, "method": "runtime.speech.synthesize",
                                  "params": {"text": "x"}}, RpcContext())
@@ -573,10 +586,10 @@ def test_the_bundled_tts_engine_is_onnxruntime_never_piper_tts(monkeypatch):
         return object() if name in ("onnxruntime", "numpy") else None
 
     monkeypatch.setattr(importlib.util, "find_spec", spec)
-    assert speech_service.SpeechEngines().tts_importable() is True
+    assert SpeechEngines().tts_importable() is True
     assert "piper" not in asked
     monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "onnxruntime" else real(name))
-    assert speech_service.SpeechEngines().tts_importable() is False
+    assert SpeechEngines().tts_importable() is False
 
 
 # ── Whisper on onnx-asr (no ctranslate2, no Intel OpenMP) ──────────────────
@@ -629,7 +642,7 @@ def test_whisper_loads_by_model_type_from_the_local_folder_on_cpu(tmp_path, monk
     -> red; load the Whisper folder through the Parakeet loader -> red."""
     calls = _fake_onnx_asr(monkeypatch, FakeWhisperAsr(["hello"]))
     folder = _whisper_dir(tmp_path)
-    model = speech_service.SpeechEngines().load_stt(folder, device="cpu", compute_type="int8")
+    model = SpeechEngines().load_stt(folder, device="cpu", compute_type="int8")
     assert model.engine == "whisper-onnx"
     assert calls == [("whisper", str(folder), {"quantization": "int8", "providers": ["CPUExecutionProvider"]})]
 
@@ -725,12 +738,12 @@ def test_the_service_gates_whisper_with_upstreams_confidence_thresholds(tmp_path
     from agent_runtime.speech.stt_engines import WhisperSegment
 
     _fake_onnx_asr(monkeypatch, FakeWhisperAsr(["hello"]))
-    model = speech_service.SpeechEngines().load_stt(_whisper_dir(tmp_path), device="cpu", compute_type="int8")
+    model = SpeechEngines().load_stt(_whisper_dir(tmp_path), device="cpu", compute_type="int8")
     keep = model.model.recognize.keep
     assert keep(WhisperSegment("you", 0.9, -1.5)) is False
     assert keep(WhisperSegment("you", 0.9, -0.2)) is True  # confident: upstream keeps it
     assert keep(WhisperSegment("hello", 0.1, -1.5)) is True
-    assert speech_service.SpeechEngines().transcribe(model, (_speech(500) * 32768).astype("int16").tobytes(),
+    assert SpeechEngines().transcribe(model, (_speech(500) * 32768).astype("int16").tobytes(),
                                                      final=True) == "hello"
 
 
@@ -808,7 +821,7 @@ def test_parakeet_loads_by_model_type_from_the_local_folder_on_cpu(tmp_path, mon
 
     monkeypatch.setitem(sys.modules, "onnx_asr", types.SimpleNamespace(load_model=load_model))
     folder = _parakeet_dir(tmp_path)
-    engines = speech_service.SpeechEngines()
+    engines = SpeechEngines()
     model = engines.load_stt(folder, device="cpu", compute_type="int8")
     assert calls == [("nemo-conformer-tdt", str(folder),
                       {"quantization": "int8", "providers": ["CPUExecutionProvider"]})]
