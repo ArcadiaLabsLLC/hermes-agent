@@ -8,9 +8,9 @@ published the stringified dict as a ``status.update`` kind.
 import time
 from types import SimpleNamespace
 
-from agent_runtime.conversation_observability import _emit_conversation_timing, _emit_phase_marker
-from agent_runtime.init_observability import init_timing_callback
-from agent_runtime.receipt_sink import ReceiptSink, receipt_callback
+from agent_runtime.observability.conversation import _emit_conversation_timing, _emit_phase_marker
+from agent_runtime.observability import init_timing_callback
+from agent_runtime.observability import ReceiptSink, receipt_callback
 
 
 def test_an_upstream_two_argument_callback_never_receives_a_receipt():

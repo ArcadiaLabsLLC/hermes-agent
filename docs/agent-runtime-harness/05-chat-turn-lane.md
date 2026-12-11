@@ -415,7 +415,7 @@ between `provider_request_started` and its first byte with `request_assembled` t
 inside. The loop now announces `conversation_started` (`run_conversation` entered),
 `turn_context_built`, `preflight_done` (iteration prep, request assembly and the preflight gate
 done) and `request_built` (`build_api_request` returned) through
-`conversation_observability._emit_phase_marker`; `agent_runtime/transport_phase_trace.py` hooks
+`conversation_observability._emit_phase_marker`; `agent_runtime/observability/transport_phase_trace.py` hooks
 the request client's httpx `request` event to put an httpcore `trace` on the request and announces
 `client_built`, `tls_done`, `request_sent` and `response_headers`; the `llm_execution` middleware
 announces `provider_returned` when the provider call returns, on every provider path. `tls_done` is ABSENT on a
@@ -426,7 +426,7 @@ reload) into `profile_timing` beside the context sub-spans.
 
 **"Nothing left" is a per-attempt fact (RT-PROVIDER-REQUEST-START, ruled 2026-10-21).** An absent
 `request_sent` proves nothing on a path with no hook (Bedrock's boto3, the Codex app-server). So
-`agent_runtime/transport_dispatch_evidence.py` keeps one ledger per turn on the agent (opened at
+`agent_runtime/observability/transport_dispatch_evidence.py` keeps one ledger per turn on the agent (opened at
 agent-ready): `time_provider_dispatch` opens an attempt per physical dispatch, the hook
 `install_transport_phase_trace` installs notes `hooked`, its trace notes `traced` on any httpcore
 event and `sent` on `request_sent`. Only when every attempt was hooked and traced and none sent
@@ -590,7 +590,7 @@ Two additive integers name what the model spent thinking: `reasoning_tokens` (th
 `usage.output_tokens_details.reasoning_tokens`, summed over the turn's requests) and
 `reasoning_ms` (per request, first parsed event to the first reply output — output text, or a
 function call's arguments on a tool round; the terminal event when neither came — summed). Both
-come from the stream-gap window (`agent_runtime/stream_gap_receipt.py`, `TurnReasoning`, bound
+come from the stream-gap window (`agent_runtime/observability/stream_gap_receipt.py`, `TurnReasoning`, bound
 per turn by `bind_turn_reasoning` in `_run_conversation_with_usage_ledger`) and reach the runner
 result as `AgentRunResult.reasoning_window`. A request abandoned before its terminal event is not
 counted.
@@ -1020,7 +1020,7 @@ was summarised, never that the visible transcript changed. The path: upstream's 
 kinds cross; `conversation_observability.compaction_progress_payload`) → `ChatProgressSink`
 (`_forward_compaction_state`, `step` alone) → `_ChatProtocolV2Emitter._compaction`.
 The agent's `status_callback` has that ONE convention: the fork's dict timing receipts go through
-`agent_runtime/receipt_sink.py::receipt_callback` to the profile runner's `ReceiptSink.receipt`
+`agent_runtime/observability/receipt_sink.py::receipt_callback` to the profile runner's `ReceiptSink.receipt`
 only, so a CLI / gateway / TUI / api_server callback never receives one.
 
 ### 5c. A provider retry wait on the `provider.retry_wait` frame (2026-11-02)
@@ -1389,12 +1389,12 @@ per-turn delta (baselined in `_cmd_mission_chat_message`, counted in `_mission_c
 
 The conversation loop sits a layer below the harness and cannot hold the turn's `TurnPhaseMarks`, so
 it announces the dispatch instant as a `run.progress` timing payload and the mission-chat handler
-converts it. `_emit_request_assembled_marker` (`agent_runtime/conversation_observability.py::_emit_request_assembled_marker`) fires once per
+converts it. `_emit_request_assembled_marker` (`agent_runtime/observability/conversation.py::_emit_request_assembled_marker`) fires once per
 PHYSICAL dispatch attempt, right after the transport preflight (so a codex token refresh lands on
 the hermes side of the split) and right before the provider call; it carries no
 `duration_ms`/`timing_key` because it names an INSTANT, which also keeps it out of the
 profile-timing dict. Step constant: `CONVERSATION_REQUEST_ASSEMBLED_STEP =
-"conversation_request_assembled"` (`agent_runtime/conversation_observability.py::CONVERSATION_REQUEST_ASSEMBLED_STEP`); `mark_from_trace_payload`
+"conversation_request_assembled"` (`agent_runtime/observability/conversation.py::CONVERSATION_REQUEST_ASSEMBLED_STEP`); `mark_from_trace_payload`
 (`mission_chat_phases.py:433-469`) is the only converter, and it takes nothing from a malformed one.
 
 **The payload has to survive the sink to reach that converter.** Its real route is

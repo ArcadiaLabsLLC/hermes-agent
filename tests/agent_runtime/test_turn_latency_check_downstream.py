@@ -15,7 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime.install_roots import paths
-from agent_runtime.turn_latency_check import load_budgets
+from agent_runtime.observability import load_budgets
 from hermes_cli.harness_parts.observe_commands import _cmd_observe_turn_check
 
 BOOT = datetime(2026, 10, 7, 4, 38, 40, tzinfo=UTC)
@@ -33,11 +33,11 @@ def _turn(at: datetime, n: int, *, accept=27, prep=260, conn="reused", wait=800,
     return [
         f"{_stamp(at)} INFO [{CHAT}] agent_runtime.turn_activity: chat_turn_accept_to_anchor request=chat-{n} "
         f"queue_ms=0 link_ms=0 dispatch_ms={accept} total_ms={accept} turn={turn}",
-        f"{_stamp(at + timedelta(milliseconds=prep))} INFO agent_runtime.send_prep_receipt: send_prep_receipt "
+        f"{_stamp(at + timedelta(milliseconds=prep))} INFO agent_runtime.observability.send_prep_receipt: send_prep_receipt "
         f"turn={turn} anchored_at={anchored} total_ms={prep} cpu_ms=400",
-        f"{_stamp(at + timedelta(seconds=1.5))} INFO agent_runtime.send_window_receipt: send_window_receipt "
+        f"{_stamp(at + timedelta(seconds=1.5))} INFO agent_runtime.observability.send_window_receipt: send_window_receipt "
         f"request={request} model=m end=event conn={conn} server_wait_ms={wait}.0",
-        f"{_stamp(at + timedelta(seconds=2))} INFO agent_runtime.stream_gap_receipt: stream_gap_receipt "
+        f"{_stamp(at + timedelta(seconds=2))} INFO agent_runtime.observability.stream_gap_receipt: stream_gap_receipt "
         f"request={request} model=m end=text gap_ms={gap}.0",
     ]
 

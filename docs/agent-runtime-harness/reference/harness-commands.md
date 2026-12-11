@@ -3635,12 +3635,12 @@ options:
                         outside the launcher
   --json
   --check               Judge the last N turns' receipts against
-                        agent_runtime/turn_latency_budgets.json; exit 1 on any FAIL
+                        agent_runtime/observability/turn_latency_budgets.json; exit 1 on any FAIL
   --last LAST           --check: how many of the newest turns to judge (default 10)
   --from FROM_TIME      --check: only turns anchored at/after this local time (YYYY-MM-DD
                         HH:MM[:SS])
   --to TO_TIME          --check: only turns anchored at/before this local time
-  --budgets BUDGETS     --check: budget JSON (default agent_runtime/turn_latency_budgets.json)
+  --budgets BUDGETS     --check: budget JSON (default agent_runtime/observability/turn_latency_budgets.json)
 ```
 
 ## hermes harness contracts

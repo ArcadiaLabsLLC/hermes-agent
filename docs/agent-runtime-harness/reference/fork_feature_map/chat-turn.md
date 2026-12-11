@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,365; good 85 / 16,397; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,365; good 86 / 16,996; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,8 +33,8 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: agents, console, install-roots, mcp, observability, places, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work.
-- Uses (links): vocabulary (101), chats (73), agents (45), install-roots (32), providers (29), store (22), console (12), work (11), upstream-doors (8), workspaces (8), mcp (6), observability (6), skills (6), places (4), snapshot (4, up), serve (3, up), prompt-observability (2, up), harness-cli (1, up).
-- Used by (links): harness-cli (220), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), observability (9, up), lens (8), prompt-observability (7), providers (7), realms (7), devices (6), messaging (6), skills (5), discussions (2), workspaces (2).
+- Uses (links): vocabulary (101), chats (73), agents (45), install-roots (32), providers (29), store (22), console (12), work (11), upstream-doors (8), workspaces (8), observability (7), mcp (6), skills (6), places (4), snapshot (4, up), serve (3, up), prompt-observability (2, up), harness-cli (1, up).
+- Used by (links): harness-cli (220), chats (117), work (87), serve (43), agents (37), chat-tools (11), snapshot (11), lens (8), prompt-observability (7), realms (7), devices (6), messaging (6), observability (6, up), providers (6), skills (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
 
@@ -62,6 +62,8 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn_settles.py` | engine | 632 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, messaging, serve, work |  |
 | `agent_runtime/clarify_waiting.py` | engine | 103 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats |  |
 | `agent_runtime/default_scope.py` | engine | 772 | needs rewrite | rewrite | God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, archiving and event emission in single bodies. | agents, harness-cli, realms, work, workspaces |  |
+| `agent_runtime/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
+| `agent_runtime/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
 | `agent_runtime/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
 | `agent_runtime/gateway/__init__.py` | engine | 6 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/gateway/answer_receipts.py` | engine | 38 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | upstream | tui_gateway/ (1) |
@@ -128,7 +130,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/prompt_sources.py` | engine | 46 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, realms |  |
 | `agent_runtime/qa_turn_overrides.py` | engine | 120 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
 | `agent_runtime/readiness_demand.py` | warmup | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli, snapshot |  |
-| `agent_runtime/receipt_sink.py` | engine | 51 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | observability, providers |  |
 | `agent_runtime/reply_cut_off.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/repo_context.py` | engine | 421 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, snapshot, work |  |
 | `agent_runtime/run_budget.py` | engine | 473 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |

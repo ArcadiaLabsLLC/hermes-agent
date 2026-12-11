@@ -15,7 +15,7 @@ import time
 import uuid
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import elapsed_ms, now_iso_micro
-from agent_runtime.conversation_observability import compaction_state
+from agent_runtime.observability import compaction_state
 from agent_runtime.store import EventLog
 from agent_runtime.mission_chat_phases import safe_handler_anchor
 from agent_runtime.mission_chat_turns.journal import transition_mission_chat_turn

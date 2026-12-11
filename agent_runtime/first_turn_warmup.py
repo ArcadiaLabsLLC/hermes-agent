@@ -82,9 +82,9 @@ FIRST_TURN_MODULES = (
     "hermes_cli.build_info", "hermes_cli.lifecycle",
     "agent.opencode_affinity", "agent.plugin_stream_hooks", "agent.replay_cleanup",
     "hermes_cli.observability.shared_metrics_process", "agent_runtime.skills.publishability",
-    "agent_runtime.skills.inventory", "agent_runtime.transport_phase_trace",
+    "agent_runtime.skills.inventory", "agent_runtime.observability.transport_phase_trace",
     "agent.chat_completion_nonstream", "agent.reasoning_timeouts",
-    "agent_runtime.stream_gap_receipt", "agent_runtime.send_window_receipt",
+    "agent_runtime.observability.stream_gap_receipt", "agent_runtime.observability.send_window_receipt",
     "agent_runtime.devices.gateway_targets", "agent_runtime.chat_live_log",
     # Upstream v0.21.6 adds these to the turn path (voice route, Anthropic thinking replay,
     # the dead-connection sweep helpers).

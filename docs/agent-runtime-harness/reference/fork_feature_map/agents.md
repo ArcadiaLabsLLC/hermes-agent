@@ -12,7 +12,7 @@ Creates, copies, places and retires your agents, and keeps who each agent is: it
 - **characters** (Agent looks): Draws and keeps each agent's character, portrait and pet sprites.
 - **subagents** (Agents an agent starts): Tracks the child agents a running agent starts, and the skills lent to them.
 
-Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 20 / 10,287; good 107 / 20,638; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 559; copy 0 / 0; needs rewrite 20 / 10,285; good 107 / 20,638; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -78,8 +78,8 @@ Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md
 
 - Waits on: install-roots, observability, places, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, prompt-observability, realms, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (180), store (96), install-roots (43), chats (42), chat-turn (37), places (23), upstream-doors (15), skills (14), providers (12), snapshot (11, up), realms (9), mcp (6), harness-cli (5, up), install-and-update (5, up), observability (4), serve (4, up), prompt-observability (3, up), work (3), workspaces (3), chat-tools (2), discussions (2), console (1).
-- Used by (links): harness-cli (163), chats (108), serve (62), work (46), chat-turn (45), realms (44), snapshot (31), chat-tools (22), prompt-observability (18), console (9), devices (9), places (8), providers (8), mcp (7), skills (7), discussions (6), install-roots (6, up), store (5, up), messaging (4), lens (3), workspaces (3).
+- Uses (links): vocabulary (180), store (97), install-roots (43), chats (42), chat-turn (37), places (23), upstream-doors (15), skills (14), providers (12), snapshot (11, up), realms (9), mcp (6), harness-cli (5, up), install-and-update (5, up), serve (4, up), observability (3), prompt-observability (3, up), work (3), workspaces (3), chat-tools (2), discussions (2), console (1).
+- Used by (links): harness-cli (163), chats (108), serve (62), work (46), chat-turn (45), realms (44), snapshot (31), chat-tools (22), prompt-observability (17), console (9), devices (9), places (8), providers (8), mcp (7), skills (7), discussions (6), install-roots (6, up), store (5, up), messaging (4), lens (3), workspaces (3).
 
 ### Upward edges it owns
 
@@ -199,7 +199,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/profile_avatar.py` | profiles | 135 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | realms, serve |  |
 | `agent_runtime/profile_context.py` | profiles | 453 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | chat-tools, chat-turn, chats, console, discussions, harness-cli, install-roots, mcp, prompt-observability, providers, realms, serve, skills, work |  |
 | `agent_runtime/profile_persona_discovery.py` | profiles | 99 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
-| `agent_runtime/profile_readiness.py` | profiles | 654 | needs rewrite | rewrite | Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by branching instead of a typed result. | chat-tools, harness-cli, mcp, snapshot |  |
+| `agent_runtime/profile_readiness.py` | profiles | 652 | needs rewrite | rewrite | Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by branching instead of a typed result. | chat-tools, harness-cli, mcp, snapshot |  |
 | `agent_runtime/progress.py` | identity | 816 | needs rewrite | rewrite | Decides what survives in a progress payload with a long if-ladder on the key name, and drops or scrubs fields with only an observe-mode flag to account for it. |  |  |
 | `agent_runtime/request_actor.py` | identity | 165 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | harness-cli, places, serve, work |  |
 | `agent_runtime/roster_reach.py` | identity | 52 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | console, snapshot, work |  |

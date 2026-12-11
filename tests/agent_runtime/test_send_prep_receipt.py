@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from agent_runtime.mission_chat_phases import PHASE_ORDER, TurnPhaseMarks
-from agent_runtime.send_prep_receipt import prep_segments, send_prep_line
+from agent_runtime.observability import prep_segments, send_prep_line
 
 
 class _Clock:
@@ -33,7 +33,7 @@ def test_request_sent_logs_one_receipt_keyed_on_the_turn(caplog):
     clock = _Clock()
     marks = TurnPhaseMarks(monotonic=clock, wall_now=lambda: "2026-10-06T21:05:00Z")
     marks.receipt_turn = "m-7"
-    with caplog.at_level(logging.INFO, logger="agent_runtime.send_prep_receipt"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.observability.send_prep_receipt"):
         clock.now += 0.2
         marks.mark("agent_ready")
         clock.now += 0.3
@@ -53,7 +53,7 @@ def test_the_receipt_names_the_sibling_thread_that_burned_cpu_inside_the_window(
     import threading
     import time
 
-    from agent_runtime.send_prep_receipt import CpuAnchor, contention_fields
+    from agent_runtime.observability import CpuAnchor, contention_fields
 
     go, done, release = threading.Event(), threading.Event(), threading.Event()
 

@@ -47,7 +47,7 @@ def test_snapshot_builds_reads_the_lanes_agent_log(lane: Path, capsys):
 
 
 def test_turn_timing_reads_the_lanes_store_and_log(lane: Path, monkeypatch, capsys):
-    from agent_runtime import turn_timing_census
+    import agent_runtime.observability.turn_timing_census as turn_timing_census
 
     seen = {}
 

@@ -251,6 +251,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realms": "agent_runtime.store.realms",
     "RealmStore": "agent_runtime.store.realms",
     "record_deleted_workspace": "agent_runtime.store.ledgers",
+    "redaction_mode": "agent_runtime.store.config.knobs",
+    "redaction_observe_enabled": "agent_runtime.store.config.knobs",
     "require": "agent_runtime.store.host_store.binding",
     "resolve_mission_chat_dispatch_max_seconds": "agent_runtime.store.config.knobs",
     "resolve_mission_chat_max_seconds": "agent_runtime.store.config.knobs",

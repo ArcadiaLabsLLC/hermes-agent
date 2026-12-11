@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import codex_observability as receipt
+import agent_runtime.observability.codex_stream as receipt
 from agent_runtime.persona_turn_binding import bind_persona_turn_agent
-from agent_runtime.receipt_sink import ReceiptSink
+from agent_runtime.observability import ReceiptSink
 
 
 @pytest.fixture(autouse=True)

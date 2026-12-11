@@ -525,7 +525,7 @@ def test_the_provider_span_rides_from_the_dispatch_middleware_to_the_block():
 
     from types import SimpleNamespace
 
-    from agent_runtime import conversation_observability
+    import agent_runtime.observability.conversation as conversation_observability
     from agent_runtime.persona_turn_binding import bind_persona_turn_agent
     from agent_runtime.profile_runner.status import StatusEmitter
 

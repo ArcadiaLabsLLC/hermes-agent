@@ -1,7 +1,7 @@
 """``hermes harness observe snapshot-builds`` / ``turn-timing``: builds and turns in a window, from receipts.
 
 Read-only; the derivations are ``agent_runtime.snapshot_build_census``'s and
-``agent_runtime.turn_timing_census``'s.
+``agent_runtime.observability.turn_timing_census``'s.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def _cmd_observe_snapshot_builds(args) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     from agent_runtime.install_roots import paths
-    from agent_runtime.turn_timing_census import live_serve_home
+    from agent_runtime.observability import live_serve_home
     from hermes_cli.logs import LOG_FILES
 
     try:
@@ -93,9 +93,7 @@ def _cmd_observe_turn_timing(args) -> int:
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import emit_json
     from agent_runtime.snapshot_build_census import default_log_path, parse_duration
-    from agent_runtime.turn_timing_census import (
-        census_turn_timing, default_baseline_path, default_launcher_log, format_report, live_serve_home,
-    )
+    from agent_runtime.observability import census_turn_timing, default_baseline_path, default_launcher_log, format_report, live_serve_home
     from hermes_cli.logs import LOG_FILES
 
     try:
@@ -143,10 +141,8 @@ def _cmd_observe_turn_check(args) -> int:
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import emit_json
     from agent_runtime.snapshot_build_census import default_log_path, read_lines
-    from agent_runtime.turn_latency_check import (
-        agent_logs, check, format_check, load_budgets, parse_local, serve_boots,
-    )
-    from agent_runtime.turn_timing_census import default_launcher_log, live_serve_home
+    from agent_runtime.observability import agent_logs, check, format_check, load_budgets, parse_local, serve_boots
+    from agent_runtime.observability import default_launcher_log, live_serve_home
 
     try:
         budgets = load_budgets(Path(args.budgets) if getattr(args, "budgets", None) else None)

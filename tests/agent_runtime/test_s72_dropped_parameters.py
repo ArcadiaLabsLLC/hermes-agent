@@ -49,7 +49,8 @@ import pathlib
 
 import pytest
 
-from agent_runtime import observability, snapshot as snapshot_mod, state_patches
+from agent_runtime import snapshot as snapshot_mod, state_patches
+import agent_runtime.observability.health as observability
 from agent_runtime import persona_assignments
 
 

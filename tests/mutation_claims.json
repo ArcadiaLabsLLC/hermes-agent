@@ -2849,7 +2849,7 @@
     },
     {
       "id": "ctp3-unreadable-counter-is-reported-as-a-cache-hit",
-      "path": "agent_runtime/init_observability.py",
+      "path": "agent_runtime/observability/agent_init.py",
       "symbol": "_emit_tool_defs_receipt",
       "operator": "collapse-unknown-into-hit",
       "find": "    if misses_before is None or misses_after is None:\n        return\n    step = (",
@@ -2864,7 +2864,7 @@
     },
     {
       "id": "ctp3-a-memo-hit-is-reported-as-a-schema-build",
-      "path": "agent_runtime/init_observability.py",
+      "path": "agent_runtime/observability/agent_init.py",
       "symbol": "_emit_tool_defs_receipt",
       "operator": "weaken-miss-discriminator",
       "find": "        \"tool_defs_build\" if misses_after > misses_before else \"tool_defs_cached\"",

@@ -1,5 +1,5 @@
 """Fork-owned half of ``model_tools.get_tool_definitions``: the per-thread memo hit/miss
-counters the init-phase receipts read (``agent_runtime/init_observability.py``), and the
+counters the init-phase receipts read (``agent_runtime/observability/agent_init.py``), and the
 standalone ``tool_describe`` injection (CARRY per PAR-DESIGN 7b: bridge dispatch precedes
 every hook).
 

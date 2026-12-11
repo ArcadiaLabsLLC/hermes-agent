@@ -2,7 +2,7 @@
 
 **The question.** A turn that raised after the provider boundary settles ``outcome_unknown``
 unless something proves what the provider did. ``request_sent`` (httpcore's
-``send_request_body.complete``, :mod:`agent_runtime.transport_phase_trace`) is positive proof a
+``send_request_body.complete``, :mod:`agent_runtime.observability.transport_phase_trace`) is positive proof a
 request LEFT; its absence proves nothing on a path that carries no hook (Bedrock's boto3, the
 Codex app-server subprocess). So "nothing left" is read only off a per-attempt fact: every
 physical attempt's request client was hooked by ``install_transport_phase_trace`` AND that hook

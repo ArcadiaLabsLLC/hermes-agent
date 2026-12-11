@@ -13,7 +13,7 @@ import pytest
 
 from agent import turn_context
 from agent.agent_runtime_helpers import note_turn_persisted
-from agent_runtime import turn_context_timing as timing
+import agent_runtime.observability.turn_context_timing as timing
 from tests.agent.test_turn_context import _FakeAgent, _build
 
 

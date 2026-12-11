@@ -131,7 +131,7 @@ REMOVED = {
         "_line_is_compacted_event",
     ),
     "agent_runtime.flow_graph": ("desired_parents_by_agent",),
-    "agent_runtime.incidents": (
+    "agent_runtime.observability.incidents": (
         "classify_exception",
         "IncidentClassification",
         "_safe_budget_summary",
@@ -167,7 +167,7 @@ KEPT = {
     ),
     "agent_runtime.dirty_state": ("build_dirty_state",),
     "agent_runtime.store.events": ("EventLog", "events_lock", "operator_event_summary", "event_with_operator_summary"),
-    "agent_runtime.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
+    "agent_runtime.observability.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
     "agent_runtime.store.locks": ("task_lock",),
     "agent_runtime.install_roots.paths": ("store_root",),
     "agent_runtime.profile_readiness": ("_missing_skill_ids", "_resolve_skill_names"),
@@ -278,7 +278,8 @@ def test_the_kept_incident_constant_is_addressed_by_value_somewhere_live():
 
     from datetime import datetime, timezone
 
-    from agent_runtime import incidents, observability
+    import agent_runtime.observability.incidents as incidents
+    import agent_runtime.observability.health as observability
     from agent_runtime.vocabulary import Incident
 
     assert incidents.MODEL_INVALID_OUTPUT == "model_invalid_output"

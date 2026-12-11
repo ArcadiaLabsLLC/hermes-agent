@@ -16,12 +16,8 @@ import inspect
 
 from hermes_time import now
 
-from agent_runtime import (
-    observability,
-    operator_channels,
-    status,
-    store,
-)
+from agent_runtime import operator_channels, status, store
+import agent_runtime.observability.health as observability
 from agent_runtime.vocabulary import AgentRun
 from agent_runtime.vocabulary import from_jsonable
 from tests._downstream.split_package_source import package_source

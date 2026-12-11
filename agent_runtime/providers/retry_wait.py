@@ -8,7 +8,7 @@ launcher ``MC-CONSOLE-PROVIDER-429-BACKOFF-SHOWS-THINKING``, live 2026-11-01).
 
 The path, the compaction frame's one door over (``docs/agent-runtime-harness/05-chat-turn-lane.md``
 §5c): ``agent.turn_api_error.handle_api_error`` → :func:`emit_provider_retry_wait` → the agent's
-``ReceiptSink.receipt`` (``agent_runtime/receipt_sink.py``; any other ``status_callback`` never sees
+``ReceiptSink.receipt`` (``agent_runtime/observability/receipt_sink.py``; any other ``status_callback`` never sees
 it) → the run's progress callback → ``ChatProgressSink`` (live stream only, no EventLog row) →
 ``_ChatProtocolV2Emitter`` writes ``provider.retry_wait``. Every hop re-reads the payload through
 :func:`safe_provider_retry_wait`, so only its closed set of keys ever crosses.
@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from agent_runtime.receipt_sink import agent_receipt_callback
+from agent_runtime.observability import agent_receipt_callback
 
 __layer__ = "policy"
 

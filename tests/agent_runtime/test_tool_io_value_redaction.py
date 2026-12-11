@@ -187,7 +187,7 @@ def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
 # --------------------------------------------------------------------------- #
 
 from agent_runtime.store import events as _events
-from agent_runtime import observability as _observability
+import agent_runtime.observability.health as _observability
 from agent_runtime.profile_runner.dispatch_payloads import _agent_chat_target_label, _scrub_dispatch_order
 from agent_runtime.profile_runner.tool_payloads import _safe_command_label, _safe_reasoning_summary
 

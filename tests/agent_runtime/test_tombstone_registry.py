@@ -853,7 +853,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "migrated from the pre-registry removal contract; exact scoped "
         "absence remains protected across upstream syncs",
         'Proof',
-        scope=('agent_runtime.observability',),
+        scope=('agent_runtime.observability.health',),
     ),
     *rows(
         "s28",
@@ -1039,7 +1039,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "issue_discovery_triage_needed",
         "start_daemon",
         "mission_daemon",
-        scope=("agent_runtime.observability",),
+        scope=("agent_runtime.observability.health",),
     ),
     *rows(
         "s20",
@@ -1055,7 +1055,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the issue-discovery read alias left observability with its producer lane",
         "untriaged_issue_discoveries",
-        scope=("agent_runtime.observability",),
+        scope=("agent_runtime.observability.health",),
     ),
     *rows(
         "s20",
@@ -1105,7 +1105,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "kind == 'proof'",
         "kind == 'qa_verdict'",
         "qa.verdict_recorded",
-        scope=("agent_runtime.observability",),
+        scope=("agent_runtime.observability.health",),
     ),
     *rows(
         "s27",
@@ -1856,7 +1856,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "IncidentClassification",
         "_safe_budget_summary",
         "_safe_exception_summary",
-        scope=("agent_runtime.incidents",),
+        scope=("agent_runtime.observability.incidents",),
     ),
     *rows(
         "s54",
@@ -4508,7 +4508,7 @@ def _production_files(packages: tuple[str, ...]) -> list[Path]:
     FILE**, and that second arm is the fix for MCF-53's sweep. This walked
     ``HERMES_ROOT / package.replace(".", "/")`` and required a *directory*, so
     every scope naming a module — ``agent_runtime.status``,
-    ``agent_runtime.observability``, ``agent_runtime.stream`` and eight more —
+    ``agent_runtime.observability.health``, ``agent_runtime.stream`` and eight more —
     resolved to a path that does not exist, contributed ZERO files, and left
     **32 of 155 CODE rows scanning nothing at all**. Each of those rows has been
     green since it was written for the same reason an empty ``for`` loop is:
@@ -5229,7 +5229,7 @@ def _row_every_code_row_scope_resolves_to_something(row: Tombstone):
     :func:`_production_files`: it required the scope to be a *directory*, so
     every module-scoped row resolved to a path that does not exist and scanned
     an empty file set. **32 of 155 CODE rows were inert**, including every row
-    protecting ``agent_runtime.status``, ``agent_runtime.observability``,
+    protecting ``agent_runtime.status``, ``agent_runtime.observability.health``,
     ``agent_runtime.stream``, ``agent_runtime.persona_runtime`` and
     ``agent_runtime.persona_assignments``. They asserted ``[] == []`` over
     nothing at all, and they would have kept doing it through a deletion

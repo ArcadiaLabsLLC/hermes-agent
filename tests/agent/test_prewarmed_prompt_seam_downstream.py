@@ -7,7 +7,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 from agent.conversation_loop import _restore_or_build_system_prompt
-from agent_runtime.receipt_sink import ReceiptSink
+from agent_runtime.observability import ReceiptSink
 from tests.agent.test_system_prompt_restore import _make_agent
 
 
@@ -27,7 +27,7 @@ class TestPrewarmedPromptSeam:
         db = MagicMock()
         agent = _make_agent(session_db=db)
         vars(agent)["_prewarmed_system_prompt"] = (built_with, prompt or self.PREWARMED)
-        # Fork receipts reach only a ReceiptSink's receipt door (agent_runtime/receipt_sink.py).
+        # Fork receipts reach only a ReceiptSink's receipt door (agent_runtime/observability/receipt_sink.py).
         agent._receipts = []
         agent.status_callback = ReceiptSink(agent._receipts.append)
         return agent, db

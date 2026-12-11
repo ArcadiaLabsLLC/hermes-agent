@@ -17,7 +17,7 @@ request splits them.
   receipt read ``chunks=0``); each chunk is stamped the moment the read returns
   in the consuming thread (the closest Python gets to the socket). The same
   stamp feeds the request's ``send_window_receipt``
-  (:mod:`agent_runtime.send_window_receipt`).
+  (:mod:`agent_runtime.observability.send_window_receipt`).
 * *Parse* -- ``observe_stream_event`` is called from the Codex consume loop's
   ``on_event`` (one fork seam line in ``agent/codex_runtime.py``) when the SDK
   hands over a parsed event.
@@ -62,7 +62,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, NamedTuple
 
-from agent_runtime.send_window_receipt import SendWindow
+from agent_runtime.observability.send_window_receipt import SendWindow
 
 __layer__ = "policy"
 

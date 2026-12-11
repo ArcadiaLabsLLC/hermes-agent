@@ -30,7 +30,7 @@
   "lens|serve": 2,
   "messaging|install-and-update": 3,
   "messaging|serve": 7,
-  "observability|chat-turn": 9,
+  "observability|chat-turn": 6,
   "observability|providers": 3,
   "observability|serve": 2,
   "observability|snapshot": 3,

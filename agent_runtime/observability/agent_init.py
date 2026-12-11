@@ -3,7 +3,7 @@ import logging
 import time
 from typing import Any, Optional
 
-from agent_runtime.receipt_sink import receipt_callback
+from agent_runtime.observability.receipt_sink import receipt_callback
 
 __layer__ = "stores"
 

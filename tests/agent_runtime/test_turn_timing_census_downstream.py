@@ -20,13 +20,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime import turn_activity
-from agent_runtime.turn_timing_census import (
-    PROVIDER_SPANS,
-    compare,
-    default_baseline_path,
-    join_turns,
-    read_turn_records,
-)
+from agent_runtime.observability import PROVIDER_SPANS, compare, default_baseline_path, join_turns, read_turn_records
 
 BASELINE = json.loads(default_baseline_path().read_text(encoding="utf-8"))
 NOW = datetime.now(UTC).replace(microsecond=0)

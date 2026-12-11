@@ -24,9 +24,9 @@ import logging
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from agent_runtime.send_window_receipt import SEND_WINDOW_RECEIPT, SendWindow
-from agent_runtime.stream_gap_receipt import STREAM_GAP_RECEIPT
-from agent_runtime.transport_phase_trace import install_transport_phase_trace
+from agent_runtime.observability import SEND_WINDOW_RECEIPT, SendWindow
+from agent_runtime.observability import STREAM_GAP_RECEIPT
+from agent_runtime.observability import install_transport_phase_trace
 
 
 def _stream_cm(final_message, events):

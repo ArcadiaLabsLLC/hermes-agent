@@ -53,7 +53,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterator
 
-from agent_runtime.receipt_sink import agent_receipt_callback
+from agent_runtime.observability.receipt_sink import agent_receipt_callback
 
 __layer__ = "stores"
 

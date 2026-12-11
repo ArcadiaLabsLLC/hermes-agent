@@ -1,4 +1,5 @@
-"""The per-turn ROOT-config readers: the chat-lane restore list, the workdir, the ``mission_chat_*`` knobs.
+"""The per-turn ROOT-config readers: the chat-lane restore list, the workdir, the ``mission_chat_*`` knobs and the
+redaction mode.
 
 Map: ``agent_runtime/store/config/__init__.py``.
 """
@@ -7,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from agent_runtime.store.config.schema import normalize_dispatch_session_policy
+from agent_runtime.store.config.schema import OBSERVE, STRICT, normalize_dispatch_session_policy, normalize_redaction_mode
 from agent_runtime.store.runtime_config import MissionChatConfig
 from typing import Any, Callable
 
@@ -365,3 +366,17 @@ def scheduler_max_parallel(default: int) -> int:
     if isinstance(node, bool) or not isinstance(node, int) or node < 0:
         return default
     return node
+
+
+def redaction_mode(config: Any | None = None) -> str:
+    """The root config's redaction mode (``strict`` when the config cannot be read)."""
+    if config is None:
+        try:
+            config = load_root_runtime_config()
+        except Exception:
+            return STRICT
+    return normalize_redaction_mode(getattr(config, "redaction_mode", STRICT))
+
+
+def redaction_observe_enabled(config: Any | None = None) -> bool:
+    return redaction_mode(config) == OBSERVE

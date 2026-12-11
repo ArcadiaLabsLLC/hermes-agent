@@ -39,22 +39,12 @@ import logging
 import threading
 from typing import Any, Callable, Iterator
 
-from agent_runtime.conversation_observability import (
-    TRANSPORT_CLIENT_BUILT_STEP,
-    TRANSPORT_REQUEST_SENT_STEP,
-    TRANSPORT_RESPONSE_HEADERS_STEP,
-    TRANSPORT_TLS_DONE_STEP,
-    _emit_phase_marker,
-)
+from agent_runtime.observability.conversation import TRANSPORT_CLIENT_BUILT_STEP, TRANSPORT_REQUEST_SENT_STEP, TRANSPORT_RESPONSE_HEADERS_STEP, TRANSPORT_TLS_DONE_STEP, _emit_phase_marker
 from agent_runtime.prewarmed_system_prompt import run_deferred_turn_persist, deferred_turn_persist_duration_ms
-from agent_runtime.send_window_receipt import SendWindow
-from agent_runtime.transport_dispatch_evidence import AttemptFact, note_attempt
+from agent_runtime.observability.send_window_receipt import SendWindow
+from agent_runtime.observability.transport_dispatch_evidence import AttemptFact, note_attempt
 from agent_runtime.title_upgrade_defer import start_held_title_upgrade
-from agent_runtime.stream_gap_receipt import (
-    begin_send_window,
-    begin_stream_gap_receipt,
-    observe_anthropic_stream_events,
-)
+from agent_runtime.observability.stream_gap_receipt import begin_send_window, begin_stream_gap_receipt, observe_anthropic_stream_events
 
 __layer__ = "policy"
 

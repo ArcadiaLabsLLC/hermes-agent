@@ -62,7 +62,7 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import now_iso_micro
 from agent_runtime import idle_turn_keeper
 from agent_runtime.providers import note_process_request_sent
-from agent_runtime.send_prep_receipt import CpuAnchor, emit_send_prep_receipt
+from agent_runtime.observability import CpuAnchor, emit_send_prep_receipt
 
 __layer__ = "policy"
 
@@ -96,7 +96,7 @@ PHASE_ORDER: tuple[str, ...] = (
     "preflight_done",
     "request_built",
     "request_assembled",
-    # …and the transport half (``agent_runtime.transport_phase_trace``).
+    # …and the transport half (``agent_runtime.observability.transport_phase_trace``).
     # ``tls_done`` is ABSENT on a request that rode a pooled connection.
     "client_built",
     "tls_done",
@@ -485,7 +485,7 @@ def _trace_marker_steps() -> dict[str, str]:
 
     global _TRACE_MARKER_STEPS
     if _TRACE_MARKER_STEPS is None:
-        from agent_runtime.conversation_observability import CONVERSATION_MARKER_STEPS
+        from agent_runtime.observability import CONVERSATION_MARKER_STEPS
 
         # Only steps naming a KNOWN mark: ``mark()`` raises on an unknown name,
         # and a table drift must not become a turn failure on the progress path.

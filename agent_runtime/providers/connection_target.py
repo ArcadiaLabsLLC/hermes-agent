@@ -89,7 +89,7 @@ def _turn_client(agent: Any) -> Any:
     create, release = (getattr(agent, name, None) for name in names) if names else (None, None)
     if callable(create) and callable(release):
         try:
-            from agent_runtime.transport_phase_trace import preconnect_checkout
+            from agent_runtime.observability import preconnect_checkout
 
             with preconnect_checkout():  # not a turn: no client_built, no receipt
                 client = create(reason="prewarm_preconnect")
