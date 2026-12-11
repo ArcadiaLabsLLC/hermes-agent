@@ -427,3 +427,26 @@ class PersonaAssignment:
     completed_at: datetime | None = None
     signal_hash: str | None = None
     schema_version: int = 1
+
+
+# Synthetic operator-channel personas built from a raw Hermes profile carry the
+# "profile" role sentinel (see ``hermes_cli.harness._persona_by_id``). They are not
+# a typed mission slot, so it is not a real ``AgentRole`` — passing it straight into
+# ``AgentRole(...)`` raises ``'profile' is not a valid AgentRole`` and kills the whole
+# operator chat turn. Unknown roles remain data and ``validate_toolsets`` applies
+# no role-specific ceiling.
+PROFILE_ROLE_SENTINEL = "profile"
+
+#: Historical persona-id spellings, BOTH directions: a key persisted under one
+#: spelling is also consulted (never substituted) under the other. The one
+#: owner of the ``alice_supervisor`` <-> ``neko_supervisor`` alias.
+_PERSONA_ID_ALIASES: dict[str, tuple[str, ...]] = {
+    "alice_supervisor": ("neko_supervisor",),
+    "neko_supervisor": ("alice_supervisor",),
+}
+
+
+def persona_id_aliases(persona_id: str) -> tuple[str, ...]:
+    """The OTHER spellings ``persona_id`` is also known by (``()`` for most ids)."""
+
+    return _PERSONA_ID_ALIASES.get(str(persona_id or "").strip(), ())

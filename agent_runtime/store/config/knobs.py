@@ -11,7 +11,7 @@ from agent_runtime.dispatch_session_policy import normalize_dispatch_session_pol
 from agent_runtime.store.runtime_config import MissionChatConfig
 from typing import Any, Callable
 
-from agent_runtime.personas import persona_id_aliases
+from agent_runtime.vocabulary import persona_id_aliases
 from agent_runtime.vocabulary import optional_str
 from agent_runtime.store.config.loader import (
     harness_root_config_path,

@@ -10,8 +10,8 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
-from agent_runtime.personas import PROFILE_ROLE_SENTINEL, DeclarationIssue, DeclarationIssueKind
-from agent_runtime.vocabulary import positive_float, positive_int
+from agent_runtime.personas import DeclarationIssue, DeclarationIssueKind
+from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, positive_float, positive_int
 from agent_runtime.store.config.loader import load_agent_runtime_config
 from agent_runtime.store.config.schema import AgentRuntimeConfig
 from agent_runtime.store.config.sections import _string_list
@@ -192,7 +192,7 @@ def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
 
     from hermes_constants import get_config_path
 
-    from agent_runtime.personas import persona_id_aliases
+    from agent_runtime.vocabulary import persona_id_aliases
     from agent_runtime.store.config.loader import _profile_config_paths, scan_misplaced_root_only_keys
 
     ids = {persona_id, *persona_id_aliases(persona_id)}

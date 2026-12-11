@@ -14,13 +14,13 @@ Extraction: in progress (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-O
 
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, lens, mcp, messaging, observability, places, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces.
-- Uses (links): vocabulary (67), install-roots (17), agents (11, up), install-and-update (4, up), snapshot (2, up), work (2, up), places (1, up), skills (1, up).
+- Uses (links): vocabulary (71), install-roots (17), agents (7, up), install-and-update (4, up), snapshot (2, up), work (2, up), places (1, up), skills (1, up).
 - Used by (links): agents (92), realms (73), harness-cli (68), snapshot (44), devices (29), work (26), workspaces (26), chats (22), places (22), chat-turn (20), serve (17), console (13), providers (12), skills (12), chat-tools (10), lens (9), observability (6), discussions (4), messaging (4), mcp (3), install-roots (2), prompt-observability (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **agents** (L2, 11): `agent_runtime/store/base.py` 19, 20; `agent_runtime/store/config/knobs.py` 14; `agent_runtime/store/config/loader.py` 13; `agent_runtime/store/config/persona_records.py` 13, 195
+- to **agents** (L2, 7): `agent_runtime/store/base.py` 19, 20; `agent_runtime/store/config/persona_records.py` 13
 - to **install-and-update** (L5, 4): `agent_runtime/store/host_store/desktop_binding.py` 68, 75
 - to **snapshot** (L3, 2): `agent_runtime/store/base.py` 125, 281
 - to **work** (L2, 2): `agent_runtime/store/config/knobs.py` 10; `agent_runtime/store/config/sections.py` 12

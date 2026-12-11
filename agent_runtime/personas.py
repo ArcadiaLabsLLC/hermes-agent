@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from enum import StrEnum
 
-from agent_runtime.vocabulary import AgentPersona, AutonomyLevel  # AutonomyLevel lives beside its field
+from agent_runtime.vocabulary import AgentPersona, AutonomyLevel, persona_id_aliases  # AutonomyLevel lives beside its field
 
 __layer__ = "models"
 
@@ -32,29 +32,6 @@ class AgentRole(StrEnum):
 # here too, saying it existed so nothing would hand-roll ``role == "pm"`` — with
 # zero readers, while the module IMPORTED the two live sets and used neither.
 # A third spelling of one fact does not prevent a fourth; the reader does.
-
-
-# Synthetic operator-channel personas built from a raw Hermes profile carry the
-# "profile" role sentinel (see ``hermes_cli.harness._persona_by_id``). They are not
-# a typed mission slot, so it is not a real ``AgentRole`` — passing it straight into
-# ``AgentRole(...)`` raises ``'profile' is not a valid AgentRole`` and kills the whole
-# operator chat turn. Unknown roles remain data and ``validate_toolsets`` applies
-# no role-specific ceiling.
-PROFILE_ROLE_SENTINEL = "profile"
-
-#: Historical persona-id spellings, BOTH directions: a key persisted under one
-#: spelling is also consulted (never substituted) under the other. The one
-#: owner of the ``alice_supervisor`` <-> ``neko_supervisor`` alias.
-_PERSONA_ID_ALIASES: dict[str, tuple[str, ...]] = {
-    "alice_supervisor": ("neko_supervisor",),
-    "neko_supervisor": ("alice_supervisor",),
-}
-
-
-def persona_id_aliases(persona_id: str) -> tuple[str, ...]:
-    """The OTHER spellings ``persona_id`` is also known by (``()`` for most ids)."""
-
-    return _PERSONA_ID_ALIASES.get(str(persona_id or "").strip(), ())
 
 
 def coerce_agent_role(role: AgentRole | str | None) -> AgentRole | str:
@@ -431,7 +408,8 @@ _CANONICAL_ALIASED_ID = "alice_supervisor"
 def canonical_persona_id(persona_id: str) -> str:
     """The canonical spelling of a ruled alias; any other id unchanged. One-way:
     the direction a permission table resolves in (the terminal envelope's grant
-    table), so an alias added to :data:`_PERSONA_ID_ALIASES` widens who a grant
+    table), so an alias added to
+    :data:`agent_runtime.vocabulary.persona_records._PERSONA_ID_ALIASES` widens who a grant
     applies to — do not add one without a ruling that names it (S66 removed an
     un-ruled third entry for exactly that reason)."""
 

@@ -917,7 +917,7 @@ def test_the_ruled_supervisor_alias_resolves_one_way_through_its_owner():
     alias canonicalizes, the canonical spelling stays, an un-ruled near-miss
     (bare ``neko``, removed at S66) does not widen."""
 
-    from agent_runtime.personas import persona_id_aliases
+    from agent_runtime.vocabulary import persona_id_aliases
     from agent_runtime.chat_tools.terminal_envelope import canonical_role
 
     assert canonical_role(" Neko_Supervisor ") == "alice_supervisor"

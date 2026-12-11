@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.personas import AutonomyLevel, PROFILE_ROLE_SENTINEL
+from agent_runtime.personas import AutonomyLevel
+from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 
 
 SAMPLE_PROFILE_TOOLSETS = [

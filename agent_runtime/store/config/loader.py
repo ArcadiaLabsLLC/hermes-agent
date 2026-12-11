@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from hermes_constants import get_config_path
-from agent_runtime.personas import persona_id_aliases
+from agent_runtime.vocabulary import persona_id_aliases
 from agent_runtime.vocabulary import optional_str, positive_int
 from agent_runtime.store.config.schema import (
     ROOT_ONLY_CONFIG_KEYS,
@@ -172,7 +172,7 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
             # name the report gave them. The alias is still surfaced, but as a
             # separate, clearly-labelled field rather than by falsifying the
             # first one.
-            # The historical spelling (personas.persona_id_aliases) is reported
+            # The historical spelling (vocabulary.persona_id_aliases) is reported
             # ALONGSIDE the persisted key, never substituted for it.
             alias = next(iter(persona_id_aliases(pid)), None)
             persona_pins.append({

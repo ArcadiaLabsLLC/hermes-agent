@@ -12,11 +12,10 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 
-from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, AgentPersona
 from .personas import (
     _UPSTREAM_DEFAULT_TOOLSETS,
     HARNESS_LANE_DEFAULT_TOOLSETS,
-    PROFILE_ROLE_SENTINEL,
     TOOLSET_SOURCE_LANE_DEFAULT,
     TOOLSET_SOURCE_PROFILE_CONFIG,
     TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE,
@@ -330,4 +329,4 @@ def promote_profile_to_persona(
 
 
 #: The canonical spelling of the ruled ``alice_supervisor`` / ``neko_supervisor``
-#: pair (:data:`_PERSONA_ID_ALIASES` owns the pair itself).
+#: pair (``vocabulary.persona_records._PERSONA_ID_ALIASES`` owns the pair itself).

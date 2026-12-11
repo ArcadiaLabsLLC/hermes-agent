@@ -66,7 +66,8 @@ def test_a_second_init_changes_nothing(capsys):
 
 def _discovered_neko() -> AgentPersona:
     """Profile discovery's unedited record over the ``neko`` profile (``reconcile_profile_personas``)."""
-    from agent_runtime.personas import PROFILE_ROLE_SENTINEL, AutonomyLevel
+    from agent_runtime.personas import AutonomyLevel
+    from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 
     return AgentStore().save(AgentPersona(
         id="profile_neko", display_name="Neko", role=PROFILE_ROLE_SENTINEL, model=None, provider=None,
