@@ -48,7 +48,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: not started; wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-turn, chats, install-roots, mcp, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, realms, serve, snapshot.

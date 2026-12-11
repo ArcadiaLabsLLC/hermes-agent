@@ -766,9 +766,9 @@ sorts:
       - agent_runtime/store/runtime_config.py
       - agent_runtime/store/__init__.py
       - agent_runtime/store/ledgers.py
-      - agent_runtime/store/listing.py
+      - agent_runtime/workspace_lists.py
       - agent_runtime/store/realms.py
-      - agent_runtime/store/rows.py
+      - agent_runtime/workspace_rows.py
       - agent_runtime/store/workspaces.py
       - agent_runtime/store/conflicts.py
       - agent_runtime/store/file_io_windows.py

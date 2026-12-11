@@ -375,7 +375,7 @@ def test_env_keep_must_name_keys(workspace):
 
 
 def _snapshot_row(workspace):
-    from agent_runtime.store.rows import workspace_summary
+    from agent_runtime.workspace_rows import workspace_summary
 
     item = next(ws for ws in WorkspaceStore().list_all(include_archived=True) if ws.id == workspace)
     return workspace_summary(item)["repo_slots"]

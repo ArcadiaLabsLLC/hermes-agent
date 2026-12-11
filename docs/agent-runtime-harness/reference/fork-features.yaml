@@ -694,6 +694,9 @@ features:
           - agent_runtime/workspace_categories.py
           - agent_runtime/workspace_template.py
           - agent_runtime/scope_activation.py
+          # moved up from store: list rows that join realms, work and workspaces, w1127m-hmdoors-store
+          - agent_runtime/workspace_rows.py
+          - agent_runtime/workspace_lists.py
       - id: workspaces.slots
         name: Repository slots
         does: >-

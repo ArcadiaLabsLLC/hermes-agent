@@ -25,7 +25,7 @@ from agent_runtime.realm_sync.revocation import (
     write_realm_shared_from,
 )
 from agent_runtime.realm_sync.sidecar import realm_sync_sidecar_path
-from agent_runtime.store.rows import realm_summary
+from agent_runtime.workspace_rows import realm_summary
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 SECRET = "ghs_s3cr3tT0ken"

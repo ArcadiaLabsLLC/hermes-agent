@@ -7,7 +7,7 @@ Entry points (what calls in):
 * ``context.SNAPSHOT_CONTRACT_VERSION`` / ``snapshot_build_context_scope``.
 * ``details.persona_session_db_scope``.
 * The summary rows other lanes project the same way (``office_summary_row``;
-  the workspace/realm rows are ``store.rows``'s, the persona rows
+  the workspace/realm rows are ``workspace_rows``'s, the persona rows
   ``persona_templates.rows``', the board rows ``board_store.summary``'s).
 
 Modules, lowest layer first (no module imports one above it — W0-G6):

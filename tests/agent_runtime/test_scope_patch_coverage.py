@@ -139,10 +139,10 @@ _ACTIVE_ID_READERS: dict[str, str] = {
     "one agent's prompt details, built on open outside the core": (
         "active_workspace_id, active_realm_id = workspace_store.active_id(), realm_store.active_id()"
     ),
-    "the workspace list (``store.listing``): per-row active flag and the active_workspace_id pointer": (
+    "the workspace list (``workspace_lists``): per-row active flag and the active_workspace_id pointer": (
         "active_id=self.workspace_store.active_id(),"
     ),
-    "the realm list (``store.listing``): per-row active flag and the active_realm_id pointer": (
+    "the realm list (``workspace_lists``): per-row active flag and the active_realm_id pointer": (
         "realms = realm_list(self.realms, workspaces=self.workspaces, active_id=self.realm_store.active_id())"
     ),
 }

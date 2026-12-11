@@ -473,8 +473,8 @@ def _imported_modules(path: Path) -> set[str]:
         "agent_runtime/persona_assignments/detail.py",
         "agent_runtime/persona_templates/listing.py",
         "agent_runtime/persona_templates/rows.py",
-        "agent_runtime/store/listing.py",
-        "agent_runtime/store/rows.py",
+        "agent_runtime/workspace_lists.py",
+        "agent_runtime/workspace_rows.py",
     ],
 )
 def test_the_list_reads_import_nothing_under_the_snapshot(relative):

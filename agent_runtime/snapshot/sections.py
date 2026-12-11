@@ -36,7 +36,7 @@ from agent_runtime.running_work import build_running_work
 from agent_runtime.persona_templates import rows as template_rows
 from agent_runtime.persona_templates.listing import instance_agent_rows, persona_readiness, persona_template_rows
 from agent_runtime.store import AgentStore, RealmStore, WorkspaceStore
-from agent_runtime.store.listing import realm_list, workspace_list
+from agent_runtime.workspace_lists import realm_list, workspace_list
 
 from agent_runtime.snapshot.context import SnapshotSummary, _SNAPSHOT_BUILD_CONTEXT
 from agent_runtime.snapshot.receipts import (
@@ -260,7 +260,7 @@ class SnapshotFrameBuild:
 
         # ``workspaces`` + ``active_workspace_id`` and ``realms`` + ``active_realm_id`` +
         # ``default_realm_id`` (RT-ACCOUNT-DEFAULT-REALM: resolved by the runtime, never a
-        # client) are ``store.listing``'s, the builders ``runtime.workspace.list`` /
+        # client) are ``workspace_lists``'s, the builders ``runtime.workspace.list`` /
         # ``runtime.realm.list`` answer with; each reads its active pointer once.
         workspaces = workspace_list(
             self.workspaces,

@@ -24,9 +24,8 @@ from agent_runtime.default_realm import default_realm_id
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.persona_assignments.roster import offered_persona_instances
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.store.realms import RealmStore
-from agent_runtime.store.rows import realm_summary, workspace_summary
-from agent_runtime.store.workspaces import WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.workspace_rows import realm_summary, workspace_summary
 from agent_runtime.work_store.activity import read_activity
 
 __layer__ = "lanes"
