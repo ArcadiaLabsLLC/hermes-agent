@@ -178,6 +178,7 @@ CHAT_MESSAGE_PARAMS: tuple[str, ...] = (
     "new_session",
     "persona_id",
     "persona_instance_id",
+    "prepare_spoken_reply",
     "provider",
     "retry_of",
     "session_id",
@@ -466,6 +467,9 @@ def normalize_chat_message(params: dict) -> ChatTurnRequest:
     skill_argv = _message_skill_argv(params)
     new_session = _flag(params, "new_session")
     stream = _flag(params, "stream")
+    spoken_reply = _flag(params, "prepare_spoken_reply")
+    if spoken_reply and not stream:
+        raise _invalid("prepare_spoken_reply", "prepare_spoken_reply requires stream")
     correlation_id = _correlation_id(params)
     # D2.04: the interrupted turn this send re-runs (its client_message_id). A
     # retry always lives in an existing root, so it is refused without one;
@@ -558,13 +562,16 @@ def normalize_chat_message(params: dict) -> ChatTurnRequest:
     for ref in _file_refs(params):
         argv += [FILE_FLAG, ref]
 
+    delivery = ("--stream",) if stream else ()
+    if spoken_reply:
+        delivery += ("--prepare-spoken-reply",)
     return ChatTurnRequest(
         verb=CHAT_MESSAGE_METHOD,
         turn_request_id=turn_request_id,
         session_scope=session_id or persona_instance_id or f"persona:{persona_id}",
         argv=argv,
         correlation_id=correlation_id,
-        delivery_flags=("--stream",) if stream else (),
+        delivery_flags=delivery,
         client_scope=owner,
         secrets=_course_secrets(params),
     )

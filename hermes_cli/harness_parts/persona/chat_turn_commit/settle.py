@@ -656,6 +656,7 @@ class _SettlePhases:
         stream_emitter = self.stream_emitter
         stream_emitter.finish(
             state="completed",
+            visible_reply=reply_text if data["turn_visibility"]["state"] == "visible" else "",
             input_tokens=data.get("input_tokens"),
             output_tokens=data.get("output_tokens"),
             total_tokens=data.get("total_tokens"),

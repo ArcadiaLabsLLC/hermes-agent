@@ -73,6 +73,7 @@ SEND_FLAGS: tuple[tuple[str, str, str], ...] = (
     ("turn_provider", "--turn-provider", "value"),
     ("turn_model", "--turn-model", "value"),
     ("input_mode", "--input-mode", "value"),
+    ("prepare_spoken_reply", "--prepare-spoken-reply", "flag"),
     ("interrupted", "--interrupted", "flag"),
     ("images", "--image", "list"),
     ("files", "--file", "list"),

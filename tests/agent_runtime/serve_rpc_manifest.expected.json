@@ -678,6 +678,7 @@
       "new_session",
       "persona_id",
       "persona_instance_id",
+      "prepare_spoken_reply",
       "provider",
       "retry_of",
       "session_id",

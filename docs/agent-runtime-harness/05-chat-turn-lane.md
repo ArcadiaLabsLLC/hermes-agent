@@ -20,6 +20,20 @@ Implementation and validation: [message-bound skills](../downstream/message-boun
 
 ## Native result delivery
 
+A streaming `runtime.chat.message` can request `prepare_spoken_reply: true`. The
+method manifest lists this parameter. The local or paired conversation's turn
+emits `reply.spoken_sentence` on its existing request lane, with
+`protocol_version: 2`, `turn_id`, `frame_seq`, a zero-based `sentence_index` and
+nonempty `text` of at most 4,000 Unicode code points. A retry of the same send
+reuses the receipt without starting a speaker or replaying the reply.
+
+Only reply segments feed speech. The first complete sentence is available
+immediately. Code and tables each produce an omission cue. A successful visible
+final contributes any remaining sentences before `turn.end`. An interrupted,
+failed or hidden final contributes none. The consumer binds sentences to the
+currently shown, accepted conversation and turn and drops replayed ordinals.
+The device's selected speech engine handles playback.
+
 `agent_runtime/persona_chat_continuity/wire.py::native_wire_row` redacts native
 history without applying a second size ceiling to tool results, assistant/system
 content or tool-call arguments. Upstream sizes results through its own three

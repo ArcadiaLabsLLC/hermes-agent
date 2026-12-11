@@ -387,6 +387,7 @@ class _RunPhases:
             turn_id=safe_assignment_token(client_message_id),
             client_message_id=client_message_id,
             emit_frames=self.stream,
+            prepare_spoken_reply=getattr(self.args, "prepare_spoken_reply", False),
             on_update=lambda emitter: persist_mission_chat_turn(
                 session_id=session_id,
                 client_message_id=client_message_id,
