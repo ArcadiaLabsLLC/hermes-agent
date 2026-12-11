@@ -1372,11 +1372,6 @@ sorts:
     why: "Rebuilt 2026-12-11: credential_source is the provider-generic choice, bench, fence and block, reaching a provider's families through one table (_FAMILY_READERS); anthropic_source holds Anthropic's families, stored-source reads, unset ladder and the chosen-token resolver; the bound home's config is read through credentials.bound_provider_config."
     by: w1127m-hmdoors-providers-3
   - paths:
-      - agent/provider_access.py
-    kind: needs rewrite
-    why: "The low agent/ port imports upward into agent_runtime to register its own implementation, and reaches upstream private auth names (import-layers baseline)."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/providers/failure.py
       - agent_runtime/providers/anthropic_keepalive.py
       - agent_runtime/providers/api_key_check.py
@@ -1400,7 +1395,6 @@ sorts:
       - agent_runtime/providers/api_mode.py
       - agent_runtime/providers/model_route.py
       - agent_runtime/providers/pool_verify.py
-      - agent_runtime/providers/access.py
       - agent_runtime/providers/account_metadata.py
       - agent_runtime/providers/account_render.py
       - agent_runtime/providers/agent_scope.py

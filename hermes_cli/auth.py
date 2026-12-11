@@ -479,7 +479,7 @@ def _nonempty_str(value: Any) -> bool:
 # ── Auth Store — persistence layer for ~/.hermes/auth.json ──────────────────────────────────────────
 
 def _auth_file_path() -> Path:
-    from agent.provider_access import provider_credential_file
+    from agent_runtime.providers import provider_credential_file
     path = provider_credential_file("auth.json", get_hermes_home())
     # Seat belt: under pytest, refuse to touch the real user's auth store (tests that forgot to
     # monkeypatch HERMES_HOME or escaped the hermetic conftest). In production: one dict lookup.
@@ -501,7 +501,7 @@ def _global_auth_file_path() -> Optional[Path]:
         global_root = get_default_hermes_root()
     except Exception:
         return None
-    from agent.provider_access import provider_credential_file
+    from agent_runtime.providers import provider_credential_file
     global_path = provider_credential_file("auth.json", global_root)
     return None if _same_path(_auth_file_path(), global_path) else global_path
 

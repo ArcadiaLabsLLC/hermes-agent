@@ -92,14 +92,6 @@ _SCOPED_PROVIDER_REGISTRARS: tuple[tuple[str, str, str, str, str, str, dict[str,
      {"normalize": "lower"}),
 )
 
-# Fork: the provider-access port row (ledger row ``hermes_cli/plugins.py``, PR #128648 has no door for it).
-_SCOPED_PROVIDER_REGISTRARS = (
-    ("register_provider_access", "provider_access", "agent.provider_access",
-     "agent.provider_access:ProviderAccess", "provider access",
-     "Register provider-only resource access. Exactly one bound authority may apply; "
-     "native credential persistence and profile tool secrets remain unchanged.", {}),
-) + _SCOPED_PROVIDER_REGISTRARS
-
 _NAME_NORMALIZERS: dict[Optional[str], Optional[Callable[[str], str]]] = {
     "strip": lambda n: n.strip(), "lower": lambda n: n.strip().lower(), None: None,
 }

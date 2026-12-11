@@ -37,6 +37,7 @@ __all__ = [
     "anthropic_token_unless_benched",
     "approval_verdict_reasoning",
     "auth_persist_provider_state",
+    "auth_store_paths",
     "classify_exhausted_status",
     "codex_account_claims",
     "codex_bounded_prompt_cache_key",
@@ -972,6 +973,15 @@ def pool_source_is_manual(source: str) -> bool:
 # ── provider sign-in flows (FH-UP-PROVIDER-SIGN-IN-FLOWS-ARE-PUBLIC) ──────────
 # Each upstream OAuth flow below already takes ``open_browser`` / ``on_verification`` /
 # ``on_expiry``; only its name is private. ``agent_runtime.providers.browser_login`` drives them.
+
+
+def auth_store_paths() -> tuple[Path, ...]:
+    """The auth stores provider resolution reads: the profile's ``auth.json`` (``_auth_file_path``),
+    then the shared root's (``_global_auth_file_path``) when there is one."""
+    from hermes_cli.auth import _auth_file_path, _global_auth_file_path
+
+    shared = _global_auth_file_path()
+    return (_auth_file_path(),) if shared is None else (_auth_file_path(), shared)
 
 
 def auth_persist_provider_state(provider_id: str, state: dict, *, set_active: bool) -> None:

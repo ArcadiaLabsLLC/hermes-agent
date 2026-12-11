@@ -19,6 +19,11 @@ The source was fetched for inspection, not merged.
 
 ## Boundary
 
+> Superseded 2026-12-11 (lane w1127m-hmdoors-providers-3, `RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`):
+> the `agent.provider_access` port, its plugin registrar and `SharedProviderAccess` are deleted. Upstream's
+> readers call `provider_secret`, `provider_credential_file` and `provider_configuration` on the providers
+> door (`agent_runtime.providers`); the one authority is the bound auth home. The text below is history.
+
 Native provider readers depend on `agent.provider_access.ProviderAccess`, not
 Harness modules. Its three operations select a provider secret, a credential
 file, and a read-only configuration view. No extension preserves each reader's

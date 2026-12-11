@@ -1,7 +1,7 @@
 {
   "measured_at": "2026-12-11",
   "base": "a6d60eda2a",
-  "files": 236,
+  "files": 235,
   "deleted_lines": 941,
   "heavy": 2,
   "reasons": [
@@ -1720,6 +1720,21 @@
       },
       "reason": "hermes_cli/plugins_state.py: update_plugin_configuration moves to its one caller, agent_runtime/console_suggestions/settings.py, through the door agent_runtime._upstream_doors.plugin_config_write_lock (same locks, same order). hermes_cli/worktree_ops.py: a docstring-only edit dropped (PR #121640 still offers it upstream). tests/gateway/test_media_path_hardening.py: the fork-added case is already tests/gateway/test_platform_base_downstream.py::TestExtractMedia.",
       "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner to the coordinator: remove our modifications to upstream unless there is no other way)"
+    },
+    {
+      "change": "RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR (lane w1127m-hmdoors-providers-3): the provider-access port deleted",
+      "before": {
+        "files": 236,
+        "deleted_lines": 941,
+        "heavy": 2
+      },
+      "after": {
+        "files": 235,
+        "deleted_lines": 941,
+        "heavy": 2
+      },
+      "reason": "agent/provider_access.py (a fork port with a plugin registrar kind) is gone: upstream's fork lines import provider_secret, provider_credential_file, provider_configuration and authentication_owner_stamps from the providers door, so hermes_cli/plugins_registrars.py is back to upstream bytes and hermes_cli/plugins_context.py loses register_provider_access.",
+      "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR (owner \"Yes, start them\", the fork extraction runbook)"
     }
   ]
 }

@@ -589,7 +589,6 @@ features:
           - runtime.provider.*
         paths:
           - agent_runtime/providers/__init__.py
-          - agent_runtime/providers/access.py
           - agent_runtime/providers/account.py
           - agent_runtime/providers/account_metadata.py
           - agent_runtime/providers/account_render.py
@@ -618,7 +617,6 @@ features:
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
-          - agent/provider_access.py
       - id: providers.connections
         name: Provider connections
         does: Keeps provider connections warm and reused, and the fork's HTTP clients for them.

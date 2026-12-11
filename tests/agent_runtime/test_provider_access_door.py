@@ -1,9 +1,9 @@
-"""The provider-access port never runs plugin discovery (v0216 plan §1).
+"""Upstream's credential readers reach the bound owner through the providers door, never plugins.
 
-A first credential read used to pay full ``discover_plugins()`` — 650-900 ms at v0.21.6's
-53 plugins, plus loader threads — on the hottest path of every process. The port now reads
-its registry as-is; a bound provider home registers the harness's access on first read, so
-a process with ``HERMES_AUTH_HOME`` bound still reads the owner's ``auth.json``.
+``provider_secret``, ``provider_credential_file`` and ``provider_configuration`` answer as if no
+owner existed while nothing is bound, and from the owner's home once ``HERMES_AUTH_HOME`` (or its
+context override) binds one. A first credential read never runs plugin discovery (v0216 plan §1:
+650-900 ms at v0.21.6's 53 plugins on the hottest path of every process).
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-import agent.provider_access as access
-from agent_runtime.install_roots import set_hermes_auth_home_override
+from agent_runtime import providers as access
+from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,46 +26,40 @@ def no_discovery(monkeypatch):
     from hermes_cli import plugins
 
     def _refuse(*_args, **_kwargs):
-        raise AssertionError("the provider-access port ran plugin discovery")
+        raise AssertionError("a provider read ran plugin discovery")
 
     monkeypatch.setattr(plugins, "discover_plugins", _refuse)
-    monkeypatch.setattr(access, "_providers", {})
-    monkeypatch.setattr(access, "_scoped_providers", {})
-    monkeypatch.setattr(access._registry, "_providers", access._providers)
-    monkeypatch.setattr(access._registry, "_scoped_providers", access._scoped_providers)
     monkeypatch.delenv("HERMES_AUTH_HOME", raising=False)
 
 
 def test_an_unbound_read_takes_the_native_path_without_discovery(no_discovery, tmp_path):
+    """Killing mutation: ``provider_secret`` answering ``""`` unbound -> a native key read is skipped, red."""
     profile = {"model": {"default": "local"}}
     assert access.provider_credential_file("auth.json", tmp_path) == tmp_path / "auth.json"
     assert access.provider_secret("API_KEY") is None
-    assert access.provider_configuration(profile) is profile
-    assert access.list_providers() == []
+    assert access.provider_configuration(profile) == profile
 
 
-def test_an_env_bound_read_registers_the_harness_and_reads_the_owners_store(
-        no_discovery, tmp_path, monkeypatch):
+def test_an_env_bound_read_reads_the_owners_store(no_discovery, tmp_path, monkeypatch):
+    """Killing mutation: ``provider_credential_file`` ignoring the bound home -> the profile's file, red."""
     owner = tmp_path / "owner"
     owner.mkdir()
+    (owner / ".env").write_text("OWNER_ONLY_KEY=owner-value\n", encoding="utf-8")
     monkeypatch.setenv("HERMES_AUTH_HOME", str(owner))
-    profile_home = tmp_path / "profile"
-    assert access.provider_credential_file("auth.json", profile_home) == owner.resolve() / "auth.json"
-    assert [entry.name for entry in access.list_providers()] == ["eternia-harness"]
+    assert access.provider_credential_file("auth.json", tmp_path / "profile") == owner.resolve() / "auth.json"
+    assert access.provider_secret("OWNER_ONLY_KEY") == "owner-value"
+    assert access.provider_secret("NOT_SET_ANYWHERE") == ""
 
 
-def test_a_contextvar_bound_read_registers_the_harness_and_reads_the_owners_store(
-        no_discovery, tmp_path):
+def test_a_contextvar_bound_read_reads_the_owners_store(no_discovery, tmp_path):
     owner = tmp_path / "owner"
     owner.mkdir()
     token = set_hermes_auth_home_override(owner)
     try:
         assert access.provider_credential_file("auth.json", tmp_path / "p") == owner.resolve() / "auth.json"
     finally:
-        from agent_runtime.install_roots import reset_hermes_auth_home_override
-
         reset_hermes_auth_home_override(token)
-    assert [entry.name for entry in access.list_providers()] == ["eternia-harness"]
+    assert access.provider_credential_file("auth.json", tmp_path / "p") == tmp_path / "p" / "auth.json"
 
 
 @pytest.mark.timeout(120)

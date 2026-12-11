@@ -51,7 +51,7 @@ _CLAUDE_CODE_KEYCHAIN_SERVICE = "Claude Code-credentials"
 
 def _getenv(name: str, default: str = "") -> str:
     """Profile-scoped os.getenv for credential reads (fail-closed on unscoped reads when multiplexing)."""
-    from agent.provider_access import provider_secret
+    from agent_runtime.providers import provider_secret
     bound = provider_secret(name)
     if bound is not None:
         return bound or default
@@ -762,7 +762,7 @@ def run_oauth_setup_token() -> Optional[str]:
 
 
 def _get_hermes_oauth_file() -> Path:
-    from agent.provider_access import provider_credential_file
+    from agent_runtime.providers import provider_credential_file
     return provider_credential_file(".anthropic_oauth.json", get_hermes_home())
 
 
@@ -771,7 +771,7 @@ def _root_hermes_oauth_file() -> Optional[Path]:
     rotation of a grant the profile borrowed via the pool's root fallback."""
     try:
         from hermes_constants import get_default_hermes_root
-        from agent.provider_access import provider_credential_file
+        from agent_runtime.providers import provider_credential_file
         root = get_default_hermes_root()
         target = provider_credential_file(".anthropic_oauth.json", root)
         return None if target.resolve(strict=False) == _get_hermes_oauth_file().resolve(strict=False) else target

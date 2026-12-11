@@ -6,13 +6,14 @@ The door of the ``providers`` feature on the fork feature map
 this folder, upstream's fork lines and the RPC methods import the names below, never a module;
 the modules import one another, never this door.
 
-Accounts: ``access`` (shared sign-in policy over Hermes-owned resources), ``account`` (list,
+Accounts: ``account`` (list,
 usage, refresh, sign-out), ``account_metadata`` and ``account_render`` (account display fields),
 ``agent_scope`` (a provider read for one agent, under its profile), ``api_key_check`` (the one
 check a key passes), ``auth_extensions`` (credential selection state, Codex readiness),
 ``auth_noninteractive`` (the machine-drivable ``hermes auth`` verbs), ``browser_login``
 (machine sign-in over upstream's account flows), ``challenge`` (a Cloudflare 403, typed),
-``configuration`` and ``credentials`` (bound provider definitions and credential reads),
+``configuration`` and ``credentials`` (the bound owner's provider definitions and credential reads,
+which upstream's credential readers and writers call through this door),
 ``credential_source`` (which stored credential a provider spends) and ``anthropic_source`` (Anthropic's
 two credential families), ``dependencies``,
 ``dependency_error`` and ``packs`` (missing provider SDKs: the report, the refusal, the
@@ -83,7 +84,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ReasoningCapabilities": "agent_runtime.providers.reasoning",
     "SDK_FREE_ANTHROPIC": "agent_runtime.providers.sdk_free.anthropic",
     "SdkFreeClient": "agent_runtime.providers.sdk_free.client",
-    "SharedProviderAccess": "agent_runtime.providers.access",
     "SignInRefused": "agent_runtime.providers.signin",
     "account_view": "agent_runtime.providers.account_render",
     "activate_pack": "agent_runtime.providers.packs",
@@ -98,6 +98,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "attach_provider_failure": "agent_runtime.providers.failure",
     "auth_login_command": "agent_runtime.providers.auth_noninteractive",
     "auth_set_key_command": "agent_runtime.providers.auth_noninteractive",
+    "authentication_owner_stamps": "agent_runtime.providers.credentials",
     "benched_entry_ids": "agent_runtime.providers.credential_source",
     "bind_local_llama": "agent_runtime.providers.local_llama.binding:bind",
     "borrowed_login_fenced": "agent_runtime.providers.credential_source",
@@ -115,7 +116,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "disconnect_command_for": "agent_runtime.providers.login_catalog",
     "drain_settled_stream": "agent_runtime.providers.stream_reuse",
     "emit_provider_retry_wait": "agent_runtime.providers.retry_wait",
-    "ensure_shared_provider_access_registered": "agent_runtime.providers.access",
     "execution_model_route": "agent_runtime.providers.model_route",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "is_local_llama_provider": "agent_runtime.providers.local_llama",
@@ -137,7 +137,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "preopen_provider_connection": "agent_runtime.providers.preconnect",
     "probe_runtime_provider": "agent_runtime.providers.probes",
     "provider_code_fields": "agent_runtime.providers.failure",
+    "provider_configuration": "agent_runtime.providers.configuration",
     "provider_configure": "agent_runtime.providers.account",
+    "provider_credential_file": "agent_runtime.providers.credentials",
     "provider_dependency_report": "agent_runtime.providers.dependencies",
     "provider_detail_code": "agent_runtime.providers.failure",
     "provider_disabled": "agent_runtime.providers.login_catalog",
@@ -148,6 +150,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_probe_build_scope": "agent_runtime.providers.probes",
     "provider_refresh": "agent_runtime.providers.account",
     "provider_sdks_enabled": "agent_runtime.providers.sdk_free.client",
+    "provider_secret": "agent_runtime.providers.credentials",
     "provider_signout": "agent_runtime.providers.account",
     "provider_source_set": "agent_runtime.providers.account",
     "provider_usage": "agent_runtime.providers.account",

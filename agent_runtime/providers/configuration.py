@@ -26,12 +26,16 @@ def configuration_at(home: Path) -> dict:
 
 
 def provider_configuration(profile: dict) -> dict:
+    """The provider read view of *profile* (``load_config()``'s copy): the bound owner's provider
+    definitions over it, then a bundled install's shipped switches (``providers.qwen-oauth.enabled``,
+    ...), so the runtime resolver's ``load_config()`` readers see them as ``load_config_readonly``
+    readers do. A read view only: the writer's ``load_config()`` stays the file's own."""
+    from hermes_cli.config_switches import with_install_switches
     from hermes_constants import get_hermes_home
 
     owner = bound_provider_home()
-    if owner is None or owner == get_hermes_home().resolve():
-        return profile
-    shared = configuration_at(owner)
-    result = {key: value for key, value in profile.items() if key not in _CONNECTION_KEYS}
-    result.update({key: shared[key] for key in _CONNECTION_KEYS if key in shared})
-    return result
+    if owner is not None and owner != get_hermes_home().resolve():
+        shared = configuration_at(owner)
+        profile = {key: value for key, value in profile.items() if key not in _CONNECTION_KEYS}
+        profile.update({key: shared[key] for key in _CONNECTION_KEYS if key in shared})
+    return with_install_switches(profile, cache=False)

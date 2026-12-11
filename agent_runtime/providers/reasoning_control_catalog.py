@@ -42,7 +42,7 @@ def _control_catalog_key(provider: str) -> str:
     mapping the scoped turn that wrote the catalog bound for the same home.
     """
     from agent.secret_scope import get_secret
-    from agent.provider_access import authentication_owner_stamps
+    from agent_runtime.providers import authentication_owner_stamps
     from agent_runtime.profile_context import profile_secret_fallback
     from hermes_constants import get_hermes_home
     from providers import get_provider_profile
