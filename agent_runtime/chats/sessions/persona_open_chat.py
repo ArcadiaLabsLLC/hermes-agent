@@ -55,6 +55,7 @@ __layer__ = "lanes"
 
 __all__ = [
     "CREATE_CONVERSATION_METHOD",
+    "ChannelChatInstanceMissing",
     "INSTALLATION_CHANGED",
     "INVALID_CONVERSATION_OWNER",
     "KILL_ACTIVE_RETIRED",
@@ -64,6 +65,7 @@ __all__ = [
     "OPEN_CHAT_METHOD",
     "PersonaOpenChatOutcome",
     "PersonaOpenChatRefusal",
+    "open_channel_chat",
     "perform_persona_instance_open_chat",
 ]
 
@@ -336,3 +338,68 @@ def perform_persona_instance_open_chat(
             data=data,
         )
     )
+
+
+class ChannelChatInstanceMissing(LookupError):
+    """:func:`open_channel_chat`'s bound instance is not in the persona instance store."""
+
+
+def open_channel_chat(*, caller: Any, instance_id: str, channel_key: str, idempotency_key: str, source: str,
+                      client_scope: str | None) -> PersonaOpenChatOutcome:
+    """Mint-or-replay a gateway channel's chat root through the open's own ``new_session`` arm.
+
+    ``idempotency_key`` is the (device, channel_key) pair's key, so the first message mints the root
+    and every later one replays it. The root is titled ``<source> · <channel_key>`` and its meta stamped
+    with ``channel_source`` / ``channel_key`` (best effort: the turn still runs). The result adds
+    ``persona_id``, ``session_created`` and the paired ``client_scope``. Raises
+    :class:`ChannelChatInstanceMissing` when ``instance_id`` does not read."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+
+    try:
+        instance = PersonaInstanceStore().get(instance_id)
+    except Exception as exc:
+        raise ChannelChatInstanceMissing(instance_id) from exc
+    outcome = perform_persona_instance_open_chat(
+        {
+            "persona_id": instance.persona_id,
+            "persona_instance_id": instance_id,
+            "new_session": True,
+            "idempotency_key": idempotency_key,
+            "title": f"{source} · {channel_key}",
+            "requested_by": source,
+            **({"client_scope": client_scope} if client_scope else {}),
+        },
+        caller=caller,
+        select_session=False,
+    )
+    if outcome.refusal is not None:
+        return outcome
+    result = dict(outcome.result or {})
+    result["persona_id"] = instance.persona_id
+    result["session_created"] = not bool(result.get("idempotent_replay"))
+    if client_scope:
+        result["client_scope"] = client_scope
+    _stamp_channel_source(instance, result.get("session_id"), source, channel_key)
+    return PersonaOpenChatOutcome(result=result)
+
+
+def _stamp_channel_source(instance: Any, session_id: Any, source: str, channel_key: str) -> None:
+    """``channel_source`` / ``channel_key`` into the root's meta. Best effort: the turn still runs."""
+
+    from contextlib import closing
+
+    from agent_runtime.upstream_doors import session_store
+    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats.sessions.persona_chat_durability import default_persona_session_db, persona_session_db_for
+
+    if not isinstance(session_id, str) or not session_id:
+        return
+    try:
+        db = persona_session_db_for(resolve_conversation_chat_scope(session_id=session_id, instance=instance),
+                                    process=default_persona_session_db)
+        with closing(db) as session_db:
+            session_store(session_db).sessions.patch_model_config(
+                session_id, {"channel_source": source, "channel_key": channel_key})
+    except Exception:
+        return

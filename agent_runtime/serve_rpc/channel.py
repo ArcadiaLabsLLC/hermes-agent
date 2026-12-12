@@ -125,64 +125,24 @@ def caller_client_scope(params: dict, caller: Any) -> str | None:
 
 
 def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str) -> dict:
-    """Mint-or-replay the (device, channel_key) root through open-chat's own ``new_session`` door."""
+    """Mint-or-replay the (device, channel_key) root through the chats door's channel open."""
 
     from agent_runtime.gateway_channel import channel_session_key
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import perform_persona_instance_open_chat
+    from agent_runtime.chats import ChannelChatInstanceMissing, open_channel_chat
 
+    name, client_scope = _device_identity(caller.device_id)
     try:
-        instance = PersonaInstanceStore().get(instance_id)
-    except Exception:
+        outcome = open_channel_chat(caller=caller, instance_id=instance_id, channel_key=channel_key,
+                                    idempotency_key=channel_session_key(caller.device_id, channel_key),
+                                    source=f"channel:{name}", client_scope=client_scope)
+    except ChannelChatInstanceMissing:
         return _refuse(rid, ERR_INVALID_PARAMS, "persona_instance_not_found",
                        f"persona instance not found: {instance_id}")
-    name, client_scope = _device_identity(caller.device_id)
-    source = f"channel:{name}"
-    outcome = perform_persona_instance_open_chat(
-        {
-            "persona_id": instance.persona_id,
-            "persona_instance_id": instance_id,
-            "new_session": True,
-            "idempotency_key": channel_session_key(caller.device_id, channel_key),
-            "title": f"{source} · {channel_key}",
-            "requested_by": source,
-            **({"client_scope": client_scope} if client_scope else {}),
-        },
-        caller=caller,
-        select_session=False,
-    )
     if outcome.refusal is not None:
         from agent_runtime.serve_rpc.chat import open_chat_refused
 
         return open_chat_refused(rid, outcome.refusal)
-    result = dict(outcome.result or {})
-    result["persona_id"] = instance.persona_id
-    result["session_created"] = not bool(result.get("idempotent_replay"))
-    if client_scope:
-        result["client_scope"] = client_scope
-    _stamp_source(instance, result.get("session_id"), source, channel_key)
-    return {"result": result}
-
-
-def _stamp_source(instance: Any, session_id: Any, source: str, channel_key: str) -> None:
-    """``channel_source`` / ``channel_key`` into the root's meta. Best effort: the turn still runs."""
-
-    from contextlib import closing
-
-    from agent_runtime.upstream_doors import session_store
-    from agent_runtime.chats import resolve_conversation_chat_scope
-    from agent_runtime.chats import default_persona_session_db, persona_session_db_for
-
-    if not isinstance(session_id, str) or not session_id:
-        return
-    try:
-        db = persona_session_db_for(resolve_conversation_chat_scope(session_id=session_id, instance=instance),
-                                    process=default_persona_session_db)
-        with closing(db) as session_db:
-            session_store(session_db).sessions.patch_model_config(
-                session_id, {"channel_source": source, "channel_key": channel_key})
-    except Exception:
-        return
+    return {"result": outcome.result}
 
 
 def _send_turn(rid: Any, params: dict, context: RpcContext | None, session: dict, message: str,
